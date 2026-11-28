@@ -1,4 +1,4 @@
-/* Armateur des étoiles : sons et musique, entièrement synthétisés (Web Audio, aucun fichier).
+/* Armateur des étoiles : sons et musique, synthétisés (Web Audio) sauf 6 petits sons d'interface Kenney (CC0) en base64 dans sons-data.js.
    Une chaîne unique : bus des sons + bus de la musique → volume → compresseur doux ; une réverbération partagée donne le côté « salle ».
    Les sons sont des notes de sinus et de triangle à l'enveloppe lente, sur une gamme pentatonique ; la musique est un tapis d'accords (A mineur, 4 accords de 20 s)
    avec de rares cloches. Le navigateur n'autorise le son qu'après un geste du joueur : `debloquer()` est appelé au premier toucher. */
@@ -9,6 +9,7 @@ const CLOCHES = [440, 523.25, 587.33, 659.25, 783.99, 880];               // la 
 const ACCORDS = [[110, 164.81, 246.94, 261.63], [87.31, 130.81, 220, 329.63], [130.81, 196, 293.66, 329.63], [98, 146.83, 246.94, 329.63]];
 const DUREE_ACCORD = 20, AVANCE = 26;
 
+let tampons = {};                                                           // sons enregistrés décodés (Kenney, voir sons-data.js)
 let ac = null, master = null, bSons = null, bMus = null, rev = null;
 let prefs = { sons: true, musique: true, volume: .7 };
 let accord = 0, prochain = 0, minuteur = 0, prochaineCloche = 0, derniereLivraison = 0, nbLivraisons = 0;
@@ -33,7 +34,26 @@ function creer() {
   const envoiS = ac.createGain(); envoiS.gain.value = .28; bSons.connect(envoiS); envoiS.connect(rev);
   bMus = ac.createGain(); bMus.gain.value = prefs.musique ? .45 : 0; bMus.connect(master);
   const envoiM = ac.createGain(); envoiM.gain.value = .5; bMus.connect(envoiM); envoiM.connect(rev);
+  decoder();
   return true;
+}
+
+// Les petits sons enregistrés : ogg en base64 (un artefact ne peut pas faire de fetch), décodés une fois
+function decoder() {
+  const B = F.SONS_B64 || {};
+  Object.keys(B).forEach(k => {
+    try {
+      const bin = atob(B[k]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const p = ac.decodeAudioData(u.buffer, b => { tampons[k] = b; }, () => {}); if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  });
+}
+function echantillon(nom, t, o) {
+  const b = tampons[nom]; if (!b) return false;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = (o && o.vitesse) || 1; g.gain.value = (o && o.v) || .5;
+  let sortie = g; s.connect(g);
+  if (o && o.pan != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -.8, .8); g.connect(p); sortie = p; }
+  sortie.connect(bSons); s.start(t); return true;
 }
 
 // Une note : enveloppe douce (attaque a, décroissance exponentielle jusqu'à d), filtre passe-bas et placement stéréo facultatifs
@@ -65,18 +85,18 @@ function bruit(dest, t, d, o) {
 
 // ---- les sons ----
 const SONS = {
-  clic: t => note(bSons, t, 1350, .06, { v: .025, filtre: 3000 }),
-  achat: t => { note(bSons, t, 523.25, .26, { v: .1, type: "triangle", filtre: 2600, glisse: 1.04 }); note(bSons, t + .07, 783.99, .34, { v: .085, filtre: 3200 }); },
-  amelio: t => [392, 523.25, 659.25, 783.99].forEach((f, i) => note(bSons, t + i * .06, f, .6, { v: .075, filtre: 3400 })),
+  clic: t => echantillon(Math.random() < .5 ? "select_001" : "select_002", t, { v: .35 }) || note(bSons, t, 1350, .06, { v: .025, filtre: 3000 }),
+  achat: (t, o) => echantillon(o && o.role === "t" ? "drop_001" : "drop_004", t, { v: .6 }) || (() => { note(bSons, t, 523.25, .26, { v: .1, type: "triangle", filtre: 2600, glisse: 1.04 }); note(bSons, t + .07, 783.99, .34, { v: .085, filtre: 3200 }); })(),
+  amelio: t => echantillon("question_003", t, { v: .6 }) || [392, 523.25, 659.25, 783.99].forEach((f, i) => note(bSons, t + i * .06, f, .6, { v: .075, filtre: 3400 })),
   eclat: t => { note(bSons, t, 880, .7, { v: .08 }); note(bSons, t + .09, 1318.5, .9, { v: .07 }); note(bSons, t + .18, 1760, 1.1, { v: .04 }); },
-  zone: t => {
+  zone: t => echantillon("maximize_001", t, { v: .6 }) || (() => {
     [220, 329.63, 440, 554.37].forEach((f, i) => note(bSons, t + i * .12, f, 3.4, { v: .06, a: .7, type: "triangle", filtre: 1600 }));
     note(bSons, t + .9, 1760, 2.2, { v: .03, a: .1 }); note(bSons, t + 1.15, 2349.3, 2.2, { v: .022, a: .1 });
-  },
-  horizon: t => {
+  })(),
+  horizon: t => { echantillon("maximize_001", t, { v: .7, vitesse: .8 }); (() => {
     [220, 329.63, 440, 554.37, 659.25, 880].forEach((f, i) => note(bSons, t + i * .24, f, 4, { v: .075, a: .12, type: i % 2 ? "sine" : "triangle", filtre: 2400 }));
     note(bSons, t + 1.6, 1318.5, 3, { v: .04, a: .2 });
-  },
+  })(); },
   retour: t => { note(bSons, t, 659.25, 1.3, { v: .08 }); note(bSons, t + .22, 987.77, 1.5, { v: .07 }); },
   alerte: t => { note(bSons, t, 440, .4, { v: .07, type: "triangle", filtre: 1300, glisse: .8 }); note(bSons, t + .3, 330, .55, { v: .07, type: "triangle", filtre: 1100, glisse: .8 }); },
   pillage: t => note(bSons, t, 300, .5, { v: .1, type: "triangle", filtre: 900, glisse: .5 }),
