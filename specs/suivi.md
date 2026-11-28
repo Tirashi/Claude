@@ -211,3 +211,4 @@ Session 5d : trois quêtes de compagnons (menu des lanternes après la fin), Cat
 - 28/11 — Les Bannis : maquette 9 (décor de profil) refusée, maquette 10 (décor vu de dessus, Muraille avec chemin de ronde et tours, route pavée, coulées de lave), cdc § 26.
 - 28/11 — Les Bannis : retours sur la maquette 10 (style A retenu, lave déconnectée du sol, Muraille et torches trop simples, assets à chercher) et idée des cercles de fortifications (cdc § 27).
 - 28/11 — Les Bannis : décisions sur les cercles de fortifications (une run = autant de cercles que possible, amélioration pour commencer plus loin), assets téléchargés, maquette 11 (3 tableaux, cdc § 28), crédits ajoutés.
+- **Bannis, maquette 12** (28/11) : sept cercles de fortifications (lisière à la bouche), assets Cainos recolorés ; [artefact](https://claude.ai/artifact/Hox8ZLjE1jMUmdwreHpHhX) ; à valider avant de programmer ([cdc](bannis.md) § 29).
