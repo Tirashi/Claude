@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 28/11 : Nurikabe et Code secret
+Choisis le 28/11 dans une liste de jeux de réflexion et de stratégie : maquette [quatre jeux](https://claude.ai/artifact/C42vKAzCfwk77Rb1LanWb2) (Nurikabe, Code secret, Hnefatafl, Conquête), retours : Hnefatafl abandonné (« pas fun »), Conquête validée (à programmer), Code secret en deux niveaux, Nurikabe en carte illustrée ([maquette](https://claude.ai/artifact/Ezd5CSNbvSxKKkkDKsQ96z), pack LPC refusé puis Cartography Pack de Kenney). Programmés le 28/11 : `nurikabe/` (banque de 184 grilles à solution unique, 4 tailles, défi du jour, deux styles × trois thèmes) et `code-secret/` (deux niveaux, code du jour, deux styles × trois thèmes) ; accueil (fiches, icônes `isle` et `gem`, journal), classements (`SYNC` 32), transfert `LUDO1-`, `sw.js` v137, tests (`outils/logique.js`, `fumee.js`), étiquettes. Reste : essai sur le téléphone, artefacts à créer (accord de l'utilisateur), Conquête hexagonale. Cahiers des charges : [nurikabe](nurikabe.md), [code secret](code-secret.md).
+
 Détails déplacés de `CLAUDE.md` le 19/10 (pour qu'il reste court : il est relu à chaque conversation). `CLAUDE.md` garde une ligne par chantier ; ici, l'historique et les points à vérifier.
 
 **Archives par mois** : [octobre 2026](suivi/2026-10.md) (copie des lignes « En cours » au 30/10, « En cours / à vérifier » au 19/10, Mineur de l'espace session 1, retours du 29/10, Yams, Résistance). Ici : le mois en cours seulement ; au changement de mois, déplacer les sections du mois fini dans `specs/suivi/AAAA-MM.md`.

@@ -5,6 +5,8 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 **Réflexion et jeux du jour**
 
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
+- [`nurikabe/index.html`](nurikabe/index.html) : **Nurikabe**, un puzzle d'îles qui se joue comme une carte : on pose la mer (bateaux, baleines, serpents de mer) et la terre (forêts, montagnes) pour que chaque village ait son île. Quatre tailles, une carte du jour, deux styles (parchemin, atlas colorié) et un thème sombre.
+- [`code-secret/index.html`](code-secret/index.html) : **Code secret**, un Mastermind à gemmes : retrouve 4 gemmes en 8 essais (niveau Normal avec un indice sur chaque gemme, niveau Difficile avec les pastilles du vrai jeu), un code du jour, deux styles et un thème sombre.
 - [`queens/index.html`](queens/index.html) : **Queens 16-Bit**, une reprise du jeu Queens de LinkedIn.
 - [`picross/index.html`](picross/index.html) : **Picross Dex**, un picross sur le thème des Pokémon (fan-game personnel, non officiel).
 - [`lignee/index.html`](lignee/index.html) : **Lignée**, un puzzle de généalogie : reconstituer un arbre grâce aux indices, en famille française ou en dynastie royale.

@@ -41,6 +41,28 @@ const TESTS = {
     }
     return out;
   }, D),
+  'nurikabe/index.html': async (p, D) => p.evaluate(D => {
+    const N = window.Nurikabe, out = [];
+    for (const { k } of D) {
+      const n = N.tailleDuJour(k), i = N.indiceDuJour(k, n);
+      if (![5, 7, 9].includes(n) || !N.BANQUE[n][i]) out.push(`carte du ${k} : taille ${n} ou indice ${i} introuvable`);
+      if (i !== N.indiceDuJour(k, n)) out.push(`carte du ${k} : pas la même à chaque fois`);
+    }
+    for (const n of [4, 5, 7, 9]) N.BANQUE[n].forEach((g, idx) => {   // la solution stockée résout la carte et respecte les chiffres
+      N.nouvelle({ n, idx, horsClasse: true }); const F = N.etat(); const terre = F.sol.filter(v => v !== 1).length, total = F.clues.reduce((a, b) => a + b, 0);
+      if (terre !== total) out.push(`grille ${n}×${n} n° ${idx} : ${terre} cases de terre pour ${total} aux chiffres`);
+      N.resoudre(); if (!N.etat().fini) out.push(`grille ${n}×${n} n° ${idx} : la solution ne termine pas la partie`);
+      N.menu();
+    });
+    return out;
+  }, D),
+  'code-secret/index.html': async (p, D) => p.evaluate(D => {
+    const C = window.CodeSecret, out = [];
+    for (const { k } of D) { const s = C.secretDuJour(k); if (s.length !== 4 || s.some(v => !(v >= 0 && v < 6))) out.push(`code du ${k} : ${s}`); if (JSON.stringify(s) !== JSON.stringify(C.secretDuJour(k))) out.push(`code du ${k} : pas le même à chaque fois`); }
+    const cas = [[[0, 0, 2, 5], [0, 1, 2, 3], 'xnxn'], [[1, 1, 1, 1], [1, 0, 0, 0], 'xnnn'], [[3, 2, 1, 0], [0, 1, 2, 3], 'wwww'], [[0, 0, 1, 1], [1, 1, 0, 0], 'wwww'], [[2, 2, 2, 0], [2, 0, 0, 0], 'xnnx']];
+    for (const [g, s, att] of cas) { const r = C.retour(g, s).join(''); if (r !== att) out.push(`retour(${g} / ${s}) = ${r} au lieu de ${att}`); }
+    return out;
+  }, D),
   'queens/index.html': async (p, D) => p.evaluate(D => {
     const { generate } = window.Queens, SIZE = [9, 5, 6, 7, 7, 8, 9], out = [];
     for (const { k, w } of D) {
@@ -239,7 +261,7 @@ const TESTS = {
   }, D),
   'index.html': async p => p.evaluate(() => {
     // des records dans plusieurs jeux, exportés en LUDO1-, effacés, puis réimportés
-    const recs = { 'tetris16.best': 1234, 'demineur.best': { moyen: 61000 }, 'demineur.jour': { 20261122: 90000 }, 'demineur.prairie': { score: 120, dist: 80 }, 'queens16.best': { 6: 41000 }, 'sudoku.best': { '9-2': 300000 }, 'orbite.stars': { 3: 2 }, 'yams.best': 250, 'escadrille.best': { normal: 12 },
+    const recs = { 'tetris16.best': 1234, 'demineur.best': { moyen: 61000 }, 'demineur.jour': { 20261122: 90000 }, 'demineur.prairie': { score: 120, dist: 80 }, 'nurikabe.best': { 7: 61000 }, 'nurikabe.jour': { 20261128: 90000 }, 'codesecret.best': { N: 5040 }, 'codesecret.jour': { N20261128: 4030 }, 'queens16.best': { 6: 41000 }, 'sudoku.best': { '9-2': 300000 }, 'orbite.stars': { 3: 2 }, 'yams.best': 250, 'escadrille.best': { normal: 12 },
       'odyssee.stars': { '1-2': 3 }, 'nebula.best': 900, 'lunerover.stars': { 4: 3 }, 'amiral.best': { hard: 30 }, 'pontstellaire.best': { 9: 90000 },
       'amiral.palmares': { victoires: 3, normal: 1 }, 'amiral.daily': { 20261019: 24 }, 'magasinier.niveaux': { 0: { coups: 7, etoiles: 2 }, 13: { coups: 9, etoiles: 3 } },
       'magasinier.daily': { 20261020: 41 }, 'bannis.stats': { nuits: 3, record: 7, gagnees: 0, eclats: 61, kills: 58 }, 'strategieciel.record': { parties: 2, vagues: 5, victoires: 0 }, 'tankarena.best': 7, 'tankarena.stats': { parties: 4, victoires: 2, total: 19 }, 'tankarena.survie': { vague: 9, kills: 31, parties: 3 }, 'romet.machines': { foire: { t: [true, false, true, true, false, false], butin: 312, parties: 3 } }, 'capitaine.niveaux': { 2: { coups: 6, etoiles: 3 }, 15: { coups: 20, etoiles: 2 } }, 'capitaine.daily': { 20261021: 17 }, 'duche.best': 3120, 'duche.daily': { 20261020: 2800 },
