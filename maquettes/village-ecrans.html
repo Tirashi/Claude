@@ -55,6 +55,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .card .tagn{display:inline-block;margin-top:8px;font:800 10px Outfit;letter-spacing:.06em;text-transform:uppercase;background:#ffe9b8;color:#8a5a00;padding:3px 8px;border-radius:9px}
 .skip{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:700 12px Outfit;color:#a08968}
 
+.nuit{--ink:#e9eefb;--btn:#e9eefb;--btn2:#00000055;--btnfg:#1f2433;--bd:#1f2433;--bdfg:#e9eefb;background:#1f2433}
+.nuit .pill{background:#2f3650;color:#e9eefb;box-shadow:none}.nuit .pill .bar{background:#454e6e}
+.nuit .sheet,.nuit .card,.nuit .stats div{background:#2a3149;color:#e9eefb;box-shadow:0 10px 28px #0006}
+.nuit .sheet .sub,.nuit .need .tx small,.nuit .card span,.nuit .stats small,.nuit .week small,.nuit .skip{color:#8d98b8}
+.nuit .need{border-top-color:#3a4260}.nuit .meter{background:#3a4260}
+.nuit .st.ok{background:#1f4a35;color:#7be0a0}.nuit .st.wait{background:#52282e;color:#ff9a9a}
+.nuit .tagn{background:#4a3d1c;color:#ffd47a}
+.nuit .veil{background:#1f2433db}.nuit .week{color:#e9eefb}
+.nuit .dim svg{filter:blur(2.5px) saturate(.8) brightness(.9)}
+.nuit .card b,.nuit .week b{color:#e9eefb}
+
 </style>
 
 <h1>Petit Bourg, trois écrans</h1>
@@ -108,10 +119,10 @@ function sceneB(t,o={}){
  [roads.red,roads.blue,roads.yellow].forEach(p=>s+=roadPath(t,smooth(p)));
  if(o.focus){const[tx,ty]=P(4,9);s+=`<circle cx="${tx}" cy="${ty}" r="40" fill="none" stroke="#e0629a" stroke-width="3" stroke-dasharray="4 6"/>`}
  s+=ghostSvg(t);
- const tree=(x,y)=>`<ellipse cx="${x+6}" cy="${y+8}" rx="11" ry="7" fill="${t.shadow}"/><circle cx="${x}" cy="${y}" r="10" fill="#8cc08a"/><circle cx="${x-2}" cy="${y-2}" r="6.5" fill="#a9d6a2"/>`;
+ const tree=(x,y)=>`<ellipse cx="${x+6}" cy="${y+8}" rx="11" ry="7" fill="${t.shadow}"/><circle cx="${x}" cy="${y}" r="10" fill="${t.tree?t.tree[0]:'#8cc08a'}"/><circle cx="${x-2}" cy="${y-2}" r="6.5" fill="${t.tree?t.tree[1]:'#a9d6a2'}"/>`;
  [[25,200],[46,216],[20,230],[338,200],[318,226],[346,238],[56,470],[80,492],[36,494]].forEach(([x,y])=>s+=tree(x,y));
  [['bread',4,2,2],['book',2,6,0],['flower',4,9,0]].forEach(([k,x,y,qn])=>{const[p,q]=P(x,y);s+=plot(t,x,y)+cube(t,p-17,q-17,34,16,shops[k],false)+ico(k,p,q-1,'#fff',shops[k][0],1.05);if(o.queue&&qn)s+=`<circle cx="${p+19}" cy="${q-19}" r="9" fill="${t.ink}" stroke="#fff" stroke-width="2"/><text x="${p+19}" y="${q-15.5}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="11" fill="#fff">${qn}</text>`});
- const house=['#fff8ea','#dcc79c'];
+ const house=t.house||['#fff8ea','#dcc79c'];
  const bubble=(x,y,items)=>{const w=10+items.length*20;return `<g transform="translate(${x} ${y})"><path d="M-6 17h12l-6 8z" fill="#fff"/><rect x="${-w/2}" y="-8" width="${w}" height="26" rx="13" fill="#fff" stroke="${t.edge}" stroke-width="2"/>${items.map(([k,c],i)=>ico(k,-w/2+10+i*20,5,c,'#fff',.72)).join('')}</g>`};
  [[1,2,'ok'],[7,1,'ok'],[1,9,'ok'],[7,7,null]].forEach(([x,y,st])=>{const[p,q]=P(x,y);
   if(!st&&o.focus)s+=`<circle cx="${p}" cy="${q}" r="26" fill="#fff" opacity=".8"/><circle cx="${p}" cy="${q}" r="26" fill="none" stroke="${t.ink}" stroke-width="3"/>`;
@@ -120,6 +131,7 @@ function sceneB(t,o={}){
  return wrap(t,s+carsSvg(t))}
 
 const T={
+ D:{ground:'#1f2433',blob:'#262c40',blobs:['40,170 110,125 125,250','300,520 330,560 250,570'],water:'#2c6f8f',bank:'#2a3550',road:'#eef1f8',edge:'#4d5a7c',ink:'#e9eefb',ghost:'#ffffffb0',shadow:'rgba(0,0,0,.28)',tree:['#3f6b57','#4f8068'],house:['#f4ead8','#b9a47c'],pal:{red:['#ff9f4a','#c9692a'],blue:['#5aa9e6','#2f6fae'],yellow:['#ff7fb0','#c24a7e']}},
  B:{ground:'#fbf3e4',blob:'#e6f0d2',blobs:['40,170 110,125 125,250','300,520 330,560 250,570'],water:'#bfe6ee',bank:'#e9f6f8',road:'#ffffff',edge:'#d9cbb0',ink:'#6b4a2f',ghost:'#6b4a2fb0',shadow:'rgba(107,74,47,.14)',pal:{red:['#ff9f4a','#c9692a'],blue:['#5aa9e6','#2f6fae'],yellow:['#ff7fb0','#c24a7e']}}
 };
 const ic={
@@ -145,25 +157,29 @@ const toolsBar=tools=>`<div class="hud bot">${tools.map(([k,n,c])=>`<div class="
 const tools=[['road','Routes','95'],['bridge','Pont','1'],['round','Rond-point','2'],['oneway','Sens unique','3']];
 const left=heart(82)+'<span style="margin-left:2px">65</span>'+I('smile');
 
-const s1=`<div class="phone B">${sceneB(T.B,{queue:1})}${topBar(left,clockBtn)}${toolsBar(tools)}</div>`;
+const mk=(cls,TH)=>{const s1=`<div class="phone ${cls}">${sceneB(TH,{queue:1})}${topBar(left,clockBtn)}${toolsBar(tools)}</div>`;
 const need=(k,state,txt,sub,meter)=>`<div class="need"><div class="chip" style="background:${shops[k][0]}">${icoSvg(k,'#fff',shops[k][0],26)}</div><div class="tx">${txt}<small>${sub}</small>${meter?`<div class="meter"><i style="width:${meter}%"></i></div>`:''}</div><span class="st ${state[0]}">${state[1]}</span></div>`;
-const s2=`<div class="phone B"><div class="dim">${sceneB(T.B,{focus:1})}</div>${topBar(left,clockBtn)}
+const s2=`<div class="phone ${cls}"><div class="dim">${sceneB(TH,{focus:1})}</div>${topBar(left,clockBtn)}
  <div class="sheet"><h3>Maison des Lambert</h3><div class="sub">3 habitants · quartier nord</div>
  ${need('bread',['wait','En attente'],'Pain','Boulangerie la plus proche : 9 routes',70)}
  ${need('flower',['wait','Pas relié'],'Fleurs','Aucun fleuriste relié à cette maison',45)}
  ${need('book',['ok','Content'],'Livres','Livrés il y a 40 s',0)}
  <div class="btn">${I('road')}Relier au fleuriste</div></div></div>`;
 const card=(k,title,desc,tag)=>`<div class="card"><div class="big" style="background:${shops[k][0]}">${icoSvg(k,'#fff',shops[k][0],40)}</div><b>${title}</b><span>${desc}</span><div class="tagn">${tag}</div></div>`;
-const s3=`<div class="phone B"><div class="dim">${sceneB(T.B,{})}</div><div class="veil"></div>
+const s3=`<div class="phone ${cls}"><div class="dim">${sceneB(TH,{})}</div><div class="veil"></div>
  <div class="week"><small>Fin de semaine</small><b>Semaine 3 terminée</b></div>
  <div class="hud" style="top:124px"><div class="stats"><div>82 %<small>Bonheur</small></div><div>65<small>Contents</small></div><div>+12<small>Record</small></div></div></div>
  <div class="cards">${card('cafe','Un café','Les habitants en ont besoin l\'après-midi.','Nouveau commerce')}
  <div class="card"><div class="big" style="background:#5a8f4a;color:#fff">${I('road').replace('class="i"','class="i" style="width:38px;height:38px"')}</div><b>+40 routes</b><span>Et un pont de plus pour la rivière.</span><div class="tagn">Matériel</div></div></div>
  <div class="skip">Choisis une carte pour lancer la semaine 4</div></div>`;
-const dirs=[
- ['Écran 1','En partie',s1,'Les maisons sont neutres : <b>ce sont les bulles qui parlent</b>. Coche verte = besoin satisfait, bulle avec anneau = quelqu\'un attend. Le badge noir sur un commerce est sa file d\'attente. En haut à gauche, la jauge de bonheur du village.'],
- ['Écran 2','Toucher une maison',s2,'Un appui sur une maison ouvre sa fiche : ses besoins, lequel attend, depuis combien de temps, et un bouton qui <b>propose le tracé vers le commerce manquant</b>. On comprend sans lire de règles.'],
- ['Écran 3','Fin de semaine',s3,'Chaque semaine, un bilan puis <b>une carte sur deux</b> : un nouveau commerce (café, marché, soins) ou du matériel. Les cartes façonnent le village sans jamais punir.']
-];
-document.getElementById('row').innerHTML=dirs.map(([t,n,ph,note])=>`<div class="col"><div class="tag">${t}</div><h2>${n}</h2>${ph}<p class="note">${note}</p></div>`).join('');
+return [s1,s2,s3]};
+
+const notes=[
+ 'Les maisons sont neutres : <b>ce sont les bulles qui parlent</b>. Coche verte = besoin satisfait, bulle avec anneau = quelqu\'un attend. Le badge noir sur un commerce est sa file d\'attente. En haut à gauche, la jauge de bonheur du village.',
+ 'Un appui sur une maison ouvre sa fiche : ses besoins, lequel attend, depuis combien de temps, et un bouton qui <b>propose le tracé vers le commerce manquant</b>. On comprend sans lire de règles.',
+ 'Chaque semaine, un bilan puis <b>une carte sur deux</b> : un nouveau commerce (café, marché, soins) ou du matériel. Les cartes façonnent le village.'];
+const titres=[['Écran 1','En partie'],['Écran 2','Toucher une maison'],['Écran 3','Fin de semaine']];
+const light=mk('B',T.B),dark=mk('nuit',T.D);
+const block=(label,arr)=>`<h2 style="width:100%;font:700 22px Outfit;margin:8px 0 -8px">${label}</h2><div class="row" style="width:100%">`+arr.map((ph,i)=>`<div class="col"><div class="tag">${titres[i][0]}</div><h2>${titres[i][1]}</h2>${ph}<p class="note">${notes[i]}</p></div>`).join('')+'</div>';
+document.getElementById('row').innerHTML=block('Thème clair',light)+block('Thème sombre',dark);
 </script>

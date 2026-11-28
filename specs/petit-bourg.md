@@ -20,7 +20,7 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 - Si aucun chemin n'existe, ou si la file est trop longue, l'**anneau de patience** de la bulle se remplit. Anneau plein = habitant mécontent, la **jauge de bonheur** du village baisse.
 - Un trajet réussi rapporte un habitant content (score). La jauge remonte lentement quand tout va bien.
 - **Fin de semaine** : bilan, puis **choix d'une carte parmi deux** : un nouveau commerce (café, marché, soins, école…) ou du matériel (routes, ponts, ronds-points, sens uniques, feux).
-- Fin de partie : jauge de bonheur à 0. Un **mode Zen** (jamais de défaite, on joue pour le plaisir) est à envisager pour elle.
+- **Défaite possible** (décision du 28/11) : jauge de bonheur à 0 = fin de partie. Un mode zen sans défaite n'est pas prévu pour l'instant.
 
 ## Interface (téléphone, portrait)
 - **Tracer** : glisser le doigt d'un bâtiment vers un autre, ou de route en route. Les routes se placent sur une grille invisible, coins arrondis automatiques. **Gomme** : toucher une route. Pas de menu caché : tout est dans la barre du bas.
@@ -36,15 +36,21 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 - **Carte** : à décider (fixe à la main, ou générée à partir d'une graine). La graine permet le **défi du jour** (même village pour tous, une tentative par jour, score classé) avec `ludo-scores.js`.
 - Fiche `fiche.js`, étiquette et jaquette faites avec le jeu (règle du projet), `sw.js`, crédits (aucun asset externe pour l'instant : tout est dessiné par le code).
 
+## Décisions du 28/11
+- **Défaite possible** (jauge de bonheur à 0).
+- **Plusieurs cartes fixes** (dessinées à la main : rivière, lac, île et ponts, collines, bord de mer…, à déverrouiller par étoiles ou par semaines tenues) **et une carte du jour tirée au hasard** : graine = date, une seule tentative classée par jour (règle des défis du jour), score = habitants contents ou semaines tenues, classement avec `ludo-scores.js`.
+- **Commerces de départ** : pain, livres, fleurs ; puis café, marché, soins… par les cartes de fin de semaine.
+- **Ambiance claire par défaut + thème sombre** (réglage Auto · Clair · Sombre comme dans Démineur, `prefers-color-scheme` en Auto). Les deux thèmes sont dans la maquette des écrans clés.
+- Véhicules et nom restent à choisir (noms proposés : Allées et Venues, Bon Voisinage, Petit Bourg, Les Tournées, Hameau).
+
 ## Questions ouvertes
-1. **Défaite ou zen** : jeu avec défaite, mode zen sans défaite, ou les deux ?
-2. **Carte fixe ou générée** à chaque partie ; défi du jour avec classement ?
-3. Les **véhicules** : voitures, vélos, charrettes selon le besoin ? ou petits habitants ?
-4. Nom du jeu, ambiance par défaut (clair, désert, soirée).
-5. Quels **commerces** au tout début (pain, livres, fleurs) puis lesquels dans les cartes.
+1. Le **nom** du jeu.
+2. Les **véhicules** : voitures, vélos, charrettes selon le besoin ? ou petits habitants à pied ?
+3. Combien de **cartes fixes** au départ (3 ?) et comment les déverrouiller.
+4. Score du classement : habitants contents, semaines tenues, ou les deux.
 
 ## Étapes
-1. Valider les écrans clés (maquette) et les réponses ci-dessus.
+1. Valider les écrans clés (clair et sombre) et le nom.
 2. Prototype : carte fixe, routes au doigt, 3 besoins, jauge, file d'attente (dans `petit-bourg/`, démo).
 3. Semaines, cartes de fin de semaine, matériel (ponts, ronds-points, sens uniques).
 4. Fiches de maison, aide guidée, sons, étiquettes ; défi du jour et classements si souhaités.
