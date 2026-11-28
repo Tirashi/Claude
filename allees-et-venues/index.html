@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Allées et Venues</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#fbf3e4">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ludothèque">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>/* thème posé avant l'affichage : allees.theme = "auto" | "clair" | "sombre" */
+(function(){try{var t=JSON.parse(localStorage.getItem("allees.theme")||'"auto"');if(t==="sombre"||(t!=="clair"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("sombre")}catch(e){}})();</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <!-- Barre du haut -->
+  <div class="hud top" id="haut" hidden>
+    <div class="grp"><div class="pill" id="p-bonheur"><svg class="i coeur" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><b id="v-bonheur">100</b><span class="bar"><i id="b-bonheur"></i></span></div><span class="cpt"><b id="v-contents">0</b><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1 1.8 2.2 2.6 3.5 2.6s2.5-.8 3.5-2.6"/><circle cx="9" cy="9.6" r=".9" fill="currentColor"/><circle cx="15" cy="9.6" r=".9" fill="currentColor"/></svg></span></div>
+    <div class="grp"><span class="jour" id="v-jour">LUN</span><button class="horloge" id="b-pause" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <div class="aide" id="aide-bandeau" hidden>Glisse le doigt d'une maison jusqu'à son commerce</div>
+
+  <!-- Barre du bas -->
+  <div class="hud bot" id="bas" hidden>
+    <div class="t" data-o="route"><div class="d"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="12" width="14" height="6" rx="2"/><rect x="5" y="7" width="14" height="6" rx="2" opacity=".5"/></svg><span class="bd" id="n-routes">60</span></div>Routes</div>
+    <div class="t" data-o="gomme"><div class="d"><svg class="i" viewBox="0 0 24 24"><path d="M5 15l8-8 6 6-5 5H9z"/><path d="M10 20h10"/></svg></div>Gomme</div>
+    <div class="t" data-o="pont"><div class="d"><svg class="i" viewBox="0 0 24 24"><path d="M3 16h18M5 16c0-6 14-6 14 0M8.5 11.5V16M12 10.2V16M15.5 11.5V16"/></svg><span class="bd" id="n-ponts">6</span></div>Ponts</div>
+    <div class="t" data-o="vitesse"><div class="d"><svg class="i" viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM12 6l7 6-7 6z"/></svg><span class="bd" id="n-vitesse">×1</span></div>Vitesse</div>
+  </div>
+
+  <!-- Fiche d'une maison -->
+  <div class="fiche" id="fiche" hidden></div>
+
+  <!-- Menu -->
+  <section class="ecran" id="menu">
+    <div class="centre">
+      <div class="logo"><h1>Allées<br>et Venues</h1><p>Relie les maisons aux commerces dont leurs habitants ont besoin.</p></div>
+      <div class="cartes" id="liste-cartes"></div>
+      <button class="gros jour" id="b-jour"></button>
+      <div class="reglages">
+        <div class="seg" id="seg-theme"><button data-t="auto">Auto</button><button data-t="clair">Clair</button><button data-t="sombre">Sombre</button></div>
+        <button class="lien" id="b-aide">Comment jouer</button>
+      </div>
+      <div class="liens"><a href="../index.html" class="ludo-retour">◀ Ludothèque</a></div>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section class="ecran voile" id="pause" hidden>
+    <div class="boite"><h2>Pause</h2>
+      <button class="gros" id="b-reprendre">Continuer</button>
+      <button class="gros second" id="b-recommencer">Recommencer</button>
+      <button class="gros second" id="b-menu">Quitter la partie</button>
+    </div>
+  </section>
+
+  <!-- Fin de semaine -->
+  <section class="ecran voile" id="semaine" hidden>
+    <div class="semaine"><small>Fin de semaine</small><h2 id="s-titre">Semaine 1 terminée</h2>
+      <div class="stats"><div><b id="s-bonheur">0</b><small>Bonheur</small></div><div><b id="s-contents">0</b><small>Contents</small></div><div><b id="s-record">0</b><small>Semaines</small></div></div>
+      <div class="choix" id="s-cartes"></div>
+      <p class="astuce">Choisis une carte pour lancer la semaine suivante</p>
+    </div>
+  </section>
+
+  <!-- Fin de partie -->
+  <section class="ecran voile" id="fin" hidden>
+    <div class="boite"><small id="f-carte"></small><h2 id="f-titre">Le village est à bout</h2><p id="f-texte"></p>
+      <div class="etoiles" id="f-etoiles"></div>
+      <button class="gros" id="b-rejouer">Rejouer cette carte</button>
+      <button class="gros second" id="b-fin-menu">Menu</button>
+    </div>
+  </section>
+
+  <!-- Aide -->
+  <section class="ecran voile" id="aide" hidden>
+    <div class="boite"><h2>Comment jouer</h2>
+      <ol class="regles">
+        <li><b>Les maisons ont des besoins</b> : une bulle montre ce qu'un habitant veut (pain, livres, fleurs…).</li>
+        <li><b>Trace des routes</b> du bout du doigt entre la maison et un commerce du bon type. Une voiture fait le trajet toute seule.</li>
+        <li><b>Un commerce ne sert que quelques habitants</b> à la fois : ajoute-en d'autres avec les cartes de fin de semaine.</li>
+        <li>Si l'anneau de patience se remplit, le bonheur du village baisse. <b>À zéro, la partie est finie.</b></li>
+        <li>Sur l'eau, la route devient un <b>pont</b>. La gomme efface une route et te la rend.</li>
+      </ol>
+      <button class="gros" id="b-aide-ok">Compris</button>
+    </div>
+  </section>
+</div>
+<script src="jeu.js"></script>
+</body>
+</html>

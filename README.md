@@ -5,6 +5,7 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 **Réflexion et jeux du jour**
 
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
+- [`allees-et-venues/index.html`](allees-et-venues/index.html) : **Allées et Venues** (démo), un jeu de routes où les maisons ont des besoins : relie chaque maison au bon commerce (pain, livres, fleurs…) pour garder le village heureux. Trois cartes à étoiles, une carte du jour, thème clair ou sombre.
 - [`queens/index.html`](queens/index.html) : **Queens 16-Bit**, une reprise du jeu Queens de LinkedIn.
 - [`picross/index.html`](picross/index.html) : **Picross Dex**, un picross sur le thème des Pokémon (fan-game personnel, non officiel).
 - [`lignee/index.html`](lignee/index.html) : **Lignée**, un puzzle de généalogie : reconstituer un arbre grâce aux indices, en famille française ou en dynastie royale.

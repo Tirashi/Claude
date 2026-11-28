@@ -5,6 +5,23 @@
 (function (){
 "use strict";
 const ICONS = {
+  allees: {pal:{o:"#3b2a1a", g:"#9fcf8f", r:"#fff8ea", s:"#ff9f4a", d:"#c9692a", b:"#5aa9e6", B:"#2f6fae", h:"#dcc79c"}, map:[
+    "................",
+    ".oooooooooooooo.",
+    ".oggggggggggggo.",
+    ".ogsssgggggbbgo.",
+    ".ogsdsgggggbBgo.",
+    ".ogsssgggggbbgo.",
+    ".ogggrgggggrggo.",
+    ".ogggrgggggrggo.",
+    ".ogggrrrrrrrggo.",
+    ".ogggrgggggrggo.",
+    ".ogghhggggghhgo.",
+    ".ogghhggggghhgo.",
+    ".oggggggggggggo.",
+    ".oggggggggggggo.",
+    ".oooooooooooooo.",
+    "................"]},
   resistance: {pal:{o:"#1a0f2e", B:"#5a8ae0", b:"#2c4fa8", h:"#ffffff", s:"#a8b4c8", y:"#ffd23f"}, map:[
     "................",
     ".oooooooooooooo.",

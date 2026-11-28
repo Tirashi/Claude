@@ -1,6 +1,6 @@
-# Petit Bourg (nom provisoire) — cahier des charges
+# Allées et Venues — cahier des charges
 
-Idée de l'utilisateur du 28/11 : un jeu de routes à la Mini Motorways, **pour sa femme** (téléphone, très épuré, interface facile à prendre en main), en se distinguant du vrai jeu. Direction retenue le 28/11 : **les besoins du village** (idée B des variantes). Nom à trouver.
+Idée de l'utilisateur du 28/11 : un jeu de routes à la Mini Motorways, **pour sa femme** (téléphone, très épuré, interface facile à prendre en main), en se distinguant du vrai jeu. Direction retenue le 28/11 : **les besoins du village** (idée B des variantes). **Nom choisi le 28/11 : Allées et Venues** (ex-« Petit Bourg »).
 
 ## Maquettes
 - [Maquette 1](https://claude.ai/artifact/456sVYrQvmnSRSiUsShN3H) (`maquettes/mini-motorways.html`) : la finition validée (« c'est totalement l'idée ») en trois ambiances : Prairie pastel, Désert, Soirée. Mise de côté car trop proche de Mini Motorways. Les versions pixel art et plates ont été refusées (« pas de 32 bits », « pas le rendu que je cherche »).
@@ -30,7 +30,7 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 - Aide : premières semaines guidées par un petit texte au-dessus de la barre, jamais plus d'une consigne à la fois.
 
 ## Technique prévue
-- Dossier `petit-bourg/`, scripts classiques, rendu **Canvas 2D** (ou SVG pour la carte, à trancher au prototype). Pas de build.
+- Dossier `allees-et-venues/` (`index.html`, `style.css`, `jeu.js`, `fiche.js`), scripts classiques, rendu **Canvas 2D** pour la carte, interface en HTML. Pas de build.
 - **Graphe des routes** par cases ; plus court chemin par BFS ou Dijkstra (poids des ponts et des feux) ; recalcul quand on pose ou efface une route.
 - Habitants et véhicules : petits éléments qui suivent le chemin, vitesse dépendant des feux, ronds-points et files.
 - **Carte** : à décider (fixe à la main, ou générée à partir d'une graine). La graine permet le **défi du jour** (même village pour tous, une tentative par jour, score classé) avec `ludo-scores.js`.
@@ -38,19 +38,33 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 
 ## Décisions du 28/11
 - **Défaite possible** (jauge de bonheur à 0).
-- **Plusieurs cartes fixes** (dessinées à la main : rivière, lac, île et ponts, collines, bord de mer…, à déverrouiller par étoiles ou par semaines tenues) **et une carte du jour tirée au hasard** : graine = date, une seule tentative classée par jour (règle des défis du jour), score = habitants contents ou semaines tenues, classement avec `ludo-scores.js`.
-- **Commerces de départ** : pain, livres, fleurs ; puis café, marché, soins… par les cartes de fin de semaine.
-- **Ambiance claire par défaut + thème sombre** (réglage Auto · Clair · Sombre comme dans Démineur, `prefers-color-scheme` en Auto). Les deux thèmes sont dans la maquette des écrans clés.
-- Véhicules et nom restent à choisir (noms proposés : Allées et Venues, Bon Voisinage, Petit Bourg, Les Tournées, Hameau).
+- **Trois cartes fixes** (La Rivière, Le Lac, Les Îles) **à étoiles**, plus **une carte du jour tirée au hasard** (graine = date, une seule tentative par jour, comptée dès le départ). Étoiles : 1 à 3 semaines terminées, 2 à 6, 3 à 10. Le Lac demande 2 étoiles en tout, Les Îles 5.
+- **Score des deux** : semaines tenues d'abord, puis habitants contents.
+- **Voitures** (choix de l'utilisateur : « je veux vraiment des voitures »), de la couleur du commerce visé ; elles font un aller-retour.
+- **Commerces de départ** : pain, livres, fleurs ; puis café, marché, soins par les cartes de fin de semaine.
+- **Ambiance claire par défaut + thème sombre** (réglage Auto · Clair · Sombre, `allees.theme`).
+- **Nom : Allées et Venues.**
 
-## Questions ouvertes
-1. Le **nom** du jeu.
-2. Les **véhicules** : voitures, vélos, charrettes selon le besoin ? ou petits habitants à pied ?
-3. Combien de **cartes fixes** au départ (3 ?) et comment les déverrouiller.
-4. Score du classement : habitants contents, semaines tenues, ou les deux.
+## Le prototype (28/11, `allees-et-venues/`, démo sur l'accueil)
+- **Terrain** : grille 9 × 14, eau en cases ; une route sur l'eau devient un pont (stock de ponts séparé : 6 au départ). Stock de routes : 60, +20 chaque semaine, la gomme rend la route.
+- **Maisons** : neutres, 1 à 3 besoins selon la semaine ; un besoin se réveille au bout de 8 à 26 s puis toutes les 18 à 42 s après un trajet réussi.
+- **Trajet** : parcours en largeur sur les cases de route, du commerce du bon type le plus proche qui a de la place (3 clients à la fois) ; une voiture part, sert 1,4 s, revient. Route effacée sous la voiture : elle s'arrête et le besoin repart en attente.
+- **Patience** 45 s : anneau autour de la maison ; si elle se vide, −10 de bonheur ; +1,5 par habitant content ; 0 = fin.
+- **Temps** : un jour = 16 s (x1, x2, x3), une semaine = 7 jours. Une maison chaque jour, un commerce supplémentaire tous les trois jours (le type le plus demandé).
+- **Fin de semaine** : bilan puis **une carte sur deux** (nouveau commerce, +40 routes, +4 ponts, commerce de plus, fête du village).
+- **Interface** : barre du bas (Routes, Gomme, Ponts, Vitesse), fiche d'une maison au toucher, menu avec cartes et étoiles, carte du jour, pause automatique quand la page se cache, aide au premier lancement.
+- **Sauvegardes** : `allees.cartes` {carte: {semaines, contents}}, `allees.jour` {AAAAMMJJ: …}, `allees.jourRun`, `allees.theme`, `allees.aide`. Transfert `LUDO1-` dans la fiche. Pas de partie sauvegardée en cours.
+- **Objet de test** : `window.Allees` (`etat()`, `etape(dt)`, `demo()`, `relier(...)`, `demarrer(id, true)`).
+
+## Reste à faire
+1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.
+2. Équilibrage sur le téléphone (rythme des maisons, patience, premiers jours).
+3. Rond-points, sens uniques, feux (boutons de la maquette) ; heures des besoins (pain le matin, café l'après-midi).
+4. Sons, sauvegarde d'une partie en cours, tuto guidé plus poussé.
+5. Artefact (accord à demander), crédits (aucune ressource externe sauf la police Outfit déjà créditée).
 
 ## Étapes
-1. Valider les écrans clés (clair et sombre) et le nom.
-2. Prototype : carte fixe, routes au doigt, 3 besoins, jauge, file d'attente (dans `petit-bourg/`, démo).
-3. Semaines, cartes de fin de semaine, matériel (ponts, ronds-points, sens uniques).
-4. Fiches de maison, aide guidée, sons, étiquettes ; défi du jour et classements si souhaités.
+1. ✅ Maquettes validées, nom et règles choisis (28/11).
+2. ✅ Prototype jouable (28/11).
+3. Essais sur le téléphone, retours, équilibrage.
+4. Classements, rond-points et sens uniques, sons.
