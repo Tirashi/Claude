@@ -201,8 +201,22 @@ Session 5c : 11 nouvelles pages du journal d'Aubrin dans 11 cartes (12 avec la p
 ## La Dernière Lanterne, quêtes et Catacombes (27/11)
 Session 5d : trois quêtes de compagnons (menu des lanternes après la fin), Catacombes des premiers veilleurs (2 salles, 5 équipements, Premier Veilleur niveau 15). Cache v132. Reste : essai sur le téléphone, sons, sortie de démo, `LUDO1-`.
 - **27/11 — Démineur, thème sombre** : maquette 4 (3 thèmes), A « Nuit d'été » choisie ; réglage Auto · Clair · Sombre dans le menu, couleurs en variables, tuiles de nuit, lune et lucioles, pas d'éclair blanc au chargement.
+
+## Picross Dex : la Boutique (27/11)
+4e onglet **Boutique**, ouvert dès le début : 41 objets d'Émeraude en picross 15×15 (12 balls, soins, minéraux, baies, objets) convertis automatiquement depuis la planche d'objets (24×24), plus le **Charme Chroma** dessiné à la main (sa capture double la chance de chromatique, `shinyChance()`). Les objets (`shop: true` dans `dessins.js`) ne sont pas sauvages, n'ont pas de fuite et ne comptent ni pour les légendaires ni pour le classement du Dex. Pas de monnaie. Noms français à relire (certains objets ont été reconnus à l'œil). Crédits ajoutés dans `credits/index.html`.
+
+## Picross Dex : Sinnoh (27/11)
+4e onglet **Sinnoh** (n° 387 à 493, 107 dessins), ouvert par la capture de Deoxys. Dessins faits d'après les icônes de menu de PokéAPI : celles de la 4e génération (32×32) pour 55 Pokémon et celles de la 7e (40×30) pour 52, au choix de l'utilisateur Pokémon par Pokémon via la maquette `maquettes/picross-sinnoh.html` ; méthode : moyenne de blocs en 15×15, couleurs lues sur l'icône. Chromatiques : 106 sur 107 (sprites Platinum normal contre chromatique, `chroma.js`). Légendaires (14, par étapes) : lacs à 10 captures, Dialga et Palkia après les lacs, Heatran à 30, Regigigas à 50, Giratina après Dialga et Palkia, Cresselia à 60, Darkrai après Cresselia, Phione et Manaphy à 70, Shaymin à 85, Arceus après tous les autres. Cache v135.
 - 26/11 — Les Bannis : comparaison avec Slotbound (cdc § 18) et maquette 5 « le dé d'abord » (A dés des condamnés, B un seul dé, C cartes), à choisir.
 - 27/11 — Les Bannis : maquette 6 « dés à symboles » (classe, équipement, rareté ; atelier qui remplace des faces), après le retour sur la maquette 5.
 - 27/11 — Les Bannis, session 3 : dés à symboles jouables (recrues par dés de case, objets QUOI + QUALITE, atelier, dé d'événement, tuto), direction B (cdc § 19).
 - 27/11 — Les Bannis, session 3b : interface moderne dans tout le jeu, dés qui roulent (rebond, faces qui défilent, ombre), fil d'étapes et consignes « A FAIRE » (cdc § 19).
 - **27/11 — Démineur, page qui défilait** (retour d'essai sur Android) : `#app` en `position: fixed` collé aux bords de l'écran visible au lieu de `100dvh`, grille recalculée sur `visualViewport`.
+
+## Picross Dex : Pokédex rétro et Arène (28/11)
+- **Rétro** : 5e onglet, 152 dessins (151 + Missingno caché), tirés de la planche de @emimonserrate (icônes 16×16 en 3 tons, [lien](https://www.deviantart.com/emimonserrate/art/Pokemon-1st-Gen-699926938)) avec la méthode du Minidex (16×16 moins une rangée et une colonne) ; ouvert dès le début, sans herbes, noms cachés jusqu'à la résolution ; ne compte pas pour les légendaires ; Missingno apparaît à 151/151.
+- **Arène** : 6e onglet, 32 badges (images PokéAPI `sprites/badges/1-32`, convertis en 15×15 version « contour et 4 couleurs ») ; le badge n d'une région s'ouvre à n huitièmes des Pokémon non légendaires capturés dans cette région (`arenaNeed`).
+- Les trois sections « à côté » (Boutique, Rétro, Arène) partagent `sideDex(p)` : jamais sauvages, hors des seuils de légendaires, captures marquées `side: true` et ignorées par le classement familial (`ludo-scores.js`). Cache v138.
+
+## Picross Dex : menus refaits (28/11)
+Direction B de la [maquette](../maquettes/picross-menus.html) : seules les régions du Pokédex (Kanto, Johto, Hoenn, Sinnoh) restent des puces dans l'écran ; les sections (DEX, RÉTRO, ARÈNE, BOUTIQUE) sont des boutons sous l'écran, à la place des boutons décoratifs (visibles seulement dans le Dex, la manette décorative revient dans une grille) ; un seul bandeau de message (première ligne, le reste se déplie au toucher) ; aide derrière le bouton « ? » ; herbes compactées ; compteur « n/total · CHROMA n ». Le bloc de transfert de sauvegarde (et `exportCode`/`importCode`) est retiré : le bouton SAUVEGARDES de l'accueil fait déjà tout (code LUDO1-, anciens PICROSSDEX1- acceptés), et `picross/fiche.js` garde maintenant les chromatiques. Cache v139.

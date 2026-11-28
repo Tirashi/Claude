@@ -113,7 +113,11 @@ Un picross (nonogramme) dans un boîtier de Dex rouge façon 16 bits. Chaque gri
 - Mewtwo apparaît une fois les trois oiseaux capturés et 40 picross terminés, et Mew (Pokémon fabuleux) une fois Mewtwo capturé. Un Pokémon déjà capturé n'est jamais reverrouillé.
 - Les nouvelles grilles sont toujours ajoutées en fin de liste, sans toucher aux anciennes, pour que les sauvegardes restent valides.
 - **Johto** s'ouvre après la capture de Mewtwo (100 Pokémon) et **Hoenn** après celle de Celebi (135 Pokémon, de n° 252 à 386), chacun dans son onglet. Les légendaires de Hoenn arrivent par étapes : Regirock, Regice et Registeel après 10 captures à Hoenn, Latias et Latios (qui rôdent dans l'herbe) après 20, Kyogre et Groudon après 30, Rayquaza une fois les deux capturés, Jirachi après 100 et Deoxys quand tous les autres sont capturés.
+- **Sinnoh** (n° 387 à 493, 107 Pokémon) s'ouvre après la capture de Deoxys. Ses légendaires arrivent par étapes : Créhelf, Créfollet et Créfadet après 10 captures à Sinnoh, Dialga et Palkia une fois les trois lacs capturés, Heatran après 30, Regigigas après 50, Giratina après Dialga et Palkia, Cresselia après 60, Darkrai après Cresselia, Phione et Manaphy après 70, Shaymin après 85 et Arceus quand tous les autres sont capturés.
 - **Pokémon chromatiques** : une rencontre sur dix environ fait surgir un Pokémon aux couleurs spéciales (« Quelque chose brille dans les hautes herbes ! »). Une fois la grille terminée, il rejoint le Dex avec ses couleurs chromatiques et une étoile ★ ; le Dex compte aussi les chromatiques.
+- **Pokédex rétro** : un onglet ouvert dès le début avec les 151 Pokémon de Kanto en trois tons, façon vieux Dex. Les noms se révèlent une fois la grille résolue. Quand les 151 sont faits, un bug apparaît : Missingno.
+- **Arène** : 32 badges, 8 par région (Kanto, Johto, Hoenn, Sinnoh). Le badge n d'une région s'ouvre quand tu as capturé n huitièmes de ses Pokémon ; chaque badge est un picross.
+- **Boutique** : un onglet toujours ouvert avec 41 objets (balls, soins, minéraux, baies…) à obtenir en résolvant leur grille, sans condition. Le Charme Chroma double la chance de rencontrer un Pokémon chromatique.
 - **Mode test** : toucher 5 fois le titre PICROSS DEX ouvre toutes les grilles du Dex (légendaires compris) et rend les indices illimités ; 5 nouveaux appuis le coupent. Les captures y comptent comme d'habitude.
 - Clic ou toucher pour remplir, clic droit ou outil CROIX pour marquer, glisser pour peindre une ligne.
 - Indices barrés quand une ligne est juste, aperçu miniature, chrono, annuler.
@@ -121,7 +125,7 @@ Un picross (nonogramme) dans un boîtier de Dex rouge façon 16 bits. Chaque gri
 - **Manette du mode ZOOM** : une croix directionnelle déplace un curseur sur la grille, A remplit et B pose une croix (un second appui efface). Garder A ou B appuyé en se déplaçant remplit ou barre toute une ligne ; garder une flèche appuyée fait défiler le curseur.
 - 3 indices par grille (chacun complète une ligne), illimités en mode test. Effacer la grille ne les rend pas.
 - Progression, records et grilles en cours sauvegardés dans le navigateur.
-- **Transférer ma sauvegarde** (en bas du Dex) : copie un code dans le presse-papiers et le colle dans un autre navigateur, par exemple pour passer du navigateur intégré de Facebook à Chrome. L'import fusionne les deux progressions et garde le meilleur temps.
+- **Changer de navigateur** : le transfert des sauvegardes se fait depuis l'accueil de la Ludothèque (bouton SAUVEGARDES) : un seul code pour tous les jeux, y compris Picross Dex (Pokémon capturés, chromatiques, grilles en cours). Les anciens codes PICROSSDEX1- sont toujours acceptés.
 
 Projet de fan à usage strictement personnel, sans lien avec Nintendo, Game Freak ou The Pokémon Company. Le pixel art a été dessiné pour ce jeu.
 

@@ -8,6 +8,7 @@ const PAL = {k:"#20182e", r:"#e0383e", w:"#f6f4ee", b:"#a86a3c", p:"#f4a3b8", n:
   C:"#a8b8cc", D:"#a898c8", E:"#a09a8a", F:"#6e685c", H:"#c8e890"};
 // "w" is white: visible in the reveal but empty in the puzzle.
 const filled = ch => ch !== "." && ch !== "w";
+const sideDex = p => !!(p.shop || p.retro || p.arena);   // Boutique, Pokédex rétro, Arène : hors du Dex principal
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -51,7 +52,7 @@ function shinyMap(p){   // lettres qui changent de couleur chez le Pokémon chro
 }
 const canShiny = p => !!shinyMap(p) && !p.legend && p.no !== "OBJ";
 const SHINY_CHANCE = 0.1;                    // une rencontre sur dix ; un objet de la Boutique (Charme Chroma) pourra l'augmenter
-const shinyChance = () => SHINY_CHANCE;
+const shinyChance = () => captured["charmechroma"] ? SHINY_CHANCE * 2 : SHINY_CHANCE;   // le Charme Chroma double la chance
 function drawArt(canvas, p, size, shiny){
   const H = p.art.length, W = p.art[0].length, sm = shiny ? shinyMap(p) : null;
   canvas.width = W; canvas.height = H;
@@ -68,75 +69,10 @@ let progress = store.get("progress", {});   // unfinished grids, per puzzle id
 let testMode = store.get("testmode", false);   // 5 taps on the title: every grid of the Dex can be opened
 let encounters = store.get("encounters", {}); // current wild encounter per grid size, e.g. {"15x15": "pikachu"}
 let encShiny = store.get("encShiny", {});     // wild Pokémon met in their shiny colours, e.g. {"pikachu": true}
+for (const q of PUZZLES) if (sideDex(q) && captured[q.id] && !captured[q.id].side){ captured[q.id].side = true; store.set("captured", captured); }
 let shinyRun = false;                         // the grid being played is a shiny encounter
 
-/* ---------- save transfer between browsers (e.g. Facebook's in-app browser -> Chrome) ---------- */
-const SAVE_PREFIX = "PICROSSDEX1-";
-function exportCode(){
-  const c = {}, p = {};
-  for (const [id, v] of Object.entries(captured)) c[id] = Object.assign({t: v.time, h: v.hints || 0}, v.shiny ? {s: 1} : {});
-  for (const [id, v] of Object.entries(progress)) if (v && v.cells) p[id] = {c: v.cells.join(""), e: Math.round(v.elapsed || 0), h: v.hints || 0};
-  return SAVE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify({c, p}))));
-}
-function importCode(text){
-  const raw = (text || "").replace(/\s+/g, "");
-  const dec = b => JSON.parse(decodeURIComponent(escape(atob(b))));
-  const at = raw.indexOf(SAVE_PREFIX), atAll = raw.indexOf("LUDO1-");   // LUDO1- : code de tous les jeux, depuis le menu
-  if (at < 0 && atAll < 0) throw new Error("Ce n'est pas un code de sauvegarde : il doit commencer par PICROSSDEX1- ou LUDO1-.");
-  let data;
-  try { data = at >= 0 ? dec(raw.slice(at + SAVE_PREFIX.length)) : ((dec(raw.slice(atAll + 6)).g || {}).picross || {}); }
-  catch (e) { throw new Error("Le code est incomplet ou abîmé. Copie-le de nouveau en entier."); }
-  const byId = Object.fromEntries(PUZZLES.map(q => [q.id, q])), before0 = Object.assign({}, captured);
-  let added = 0, faster = 0, grids = 0;
-  for (const [id, v] of Object.entries(data.c || {})){
-    if (!byId[id] || !(v.t > 0)) continue;
-    const mine = captured[id];
-    const mk = () => Object.assign({time: Math.round(v.t), hints: v.h || 0}, v.x ? {test: true} : {}, v.s ? {shiny: true} : {});
-    if (!mine){ captured[id] = mk(); added++; }
-    else if (v.t + HINT_MS * (v.h || 0) < mine.time + HINT_MS * (mine.hints || 0)){ captured[id] = mk(); if (mine.shiny) captured[id].shiny = true; faster++; }
-    if (v.s && captured[id] && !captured[id].shiny) captured[id].shiny = true;   // un chromatique n'est jamais perdu
-  }
-  for (const [id, v] of Object.entries(data.p || {})){
-    const q = byId[id];
-    if (!q || captured[id] || progress[id] || typeof v.c !== "string") continue;
-    if (v.c.length !== q.art.length * q.art[0].length || /[^012]/.test(v.c)) continue;
-    progress[id] = {cells: [...v.c].map(Number), elapsed: v.e || 0, hints: v.h || 0}; grids++;
-  }
-  // grilles en cours devenues inutiles : seulement pour les Pokémon que cet import vient d'ajouter
-  for (const [id, v] of Object.entries(data.c || {})) if (v && v.t > 0 && progress[id] && !Object.prototype.hasOwnProperty.call(before0, id)) delete progress[id];
-  store.set("captured", captured); store.set("progress", progress);
-  return {added, faster, grids};
-}
-function setXferRes(text, ok){ const el = $("xferRes"); el.textContent = text; el.className = "res " + (ok ? "ok" : "err"); }
-$("xferBtn").onclick = () => {
-  const box = $("xfer"); box.hidden = !box.hidden; $("xferBtn").setAttribute("aria-expanded", !box.hidden);
-  if (!box.hidden) box.scrollIntoView({behavior: "smooth", block: "start"});
-};
-$("exportBtn").onclick = () => {
-  const code = exportCode(), box = $("exportBox");
-  box.value = code; box.hidden = false;
-  const n = Object.keys(captured).length;
-  const done = ok => setXferRes(ok ? `Sauvegarde copiée (${n} Pokémon). Colle-la dans l'autre navigateur.`
-                                   : "Copie automatique impossible ici : appuie longuement sur le code ci-dessus, puis Copier.", ok);
-  try { navigator.clipboard.writeText(code).then(() => done(true), () => { box.focus(); box.select(); done(false); }); }
-  catch (e) { box.focus(); box.select(); done(false); }
-};
-$("pasteBtn").onclick = async () => {
-  try { const t = await navigator.clipboard.readText(); if (t) { $("importBox").value = t; setXferRes("Code collé. Appuie sur IMPORTER.", true); return; } } catch (e) {}
-  $("importBox").focus(); setXferRes("Appuie longuement dans la case, puis Coller.", false);
-};
-$("importBtn").onclick = () => {
-  try {
-    const r = importCode($("importBox").value);
-    const parts = [];
-    if (r.added) parts.push(`${r.added} Pokémon ajouté${r.added > 1 ? "s" : ""}`);
-    if (r.faster) parts.push(`${r.faster} record${r.faster > 1 ? "s" : ""} amélioré${r.faster > 1 ? "s" : ""}`);
-    if (r.grids) parts.push(`${r.grids} grille${r.grids > 1 ? "s" : ""} en cours`);
-    setXferRes(parts.length ? "Importé : " + parts.join(", ") + "." : "Rien de nouveau : cette sauvegarde est déjà à jour ici.", true);
-    $("importBox").value = ""; renderList(); SFX.win();
-    if ((r.added || r.faster) && window.LudoScores) LudoScores.resync().then(() => { crowns = null; markCrowns(); });
-  } catch (e) { setXferRes(e.message, false); blip([196, 147], "square", .08, .05); }
-};
+/* Le transfert des sauvegardes se fait depuis l'accueil de la Ludothèque (bouton SAUVEGARDES, code LUDO1-). */
 if (/FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent)) $("fbNote").hidden = false;
 
 /* ---------- legendary birds: locked until enough grids are solved ---------- */
@@ -153,11 +89,11 @@ const LOCK = {art:[
   ".kkkkkkkk.",
   ".........."]};
 const MEWTWO_AT = 40;
-const solvedCount = () => PUZZLES.filter(p => (!p.legend || p.legend === "mew") && captured[p.id]).length;
+const solvedCount = () => PUZZLES.filter(p => (!p.legend || p.legend === "mew") && !sideDex(p) && captured[p.id]).length;
 const legendsOpen = () => solvedCount() >= UNLOCK_AT;
 const BIRDS = PUZZLES.filter(p => p.legend === true);
 const birdsDone = () => BIRDS.filter(p => captured[p.id]).length;
-const allDone = () => PUZZLES.filter(p => p.legend !== "mewtwo" && captured[p.id]).length;   // oiseaux compris
+const allDone = () => PUZZLES.filter(p => p.legend !== "mewtwo" && !sideDex(p) && captured[p.id]).length;   // oiseaux compris
 const mewtwoOpen = () => birdsDone() === BIRDS.length && allDone() >= MEWTWO_AT;
 const MEWTWO = PUZZLES.find(p => p.legend === "mewtwo");
 const mewOpen = () => !!captured[MEWTWO.id];
@@ -181,7 +117,7 @@ const lugiaOpen = () => johtoUnlocked() && johtoCount() >= lugiaAt();
 const celebiOpen = () => PUZZLES.filter(p => p.legend === "lugia" || p.legend === "hooh").every(p => captured[p.id]);
 const johtoLegendOpen = p => isDog(p) ? Object.values(encounters).includes(p.id)
   : p.legend === "hooh" ? hoohOpen() : p.legend === "lugia" ? lugiaOpen() : celebiOpen();
-const isLocked = p => !captured[p.id] && (isHoennLegend(p) ? !hoennLegendOpen(p) : isJohtoLegend(p) ? !johtoLegendOpen(p) : p.legend === "mew" ? !mewOpen() : p.legend === "mewtwo" ? !mewtwoOpen() : (!!p.legend && !legendsOpen()));
+const isLocked = p => !captured[p.id] && (p.arena ? arenaCount(p) < arenaNeed(p) : p.legend === "missingno" ? retroCount() < RETRO_TOTAL : isSinnohLegend(p) ? !sinnohLegendOpen(p) : isHoennLegend(p) ? !hoennLegendOpen(p) : isJohtoLegend(p) ? !johtoLegendOpen(p) : p.legend === "mew" ? !mewOpen() : p.legend === "mewtwo" ? !mewtwoOpen() : (!!p.legend && !legendsOpen()));
 function legendMsg(){
   const left = UNLOCK_AT - solvedCount();
   if (left > 0) return `Termine encore <b>${left}</b> picross pour réveiller les trois oiseaux légendaires.`;
@@ -211,6 +147,34 @@ const deoxysOpen = () => PUZZLES.filter(p => isHoennLegend(p) && p.legend !== "d
 const hoennLegendOpen = p => p.legend === "lati" ? Object.values(encounters).includes(p.id)
   : p.legend === "regi" ? regiOpen() : p.legend === "kyogre" || p.legend === "groudon" ? kgOpen()
   : p.legend === "rayquaza" ? rayquazaOpen() : p.legend === "jirachi" ? jirachiOpen() : deoxysOpen();
+/* Sinnoh legendaries (opens once Deoxys, the last Pokémon of Hoenn, is captured)
+   - Uxie, Mesprit and Azelf after 10 Sinnoh captures; Dialga and Palkia once the three lake guardians are caught
+   - Heatran after 30, Regigigas after 50, Giratina once Dialga and Palkia are caught
+   - Cresselia after 60, Darkrai once Cresselia is caught, Phione and Manaphy after 70, Shaymin after 85
+   - Arceus once every other legend of Sinnoh is caught */
+const SINNOH_LEGENDS = ["lake", "dp", "heatran", "regigigas", "giratina", "cresselia", "darkrai", "manaphy", "shaymin", "arceus"];
+const isSinnohLegend = p => SINNOH_LEGENDS.includes(p.legend);
+const sinnohCount = () => PUZZLES.filter(p => !p.legend && captured[p.id] && regionOf(p) === "sinnoh").length;
+const sinnohAt = n => Math.min(n, PUZZLES.filter(p => !p.legend && regionOf(p) === "sinnoh").length);   // capped to what exists
+const sinnohAtLeast = n => sinnohUnlocked() && sinnohCount() >= sinnohAt(n);
+const arceusOpen = () => PUZZLES.filter(p => isSinnohLegend(p) && p.legend !== "arceus").every(p => captured[p.id]);
+const SINNOH_RULES = {lake: () => sinnohAtLeast(10), dp: () => legendDone("lake"), heatran: () => sinnohAtLeast(30), regigigas: () => sinnohAtLeast(50),
+  giratina: () => legendDone("dp"), cresselia: () => sinnohAtLeast(60), darkrai: () => legendDone("cresselia"), manaphy: () => sinnohAtLeast(70),
+  shaymin: () => sinnohAtLeast(85), arceus: arceusOpen};
+const sinnohLegendOpen = p => SINNOH_RULES[p.legend]();
+function sinnohMeta(p){
+  const c = n => `${Math.min(sinnohCount(), sinnohAt(n))}/${sinnohAt(n)} à Sinnoh`;
+  return {lake: () => c(10), dp: () => "après les trois lacs", heatran: () => c(30), regigigas: () => c(50), giratina: () => "après Dialga et Palkia",
+    cresselia: () => c(60), darkrai: () => "après Cresselia", manaphy: () => c(70), shaymin: () => c(85), arceus: () => "après les autres légendaires"}[p.legend]();
+}
+/* Rétro : les 151 de Kanto en deux tons, ouverts dès le début ; Missingno apparaît quand les 151 sont capturés.
+   Arène : le badge n d'une région (8 par région) s'ouvre quand on a capturé n huitièmes de ses Pokémon (légendaires exclus). */
+const retroCount = () => PUZZLES.filter(p => p.retro && !p.legend && captured[p.id]).length;
+const RETRO_TOTAL = PUZZLES.filter(p => p.retro && !p.legend).length;
+const arenaTotal = reg => PUZZLES.filter(p => !p.legend && !sideDex(p) && regionOf(p) === reg).length;
+const arenaCount = p => PUZZLES.filter(q => !q.legend && !sideDex(q) && captured[q.id] && regionOf(q) === p.arena).length;
+const arenaNeed = p => Math.ceil(arenaTotal(p.arena) * p.badge / 8);
+const REGION_NAME = {kanto: "Kanto", johto: "Johto", hoenn: "Hoenn", sinnoh: "Sinnoh"};
 const dexNum = p => p.no === "OBJ" ? 0 : parseInt(p.no, 10);
 const DEX_ORDER = PUZZLES.map((_, i) => i).sort((a, b) => dexNum(PUZZLES[a]) - dexNum(PUZZLES[b]));
 
@@ -218,14 +182,56 @@ const DEX_ORDER = PUZZLES.map((_, i) => i).sort((a, b) => dexNum(PUZZLES[a]) - d
 const johtoUnlocked = () => !!captured[MEWTWO.id];
 const johtoVisible = () => johtoUnlocked() || testMode;
 // Togepi (#175) waits in the Kanto Dex and moves to Johto when it opens
-const regionOf = p => { if (p.no === "OBJ") return "kanto"; const n = dexNum(p); return n > 251 ? "hoenn" : n > 151 && (p.id !== "togepi" || johtoUnlocked()) ? "johto" : "kanto"; };
+const regionOf = p => { if (p.shop) return "boutique"; if (p.retro) return "retro"; if (p.arena) return "arene"; if (p.no === "OBJ") return "kanto"; const n = dexNum(p); return n > 386 ? "sinnoh" : n > 251 ? "hoenn" : n > 151 && (p.id !== "togepi" || johtoUnlocked()) ? "johto" : "kanto"; };
 // Hoenn (n° 252 à 386) opens once Celebi, the last Pokémon of Johto, is captured
 const CELEBI = PUZZLES.find(p => p.legend === "celebi");
 const hoennUnlocked = () => !!captured[CELEBI.id];
 const hoennVisible = () => hoennUnlocked() || testMode;
+// Sinnoh (n° 387 à 493) opens once Deoxys, the last Pokémon of Hoenn, is captured
+const DEOXYS = PUZZLES.find(p => p.legend === "deoxys");
+const sinnohUnlocked = () => !!captured[DEOXYS.id];
+const sinnohVisible = () => sinnohUnlocked() || testMode;
 let region = store.get("region", "kanto");
-const curRegion = () => region === "hoenn" && hoennVisible() ? "hoenn" : region === "johto" && johtoVisible() ? "johto" : "kanto";
-function setRegion(r){ region = r; store.set("region", r); if (r === "johto") store.set("johtoSeen", true); if (r === "hoenn") store.set("hoennSeen", true); renderList(); }
+const curRegion = () => region === "boutique" || region === "retro" || region === "arene" ? region : region === "sinnoh" && sinnohVisible() ? "sinnoh" : region === "hoenn" && hoennVisible() ? "hoenn" : region === "johto" && johtoVisible() ? "johto" : "kanto";
+const DEX_REGIONS = ["kanto", "johto", "hoenn", "sinnoh"], isDexRegion = r => DEX_REGIONS.includes(r);
+function setRegion(r){ region = r; store.set("region", r); if (isDexRegion(r)) store.set("lastDex", r); if (r === "johto") store.set("johtoSeen", true); if (r === "hoenn") store.set("hoennSeen", true); if (r === "sinnoh") store.set("sinnohSeen", true); if (r === "boutique" || r === "retro" || r === "arene") store.set(r + "Seen", true); renderList(); }
+
+function sinnohMsg(){
+  const n = sinnohCount(), out = [], pick = l => PUZZLES.filter(p => p.legend === l);
+  if (!n) out.push("Bienvenue à <b>Sinnoh</b> ! Une nouvelle région, de nouveaux Pokémon dans les hautes herbes.");
+  const stages = [[10, "les trois gardiens des lacs"], [30, "<b>Heatran</b>"], [50, "<b>Regigigas</b>"], [60, "<b>Cresselia</b>"], [70, "<b>Phione</b> et <b>Manaphy</b>"], [85, "<b>Shaymin</b>"]];
+  const next = stages.find(([at]) => !sinnohAtLeast(at));
+  if (next) out.push(`Capture encore <b>${sinnohAt(next[0]) - n}</b> Pokémon à Sinnoh pour faire apparaître ${next[1]}.`);
+  const seen = [["lake", "Uxie, Mesprit et Azelf", "480 à 482"], ["dp", "Dialga et Palkia", "483 et 484"], ["heatran", "Heatran", "485"], ["regigigas", "Regigigas", "486"],
+    ["giratina", "Giratina", "487"], ["cresselia", "Cresselia", "488"], ["darkrai", "Darkrai", "491"], ["manaphy", "Phione et Manaphy", "489 et 490"], ["shaymin", "Shaymin", "492"], ["arceus", "Arceus", "493"]];
+  for (const [l, nm, no] of seen) if (SINNOH_RULES[l]() && !pick(l).every(p => captured[p.id])) out.push(`<b>${nm}</b> ${pick(l).length > 1 ? "sont apparus" : "est apparu"} dans le Dex (n° ${no}) !`);
+  return out.join("<br>");
+}
+
+function retroMsg(){
+  const n = retroCount(), out = [`Le Pokédex <b>rétro</b> : les ${RETRO_TOTAL} Pokémon de Kanto en deux tons, ouverts dès le début (${n}/${RETRO_TOTAL}). Les noms se révèlent une fois la grille résolue.`];
+  const mn = PUZZLES.find(p => p.legend === "missingno");
+  if (n < RETRO_TOTAL) out.push(`Termine-les tous : quelque chose se cache derrière le dernier.`);
+  else if (!captured[mn.id]) out.push(`Un bug brille dans le Dex : <b>MISSINGNO</b> est apparu !`);
+  return out.join("<br>");
+}
+function areneMsg(){
+  const out = ["Bienvenue à l'<b>Arène</b> ! Chaque badge est un picross. Il s'ouvre en capturant des Pokémon de sa région : un badge tous les huitièmes."];
+  const done = PUZZLES.filter(p => p.arena && captured[p.id]).length;
+  for (const reg of Object.keys(REGION_NAME)){
+    const total = arenaTotal(reg), n = PUZZLES.filter(q => !q.legend && !sideDex(q) && captured[q.id] && regionOf(q) === reg).length;
+    if (reg === "kanto" || n || reg === "johto" && johtoVisible() || reg === "hoenn" && hoennVisible() || reg === "sinnoh" && sinnohVisible())
+      out.push(`${REGION_NAME[reg]} : <b>${n}/${total}</b> captures, ${PUZZLES.filter(p => p.arena === reg && captured[p.id]).length}/8 badges`);
+  }
+  return out.join("<br>");
+}
+function boutiqueMsg(){
+  const got = PUZZLES.filter(p => p.shop && captured[p.id]).length, all = PUZZLES.filter(p => p.shop).length;
+  const out = [`Bienvenue à la <b>Boutique</b> ! Chaque grille est un objet à obtenir (${got}/${all}), sans condition.`];
+  if (!captured["charmechroma"]) out.push("Le <b>Charme Chroma</b> double la chance de rencontrer un Pokémon chromatique.");
+  else out.push("Le <b>Charme Chroma</b> brille dans ton sac : les Pokémon chromatiques se montrent deux fois plus souvent.");
+  return out.join("<br>");
+}
 
 function hoennMsg(){
   const n = hoennCount(), out = [];
@@ -265,7 +271,7 @@ function dogRunsAway(p){
 const sizeOf = p => p.art[0].length + "x" + p.art.length;
 const bySize = (a, b) => { const [aw, ah] = a.split("x").map(Number), [bw, bh] = b.split("x").map(Number); return aw*ah - bw*bh; };
 const sizesOf = r => [...new Set(PUZZLES.filter(p => regionOf(p) === r).map(sizeOf))].sort(bySize);
-const wildPool = (size, r = curRegion()) => PUZZLES.filter(p => !p.legend && !captured[p.id] && sizeOf(p) === size && regionOf(p) === r);
+const wildPool = (size, r = curRegion()) => PUZZLES.filter(p => !p.legend && !sideDex(p) && !captured[p.id] && sizeOf(p) === size && regionOf(p) === r);
 const encKey = (size, r = curRegion()) => r === "kanto" ? size : r + ":" + size;   // Kanto keeps the old keys
 function currentEncounter(size, r = curRegion()){
   const k = encKey(size, r), id = encounters[k], p = id && PUZZLES.find(q => q.id === id);
@@ -274,7 +280,7 @@ function currentEncounter(size, r = curRegion()){
   return null;
 }
 const inPlay = p => !!progress[p.id] || Object.values(encounters).includes(p.id);
-const isWild = p => !p.legend && !captured[p.id];   // still hidden in the grass
+const isWild = p => !p.legend && !sideDex(p) && !captured[p.id];   // still hidden in the grass
 function encounter(size){
   let p = currentEncounter(size);
   if (!p){
@@ -344,28 +350,51 @@ function markCrowns(){
     for (const x of rows) if (String(x.board).startsWith("t:")) crowns[x.board.slice(2)] = x;
     crownsAt = performance.now(); if (!$("dexView").hidden) apply(); }).catch(() => {});
 }
+/* un seul bandeau de message : la première ligne ; toucher le bandeau déplie les autres (journal) */
+function setDexMsg(msg){
+  const el = $("dexMsg"), lines = (msg || "").split("<br>").filter(Boolean);
+  el.classList.remove("open"); el.classList.toggle("more", lines.length > 1);
+  el.innerHTML = lines.length > 1 ? `${lines[0]} <b class="moremark">▾</b><span class="rest">${lines.slice(1).map(l => "<br>" + l).join("")}</span>` : lines[0] || "";
+  el.hidden = !lines.length;
+}
+$("dexMsg").onclick = () => { if ($("dexMsg").classList.contains("more")){ $("dexMsg").classList.toggle("open"); SFX.nav(); } };
+$("helpBtn").onclick = () => { const h = helpBox, on = !h.classList.contains("open"); h.classList.toggle("open", on); $("helpBtn").setAttribute("aria-expanded", on); SFX.nav();
+  if (on) h.scrollIntoView({behavior: "smooth", block: "nearest"}); };
 function renderList(){
   const list = $("list"), sc = $("scroller"); if (document.body.classList.contains("index") && list.dataset.region) listScroll[list.dataset.region] = sc.scrollTop;
   if (!$("dexView").hidden) dexMode(true);
   list.innerHTML = "";
   const r = curRegion(), shown = DEX_ORDER.filter(idx => regionOf(PUZZLES[idx]) === r);
-  $("tabs").hidden = !johtoVisible();
-  $("tabHoenn").hidden = !hoennVisible();
-  $("tabKanto").setAttribute("aria-selected", r === "kanto"); $("tabJohto").setAttribute("aria-selected", r === "johto"); $("tabHoenn").setAttribute("aria-selected", r === "hoenn");
-  $("tabJohto").classList.toggle("new", !store.get("johtoSeen", false) && r !== "johto");
-  $("tabHoenn").classList.toggle("new", !store.get("hoennSeen", false) && r !== "hoenn");
-  $("dexView").classList.toggle("johto", r === "johto"); $("dexView").classList.toggle("hoenn", r === "hoenn");
+  const dexReg = isDexRegion(r);
+  $("tabs").hidden = !dexReg; $("tabJohto").hidden = !johtoVisible(); $("tabHoenn").hidden = !hoennVisible(); $("tabSinnoh").hidden = !sinnohVisible();
+  document.querySelector(".grass").hidden = !dexReg;
+  for (const t of ["kanto", "johto", "hoenn", "sinnoh", "retro", "arene", "boutique"]){
+    const id = "tab" + t[0].toUpperCase() + t.slice(1), e = $(id); e.setAttribute("aria-selected", r === t);
+    if (t !== "kanto") e.classList.toggle("new", !store.get(t + "Seen", false) && r !== t);
+    $("dexView").classList.toggle(t, r === t);
+  }
+  $("tabDex").setAttribute("aria-selected", dexReg);
+  const SEC = {retro: "POKÉDEX RÉTRO", arene: "ARÈNE", boutique: "BOUTIQUE"};
+  $("secTitle").hidden = dexReg; $("secTitle").textContent = SEC[r] || "";
   shown.forEach(idx => { const p = PUZZLES[idx];
     const got = captured[p.id];
     const b = document.createElement("button");
     b.className = "entry" + (p.legend ? " legend" : ""); b.type = "button";
-    b.innerHTML = `<span class="no">${p.no === "OBJ" && !got ? "#???" : p.no === "OBJ" ? "OBJ" : "#"+p.no}</span>`;
+    b.innerHTML = `<span class="no">${p.arena ? "BADGE" : p.shop ? "OBJ" : p.no === "OBJ" && !got ? "#???" : p.no === "OBJ" ? "OBJ" : "#"+p.no}</span>`;
     if (isLocked(p) && !testMode){
       b.classList.add("locked");
       const cv = document.createElement("canvas"); drawArt(cv, LOCK, 60); b.appendChild(cv);
-      const mew = p.legend === "mewtwo", hl = isHoennLegend(p), fab = p.legend === "mew" || p.legend === "celebi" || p.legend === "jirachi" || p.legend === "deoxys", jl = isJohtoLegend(p) || hl;
+      if (p.arena || p.legend === "missingno"){   // badge pas encore gagné, ou glitch caché
+        const need = p.arena ? arenaNeed(p) : RETRO_TOTAL, have = p.arena ? Math.min(arenaCount(p), need) : retroCount();
+        b.insertAdjacentHTML("beforeend", `<span class="nm">${p.arena ? p.name : "???"}</span><span class="meta">${have}/${need}${p.arena ? " " + REGION_NAME[p.arena] : " rétro"}</span>`);
+        b.setAttribute("aria-label", p.arena ? `${p.name}, pas encore gagné : ${have} sur ${need} captures` : "Pokémon caché, pas encore apparu");
+        b.onclick = () => { blip([196, 147], "square", .08, .05); $("dexMsg").hidden = false;
+          $("dexMsg").innerHTML = p.arena ? `Il faut <b>${need}</b> Pokémon capturés à ${REGION_NAME[p.arena]} pour ce badge (tu en as ${have}).` : retroMsg(); };
+        list.appendChild(b); return;
+      }
+      const mew = p.legend === "mewtwo", hl = isHoennLegend(p), sl = isSinnohLegend(p), fab = p.legend === "mew" || p.legend === "celebi" || p.legend === "jirachi" || p.legend === "deoxys" || p.legend === "manaphy" || p.legend === "darkrai" || p.legend === "shaymin" || p.legend === "arceus", jl = isJohtoLegend(p) || hl || sl;
       const hc = (n) => `${Math.min(hoennCount(), hoennAt(n))}/${hoennAt(n)} à Hoenn`;
-      const jmeta = !jl ? "" : hl ? (p.legend === "regi" ? hc(REGI_AT) : p.legend === "lati" ? (latisAwake() ? "rôde à Hoenn" : hc(LATI_AT))
+      const jmeta = !jl ? "" : sl ? sinnohMeta(p) : hl ? (p.legend === "regi" ? hc(REGI_AT) : p.legend === "lati" ? (latisAwake() ? "rôde à Hoenn" : hc(LATI_AT))
           : p.legend === "kyogre" || p.legend === "groudon" ? hc(KG_AT) : p.legend === "rayquaza" ? "après Kyogre et Groudon"
           : p.legend === "jirachi" ? hc(JIRACHI_AT) : "après les autres légendaires")
         : isDog(p) ? (dogsAwake() ? "rôde à Johto" : "mystère…")
@@ -378,12 +407,13 @@ function renderList(){
         : mew
         ? `<span class="nm">LÉGENDAIRE</span><span class="meta">${Math.min(allDone(), MEWTWO_AT)}/${MEWTWO_AT} · oiseaux ${birdsDone()}/${BIRDS.length}</span>`
         : `<span class="nm">LÉGENDAIRE</span><span class="meta">${Math.min(solvedCount(), UNLOCK_AT)}/${UNLOCK_AT} picross</span>`);
-      b.setAttribute("aria-label", jl ? `Pokémon légendaire de ${hl ? "Hoenn" : "Johto"}, pas encore apparu`
+      b.setAttribute("aria-label", jl ? `Pokémon légendaire de ${sl ? "Sinnoh" : hl ? "Hoenn" : "Johto"}, pas encore apparu`
                                  : fab ? "Pokémon fabuleux verrouillé : capture Mewtwo pour le faire apparaître"
                                  : mew ? `Pokémon légendaire verrouillé : capture les trois oiseaux et termine ${MEWTWO_AT} picross`
                                        : `Pokémon légendaire verrouillé : termine ${UNLOCK_AT} picross pour le débloquer`);
       b.onclick = () => { blip([196, 147], "square", .08, .05); $("dexMsg").hidden = false;
         $("dexMsg").innerHTML = !jl ? legendMsg()
+          : sl ? (sinnohMsg() || "Ce Pokémon légendaire ne s'est pas encore montré à <b>Sinnoh</b>…")
           : hl ? (p.legend === "lati" && latisAwake() ? `Ce Pokémon légendaire rôde dans les <b>hautes herbes</b> de Hoenn : il peut surgir à chaque rencontre.` : hoennMsg() || "Ce Pokémon légendaire ne s'est pas encore montré à <b>Hoenn</b>…")
           : isDog(p) && dogsAwake() ? `Ce Pokémon légendaire rôde dans les <b>hautes herbes</b> de Johto : il peut surgir à chaque rencontre.`
           : johtoMsg() || "Ce Pokémon légendaire ne s'est pas encore montré à <b>Johto</b>…"; };
@@ -400,7 +430,7 @@ function renderList(){
     }
     if (got){ const cv = document.createElement("canvas"); drawArt(cv, p, 60, got.shiny); b.appendChild(cv); if (got.shiny) b.classList.add("shiny"); }
     else { const u = document.createElement("div"); u.className = "unk"; u.textContent = "?"; b.appendChild(u); }
-    b.insertAdjacentHTML("beforeend", `<span class="nm">${got ? p.name : "???"}</span><span class="meta">${p.art[0].length}×${p.art.length}${got ? " · "+fmt(got.time) : progress[p.id] ? " · en cours" : ""}</span>`);
+    b.insertAdjacentHTML("beforeend", `<span class="nm">${got || p.shop || p.arena ? p.name : "???"}</span><span class="meta">${p.art[0].length}×${p.art.length}${got ? " · "+fmt(got.time) : progress[p.id] ? " · en cours" : ""}</span>`);
     b.setAttribute("aria-label", got ? `${p.name}, capturé en ${fmt(got.time)}` : isWild(p) ? `Pokémon sauvage en cours, grille ${p.art[0].length} par ${p.art.length}` : `N° ${p.no}, grille ${p.art[0].length} par ${p.art.length}, pas encore capturé`);
     if (!got && isWild(p)) b.querySelector(".no").textContent = "#???";
     if (got) b.dataset.id = p.id;
@@ -410,10 +440,10 @@ function renderList(){
   markCrowns();
   const n = shown.filter(idx => captured[PUZZLES[idx].id]).length;
   const shinies = shown.filter(idx => captured[PUZZLES[idx].id] && captured[PUZZLES[idx].id].shiny).length;
-  $("capCount").textContent = `${n}/${shown.length}` + (shinies ? ` · ★${shinies}` : "");
+  $("capCount").textContent = `${n}/${shown.length}` + (shinies ? ` · CHROMA ${shinies}` : "");
   $("capBar").style.width = (100*n/shown.length)+"%";
-  const msg = r === "kanto" ? legendMsg() : r === "johto" ? johtoMsg() : hoennMsg();
-  $("dexMsg").innerHTML = msg; $("dexMsg").hidden = !msg;
+  const msg = r === "kanto" ? legendMsg() : r === "johto" ? johtoMsg() : r === "hoenn" ? hoennMsg() : r === "sinnoh" ? sinnohMsg() : r === "retro" ? retroMsg() : r === "arene" ? areneMsg() : boutiqueMsg();
+  setDexMsg(msg);
   renderSizes();
   $("testNote").hidden = !testMode;
   list.dataset.region = r; sc.scrollTop = listScroll[r] || 0;
@@ -447,7 +477,7 @@ function open(idx, saved){
   $("win").hidden = true; $("tools").hidden = false; $("gpad").classList.remove("off");
   if (window.scrollY > $("playView").getBoundingClientRect().top + window.scrollY) window.scrollTo(0, 0);
   const roaming = isDog(P) && !captured[P.id];
-  $("pNo").textContent = isWild(P) ? "???" : P.no; $("pName").textContent = captured[P.id] || roaming ? P.name : "???";
+  $("pNo").textContent = isWild(P) ? "???" : P.no; $("pName").textContent = captured[P.id] || roaming || P.shop || P.arena ? P.name : "???";
   $("fleeBtn").hidden = !(isWild(P) || roaming); $("fleeBtn").textContent = "FUIR";
   build(); render(); applyZoom();
   if (roaming){
@@ -455,6 +485,7 @@ function open(idx, saved){
     setTimeout(() => blip([131, 196, 262, 196, 262, 330, 392, 523], "sawtooth", .09, .05), 150);
   }
   setMsg(roaming ? `<span class="hl">${P.name}</span> surgit des hautes herbes ! Termine la grille sans la quitter, sinon il s'enfuit.` : captured[P.id] ? `Déjà capturé. Rejoue pour battre <span class="hl">${fmt(captured[P.id].time)}</span>.`
+    : P.shop || P.arena ? `Résous la grille pour obtenir <span class="hl">${P.name}</span>.`
     : isWild(P) ? (shinyRun ? `<span class="hl">★ Quelque chose brille dans les hautes herbes !</span> ` : "") + (cells.some(v => v) ? `Le Pokémon sauvage t'attend toujours…` : `Un Pokémon sauvage apparaît ! Qui se cache dans cette grille ?`)
     : `Qui se cache dans cette grille ?`);
   startT = performance.now() - elapsed; clearInterval(timer); timer = setInterval(tick, 250); tick();
@@ -570,6 +601,7 @@ let winToken = 0;
 function win(){
   const myWin = ++winToken;
   const wasJohto = johtoUnlocked(), wasDogs = dogsAwake(), wasHooh = hoohOpen(), wasLugia = lugiaOpen(), wasCelebi = celebiOpen();
+  const wasSinnoh = sinnohUnlocked(), wasS = Object.fromEntries(SINNOH_LEGENDS.map(l => [l, SINNOH_RULES[l]()]));
   const wasHoenn = hoennUnlocked(), wasRegi = regiOpen(), wasLatis = latisAwake(), wasKG = kgOpen(), wasRay = rayquazaOpen(), wasJir = jirachiOpen(), wasDeo = deoxysOpen();
   const wasOpen = legendsOpen(), wasMew = mewtwoOpen(), wasFab = mewOpen() || !!captured[PUZZLES.find(q => q.legend === "mew").id];
   solved = true; clearInterval(timer); elapsed = performance.now() - startT; $("pTime").textContent = fmt(elapsed);
@@ -593,17 +625,23 @@ function win(){
   $("pName").textContent = P.name;
   SFX.win();
   $("tools").hidden = true; $("gpad").classList.add("off"); padHold = null; setMsg("");
-  $("winTitle").innerHTML = P.no === "OBJ" ? `Tu as trouvé une <span class="hl">${P.name}</span> !`
+  if (sideDex(P) && captured[P.id]) captured[P.id].side = true;
+  store.set("captured", captured);
+  $("winTitle").innerHTML = P.shop || P.arena ? `Tu as obtenu : <span class="hl">${P.name}</span> !`
+    : P.legend === "missingno" ? `<span class="hl">${P.name}</span> a surgi du glitch !`
+    : P.retro ? `<span class="hl">${P.name}</span> rejoint le Dex rétro !`
+    : P.no === "OBJ" ? `Tu as trouvé une <span class="hl">${P.name}</span> !`
     : P.legend === "mew" || P.legend === "celebi" ? `<span class="hl">${P.name}</span>, Pokémon fabuleux, rejoint ton Dex !`
     : P.legend ? `<span class="hl">${P.name}</span>, Pokémon légendaire, rejoint ton Dex !`
     : `<span class="hl">${P.name}</span> a été enregistré dans le Dex !`;
   $("winStats").innerHTML = `TEMPS ${fmt(elapsed)} · INDICES ${hints}` + (before ? (record ? `<br>NOUVEAU RECORD !` : `<br>RECORD ${fmt(before.time)}`) : "")
-    + (wonShiny ? `<br><span class="hl">★ POKÉMON CHROMATIQUE !</span>` : "");
+    + (wonShiny ? `<br><span class="hl">★ POKÉMON CHROMATIQUE !</span>` : "")
+    + (P.id === "charmechroma" && !before ? `<br><span class="hl">LES POKÉMON CHROMATIQUES SE MONTRERONT PLUS SOUVENT !</span>` : "");
   // classement familial : temps + 30 s par indice, et taille du Pokédex
   const L = window.LudoScores;
   if (L && !testMode){
     const id = P.id, name = P.name, value = Math.round(elapsed) + HINT_MS * hints, same = () => myWin === winToken && P && P.id === id && solved;
-    L.submit("picross", "dex", Object.entries(captured).filter(([k, v]) => k !== "pokeball" && !v.test).length, false);
+    L.submit("picross", "dex", Object.entries(captured).filter(([k, v]) => k !== "pokeball" && !v.test && !sideDex(PUZZLES.find(q => q.id === k) || {})).length, false);
     if (L.joined()) L.submit("picross", "t:" + id, value, true).then(r => {
       crowns = null; if (!$("dexView").hidden) markCrowns();
       if (!r || !same()) return;
@@ -637,6 +675,19 @@ function win(){
   if (!wasRay && rayquazaOpen()) announce("UN CRI DANS LE CIEL… RAYQUAZA DESCEND !", [523, 659, 784, 1047, 1319, 1568, 2093], "triangle", 1300);
   if (!wasJir && jirachiOpen()) announce("UNE ÉTOILE FILANTE… JIRACHI EST APPARU !", [1047, 1319, 1568, 2093, 1568, 2093, 2637], "triangle", 1700);
   if (!wasDeo && deoxysOpen()) announce("UN MÉTÉORE TOMBE SUR HOENN… DEOXYS !", [220, 233, 247, 262, 523, 494, 466, 440, 880, 1760], "square", 1700);
+  if (!wasSinnoh && sinnohUnlocked()) announce("UN NOUVEAU POKÉDEX S'OUVRE… SINNOH !", [392, 523, 659, 784, 659, 784, 1047, 1319, 1047, 1568], "triangle", 3500);
+  const sAnn = {lake: ["TROIS LACS S'ÉVEILLENT… UXIE, MESPRIT ET AZELF !", [523, 659, 784, 1047, 784, 1047, 1319], "triangle"],
+    dp: ["LE TEMPS ET L'ESPACE SE TORDENT… DIALGA ET PALKIA !", [196, 247, 294, 392, 494, 587, 784], "sawtooth"],
+    heatran: ["UN VOLCAN GRONDE… HEATRAN EST APPARU !", [131, 165, 196, 262, 196, 262, 330, 392], "square"],
+    regigigas: ["UN GÉANT SE RÉVEILLE… REGIGIGAS !", [98, 131, 98, 165, 131, 196, 147, 262], "sawtooth"],
+    giratina: ["UN MONDE À L'ENVERS S'OUVRE… GIRATINA !", [220, 233, 247, 262, 523, 494, 466, 440, 880, 1760], "square"],
+    cresselia: ["UN CROISSANT DE LUNE… CRESSELIA EST APPARU !", [1047, 1319, 1568, 2093, 1568, 2093, 2637], "triangle"],
+    darkrai: ["UNE OMBRE S'ALLONGE… DARKRAI !", [220, 208, 196, 185, 175, 165, 156], "sawtooth"],
+    manaphy: ["LA MER SOUFFLE… PHIONE ET MANAPHY !", [523, 659, 784, 1047, 1319, 1568, 2093], "triangle"],
+    shaymin: ["UN PARFUM DE FLEURS… SHAYMIN EST APPARU !", [1047, 1319, 1568, 2093, 1568, 2093, 2637], "triangle"],
+    arceus: ["TOUT S'ARRÊTE… ARCEUS, LE CRÉATEUR, EST APPARU !", [523, 659, 784, 1047, 1319, 1568, 2093, 2637], "triangle"]};
+  let sAt = 1500;
+  for (const l of SINNOH_LEGENDS) if (!wasS[l] && SINNOH_RULES[l]()){ const [txt, notes, wave] = sAnn[l]; announce(txt, notes, wave, sAt); sAt += 400; }
   if (!wasMew && mewtwoOpen()){
     $("winStats").innerHTML += `<br><span class="hl">UN POKÉMON MYSTÉRIEUX EST APPARU… MEWTWO !</span>`;
     setTimeout(() => blip([220, 233, 247, 262, 523, 494, 466, 440, 880, 1760], "square", .14, .05), 1300);
@@ -777,8 +828,13 @@ $("fleeBtn").onclick = () => {
   fleeArm = false; clearTimeout(fleeT); flee();
 };
 let titleTaps = 0, titleT = null;
+$("tabDex").onclick = () => { if (!isDexRegion(curRegion())){ SFX.nav(); setRegion(store.get("lastDex", "kanto")); } };
 $("tabKanto").onclick = () => { if (curRegion() !== "kanto"){ SFX.nav(); setRegion("kanto"); } };
 $("tabJohto").onclick = () => { if (curRegion() !== "johto"){ SFX.nav(); setRegion("johto"); } };
+$("tabBoutique").onclick = () => { if (curRegion() !== "boutique"){ SFX.nav(); setRegion("boutique"); } };
+$("tabRetro").onclick = () => { if (curRegion() !== "retro"){ SFX.nav(); setRegion("retro"); } };
+$("tabArene").onclick = () => { if (curRegion() !== "arene"){ SFX.nav(); setRegion("arene"); } };
+$("tabSinnoh").onclick = () => { if (curRegion() !== "sinnoh"){ SFX.nav(); setRegion("sinnoh"); } };
 $("tabHoenn").onclick = () => { if (curRegion() !== "hoenn"){ SFX.nav(); setRegion("hoenn"); } };
 $("title").addEventListener("click", () => {
   titleTaps++; clearTimeout(titleT); titleT = setTimeout(() => { titleTaps = 0; }, 1500);
