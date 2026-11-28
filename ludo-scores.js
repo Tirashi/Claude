@@ -184,10 +184,10 @@
     var dm = readKey("demineur.best", {}) || {}; ["facile", "moyen", "difficile"].forEach(function (k){ lo("demineur", "best:" + k, dm[k]); });
     var dj = readKey("demineur.jour", {}) || {}; Object.keys(dj).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("demineur", "daily:" + k, dj[k]); });
     hi("demineur", "prairie", (readKey("demineur.prairie", {}) || {}).score || 0);
-    var nb = readKey("nurikabe.best", {}) || {}; [4, 5, 7, 9].forEach(function (n){ lo("nurikabe", "best:" + n, nb[n]); });
-    var nj = readKey("nurikabe.jour", {}) || {}; Object.keys(nj).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("nurikabe", "daily:" + k, nj[k]); });
-    var cb = readKey("codesecret.best", {}) || {}; ["N", "D"].forEach(function (n){ lo("codesecret", "best:" + n, cb[n]); });
-    var cj = readKey("codesecret.jour", {}) || {}; Object.keys(cj).forEach(function (k){ if (/^[ND]\d{8}$/.test(k)) lo("codesecret", "daily" + k.charAt(0) + ":" + k.slice(1), cj[k]); });
+    var nuB = readKey("nurikabe.best", {}) || {}; [4, 5, 7, 9].forEach(function (n){ lo("nurikabe", "best:" + n, nuB[n]); });
+    var nuJ = readKey("nurikabe.jour", {}) || {}; Object.keys(nuJ).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("nurikabe", "daily:" + k, nuJ[k]); });
+    var csB = readKey("codesecret.best", {}) || {}; ["N", "D"].forEach(function (n){ lo("codesecret", "best:" + n, csB[n]); });
+    var csJ = readKey("codesecret.jour", {}) || {}; Object.keys(csJ).forEach(function (k){ if (/^[ND]\d{8}$/.test(k)) lo("codesecret", "daily" + k.charAt(0) + ":" + k.slice(1), csJ[k]); });
     var qd = readKey("queens16.daily", {}) || {}; Object.keys(qd).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("queens", "daily:" + k, qd[k]); });
     var d = readKey("lignee.daily", {}) || {};
     Object.keys(d).forEach(function (code){ if (/^[CR]2-J[0-9A-Z]+$/.test(code)) lo("lignee", "daily:" + code, d[code]); });
