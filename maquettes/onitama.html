@@ -1,0 +1,202 @@
+<title>Duel des cartes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Shippori+Mincho+B1:wght@600;800&family=Orbitron:wght@600;800&display=swap">
+<style>
+/* Plan : un plateau 5 × 5 et des cartes de mouvement, trois directions commutables.
+   A = Washi (papier et encre, clair), B = Laque (bois et laque, volumes), C = Néon (nuit). Chaque direction est un look assumé :
+   tokens sur :root, redéfinis par data-dir. */
+:root{
+  --bg:#ece5d3;--panel:#f7f3ea;--ink:#1d1b19;--mute:#6f6556;--accent:#d2452b;--onaccent:#fff7ef;--line:#cdbf9f;--r:6px;
+  --c1:#f3ecdc;--c2:#ebe2cd;--grid:#bcae8f;--frame:#1d1b19;--me:#d2452b;--op:#1d1b19;--meink:#fff;--opink:#f7f3ea;--temple:rgba(210,69,43,.28);
+  --hint:#d2452b;--ok:#2f8a3d;--err:#c0392b;--title:'Shippori Mincho B1',Georgia,serif;--body:'Outfit',system-ui,sans-serif;color-scheme:light;
+}
+:root[data-dir="B"]{
+  --bg:#2a1c12;--panel:#3a281a;--ink:#f3e3c8;--mute:#bba27e;--accent:#e0a84a;--onaccent:#2a1c10;--line:#6b4a2c;--r:10px;
+  --c1:#dcb67f;--c2:#cfa56b;--grid:#a8793f;--frame:#6b4220;--me:#b3202a;--op:#1f1b1f;--meink:#ffe9d6;--opink:#f0e0c6;--temple:rgba(255,236,180,.45);
+  --hint:#fff2c2;--ok:#8fd06a;--err:#ff7b6b;--title:'Shippori Mincho B1',Georgia,serif;color-scheme:dark;
+}
+:root[data-dir="C"]{
+  --bg:#080b16;--panel:#0f1428;--ink:#e6ecff;--mute:#8d99c7;--accent:#35e0ff;--onaccent:#03121a;--line:#26356b;--r:12px;
+  --c1:#101830;--c2:#0c1228;--grid:#1f2c5a;--frame:#26356b;--me:#35e0ff;--op:#ff4fa8;--meink:#03121a;--opink:#1a0612;--temple:rgba(53,224,255,.22);
+  --hint:#9dffb0;--ok:#7dffa0;--err:#ff7b8b;--title:'Orbitron',system-ui,sans-serif;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);padding-block:12px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1,h2{font-family:var(--title);margin:0;font-weight:800;text-wrap:balance}
+h1{font-size:1.4rem}h2{font-size:1.05rem}
+.lead{margin:0;color:var(--mute);font-size:.9rem;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+.seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px}
+.seg button{flex:1;border:0;background:transparent;padding:8px 6px;border-radius:calc(var(--r) - 2px);font-weight:600;font-size:.82rem;min-width:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:9px 12px;border-radius:calc(var(--r) - 2px);font-weight:600;font-size:.85rem}
+.btn.main{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.bar{display:flex;gap:6px;flex-wrap:wrap}
+.msg{min-height:1.4em;font-weight:600;font-size:.92rem}.msg.ok{color:var(--ok)}.msg.err{color:var(--err)}
+.stat{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--mute);flex-wrap:wrap}
+/* cartes */
+.mains{display:flex;gap:8px;align-items:stretch}
+.mains.haut{justify-content:center}
+.cartes{display:flex;gap:8px;flex:1}
+.carte{flex:1;max-width:150px;border:2px solid var(--line);background:var(--panel);border-radius:var(--r);padding:6px 6px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.carte b{font-family:var(--title);font-size:.82rem}
+.carte[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.carte.autre{opacity:.75;cursor:default}
+.carte.cote{max-width:84px;flex:0 0 auto;opacity:.85;cursor:default;padding:5px}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;width:100%;max-width:92px;aspect-ratio:1}
+.cote .mini{max-width:62px}.autre .mini{max-width:68px}
+.mini i{background:var(--c2);border-radius:1px}
+.mini i.o{background:var(--mute)}
+.mini i.m{background:var(--accent)}
+:root[data-dir="C"] .mini i.m{box-shadow:0 0 5px var(--accent)}
+.etiq{font-size:.62rem;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+/* plateau */
+.cadre{background:var(--frame);padding:8px;border-radius:var(--r)}
+:root[data-dir="B"] .cadre{box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 2px #8a5a2c}
+:root[data-dir="C"] .cadre{box-shadow:0 0 18px rgba(53,224,255,.18)}
+#pl{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:100%}
+.case{aspect-ratio:1;border:0;padding:0;background:var(--c1);position:relative;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.case:nth-child(even){background:var(--c2)}
+:root[data-dir="B"] .case{background:linear-gradient(135deg,#e0bd88,#d2ab70)}
+:root[data-dir="B"] .case:nth-child(even){background:linear-gradient(135deg,#d6af76,#c89b5f)}
+.case.tmp::after{content:"";position:absolute;inset:10%;border-radius:4px;background:var(--temple);border:2px dashed var(--accent);opacity:.9}
+.case.dest::before{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:var(--hint);opacity:.85;z-index:2}
+.case.dest.prise::before{width:84%;height:84%;background:transparent;border:3px solid var(--hint);opacity:1}
+.case.sel{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
+.case.der{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}
+.pc{width:70%;height:70%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;position:relative;z-index:1;font-family:var(--title)}
+.pc.m{background:var(--me);color:var(--meink)}
+.pc.o{background:var(--op);color:var(--opink)}
+.pc.k{width:80%;height:80%;font-size:1.1rem}
+.pc.k::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--accent)}
+.pc.danger{box-shadow:0 0 0 3px var(--err)}
+:root[data-dir="B"] .pc{box-shadow:inset -4px -5px 8px rgba(0,0,0,.45),inset 3px 3px 6px rgba(255,255,255,.35),0 3px 4px rgba(0,0,0,.45)}
+:root[data-dir="B"] .pc.danger{box-shadow:inset -4px -5px 8px rgba(0,0,0,.45),0 0 0 3px var(--err)}
+:root[data-dir="C"] .pc.m{box-shadow:0 0 12px var(--me)}
+:root[data-dir="C"] .pc.o{box-shadow:0 0 12px var(--op)}
+:root[data-dir="C"] .pc.danger{box-shadow:0 0 0 3px var(--err),0 0 12px var(--op)}
+:root[data-dir="A"] .pc{box-shadow:0 0 0 2px var(--ink)}
+:root[data-dir="A"] .pc.danger{box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--err)}
+details{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--panel)}
+summary{font-weight:700;cursor:pointer}
+details p,details li{font-size:.88rem;line-height:1.45;margin:.45em 0}
+details ul{padding-left:1.1em;margin:.3em 0}
+[hidden]{display:none!important}
+</style>
+
+<main>
+  <h1>Duel des cartes</h1>
+  <p class="lead">Un duel tactique sur 5 × 5. Tes cartes disent comment tes pièces ont le droit de bouger, et elles tournent à chaque coup.</p>
+  <div class="seg" id="dirs"><button data-d="A" aria-pressed="true">A · Washi</button><button data-d="B" aria-pressed="false">B · Laque</button><button data-d="C" aria-pressed="false">C · Néon</button></div>
+  <div class="seg" id="modes"><button data-m="partie" aria-pressed="true">Partie</button><button data-m="enigme" aria-pressed="false">Énigme du jour</button></div>
+  <div class="card">
+    <div class="seg" id="niv"><button data-l="1" aria-pressed="true">Débutant</button><button data-l="2" aria-pressed="false">Normal</button><button data-l="3" aria-pressed="false">Fort</button></div>
+    <div class="mains haut"><div class="cartes" id="cop"></div></div>
+    <div class="cadre"><div id="pl"></div></div>
+    <div class="mains"><div class="cartes" id="cme"></div><div id="cote"></div></div>
+    <div class="stat"><span id="info"></span><span id="comp"></span></div>
+    <div class="msg" id="msg"></div>
+    <div class="bar"><button class="btn main" id="b-n">Nouvelle partie</button><button class="btn" id="b-u">Annuler</button><button class="btn" id="b-d" aria-pressed="true">Menaces : oui</button></div>
+    <details open><summary>Règles</summary><ul>
+      <li><b>Pièces</b> : chacun a 4 élèves (disques) et 1 maître (disque cerclé). Ton camp est en bas.</li>
+      <li><b>Cartes</b> : 5 cartes sont en jeu : 2 pour toi, 2 pour l'adversaire, 1 sur le côté. Une carte montre où une pièce peut aller (le point central est la pièce). Les cartes de l'adversaire sont retournées : ses « avant » vont vers le bas.</li>
+      <li><b>Ton coup</b> : choisis une de tes deux cartes, déplace une de tes pièces comme elle l'indique, sur une case libre ou occupée par l'adversaire (capture). Aucun saut n'est bloqué. Ta carte passe sur le côté, et tu prends la carte qui y était.</li>
+      <li><b>Victoire</b> : capturer le maître adverse, ou poser ton maître sur le temple adverse (la case en pointillés au milieu de son bord).</li>
+      <li>Les points colorés montrent où tu peux aller avec la carte choisie ; un anneau, une capture. Un contour rouge signale une de tes pièces que l'adversaire peut prendre.</li>
+    </ul>
+    <p><b>Dans la Ludothèque :</b> niveaux d'IA, énigmes « gagne en 2 coups » (une tentative classée par jour), cartes du jour, deux joueurs sur le même téléphone, une campagne contre des adversaires de plus en plus forts. Les 16 cartes de la maquette sont à nous (noms et motifs).</p></details>
+  </div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const el=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p.appendChild(e);return e};
+document.documentElement.dataset.dir='A';
+$$('#dirs button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.dir=b.dataset.d;$$('#dirs button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+/* ---------- cartes : motifs [colonne, ligne], ligne négative = vers l'avant (vers le haut pour le joueur du bas) ---------- */
+const CARTES=[
+ {n:"Faucon",m:[[0,-2],[-1,0],[1,0]]},{n:"Loutre",m:[[-1,-1],[1,-1],[-1,1],[1,1]]},{n:"Cerf",m:[[0,-1],[-1,0],[1,0],[0,1]]},
+ {n:"Renard",m:[[0,-1],[-1,1],[1,1]]},{n:"Hibou",m:[[-1,-1],[0,-1],[1,-1]]},{n:"Lièvre",m:[[1,-1],[-1,0],[-1,1]]},
+ {n:"Sanglier",m:[[0,-1],[-1,-1],[1,0],[0,1]]},{n:"Héron",m:[[-1,-1],[1,-1],[0,1]]},{n:"Blaireau",m:[[-2,0],[2,0],[0,-1]]},
+ {n:"Cigogne",m:[[0,-2],[0,1]]},{n:"Lynx",m:[[-2,-1],[2,-1],[0,1]]},{n:"Taupe",m:[[-1,0],[1,0],[0,1]]},
+ {n:"Écureuil",m:[[-1,-1],[1,1],[0,-1]]},{n:"Belette",m:[[-1,0],[1,-1],[1,1]]},{n:"Bison",m:[[0,-2],[0,-1]]},{n:"Grue",m:[[-1,-2],[1,-2]]}];
+/* ---------- moteur : plateau de 25 cases ; 1 = mon élève, 2 = mon maître, -1 / -2 = ceux de l'adversaire ---------- */
+const W=5,N=25;
+const debut=()=>{const b=Array(N).fill(0);[0,1,3,4].forEach(c=>{b[c]=-1;b[20+c]=1});b[2]=-2;b[22]=2;return b};
+function etat(b,h,s,t){return{b,h,s,t}}   // h = [[cartes du joueur 1],[cartes du joueur -1]], s = carte du côté, t = trait (1 moi, -1 adversaire)
+function coups(S){const p=S.t,main=S.h[p===1?0:1],out=[];
+  for(let k=0;k<2;k++){const m=CARTES[main[k]].m;
+    for(let i=0;i<N;i++){const v=S.b[i];if(!v||(v>0)!==(p>0))continue;const r=(i/W)|0,c=i%W;
+      for(const[dc,dr]of m){const r2=r+p*dr,c2=c+p*dc;if(r2<0||r2>=W||c2<0||c2>=W)continue;const j=r2*W+c2,w=S.b[j];if(w&&(w>0)===(p>0))continue;out.push([k,i,j])}}}
+  return out}
+function jouer(S,[k,i,j]){const p=S.t,b=S.b.slice(),v=b[i],cap=b[j];b[i]=0;b[j]=v;
+  const gagne=Math.abs(cap)===2||(Math.abs(v)===2&&j===(p===1?2:22));
+  const h=[S.h[0].slice(),S.h[1].slice()],x=p===1?0:1,used=h[x][k];h[x][k]=S.s;
+  return{S:etat(b,h,used,-p),gagne,cap}}
+function evalue(S){let v=0;for(let i=0;i<N;i++){const x=S.b[i];if(!x)continue;const r=(i/W)|0,c=i%W,s=x>0?1:-1,a=Math.abs(x);
+  v+=s*(a===2?400:100);v+=s*(s>0?(4-r):r)*(a===2?2:4);v-=s*Math.abs(c-2)*2}return v}
+function nega(S,d,a,b){if(d===0)return S.t*evalue(S);let best=-1e9;
+  for(const m of coups(S)){const r=jouer(S,m);const v=r.gagne?100000+d:-nega(r.S,d-1,-b,-a);if(v>best)best=v;if(best>a)a=best;if(a>=b)break}
+  return best}
+function meilleur(S,prof,hasard){const ms=coups(S);if(!ms.length)return null;ms.sort(()=>Math.random()-.5);
+  if(hasard&&Math.random()<hasard)return ms[0];
+  let best=null,bv=-1e9;for(const m of ms){const r=jouer(S,m);const v=r.gagne?100000:-nega(r.S,prof-1,-1e9,1e9);if(v>bv){bv=v;best=m}}return best}
+function menaces(S){const T=etat(S.b,S.h,S.s,-S.t),set=new Set();for(const[,,j]of coups(T))if(S.b[j]&&(S.b[j]>0)===(S.t>0))set.add(j);return set}
+/* ---------- partie ---------- */
+let S,hist=[],sel=null,carte=0,fini=false,mode='partie',niveau=1,montre=true,dern=null,enigme=null;
+const NIVS={1:{prof:1,h:.35},2:{prof:3,h:0},3:{prof:5,h:0}};
+function tirage(){const idx=[...Array(16).keys()].sort(()=>Math.random()-.5);return idx.slice(0,5)}
+function nouvelle(){const t=tirage();S=etat(debut(),[[t[0],t[1]],[t[2],t[3]]],t[4],1);hist=[];sel=null;carte=0;fini=false;dern=null;enigme=null;msg('À toi : choisis une carte, une pièce, une case.');dessiner()}
+function msg(t,k){const m=$('#msg');m.textContent=t;m.className='msg'+(k?' '+k:'')}
+function mini(card,retourne,parent,sz){const g=el('div','mini',parent);for(let r=0;r<5;r++)for(let c=0;c<5;c++){const i=el('i','',g);if(r===2&&c===2)i.className='o';
+  for(const[dc,dr]of CARTES[card].m){const rr=retourne?2-dr:2+dr,cc=retourne?2-dc:2+dc;if(rr===r&&cc===c)i.className='m'}}return g}
+function cartesHtml(){
+  const op=$('#cop');op.innerHTML='';S.h[1].forEach(c=>{const x=el('div','carte autre',op);mini(c,true,x);el('b','',x).textContent=CARTES[c].n});
+  const me=$('#cme');me.innerHTML='';S.h[0].forEach((c,k)=>{const x=el('button','carte',me);x.setAttribute('aria-pressed',k===carte);x.onclick=()=>{if(fini||S.t!==1)return;carte=k;sel=null;dessiner()};mini(c,false,x);el('b','',x).textContent=CARTES[c].n});
+  const cs=$('#cote');cs.innerHTML='';const x=el('div','carte cote',cs);el('span','etiq',x).textContent='Suivante';mini(S.s,S.t!==1,x);el('b','',x).textContent=CARTES[S.s].n}
+function dessiner(){
+  cartesHtml();const pl=$('#pl');pl.innerHTML='';const dests=new Map();
+  if(sel!==null&&S.t===1&&!fini)for(const[k,i,j]of coups(S))if(k===carte&&i===sel)dests.set(j,S.b[j]?'prise':'');
+  const dg=montre&&S.t===1&&!fini?menaces(S):new Set();
+  for(let i=0;i<N;i++){const v=S.b[i];let cl='case';if(i===22||i===2)cl+=' tmp';if(dests.has(i))cl+=' dest '+dests.get(i);if(i===sel)cl+=' sel';if(dern&&(dern[0]===i||dern[1]===i))cl+=' der';
+    const b=el('button',cl,pl);b.setAttribute('aria-label','case '+(i+1));
+    if(v){const p=el('span','pc '+(v>0?'m':'o')+(Math.abs(v)===2?' k':'')+(dg.has(i)?' danger':''),b);if(Math.abs(v)===2)p.textContent='主'}
+    b.onclick=()=>clic(i)}
+  $('#info').textContent=fini?'Partie finie':S.t===1?(enigme?`Coup ${enigme.fait+1} sur ${enigme.max}`:'À toi de jouer'):"L'ordinateur réfléchit…";
+  $('#b-u').disabled=!hist.length||S.t!==1;
+  $('#comp').textContent=`${S.b.filter(x=>x>0).length} contre ${S.b.filter(x=>x<0).length}`}
+function clic(i){if(fini||S.t!==1)return;const v=S.b[i];
+  if(v>0){sel=i;dessiner();return}
+  if(sel!==null){const m=coups(S).find(([k,a,b])=>k===carte&&a===sel&&b===i);if(m)jouerMoi(m)}}
+function jouerMoi(m){hist.push({S,dern});const r=jouer(S,m);dern=[m[1],m[2]];S=r.S;sel=null;carte=0;
+  if(enigme)enigme.fait++;
+  if(r.gagne){fini=true;msg(Math.abs(r.cap)===2?'Maître capturé : victoire !':'Ton maître est sur le temple : victoire !','ok');dessiner();return}
+  if(r.cap)msg('Tu prends une pièce.','ok');else msg('');
+  if(enigme&&enigme.fait>=enigme.max){fini=true;msg("Raté : pas de victoire en "+enigme.max+" coups. Essaie encore !",'err');dessiner();return}
+  dessiner();setTimeout(coupIA,450)}
+function coupIA(){if(fini)return;let m;
+  if(enigme)m=meilleur(S,4,0);else m=meilleur(S,NIVS[niveau].prof,NIVS[niveau].h);
+  if(!m){fini=true;msg("L'ordinateur ne peut plus bouger : tu gagnes.",'ok');dessiner();return}
+  const r=jouer(S,m);dern=[m[1],m[2]];S=r.S;
+  if(r.gagne){fini=true;msg(Math.abs(r.cap)===2?"Ton maître est capturé : défaite.":"Le maître adverse est sur ton temple : défaite.",'err');dessiner();return}
+  if(r.cap)msg("L'ordinateur prend une de tes pièces.",'err');
+  if(!coups(S).length){fini=true;msg('Plus aucun coup possible : égalité.');}
+  dessiner()}
+$('#b-u').onclick=()=>{if(!hist.length||S.t!==1)return;const h=hist.pop();S=h.S;dern=h.dern;if(enigme)enigme.fait=Math.max(0,enigme.fait-1);fini=false;sel=null;carte=0;msg('Coup annulé.');dessiner()};
+$('#b-d').onclick=()=>{montre=!montre;$('#b-d').textContent='Menaces : '+(montre?'oui':'non');dessiner()};
+$('#b-n').onclick=()=>mode==='enigme'?lancerEnigme():nouvelle();
+$$('#niv button').forEach(b=>b.onclick=()=>{niveau=+b.dataset.l;$$('#niv button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$$('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#niv').hidden=mode==='enigme';$('#b-n').textContent=mode==='enigme'?'Recommencer':'Nouvelle partie';mode==='enigme'?lancerEnigme():nouvelle()});
+/* ---------- énigme : une position où l'on gagne de force en 2 coups (trouvée une fois, gardée ici) ---------- */
+const ENIGME={b:[0,0,-2,0,0,0,-1,-1,0,0,0,0,0,0,-1,0,2,0,0,0,1,1,0,1,0],h:[[7,0],[11,5]],s:1};
+function lancerEnigme(){const e=ENIGME;S=etat(e.b.slice(),[e.h[0].slice(),e.h[1].slice()],e.s,1);hist=[];sel=null;carte=0;fini=false;dern=null;enigme={fait:0,max:2};
+  msg("Énigme : gagne en 2 coups au plus, l'ordinateur se défend de son mieux.");dessiner()}
+nouvelle();
+window.Duel={CARTES,debut,etat,coups,jouer,meilleur,nega,evalue,menaces,tirage,get S(){return S}};
+</script>
