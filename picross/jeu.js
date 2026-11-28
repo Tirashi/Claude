@@ -72,73 +72,7 @@ let encShiny = store.get("encShiny", {});     // wild Pokémon met in their shin
 for (const q of PUZZLES) if (sideDex(q) && captured[q.id] && !captured[q.id].side){ captured[q.id].side = true; store.set("captured", captured); }
 let shinyRun = false;                         // the grid being played is a shiny encounter
 
-/* ---------- save transfer between browsers (e.g. Facebook's in-app browser -> Chrome) ---------- */
-const SAVE_PREFIX = "PICROSSDEX1-";
-function exportCode(){
-  const c = {}, p = {};
-  for (const [id, v] of Object.entries(captured)) c[id] = Object.assign({t: v.time, h: v.hints || 0}, v.shiny ? {s: 1} : {});
-  for (const [id, v] of Object.entries(progress)) if (v && v.cells) p[id] = {c: v.cells.join(""), e: Math.round(v.elapsed || 0), h: v.hints || 0};
-  return SAVE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify({c, p}))));
-}
-function importCode(text){
-  const raw = (text || "").replace(/\s+/g, "");
-  const dec = b => JSON.parse(decodeURIComponent(escape(atob(b))));
-  const at = raw.indexOf(SAVE_PREFIX), atAll = raw.indexOf("LUDO1-");   // LUDO1- : code de tous les jeux, depuis le menu
-  if (at < 0 && atAll < 0) throw new Error("Ce n'est pas un code de sauvegarde : il doit commencer par PICROSSDEX1- ou LUDO1-.");
-  let data;
-  try { data = at >= 0 ? dec(raw.slice(at + SAVE_PREFIX.length)) : ((dec(raw.slice(atAll + 6)).g || {}).picross || {}); }
-  catch (e) { throw new Error("Le code est incomplet ou abîmé. Copie-le de nouveau en entier."); }
-  const byId = Object.fromEntries(PUZZLES.map(q => [q.id, q])), before0 = Object.assign({}, captured);
-  let added = 0, faster = 0, grids = 0;
-  for (const [id, v] of Object.entries(data.c || {})){
-    if (!byId[id] || !(v.t > 0)) continue;
-    const mine = captured[id];
-    const mk = () => Object.assign({time: Math.round(v.t), hints: v.h || 0}, v.x ? {test: true} : {}, v.s ? {shiny: true} : {});
-    if (!mine){ captured[id] = mk(); added++; }
-    else if (v.t + HINT_MS * (v.h || 0) < mine.time + HINT_MS * (mine.hints || 0)){ captured[id] = mk(); if (mine.shiny) captured[id].shiny = true; faster++; }
-    if (v.s && captured[id] && !captured[id].shiny) captured[id].shiny = true;   // un chromatique n'est jamais perdu
-  }
-  for (const [id, v] of Object.entries(data.p || {})){
-    const q = byId[id];
-    if (!q || captured[id] || progress[id] || typeof v.c !== "string") continue;
-    if (v.c.length !== q.art.length * q.art[0].length || /[^012]/.test(v.c)) continue;
-    progress[id] = {cells: [...v.c].map(Number), elapsed: v.e || 0, hints: v.h || 0}; grids++;
-  }
-  // grilles en cours devenues inutiles : seulement pour les Pokémon que cet import vient d'ajouter
-  for (const [id, v] of Object.entries(data.c || {})) if (v && v.t > 0 && progress[id] && !Object.prototype.hasOwnProperty.call(before0, id)) delete progress[id];
-  store.set("captured", captured); store.set("progress", progress);
-  return {added, faster, grids};
-}
-function setXferRes(text, ok){ const el = $("xferRes"); el.textContent = text; el.className = "res " + (ok ? "ok" : "err"); }
-$("xferBtn").onclick = () => {
-  const box = $("xfer"); box.hidden = !box.hidden; $("xferBtn").setAttribute("aria-expanded", !box.hidden);
-  if (!box.hidden) box.scrollIntoView({behavior: "smooth", block: "start"});
-};
-$("exportBtn").onclick = () => {
-  const code = exportCode(), box = $("exportBox");
-  box.value = code; box.hidden = false;
-  const n = Object.keys(captured).length;
-  const done = ok => setXferRes(ok ? `Sauvegarde copiée (${n} Pokémon). Colle-la dans l'autre navigateur.`
-                                   : "Copie automatique impossible ici : appuie longuement sur le code ci-dessus, puis Copier.", ok);
-  try { navigator.clipboard.writeText(code).then(() => done(true), () => { box.focus(); box.select(); done(false); }); }
-  catch (e) { box.focus(); box.select(); done(false); }
-};
-$("pasteBtn").onclick = async () => {
-  try { const t = await navigator.clipboard.readText(); if (t) { $("importBox").value = t; setXferRes("Code collé. Appuie sur IMPORTER.", true); return; } } catch (e) {}
-  $("importBox").focus(); setXferRes("Appuie longuement dans la case, puis Coller.", false);
-};
-$("importBtn").onclick = () => {
-  try {
-    const r = importCode($("importBox").value);
-    const parts = [];
-    if (r.added) parts.push(`${r.added} Pokémon ajouté${r.added > 1 ? "s" : ""}`);
-    if (r.faster) parts.push(`${r.faster} record${r.faster > 1 ? "s" : ""} amélioré${r.faster > 1 ? "s" : ""}`);
-    if (r.grids) parts.push(`${r.grids} grille${r.grids > 1 ? "s" : ""} en cours`);
-    setXferRes(parts.length ? "Importé : " + parts.join(", ") + "." : "Rien de nouveau : cette sauvegarde est déjà à jour ici.", true);
-    $("importBox").value = ""; renderList(); SFX.win();
-    if ((r.added || r.faster) && window.LudoScores) LudoScores.resync().then(() => { crowns = null; markCrowns(); });
-  } catch (e) { setXferRes(e.message, false); blip([196, 147], "square", .08, .05); }
-};
+/* Le transfert des sauvegardes se fait depuis l'accueil de la Ludothèque (bouton SAUVEGARDES, code LUDO1-). */
 if (/FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent)) $("fbNote").hidden = false;
 
 /* ---------- legendary birds: locked until enough grids are solved ---------- */
@@ -259,7 +193,8 @@ const sinnohUnlocked = () => !!captured[DEOXYS.id];
 const sinnohVisible = () => sinnohUnlocked() || testMode;
 let region = store.get("region", "kanto");
 const curRegion = () => region === "boutique" || region === "retro" || region === "arene" ? region : region === "sinnoh" && sinnohVisible() ? "sinnoh" : region === "hoenn" && hoennVisible() ? "hoenn" : region === "johto" && johtoVisible() ? "johto" : "kanto";
-function setRegion(r){ region = r; store.set("region", r); if (r === "johto") store.set("johtoSeen", true); if (r === "hoenn") store.set("hoennSeen", true); if (r === "sinnoh") store.set("sinnohSeen", true); if (r === "boutique" || r === "retro" || r === "arene") store.set(r + "Seen", true); renderList(); }
+const DEX_REGIONS = ["kanto", "johto", "hoenn", "sinnoh"], isDexRegion = r => DEX_REGIONS.includes(r);
+function setRegion(r){ region = r; store.set("region", r); if (isDexRegion(r)) store.set("lastDex", r); if (r === "johto") store.set("johtoSeen", true); if (r === "hoenn") store.set("hoennSeen", true); if (r === "sinnoh") store.set("sinnohSeen", true); if (r === "boutique" || r === "retro" || r === "arene") store.set(r + "Seen", true); renderList(); }
 
 function sinnohMsg(){
   const n = sinnohCount(), out = [], pick = l => PUZZLES.filter(p => p.legend === l);
@@ -415,25 +350,32 @@ function markCrowns(){
     for (const x of rows) if (String(x.board).startsWith("t:")) crowns[x.board.slice(2)] = x;
     crownsAt = performance.now(); if (!$("dexView").hidden) apply(); }).catch(() => {});
 }
+/* un seul bandeau de message : la première ligne ; toucher le bandeau déplie les autres (journal) */
+function setDexMsg(msg){
+  const el = $("dexMsg"), lines = (msg || "").split("<br>").filter(Boolean);
+  el.classList.remove("open"); el.classList.toggle("more", lines.length > 1);
+  el.innerHTML = lines.length > 1 ? `${lines[0]} <b class="moremark">▾</b><span class="rest">${lines.slice(1).map(l => "<br>" + l).join("")}</span>` : lines[0] || "";
+  el.hidden = !lines.length;
+}
+$("dexMsg").onclick = () => { if ($("dexMsg").classList.contains("more")){ $("dexMsg").classList.toggle("open"); SFX.nav(); } };
+$("helpBtn").onclick = () => { const h = helpBox, on = !h.classList.contains("open"); h.classList.toggle("open", on); $("helpBtn").setAttribute("aria-expanded", on); SFX.nav();
+  if (on) h.scrollIntoView({behavior: "smooth", block: "nearest"}); };
 function renderList(){
   const list = $("list"), sc = $("scroller"); if (document.body.classList.contains("index") && list.dataset.region) listScroll[list.dataset.region] = sc.scrollTop;
   if (!$("dexView").hidden) dexMode(true);
   list.innerHTML = "";
   const r = curRegion(), shown = DEX_ORDER.filter(idx => regionOf(PUZZLES[idx]) === r);
-  $("tabs").hidden = false; $("tabJohto").hidden = !johtoVisible(); $("tabHoenn").hidden = !hoennVisible(); $("tabSinnoh").hidden = !sinnohVisible();
-  $("tabSinnoh").setAttribute("aria-selected", r === "sinnoh"); $("tabSinnoh").classList.toggle("new", !store.get("sinnohSeen", false) && r !== "sinnoh");
-  $("dexView").classList.toggle("sinnoh", r === "sinnoh");
-  document.querySelector(".grass").hidden = r === "boutique" || r === "retro" || r === "arene";
-  for (const t of ["retro", "arene"]){
-    const id = "tab" + t[0].toUpperCase() + t.slice(1);
-    $(id).setAttribute("aria-selected", r === t); $(id).classList.toggle("new", !store.get(t + "Seen", false) && r !== t); $("dexView").classList.toggle(t, r === t);
+  const dexReg = isDexRegion(r);
+  $("tabs").hidden = !dexReg; $("tabJohto").hidden = !johtoVisible(); $("tabHoenn").hidden = !hoennVisible(); $("tabSinnoh").hidden = !sinnohVisible();
+  document.querySelector(".grass").hidden = !dexReg;
+  for (const t of ["kanto", "johto", "hoenn", "sinnoh", "retro", "arene", "boutique"]){
+    const id = "tab" + t[0].toUpperCase() + t.slice(1), e = $(id); e.setAttribute("aria-selected", r === t);
+    if (t !== "kanto") e.classList.toggle("new", !store.get(t + "Seen", false) && r !== t);
+    $("dexView").classList.toggle(t, r === t);
   }
-  $("tabBoutique").setAttribute("aria-selected", r === "boutique"); $("tabBoutique").classList.toggle("new", !store.get("boutiqueSeen", false) && r !== "boutique");
-  $("dexView").classList.toggle("boutique", r === "boutique");
-  $("tabKanto").setAttribute("aria-selected", r === "kanto"); $("tabJohto").setAttribute("aria-selected", r === "johto"); $("tabHoenn").setAttribute("aria-selected", r === "hoenn");
-  $("tabJohto").classList.toggle("new", !store.get("johtoSeen", false) && r !== "johto");
-  $("tabHoenn").classList.toggle("new", !store.get("hoennSeen", false) && r !== "hoenn");
-  $("dexView").classList.toggle("johto", r === "johto"); $("dexView").classList.toggle("hoenn", r === "hoenn");
+  $("tabDex").setAttribute("aria-selected", dexReg);
+  const SEC = {retro: "POKÉDEX RÉTRO", arene: "ARÈNE", boutique: "BOUTIQUE"};
+  $("secTitle").hidden = dexReg; $("secTitle").textContent = SEC[r] || "";
   shown.forEach(idx => { const p = PUZZLES[idx];
     const got = captured[p.id];
     const b = document.createElement("button");
@@ -498,10 +440,10 @@ function renderList(){
   markCrowns();
   const n = shown.filter(idx => captured[PUZZLES[idx].id]).length;
   const shinies = shown.filter(idx => captured[PUZZLES[idx].id] && captured[PUZZLES[idx].id].shiny).length;
-  $("capCount").textContent = `${n}/${shown.length}` + (shinies ? ` · ★${shinies}` : "");
+  $("capCount").textContent = `${n}/${shown.length}` + (shinies ? ` · CHROMA ${shinies}` : "");
   $("capBar").style.width = (100*n/shown.length)+"%";
   const msg = r === "kanto" ? legendMsg() : r === "johto" ? johtoMsg() : r === "hoenn" ? hoennMsg() : r === "sinnoh" ? sinnohMsg() : r === "retro" ? retroMsg() : r === "arene" ? areneMsg() : boutiqueMsg();
-  $("dexMsg").innerHTML = msg; $("dexMsg").hidden = !msg;
+  setDexMsg(msg);
   renderSizes();
   $("testNote").hidden = !testMode;
   list.dataset.region = r; sc.scrollTop = listScroll[r] || 0;
@@ -886,6 +828,7 @@ $("fleeBtn").onclick = () => {
   fleeArm = false; clearTimeout(fleeT); flee();
 };
 let titleTaps = 0, titleT = null;
+$("tabDex").onclick = () => { if (!isDexRegion(curRegion())){ SFX.nav(); setRegion(store.get("lastDex", "kanto")); } };
 $("tabKanto").onclick = () => { if (curRegion() !== "kanto"){ SFX.nav(); setRegion("kanto"); } };
 $("tabJohto").onclick = () => { if (curRegion() !== "johto"){ SFX.nav(); setRegion("johto"); } };
 $("tabBoutique").onclick = () => { if (curRegion() !== "boutique"){ SFX.nav(); setRegion("boutique"); } };

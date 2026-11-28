@@ -123,7 +123,7 @@ Un picross (nonogramme) dans un boîtier de Dex rouge façon 16 bits. Chaque gri
 - **Manette du mode ZOOM** : une croix directionnelle déplace un curseur sur la grille, A remplit et B pose une croix (un second appui efface). Garder A ou B appuyé en se déplaçant remplit ou barre toute une ligne ; garder une flèche appuyée fait défiler le curseur.
 - 3 indices par grille (chacun complète une ligne), illimités en mode test. Effacer la grille ne les rend pas.
 - Progression, records et grilles en cours sauvegardés dans le navigateur.
-- **Transférer ma sauvegarde** (en bas du Dex) : copie un code dans le presse-papiers et le colle dans un autre navigateur, par exemple pour passer du navigateur intégré de Facebook à Chrome. L'import fusionne les deux progressions et garde le meilleur temps.
+- **Changer de navigateur** : le transfert des sauvegardes se fait depuis l'accueil de la Ludothèque (bouton SAUVEGARDES) : un seul code pour tous les jeux, y compris Picross Dex (Pokémon capturés, chromatiques, grilles en cours). Les anciens codes PICROSSDEX1- sont toujours acceptés.
 
 Projet de fan à usage strictement personnel, sans lien avec Nintendo, Game Freak ou The Pokémon Company. Le pixel art a été dessiné pour ce jeu.
 
