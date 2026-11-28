@@ -39,7 +39,7 @@ const app = {
   E: () => E, V: () => V,
   lot: () => prefs.lot, setLot: l => { prefs.lot = l; Sv.enregistrerPrefs(prefs); },
   acheter(k) { const n = S.acheter(E, k, prefs.lot === "max" ? "max" : Number(prefs.lot)); if (n) { Sv.enregistrer(E); F.Son.jouer("achat", { role: k, n }); } return n; },
-  ameliorer(k) { if (S.ameliorer(E, k)) { Sv.enregistrer(E); F.Son.jouer("amelio"); } },
+  ameliorer(k) { if (S.ameliorer(E, k)) { Sv.enregistrer(E); F.Son.jouer("achat", { role: "m" }); } },
   portee() {
     if (!S.ouvrirZone(E)) return false;
     const z = R.ZONES[E.lv]; UI.toast("Portée " + (E.lv + 1) + " : " + z.n, "nouvelle ressource (" + z.ore + "), nouvel avant-poste"); Sv.enregistrer(E); F.Son.jouer("zone"); return true;
