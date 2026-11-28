@@ -12,7 +12,7 @@ const load = (k, d) => { try { const v = localStorage.getItem("codesecret." + k)
 const save = (k, v) => { try { localStorage.setItem("codesecret." + k, JSON.stringify(v)); } catch (e) {} };
 const vibre = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 const NIV = {N: ["Normal", "Indices sur les gemmes"], D: ["Difficile", "Pastilles classiques"]};
-const COULEURS = ["rouge", "orange", "vert", "bleu", "violet", "turquoise"];
+const COULEURS = ["rouge", "jaune", "vert", "bleu", "violet", "blanc"];
 const ESSAIS = 8, LONG = 4, NB = 6;
 const NOMJ = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const cleJour = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();

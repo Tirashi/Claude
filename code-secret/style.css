@@ -2,14 +2,14 @@
 :root{
   --bg:#e9edf2;--panneau:#ffffff;--ink:#17202b;--doux:#5d6b7a;--accent:#2563eb;--sur-accent:#ffffff;--bord:#cfd7e1;--r:12px;--vide:#b6c2d1;--ligne:rgba(37,99,235,.13);
   --ok:#16a34a;--err:#dc2626;--orange:#d97706;--titre:'Outfit',system-ui,sans-serif;--corps:'Outfit',system-ui,sans-serif;
-  --g1:#ef4444;--g2:#f59e0b;--g3:#22c55e;--g4:#3b82f6;--g5:#a855f7;--g6:#14b8a6;--voile:rgba(15,25,40,.5);
+  --g1:#e53935;--g2:#fbc02d;--g3:#2e9e4f;--g4:#1e63e9;--g5:#9b3fd1;--g6:#f4f1ea;--voile:rgba(15,25,40,.5);
 }
 html.sombre{--bg:#0f141c;--panneau:#18202b;--ink:#e8eef6;--doux:#9fb0c4;--accent:#4f8dff;--sur-accent:#06142b;--bord:#2b3748;--vide:#4a5a70;--ligne:rgba(79,141,255,.16);
-  --ok:#4ade80;--err:#ff7b72;--orange:#fbbf24;--g1:#ff6b6b;--g2:#ffb02e;--g3:#3ddc84;--g4:#5b9bff;--g5:#c084fc;--g6:#2dd4bf;--voile:rgba(0,0,0,.65)}
+  --ok:#4ade80;--err:#ff7b72;--orange:#fbbf24;--g1:#ff5252;--g2:#ffd740;--g3:#3ddc84;--g4:#4d8dff;--g5:#c05cf0;--g6:#f2efe6;--voile:rgba(0,0,0,.65)}
 html[data-style="taverne"]{--bg:#d8b98a;--panneau:#e8d2a8;--ink:#3a2812;--doux:#775a33;--accent:#8a4b1a;--sur-accent:#fdf0d8;--bord:#a3834f;--r:8px;--vide:#a3834f;--ligne:rgba(138,75,26,.16);
-  --ok:#3d7a2e;--err:#b3261e;--orange:#b4620a;--titre:'Cinzel',Georgia,serif;--g1:#c0504d;--g2:#d6a94a;--g3:#6b9a52;--g4:#4f86c6;--g5:#9a6ab5;--g6:#3fa39a}
+  --ok:#3d7a2e;--err:#b3261e;--orange:#b4620a;--titre:'Cinzel',Georgia,serif;--g1:#c0392b;--g2:#e3b524;--g3:#4f8f3a;--g4:#2f6db5;--g5:#8a4fae;--g6:#f3ead6}
 html.sombre[data-style="taverne"]{--bg:#241b13;--panneau:#35291d;--ink:#f1e6d0;--doux:#b8a688;--accent:#d6a94a;--sur-accent:#2a1d0e;--bord:#5a4631;--vide:#6d5a43;--ligne:rgba(214,169,74,.14);
-  --ok:#8fc06a;--err:#e0675f;--orange:#e2a23a;--g1:#d9615d;--g2:#e3b85a;--g3:#7fb166;--g4:#6aa0d6;--g5:#b07fcb;--g6:#4fbdb2}
+  --ok:#8fc06a;--err:#e0675f;--orange:#e2a23a;--g1:#e5564d;--g2:#f0c53a;--g3:#69b150;--g4:#4f90dc;--g5:#b36fd6;--g6:#f3ead6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--corps);min-height:100%}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -49,7 +49,7 @@ html[data-style="taverne"] .plateau{box-shadow:inset 0 0 0 3px rgba(60,35,10,.18
 .sw{position:relative;width:40px;height:40px}
 .gemme{width:100%;height:100%;border-radius:50%;border:2px dashed var(--vide);background:transparent;padding:0;display:block}
 .gemme.pleine{border:2px solid rgba(0,0,0,.28);background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--gc) 55%,#fff) 0,var(--gc) 48%,color-mix(in srgb,var(--gc) 72%,#000) 100%)}
-.gemme.kx{box-shadow:0 0 0 3px var(--ok)}.gemme.kw{box-shadow:0 0 0 3px var(--orange)}.gemme.kn{opacity:.45}
+.gemme.kx{box-shadow:0 0 0 3px var(--ok)}.gemme.kw{box-shadow:0 0 0 3px var(--orange)}.gemme.kn{opacity:.6}
 .bd{position:absolute;right:-5px;top:-6px;min-width:17px;height:17px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff}
 .bd.x{background:var(--ok)}.bd.w{background:var(--orange)}.bd.n{background:#6b7280}
 .pastilles{display:grid;grid-template-columns:repeat(2,13px);gap:3px}
