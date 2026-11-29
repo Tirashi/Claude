@@ -129,10 +129,21 @@ function nouvellePartie(carteId, jour){
 }
 
 /* ---------- placement des bâtiments ---------- */
+function voisinsLibres(x, y, sauf){
+  let n = 0;
+  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || (sauf && sauf[0] === a && sauf[1] === b) || S.bat[idx(a, b)]) continue; n++; }
+  return n;
+}
+// un bâtiment garde au moins deux cases voisines sans bâtiment (pour y poser des routes), et ne bouche pas celles de ses voisins
+function emplacementOk(x, y){
+  if (voisinsLibres(x, y) < 2) return false;
+  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; const o = S.bat[idx(a, b)]; if (o && voisinsLibres(a, b, [x, y]) < 2) return false; }
+  return true;
+}
 function cellulesLibres(minD, maxD){
   const res = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
-    if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)]) continue;
+    if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || !emplacementOk(x, y)) continue;
     let dmin = 99, cheb = 99;
     for (const b of S.maisons.concat(S.commerces)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
     if (cheb < minD) continue;
@@ -353,7 +364,7 @@ function finPartie(){
 function redim(){
   const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  const haut = 66 + 6, bas = 112;
+  const haut = 66 + 6, bas = 122;
   const dispo = r.height - haut - bas;
   cs = Math.floor(Math.min((r.width - 30) / W, dispo / H)); if (cs < 20) cs = 20;
   ox = Math.round((r.width - cs * W) / 2); oy = Math.round(haut + (dispo - cs * H) / 2);
@@ -555,11 +566,13 @@ function boucle(ts){
   majHud(); dessiner();
   requestAnimationFrame(boucle);
 }
-window.addEventListener("resize", redim);
+function ajuster(){ document.documentElement.style.setProperty("--h", window.innerHeight + "px"); redim(); }
+window.addEventListener("resize", ajuster); window.addEventListener("orientationchange", () => setTimeout(ajuster, 200));
+if (window.visualViewport) window.visualViewport.addEventListener("resize", ajuster);
 document.addEventListener("visibilitychange", () => { if (document.hidden && S && !S.pause && !S.attente && !S.fini){ S.pause = true; $("pause").hidden = false; } });
 reglerTheme(lire("allees.theme", "auto"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener && matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (lire("allees.theme", "auto") === "auto") reglerTheme("auto"); });
-redim(); montrer(true);
+ajuster(); montrer(true);
 requestAnimationFrame(boucle);
 if (location.hash === "#jour") setTimeout(() => { if (!$("b-jour").disabled) demarrer("jour"); }, 0);
 
