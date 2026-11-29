@@ -176,7 +176,7 @@ function nouvellePartie(carteId, jour){
   const depart = choisirDepart(eau), cg = composantes(eau);
   S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
-    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
+    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
   const cz = composantes(eau, S.ouv); let gid = 0; cz.tailles.forEach((t, i) => { if (t > cz.tailles[gid]) gid = i; });
   S.terreDepart = new Set(); cz.comp.forEach((c, i) => { if (c === gid) S.terreDepart.add(i); });
@@ -233,11 +233,12 @@ function ajouterCommerce(type, minD){
   const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t};
   S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
 }
-function nbBesoins(){ const w = S.semaine; const r = S.rSpawn(); return w < 3 ? 1 : w < 6 ? (r < .5 ? 1 : 2) : (r < .35 ? 1 : r < .75 ? 2 : 3); }
+function nbBesoins(){ const w = S.semaine, r = S.rSpawn(); return w < 2 ? 1 : w < 4 ? (r < .5 ? 1 : 2) : (r < .3 ? 1 : r < .7 ? 2 : 3); }
 function ajouterMaison(minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
-  const n = nbBesoins(), types = S.debloques.slice(), besoins = [];
-  while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; besoins.push({type: t, etat: "repos", cd: 8 + S.rMisc() * 18, attente: 0, essai: 0, ok: 0, libre: true}); }
+  const n = nbBesoins(), types = S.debloques.filter(t => S.commerces.some(c => c.type === t)), besoins = [];
+  if (!types.length) types.push("bread");
+  while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; besoins.push({type: t, etat: "repos", cd: 4 + S.rMisc() * 8, attente: 0, essai: 0, ok: 0, libre: true}); }
   const b = {k: "maison", x: c[0], y: c[1], besoins, ne: S.t};
   S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
 }
@@ -316,12 +317,12 @@ function etape(dt){
   if (S.jourT >= DAY){ S.jourT -= DAY; nouveauJour(); if (S.attente || S.fini) return; }
   for (const m of S.maisons) for (const b of m.besoins){
     if (b.ok > 0) b.ok -= dt;
-    if (b.etat === "repos"){ b.cd -= dt; if (b.cd <= 0){ b.etat = "attend"; b.attente = 0; b.essai = 0; } }
+    if (b.etat === "repos"){ b.cd -= dt; if (b.cd <= 0){ if (S.commerces.some(c => c.type === b.type)){ b.etat = "attend"; b.attente = 0; b.essai = 0; } else b.cd = 2; } }   // pas de commerce de ce type : le besoin patiente sans fâcher personne
     if (b.etat === "attend"){
       b.attente += dt; b.essai -= dt;
       if (b.essai <= 0){ b.essai = .4; envoyer(m, b); }
       if (b.etat === "attend" && b.attente >= PATIENCE){
-        b.etat = "repos"; b.cd = 16 + S.rMisc() * 20; S.bonheur = Math.max(0, S.bonheur - 10); S.flashes.push({x: m.x, y: m.y, t: 0, mal: true});
+        b.etat = "repos"; b.cd = 8 + S.rMisc() * 12; S.bonheur = Math.max(0, S.bonheur - 10); S.flashes.push({x: m.x, y: m.y, t: 0, mal: true});
         if (S.bonheur <= 0){ finPartie(); return; }
       }
     }
@@ -329,9 +330,12 @@ function etape(dt){
   gererFiles();
   for (let k = S.voitures.length - 1; k >= 0; k--){
     const v = S.voitures[k], ch = v.chemin;
+    if (v.angAff === undefined) v.angAff = v.ang || 0;
+    { const da = ((v.ang || 0) - v.angAff + 3 * Math.PI) % (2 * Math.PI) - Math.PI; v.angAff += Math.max(-9 * dt, Math.min(9 * dt, da)); }
     if (v.phase === "gare" || v.phase === "sortie"){ suivreWp(v, dt); continue; }
     if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.wp = [v.wpA, v.wpE]; v.wi = 0; } continue; }
     if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
+    if (doitCeder(v)){ v.attCroise = (v.attCroise || 0) + dt; v.cede = v.attCroise < 1.6; } else { v.attCroise = 0; v.cede = false; }   // après 1,6 s d'attente elle passe quand même (évite le blocage à quatre)
     v.vit = (v.vit || 0) + Math.max(-DECEL * dt, Math.min(ACCEL * dt, vitesseCible(v) - (v.vit || 0)));
     let reste = v.vit * dt * facteurTrafic(v);
     while (reste > 0 && v.i < v.chemin.length - 1){
@@ -368,6 +372,30 @@ function gererFiles(){
 }
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
+// position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
+function poseVoiture(v){
+  const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
+  if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
+    const r = .4, a = ch[v.i + 1], p = ch[v.i], l1 = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1, din = [(a[0] - p[0]) / l1, (a[1] - p[1]) / l1];
+    let coin = null;
+    const dNext = Math.hypot(a[0] - v.x, a[1] - v.y);
+    if (v.i + 2 < ch.length && dNext < r){
+      const b = ch[v.i + 2], l2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dout = [(b[0] - a[0]) / l2, (b[1] - a[1]) / l2];
+      if (din[0] * dout[0] + din[1] * dout[1] < .9) coin = {C: a, din, dout, t: (r - dNext) / (2 * r)};
+    }
+    if (!coin && v.i >= 1){
+      const dPrev = Math.hypot(v.x - p[0], v.y - p[1]);
+      if (dPrev < r){ const q = ch[v.i - 1], l0 = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, d0 = [(p[0] - q[0]) / l0, (p[1] - q[1]) / l0];
+        if (d0[0] * din[0] + d0[1] * din[1] < .9) coin = {C: p, din: d0, dout: din, t: .5 + dPrev / (2 * r)}; }
+    }
+    if (coin){
+      const {C, din: di, dout: dOut, t} = coin, A = [C[0] - di[0] * r, C[1] - di[1] * r], B = [C[0] + dOut[0] * r, C[1] + dOut[1] * r], u = 1 - t;
+      x = u * u * A[0] + 2 * u * t * C[0] + t * t * B[0]; y = u * u * A[1] + 2 * u * t * C[1] + t * t * B[1];
+      ang = Math.atan2(u * di[1] + t * dOut[1], u * di[0] + t * dOut[0]);
+    } else ang = Math.atan2(din[1], din[0]);
+  }
+  return {x, y, ang};
+}
 function vitesseCible(v){
   const ch = v.chemin, n = ch.length; if (v.i >= n - 1) return CAR_SPEED * .35;
   const a = ch[v.i + 1], d = Math.hypot(a[0] - v.x, a[1] - v.y); let cible = CAR_SPEED;
@@ -376,6 +404,7 @@ function vitesseCible(v){
     const cosA = (d1[0] * d2[0] + d1[1] * d2[1]) / ((Math.hypot(d1[0], d1[1]) || 1) * (Math.hypot(d2[0], d2[1]) || 1));
     if (cosA < .5){ const vt = CAR_SPEED * .4; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / 1.2); }
   } else { const vt = CAR_SPEED * .35; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / .9); }
+  if (v.cede) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (d - .45) / .7)));   // on s'arrête avant le carrefour
   return cible;
 }
 const TOITS = [["#dc9a74", "#bb7352"], ["#98a4c0", "#727f9e"], ["#dcbd74", "#bc9a52"], ["#9bb592", "#76946f"]];   // terre cuite, ardoise, ocre, mousse
@@ -394,12 +423,33 @@ function dessinerMaison(x, y, k, m){
   ctx.fillStyle = "#8c6d5c"; rr(ctx, x + 5 * k, y - 11.5 * k, 4.2 * k, 5.2 * k, 1 * k); ctx.fill();   // cheminée
   ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1 * k; ctx.beginPath(); ctx.moveTo(x - 10 * k, y - 7 * k); ctx.lineTo(x + 10 * k, y - 7 * k); ctx.moveTo(x - 10 * k, y + 5 * k); ctx.lineTo(x + 10 * k, y + 5 * k); ctx.stroke();
 }
+// ---------- priorité à droite : au carrefour, on cède à celui qui arrive de sa droite ----------
+function nbVoies(x, y){
+  let n = 0;
+  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; if (S.route[idx(a, b)]) n++; else { const bt = S.bat[idx(a, b)]; if (bt && bt.px === x && bt.py === y) n++; } }
+  return n;
+}
+function doitCeder(v){
+  const ch = v.chemin; if (!ch || v.i + 1 >= ch.length - 1) return false;
+  const N = ch[v.i + 1]; if (nbVoies(N[0], N[1]) < 3) return false;
+  const dN = Math.hypot(N[0] - v.x, N[1] - v.y); if (dN > 1) return false;
+  const P = ch[v.i], hl = Math.hypot(N[0] - P[0], N[1] - P[1]) || 1, h = [(N[0] - P[0]) / hl, (N[1] - P[1]) / hl], r = [-h[1], h[0]];   // r = ma droite
+  for (const u of S.voitures){
+    if (u === v || u.phase !== "aller" && u.phase !== "retour" || u.i + 1 >= u.chemin.length) continue;
+    if (Math.hypot(N[0] - u.x, N[1] - u.y) > 1.3) continue;
+    const un = u.chemin[u.i + 1], up = u.chemin[u.i], ul = Math.hypot(un[0] - up[0], un[1] - up[1]) || 1, uh = [(un[0] - up[0]) / ul, (un[1] - up[1]) / ul];
+    const versN = Math.abs(un[0] - N[0]) < .01 && Math.abs(un[1] - N[1]) < .01;
+    if (versN){ if (uh[0] * r[0] + uh[1] * r[1] < -.5) return true; }                                  // elle arrive de ma droite
+    else if (Math.hypot(N[0] - u.x, N[1] - u.y) < .45 && uh[0] * h[0] + uh[1] * h[1] < .5) return true;   // elle est dans le carrefour
+  }
+  return false;
+}
 const dirDe = ang => ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
 function majTrafic(dt){
   S.occ.fill(0); S.occD.fill(0);
   for (const v of S.voitures){ if (v.phase === "service" || v.phase === "gare" || v.phase === "sortie") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y), d = i * 4 + dirDe(v.ang || 0); S.occD[d]++; S.occ[i] = Math.max(S.occ[i], S.occD[d]); } }
   const f = Math.min(1, dt * 2); let chaud = 0;
-  for (let i = 0; i < W * H; i++){ S.chaud[i] += (S.occ[i] - S.chaud[i]) * f; if (S.chaud[i] > 1.7) chaud++; }
+  for (let i = 0; i < W * H; i++){ S.chaud[i] += (S.occ[i] - S.chaud[i]) * f; if (S.chaud[i] > 2.6) chaud++; }
   if (chaud && !S.alerteTrafic){ S.alerteTrafic = true; toast("Embouteillage ! Ajoute un autre chemin"); }
 }
 function facteurTrafic(v){
@@ -436,17 +486,25 @@ function suivreWp(v, dt){
 function servi(v){
   if (v.commerce.baies[v.baie] === v) v.commerce.baies[v.baie] = null;
   v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.commerce.enService = Math.max(0, v.commerce.enService - 1); v.commerce.servis++;
-  v.besoin.etat = "repos"; v.besoin.cd = 18 + S.rMisc() * 24; v.besoin.ok = 1.3;
+  v.besoin.etat = "repos"; v.besoin.cd = 7 + S.rMisc() * 11; v.besoin.ok = 1.3;
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5);
 }
+const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2) || ajouterCommerce(t, 1);
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
+  for (const t of S.enAttente.slice()) if (placerTypeSilencieux(t)) S.enAttente.splice(S.enAttente.indexOf(t), 1);
   const j = S.nJour % 7;
   if (j === 0){ finSemaine(); return; }
   if (S.semaine >= 2 && j <= 5) agrandirPas(j - 1);
   if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else if (S.maisons.length < plafondMaisons()) ajouterMaison(3);
   if (S.semaine >= 2 && j === 1) toast("Le village s'agrandit");
+}
+// pose un commerce du type demandé : si la carte est pleine, on assouplit l'espacement ; sinon il sera posé dès qu'il y aura de la place
+function placerType(type){
+  const b = ajouterCommerce(type, 3) || ajouterCommerce(type, 2) || ajouterCommerce(type, 1);
+  if (!b){ S.enAttente.push(type); toast("Un commerce arrive dès qu'il y a de la place"); }
+  return b;
 }
 function ajouterBesoinCommerce(){
   // le commerce qui manque le plus : type avec le plus de demandeurs par commerce
@@ -490,10 +548,10 @@ function finSemaine(){
   $("semaine").hidden = false;
 }
 function choisirCarte(c){
-  if (c.id === "type"){ S.debloques.push(c.type); ajouterCommerce(c.type, 3); }
+  if (c.id === "type"){ S.debloques.push(c.type); placerType(c.type); }
   else if (c.id === "routes") S.routes += 25;
   else if (c.id === "ponts") S.ponts += 3;
-  else if (c.id === "extra") ajouterCommerce(c.type, 3);
+  else if (c.id === "extra") placerType(c.type);
   else if (c.id === "fete") S.bonheur = Math.min(100, S.bonheur + 20);
   S.routes += 10; S.semaine++;
   S.attente = false; $("semaine").hidden = true;
@@ -613,7 +671,7 @@ function dessiner(){
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
-  for (const [col, lo, hi] of [["#ffb347", .85, 1.7], ["#ef6f6c", 1.7, 99]]){
+  for (const [col, lo, hi] of [["#ffb347", 1.7, 2.6], ["#ef6f6c", 2.6, 99]]){
     ctx.strokeStyle = col; ctx.lineWidth = cs * .2; ctx.beginPath(); let n = 0;
     for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
@@ -658,8 +716,8 @@ function dessiner(){
   }
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   for (const v of S.voitures){
-    const pal = TYPES[v.type].c, ang = v.ang || 0, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .085 : 0;
-    const x = cx(v.x) - Math.sin(ang) * voie, y = cy(v.y) + Math.cos(ang) * voie, L = cs * .3, Wd = cs * .16;
+    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .085 : 0;
+    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, L = cs * .3, Wd = cs * .16;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     ctx.fillStyle = "rgba(0,0,0,.16)"; rr(ctx, -L / 2 + 1.2 * k, -Wd / 2 + 1.8 * k, L, Wd, 3 * k); ctx.fill();
@@ -805,6 +863,6 @@ window.Allees = {
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
       tracer(m.px, m.py, c.px, m.py, poser); tracer(c.px, m.py, c.px, c.py, poser); } },
-  geom: () => ({cs, ox, oy}), majTrafic, facteurTrafic, CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();
