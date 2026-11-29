@@ -83,9 +83,9 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 
 /* ---------- thèmes ---------- */
 const THEMES = {
-  clair: {ground: "#fbf3e4", blob: "#e6f0d2", water: "#bfe6ee", bank: "#e9f6f8", road: "#ffffff", edge: "#e9dfc8", bld: "#b39a70", zone: "#d9cbb0", sh: "#e9ddc3", ink: "#6b4a2f",
+  clair: {ground: "#fbf3e4", blob: "#e6f0d2", water: "#bfe6ee", bank: "#e9f6f8", road: "#ffffff", edge: "#e9dfc8", bld: "#b39a70", zone: "#d9cbb0", sh: "#f0e6d0", ink: "#6b4a2f",
     shadow: "rgba(107,74,47,.14)", house: ["#fff8ea", "#dcc79c"], bubble: "#ffffff", ring: "#6b4a2f", pont: "#8a6a4a"},
-  sombre: {ground: "#1f2433", blob: "#262c40", water: "#2c6f8f", bank: "#2a3550", road: "#eef1f8", edge: "#3d4768", bld: "#10131f", zone: "#4d5a7c", sh: "#aeb7d0", ink: "#e9eefb",
+  sombre: {ground: "#1f2433", blob: "#262c40", water: "#2c6f8f", bank: "#2a3550", road: "#eef1f8", edge: "#3d4768", bld: "#10131f", zone: "#4d5a7c", sh: "#cfd5e6", ink: "#e9eefb",
     shadow: "rgba(0,0,0,.28)", house: ["#f4ead8", "#b9a47c"], bubble: "#ffffff", ring: "#e9eefb", pont: "#9db4d8"}
 };
 function appliquerTheme(){ TH = document.documentElement.classList.contains("sombre") ? THEMES.sombre : THEMES.clair;
@@ -708,12 +708,12 @@ function chemin(f, x, y, r){
   else rr(ctx, x - r, y - r, 2 * r, 2 * r, r * .28);
 }
 function volume(f, x, y, r, d, pal, k, terrain){
-  if (terrain){ ctx.save(); rr(ctx, terrain[0], terrain[1], terrain[2], terrain[2], 13 * k); ctx.clip(); }   // l'ombre ne tombe que sur le terrain du commerce
-  ctx.fillStyle = TH.sh; for (let i = 0; i <= d * 1.5; i += 1.6){ chemin(f, x + i * .7, y + i * .5, r); ctx.fill(); }
-  if (terrain) ctx.restore();
+  if (terrain){ ctx.save(); rr(ctx, terrain[0] + 2 * k, terrain[1] + 2 * k, terrain[2] - 4 * k, terrain[2] - 4 * k, 11 * k); ctx.clip(); }   // tout reste dans le terrain du commerce
+  ctx.fillStyle = TH.sh; for (let i = 0; i <= d * 1.1; i += 1.4){ chemin(f, x + i * .6 + 1, y + i * .45 + 1, r); ctx.fill(); }
   ctx.fillStyle = pal[1]; for (let i = d; i > 0; i -= 1.2){ chemin(f, x - i * .3, y + i * .9, r); ctx.fill(); }
   ctx.fillStyle = pal[0]; chemin(f, x, y, r); ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.6 * k; chemin(f, x, y, r - 3 * k); ctx.stroke();
+  if (terrain) ctx.restore();
 }
 function cube(x, y, w, L, pal, k){
   ctx.fillStyle = TH.shadow; ctx.beginPath();
@@ -827,9 +827,9 @@ function dessiner(){
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
     const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c, th = angPorte(b);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    const bx0 = x + Math.sin(th) * .19 * cs, by0 = y - Math.cos(th) * .19 * cs;   // centre du bâtiment, à l'opposé de la porte
-    volume(FORMES[b.type], bx0 - 3 * k, by0 - 5 * k, 19 * k, 13 * k, pal, k, [x - 30 * k, y - 30 * k, 60 * k]);
-    dessinerIcone(ctx, b.type, bx0 - 3 * k, by0 - 5 * k, 1.2 * k, "#fff", pal[0]);
+    const bx0 = x + Math.sin(th) * .16 * cs, by0 = y - Math.cos(th) * .16 * cs;   // centre du bâtiment, à l'opposé de la porte
+    volume(FORMES[b.type], bx0, by0 - 3 * k, 15 * k, 8 * k, pal, k, [x - 30 * k, y - 30 * k, 60 * k]);
+    dessinerIcone(ctx, b.type, bx0, by0 - 3 * k, 1.02 * k, "#fff", pal[0]);
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     for (let i = 0; i < b.cap; i++){
       const bi = (i - (b.cap - 1) / 2) * .5 * cs;
