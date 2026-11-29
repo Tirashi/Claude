@@ -758,18 +758,36 @@ function finPartie(){
 }
 
 /* ---------- affichage ---------- */
-let aw = 390, ah = 600, hautY = 72;
+let aw = 390, ah = 600, hautY = 72, gauche = 0, paysage = false;
+const vz = {z: 1, px: 0, py: 0};   // zoom et décalage choisis à la main (molette, clic milieu ou espace + glisser)
 function redim(){
+  paysage = window.innerWidth > window.innerHeight * 1.15;   // en paysage : outils en colonne à gauche, carte sur toute la hauteur
+  document.documentElement.classList.toggle("paysage", paysage);
   const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  hautY = 66 + 6; aw = r.width; ah = r.height - hautY - 122;
-  vue();
+  hautY = paysage ? 54 : 72; gauche = paysage ? 96 : 0; aw = r.width - gauche; ah = r.height - hautY - (paysage ? 10 : 122);
+  vue(); majOrientation();
 }
 // la caméra montre la zone ouverte (elle recule en douceur quand le village s'agrandit)
 function vue(){
   const c = S ? S.cam : DEPART, cw = c.x1 - c.x0, ch = c.y1 - c.y0;
-  cs = Math.min((aw - 24) / cw, ah / ch);
-  ox = (aw - cw * cs) / 2 - c.x0 * cs; oy = hautY + (ah - ch * cs) / 2 - c.y0 * cs;
+  const fit = Math.min((aw - 24) / cw, ah / ch); cs = fit * vz.z;
+  ox = gauche + (aw - cw * cs) / 2 - c.x0 * cs + vz.px; oy = hautY + (ah - ch * cs) / 2 - c.y0 * cs + vz.py;
+}
+// molette : on zoome autour du curseur
+function zoomerAutour(mx, my, f){
+  const mondeX = (mx - ox) / cs, mondeY = (my - oy) / cs;
+  vz.z = Math.max(.55, Math.min(2.6, vz.z * f)); vue();
+  vz.px += mx - (ox + mondeX * cs); vz.py += my - (oy + mondeY * cs); vue();
+}
+// en paysage sur téléphone : une invite à tourner l'appareil (on peut jouer en portrait quand même)
+let ignorePortrait = false;
+function majOrientation(){
+  const tel = matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 600, portrait = window.innerHeight > window.innerWidth;
+  const montrer = !!S && !S.fini && tel && portrait && !ignorePortrait;
+  if (montrer === !$("tourne").hidden) return;
+  $("tourne").hidden = !montrer;
+  if (montrer){ S.pause = true; $("pause").hidden = false; }
 }
 const cx = x => ox + (x + .5) * cs, cy = y => oy + (y + .5) * cs;
 // un volume (carré, rond ou hexagone) : la forme répétée vers le bas pour l'épaisseur, une ombre longue vers la droite
@@ -988,6 +1006,11 @@ function dessiner(){
   dessinerViaducs(k);
   S.voitures.filter(surViaduc).forEach(dessinerV);
   apercuAutoroute(k);
+  // PC : la case sous la souris
+  if (survol && !doigt && dans(survol[0], survol[1]) && (outil === "route" || outil === "gomme" || outil === "equip")){
+    ctx.strokeStyle = outil === "gomme" ? "#ef6f6c" : TH.ring; ctx.globalAlpha = .5; ctx.lineWidth = 2 * k;
+    rr(ctx, ox + survol[0] * cs + 3 * k, oy + survol[1] * cs + 3 * k, cs - 6 * k, cs - 6 * k, 7 * k); ctx.stroke(); ctx.globalAlpha = 1;
+  }
   // tracé en cours : la case visée (rouge si on ne peut pas y poser) et les portes encore libres
   if (S.grilleA > .02 && doigt && outil === "route"){
     ctx.globalAlpha = S.grilleA;
@@ -1072,27 +1095,32 @@ cv.addEventListener("pointerdown", e => {
   if (!S || S.attente || S.fini) return;   // en pause on peut quand même tracer et effacer
   cv.setPointerCapture(e.pointerId);
   $("fiche").hidden = true;
+  if (e.button === 1 || (e.button === 0 && espace)){ doigt = {pan: true, sx: e.clientX, sy: e.clientY, px0: vz.px, py0: vz.py}; cv.style.cursor = "grabbing"; e.preventDefault(); return; }
   const [x, y] = celluleDe(e); if (!dans(x, y)) return;
-  doigt = {x, y, x0: x, y0: y, bouge: false, cur: [x, y], chaine: 0};
-  if (outil === "equip"){ placerEquip(x, y); doigt = null; return; }
-  if (outil === "auto"){
+  const o = e.button === 2 ? "gomme" : outil;   // clic droit : gomme
+  doigt = {x, y, x0: x, y0: y, bouge: false, cur: [x, y], chaine: 0, outil: o};
+  if (o === "equip"){ placerEquip(x, y); doigt = null; return; }
+  if (o === "auto"){
     if (S.route[idx(x, y)] && !S.viaduc.has(idx(x, y))) doigt.auto = {a: [x, y]};
     else { toast(S.route[idx(x, y)] ? "Une seule autoroute par extrémité" : "Pars d'une route"); doigt = null; }
     return;
   }
   const n0 = S.nPose, r0 = S.routes + S.ponts;
-  if (outil === "gomme") effacer(x, y); else poser(x, y);
-  if (outil === "gomme"){ if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } }
+  if (o === "gomme") effacer(x, y); else poser(x, y);
+  if (o === "gomme"){ if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } }
   else if (S.nPose > n0){ Fx.pose(doigt.chaine++); verifierRelies(); }
 });
 cv.addEventListener("pointermove", e => {
-  if (!doigt || !S) return;
+  if (!S) return;
+  if (!doigt){ if (e.pointerType === "mouse") survol = celluleDe(e); return; }
+  if (doigt.pan){ vz.px = doigt.px0 + e.clientX - doigt.sx; vz.py = doigt.py0 + e.clientY - doigt.sy; vue(); return; }
+  survol = null;
   const [x, y] = celluleDe(e); doigt.cur = [x, y];
   if (doigt.auto){ doigt.bouge = true; doigt.cur = [Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))]; return; }
   if (doigt.stop || (x === doigt.x && y === doigt.y)) return;
   doigt.bouge = true;
   const xx = Math.max(0, Math.min(W - 1, x)), yy = Math.max(0, Math.min(H - 1, y));
-  if (outil === "gomme"){ const r0 = S.routes + S.ponts; tracer(doigt.x, doigt.y, xx, yy, (a, b) => { effacer(a, b); }); doigt.x = xx; doigt.y = yy; if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } return; }
+  if (doigt.outil === "gomme"){ const r0 = S.routes + S.ponts; tracer(doigt.x, doigt.y, xx, yy, (a, b) => { effacer(a, b); }); doigt.x = xx; doigt.y = yy; if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } return; }
   const n0 = S.nPose;
   // une route ne traverse pas un bâtiment : le tracé s'arrête contre lui (il faut repartir de l'autre côté)
   let dernier = [doigt.x, doigt.y];
@@ -1106,6 +1134,7 @@ cv.addEventListener("pointermove", e => {
   if (doigt.stop){ Fx.bloque(); fxAjouter({k: "ring", x: Math.max(0, Math.min(W - 1, xx)), y: Math.max(0, Math.min(H - 1, yy)), r: .45, dur: .4, col: "#ef6f6c"}); }
 });
 function leve(){
+  if (doigt && doigt.pan){ doigt = null; cv.style.cursor = ""; return; }
   if (doigt && doigt.auto && S){
     const a = doigt.auto.a, b = doigt.cur;
     if (doigt.bouge && !(a[0] === b[0] && a[1] === b[1])){ const m = autoroutePossible(a, b); if (m) { toast(m); Fx.bloque(); } else poserAutoroute(a, b); }
@@ -1114,6 +1143,10 @@ function leve(){
   if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (2 places)"); }
   doigt = null;
 }
+let survol = null, espace = false;
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerleave", () => survol = null);
+cv.addEventListener("wheel", e => { if (!S) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomerAutour(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive: false});
 cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", () => doigt = null);
 
 /* ---------- menus ---------- */
@@ -1140,7 +1173,7 @@ function montrer(menu){
 }
 function demarrer(carteId, sansAide, graine){
   if (!aideVue && !sansAide && !$("aide").dataset.vu){ $("aide").dataset.vu = 1; $("aide").hidden = false; $("b-aide-ok").onclick = () => { $("aide").hidden = true; aideVue = true; ecrire("allees.aide", true); demarrer(carteId); }; return; }
-  cache = {}; outil = "route";
+  cache = {}; outil = "route"; vz.z = 1; vz.px = 0; vz.py = 0;
   if (carteId === "jour") nouvellePartie("jour", dayNum()); else if (carteId === "alea") nouvellePartie("alea", 0, graine); else nouvellePartie(carteId);
   montrer(false); choisirOutil("route"); redim(); Fx.musique();
 }
@@ -1173,6 +1206,21 @@ function boucle(ts){
 function ajuster(){ document.documentElement.style.setProperty("--h", window.innerHeight + "px"); redim(); }
 window.addEventListener("resize", ajuster); window.addEventListener("orientationchange", () => setTimeout(ajuster, 200));
 if (window.visualViewport) window.visualViewport.addEventListener("resize", ajuster);
+document.addEventListener("keydown", e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === " "){ espace = true; if (S) e.preventDefault(); cv.style.cursor = "grab"; return; }
+  if (!S || S.fini || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "p" || k === "escape"){ if (!S.attente){ S.pause = !S.pause; $("pause").hidden = !S.pause; } }
+  else if (k === "1") choisirOutil("route");
+  else if (k === "2" || k === "e") choisirOutil("gomme");
+  else if (k === "3") choisirOutil("auto");
+  else if (k === "4" || k === "5"){ S.typeEquip = k === "4" ? 1 : 2; outil === "equip" ? majEquip() : choisirOutil("equip"); majEquip(); }
+  else if (k === "v") choisirOutil("vitesse");
+  else if (k === "0" || k === "home"){ vz.z = 1; vz.px = 0; vz.py = 0; vue(); }
+});
+document.addEventListener("keyup", e => { if (e.key === " "){ espace = false; cv.style.cursor = ""; } });
+$("b-portrait").onclick = () => { ignorePortrait = true; majOrientation(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden && S && !S.pause && !S.attente && !S.fini){ S.pause = true; $("pause").hidden = false; } });
 reglerTheme(lire("allees.theme", "auto"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener && matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (lire("allees.theme", "auto") === "auto") reglerTheme("auto"); });

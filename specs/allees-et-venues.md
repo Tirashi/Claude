@@ -102,6 +102,8 @@ Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, 
 
 **À noter** : les points visuels (relief, formes, contours, paysage) demandent une **maquette avant** (règle du projet) ; les diagonales, les cartes fixes/aléatoires et les besoins touchent le cœur du jeu et se font avant le reste.
 
+**Paysage et PC faits en v160** : en paysage (largeur > 1,15 × hauteur), outils en colonne à gauche (sans libellés), carte sur toute la hauteur, menu en deux colonnes, fiche d'une maison à droite ; sur téléphone en portrait, une invite « Tourne ton téléphone » met la partie en pause (bouton « Jouer en portrait quand même »). PC : clic gauche trace, **clic droit efface**, molette zoome autour du curseur, clic milieu ou espace + glisser déplace, touches **1** route, **2** ou **E** gomme, **3** autoroute, **4** feu, **5** rond-point, **P** ou Échap pause, **V** vitesse, **0** recentre ; case survolée mise en évidence. Pas encore : pincer pour zoomer au doigt, double toucher pour recentrer.
+
 ## Reste à faire
 0. Régler les embouteillages après essai sur le téléphone (vitesse, nombre de places, longueur de la file, seuils des couleurs).
 1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.
