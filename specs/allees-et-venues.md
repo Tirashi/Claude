@@ -77,6 +77,25 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 Fait (v153, `effets.js` + `jeu.js`) : grille discrète sous le doigt et case visée (rouge si impossible), portes libres qui respirent, anneau à chaque case posée, sons à gamme pentatonique qui monte le long du tracé, « clic » à la connexion d'une porte, illumination de la maison qui peut enfin atteindre un commerce, apparition des bâtiments avec nuage de poussière, sourire et étincelles quand un habitant est servi, anneau de patience qui pulse et bulle qui tremble avec klaxon à 75 %, compteur de routes qui rebondit et clignote presque vide, chiffres de fin de semaine qui montent, musique douce qui s'agite avec le village, vibrations. **Réglages Sons / Musique / Vibrations** dans le menu et la pause (`allees.reg`).
 Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, gestes (pincer, double toucher), défis légers, vrais sons choisis à l'oreille (ceux-ci sont synthétisés, à régler sur le téléphone).
 
+## Liste d'améliorations du 29/11 (à programmer, dans l'ordre à décider)
+**Règles de jeu**
+- Besoins : à son apparition une maison a **un** besoin ; plus tard apparaissent des maisons à **2 besoins** (peut-être plus grandes, avec deux voitures dedans).
+- Cartes **fixes** (plus de génération aléatoire pour les 3 cartes) ; un **mode « carte aléatoire »** génère une carte, et la carte du jour en est une.
+- **Équipements** aux croisements : feu tricolore, rond-point, autoroute ; **déblocage** et **quantité limitée** comme les ponts.
+- Routes en **diagonale** (touche tout : grille, liens, portes, trajets, virages, rendu ; à étudier avant).
+- Nouvelle **zone de commerce double** quand la carte a assez dézoomé et qu'il y a la place : grand parking, deux emplacements de magasins (deux commerces différents, le second apparaît plus tard) et deux accès.
+- **Pause active** : en pause, on peut dessiner ou effacer des routes.
+
+**Retour visuel**
+- Icône qui apparaît sur le magasin quand une voiture doit y aller (disparaît quand elle est garée), puis sur la voiture à son départ (disparaît quand elle part) ; apparition et disparition avec un petit rebond.
+- Plus de **relief** pour les magasins ; **plus de variété de formes** (carré, rond, hexagone…) ; graphismes plus fins et magasins qui occupent plus de place.
+- Contour des routes **plus clair** que celui des bâtiments.
+
+**Plateformes**
+- Le téléphone **passe à l'horizontale** pour jouer ; contrôles adaptés au **PC** (souris, clavier, molette).
+
+**À noter** : les points visuels (relief, formes, contours, paysage) demandent une **maquette avant** (règle du projet) ; les diagonales, les cartes fixes/aléatoires et les besoins touchent le cœur du jeu et se font avant le reste.
+
 ## Reste à faire
 0. Régler les embouteillages après essai sur le téléphone (vitesse, nombre de places, longueur de la file, seuils des couleurs).
 1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.
