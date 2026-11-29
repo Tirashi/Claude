@@ -95,3 +95,16 @@ Pistes :
 - Choix de l'utilisateur : 55 Pokémon avec les icônes de la 4e génération, 52 avec celles de la 7e (liste collée le 27/11, voir l'historique git de ce fichier ou `maquettes/picross-sinnoh.html` pour reconstruire). Les deux fichiers JSON de travail ont été supprimés : les dessins sont dans `picross/dessins.js`, les chromatiques dans `picross/chroma.js`.
 - Onglet SINNOH (`regionOf` : n° > 386), ouvert par Deoxys ; légendaires `lake`, `dp`, `heatran`, `regigigas`, `giratina`, `cresselia`, `darkrai`, `manaphy` (Phione et Manaphy), `shaymin`, `arceus` ; seuils dans `SINNOH_RULES` (`jeu.js`).
 - Reste : Arène (badges), Pokédex old school, 5e génération (mêmes icônes PokéAPI, n° 494 à 649).
+
+## Arène et Pokédex rétro : analyse du 28/11
+- **Rétro** : `reference-retro-kanto.gif` (783×882), fan art de **@emimonserrate** (nom écrit sur la planche ; lien et permission à demander). 12 colonnes × 13 rangées d'icônes **16×16** (agrandies ×3), 4 couleurs (noir, rouge, orange, blanc), les 151 de Kanto plus un dernier glitch (Missingno ?). Même méthode que le Minidex : 16×16 moins une rangée et une colonne, couleurs de la planche gardées (3 tons). Toutes les formes diffèrent de celles du Dex principal.
+- **Arène** : les images de badges de PokéAPI (`sprites/badges/1.png` à `32.png` : Kanto 1-8, Johto 9-16, Hoenn 17-24, Sinnoh 25-32, plus d'autres au-delà) sont en grand format ; essai de conversion automatique en 15×15 : [aperçu](https://claude.ai/artifact/9LU2V8JaFLrx4fK3hX99rw). Les formes simples (ronds, cœur, goutte) passent bien, les badges détaillés deviennent confus : prévoir une conversion avec contour et palette réduite, puis retouches à la main.
+
+## Rétro et Arène faits le 28/11
+- Validés par l'utilisateur le 28/11 ; l'artiste de la planche rétro n'a pas encore confirmé qu'il est d'accord (mentionné dans les crédits).
+- Noms français des badges à vérifier (Hoenn et Sinnoh en particulier).
+- Reste : 5e génération (icônes PokéAPI n° 494 à 649, même méthode que Sinnoh), chromatiques du Pokédex rétro (non prévus), badges des régions suivantes.
+
+## Menus et interfaces à retravailler (28/11)
+- Constat de l'utilisateur : trop d'onglets (7), le menu de transfert de sauvegarde en bas du Dex est superflu. Le transfert de l'accueil (`picross/fiche.js` : `transfert`) exporte et importe déjà tout (code `LUDO1-`) et lit aussi les anciens `PICROSSDEX1-` ; il ne gardait pas les chromatiques : corrigé le 28/11 (champ `s`), et le compteur de la fiche ignore les objets, le rétro et les badges.
+- **Maquette** : [`maquettes/picross-menus.html`](../maquettes/picross-menus.html), [artefact](https://claude.ai/artifact/JL29CmTYULshN4ZoxmHfzM) : A console à flèches de région (POKÉDEX / EXTRAS), B console à boutons du bas (DEX, RÉTRO, ARÈNE, BOUTIQUE) avec puces de région, C interface moderne hors rétro (barre du bas, cartes de région). Communs : transfert retiré, un seul bandeau de message (+ journal « i »), aide derrière « ? », herbes en un bouton. **Choix de l'utilisateur : B (28/11), programmée le jour même.**

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code secret</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#e9edf2">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ludothèque">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Cinzel:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>/* style et thème posés avant l'affichage : codesecret.style = "atelier" | "taverne", codesecret.theme = "auto" | "clair" | "sombre" */
+(function(){try{var s=JSON.parse(localStorage.getItem("codesecret.style")||'"atelier"'),t=JSON.parse(localStorage.getItem("codesecret.theme")||'"auto"'),h=document.documentElement;
+h.dataset.style=s==="taverne"?"taverne":"atelier";if(t==="sombre"||(t!=="clair"&&matchMedia("(prefers-color-scheme: dark)").matches))h.classList.add("sombre");}catch(e){}})();</script>
+</head>
+<body>
+<div id="app">
+  <section class="ecran" id="menu">
+    <div class="logo"><h1>Code secret</h1><p>Retrouve les 4 gemmes cachées, dans l'ordre.</p></div>
+    <div class="bloc">
+      <h2>Niveaux</h2>
+      <div class="niveaux" id="niveaux"></div>
+    </div>
+    <div class="bloc">
+      <h2>Code du jour</h2>
+      <p>Le même code pour toute la famille. Une seule tentative classée par jour et par niveau.</p>
+      <div class="niveaux" id="jours"></div>
+    </div>
+    <div class="bloc reglages">
+      <div class="ligne"><span>Style</span><div class="choix" id="styles"><button type="button" data-v="atelier">Atelier</button><button type="button" data-v="taverne">Taverne</button></div></div>
+      <div class="ligne"><span>Thème</span><div class="choix" id="themes"><button type="button" data-v="auto">Auto</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="liens"><button type="button" id="b-regles">Comment jouer</button><a href="../index.html#codesecret" id="l-classement">Classements</a><a href="../index.html" class="ludo-retour">◀ Ludothèque</a></div>
+  </section>
+
+  <section class="ecran" id="jeu" hidden>
+    <div class="tete"><button type="button" class="retour" id="b-menu">◀ Menu</button><span class="titre" id="titre"></span><button type="button" class="aide" id="b-aide" aria-label="Règles">?</button></div>
+    <div class="plateau" id="plateau"></div>
+    <div class="palette" id="palette"></div>
+    <div class="msg" id="msg"></div>
+    <div class="pied"><button type="button" id="b-effacer">Effacer</button><button type="button" class="accent" id="b-valider" disabled>Valider</button></div>
+  </section>
+
+  <div class="voile" id="aide" hidden>
+    <div class="feuille">
+      <h2>Comment jouer</h2>
+      <p>Un code de <b>4 gemmes</b> est caché, choisies parmi 6 couleurs. Une couleur peut revenir plusieurs fois. Tu as <b>8 essais</b>.</p>
+      <p>Touche une couleur en bas pour la poser, touche une gemme posée pour la retirer, puis <b>Valider</b>.</p>
+      <h3>Niveau Normal</h3>
+      <p>Chaque gemme que tu as posée reçoit son indice : <b>✓ vert</b> bonne couleur au bon endroit, <b>~ orange</b> cette couleur est dans le code mais ailleurs, <b>✕ gris</b> cette couleur n'est pas dans le code (ou plus assez de fois).</p>
+      <h3>Niveau Difficile</h3>
+      <p>Le vrai Mastermind : on te dit seulement <b>combien</b> de gemmes sont bien placées (pastille pleine) et combien ont la bonne couleur au mauvais endroit (pastille creuse). L'ordre des pastilles ne désigne <b>aucune gemme</b> : à toi de deviner lesquelles.</p>
+      <p class="petit">Le score est le nombre d'essais, puis le temps en cas d'égalité.</p>
+      <button type="button" class="gros accent" id="b-ok">Compris</button>
+    </div>
+  </div>
+  <div class="voile" id="fin" hidden><div class="feuille" id="fin-c"></div></div>
+</div>
+<script src="../ludo-scores.js"></script>
+<script src="jeu.js"></script>
+<script>
+/* Ludothèque : mode hors connexion. Pas de bouton « ◀ MENU » ajouté par-dessus le jeu :
+   le retour à la Ludothèque est dans le menu du jeu. */
+(function () {
+  try {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+      navigator.serviceWorker.register("../sw.js").catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -5,11 +5,13 @@
 "use strict";
 const B = window.Bannis = window.Bannis || {};
 const D = B.D;
-const W = 360;
-const ZONE = {x0: 64, x1: 350, y0: 262, y1: 528};
-const MUR_X = 50;
-const CASES = [[92,290],[92,385],[92,480],[162,290],[162,385],[162,480]];
-const VERSION_RUN = 2;
+// paysage (28/11) : terrain de 760 x 360, la Muraille à gauche ; K : les vitesses sont multipliées pour garder le rythme du portrait
+const W = 760;
+const ZONE = {x0: 74, x1: 740, y0: 130, y1: 292};
+const MUR_X = 60;
+const CASES = [[150,150],[150,215],[150,280],[230,150],[230,215],[230,280]];
+const K = 2.1, KM = 2.1, FM = 1.5, FA = 1.4;   // FM, FA : force des monstres (réglée au simulateur)
+const VERSION_RUN = 3;
 
 let alea = Math.random;
 const r = (a, b) => a + alea()*(b-a);
@@ -83,13 +85,10 @@ function genererObjet(vague, mieux, run){
   for (const a of possibles.slice(0, R.aff)) b[a] = Math.max(1, Math.round(D.AFFIXES[a].v * echelle * r(0.8, 1.2)));
   return {slot, n: nom, ic, rar: rar.i, b, pour: pour || null, prix: Math.round(6 + 8*R.k + vague)};
 }
-// butin d'une vague : objets ; parfois un dé, et une page de grimoire après un boss
+// butin d'une vague : 2 objets (3 après un boss), tirés par les dés QUOI et QUALITE
 function genererButin(run, boss){
   const n = boss ? 3 : 2, out = [];
   for (let k = 0; k < n; k++) out.push(genererObjet(run.vague, boss && k === 0, run));
-  const pages = Object.keys(D.SORTS).filter(s => !run.sorts.includes(s));
-  if (boss && pages.length) out[0] = {type: "page", sort: pick(pages), n: "PAGE DE GRIMOIRE"};
-  if (alea() < (boss ? 0.6 : 0.3) && run.des.length < D.MAX_DES){ const de = deTrouve(); out[out.length - 1] = {type: "de", de, n: de.n}; }
   return out;
 }
 // la plus petite face chiffrée d'un dé au hasard devient x2 ; renvoie le dé
@@ -112,10 +111,26 @@ function monterNiveau(h){
 }
 function equiper(h, o){ const ancien = h.equip[o.slot]; const avant = stats(h).pv; h.equip[o.slot] = o; const apres = stats(h).pv; h.pv = Math.max(1, Math.min(apres, h.pv + (apres - avant))); return ancien; }
 
+/* ---------- cercles de fortifications (29/11) ---------- */
+const cercleDe = v => Math.min(D.CERCLES.length, Math.ceil(v/D.VAGUES_PAR_CERCLE));
+// le renfort (arbre) fait commencer la nuit au cercle suivant : 1re vague du cercle niv + 1
+const vagueDepart = niv => niv > 0 ? niv*D.VAGUES_PAR_CERCLE + 1 : 1;
+// à appliquer une fois l'escouade formée : or de départ et niveaux des héros à hauteur de la vague de départ
+function appliquerRenfort(run, niv){
+  const v = vagueDepart(niv); run.depart = v; if (v <= 1) return;
+  // la troupe a « déjà tenu » les vagues sautées : expérience, un objet équipé par vague, un peu d'or
+  for (let w = 1; w < v; w++){
+    run.vague = w;
+    for (const h of run.heros){ const k = gagnerXp(h, xpDeVague(run)*1.5); for (let i = 0; i < k; i++) monterNiveau(h); }
+    const o = genererObjet(w, !!D.BOSS[w], run), h = run.heros.find(x => peutPorter(x, o) && !x.equip[o.slot]) || run.heros.find(x => peutPorter(x, o)); if (h) equiper(h, o);
+  }
+  run.vague = v; run.or += 18*(v - 1); for (const h of run.heros) h.pv = stats(h).pv;
+}
+
 /* ---------- run ---------- */
 function nouvelleRun(){
   return {v: VERSION_RUN, vague: 1, or: 20, mur: 100, murMax: 100, heros: [], stock: {potion: 1, parchemin: 1, vue: 1}, kills: 0, boss: 0, revele: false, debut: Date.now(),
-    des: [nouveauDe("d6"), nouveauDe("d6")], sorts: D.SORTS_DEPART.slice(), faces: nouvellesFaces()};
+    des: [nouveauDe("d6"), nouveauDe("d6")], sorts: D.SORTS_DEPART.slice(), faces: nouvellesFaces(), remise: 0, bonusLancers: 0, bonusUrgence: 0, sortsPrets: 0, prix: 10, lancers: 3, urgence: 1};
 }
 function nomsPris(run){ return run.heros.map(h => h.nom); }
 function placerParDefaut(run){
@@ -129,7 +144,7 @@ function placerParDefaut(run){
 // début de vague : les héros tombés reviennent à 30 % de vie
 function preparerVague(run){
   for (const h of run.heros){ const s = stats(h); if (h.mort || h.pv <= 0){ h.mort = false; h.pv = Math.round(s.pv*0.3); } h.pv = Math.min(h.pv, s.pv); }
-  run.revele = false; run.relances = 1;
+  run.revele = false; run.relances = 1; debutLancers(run);
   run.compo = composerVague(run.vague);
 }
 function composerVague(v){
@@ -163,9 +178,9 @@ function uniteHeros(h){
 function uniteMonstre(e, vague){
   // vie +15 % et attaque +9 % par vague ; le début (paliers 1) est déjà disputé
   const M = D.MONSTRES[e.k], f = 1.15 + (vague-1)*0.15, fa = 1.1 + (vague-1)*0.09, el = e.elite ? 1 : 0;
-  const pv = Math.round(M.pv * f * (el ? 1.8 : 1) * r(0.9, 1.1));
+  const pv = Math.round(M.pv * f * FM * (el ? 1.8 : 1) * r(0.9, 1.1));
   return {camp: "m", k: e.k, nom: (el ? "ELITE " : "") + M.n, role: M.role, i: M.i, elite: !!el, boss: !!M.boss, t: M.t*(el ? 1.1 : 1),
-    pv, pvMax: pv, atq: Math.round(M.atq*fa*(el ? 1.3 : 1)), def: M.def, vit: M.vit*r(0.92, 1.08), crit: 6, critMul: 1.6, vol: 0, rate: 0, soinRecu: 1, vitDep: 1,
+    pv, pvMax: pv, atq: Math.round(M.atq*fa*FA*(el ? 1.3 : 1)), def: M.def, vit: M.vit*r(0.92, 1.08), crit: 6, critMul: 1.6, vol: 0, rate: 0, soinRecu: 1, vitDep: 1,
     x: W + 30, y: r(ZONE.y0 + 10, ZONE.y1 - 10), kx: 0, ky: 0, dir: -1, cd: r(0.4, 1), act: "marche", ta: r(0, 1), cib: null, lunge: 0, flash: 0, mort: 0, ralenti: 0, entre: false, frappe: null};
 }
 function debutCombat(run){
@@ -260,7 +275,7 @@ function etape(C, dt){
     for (const o of tous) if (o !== u && o.pv > 0){ const ox = u.x - o.x, oy = (u.y - o.y)*1.4, od = Math.hypot(ox, oy), rr = (u.boss || o.boss) ? 52 : 36;
       if (od < rr && od > 0.01){ const k = (rr - od)/rr*2.4; vx += ox/od*k; vy += oy/od*k*0.7; } }
     if (occupe){ vx *= 0.2; vy *= 0.2; }
-    const sp = u.vit*(u.camp === "h" ? 70 : 46)*(u.vitDep || 1)*(u.hate > 0 ? 1.15 : 1)*(u.ralenti > 0 ? 0.55 : 1);
+    const sp = u.vit*(u.camp === "h" ? 70*K : 46*KM)*(u.vitDep || 1)*(u.hate > 0 ? 1.15 : 1)*(u.ralenti > 0 ? 0.55 : 1);
     u.x += vx*sp*dt + u.kx*dt; u.y += vy*sp*dt*0.85 + u.ky*dt;
     u.kx *= Math.pow(0.02, dt); u.ky *= Math.pow(0.02, dt);
     u.y = Math.max(ZONE.y0, Math.min(ZONE.y1, u.y));
@@ -344,16 +359,89 @@ function utiliserObjet(C, k){
 }
 
 /* ---------- fin de vague, fin de run ---------- */
-// ---- atelier : une amélioration remplace une face d'un dé ----
-// offre = {t: "slot" | "quoi" | "qual", f: face} ; "slot" va sur une face de n'importe quel dé de case
-function offresAtelier(run){
-  const classes = melange(Object.keys(D.CLASSES)), q = run.vague >= 6 ? [2, 3] : [1, 2], quoi = melange(Object.keys(D.SLOTS));
-  const o = [{t: "slot", f: classes[0]}, {t: "qual", f: pick(q)}, alea() < .5 ? {t: "slot", f: classes[1]} : {t: "quoi", f: quoi[0]}];
-  return o;
+// ---- dé d'action (28/11) : de l'or paie des lancers ; le prix monte à chaque lancer et revient à zéro à la vague suivante ----
+const PRIX_BASE = 16, PAS_PRIX = 8, LANCERS_PREP = 3, URGENCES = 1, MAX_HEROS = 4;
+function debutLancers(run){ run.prix = Math.max(4, PRIX_BASE - (run.remise || 0)); run.lancers = LANCERS_PREP + (run.bonusLancers || 0); run.urgence = URGENCES + (run.bonusUrgence || 0); }
+function peutLancer(run, phase){ return run.or >= run.prix && (phase === "combat" ? run.urgence > 0 : run.lancers > 0); }
+function rafraichirUnite(C, h){
+  if (!C) return; const u = C.unites.find(v => v.h === h); if (!u) return; const s = stats(h), dv = s.pv - u.pvMax;
+  u.pvMax = s.pv; if (u.pv > 0) u.pv = Math.min(u.pvMax, u.pv + Math.max(0, dv));
+  u.atq = s.atq; u.def = s.def; u.vit = s.vit; u.crit = s.crit; u.critMul = s.critMul; u.vol = s.vol + (h.leg && h.cls === "guerriere" ? 0.12 : 0); u.rate = s.rate; u.soinRecu = s.soinRecu; u.vitDep = s.vitDep;
 }
-function graverSymbole(run, offre, d, i){   // d : indice de la case (offre "slot")
-  if (offre.t === "slot") run.faces.slots[d][i] = offre.f; else run.faces[offre.t][i] = offre.f;
+function caseLibre(run, cls, sauf){
+  const pris = new Set(run.heros.filter(h => h !== sauf).map(h => h.slot)), ordre = D.CLASSES[cls].role === "cac" ? [4, 3, 5, 1, 0, 2] : [1, 0, 2, 4, 3, 5];
+  return ordre.find(c => !pris.has(c)); }
+function absorber(run, h, C){ h.niv++; h.xp = Math.max(h.xp, D.XP_NIVEAUX[h.niv - 1] || 0); h.absorbe = (h.absorbe || 0) + 1; const g = monterNiveau(h); rafraichirUnite(C, h); return g; }
+// paie et lance le dé d'action ; applique l'effet et renvoie {k, cout, ...} (null si on ne peut pas). C : le combat en cours, ou rien en préparation.
+function lancerAction(run, phase, C, force){
+  if (!peutLancer(run, phase)) return null;
+  const cout = run.prix; run.or -= cout; run.prix += PAS_PRIX; if (phase === "combat") run.urgence--; else run.lancers--;
+  const k = force || faceAuHasard(run.faces.action), res = {k, cout, phase};
+  if (k === "recrue"){
+    const slot = Math.floor(alea()*3), cls = faceAuHasard(run.faces.slots[slot]), h0 = run.heros.find(h => h.cls === cls); res.slot = slot; res.cls = cls;
+    if (h0 || run.heros.length >= MAX_HEROS){ const h = h0 || pick(run.heros); res.h = h; res.mode = h0 ? "absorbe" : "plein"; res.gains = absorber(run, h, C); }
+    else { const h = creerHeros(cls, nomsPris(run)); run.heros.push(h); h.slot = caseLibre(run, cls, h); res.h = h; res.mode = "nouvelle"; if (C) C.unites.push(uniteHeros(h)); }
+  } else if (k === "objet"){
+    const o = genererObjet(run.vague, false, run), cand = run.heros.filter(h => peutPorter(h, o)); res.o = o;
+    const h = cand.find(x => !x.equip[o.slot]) || cand.find(x => x.equip[o.slot] && x.equip[o.slot].rar < o.rar);
+    if (h){ res.h = h; res.ancien = equiper(h, o); if (res.ancien) run.or += Math.round(res.ancien.prix/2); rafraichirUnite(C, h); }
+    else { res.vendu = Math.round(o.prix/2); run.or += res.vendu; }
+  } else if (k === "progres"){
+    const h = pick(run.heros), b = pick(D.BONUS_NIVEAU); appliquerBonus(h, b); res.h = h; res.b = b; rafraichirUnite(C, h);
+  } else if (k === "soin"){
+    for (const h of run.heros){ h.mort = false; h.pv = stats(h).pv; } run.mur = Math.min(run.murMax, run.mur + 10);
+    if (C) for (const u of C.unites) if (u.camp === "h" && u.pv > 0) u.pv = u.pvMax;
+  } else if (k === "sort"){
+    res.sort = tirerSort(run.sorts); if (!C) run.sortsPrets = (run.sortsPrets || 0) + 1;
+  } else if (k === "relique"){
+    res.choix = melange(D.RELIQUES).slice(0, 3);
+  }
+  return res;
 }
+function appliquerRelique(run, k){
+  if (k === "remise"){ run.remise = (run.remise || 0) + 2; run.prix = Math.max(4, run.prix - 2); }
+  else if (k === "lancer"){ run.bonusLancers = (run.bonusLancers || 0) + 1; run.lancers++; }
+  else if (k === "urgence"){ run.bonusUrgence = (run.bonusUrgence || 0) + 1; run.urgence++; }
+  else if (k === "de"){ const f = run.faces.action, i = f.indexOf("soin") >= 0 ? f.indexOf("soin") : f.indexOf("sort"); if (i >= 0) f[i] = "recrue"; }
+}
+
+// ---- gravure : remplace une face d'un dé (l'arbre des dés, entre les nuits) ----
+function graverSymbole(run, offre, d, i){   // run : un objet portant .faces   // d : indice de la case (offre "slot")
+  if (offre.t === "slot") run.faces.slots[d][i] = offre.f; else run.faces[offre.t][i] = offre.f;   // offre.t : slot, quoi, qual ou action
+}
+// ---- arbre des dés (entre les nuits) ----
+const BRANCHES = ["classes", "qual", "quoi", "action"];
+function arbreDefaut(){ return {niv: {classes: 0, qual: 0, quoi: 0, action: 0, renfort: 0}, gravees: {classes: 0, qual: 0, quoi: 0, action: 0}, legendaires: [], faces: null}; }
+function arbreCharger(a){
+  const d = arbreDefaut(); if (!a || typeof a !== "object") return d;
+  for (const b of BRANCHES){ d.niv[b] = Math.max(0, Math.min(D.ARBRE[b].couts.length, (a.niv && a.niv[b]) | 0)); d.gravees[b] = Math.max(0, Math.min(d.niv[b], (a.gravees && a.gravees[b]) | 0)); }
+  d.niv.renfort = Math.max(0, Math.min(D.ARBRE.renfort.couts.length, (a.niv && a.niv.renfort) | 0));
+  d.legendaires = Array.isArray(a.legendaires) ? a.legendaires.filter(k => D.CLASSES[k]) : [];
+  const f = a.faces; if (f && Array.isArray(f.slots) && f.slots.length === 3 && f.slots.every(x => Array.isArray(x) && x.length === 6 && x.every(c => D.CLASSES[c])) && ["quoi", "qual", "action"].every(k => Array.isArray(f[k]) && f[k].length === 6)) d.faces = f;
+  return d;
+}
+const creditsGravure = (a, b) => a.niv[b] - a.gravees[b];
+function prochainCout(a, b){ return a.niv[b] < D.ARBRE[b].couts.length ? D.ARBRE[b].couts[a.niv[b]] : null; }
+// faces qu'on peut graver pour une branche
+function facesGravables(a, b){
+  if (b === "classes") return Object.keys(D.CLASSES);
+  if (b === "qual") return [1, 2, 3].slice(0, a.niv.qual);
+  if (b === "quoi") return Object.keys(D.SLOTS);
+  return D.FACES_DEPART.action.slice();
+}
+// dés de départ d'une nuit : ceux de l'arbre s'il y en a, sinon ceux d'origine (l'événement n'est jamais gravé)
+function facesDeDepart(a){ const f = nouvellesFaces(); if (a && a.faces){ f.slots = JSON.parse(JSON.stringify(a.faces.slots)); f.quoi = a.faces.quoi.slice(); f.qual = a.faces.qual.slice(); f.action = a.faces.action.slice(); } return f; }
+function acheter(a, eclats, b, cle){   // renvoie le coût payé, ou 0 si impossible
+  if (b === "legendes"){ if (a.legendaires.includes(cle) || eclats < D.ARBRE.legendes.cout) return 0; a.legendaires.push(cle); return D.ARBRE.legendes.cout; }
+  const c = prochainCout(a, b); if (c === null || eclats < c) return 0; a.niv[b]++; return c; }
+function graverArbre(a, b, face, i, d){   // pose une gravure permanente ; d : case (branche classes)
+  if (creditsGravure(a, b) <= 0) return false;
+  if (!a.faces) a.faces = {slots: JSON.parse(JSON.stringify(D.FACES_DEPART.slots)), quoi: D.FACES_DEPART.quoi.slice(), qual: D.FACES_DEPART.qual.slice(), action: D.FACES_DEPART.action.slice()};
+  if (b === "classes") a.faces.slots[d][i] = face; else a.faces[b === "qual" ? "qual" : b === "quoi" ? "quoi" : "action"][i] = face;
+  a.gravees[b]++; return true;
+}
+function remettreAZero(a){ a.faces = null; for (const b of BRANCHES) a.gravees[b] = 0; }
+
 // ---- événements ----
 function lancerEvenement(run){ return faceAuHasard(run.faces.event); }
 function classesDesDes(run){ const s = new Set(); for (const d of run.faces.slots) for (const c of d) s.add(c); return [...s]; }
@@ -364,6 +452,7 @@ function appliquerEvenement(run, k){
     const h = creerHeros(pick(classesDesDes(run)), nomsPris(run)); h.slot = 0; run.heros.push(h); placerParDefaut(run);
     return {texte: h.nom + " rejoint la Muraille.", h};
   }
+  if (k === "bourse"){ run.or += 30; return {texte: "+30 pièces d'or."}; }
   if (k === "benediction"){ for (const h of run.heros){ h.mort = false; h.pv = stats(h).pv; } return {texte: "Tous les héros sont soignés."}; }
   if (k === "danger"){ run.mur = Math.max(1, run.mur - 15); run.or += 30; return {texte: "La Muraille perd 15 points, tu gagnes 30 pièces d'or."}; }
   if (k === "calme"){ run.or += 10; run.mur = Math.min(run.murMax, run.mur + 10); return {texte: "+10 pièces d'or, la Muraille gagne 10 points."}; }
@@ -371,7 +460,7 @@ function appliquerEvenement(run, k){
 }
 
 function xpDeVague(run){ return 12 + run.vague*4; }
-function eclatsDeRun(run, gagne){ return run.vague*4 + Math.floor(run.kills/4) + run.boss*10 + (gagne ? 30 : 0); }
+function eclatsDeRun(run, gagne){ return (run.vague - (run.depart || 1) + 1)*4 + Math.floor(run.kills/4) + run.boss*10 + (gagne ? 30 : 0); }
 
 /* ---------- sauvegarde ---------- */
 function sauver(run){ const c = Object.assign({}, run); delete c.compo; return JSON.stringify(c); }
@@ -379,14 +468,14 @@ function charger(txt){
   try { const run = JSON.parse(txt); if (!run || run.v !== VERSION_RUN || !Array.isArray(run.heros) || !run.heros.length) return null;
     for (const h of run.heros) if (!D.CLASSES[h.cls]) return null;
     idSuivant = Math.max(idSuivant, ...run.heros.map(h => h.id + 1)); run.compo = composerVague(run.vague);
-    if (!run.faces || !Array.isArray(run.faces.slots) || run.faces.slots.length !== 3 || !run.faces.quoi || !run.faces.qual || !run.faces.event) return null;
+    if (!run.faces || !Array.isArray(run.faces.slots) || run.faces.slots.length !== 3 || !run.faces.quoi || !run.faces.qual || !run.faces.event || !Array.isArray(run.faces.action)) return null;
     if (!Array.isArray(run.des) || !run.des.length) run.des = [nouveauDe("d6"), nouveauDe("d6")];
     if (!Array.isArray(run.sorts) || !run.sorts.length) run.sorts = D.SORTS_DEPART.slice();
     run.sorts = run.sorts.filter(k => D.SORTS[k]); return run; }
   catch (e){ return null; }
 }
 
-B.R = {W, ZONE, MUR_X, CASES, creerHeros, recrues, recruesDes, recrueDeCase, nouvellesFaces, faceAuHasard, offresAtelier, graverSymbole, lancerEvenement, appliquerEvenement, classesDesDes, stats, classeDe, nivSuivant, gagnerXp, propositionsNiveau, appliquerBonus, peutEvoluer, evoluer,
+B.R = {cercleDe, vagueDepart, appliquerRenfort, W, ZONE, MUR_X, CASES, creerHeros, recrues, recruesDes, BRANCHES, arbreDefaut, arbreCharger, creditsGravure, prochainCout, facesGravables, facesDeDepart, acheter, graverArbre, remettreAZero, lancerAction, appliquerRelique, peutLancer, debutLancers, PRIX_BASE, PAS_PRIX, MAX_HEROS, recrueDeCase, nouvellesFaces, faceAuHasard, graverSymbole, lancerEvenement, appliquerEvenement, classesDesDes, stats, classeDe, nivSuivant, gagnerXp, propositionsNiveau, appliquerBonus, peutEvoluer, evoluer,
   genererObjet, genererButin, graverFace, nouveauDe, deTrouve, texteBonus, equiper, peutPorter, statsAvec, monterNiveau, nouvelleRun, nomsPris, placerParDefaut, preparerVague, composerVague, apercu, debutCombat, vivants, etape,
   lancerDes, resultatDes, tirerSort, jeterSort, utiliserObjet, xpDeVague, eclatsDeRun, sauver, charger,
   graine(f){ alea = f || Math.random; }};

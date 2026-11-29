@@ -75,10 +75,13 @@ const MONSTRES = {
 const PALIERS = [
   {jusqua: 3, l: ["gobelin", "gelee", "guepe", "serpent", "diablotin", "ver"]},
   {jusqua: 7, l: ["araignee", "spectre", "bete", "crabe", "mante", "gueule", "maudit", "grimoire", "diablotin", "gobelin"]},
-  {jusqua: 12, l: ["loup", "squelette", "lezard", "ogre", "chimere", "tigre", "braise", "oeil", "maudit", "mante"]}
+  {jusqua: 14, l: ["loup", "squelette", "lezard", "ogre", "chimere", "tigre", "braise", "oeil", "maudit", "mante"]}
 ];
-const BOSS = {4: ["hydre"], 8: ["naga"], 12: ["seigneur", "dragon"]};
-const NB_VAGUES = 12;
+const BOSS = {4: ["hydre"], 8: ["naga"], 12: ["dragon"], 14: ["seigneur", "dragon"]};
+const NB_VAGUES = 14;
+// Sept cercles de fortifications (29/11) : deux vagues par cercle, du plus loin de la bouche à la bouche ; décors dans decor.js
+const CERCLES = ["LA LISIERE", "LA FORET", "LES RUINES", "LA CEINTURE DE PIERRE", "LES LANDES BRULEES", "LES CENDRES", "LA BOUCHE"];
+const VAGUES_PAR_CERCLE = 2;
 
 // Objets : emplacement, icône (ligne, colonne dans img/icones.png), noms possibles.
 const SLOTS = {
@@ -170,16 +173,43 @@ const FACES_DEPART = {
           ["pretresse", "pretresse", "pretresse", "barde", "barde", "barde"]],
   quoi: ["arme", "arme", "armure", "armure", "bijou", "bijou"],
   qual: [0, 0, 0, 0, 1, 1],
-  event: ["recrue", "atelier", "benediction", "danger", "coffre", "calme"]
+  event: ["recrue", "bourse", "benediction", "danger", "coffre", "calme"],
+  action: ["recrue", "objet", "progres", "soin", "sort", "relique"]
 };
+// Dé d'action (28/11) : une face = ce que rapporte un lancer payé en or. ic : icône de img/icones.png (recrue : sprite d'une classe)
+const ACTIONS = {
+  recrue:  {n: "RECRUE", ic: null, d: "Le dé d'une case donne une classe : elle rejoint l'escouade, ou absorbe sa jumelle (niveau +1)."},
+  objet:   {n: "OBJET", ic: [5, 1], d: "Les dés QUOI et QUALITE donnent un objet, équipé tout de suite."},
+  progres: {n: "PROGRES", ic: [10, 4], d: "Un héros gagne un bonus de statistique."},
+  soin:    {n: "SOIN", ic: [9, 0], d: "Tous les héros sont soignés, la Muraille se répare de 10."},
+  sort:    {n: "SORT", ic: [21, 1], d: "Un sort du grimoire part tout seul (en préparation : au premier gros groupe de monstres)."},
+  relique: {n: "RELIQUE", ic: [13, 13], d: "Une relique au choix : elle change les prix ou les dés pour toute la nuit."}
+};
+const RELIQUES = [
+  {k: "remise", n: "MARCHANDAGE", d: "Les lancers coûtent 2 or de moins, pour toute la nuit."},
+  {k: "lancer", n: "TOUR DE PASSE-PASSE", d: "Un lancer de plus avant chaque vague."},
+  {k: "urgence", n: "SANG-FROID", d: "Un lancer d'urgence de plus pendant chaque combat."},
+  {k: "de", n: "DE TRUQUE", d: "Une face SOIN du dé d'action devient RECRUE."}
+];
+
 // Événements (dé lancé après les vagues 3, 6 et 9) ; ic = icône dans img/icones.png (ligne, colonne), sauf recrue (sprite d'une classe)
 const EVENEMENTS = {
   recrue:      {n: "UN CONDAMNE SE PRESENTE", ic: null, d: "Un nouveau combattant rejoint la Muraille (quatre au plus)."},
-  atelier:     {n: "UNE FORGE ABANDONNEE", ic: [10, 4], d: "Une amélioration de dé de plus à l'atelier."},
+  bourse:      {n: "UNE BOURSE OUBLIEE", ic: [8, 4], d: "Tu ramasses 30 pièces d'or."},
   benediction: {n: "UNE BENEDICTION", ic: [9, 0], d: "Tous les héros retrouvent toute leur vie."},
   danger:      {n: "UN RAID DE LA GUEULE", ic: [0, 0], d: "La Muraille perd 15 points, mais tu pilles 30 pièces d'or."},
   coffre:      {n: "UN COFFRE", ic: [12, 7], d: "Un objet rare ou mieux, à prendre tout de suite."},
   calme:       {n: "UNE NUIT CALME", ic: [13, 13], d: "+10 pièces d'or et la Muraille se répare de 10."}
 };
-B.D = {FACES_DEPART, EVENEMENTS, HEROS, CLASSES, PORTEE, ROLES, CROISSANCE, TRAITS, MONSTRES, PALIERS, BOSS, NB_VAGUES, SLOTS, RARETES, AFFIXES, BONUS_NIVEAU, XP_NIVEAUX, NIV_LEGENDAIRE, SORTS, SORTS_DEPART, TYPES_DES, FACES_SPECIALES, DES_TROUVES, MAX_DES, MARCHAND, NOMS, NOMS_F};
+// Arbre des dés (28/11) : les éclats de Gueule gagnés à la fin d'une nuit achètent des paliers ; chaque palier donne une gravure
+// (à poser pour de bon sur une face d'un dé de départ) ou, pour les légendes, débloque la classe légendaire.
+const ARBRE = {
+  classes: {n: "CLASSES", d: "Une gravure de classe par palier (face d'un dé de case).", couts: [8, 14, 22, 32, 45, 60]},
+  qual:    {n: "QUALITE", d: "Une gravure par palier : RARE, puis EPIQUE, puis LEGENDAIRE.", couts: [10, 24, 45]},
+  quoi:    {n: "OBJETS", d: "Une gravure d'objet par palier (arme, armure, bijou).", couts: [10, 20]},
+  action:  {n: "ACTION", d: "Une gravure par palier sur le dé d'action.", couts: [14, 28, 48]},
+  renfort: {n: "RENFORT", d: "Une troupe de renfort : la nuit commence au cercle suivant, avec l'or et les niveaux qui vont avec.", couts: [12, 26, 44, 70]},
+  legendes: {n: "LEGENDES", d: "Classe légendaire (évolution au niveau 3).", cout: 35}
+};
+B.D = {CERCLES, VAGUES_PAR_CERCLE, ARBRE, FACES_DEPART, EVENEMENTS, ACTIONS, RELIQUES, HEROS, CLASSES, PORTEE, ROLES, CROISSANCE, TRAITS, MONSTRES, PALIERS, BOSS, NB_VAGUES, SLOTS, RARETES, AFFIXES, BONUS_NIVEAU, XP_NIVEAUX, NIV_LEGENDAIRE, SORTS, SORTS_DEPART, TYPES_DES, FACES_SPECIALES, DES_TROUVES, MAX_DES, MARCHAND, NOMS, NOMS_F};
 })();
