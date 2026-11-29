@@ -96,6 +96,8 @@ Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, 
 
 **Lot A fait (v154)** : les 3 cartes sont fixes ; bouton **Carte aléatoire** (nouveau village à chaque partie, record gardé dans `allees.alea`, la carte du jour reste la carte aléatoire du jour) ; une maison a **un besoin visible dès son arrivée**, des maisons à 2 besoins (un peu plus grandes) dès la semaine 2, 3 besoins rarement dès la semaine 5 ; la **pause** laisse la carte libre (tracer, effacer, changer d'outil ; le bouton pause bascule) ; une **bulle à l'icône du type** apparaît avec un rebond sur le magasin quand une voiture y va (disparaît quand elle est garée), puis sur la voiture qui repart.
 
+**Maquette du lot C et du lot B** (29/11, [artefact](https://claude.ai/artifact/5NC4wJz7JGmfbYgmyyKcrQ), fichier `maquettes/allees-visuel.html`) : trois directions en paysage, A « Volumes », B « Plan fin », C « Maquette » (trois quarts), avec diagonales, feu, rond-point, autoroute, zone double, bulles ; en attente du choix de l'utilisateur.
+
 **À noter** : les points visuels (relief, formes, contours, paysage) demandent une **maquette avant** (règle du projet) ; les diagonales, les cartes fixes/aléatoires et les besoins touchent le cœur du jeu et se font avant le reste.
 
 ## Reste à faire

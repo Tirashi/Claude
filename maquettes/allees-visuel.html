@@ -1,0 +1,247 @@
+<title>Allées et Venues, nouveau visuel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+<style>
+/* Mise en page : une scène paysage par direction, puis une légende numérotée et les règles liées (lot B). */
+:root{--bg:#fbf3e4;--ink:#4d3522;--mut:#8a7358;--card:#fff;--line:#eadfc7;--acc:#ef6f6c;--btn:#6b4a2f;--btnfg:#fff4e0;--font:"Outfit",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b2030;--ink:#e9eefb;--mut:#98a3c2;--card:#262d44;--line:#3a4262;--btn:#e9eefb;--btnfg:#1b2030;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b2030;--ink:#e9eefb;--mut:#98a3c2;--card:#262d44;--line:#3a4262;--btn:#e9eefb;--btnfg:#1b2030;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:600 15px/1.45 var(--font);padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font:800 32px/1.05 var(--font);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 20px var(--font);margin:0}
+p{margin:0}.mut{color:var(--mut)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--card);border-radius:14px;padding:3px;border:1px solid var(--line)}
+.seg button{border:0;background:none;color:var(--mut);font:800 13px var(--font);padding:7px 12px;border-radius:11px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--btn);color:var(--btnfg)}
+section.dir{display:flex;flex-direction:column;gap:10px}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tag{font:800 12px var(--font);letter-spacing:.08em;text-transform:uppercase;background:var(--btn);color:var(--btnfg);padding:3px 9px;border-radius:9px}
+.phone{background:#15110d;border-radius:30px;padding:10px 14px;max-width:100%}
+canvas{display:block;width:100%;height:auto;border-radius:16px;aspect-ratio:780/360}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cols>div{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.cols b{display:block;font:800 12px var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.legende{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 18px;padding:0;list-style:none}
+.legende li{display:flex;gap:9px;align-items:flex-start}
+.n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font:800 12px/22px var(--font);text-align:center}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:800 12px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+kbd{font:800 12px var(--font);background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px}
+.scroll{overflow-x:auto}
+@media (max-width:560px){.cols{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <h1>Allées et Venues, nouveau visuel</h1>
+    <p class="mut">Trois directions pour le prochain état du jeu, toutes en paysage, avec les nouveautés des lots B et C déjà posées sur la carte : routes en diagonale, feu tricolore, rond-point, autoroute, zone de commerce double, bulles de demande, formes variées. Les numéros renvoient à la légende plus bas.</p>
+    <div class="bar"><span class="mut">Thème de la carte</span>
+      <div class="seg" role="group" aria-label="Thème de la carte"><button id="t-clair" aria-pressed="true">Clair</button><button id="t-sombre" aria-pressed="false">Sombre</button></div></div>
+  </header>
+
+  <section class="dir"><div class="head"><span class="tag">A</span><h2>Volumes</h2><span class="mut">le style actuel, poussé : de vrais blocs</span></div>
+    <div class="phone"><canvas id="cA" width="1560" height="720"></canvas></div>
+    <div class="cols"><div><b>Ce qui change</b><ul><li>Commerces en blocs épais (12 px) à ombre longue</li><li>Formes : carré, rond, hexagone, sans toit</li><li>Contour des routes très clair, contour des bâtiments plus foncé</li></ul></div>
+    <div><b>À savoir</b><ul><li>Le plus proche de ce que tu as déjà : peu de risque</li><li>Les icônes restent grandes et lisibles</li><li>Un peu massif quand la carte se remplit</li></ul></div></div></section>
+
+  <section class="dir"><div class="head"><span class="tag">B</span><h2>Plan fin</h2><span class="mut">traits fins, plus de détails, peu de relief</span></div>
+    <div class="phone"><canvas id="cB" width="1560" height="720"></canvas></div>
+    <div class="cols"><div><b>Ce qui change</b><ul><li>Commerces plus grands avec leur plan visible (auvent, places marquées)</li><li>Traits d'1,5 px, aplats pastel, relief à peine marqué</li><li>Contour des routes presque invisible, bâtiments cernés</li></ul></div>
+    <div><b>À savoir</b><ul><li>Le plus fin et le plus « carte »</li><li>Moins de relief : le point 1 de ta liste est tenu à moitié</li><li>Bien pour une carte très remplie</li></ul></div></div></section>
+
+  <section class="dir"><div class="head"><span class="tag">C</span><h2>Maquette</h2><span class="mut">vue de trois quarts, toits et auvents</span></div>
+    <div class="phone"><canvas id="cC" width="1560" height="720"></canvas></div>
+    <div class="cols"><div><b>Ce qui change</b><ul><li>Bâtiments vus un peu de côté : façade, toit, auvent à rayures</li><li>Maisons à toit en croupe, commerces à enseigne</li><li>Ombres courtes, contour de route clair</li></ul></div>
+    <div><b>À savoir</b><ul><li>Le plus de relief et de caractère</li><li>Le plus de travail de dessin (chaque forme a une façade)</li><li>Les icônes sont portées par l'enseigne, un peu plus petites</li></ul></div></div></section>
+
+  <section class="dir"><h2>Légende de la carte</h2>
+    <ul class="legende">
+      <li><span class="n">1</span><span><b>Relief des commerces</b> : épaisseur et ombre selon la direction.</span></li>
+      <li><span class="n">2</span><span><b>Formes variées</b> : carré, rond, hexagone ; chaque type de commerce garde sa couleur et son icône.</span></li>
+      <li><span class="n">3</span><span><b>Contour des routes</b> plus clair que celui des bâtiments.</span></li>
+      <li><span class="n">4</span><span><b>Routes en diagonale</b> : tracé libre à 45°, virages arrondis.</span></li>
+      <li><span class="n">5</span><span><b>Feu tricolore</b> : équipement limité, posé sur un croisement.</span></li>
+      <li><span class="n">6</span><span><b>Rond-point</b> : les voitures qui y sont ont la priorité, plus de blocage à quatre.</span></li>
+      <li><span class="n">7</span><span><b>Autoroute</b> : double voie plus large, plus rapide, déblocage tardif.</span></li>
+      <li><span class="n">8</span><span><b>Zone double</b> : un grand parking, deux magasins différents, deux accès. Le second arrive plus tard.</span></li>
+      <li><span class="n">9</span><span><b>Bulles de demande</b> : sur le magasin quand une voiture arrive, sur la voiture quand elle repart.</span></li>
+      <li><span class="n">10</span><span><b>Maison à deux besoins</b> : plus grande, deux bulles.</span></li>
+    </ul></section>
+
+  <section class="dir"><h2>Lot B : ce que ça change dans les règles</h2>
+    <div class="scroll"><table>
+      <tr><th>Nouveauté</th><th>Règle proposée</th></tr>
+      <tr><td>Routes en diagonale</td><td>Tracé sur 8 directions ; une diagonale coupe deux cases en biais et vaut √2 cases ; elle ne passe pas entre deux bâtiments qui se touchent par un coin.</td></tr>
+      <tr><td>Feu tricolore</td><td>Un croisement à 3 ou 4 branches : les voitures passent chacune leur tour (cycle de 4 s), plus de « priorité à droite » à cet endroit. Quantité limitée, comme les ponts.</td></tr>
+      <tr><td>Rond-point</td><td>Remplace un croisement à 3 ou 4 branches : on tourne sans s'arrêter, on cède à celui qui est déjà dedans. Moins de blocages, un peu plus lent en ligne droite.</td></tr>
+      <tr><td>Autoroute</td><td>Un tronçon rapide (×1,8) à double voie, qui n'accepte que 2 raccordements par tronçon. Se débloque en fin de semaine, en quantité limitée.</td></tr>
+      <tr><td>Zone double</td><td>Apparaît quand la carte a dézoomé et qu'une place de 3 × 2 cases existe : un grand parking à 4 places, deux commerces de types différents, deux portes. Le second commerce vient 1 à 2 jours après le premier.</td></tr>
+    </table></div></section>
+
+  <section class="dir"><h2>Contrôles et orientation</h2>
+    <div class="cols">
+      <div><b>Téléphone</b><ul><li>Le jeu se joue en paysage : en portrait, un écran invite à tourner l'appareil.</li><li>Outils en colonne à gauche, compteurs en haut, pause en haut à droite (comme sur la carte ci-dessus).</li><li>Les maquettes et les écrans de fin de semaine passent en deux colonnes.</li></ul></div>
+      <div><b>PC</b><ul><li>Tracer : glisser avec le bouton gauche ; effacer : bouton droit ou <kbd>E</kbd>.</li><li>Zoom : molette ; déplacer : <kbd>espace</kbd> + glisser.</li><li>Outils : <kbd>1</kbd> route, <kbd>2</kbd> gomme, <kbd>3</kbd> pont, <kbd>4</kbd> feu, <kbd>5</kbd> rond-point ; pause : <kbd>P</kbd> ; vitesse : <kbd>V</kbd>.</li></ul></div>
+    </div></section>
+
+  <section class="dir"><h2>À toi de choisir</h2>
+    <p>Quelle direction pour les bâtiments (A, B ou C) ? Et que garder des autres idées : formes variées, bulles, zone double, équipements ? Je programme ensuite d'après ton choix.</p></section>
+</main>
+
+<script>
+const TYPES = {bread:["#ff9f4a","#c9692a"],book:["#5aa9e6","#2f6fae"],flower:["#ff7fb0","#c24a7e"],cafe:["#a9744f","#6f4a30"],panier:["#7ccf74","#3f9a47"],soin:["#ff6b6b","#b83a3a"]};
+const PAL = {
+  clair:{ground:"#f6edd9",blob:"#e8f0d2",water:"#bfe4ee",bank:"#e4f4f7",road:"#ffffff",roadEdge:"#ece2cc",bldEdge:"#b39a70",shadow:"#e3d6bb",plot:"#fffdf8",wall:"#fff8ea",wallSide:"#dcc79c",ink:"#6b4a2f",btn:"#6b4a2f",btnfg:"#fff4e0",pill:"#ffffff"},
+  sombre:{ground:"#262c40",blob:"#2c3350",water:"#2d6a8e",bank:"#3f86a8",road:"#e9eefb",roadEdge:"#3c4668",bldEdge:"#12162a",shadow:"#1b2033",plot:"#343c58",wall:"#f4ead8",wallSide:"#b9a47c",ink:"#e9eefb",btn:"#e9eefb",btnfg:"#1f2433",pill:"#2f3650"}
+};
+let thème = "clair";
+const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+function shapePath(c,s,x,y,r){c.beginPath();if(s==="round")c.arc(x,y,r,0,7);else if(s==="hex"){for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;c[i?"lineTo":"moveTo"](x+Math.cos(a)*r*1.06,y+Math.sin(a)*r*1.06)}c.closePath()}else rr(c,x-r,y-r,2*r,2*r,r*.28)}
+// un volume : la forme répétée vers le bas et la gauche, puis la face du dessus
+function volume(c,s,x,y,r,d,side,top,edge,lw,sh){
+  if(sh){c.fillStyle=sh;for(let i=0;i<=d*2.2;i+=1.5){shapePath(c,s,x+i*.7,y+i*.5,r);c.fill()}}
+  c.fillStyle=side;for(let i=d;i>0;i--){shapePath(c,s,x-i*.35,y+i*.9,r);c.fill()}
+  c.fillStyle=top;shapePath(c,s,x,y,r);c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=lw;c.stroke()}
+}
+function glyph(c,t,x,y,k,col){
+  c.save();c.translate(x,y);c.scale(k,k);c.fillStyle=col;c.strokeStyle=col;c.lineWidth=2.2;c.lineCap="round";c.lineJoin="round";
+  if(t==="bread"){c.rotate(-.5);c.beginPath();c.ellipse(0,0,10,5.6,0,0,7);c.fill();c.strokeStyle="rgba(0,0,0,.25)";c.beginPath();c.moveTo(-4,-3);c.lineTo(-2,3);c.moveTo(1,-3.5);c.lineTo(3,3.5);c.stroke()}
+  else if(t==="book"){c.beginPath();c.moveTo(0,-5);c.quadraticCurveTo(-5,-8,-10,-5);c.lineTo(-10,6);c.quadraticCurveTo(-5,3,0,6);c.quadraticCurveTo(5,3,10,6);c.lineTo(10,-5);c.quadraticCurveTo(5,-8,0,-5);c.fill()}
+  else if(t==="flower"){for(let i=0;i<5;i++){const a=i*1.2566-1.57;c.beginPath();c.arc(Math.cos(a)*5.5,Math.sin(a)*5.5,4.4,0,7);c.fill()}c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.arc(0,0,3,0,7);c.fill()}
+  else if(t==="cafe"){rr(c,-8,-3,13,11,3);c.fill();c.beginPath();c.arc(7,2.5,3.6,-1.5,1.5);c.stroke();c.beginPath();c.moveTo(-4,-8);c.quadraticCurveTo(-2,-6,-4,-4);c.moveTo(1,-8);c.quadraticCurveTo(3,-6,1,-4);c.stroke()}
+  else if(t==="panier"){c.beginPath();c.moveTo(-9,-1);c.lineTo(9,-1);c.lineTo(6.5,8);c.lineTo(-6.5,8);c.closePath();c.fill();c.beginPath();c.arc(0,-1,6,Math.PI,0);c.stroke()}
+  else {rr(c,-3.5,-9,7,18,2);c.fill();rr(c,-9,-3.5,18,7,2);c.fill()}
+  c.restore();
+}
+function bulle(c,t,x,y,k,P){c.save();c.translate(x,y);c.scale(k,k);c.fillStyle="#fff";c.strokeStyle=TYPES[t][0];c.lineWidth=3;c.beginPath();c.arc(0,0,13,0,7);c.fill();c.stroke();glyph(c,t,0,0,.8,TYPES[t][0]);c.restore()}
+function pin(c,n,x,y){c.fillStyle="#ef6f6c";c.beginPath();c.arc(x,y,11,0,7);c.fill();c.strokeStyle="#fff";c.lineWidth=2;c.stroke();c.fillStyle="#fff";c.font="800 12px Outfit,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(n,x,y+.5)}
+function route(c,pts,w,P,opt){
+  const tr=()=>{c.beginPath();pts.forEach((p,i)=>c[i?"lineTo":"moveTo"](p[0],p[1]))};
+  c.lineCap="round";c.lineJoin="round";
+  c.strokeStyle=P.roadEdge;c.lineWidth=w+(opt&&opt.fin?2.5:8);tr();c.stroke();
+  c.strokeStyle=P.road;c.lineWidth=w;tr();c.stroke();
+  if(opt&&opt.centre){c.strokeStyle=P.roadEdge;c.lineWidth=2;c.setLineDash([10,9]);tr();c.stroke();c.setLineDash([])}
+}
+function voiture(c,x,y,a,col){c.save();c.translate(x,y);c.rotate(a);c.fillStyle="rgba(0,0,0,.16)";rr(c,-7,-3,14,8,3);c.fill();c.fillStyle=col[0];c.strokeStyle=col[1];c.lineWidth=1.2;rr(c,-7.5,-4,15,8,3);c.fill();c.stroke();c.fillStyle="rgba(10,20,40,.42)";rr(c,1,-3,4.5,6,1.5);c.fill();c.restore()}
+function feu(c,x,y,P){c.fillStyle="#2b2f3d";rr(c,x-5,y-14,10,28,4);c.fill();[["#ef5350",0],["#ffb74d",1],["#66bb6a",2]].forEach(([col,i])=>{c.fillStyle=i===2?col:"rgba(255,255,255,.18)";c.beginPath();c.arc(x,y-8+i*8,2.9,0,7);c.fill()});c.fillStyle="#2b2f3d";c.fillRect(x-1,y+14,2,6)}
+
+// ---------- la carte ----------
+const W=780,H=360;
+const ROUTES=[
+ {p:[[100,190],[742,190]],w:13},
+ {p:[[230,190],[300,122],[520,122]],w:13},
+ {p:[[230,190],[230,300]],w:13},
+ {p:[[400,190],[400,72]],w:13},
+ {p:[[418,207],[482,270],[580,270]],w:13},
+ {p:[[230,300],[230,336]],w:13},
+ {p:[[96,336],[610,336]],w:26,centre:true}
+];
+const SHOPS=[ // type, forme, x, y, demi-taille, porte (stub), zone
+ ["bread","round",340,72,25,[340,100,340,122]],
+ ["book","square",480,70,24,[480,98,480,122]],
+ ["flower","hex",562,226,25,[562,252,562,270]],
+ ["cafe","round",132,122,20,[132,144,132,190]]
+];
+const MAISONS=[ // x,y,porte, besoins, grande
+ [180,252,[198,252,230,252],["bread"]],
+ [300,238,[300,224,300,190],["book"]],
+ [380,252,[380,238,380,200],["flower"]],
+ [520,230,[520,218,520,190],["cafe"]],
+ [722,232,[722,216,722,190],["panier","bread"],true]
+];
+function scene(cv,dir){
+  const c=cv.getContext("2d");c.setTransform(2,0,0,2,0,0);const P=PAL[thème];
+  c.fillStyle=P.ground;c.fillRect(0,0,W,H);
+  c.fillStyle=P.blob;[[120,60,90],[470,300,110],[700,60,80]].forEach(([x,y,r])=>{c.beginPath();c.arc(x,y,r,0,7);c.fill()});
+  // eau
+  c.fillStyle=P.bank;c.beginPath();c.moveTo(596,360);c.lineTo(640,246);c.lineTo(700,226);c.lineTo(780,196);c.lineTo(780,360);c.closePath();c.fill();
+  c.fillStyle=P.water;c.beginPath();c.moveTo(612,360);c.lineTo(652,256);c.lineTo(705,238);c.lineTo(780,210);c.lineTo(780,360);c.closePath();c.fill();
+  // routes (contour plus clair que celui des bâtiments)
+  const fin=dir==="B";
+  ROUTES.forEach(r=>route(c,r.p,r.w,P,{centre:r.centre,fin}));
+  // rond-point
+  c.strokeStyle=P.roadEdge;c.lineWidth=(fin?15.5:21);c.beginPath();c.arc(400,190,22,0,7);c.stroke();
+  c.strokeStyle=P.road;c.lineWidth=13;c.beginPath();c.arc(400,190,22,0,7);c.stroke();
+  c.fillStyle=P.blob;c.beginPath();c.arc(400,190,13,0,7);c.fill();c.fillStyle="#7fb069";c.beginPath();c.arc(400,190,5,0,7);c.fill();
+  // portes : bouts de route
+  const stub=(s)=>route(c,[[s[0],s[1]],[s[2],s[3]]],9,P,{fin:true});
+  SHOPS.forEach(s=>stub(s[5]));MAISONS.forEach(m=>stub(m[2]));
+  // zone double
+  const zx=640,zy=96,zw=132,zh=84;
+  stub([610,zy+zh/2-2,610,190]);stub([672,zy+zh/2-2,672,190]);
+  zoneDouble(c,dir,P,zx,zy,zw,zh);
+  // commerces
+  SHOPS.forEach(s=>commerce(c,dir,P,s[0],s[1],s[2],s[3],s[4],s[5]));
+  // maisons
+  MAISONS.forEach(m=>maison(c,dir,P,m[0],m[1],m[4]?1.3:1,m[3]));
+  // équipements
+  feu(c,246,174,P);
+  // voitures
+  voiture(c,170,196,0,TYPES.bread);voiture(c,560,184,Math.PI,TYPES.book);voiture(c,268,156,-.85,TYPES.flower);voiture(c,462,246,.9,TYPES.cafe);voiture(c,330,304,Math.PI/2,TYPES.soin);
+  // bulles de demande (sur le commerce et sur la voiture qui repart)
+  bulle(c,"bread",340,28,1,P);bulle(c,"book",480,26,1,P);bulle(c,"flower",562,176,1,P);
+  bulle(c,"panier",296,118,.9,P);
+  // numéros de la légende
+  [[1,372,92],[2,596,262],[3,160,206],[4,262,150],[5,262,170],[6,430,164],[7,500,322],[8,709,70],[9,370,40],[10,758,204]].forEach(([n,x,y])=>pin(c,n,x,y));
+  hud(c,P);
+}
+function zoneDouble(c,dir,P,x,y,w,h){
+  const bord=dir==="B"?1.6:3;
+  c.fillStyle=dir==="A"?P.shadow:"rgba(0,0,0,0)";if(dir==="A"){rr(c,x-w/2+10,y-h/2+9,w,h,14);c.fill()}
+  c.fillStyle=P.plot;c.strokeStyle=P.bldEdge;c.lineWidth=bord;rr(c,x-w/2,y-h/2,w,h,14);c.fill();c.stroke();
+  // places de parking du grand parking (côté route)
+  c.strokeStyle=P.roadEdge;c.lineWidth=1.8;c.setLineDash([4,3]);for(let i=0;i<4;i++){rr(c,x-w/2+10+i*29,y+h/2-26,22,18,3);c.stroke()}c.setLineDash([]);
+  // deux emplacements : le second est encore en pointillé
+  commerce(c,dir,P,"panier","square",x-w/4-2,y-12,19,null);
+  c.strokeStyle=P.bldEdge;c.lineWidth=1.6;c.setLineDash([5,4]);rr(c,x+w/4-22,y-34,40,40,9);c.stroke();c.setLineDash([]);
+  c.globalAlpha=.55;commerce(c,dir,P,"soin","hex",x+w/4-2,y-12,19,null);c.globalAlpha=1;
+}
+function commerce(c,dir,P,t,s,x,y,r,porte){
+  const [a,b]=TYPES[t];
+  if(porte){ // terrain + places de parking
+    const pw=r*2+22,ph=r*2+26;c.fillStyle=P.plot;c.strokeStyle=P.bldEdge;c.lineWidth=dir==="B"?1.6:3;
+    if(dir==="A"){c.fillStyle=P.shadow;rr(c,x-pw/2+8,y-ph/2+8,pw,ph,13);c.fill();c.fillStyle=P.plot}
+    rr(c,x-pw/2,y-ph/2,pw,ph,13);c.fill();c.stroke();
+    c.strokeStyle=P.roadEdge;c.lineWidth=1.8;c.setLineDash([3,3]);[-1,1].forEach(i=>{rr(c,x+i*12-7,y+r-2,14,13,3);c.stroke()});c.setLineDash([]);
+    y-=6;
+  }
+  if(dir==="A"){volume(c,s,x,y,r,13,b,a,null,0,P.shadow);glyph(c,t,x,y,r/16,"#fff")}
+  else if(dir==="B"){volume(c,s,x,y,r+3,3,b,a,P.bldEdge,1.5,null);c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=1.3;shapePath(c,s,x,y,r-5);c.stroke();glyph(c,t,x,y,r/18,"#fff");
+    if(porte){c.fillStyle="rgba(255,255,255,.7)";rr(c,x-r*.5,y+r-3,r,4,2);c.fill()}}
+  else {volume(c,s,x,y,r,9,b,a,P.bldEdge,1.6,P.shadow);
+    // enseigne et auvent à rayures sur la façade
+    c.save();shapePath(c,s,x,y,r);c.clip();c.fillStyle="rgba(255,255,255,.22)";c.fillRect(x-r,y-r,2*r,r*.8);
+    for(let i=0;i<6;i++){c.fillStyle=i%2?"#fff":b;c.fillRect(x-r+i*(2*r/6),y+r*.35,2*r/6,r*.45)}c.restore();
+    c.fillStyle="rgba(255,255,255,.92)";c.beginPath();c.arc(x,y-r*.22,r*.46,0,7);c.fill();glyph(c,t,x,y-r*.22,r/26,a)}
+}
+function maison(c,dir,P,x,y,k,bes){
+  const g=k>1,w=15*k,toit=g?["#98a4c0","#727f9e"]:["#dc9a74","#bb7352"];
+  if(dir==="A"){volume(c,"square",x,y,w,8,P.wallSide,toit[0],null,0,P.shadow);c.fillStyle=toit[1];rr(c,x-w,y,2*w,w,w*.2);c.fill();c.strokeStyle="rgba(255,255,255,.6)";c.lineWidth=1.6;c.beginPath();c.moveTo(x-w+3,y);c.lineTo(x+w-3,y);c.stroke()}
+  else if(dir==="B"){c.fillStyle=P.plot;c.strokeStyle=P.bldEdge;c.lineWidth=1.5;rr(c,x-w-4,y-w-4,2*w+8,2*w+8,9);c.fill();c.stroke();c.fillStyle=toit[0];rr(c,x-w,y-w,2*w,w,4);c.fill();c.fillStyle=toit[1];rr(c,x-w,y,2*w,w,4);c.fill();c.strokeStyle=P.bldEdge;c.lineWidth=1.2;rr(c,x-w,y-w,2*w,2*w,4);c.stroke()}
+  else {c.fillStyle=P.shadow;c.beginPath();c.moveTo(x+w,y-w*.4);c.lineTo(x+w+12,y+4);c.lineTo(x+w+12,y+w+8);c.lineTo(x-w+8,y+w+8);c.closePath();c.fill();
+    c.fillStyle=P.wall;c.strokeStyle=P.bldEdge;c.lineWidth=1.5;rr(c,x-w,y-w*.1,2*w,w*1.1,3);c.fill();c.stroke();
+    c.fillStyle=toit[0];c.beginPath();c.moveTo(x-w-3,y-w*.05);c.lineTo(x-w*.6,y-w*1.15);c.lineTo(x+w*.6,y-w*1.15);c.lineTo(x+w+3,y-w*.05);c.closePath();c.fill();c.stroke();
+    c.fillStyle=toit[1];c.fillRect(x-w-3,y-w*.3,2*w+6,w*.28);c.fillStyle=toit[1];c.fillRect(x-4,y+w*.25,8,w*.75)}
+  bes.forEach((t,i)=>bulle(c,t,x-(bes.length-1)*14+i*28,y-w-24,.9,P));
+}
+function hud(c,P){
+  // pastille de bonheur, jour, pause
+  c.fillStyle=P.pill;rr(c,70,10,118,30,15);c.fill();c.fillStyle="#ef6f6c";c.beginPath();c.arc(88,25,6,0,7);c.fill();c.fillStyle=P.ink;c.font="800 14px Outfit,sans-serif";c.textAlign="left";c.textBaseline="middle";c.fillText("100",102,26);
+  c.fillStyle=P.roadEdge;rr(c,132,21,48,8,4);c.fill();c.fillStyle="#ef6f6c";rr(c,132,21,48,8,4);c.fill();
+  c.fillStyle=P.ink;c.font="800 14px Outfit,sans-serif";c.textAlign="right";c.fillText("LUN",714,26);c.fillStyle=P.btn;c.beginPath();c.arc(742,26,16,0,7);c.fill();c.fillStyle=P.btnfg;c.fillRect(737,19,3,14);c.fillRect(744,19,3,14);
+  // colonne d'outils à gauche : routes, gomme, ponts, feux, ronds-points
+  [["22","routes"],["","gomme"],["6","ponts"],["3","feux"],["2","ronds"]].forEach(([n,l],i)=>{
+    const x=30,y=62+i*58;c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle=P.btn;rr(c,-15,-15,30,30,9);c.fill();c.restore();
+    c.fillStyle=P.btnfg;c.fillRect(x-6,y-3,12,6);
+    if(n){c.fillStyle=P.pill;c.strokeStyle=P.ink;c.lineWidth=2;c.beginPath();c.arc(x+17,y-15,9,0,7);c.fill();c.stroke();c.fillStyle=P.ink;c.font="800 11px Outfit,sans-serif";c.textAlign="center";c.fillText(n,x+17,y-14.5)}
+    c.fillStyle=P.ink;c.font="700 8px Outfit,sans-serif";c.textAlign="center";c.fillText(l.toUpperCase(),x,y+27)});
+}
+function tout(){["A","B","C"].forEach(d=>scene(document.getElementById("c"+d),d))}
+function régler(t){thème=t;document.getElementById("t-clair").setAttribute("aria-pressed",t==="clair");document.getElementById("t-sombre").setAttribute("aria-pressed",t==="sombre");tout()}
+document.getElementById("t-clair").onclick=()=>régler("clair");document.getElementById("t-sombre").onclick=()=>régler("sombre");
+tout();if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load("800 14px Outfit"),document.fonts.load("700 8px Outfit")]).then(tout).catch(()=>{})}
+</script>
