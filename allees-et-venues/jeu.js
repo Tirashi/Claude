@@ -174,7 +174,7 @@ function nouvellePartie(carteId, jour, graineAlea){
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   const depart = choisirDepart(eau), cg = composantes(eau);
-  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), fx: [], grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
+  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), fx: [], viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
@@ -246,6 +246,10 @@ function ajouterMaison(minD){
 
 /* ---------- routes ---------- */
 const VOIS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// huit directions : les quatre premières sont les côtés, les quatre suivantes les diagonales (k ^ 1 = la direction opposée)
+const DIRS = VOIS.concat([[1, 1], [-1, -1], [-1, 1], [1, -1]]);
+const VIT_AUTO = 2.2;   // vitesse relative des voitures sur une autoroute
+const kDir = (dx, dy) => DIRS.findIndex(d => d[0] === dx && d[1] === dy);
 const dans = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 function poser(x, y){
   if (!dans(x, y) || !ouvert(x, y)) return true;
@@ -264,21 +268,38 @@ function effacer(x, y){
   S.route[i] = 0; if (S.eau[i]) S.ponts++; else S.routes++;
   fxAjouter({k: "ring", x, y, r: .3, dur: .3, col: "#ef6f6c"});
   // ses liens disparaissent avec elle
-  S.lien[i] = 0; VOIS.forEach(([dx, dy], k) => { const a = x + dx, b = y + dy; if (dans(a, b)) S.lien[idx(a, b)] &= ~(1 << (k ^ 1)); });
+  S.lien[i] = 0; DIRS.forEach(([dx, dy], k) => { const a = x + dx, b = y + dy; if (dans(a, b)) S.lien[idx(a, b)] &= ~(1 << (k ^ 1)); });
+  retirerViaducs(i);
 }
+// une autoroute disparaît avec l'une de ses deux extrémités, et se rend
+function retirerViaducs(i){
+  const reste = S.viaducs.filter(v => v.i !== i && v.j !== i);
+  if (reste.length === S.viaducs.length) return;
+  S.autoroutes += S.viaducs.length - reste.length; S.viaducs = reste; S.viaduc = new Map();
+  for (const v of reste){ S.viaduc.set(v.i, (S.viaduc.get(v.i) || []).concat([{to: v.j, len: v.len}])); S.viaduc.set(v.j, (S.viaduc.get(v.j) || []).concat([{to: v.i, len: v.len}])); }
+}
+const viaducExiste = (i, j) => (S.viaduc.get(i) || []).some(e => e.to === j);
 // deux cases de route ne sont reliées que si on a tracé de l'une à l'autre (deux routes parallèles côte à côte restent séparées)
 const liee = (i, k) => (S.lien[i] & (1 << k)) !== 0;
 function lier(x0, y0, x1, y1){
   if (!dans(x0, y0) || !dans(x1, y1) || !S.route[idx(x0, y0)] || !S.route[idx(x1, y1)]) return;
-  const k = VOIS.findIndex(([dx, dy]) => dx === x1 - x0 && dy === y1 - y0); if (k < 0) return;
+  const k = kDir(x1 - x0, y1 - y0); if (k < 0) return;
   S.lien[idx(x0, y0)] |= 1 << k; S.lien[idx(x1, y1)] |= 1 << (k ^ 1);
+}
+// une diagonale ne longe pas un bâtiment (ses coins) et ne croise pas une autre diagonale sans carrefour
+function diagonalePossible(x, y, sx, sy){
+  const a = x + sx, b = y + sy; if (!dans(a, b)) return false;
+  if (S.bat[idx(a, y)] || S.bat[idx(x, b)]) return false;
+  const k = kDir(-sx, sy); if (liee(idx(a, y), k)) return false;
+  return true;
 }
 function tracer(x0, y0, x1, y1, fn, lie){
   let x = x0, y = y0;
   if (fn(x, y) === false) return false;
   while (x !== x1 || y !== y1){
-    const px = x, py = y;
-    if (Math.abs(x1 - x) >= Math.abs(y1 - y)) x += Math.sign(x1 - x); else y += Math.sign(y1 - y);
+    const px = x, py = y, ax = Math.abs(x1 - x), ay = Math.abs(y1 - y);
+    if (ax && ay && Math.min(ax, ay) * 2 >= Math.max(ax, ay) && diagonalePossible(x, y, Math.sign(x1 - x), Math.sign(y1 - y))){ x += Math.sign(x1 - x); y += Math.sign(y1 - y); }   // le doigt va en biais : route en diagonale
+    else if (ax >= ay) x += Math.sign(x1 - x); else y += Math.sign(y1 - y);
     if (fn(x, y) === false) return false;
     if (lie) lier(px, py, x, y);
   }
@@ -312,11 +333,15 @@ function chercher(maison, type){
   if (S.route[dep]){ cout[dep] = 1 + gene(dep); file.push(dep); dedans[dep] = 1; }
   for (let h = 0; h < file.length; h++){
     const i = file[h], x = i % W, y = (i / W) | 0; dedans[i] = 0;
-    for (const [k, [dx, dy]] of VOIS.entries()){
+    for (const [k, [dx, dy]] of DIRS.entries()){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
       const j = idx(nx, ny); if (!S.route[j] || !liee(i, k)) continue;
-      const c = cout[i] + 1 + gene(j);
+      const c = cout[i] + (k >= 4 ? 1.414 : 1) * (1 + gene(j));
       if (c < cout[j]){ cout[j] = c; pere[j] = i; if (!dedans[j]){ dedans[j] = 1; file.push(j); } }
+    }
+    for (const e of (S.viaduc.get(i) || [])){   // une autoroute : tout droit, au-dessus du reste, bien plus vite
+      const c = cout[i] + 1 + e.len / VIT_AUTO;
+      if (c < cout[e.to]){ cout[e.to] = c; pere[e.to] = i; if (!dedans[e.to]){ dedans[e.to] = 1; file.push(e.to); } }
     }
   }
   let meilleur = null, atteint = false;
@@ -332,6 +357,24 @@ function chercher(maison, type){
   const c = meilleur.b;
   return {atteint, chemin: [[maison.x + maison.dx * DEMI_M, maison.y + maison.dy * DEMI_M]].concat(cases, [[c.x + c.dx * DEMI_C, c.y + c.dy * DEMI_C]]), commerce: c};
 }
+// pourquoi on ne peut pas poser une autoroute entre a et b (chaîne vide : on peut)
+function autoroutePossible(a, b){
+  if (S.autoroutes <= 0) return "Plus d'autoroute : la prochaine vient avec une carte de fin de semaine";
+  if (!dans(b[0], b[1]) || !S.route[idx(b[0], b[1])]) return "Une autoroute finit sur une route";
+  if (a[0] === b[0] && a[1] === b[1]) return "";
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (len < 3) return "Trop courte : au moins 3 cases";
+  if (len > 11) return "Trop longue : 11 cases au plus";
+  if (S.viaduc.has(idx(a[0], a[1])) || S.viaduc.has(idx(b[0], b[1]))) return "Une seule autoroute par extrémité";
+  return "";
+}
+function poserAutoroute(a, b){
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), i = idx(a[0], a[1]), j = idx(b[0], b[1]);
+  S.autoroutes--; S.viaducs.push({a, b, i, j, len});
+  S.viaduc.set(i, [{to: j, len}]); S.viaduc.set(j, [{to: i, len}]);
+  fxAjouter({k: "ring", x: a[0], y: a[1], r: .8, col: "#4fae63", dur: .6}); fxAjouter({k: "ring", x: b[0], y: b[1], r: .8, col: "#4fae63", dur: .6});
+  etincelles(a[0], a[1], "#4fae63", 8); etincelles(b[0], b[1], "#4fae63", 8); Fx.relie(); verifierRelies();  if (S.autoroutes <= 0 && outil === "auto") choisirOutil("route");
+}
 function envoyer(maison, besoin){
   const r = chercher(maison, besoin.type);
   besoin.pasRelie = !r.atteint; besoin.pleine = r.atteint && !r.chemin;
@@ -339,7 +382,8 @@ function envoyer(maison, besoin){
   r.commerce.charge++;
   besoin.etat = "trajet";
   const dem = {type: besoin.type, t0: S.t, t1: null}; r.commerce.dem = (r.commerce.dem || []).concat([dem]);
-  S.voitures.push({dem, x: r.chemin[0][0], y: r.chemin[0][1], vit: .8, chemin: r.chemin, i: 0, phase: "aller", type: besoin.type, maison, besoin, commerce: r.commerce, t: 0, ang: 0});
+  const avecAuto = r.chemin.some((c, i) => i > 0 && i < r.chemin.length - 1 && Math.hypot(c[0] - r.chemin[i - 1][0], c[1] - r.chemin[i - 1][1]) > 1.6);
+  S.voitures.push({dem, avecAuto, x: r.chemin[0][0], y: r.chemin[0][1], vit: .8, chemin: r.chemin, i: 0, phase: "aller", type: besoin.type, maison, besoin, commerce: r.commerce, t: 0, ang: 0});
   return true;
 }
 
@@ -373,10 +417,12 @@ function etape(dt){
     if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
     if (doitCeder(v)){ v.attCroise = (v.attCroise || 0) + dt; v.cede = v.attCroise < 1.6; } else { v.attCroise = 0; v.cede = false; }   // après 1,6 s d'attente elle passe quand même (évite le blocage à quatre)
     v.vit = (v.vit || 0) + Math.max(-DECEL * dt, Math.min(ACCEL * dt, vitesseCible(v) - (v.vit || 0)));
-    let reste = v.vit * dt * facteurTrafic(v);
+    v.boost = v.boost || 1; v.boost += ((surViaduc(v) ? VIT_AUTO : 1) - v.boost) * Math.min(1, dt * 4);   // on prend de la vitesse en montant sur l'autoroute
+    let reste = v.vit * dt * facteurTrafic(v) * v.boost;
     while (reste > 0 && v.i < v.chemin.length - 1){
       const a = v.chemin[v.i + 1];
       if (v.i + 1 < v.chemin.length - 1 && !S.route[idx(a[0], a[1])]){ coupe(v, k); break; }
+      if (v.avecAuto && Math.hypot(a[0] - ch[v.i][0], a[1] - ch[v.i][1]) > 1.6 && !viaducExiste(idx(ch[v.i][0], ch[v.i][1]), idx(a[0], a[1]))){ coupe(v, k); break; }   // l'autoroute a été retirée
       const dx = a[0] - v.x, dy = a[1] - v.y, d = Math.hypot(dx, dy);
       if (d > 0.001) v.ang = Math.atan2(dy, dx);
       if (d <= reste){
@@ -462,16 +508,19 @@ function dessinerMaison(x, y, k, m){
 // ---------- priorité à droite : au carrefour, on cède à celui qui arrive de sa droite ----------
 function nbVoies(x, y){
   let n = 0;
-  for (const [k, [dx, dy]] of VOIS.entries()){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; if (S.route[idx(a, b)]){ if (liee(idx(x, y), k)) n++; } else { const bt = S.bat[idx(a, b)]; if (bt && bt.px === x && bt.py === y) n++; } }
+  if (S.viaduc.has(idx(x, y))) n++;
+  for (const [k, [dx, dy]] of DIRS.entries()){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; if (S.route[idx(a, b)]){ if (liee(idx(x, y), k)) n++; } else if (k < 4) { const bt = S.bat[idx(a, b)]; if (bt && bt.px === x && bt.py === y) n++; } }
   return n;
 }
+// la voiture roule sur une autoroute quand son tronçon n'est pas un pas de la grille
+function surViaduc(v){ const ch = v.chemin; if (!ch || v.i + 1 >= ch.length || v.phase === "gare" || v.phase === "sortie" || v.phase === "service") return false; return viaducExiste(idx(ch[v.i][0], ch[v.i][1]), idx(ch[v.i + 1][0], ch[v.i + 1][1])); }
 function doitCeder(v){
   const ch = v.chemin; if (!ch || v.i + 1 >= ch.length - 1) return false;
   const N = ch[v.i + 1]; if (nbVoies(N[0], N[1]) < 3) return false;
   const dN = Math.hypot(N[0] - v.x, N[1] - v.y); if (dN > 1) return false;
   const P = ch[v.i], hl = Math.hypot(N[0] - P[0], N[1] - P[1]) || 1, h = [(N[0] - P[0]) / hl, (N[1] - P[1]) / hl], r = [-h[1], h[0]];   // r = ma droite
   for (const u of S.voitures){
-    if (u === v || u.phase !== "aller" && u.phase !== "retour" || u.i + 1 >= u.chemin.length) continue;
+    if (u === v || u.phase !== "aller" && u.phase !== "retour" || u.i + 1 >= u.chemin.length || surViaduc(u)) continue;
     if (Math.hypot(N[0] - u.x, N[1] - u.y) > 1.3) continue;
     const un = u.chemin[u.i + 1], up = u.chemin[u.i], ul = Math.hypot(un[0] - up[0], un[1] - up[1]) || 1, uh = [(un[0] - up[0]) / ul, (un[1] - up[1]) / ul];
     const versN = Math.abs(un[0] - N[0]) < .01 && Math.abs(un[1] - N[1]) < .01;
@@ -483,13 +532,13 @@ function doitCeder(v){
 const dirDe = ang => ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
 function majTrafic(dt){
   S.occ.fill(0); S.occD.fill(0);
-  for (const v of S.voitures){ if (v.phase === "service" || v.phase === "gare" || v.phase === "sortie") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y), d = i * 4 + dirDe(v.ang || 0); S.occD[d]++; S.occ[i] = Math.max(S.occ[i], S.occD[d]); } }
+  for (const v of S.voitures){ if (v.phase === "service" || v.phase === "gare" || v.phase === "sortie" || surViaduc(v)) continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y), d = i * 4 + dirDe(v.ang || 0); S.occD[d]++; S.occ[i] = Math.max(S.occ[i], S.occD[d]); } }
   const f = Math.min(1, dt * 2); let chaud = 0;
   for (let i = 0; i < W * H; i++){ S.chaud[i] += (S.occ[i] - S.chaud[i]) * f; if (S.chaud[i] > 2.6) chaud++; }
   if (chaud && !S.alerteTrafic){ S.alerteTrafic = true; toast("Embouteillage ! Ajoute un autre chemin"); }
 }
 function facteurTrafic(v){
-  const x = Math.round(v.x), y = Math.round(v.y); if (!dans(x, y)) return 1;
+  const x = Math.round(v.x), y = Math.round(v.y); if (!dans(x, y) || surViaduc(v)) return 1;
   return 1 / (1 + .55 * Math.max(0, S.occD[idx(x, y) * 4 + dirDe(v.ang || 0)] - 1));   // seules les voitures qui roulent dans le même sens gênent
 }
 function coupe(v, k){
@@ -565,6 +614,7 @@ function finSemaine(){
   const suivant = ORDRE.find(t => !S.debloques.includes(t));
   if (suivant) pool.push({id: "type", type: suivant, titre: COMM[suivant][0], desc: "Nouveau besoin pour les habitants et un premier commerce.", tag: "Nouveau commerce"});
   pool.push({id: "routes", titre: "+25 routes", desc: "De quoi prolonger le réseau.", tag: "Matériel"});
+  if (S.semaine >= 2) pool.unshift({id: "auto", titre: "Une autoroute", desc: "Relie deux routes en passant au-dessus de tout, à grande vitesse.", tag: "Matériel"});
   pool.push({id: "ponts", titre: "+3 ponts", desc: "Pour franchir l'eau.", tag: "Matériel"});
   const deja = S.debloques.slice(); let pire = deja[0], sc = -1;
   for (const t of deja){ const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length; if (dem / (com + .5) > sc){ sc = dem / (com + .5); pire = t; } }
@@ -579,7 +629,7 @@ function finSemaine(){
     const b = document.createElement("button"); b.className = "cc";
     let vis = "";
     if (c.type) vis = `<div class="big" style="background:${TYPES[c.type].c[0]}"><img src="${urlIcone(c.type, 28, "#fff")}" alt=""></div>`;
-    else vis = `<div class="big" style="background:${c.id === "fete" ? "#ef6f6c" : "#5a8f4a"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${c.id === "routes" ? '<rect x="5" y="12" width="14" height="6" rx="2"/><rect x="5" y="7" width="14" height="6" rx="2" opacity=".5"/>' : c.id === "ponts" ? '<path d="M3 16h18M5 16c0-6 14-6 14 0M8.5 11.5V16M12 10.2V16M15.5 11.5V16"/>' : '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>'}</svg></div>`;
+    else vis = `<div class="big" style="background:${c.id === "fete" ? "#ef6f6c" : c.id === "auto" ? "#4a7fb5" : "#5a8f4a"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${c.id === "auto" ? '<path d="M4 18L20 6M4 14L16 5M8 19L20 10"/>' : c.id === "routes" ? '<rect x="5" y="12" width="14" height="6" rx="2"/><rect x="5" y="7" width="14" height="6" rx="2" opacity=".5"/>' : c.id === "ponts" ? '<path d="M3 16h18M5 16c0-6 14-6 14 0M8.5 11.5V16M12 10.2V16M15.5 11.5V16"/>' : '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>'}</svg></div>`;
     b.innerHTML = `${vis}<b>${c.titre}</b><span>${c.desc}</span><div class="tagn">${c.tag}</div>`;
     b.onclick = () => choisirCarte(c);
     box.appendChild(b);
@@ -590,6 +640,7 @@ function choisirCarte(c){
   if (c.id === "type"){ S.debloques.push(c.type); placerType(c.type); }
   else if (c.id === "routes") S.routes += 25;
   else if (c.id === "ponts") S.ponts += 3;
+  else if (c.id === "auto") S.autoroutes++;
   else if (c.id === "extra") placerType(c.type);
   else if (c.id === "fete") S.bonheur = Math.min(100, S.bonheur + 20);
   S.routes += 10; S.semaine++;
@@ -664,6 +715,29 @@ function bulleIcone(X, Y, type, sc, k){
   dessinerIcone(ctx, type, 0, 0, .62 * k, TYPES[type].c[0], "#fff");
   ctx.restore();
 }
+// les autoroutes passent au-dessus de tout : ombre portée sur ce qu'elles survolent, bord foncé, piliers, voie claire
+function ligneViaduc(v, dx, dy){ ctx.beginPath(); ctx.moveTo(cx(v.a[0]) + dx, cy(v.a[1]) + dy); ctx.lineTo(cx(v.b[0]) + dx, cy(v.b[1]) + dy); ctx.stroke(); }
+function dessinerViaducs(k){
+  ctx.lineCap = "round";
+  for (const v of S.viaducs){
+    ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = cs * .34; ligneViaduc(v, 4 * k, 8 * k);
+    const n = Math.max(1, Math.round(v.len)); ctx.fillStyle = "rgba(0,0,0,.28)";
+    for (let i = 1; i < n; i++){ const t = i / n; ctx.beginPath(); ctx.arc(cx(v.a[0]) + (cx(v.b[0]) - cx(v.a[0])) * t + 4 * k, cy(v.a[1]) + (cy(v.b[1]) - cy(v.a[1])) * t + 8 * k, 3 * k, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = TH.ring; ctx.lineWidth = cs * .42; ligneViaduc(v, 0, 0);
+    ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .34; ligneViaduc(v, 0, 0);
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.setLineDash([7 * k, 6 * k]); ligneViaduc(v, 0, 0); ctx.setLineDash([]);
+    for (const p of [v.a, v.b]){ ctx.fillStyle = TH.ring; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .24, 0, 7); ctx.fill(); ctx.fillStyle = TH.road; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .17, 0, 7); ctx.fill(); }
+  }
+}
+// pendant le tracé d'une autoroute : la ligne qui suit le doigt, verte si on peut la poser
+function apercuAutoroute(k){
+  if (!doigt || !doigt.auto || !doigt.cur) return;
+  const a = doigt.auto.a, b = doigt.cur, ok = autoroutePossible(a, b) === "";
+  ctx.strokeStyle = ok ? "#4fae63" : "#ef6f6c"; ctx.lineWidth = cs * .22; ctx.lineCap = "round"; ctx.setLineDash([9 * k, 8 * k]);
+  ctx.beginPath(); ctx.moveTo(cx(a[0]), cy(a[1])); ctx.lineTo(cx(b[0]), cy(b[1])); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(cx(a[0]), cy(a[1]), cs * .3, 0, 7); ctx.stroke();
+  if (ok){ ctx.beginPath(); ctx.arc(cx(b[0]), cy(b[1]), cs * .3, 0, 7); ctx.stroke(); }
+}
 function pop(b){ const a = Math.min(1, (S.t - b.ne) / .45); return a >= 1 ? 1 : 1 + Math.sin(a * Math.PI) * .18 - (1 - a) * (1 - a); }
 function dessiner(){
   if (!S){ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = TH.ground; ctx.fillRect(0, 0, cv.width, cv.height); return; }
@@ -700,11 +774,11 @@ function dessiner(){
     if (!S.route[idx(x, y)]) continue;
     const eauC = S.eau[idx(x, y)];
     segs.push([x, y, x, y, cx(x), cy(y), eauC]);
-    for (const [k, [dx, dy]] of VOIS.entries()){
+    for (const [k, [dx, dy]] of DIRS.entries()){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
       const nb = S.bat[idx(nx, ny)];
-      if (nb){ if (nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l, eauC]); } }
-      else if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)] && liee(idx(x, y), k)) segs.push([x, y, nx, ny, cx(nx), cy(ny), eauC || S.eau[idx(nx, ny)]]);
+      if (nb){ if (k < 4 && nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l, eauC]); } }
+      else if (k % 2 === 0 && S.route[idx(nx, ny)] && liee(idx(x, y), k)) segs.push([x, y, nx, ny, cx(nx), cy(ny), eauC || S.eau[idx(nx, ny)]]);
     }
   }
   // portes pas encore reliées : un petit bout de route pâle montre où brancher la route
@@ -783,7 +857,7 @@ function dessiner(){
     ctx.restore();
   }
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
-  for (const v of S.voitures){
+  const dessinerV = v => {
     const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .085 : 0;
     const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, L = cs * .3, Wd = cs * .16;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
@@ -796,7 +870,11 @@ function dessiner(){
       const a = S.t - v.tSortie, sortie = v.tRetour === undefined ? 0 : S.t - v.tRetour, sB = a < 0 ? 0 : sortie > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, sortie / .35))) : easeOutBack(Math.min(1, a / .4));
       if (sB > .02 && sortie < .4) bulleIcone(x, y - 17 * k, v.type, sB * .85, k);
     }
-  }
+  };
+  S.voitures.filter(v => !surViaduc(v)).forEach(dessinerV);
+  dessinerViaducs(k);
+  S.voitures.filter(surViaduc).forEach(dessinerV);
+  apercuAutoroute(k);
   // tracé en cours : la case visée (rouge si on ne peut pas y poser) et les portes encore libres
   if (S.grilleA > .02 && doigt && outil === "route"){
     ctx.globalAlpha = S.grilleA;
@@ -839,11 +917,13 @@ function majHud(){
   const bump = el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
   maj("ro", S.routes, v => { $("n-routes").textContent = v; bump($("n-routes")); });
   maj("rob", S.routes <= 6, v => $("n-routes").classList.toggle("bas", v));
+  maj("au", S.autoroutes, v => { $("n-auto").textContent = v; bump($("n-auto")); document.querySelector('#bas .t[data-o="auto"]').classList.toggle("off", v <= 0); });
   maj("po", S.ponts, v => { $("n-ponts").textContent = v; bump($("n-ponts")); });
   maj("vi", S.vitesse, v => $("n-vitesse").textContent = "×" + v);
   $("aide-bandeau").hidden = S.premiereRoute || S.fini;
 }
 function choisirOutil(o){
+  if (o === "auto" && S && S.autoroutes <= 0){ toast("Pas d'autoroute pour l'instant : une carte de fin de semaine en donne"); return; }
   if (o === "pont"){ toast("Les ponts se posent tout seuls sur l'eau"); return; }
   if (o === "vitesse"){ S.vitesse = S.vitesse % 3 + 1; return; }
   outil = o;
@@ -872,6 +952,11 @@ cv.addEventListener("pointerdown", e => {
   $("fiche").hidden = true;
   const [x, y] = celluleDe(e); if (!dans(x, y)) return;
   doigt = {x, y, x0: x, y0: y, bouge: false, cur: [x, y], chaine: 0};
+  if (outil === "auto"){
+    if (S.route[idx(x, y)] && !S.viaduc.has(idx(x, y))) doigt.auto = {a: [x, y]};
+    else { toast(S.route[idx(x, y)] ? "Une seule autoroute par extrémité" : "Pars d'une route"); doigt = null; }
+    return;
+  }
   const n0 = S.nPose, r0 = S.routes + S.ponts;
   if (outil === "gomme") effacer(x, y); else poser(x, y);
   if (outil === "gomme"){ if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } }
@@ -880,6 +965,7 @@ cv.addEventListener("pointerdown", e => {
 cv.addEventListener("pointermove", e => {
   if (!doigt || !S) return;
   const [x, y] = celluleDe(e); doigt.cur = [x, y];
+  if (doigt.auto){ doigt.bouge = true; doigt.cur = [Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))]; return; }
   if (doigt.stop || (x === doigt.x && y === doigt.y)) return;
   doigt.bouge = true;
   const xx = Math.max(0, Math.min(W - 1, x)), yy = Math.max(0, Math.min(H - 1, y));
@@ -897,6 +983,11 @@ cv.addEventListener("pointermove", e => {
   if (doigt.stop){ Fx.bloque(); fxAjouter({k: "ring", x: Math.max(0, Math.min(W - 1, xx)), y: Math.max(0, Math.min(H - 1, yy)), r: .45, dur: .4, col: "#ef6f6c"}); }
 });
 function leve(){
+  if (doigt && doigt.auto && S){
+    const a = doigt.auto.a, b = doigt.cur;
+    if (doigt.bouge && !(a[0] === b[0] && a[1] === b[1])){ const m = autoroutePossible(a, b); if (m) { toast(m); Fx.bloque(); } else poserAutoroute(a, b); }
+    doigt = null; return;
+  }
   if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (2 places)"); }
   doigt = null;
 }
@@ -973,6 +1064,6 @@ window.Allees = {
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
       tracer(m.px, m.py, c.px, m.py, poser, true); tracer(c.px, m.py, c.px, c.py, poser, true); } },
-  geom: () => ({cs, ox, oy}), verifierRelies, majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), verifierRelies, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();

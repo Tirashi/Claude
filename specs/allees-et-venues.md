@@ -98,6 +98,8 @@ Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, 
 
 **Maquette du lot C et du lot B** (29/11, [artefact](https://claude.ai/artifact/5NC4wJz7JGmfbYgmyyKcrQ), fichier `maquettes/allees-visuel.html`) : trois directions en paysage, A « Volumes », B « Plan fin », C « Maquette » (trois quarts), avec diagonales, feu, rond-point, autoroute, zone double, bulles ; en attente du choix de l'utilisateur.
 
+**Décisions du 29/11 (soir)** : direction visuelle **A « Volumes »** choisie (le rendu des bâtiments sera refait dans ce sens). **Autoroute** : ce n'est pas une route de la grille mais une liaison libre entre **deux routes** (une extrémité par route, 3 à 11 cases), qui **passe au-dessus de tous les bâtiments et routes**, voitures ×2,2 ; limitée comme les ponts (0 au départ, une carte « Une autoroute » dès la semaine 2). Faite en v155 avec les **routes en diagonale** (8 directions, `S.lien` sur 8 bits ; une diagonale ne longe pas un bâtiment et ne croise pas une autre diagonale sans carrefour ; coût √2). Reste du lot B : feux tricolores, ronds-points, zone double ; puis rendu A, paysage, PC.
+
 **À noter** : les points visuels (relief, formes, contours, paysage) demandent une **maquette avant** (règle du projet) ; les diagonales, les cartes fixes/aléatoires et les besoins touchent le cœur du jeu et se font avant le reste.
 
 ## Reste à faire
