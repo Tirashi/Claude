@@ -7,7 +7,11 @@ const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
-const DEMI_M = .425, DEMI_C = .675;   // demi-côté du terrain d'une maison et d'un commerce (en cases)
+const DEMI_M = .425, DEMI_C = .675;
+const BAIE_Y = .37, APPROCHE_Y = .56;     // places de parking : centre (en cases, côté de la porte) et point d'approche
+const angPorte = b => Math.atan2(-b.dx, b.dy);
+// repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
+function loc2carte(b, lx, ly){ const t = angPorte(b), c = Math.cos(t), s = Math.sin(t); return [b.x + lx * c - ly * s, b.y + lx * s + ly * c]; }   // demi-côté du terrain d'une maison et d'un commerce (en cases)
 const ACCEL = 4, DECEL = 7;           // cases par seconde et par seconde : les voitures accélèrent et freinent
 const FILE_MAX = 4;        // voitures qui peuvent faire la queue devant un commerce (en plus de ses 2 places)
 const NOMS_JOURS = ["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"];
@@ -226,7 +230,7 @@ function choisirCellule(minD, maxD){
 }
 function ajouterCommerce(type, minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
-  const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, charge: 0, servis: 0, ne: S.t};
+  const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t};
   S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
 }
 function nbBesoins(){ const w = S.semaine; const r = S.rSpawn(); return w < 3 ? 1 : w < 6 ? (r < .5 ? 1 : 2) : (r < .35 ? 1 : r < .75 ? 2 : 3); }
@@ -325,7 +329,8 @@ function etape(dt){
   gererFiles();
   for (let k = S.voitures.length - 1; k >= 0; k--){
     const v = S.voitures[k], ch = v.chemin;
-    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "retour"; v.chemin = ch.slice().reverse(); v.i = 0; v.t = 0; v.x = ch[ch.length - 1][0]; v.y = ch[ch.length - 1][1]; } continue; }
+    if (v.phase === "gare" || v.phase === "sortie"){ suivreWp(v, dt); continue; }
+    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.wp = [v.wpA, v.wpE]; v.wi = 0; } continue; }
     if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
     v.vit = (v.vit || 0) + Math.max(-DECEL * dt, Math.min(ACCEL * dt, vitesseCible(v) - (v.vit || 0)));
     let reste = v.vit * dt * facteurTrafic(v);
@@ -343,7 +348,7 @@ function etape(dt){
     if (v.removed || v.phase === "file") continue;
     if (v.i >= v.chemin.length - 1){
       if (v.phase === "aller"){
-        if (v.commerce.enService < v.commerce.cap){ v.phase = "service"; v.t = 0; v.commerce.enService++; }
+        if (v.commerce.enService < v.commerce.cap){ entrerBaie(v); }
         else { v.i = Math.max(0, v.chemin.length - 2); v.x = ch[v.i][0]; v.y = ch[v.i][1]; v.phase = "file"; v.tf = S.t; }
       } else { S.voitures.splice(k, 1); }
     }
@@ -373,10 +378,26 @@ function vitesseCible(v){
   } else { const vt = CAR_SPEED * .35; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / .9); }
   return cible;
 }
+const TOITS = [["#dc9a74", "#bb7352"], ["#98a4c0", "#727f9e"], ["#dcbd74", "#bc9a52"], ["#9bb592", "#76946f"]];   // terre cuite, ardoise, ocre, mousse
+function dessinerMaison(x, y, k, m){
+  const [tl, td] = TOITS[(m.x * 7 + m.y * 3) % TOITS.length], mur = TH.house;
+  // ombre portée
+  ctx.fillStyle = TH.shadow; ctx.beginPath();
+  ctx.moveTo(x + 12 * k, y - 13 * k); ctx.lineTo(x + 20 * k, y - 5 * k); ctx.lineTo(x + 20 * k, y + 21 * k); ctx.lineTo(x - 4 * k, y + 21 * k); ctx.lineTo(x - 12 * k, y + 13 * k); ctx.lineTo(x + 12 * k, y + 13 * k); ctx.closePath(); ctx.fill();
+  // mur (bande visible sous le toit) et porte
+  ctx.fillStyle = mur[1]; rr(ctx, x - 10 * k, y + 6 * k, 20 * k, 7 * k, 2 * k); ctx.fill();
+  ctx.fillStyle = td; rr(ctx, x - 2.4 * k, y + 8.4 * k, 4.8 * k, 4.6 * k, 1.4 * k); ctx.fill();
+  // les deux pans du toit : le pan haut reçoit la lumière, le pan bas est plus sombre ; faîtage clair entre les deux
+  ctx.fillStyle = tl; rr(ctx, x - 12 * k, y - 13 * k, 24 * k, 12.4 * k, 3 * k); ctx.fill();
+  ctx.fillStyle = td; rr(ctx, x - 12 * k, y - 1.2 * k, 24 * k, 12.4 * k, 3 * k); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 10.5 * k, y - 1 * k); ctx.lineTo(x + 10.5 * k, y - 1 * k); ctx.stroke();
+  ctx.fillStyle = "#8c6d5c"; rr(ctx, x + 5 * k, y - 11.5 * k, 4.2 * k, 5.2 * k, 1 * k); ctx.fill();   // cheminée
+  ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1 * k; ctx.beginPath(); ctx.moveTo(x - 10 * k, y - 7 * k); ctx.lineTo(x + 10 * k, y - 7 * k); ctx.moveTo(x - 10 * k, y + 5 * k); ctx.lineTo(x + 10 * k, y + 5 * k); ctx.stroke();
+}
 const dirDe = ang => ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
 function majTrafic(dt){
   S.occ.fill(0); S.occD.fill(0);
-  for (const v of S.voitures){ if (v.phase === "service") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y), d = i * 4 + dirDe(v.ang || 0); S.occD[d]++; S.occ[i] = Math.max(S.occ[i], S.occD[d]); } }
+  for (const v of S.voitures){ if (v.phase === "service" || v.phase === "gare" || v.phase === "sortie") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y), d = i * 4 + dirDe(v.ang || 0); S.occD[d]++; S.occ[i] = Math.max(S.occ[i], S.occD[d]); } }
   const f = Math.min(1, dt * 2); let chaud = 0;
   for (let i = 0; i < W * H; i++){ S.chaud[i] += (S.occ[i] - S.chaud[i]) * f; if (S.chaud[i] > 1.7) chaud++; }
   if (chaud && !S.alerteTrafic){ S.alerteTrafic = true; toast("Embouteillage ! Ajoute un autre chemin"); }
@@ -391,7 +412,29 @@ function coupe(v, k){
   if (v.phase === "aller" || v.phase === "file"){ v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.besoin.etat = "attend"; v.besoin.essai = 0; }
   S.voitures.splice(k, 1);
 }
+// la voiture entre dans une place du parking : du bord du terrain vers la place, le nez en avant
+function entrerBaie(v){
+  const b = v.commerce; let i = b.baies.findIndex(c => !c); if (i < 0) i = 0;
+  const bi = (i - (b.cap - 1) / 2) * .5;
+  b.baies[i] = v; b.enService++; v.baie = i;
+  v.wpE = [v.chemin[v.chemin.length - 1][0], v.chemin[v.chemin.length - 1][1]];
+  v.wpA = loc2carte(b, bi, APPROCHE_Y); v.wpB = loc2carte(b, bi, BAIE_Y);
+  v.wp = [v.wpA, v.wpB]; v.wi = 0; v.phase = "gare"; v.vit = 0;
+}
+// manœuvre dans le parking : on avance vers la place, on en ressort en marche arrière (sans tourner)
+function suivreWp(v, dt){
+  const t = v.wp[v.wi], dx = t[0] - v.x, dy = t[1] - v.y, d = Math.hypot(dx, dy), reste = 1.25 * dt;
+  if (v.phase === "gare" && d > .001) v.ang = Math.atan2(dy, dx);
+  if (d <= reste){
+    v.x = t[0]; v.y = t[1]; v.wi++;
+    if (v.wi >= v.wp.length){
+      if (v.phase === "gare"){ v.phase = "service"; v.t = 0; v.ang = Math.atan2(v.wpB[1] - v.wpA[1], v.wpB[0] - v.wpA[0]); }
+      else { v.phase = "retour"; v.chemin = v.chemin.slice().reverse(); v.i = 0; v.vit = .5; v.x = v.chemin[0][0]; v.y = v.chemin[0][1]; }
+    }
+  } else { v.x += dx / d * reste; v.y += dy / d * reste; }
+}
 function servi(v){
+  if (v.commerce.baies[v.baie] === v) v.commerce.baies[v.baie] = null;
   v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.commerce.enService = Math.max(0, v.commerce.enService - 1); v.commerce.servis++;
   v.besoin.etat = "repos"; v.besoin.cd = 18 + S.rMisc() * 24; v.besoin.ok = 1.3;
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5);
@@ -575,20 +618,19 @@ function dessiner(){
     for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
   }
-  // commerces : le bâtiment en haut du terrain, les places de parking en bas (une voiture par client en cours)
+  // commerces : le bâtiment à l'opposé de la porte, les places de parking du côté de la porte (tournés selon la porte)
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
-    const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c;
+    const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c, th = angPorte(b);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    cube(x - 15 * k, y - 24 * k, 30 * k, 11 * k, pal, k);
-    dessinerIcone(ctx, b.type, x, y - 9.5 * k, .95 * k, "#fff", pal[0]);
+    const bx0 = x + Math.sin(th) * .24 * cs, by0 = y - Math.cos(th) * .24 * cs;   // centre du bâtiment
+    cube(bx0 - 15 * k, by0 - 15 * k, 30 * k, 11 * k, pal, k);
+    dessinerIcone(ctx, b.type, bx0, by0, .95 * k, "#fff", pal[0]);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     for (let i = 0; i < b.cap; i++){
-      const bx = x + (i - (b.cap - 1) / 2) * 21 * k, occ = i < (b.enService || 0);
-      ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bx - 9 * k, y + 8 * k, 18 * k, 15 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
-      if (occ){
-        ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.3 * k; rr(ctx, bx - 5 * k, y + 10 * k, 10 * k, 11 * k, 3 * k); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(10,20,40,.4)"; rr(ctx, bx - 3.2 * k, y + 11.4 * k, 6.4 * k, 3.6 * k, 1.4 * k); ctx.fill();
-      }
+      const bi = (i - (b.cap - 1) / 2) * .5 * cs;
+      ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 8.5 * k, 14 * k, 17 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
     }
+    ctx.restore();
     const fl = longueurFile(b);
     if (fl > 0){ ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(x + 22 * k, y - 22 * k, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
       ctx.fillStyle = "#fff"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText(fl, x + 22 * k, y - 18.2 * k); }
@@ -598,7 +640,7 @@ function dessiner(){
   for (const m of S.maisons.slice().sort((a, c) => a.y - c.y)){
     const x = cx(m.x), y = cy(m.y), sc = pop(m);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    cube(x - 10 * k, y - 10 * k, 20 * k, 9 * k, TH.house, k);
+    dessinerMaison(x, y, k, m);
     const att = m.besoins.filter(b => b.etat === "attend"), oks = m.besoins.filter(b => b.ok > 0);
     if (att.length){
       const f = Math.max(...att.map(b => b.attente / PATIENCE));
@@ -616,8 +658,7 @@ function dessiner(){
   }
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   for (const v of S.voitures){
-    if (v.phase === "service") continue;
-    const pal = TYPES[v.type].c, ang = v.ang || 0, voie = cs * .085;
+    const pal = TYPES[v.type].c, ang = v.ang || 0, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .085 : 0;
     const x = cx(v.x) - Math.sin(ang) * voie, y = cy(v.y) + Math.cos(ang) * voie, L = cs * .3, Wd = cs * .16;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     if (v.phase === "retour") ctx.globalAlpha = .8;
