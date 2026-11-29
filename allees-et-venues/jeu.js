@@ -174,7 +174,7 @@ function nouvellePartie(carteId, jour, graineAlea){
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   const depart = choisirDepart(eau), cg = composantes(eau);
-  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), fx: [], equip: new Uint8Array(W * H), feux: 0, ronds: 0, typeEquip: 1, viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
+  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), zones: [], slots: [], fx: [], equip: new Uint8Array(W * H), feux: 0, ronds: 0, typeEquip: 1, viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
@@ -215,7 +215,7 @@ function cellulesLibres(minD, maxD){
     if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || S.reserve[idx(x, y)] || !emplacementOk(x, y) || !portesPossibles(x, y).length) continue;
     if (S.initial ? !S.terreDepart.has(idx(x, y)) : S.compTaille[idx(x, y)] < 8) continue;   // au début sur la grande terre ; ensuite jamais sur un îlot minuscule
     let dmin = 99, cheb = 99;
-    for (const b of S.maisons.concat(S.commerces)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
+    for (const b of S.maisons.concat(S.commerces, S.slots)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
     if (cheb < minD) continue;
     if (maxD && S.maisons.length + S.commerces.length && dmin > maxD) continue;
     res.push([x, y]);
@@ -234,6 +234,36 @@ function ajouterCommerce(type, minD){
   S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
 // un besoin à l'apparition ; des maisons à deux besoins viennent à partir de la semaine 2, rarement trois dès la semaine 5
+/* ---------- zone de commerce double : un grand parking, deux commerces différents côte à côte, deux accès ---------- */
+function fabriquerCommerce(type, x, y, dx, dy){
+  const b = {k: "commerce", type, x, y, cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t, dx, dy, px: x + dx, py: y + dy};
+  S.commerces.push(b); S.bat[idx(x, y)] = b; S.reserve[idx(b.px, b.py)] = 1; return b;
+}
+function zonePossible(x, y, sy){
+  const cells = [[x, y], [x + 1, y]], portes = [[x, y + sy], [x + 1, y + sy]];
+  for (const [a, b] of cells.concat(portes)) if (!dans(a, b) || !ouvert(a, b) || S.eau[idx(a, b)] || S.bat[idx(a, b)] || S.route[idx(a, b)] || S.reserve[idx(a, b)]) return false;
+  for (const [a, b] of cells) if (S.compTaille[idx(a, b)] < 8) return false;
+  for (const o of S.maisons.concat(S.commerces, S.slots)) for (const [a, b] of cells) if (Math.max(Math.abs(o.x - a), Math.abs(o.y - b)) < 2) return false;
+  return true;
+}
+function ajouterZoneDouble(typeA, typeB){
+  const l = [];
+  for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1 - 1; x++) for (const sy of [1, -1]) if (zonePossible(x, y, sy)){
+    let dmin = 99; for (const o of S.maisons.concat(S.commerces)) dmin = Math.min(dmin, Math.abs(o.x - x) + Math.abs(o.y - y));
+    if (dmin <= 8) l.push([x, y, sy]);
+  }
+  if (!l.length) return null;
+  const [x, y, sy] = l[Math.floor(S.rSpawn() * l.length)];
+  const a = fabriquerCommerce(typeA, x, y, 0, sy), slot = {k: "slot", x: x + 1, y, px: -9, py: -9};
+  S.slots.push(slot); S.bat[idx(x + 1, y)] = slot; S.reserve[idx(x + 1, y + sy)] = 1;
+  const z = {a, bx: x + 1, by: y, dy: sy, typeB: typeB, jour: S.nJour + 1 + Math.floor(S.rSpawn() * 2), b: null}; a.zone = z; S.zones.push(z);
+  nuage(x, y); Fx.apparition(); return z;
+}
+// le second commerce de la zone arrive un ou deux jours après le premier
+function arriveeSecond(z){
+  S.slots.splice(S.slots.indexOf(S.bat[idx(z.bx, z.by)]), 1);
+  const b = fabriquerCommerce(z.typeB, z.bx, z.by, 0, z.dy); b.zone = z; z.b = b; nuage(z.bx, z.by); Fx.apparition(); toast("Le second commerce arrive : " + TYPES[z.typeB].n);
+}
 function nbBesoins(){ const w = S.semaine, r = S.rSpawn(); return w < 2 ? 1 : w < 5 ? (r < .3 + .05 * w ? 2 : 1) : (r < .15 ? 3 : r < .5 ? 2 : 1); }
 function ajouterMaison(minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
@@ -609,6 +639,7 @@ const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2)
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
+  for (const z of S.zones) if (!z.b && S.nJour >= z.jour) arriveeSecond(z);
   for (const t of S.enAttente.slice()) if (placerTypeSilencieux(t)) S.enAttente.splice(S.enAttente.indexOf(t), 1);
   const j = S.nJour % 7;
   if (j === 0){ finSemaine(); return; }
@@ -629,8 +660,16 @@ function ajouterBesoinCommerce(){
     const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length;
     const s = dem / (com + .5); if (s > score){ score = s; pire = t; }
   }
+  // dès que la carte a assez dézoomé : une zone double (grand parking, deux commerces) quand il y a la place
+  const aire = (S.ouv.x1 - S.ouv.x0) * (S.ouv.y1 - S.ouv.y0);
+  if (pire && S.semaine >= 2 && aire >= 100 && S.zones.length < (S.semaine >= 5 ? 2 : 1) && S.debloques.length >= 2){
+    const autres = S.debloques.filter(t => t !== pire);
+    const second = autres.slice().sort((p, q) => scoreType(q) - scoreType(p))[0];
+    if (second && ajouterZoneDouble(pire, second)){ toast("Une zone double : " + TYPES[pire].n + " et bientôt " + TYPES[second].n); return; }
+  }
   if (pire){ const b = ajouterCommerce(pire, 3); if (b) toast("Nouveau commerce : " + TYPES[pire].n); }
 }
+const scoreType = t => S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0) / (S.commerces.filter(c => c.type === t).length + .5);
 
 /* ---------- fin de semaine et cartes ---------- */
 // les chiffres de fin de semaine montent en cinq cents millisecondes
@@ -866,7 +905,8 @@ function dessiner(){
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
   ctx.fillStyle = TH.road; ctx.strokeStyle = TH.bld; ctx.lineWidth = 3 * k;
-  for (const b of S.commerces){ const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 30 * k * sc, y - 30 * k * sc, 60 * k * sc, 60 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
+  for (const z of S.zones){ rr(ctx, cx(z.a.x) - 30 * k, cy(z.a.y) - 30 * k, cs + 60 * k, 60 * k, 13 * k); ctx.fill(); ctx.stroke(); }
+  for (const b of S.commerces){ if (b.zone) continue; const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 30 * k * sc, y - 30 * k * sc, 60 * k * sc, 60 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
@@ -877,6 +917,8 @@ function dessiner(){
     for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
   }
+  // l'emplacement du second commerce d'une zone double, en pointillé tant qu'il n'est pas arrivé
+  for (const z of S.zones) if (!z.b){ const X = cx(z.bx), Y = cy(z.by); ctx.strokeStyle = TH.zone; ctx.lineWidth = 2.2 * k; ctx.setLineDash([6 * k, 5 * k]); rr(ctx, X - 17 * k, Y - 17 * k, 34 * k, 34 * k, 8 * k); ctx.stroke(); ctx.setLineDash([]); }
   // commerces : le bâtiment à l'opposé de la porte, les places de parking du côté de la porte (tournés selon la porte)
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
     const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c, th = angPorte(b);
@@ -1145,6 +1187,6 @@ window.Allees = {
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
       tracer(m.px, m.py, c.px, m.py, poser, true); tracer(c.px, m.py, c.px, c.py, poser, true); } },
-  geom: () => ({cs, ox, oy}), verifierRelies, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), verifierRelies, ajouterZoneDouble, arriveeSecond, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();
