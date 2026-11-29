@@ -69,6 +69,10 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 - **Sauvegardes** : `allees.cartes` {carte: {semaines, contents}}, `allees.jour` {AAAAMMJJ: …}, `allees.jourRun`, `allees.theme`, `allees.aide`. Transfert `LUDO1-` dans la fiche. Pas de partie sauvegardée en cours.
 - **Objet de test** : `window.Allees` (`etat()`, `etape(dt)`, `demo()`, `relier(...)`, `demarrer(id, true)`).
 
+## Retours du 29/11 (soir)
+- Le café a été posé à cheval sur une maison : l'emplacement de secours acceptait des bâtiments voisins en diagonale ; désormais deux bâtiments sont toujours à 2 cases au moins l'un de l'autre (sinon le commerce attend une place).
+- Deux routes parallèles côte à côte se reliaient toutes seules en échelle : les routes ont maintenant des **liens** (`S.lien`, un bit par sens) posés seulement quand on trace d'une case à la suivante ; la gomme les retire ; deux routes collées restent séparées tant qu'on ne trace pas de l'une à l'autre.
+
 ## Reste à faire
 0. Régler les embouteillages après essai sur le téléphone (vitesse, nombre de places, longueur de la file, seuils des couleurs).
 1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.

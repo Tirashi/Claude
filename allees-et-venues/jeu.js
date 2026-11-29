@@ -174,7 +174,7 @@ function nouvellePartie(carteId, jour){
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   const depart = choisirDepart(eau), cg = composantes(eau);
-  S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
+  S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
@@ -259,13 +259,24 @@ function effacer(x, y){
   const i = idx(x, y);
   if (!S.route[i]) return;
   S.route[i] = 0; if (S.eau[i]) S.ponts++; else S.routes++;
+  // ses liens disparaissent avec elle
+  S.lien[i] = 0; VOIS.forEach(([dx, dy], k) => { const a = x + dx, b = y + dy; if (dans(a, b)) S.lien[idx(a, b)] &= ~(1 << (k ^ 1)); });
 }
-function tracer(x0, y0, x1, y1, fn){
+// deux cases de route ne sont reliées que si on a tracé de l'une à l'autre (deux routes parallèles côte à côte restent séparées)
+const liee = (i, k) => (S.lien[i] & (1 << k)) !== 0;
+function lier(x0, y0, x1, y1){
+  if (!dans(x0, y0) || !dans(x1, y1) || !S.route[idx(x0, y0)] || !S.route[idx(x1, y1)]) return;
+  const k = VOIS.findIndex(([dx, dy]) => dx === x1 - x0 && dy === y1 - y0); if (k < 0) return;
+  S.lien[idx(x0, y0)] |= 1 << k; S.lien[idx(x1, y1)] |= 1 << (k ^ 1);
+}
+function tracer(x0, y0, x1, y1, fn, lie){
   let x = x0, y = y0;
   if (fn(x, y) === false) return false;
   while (x !== x1 || y !== y1){
+    const px = x, py = y;
     if (Math.abs(x1 - x) >= Math.abs(y1 - y)) x += Math.sign(x1 - x); else y += Math.sign(y1 - y);
     if (fn(x, y) === false) return false;
+    if (lie) lier(px, py, x, y);
   }
   return true;
 }
@@ -280,9 +291,9 @@ function chercher(maison, type){
   if (S.route[dep]){ cout[dep] = 1 + gene(dep); file.push(dep); dedans[dep] = 1; }
   for (let h = 0; h < file.length; h++){
     const i = file[h], x = i % W, y = (i / W) | 0; dedans[i] = 0;
-    for (const [dx, dy] of VOIS){
+    for (const [k, [dx, dy]] of VOIS.entries()){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
-      const j = idx(nx, ny); if (!S.route[j]) continue;
+      const j = idx(nx, ny); if (!S.route[j] || !liee(i, k)) continue;
       const c = cout[i] + 1 + gene(j);
       if (c < cout[j]){ cout[j] = c; pere[j] = i; if (!dedans[j]){ dedans[j] = 1; file.push(j); } }
     }
@@ -426,7 +437,7 @@ function dessinerMaison(x, y, k, m){
 // ---------- priorité à droite : au carrefour, on cède à celui qui arrive de sa droite ----------
 function nbVoies(x, y){
   let n = 0;
-  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; if (S.route[idx(a, b)]) n++; else { const bt = S.bat[idx(a, b)]; if (bt && bt.px === x && bt.py === y) n++; } }
+  for (const [k, [dx, dy]] of VOIS.entries()){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; if (S.route[idx(a, b)]){ if (liee(idx(x, y), k)) n++; } else { const bt = S.bat[idx(a, b)]; if (bt && bt.px === x && bt.py === y) n++; } }
   return n;
 }
 function doitCeder(v){
@@ -489,7 +500,7 @@ function servi(v){
   v.besoin.etat = "repos"; v.besoin.cd = 7 + S.rMisc() * 11; v.besoin.ok = 1.3;
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5);
 }
-const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2) || ajouterCommerce(t, 1);
+const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2);
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
@@ -502,7 +513,7 @@ function nouveauJour(){
 }
 // pose un commerce du type demandé : si la carte est pleine, on assouplit l'espacement ; sinon il sera posé dès qu'il y aura de la place
 function placerType(type){
-  const b = ajouterCommerce(type, 3) || ajouterCommerce(type, 2) || ajouterCommerce(type, 1);
+  const b = ajouterCommerce(type, 3) || ajouterCommerce(type, 2);
   if (!b){ S.enAttente.push(type); toast("Un commerce arrive dès qu'il y a de la place"); }
   return b;
 }
@@ -643,11 +654,11 @@ function dessiner(){
     if (!S.route[idx(x, y)]) continue;
     const eauC = S.eau[idx(x, y)];
     segs.push([x, y, x, y, cx(x), cy(y), eauC]);
-    for (const [dx, dy] of VOIS){
+    for (const [k, [dx, dy]] of VOIS.entries()){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
       const nb = S.bat[idx(nx, ny)];
       if (nb){ if (nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l, eauC]); } }
-      else if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)]) segs.push([x, y, nx, ny, cx(nx), cy(ny), eauC || S.eau[idx(nx, ny)]]);
+      else if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)] && liee(idx(x, y), k)) segs.push([x, y, nx, ny, cx(nx), cy(ny), eauC || S.eau[idx(nx, ny)]]);
     }
   }
   // portes pas encore reliées : un petit bout de route pâle montre où brancher la route
@@ -788,7 +799,7 @@ cv.addEventListener("pointermove", e => {
   const ok = tracer(doigt.x, doigt.y, xx, yy, (a, b) => {
     if (S.bat[idx(a, b)] && !(a === doigt.x0 && b === doigt.y0)){ doigt.stop = true; return false; }
     const r = poser(a, b); if (r !== false) dernier = [a, b]; return r;
-  });
+  }, true);
   doigt.x = dernier[0]; doigt.y = dernier[1];
   if (!ok && !doigt.stop) doigt.stop = true;
 });
@@ -859,10 +870,10 @@ if (location.hash === "#jour") setTimeout(() => { if (!$("b-jour").disabled) dem
 /* ---------- objet de test ---------- */
 window.Allees = {
   etat: () => S, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
-  relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser); },
+  relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser, true); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
-      tracer(m.px, m.py, c.px, m.py, poser); tracer(c.px, m.py, c.px, c.py, poser); } },
+      tracer(m.px, m.py, c.px, m.py, poser, true); tracer(c.px, m.py, c.px, c.py, poser, true); } },
   geom: () => ({cs, ox, oy}), majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();
