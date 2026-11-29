@@ -73,3 +73,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .cc b{display:block;font:800 15px Outfit}.cc span{display:block;font:600 11.5px/1.35 Outfit;color:var(--mut);margin-top:4px}
 .cc .tagn{display:inline-block;margin-top:8px;font:800 10px Outfit;letter-spacing:.06em;text-transform:uppercase;background:var(--tag);color:var(--tagfg);padding:3px 8px;border-radius:9px}
 .astuce{margin:14px 0 0;color:var(--mut);font:700 12px Outfit}
+/* effets : réglages, compteurs qui réagissent */
+.seg.fx{align-self:center}.seg.fx button{padding:7px 9px}
+.bd.bump{animation:bump .3s}.bd.bas{background:var(--accent);color:#fff;animation:clig 1s infinite}
+@keyframes bump{40%{transform:rotate(-45deg) scale(1.45)}}
+@keyframes clig{50%{transform:rotate(-45deg) scale(1.2)}}
+.seg.fx button:not(.on){opacity:.5;text-decoration:line-through}

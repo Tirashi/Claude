@@ -174,7 +174,7 @@ function nouvellePartie(carteId, jour){
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   const depart = choisirDepart(eau), cg = composantes(eau);
-  S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
+  S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), fx: [], grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
@@ -231,7 +231,7 @@ function choisirCellule(minD, maxD){
 function ajouterCommerce(type, minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
   const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t};
-  S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
+  S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
 function nbBesoins(){ const w = S.semaine, r = S.rSpawn(); return w < 2 ? 1 : w < 4 ? (r < .5 ? 1 : 2) : (r < .3 ? 1 : r < .7 ? 2 : 3); }
 function ajouterMaison(minD){
@@ -240,7 +240,7 @@ function ajouterMaison(minD){
   if (!types.length) types.push("bread");
   while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; besoins.push({type: t, etat: "repos", cd: 4 + S.rMisc() * 8, attente: 0, essai: 0, ok: 0, libre: true}); }
   const b = {k: "maison", x: c[0], y: c[1], besoins, ne: S.t};
-  S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
+  S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
 
 /* ---------- routes ---------- */
@@ -252,13 +252,16 @@ function poser(x, y){
   if (S.bat[i] || S.route[i]) return true;
   if (S.eau[i]){ if (S.ponts <= 0){ toast("Plus de ponts !"); return false; } S.ponts--; }
   else { if (S.routes <= 0){ toast("Plus de routes !"); return false; } S.routes--; }
-  S.route[i] = 1; S.premiereRoute = true; return true;
+  S.route[i] = 1; S.premiereRoute = true; S.nPose++;
+  fxAjouter({k: "ring", x, y, r: .42, dur: .35}); if (S.reserve[i]) S.touchees.add(i);
+  return true;
 }
 function effacer(x, y){
   if (!dans(x, y) || !ouvert(x, y)) return;
   const i = idx(x, y);
   if (!S.route[i]) return;
   S.route[i] = 0; if (S.eau[i]) S.ponts++; else S.routes++;
+  fxAjouter({k: "ring", x, y, r: .3, dur: .3, col: "#ef6f6c"});
   // ses liens disparaissent avec elle
   S.lien[i] = 0; VOIS.forEach(([dx, dy], k) => { const a = x + dx, b = y + dy; if (dans(a, b)) S.lien[idx(a, b)] &= ~(1 << (k ^ 1)); });
 }
@@ -279,6 +282,23 @@ function tracer(x0, y0, x1, y1, fn, lie){
     if (lie) lier(px, py, x, y);
   }
   return true;
+}
+
+/* ---------- effets visuels (le hasard visuel n'utilise pas les flux de la partie) ---------- */
+function fxAjouter(o){ if (S.fx.length < 90) S.fx.push(Object.assign({t: 0, dur: .6}, o)); }
+function etincelles(x, y, col, n){ for (let i = 0; i < n; i++) fxAjouter({k: "etin", x, y, a: Math.random() * 6.28, v: .5 + Math.random() * .6, col, dur: .55 + Math.random() * .25}); }
+function nuage(x, y){ for (let i = 0; i < 7; i++) fxAjouter({k: "nuage", x, y, a: Math.random() * 6.28, v: .25 + Math.random() * .3, dur: .6 + Math.random() * .3}); }
+// après un tracé : une maison qui peut désormais atteindre un commerce du bon type s'illumine ; sinon une porte touchée fait « clic »
+function verifierRelies(){
+  let relie = false;
+  for (const m of S.maisons){
+    const ok = m.besoins.some(b => chercher(m, b.type).atteint);
+    if (ok && !m.relieVu){ m.relieVu = true; relie = true; fxAjouter({k: "ring", x: m.x, y: m.y, r: 1.1, col: "#4fae63", dur: .7}); fxAjouter({k: "ring", x: m.x, y: m.y, r: .7, col: "#4fae63", dur: .5}); etincelles(m.x, m.y, "#4fae63", 10); }
+    else if (!ok) m.relieVu = false;
+  }
+  if (relie) Fx.relie();
+  else if (S.touchees.size){ for (const i of S.touchees) etincelles(i % W, (i / W) | 0, "#f2b134", 5); Fx.connecte(); }
+  S.touchees.clear();
 }
 
 /* ---------- trajets ---------- */
@@ -332,13 +352,16 @@ function etape(dt){
     if (b.etat === "attend"){
       b.attente += dt; b.essai -= dt;
       if (b.essai <= 0){ b.essai = .4; envoyer(m, b); }
+      if (b.etat === "attend" && !b.alerte && b.attente >= PATIENCE * .75){ b.alerte = true; Fx.klaxon(); }
       if (b.etat === "attend" && b.attente >= PATIENCE){
-        b.etat = "repos"; b.cd = 8 + S.rMisc() * 12; S.bonheur = Math.max(0, S.bonheur - 10); S.flashes.push({x: m.x, y: m.y, t: 0, mal: true});
+        b.alerte = false; Fx.rate(); b.etat = "repos"; b.cd = 8 + S.rMisc() * 12; S.bonheur = Math.max(0, S.bonheur - 10); S.flashes.push({x: m.x, y: m.y, t: 0, mal: true});
         if (S.bonheur <= 0){ finPartie(); return; }
       }
     }
   }
   gererFiles();
+  for (const f of S.fx) f.t += dt;
+  S.fx = S.fx.filter(f => f.t < f.dur);
   for (let k = S.voitures.length - 1; k >= 0; k--){
     const v = S.voitures[k], ch = v.chemin;
     if (v.angAff === undefined) v.angAff = v.ang || 0;
@@ -498,7 +521,8 @@ function servi(v){
   if (v.commerce.baies[v.baie] === v) v.commerce.baies[v.baie] = null;
   v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.commerce.enService = Math.max(0, v.commerce.enService - 1); v.commerce.servis++;
   v.besoin.etat = "repos"; v.besoin.cd = 7 + S.rMisc() * 11; v.besoin.ok = 1.3;
-  S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5);
+  S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5); v.besoin.alerte = false;
+  const m = v.maison; if (m){ fxAjouter({k: "plus", x: m.x, y: m.y, dur: 1.1}); etincelles(m.x, m.y, TYPES[v.type].c[0], 8); Fx.servi(); }
 }
 const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2);
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
@@ -528,11 +552,13 @@ function ajouterBesoinCommerce(){
 }
 
 /* ---------- fin de semaine et cartes ---------- */
+// les chiffres de fin de semaine montent en cinq cents millisecondes
+function compter(id, val, suf){ const el = $(id), t0 = performance.now(); const f = t => { const a = Math.min(1, (t - t0) / 700); el.textContent = Math.round(val * (1 - (1 - a) * (1 - a))) + suf; if (a < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 function finSemaine(){
   S.attente = true;
   sauverProgres();
   $("s-titre").textContent = "Semaine " + S.semaine + " terminée";
-  $("s-bonheur").textContent = Math.round(S.bonheur) + " %"; $("s-contents").textContent = S.contents; $("s-record").textContent = S.semaine;
+  Fx.semaine(); compter("s-bonheur", Math.round(S.bonheur), " %"); compter("s-contents", S.contents, ""); compter("s-record", S.semaine, "");
   const pool = [];
   const suivant = ORDRE.find(t => !S.debloques.includes(t));
   if (suivant) pool.push({id: "type", type: suivant, titre: COMM[suivant][0], desc: "Nouveau besoin pour les habitants et un premier commerce.", tag: "Nouveau commerce"});
@@ -594,7 +620,7 @@ function sauverProgres(){
   if (sem > old.semaines || (sem === old.semaines && S.contents > old.contents)){ c[S.carteId] = {semaines: sem, contents: S.contents}; ecrire("allees.cartes", c); }
 }
 function finPartie(){
-  S.fini = true; sauverProgres();
+  S.fini = true; sauverProgres(); Fx.fin();
   const sem = semainesTerminees(), n = etoilesPour(sem);
   $("f-carte").textContent = S.nom;
   $("f-titre").textContent = n >= 3 ? "Un village parfait !" : "Le village est à bout";
@@ -648,6 +674,13 @@ function dessiner(){
   ctx.strokeStyle = TH.edge; ctx.lineWidth = 2.5 * k; ctx.setLineDash([8 * k, 7 * k]); ctx.lineCap = "butt";
   ctx.strokeRect(ox + S.ouv.x0 * cs, oy + S.ouv.y0 * cs, (S.ouv.x1 - S.ouv.x0) * cs, (S.ouv.y1 - S.ouv.y0) * cs);
   ctx.setLineDash([]);
+  // pendant le tracé : une grille discrète sous le doigt, et les portes qui attendent une route respirent
+  if (S.grilleA > .02){
+    ctx.globalAlpha = S.grilleA * .5; ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.2 * k; ctx.lineCap = "butt"; ctx.beginPath();
+    for (let gx = S.ouv.x0; gx <= S.ouv.x1; gx++){ ctx.moveTo(ox + gx * cs, oy + S.ouv.y0 * cs); ctx.lineTo(ox + gx * cs, oy + S.ouv.y1 * cs); }
+    for (let gy = S.ouv.y0; gy <= S.ouv.y1; gy++){ ctx.moveTo(ox + S.ouv.x0 * cs, oy + gy * cs); ctx.lineTo(ox + S.ouv.x1 * cs, oy + gy * cs); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
   // routes : fines, coins arrondis ; vers un bâtiment la route s'arrête au bord de son terrain (seulement par sa porte)
   const segs = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
@@ -713,12 +746,15 @@ function dessiner(){
     const att = m.besoins.filter(b => b.etat === "attend"), oks = m.besoins.filter(b => b.ok > 0);
     if (att.length){
       const f = Math.max(...att.map(b => b.attente / PATIENCE));
-      ctx.strokeStyle = TH.edge; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.arc(x, y, 17 * k, 0, 7); ctx.stroke();
-      ctx.strokeStyle = f > .66 ? "#ef6f6c" : TH.ring; ctx.beginPath(); ctx.arc(x, y, 17 * k, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+      const urg = f > .75, pu = urg ? 1 + .08 * Math.sin(S.t * 14) : 1, sh = urg ? Math.sin(S.t * 32) * 1.6 * k : 0;
+      ctx.strokeStyle = TH.edge; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.arc(x, y, 17 * k * pu, 0, 7); ctx.stroke();
+      ctx.strokeStyle = f > .66 ? "#ef6f6c" : TH.ring; ctx.beginPath(); ctx.arc(x, y, 17 * k * pu, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+      ctx.save(); ctx.translate(sh, 0);
       const n = att.length, bw = (10 + n * 20) * k, by = y - 40 * k;
       ctx.fillStyle = TH.bubble; ctx.beginPath(); ctx.moveTo(x - 6 * k, by + 17 * k); ctx.lineTo(x + 6 * k, by + 17 * k); ctx.lineTo(x, by + 25 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = att.some(b => b.pasRelie) ? "#ef6f6c" : TH.edge; ctx.lineWidth = 2.4 * k; rr(ctx, x - bw / 2, by - 8 * k, bw, 26 * k, 13 * k); ctx.fill(); ctx.stroke();
       att.forEach((b, i) => dessinerIcone(ctx, b.type, x - bw / 2 + (10 + i * 20) * k, by + 5 * k, .72 * k, TYPES[b.type].c[0], "#fff"));
+      ctx.restore();
     } else if (oks.length){
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#8fcf9a"; ctx.lineWidth = 2.5 * k; ctx.beginPath(); ctx.arc(x + 13 * k, y - 22 * k, 10 * k, 0, 7); ctx.fill(); ctx.stroke();
       dessinerIcone(ctx, "ok", x + 13 * k, y - 22 * k, .8 * k, "#4fae63", "#fff");
@@ -736,6 +772,29 @@ function dessiner(){
     ctx.fillStyle = "rgba(10,20,40,.42)"; rr(ctx, L * .08, -Wd * .36, L * .26, Wd * .72, 1.4 * k); ctx.fill();
     ctx.restore();
   }
+  // tracé en cours : la case visée (rouge si on ne peut pas y poser) et les portes encore libres
+  if (S.grilleA > .02 && doigt && outil === "route"){
+    ctx.globalAlpha = S.grilleA;
+    const pulse = 1 + .12 * Math.sin(S.t * 7);
+    for (const b of S.maisons.concat(S.commerces)) if (!S.route[idx(b.px, b.py)]){ ctx.strokeStyle = "#f2b134"; ctx.lineWidth = 2.4 * k; ctx.beginPath(); ctx.arc(cx(b.px), cy(b.py), cs * .2 * pulse, 0, 7); ctx.stroke(); }
+    const c = doigt.cur;
+    if (c && dans(c[0], c[1])){
+      const mal = doigt.stop || S.bat[idx(c[0], c[1])] || !ouvert(c[0], c[1]) || (S.eau[idx(c[0], c[1])] ? S.ponts <= 0 : S.routes <= 0);
+      ctx.strokeStyle = mal ? "#ef6f6c" : TH.ring; ctx.fillStyle = mal ? "rgba(239,111,108,.18)" : "rgba(255,255,255,.14)"; ctx.lineWidth = 2.6 * k;
+      rr(ctx, ox + c[0] * cs + 2 * k, oy + c[1] * cs + 2 * k, cs - 4 * k, cs - 4 * k, 7 * k); ctx.fill(); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // étincelles, anneaux, nuages de poussière, sourires
+  for (const f of S.fx){
+    const a = f.t / f.dur, X = cx(f.x), Y = cy(f.y);
+    if (f.k === "ring"){ ctx.globalAlpha = (1 - a) * .85; ctx.strokeStyle = f.col || TH.ring; ctx.lineWidth = 3 * k * (1 - a) + 1; ctx.beginPath(); ctx.arc(X, Y, (f.r || .5) * cs * (.35 + a * .9), 0, 7); ctx.stroke(); }
+    else if (f.k === "etin"){ const d = f.v * (1 - (1 - a) * (1 - a)) * cs; ctx.globalAlpha = 1 - a; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(X + Math.cos(f.a) * d, Y + Math.sin(f.a) * d, (1 - a) * 3.6 * k + .6, 0, 7); ctx.fill(); }
+    else if (f.k === "nuage"){ const d = f.v * a * cs; ctx.globalAlpha = (1 - a) * .45; ctx.fillStyle = TH.edge; ctx.beginPath(); ctx.arc(X + Math.cos(f.a) * d, Y + Math.sin(f.a) * d * .7 + cs * .15, (4 + a * 7) * k, 0, 7); ctx.fill(); }
+    else if (f.k === "plus"){ const yy = Y - cs * .55 - a * cs * .5, r = 9 * k * Math.min(1, a * 6 + .4); ctx.globalAlpha = a > .7 ? (1 - a) / .3 : 1; ctx.fillStyle = "#ffd25e"; ctx.beginPath(); ctx.arc(X, yy, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a5a00"; ctx.lineWidth = 1.6 * k; ctx.stroke();
+      ctx.beginPath(); ctx.arc(X, yy + r * .1, r * .55, .2, Math.PI - .2); ctx.stroke(); ctx.fillStyle = "#8a5a00"; ctx.beginPath(); ctx.arc(X - r * .35, yy - r * .25, r * .11 + .5, 0, 7); ctx.arc(X + r * .35, yy - r * .25, r * .11 + .5, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
   // éclairs d'humeur
   for (const f of S.flashes) if (f.mal){ ctx.globalAlpha = 1 - f.t / 1.2; ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${16 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText("−10", cx(f.x), cy(f.y) - 48 * k - f.t * 18 * k); ctx.globalAlpha = 1; }
 }
@@ -752,8 +811,10 @@ function majHud(){
   maj("con", S.contents, v => $("v-contents").textContent = v);
   maj("jr", S.nJour % 7, v => $("v-jour").textContent = NOMS_JOURS[v]);
   maj("pr", Math.round(S.jourT / DAY * 100), v => $("b-pause").style.setProperty("--p", v + "%"));
-  maj("ro", S.routes, v => $("n-routes").textContent = v);
-  maj("po", S.ponts, v => $("n-ponts").textContent = v);
+  const bump = el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
+  maj("ro", S.routes, v => { $("n-routes").textContent = v; bump($("n-routes")); });
+  maj("rob", S.routes <= 6, v => $("n-routes").classList.toggle("bas", v));
+  maj("po", S.ponts, v => { $("n-ponts").textContent = v; bump($("n-ponts")); });
   maj("vi", S.vitesse, v => $("n-vitesse").textContent = "×" + v);
   $("aide-bandeau").hidden = S.premiereRoute || S.fini;
 }
@@ -785,15 +846,20 @@ cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId);
   $("fiche").hidden = true;
   const [x, y] = celluleDe(e); if (!dans(x, y)) return;
-  doigt = {x, y, x0: x, y0: y, bouge: false};
+  doigt = {x, y, x0: x, y0: y, bouge: false, cur: [x, y], chaine: 0};
+  const n0 = S.nPose, r0 = S.routes + S.ponts;
   if (outil === "gomme") effacer(x, y); else poser(x, y);
+  if (outil === "gomme"){ if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } }
+  else if (S.nPose > n0){ Fx.pose(doigt.chaine++); verifierRelies(); }
 });
 cv.addEventListener("pointermove", e => {
-  if (!doigt || !S || doigt.stop) return;
-  const [x, y] = celluleDe(e); if (x === doigt.x && y === doigt.y) return;
+  if (!doigt || !S) return;
+  const [x, y] = celluleDe(e); doigt.cur = [x, y];
+  if (doigt.stop || (x === doigt.x && y === doigt.y)) return;
   doigt.bouge = true;
   const xx = Math.max(0, Math.min(W - 1, x)), yy = Math.max(0, Math.min(H - 1, y));
-  if (outil === "gomme"){ tracer(doigt.x, doigt.y, xx, yy, (a, b) => { effacer(a, b); }); doigt.x = xx; doigt.y = yy; return; }
+  if (outil === "gomme"){ const r0 = S.routes + S.ponts; tracer(doigt.x, doigt.y, xx, yy, (a, b) => { effacer(a, b); }); doigt.x = xx; doigt.y = yy; if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } return; }
+  const n0 = S.nPose;
   // une route ne traverse pas un bâtiment : le tracé s'arrête contre lui (il faut repartir de l'autre côté)
   let dernier = [doigt.x, doigt.y];
   const ok = tracer(doigt.x, doigt.y, xx, yy, (a, b) => {
@@ -802,6 +868,8 @@ cv.addEventListener("pointermove", e => {
   }, true);
   doigt.x = dernier[0]; doigt.y = dernier[1];
   if (!ok && !doigt.stop) doigt.stop = true;
+  if (S.nPose > n0){ doigt.chaine += S.nPose - n0; Fx.pose(doigt.chaine); verifierRelies(); }
+  if (doigt.stop){ Fx.bloque(); fxAjouter({k: "ring", x: Math.max(0, Math.min(W - 1, xx)), y: Math.max(0, Math.min(H - 1, yy)), r: .45, dur: .4, col: "#ef6f6c"}); }
 });
 function leve(){
   if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (2 places)"); }
@@ -828,13 +896,13 @@ function majMenu(){
 function montrer(menu){
   $("menu").hidden = !menu; $("haut").hidden = menu; $("bas").hidden = menu; $("aide-bandeau").hidden = true;
   ["pause", "semaine", "fin", "fiche"].forEach(i => $(i).hidden = true);
-  if (menu){ S = null; majMenu(); }
+  if (menu){ S = null; majMenu(); Fx.stopMusique(); }
 }
 function demarrer(carteId, sansAide){
   if (!aideVue && !sansAide && !$("aide").dataset.vu){ $("aide").dataset.vu = 1; $("aide").hidden = false; $("b-aide-ok").onclick = () => { $("aide").hidden = true; aideVue = true; ecrire("allees.aide", true); demarrer(carteId); }; return; }
   cache = {}; outil = "route";
   if (carteId === "jour") nouvellePartie("jour", dayNum()); else nouvellePartie(carteId);
-  montrer(false); choisirOutil("route"); redim();
+  montrer(false); choisirOutil("route"); redim(); Fx.musique();
 }
 function quitter(){ if (S && !S.fini) sauverProgres(); montrer(true); }
 $("b-pause").onclick = () => { if (S && !S.attente && !S.fini){ S.pause = true; $("pause").hidden = false; } };
@@ -845,8 +913,9 @@ $("b-rejouer").onclick = () => { const id = S.carteId; $("fin").hidden = true; d
 $("b-fin-menu").onclick = quitter;
 $("b-jour").onclick = () => demarrer("jour");
 $("b-aide").onclick = () => { $("aide").hidden = false; $("b-aide-ok").onclick = () => { $("aide").hidden = true; aideVue = true; ecrire("allees.aide", true); }; };
-document.querySelectorAll("#bas .t").forEach(t => t.addEventListener("click", () => choisirOutil(t.dataset.o)));
+document.querySelectorAll("#bas .t").forEach(t => t.addEventListener("click", () => { Fx.clic(); choisirOutil(t.dataset.o); }));
 document.querySelectorAll("#seg-theme button").forEach(b => b.onclick = () => reglerTheme(b.dataset.t));
+document.querySelectorAll("[data-fx] button").forEach(b => { const r = b.dataset.r; b.classList.toggle("on", !!Fx.reg[r]); b.onclick = () => { Fx.regler(r, !Fx.reg[r]); document.querySelectorAll("[data-fx] button[data-r=" + r + "]").forEach(c => c.classList.toggle("on", !!Fx.reg[r])); }; });
 
 /* ---------- boucle ---------- */
 let dernier = 0;
@@ -854,6 +923,8 @@ function boucle(ts){
   const dt = Math.min(.05, (ts - dernier) / 1000 || 0); dernier = ts;
   if (S && !S.pause && !S.attente && !S.fini) etape(dt * S.vitesse);
   if (S){ const f = Math.min(1, dt * .5); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
+  if (S){ S.grilleA += ((doigt && outil === "route" ? 1 : 0) - S.grilleA) * Math.min(1, dt * 10); Fx.calme(S.pause || S.attente || S.fini);
+    Fx.intensite(S.maisons.length ? S.maisons.filter(m => m.besoins.some(b => b.etat === "attend")).length / S.maisons.length : 0); }
   majHud(); dessiner();
   requestAnimationFrame(boucle);
 }
@@ -874,6 +945,6 @@ window.Allees = {
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
       tracer(m.px, m.py, c.px, m.py, poser, true); tracer(c.px, m.py, c.px, c.py, poser, true); } },
-  geom: () => ({cs, ox, oy}), majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), verifierRelies, majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();

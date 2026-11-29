@@ -73,6 +73,10 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 - Le café a été posé à cheval sur une maison : l'emplacement de secours acceptait des bâtiments voisins en diagonale ; désormais deux bâtiments sont toujours à 2 cases au moins l'un de l'autre (sinon le commerce attend une place).
 - Deux routes parallèles côte à côte se reliaient toutes seules en échelle : les routes ont maintenant des **liens** (`S.lien`, un bit par sens) posés seulement quand on trace d'une case à la suivante ; la gomme les retire ; deux routes collées restent séparées tant qu'on ne trace pas de l'une à l'autre.
 
+## Le « feeling » (29/11, après le retour de l'utilisateur : « j'aime bien tout »)
+Fait (v153, `effets.js` + `jeu.js`) : grille discrète sous le doigt et case visée (rouge si impossible), portes libres qui respirent, anneau à chaque case posée, sons à gamme pentatonique qui monte le long du tracé, « clic » à la connexion d'une porte, illumination de la maison qui peut enfin atteindre un commerce, apparition des bâtiments avec nuage de poussière, sourire et étincelles quand un habitant est servi, anneau de patience qui pulse et bulle qui tremble avec klaxon à 75 %, compteur de routes qui rebondit et clignote presque vide, chiffres de fin de semaine qui montent, musique douce qui s'agite avec le village, vibrations. **Réglages Sons / Musique / Vibrations** dans le menu et la pause (`allees.reg`).
+Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, gestes (pincer, double toucher), défis légers, vrais sons choisis à l'oreille (ceux-ci sont synthétisés, à régler sur le téléphone).
+
 ## Reste à faire
 0. Régler les embouteillages après essai sur le téléphone (vitesse, nombre de places, longueur de la file, seuils des couleurs).
 1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.
