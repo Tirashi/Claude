@@ -32,34 +32,24 @@
     <div class="screen">
       <!-- Dex list -->
       <section id="dexView">
-        <div class="xfer-open ludo-retour" style="margin:0 0 10px"><a class="btn" href="../index.html" style="text-decoration:none">◀ LUDOTHEQUE</a></div>
-        <div class="tabs" id="tabs" role="tablist" aria-label="Pokédex" hidden>
+        <div class="toprow ludo-retour"><a class="btn" href="../index.html" style="text-decoration:none">◀ LUDOTHEQUE</a><button class="btn" id="helpBtn" type="button" aria-expanded="false" aria-label="Aide">?</button></div>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Régions du Pokédex">
           <button class="btn" type="button" role="tab" id="tabKanto">KANTO</button>
           <button class="btn johto" type="button" role="tab" id="tabJohto">JOHTO</button>
           <button class="btn hoenn" type="button" role="tab" id="tabHoenn" hidden>HOENN</button>
+          <button class="btn sinnoh" type="button" role="tab" id="tabSinnoh" hidden>SINNOH</button>
         </div>
+        <div class="sectitle" id="secTitle" hidden></div>
         <div class="bar"><span>CAPTURÉS <b id="capCount">0/0</b></span><div class="meter" aria-hidden="true"><span id="capBar"></span></div></div>
         <p class="testnote" id="testNote" hidden>MODE TEST : toutes les grilles du Dex sont jouables, légendaires compris. Les captures comptent comme d'habitude. Touche 5 fois le titre pour le couper.</p>
         <p class="dexmsg" id="dexMsg" aria-live="polite"></p>
-        <p class="fbnote" id="fbNote" hidden>Tu joues dans le <b>navigateur de Facebook</b> : ta progression reste enregistrée ici. Pour la retrouver dans Chrome, utilise <b>Transférer ma sauvegarde</b> en bas du Dex.</p>
+        <p class="fbnote" id="fbNote" hidden>Tu joues dans le <b>navigateur de Facebook</b> : ta progression reste enregistrée ici. Pour la retrouver dans Chrome, utilise le bouton <b>SAUVEGARDES</b> de l'accueil de la Ludothèque.</p>
         <section class="grass" aria-label="Hautes herbes">
           <h3>HAUTES HERBES</h3>
           <div class="sizes" id="sizes"></div>
         </section>
         <div class="scroller" id="scroller">
         <div class="list" id="list"></div>
-        <div class="xfer-open"><button class="btn" id="xferBtn" type="button" aria-expanded="false" aria-controls="xfer">TRANSFÉRER MA SAUVEGARDE</button></div>
-        <section class="xfer" id="xfer" hidden aria-label="Transfert de sauvegarde">
-          <h3>1. COPIER</h3>
-          <p>Dans le navigateur où tu as joué, copie ta sauvegarde : tes Pokémon capturés, tes records et tes grilles en cours.</p>
-          <div class="row"><button class="btn" id="exportBtn" type="button">COPIER MA SAUVEGARDE</button></div>
-          <textarea id="exportBox" readonly hidden aria-label="Code de sauvegarde à copier"></textarea>
-          <h3>2. IMPORTER</h3>
-          <p>Ouvre le jeu dans l'autre navigateur (Chrome ou l'appli installée), colle le code ci-dessous puis importe. Rien n'est effacé : les deux progressions sont réunies, et le meilleur temps est gardé.</p>
-          <textarea id="importBox" placeholder="Colle ici le code (PICROSSDEX1- ou LUDO1-)" aria-label="Code de sauvegarde à importer"></textarea>
-          <div class="row"><button class="btn" id="pasteBtn" type="button">COLLER</button><button class="btn" id="importBtn" type="button">IMPORTER</button></div>
-          <div class="res" id="xferRes" aria-live="polite"></div>
-        </section>
         </div>
       </section>
 
@@ -106,6 +96,12 @@
     </div>
   </div>
 
+  <nav class="secnav" id="secnav" role="tablist" aria-label="Sections">
+    <button class="btn" type="button" role="tab" id="tabDex">DEX</button>
+    <button class="btn retro" type="button" role="tab" id="tabRetro">RÉTRO</button>
+    <button class="btn arene" type="button" role="tab" id="tabArene">ARÈNE</button>
+    <button class="btn boutique" type="button" role="tab" id="tabBoutique">BOUTIQUE</button>
+  </nav>
   <div class="pads" aria-hidden="true"><div class="dpad"></div><div class="ab"><i></i><i></i></div></div>
 
   <div class="help">

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nurikabe</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#e7d6ad">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ludothèque">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Cinzel:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>/* style et thème posés avant l'affichage (pas d'éclair) : nurikabe.style = "parchemin" | "atlas", nurikabe.theme = "auto" | "clair" | "sombre" */
+(function(){try{var s=JSON.parse(localStorage.getItem("nurikabe.style")||'"parchemin"'),t=JSON.parse(localStorage.getItem("nurikabe.theme")||'"auto"'),h=document.documentElement;
+h.dataset.style=s==="atlas"?"atlas":"parchemin";if(t==="sombre"||(t!=="clair"&&matchMedia("(prefers-color-scheme: dark)").matches))h.classList.add("sombre");}catch(e){}})();</script>
+</head>
+<body>
+<div id="app">
+  <!-- Menu -->
+  <section class="ecran" id="menu">
+    <div class="logo"><h1>Nurikabe</h1><p>Dessine la carte : l'eau, les îles, les villages.</p></div>
+    <div class="bloc">
+      <h2>Niveaux</h2>
+      <div class="niveaux" id="niveaux"></div>
+    </div>
+    <div class="bloc">
+      <h2>Défi du jour</h2>
+      <p>La même carte pour toute la famille, plus grande vers la fin de la semaine. Une seule tentative classée par jour.</p>
+      <button type="button" class="gros accent" id="b-jour"></button>
+    </div>
+    <div class="bloc reglages">
+      <div class="ligne"><span>Style</span><div class="choix" id="styles"><button type="button" data-v="parchemin">Parchemin</button><button type="button" data-v="atlas">Atlas colorié</button></div></div>
+      <div class="ligne"><span>Thème</span><div class="choix" id="themes"><button type="button" data-v="auto">Auto</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="liens"><button type="button" id="b-regles">Comment jouer</button><a href="../index.html#nurikabe" id="l-classement">Classements</a><a href="../index.html" class="ludo-retour">◀ Ludothèque</a></div>
+  </section>
+
+  <!-- Partie -->
+  <section class="ecran" id="jeu" hidden>
+    <div class="tete"><button type="button" class="retour" id="b-menu">◀ Menu</button><span class="titre" id="titre"></span><button type="button" class="aide" id="b-aide" aria-label="Règles">?</button></div>
+    <div class="cadre"><div class="carte" id="carte"><canvas id="cv"></canvas><div class="grille" id="grille"></div></div></div>
+    <div class="infos"><span id="mer"></span><span id="chrono">0:00</span></div>
+    <div class="msg" id="msg"></div>
+    <div class="pied"><button type="button" id="b-indice">Indice (+30 s)</button><button type="button" id="b-raz">Recommencer</button></div>
+  </section>
+
+  <!-- Règles -->
+  <div class="voile" id="aide" hidden>
+    <div class="feuille">
+      <h2>Comment jouer</h2>
+      <p>Remplis la carte avec de la <b>terre</b> et de la <b>mer</b>. Au départ, seuls les chiffres (les villages) sont donnés.</p>
+      <ul>
+        <li><b>Un chiffre est un village</b> : l'île qui l'entoure compte autant de cases (lui compris), collées par les côtés.</li>
+        <li><b>Chaque île a un seul chiffre</b>, et deux îles ne se touchent jamais : il y a de la mer entre elles.</li>
+        <li><b>Toute la mer se tient en un seul morceau</b> : pas de lac isolé.</li>
+        <li><b>Interdit : un carré de 4 cases de mer</b> (il se barre de rouge).</li>
+      </ul>
+      <p>Touche une case : <b>mer</b>, puis <b>terre</b>, puis retour à l'inconnu. Le chiffre devient <b>vert</b> quand son île a la bonne taille, <b>rouge</b> si elle est trop grande ou touche une autre île.</p>
+      <div class="ex"><div><div id="ex1" class="mini"></div><small>Au départ</small></div><div><div id="ex2" class="mini"></div><small>Résolu</small></div></div>
+      <p class="petit">Astuce : une case touchée par deux chiffres différents est de la mer. Quand une île est complète, toutes ses cases voisines sont de la mer.</p>
+      <button type="button" class="gros accent" id="b-ok">Compris</button>
+    </div>
+  </div>
+
+  <!-- Fin de partie -->
+  <div class="voile" id="fin" hidden><div class="feuille" id="fin-c"></div></div>
+</div>
+
+<script src="../ludo-scores.js"></script>
+<script src="images.js"></script>
+<script src="grilles.js"></script>
+<script src="jeu.js"></script>
+<script>
+/* Ludothèque : mode hors connexion. Pas de bouton « ◀ MENU » ajouté par-dessus le jeu :
+   le retour à la Ludothèque est dans le menu du jeu. */
+(function () {
+  try {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+      navigator.serviceWorker.register("../sw.js").catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

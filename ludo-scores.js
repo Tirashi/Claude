@@ -93,7 +93,7 @@
   // un pseudo est-il déjà utilisé par un autre joueur ? On regarde les principaux classements
   // (sans rien changer à Supabase : un joueur qui n'a encore aucun score n'y apparaît pas)
   var PSEUDO_BOARDS = [["tetris", "best"], ["snake", "best"], ["asteroids", "best"], ["solitaire", "best"], ["injagility", "best"],
-    ["parcours", "total"], ["duche", "best"], ["bannieres", "best"], ["boutique", "best"], ["jarls", "etoiles"], ["doggysaga", "etoiles"], ["capitaine", "etoiles"], ["romet", "tresors"], ["dragonsim", "distance"], ["motdor", "serie"], ["yams", "best"], ["lignee", "arbres"], ["picross", "dex"], ["demineur", "best:facile"], ["demineur", "prairie"], ["queens", "best:5"], ["queens", "best:6"], ["queens", "best:7"], ["touchecoule", "best:classic:normal"], ["amiral", "best:normal"], ["escadrille", "best:normal"], ["club", "rep"], ["orbite", "etoiles"], ["lunerover", "etoiles"], ["magasinier", "etoiles"], ["tankarena", "best"], ["tankarena", "survie"], ["cieldeguerre", "vagues"], ["cieldeguerre", "etoiles"], ["pontstellaire", "ciels"], ["sudoku", "grilles"], ["calculator", "serie:2:mix"], ["alunissage", "best"], ["nebula", "best"], ["nebula", "victoires"], ["empilage", "best"], ["odyssee", "etoiles"]];
+    ["parcours", "total"], ["duche", "best"], ["bannieres", "best"], ["boutique", "best"], ["jarls", "etoiles"], ["doggysaga", "etoiles"], ["capitaine", "etoiles"], ["romet", "tresors"], ["dragonsim", "distance"], ["motdor", "serie"], ["yams", "best"], ["lignee", "arbres"], ["picross", "dex"], ["demineur", "best:facile"], ["nurikabe", "best:5"], ["codesecret", "best:N"], ["demineur", "prairie"], ["queens", "best:5"], ["queens", "best:6"], ["queens", "best:7"], ["touchecoule", "best:classic:normal"], ["amiral", "best:normal"], ["escadrille", "best:normal"], ["club", "rep"], ["orbite", "etoiles"], ["lunerover", "etoiles"], ["magasinier", "etoiles"], ["tankarena", "best"], ["tankarena", "survie"], ["cieldeguerre", "vagues"], ["cieldeguerre", "etoiles"], ["pontstellaire", "ciels"], ["sudoku", "grilles"], ["calculator", "serie:2:mix"], ["alunissage", "best"], ["nebula", "best"], ["nebula", "victoires"], ["empilage", "best"], ["odyssee", "etoiles"]];
   function pseudoTaken(pseudo, code){
     var me = player(), want = pseudo.toLowerCase();
     return Promise.all(PSEUDO_BOARDS.map(function (gb){
@@ -184,6 +184,10 @@
     var dm = readKey("demineur.best", {}) || {}; ["facile", "moyen", "difficile"].forEach(function (k){ lo("demineur", "best:" + k, dm[k]); });
     var dj = readKey("demineur.jour", {}) || {}; Object.keys(dj).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("demineur", "daily:" + k, dj[k]); });
     hi("demineur", "prairie", (readKey("demineur.prairie", {}) || {}).score || 0);
+    var nuB = readKey("nurikabe.best", {}) || {}; [4, 5, 7, 9].forEach(function (n){ lo("nurikabe", "best:" + n, nuB[n]); });
+    var nuJ = readKey("nurikabe.jour", {}) || {}; Object.keys(nuJ).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("nurikabe", "daily:" + k, nuJ[k]); });
+    var csB = readKey("codesecret.best", {}) || {}; ["N", "D"].forEach(function (n){ lo("codesecret", "best:" + n, csB[n]); });
+    var csJ = readKey("codesecret.jour", {}) || {}; Object.keys(csJ).forEach(function (k){ if (/^[ND]\d{8}$/.test(k)) lo("codesecret", "daily" + k.charAt(0) + ":" + k.slice(1), csJ[k]); });
     var qd = readKey("queens16.daily", {}) || {}; Object.keys(qd).forEach(function (k){ if (/^\d{8}$/.test(k)) lo("queens", "daily:" + k, qd[k]); });
     var d = readKey("lignee.daily", {}) || {};
     Object.keys(d).forEach(function (code){ if (/^[CR]2-J[0-9A-Z]+$/.test(code)) lo("lignee", "daily:" + code, d[code]); });
@@ -193,7 +197,7 @@
     var pc = readKey("injagility.parcours", {}) || {}, best = pc.best || {}, total = 0;
     Object.keys(best).forEach(function (n){ if (/^\d{1,3}$/.test(n)){ hi("parcours", "lvl:" + n, best[n]); total += Number(best[n]) || 0; } });
     hi("parcours", "total", total);
-    var cap = readKey("picrossdex.captured", {}) || {}, ids = Object.keys(cap).filter(function (id){ return cap[id] && !cap[id].test; });
+    var cap = readKey("picrossdex.captured", {}) || {}, ids = Object.keys(cap).filter(function (id){ return cap[id] && !cap[id].test && !cap[id].side; });
     ids.forEach(function (id){ var c = cap[id]; if (c.time > 0 && /^[a-z0-9_-]{1,36}$/.test(id)) lo("picross", "t:" + id, c.time + HINT_PENALTY * (c.hints || 0)); });
     hi("picross", "dex", ids.filter(function (id){ return id !== "pokeball"; }).length);
     var tc = readKey("touchecoule.best", {}) || {};
@@ -277,7 +281,7 @@
 
   window.addEventListener("online", function (){ flush(); });
   // les joueurs déjà inscrits envoient une fois leurs records des jeux ajoutés depuis (version 6 : avec Nebula)
-  var SYNC = 31;
+  var SYNC = 32;
   setTimeout(function (){
     if (joined() && get("synced", 1) < SYNC){ pushExisting(); set("synced", SYNC); }
     flush();

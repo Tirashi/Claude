@@ -4,7 +4,7 @@
    Serveur local d'abord (racine du dépôt) : python3 -m http.server 8765
    node outils/fumee.js [dossier-captures]   (code de sortie 1 en cas d'erreur) */
 const { BASE, phone } = require('./pw');
-const PAGES = ['index.html', 'classements/index.html#sudoku-1', 'queens/index.html', 'demineur/index.html', 'demineur/index.html#prairie', 'picross/index.html', 'lignee/index.html', 'injagility/index.html', 'injagility/parcours.html',
+const PAGES = ['index.html', 'classements/index.html#sudoku-1', 'queens/index.html', 'demineur/index.html', 'demineur/index.html#prairie', 'nurikabe/index.html', 'code-secret/index.html', 'picross/index.html', 'lignee/index.html', 'injagility/index.html', 'injagility/parcours.html',
   'touche-coule/index.html', 'amiral/index.html', 'club/index.html', 'orbite/index.html', 'lune-rover/index.html', 'pont-stellaire/index.html', 'sudoku/index.html', 'calculator/index.html', 'alunissage/index.html', 'nebula/index.html', 'ile/index.html', 'empilage/index.html', 'odyssee/index.html', 'yams/index.html', 'escadrille/index.html', 'capitaine-du-port/index.html', 'magasinier/index.html', 'ciel-de-guerre/index.html', 'ecurie/index.html', 'strategie-ciel/index.html', 'tank-arena/index.html', 'bannis/index.html', 'romet/index.html', 'dragon-simulator/index.html', 'bastion/index.html', 'terres-franches/index.html', 'duche/index.html', 'bannieres/index.html', 'boutique/index.html', 'mineur-de-l-espace/index.html', 'the-des-jarls/index.html', 'doggy-saga/index.html',
   'mot-d-or/index.html', 'lanterne/index.html', 'tetris/index.html', 'snake/index.html', 'asteroids/index.html', 'solitaire/index.html', 'jeu-de-la-vie/index.html', 'pokedex/index.html'];
 const shots = process.argv[2];
@@ -178,6 +178,31 @@ const shots = process.argv[2];
       });
       if (r !== 'ok') errs.push('Écurie miniature : ' + r);
       if (shots) await p.screenshot({ path: `${shots}/fumee-ecurie.png` });
+    }
+    if (url === 'flotte/index.html') {
+      // Armateur des étoiles : la carte se dessine, un achat ajoute des navires, le zoom et le suivi d'un navire marchent, la sauvegarde se relit
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const J = window.Flotte && window.Flotte.Jeu; if (!J) return 'pas de Flotte.Jeu';
+        const E = J.etat(), V = J.vue(); if (E.ships.length !== 8) return 'flotte de départ : ' + E.ships.length;
+        await wait(1200); if (!(document.getElementById('cv').width > 100)) return 'pas de carte';
+        E.credits += 2000; J.app.setLot('10'); const n = J.app.acheter('m'); if (n !== 10 || E.ships.length !== 18) return 'achat ×10 : ' + n;
+        J.app.zoom(2); if (!(V.z > 1.9)) return 'zoom'; J.suivre(); await wait(600); if (document.getElementById('pFiche').hidden) return 'pas de fiche de navire';
+        J.app.fermerFiche(); await wait(300);
+        E.credits += 1e6; if (!J.app.portee() || E.lv !== 1) return 'la portée n\'ouvre pas la zone 2'; J.app.ameliorer('mot'); if (E.up.mot !== 1) return 'amélioration des moteurs';
+        E.credits += 1e5; if (J.app.acheter && !E.patrouilles.length) { J.app.setLot('1'); J.app.acheter('p'); } await wait(500); if (E.patrouilles.length !== 1 || document.getElementById('vP').textContent !== '1') return 'pas de patrouille'; if (!window.Flotte.Pirates) return 'pas de pirates';
+        if (!window.Flotte.Son || !window.Flotte.Son.dispo()) return 'pas de module de sons'; J.app.setPref('musique', false); J.app.setPref('sons', true); J.app.setPref('volume', .5); const pr = window.Flotte.Son.prefs(); if (pr.musique || !pr.sons || pr.volume !== .5) return 'réglages du son'; window.Flotte.Son.jouer('achat'); window.Flotte.Son.jouer('explosion', {pan: -.4});
+        await wait(300); if (!document.getElementById('toast').classList.contains('on')) return 'pas d\'annonce de la zone'; if (document.querySelectorAll('#ameliorations .upg').length !== 3) return 'fenêtre Ingénierie';
+        window.dispatchEvent(new Event('pagehide')); const sauve = JSON.parse(localStorage.getItem('flotte.partie') || 'null');
+        if (!sauve || sauve.navires.length !== 18) return 'sauvegarde illisible';
+        E.lv = 3; E.total = 3e6; await wait(300); if (!document.getElementById('pHorizon').classList.contains('pret')) return 'Horizon pas prêt au seuil';
+        const N0 = E.h.n; if (!J.app.horizon()) return 'Horizon refusé'; const E2 = J.etat(); if (E2.h.n !== N0 + 1 || E2.h.eclats !== 3 || E2.lv !== 0 || document.getElementById('pHorizon').classList.contains('shut')) return 'Horizon mal appliqué';
+        J.app.acheterHorizon('gains'); if (J.etat().h.niv.gains !== 1) return 'amélioration permanente'; if (JSON.parse(localStorage.getItem('flotte.partie')).h.niv.gains !== 1) return 'Horizon pas sauvegardé';
+        J.entrerCinema(); await wait(400); if (!document.body.classList.contains('cin')) return 'pas de mode cinéma';
+        return 'ok';
+      });
+      if (r !== 'ok') errs.push('Armateur des étoiles : ' + r);
+      if (shots) await p.screenshot({ path: `${shots}/fumee-flotte.png` });
     }
     if (url === 'magasinier/index.html') {
       // Le Magasinier : un niveau avec de la glace gagné par sa solution, écran de fin ; annuler revient en arrière
