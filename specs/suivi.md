@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 28/11 : Nurikabe et Code secret
+*Fin de journée (28/11)* : idées de jeux de société, de cartes et de tactique rangées dans `IDEES.md` (Onitama, Duel de cités, Star Realms, Conquête hexagonale à programmer…) ; couleurs du Code secret revues (rouge, jaune, vert, bleu, violet, blanc nacré, plus faciles à distinguer ; le turquoise et l'orange sont partis). Choisis le 28/11 dans une liste de jeux de réflexion et de stratégie : maquette [quatre jeux](https://claude.ai/artifact/C42vKAzCfwk77Rb1LanWb2) (Nurikabe, Code secret, Hnefatafl, Conquête), retours : Hnefatafl abandonné (« pas fun »), Conquête validée (à programmer), Code secret en deux niveaux, Nurikabe en carte illustrée ([maquette](https://claude.ai/artifact/Ezd5CSNbvSxKKkkDKsQ96z), pack LPC refusé puis Cartography Pack de Kenney). Programmés le 28/11 : `nurikabe/` (banque de 184 grilles à solution unique, 4 tailles, défi du jour, deux styles × trois thèmes) et `code-secret/` (deux niveaux, code du jour, deux styles × trois thèmes) ; accueil (fiches, icônes `isle` et `gem`, journal), classements (`SYNC` 32), transfert `LUDO1-`, `sw.js` v137, tests (`outils/logique.js`, `fumee.js`), étiquettes. Reste : essai sur le téléphone, artefacts à créer (accord de l'utilisateur), Conquête hexagonale. Cahiers des charges : [nurikabe](nurikabe.md), [code secret](code-secret.md).
+
 Détails déplacés de `CLAUDE.md` le 19/10 (pour qu'il reste court : il est relu à chaque conversation). `CLAUDE.md` garde une ligne par chantier ; ici, l'historique et les points à vérifier.
 
 **Archives par mois** : [octobre 2026](suivi/2026-10.md) (copie des lignes « En cours » au 30/10, « En cours / à vérifier » au 19/10, Mineur de l'espace session 1, retours du 29/10, Yams, Résistance). Ici : le mois en cours seulement ; au changement de mois, déplacer les sections du mois fini dans `specs/suivi/AAAA-MM.md`.
@@ -180,6 +183,43 @@ Maquettes de la carte 2 à 4 (isométrique, puis papier à l'encre validée), é
 ## Pokédex : PC, équipe et quiz (25/11)
 Affichage PC élargi (1280 px, liste en colonnes, fiche en deux colonnes) ; onglets Équipe (choix du jeu, 6 cases, génération automatique, analyse) et Quiz (silhouettes, noms proposés), détails dans [`pokedex.md`](pokedex.md). Service worker v126. Testé avec Playwright sur les vraies données CSV de PokéAPI ; à essayer sur le téléphone.
 - **25/11 — Tank Arena, tanks hors de l'arène** (capture de l'utilisateur : son tank caché sous les rochers du bord) : la collision poussait un tank derrière les gros rochers qui débordent sur le damier ; contour de la zone jouable calculé au démarrage (`calculerLimite`, tous les 5° depuis le centre jusqu'au premier rocher du bord, marge selon la hauteur côté caméra) et `borner()` après chaque collision ; entrées et départs remis dedans.
+
+## Picross Dex : Johto complet, Hoenn et chromatiques (25-27/11)
+- **Johto** : les 45 dessins manquants (n° 201 à 242 et 246 à 248) faits d'après le Minidex (sprite 16×16 moins une rangée et une colonne, recoloré à la main), validés par l'utilisateur ; six dessins ambigus corrigés pour passer `logique.js` (une ou deux cases chacun).
+- **Hoenn** (27/11) : 135 dessins d'après le Minidex 3G (n° 252 à 386), 3e onglet ouvert par Celebi ; légendaires : Regirock / Regice / Registeel (10 captures), Latias et Latios rôdeurs (20), Kyogre et Groudon (30), Rayquaza (après les deux), Jirachi (100), Deoxys (tous les autres). `regionOf` gère trois régions.
+- **Chromatiques** : `picross/chroma.js`, 382 Pokémon, calculé pixel par pixel d'après les planches Or / Argent et Hoenn (décalage de teinte, saturation et clarté estimé sur les couleurs dominantes) ; teinte de remplacement quand le chromatique est quasi identique ; une rencontre sur dix (`SHINY_CHANCE`), étoile ★ dans le Dex, drapeau `s` dans le code de sauvegarde. Le Charme Chroma (picross d'objet, Boutique) augmentera le taux plus tard.
+- À venir : Boutique (picross d'objets), Arène (badges par génération), Pokédex old school ([`specs/picross.md`](picross.md)).
+## La Dernière Lanterne, acte 4 (26/11)
+Session 5a : rebondissement 3 (Clairfond éteinte, lettre d'Ysolde), Cimetière des cloches, Clocher englouti (4 salles, les trois outils), le Sonneur (niveau 12), fresque finale, Flamme blanche ; 5 cartes, 7 monstres, 6 objets d'équipement. Détails : `specs/rpg.md` § 17.3. Cache v129. À essayer sur le téléphone ; ensuite le final (5b).
+
+## La Dernière Lanterne, final (26/11)
+Session 5b : cachots de l'abbaye (levier, grille, Ysolde libérée), sommet, Aubrin puis la Grande Lanterne (deux combats), fin à Clairfond (Tiennot, Isée, lanternes de nuit). 2 cartes, 2 boss, cas d'équilibrage au niveau 13. Détails : `specs/rpg.md` § 17.4. Cache v130. Correction : la lettre d'Ysolde se lisait même avant la disparition (les objets ignorent `si`). Reste 5c : scène bonus et à-côtés.
+
+## La Dernière Lanterne, pages et scène bonus (27/11)
+Session 5c : 11 nouvelles pages du journal d'Aubrin dans 11 cartes (12 avec la page des mines), compte dans le Journal, scène bonus du printemps à Clairfond quand tout est trouvé après la fin. Cache v131. Reste 5d : quêtes des compagnons, donjon facultatif.
+
+## La Dernière Lanterne, quêtes et Catacombes (27/11)
+Session 5d : trois quêtes de compagnons (menu des lanternes après la fin), Catacombes des premiers veilleurs (2 salles, 5 équipements, Premier Veilleur niveau 15). Cache v132. Reste : essai sur le téléphone, sons, sortie de démo, `LUDO1-`.
+- **27/11 — Démineur, thème sombre** : maquette 4 (3 thèmes), A « Nuit d'été » choisie ; réglage Auto · Clair · Sombre dans le menu, couleurs en variables, tuiles de nuit, lune et lucioles, pas d'éclair blanc au chargement.
+
+## Picross Dex : la Boutique (27/11)
+4e onglet **Boutique**, ouvert dès le début : 41 objets d'Émeraude en picross 15×15 (12 balls, soins, minéraux, baies, objets) convertis automatiquement depuis la planche d'objets (24×24), plus le **Charme Chroma** dessiné à la main (sa capture double la chance de chromatique, `shinyChance()`). Les objets (`shop: true` dans `dessins.js`) ne sont pas sauvages, n'ont pas de fuite et ne comptent ni pour les légendaires ni pour le classement du Dex. Pas de monnaie. Noms français à relire (certains objets ont été reconnus à l'œil). Crédits ajoutés dans `credits/index.html`.
+
+## Picross Dex : Sinnoh (27/11)
+4e onglet **Sinnoh** (n° 387 à 493, 107 dessins), ouvert par la capture de Deoxys. Dessins faits d'après les icônes de menu de PokéAPI : celles de la 4e génération (32×32) pour 55 Pokémon et celles de la 7e (40×30) pour 52, au choix de l'utilisateur Pokémon par Pokémon via la maquette `maquettes/picross-sinnoh.html` ; méthode : moyenne de blocs en 15×15, couleurs lues sur l'icône. Chromatiques : 106 sur 107 (sprites Platinum normal contre chromatique, `chroma.js`). Légendaires (14, par étapes) : lacs à 10 captures, Dialga et Palkia après les lacs, Heatran à 30, Regigigas à 50, Giratina après Dialga et Palkia, Cresselia à 60, Darkrai après Cresselia, Phione et Manaphy à 70, Shaymin à 85, Arceus après tous les autres. Cache v135.
+- 26/11 — Les Bannis : comparaison avec Slotbound (cdc § 18) et maquette 5 « le dé d'abord » (A dés des condamnés, B un seul dé, C cartes), à choisir.
+- 27/11 — Les Bannis : maquette 6 « dés à symboles » (classe, équipement, rareté ; atelier qui remplace des faces), après le retour sur la maquette 5.
+- 27/11 — Les Bannis, session 3 : dés à symboles jouables (recrues par dés de case, objets QUOI + QUALITE, atelier, dé d'événement, tuto), direction B (cdc § 19).
+- 27/11 — Les Bannis, session 3b : interface moderne dans tout le jeu, dés qui roulent (rebond, faces qui défilent, ombre), fil d'étapes et consignes « A FAIRE » (cdc § 19).
+- **27/11 — Démineur, page qui défilait** (retour d'essai sur Android) : `#app` en `position: fixed` collé aux bords de l'écran visible au lieu de `100dvh`, grille recalculée sur `visualViewport`.
+
+## Picross Dex : Pokédex rétro et Arène (28/11)
+- **Rétro** : 5e onglet, 152 dessins (151 + Missingno caché), tirés de la planche de @emimonserrate (icônes 16×16 en 3 tons, [lien](https://www.deviantart.com/emimonserrate/art/Pokemon-1st-Gen-699926938)) avec la méthode du Minidex (16×16 moins une rangée et une colonne) ; ouvert dès le début, sans herbes, noms cachés jusqu'à la résolution ; ne compte pas pour les légendaires ; Missingno apparaît à 151/151.
+- **Arène** : 6e onglet, 32 badges (images PokéAPI `sprites/badges/1-32`, convertis en 15×15 version « contour et 4 couleurs ») ; le badge n d'une région s'ouvre à n huitièmes des Pokémon non légendaires capturés dans cette région (`arenaNeed`).
+- Les trois sections « à côté » (Boutique, Rétro, Arène) partagent `sideDex(p)` : jamais sauvages, hors des seuils de légendaires, captures marquées `side: true` et ignorées par le classement familial (`ludo-scores.js`). Cache v138.
+
+## Picross Dex : menus refaits (28/11)
+Direction B de la [maquette](../maquettes/picross-menus.html) : seules les régions du Pokédex (Kanto, Johto, Hoenn, Sinnoh) restent des puces dans l'écran ; les sections (DEX, RÉTRO, ARÈNE, BOUTIQUE) sont des boutons sous l'écran, à la place des boutons décoratifs (visibles seulement dans le Dex, la manette décorative revient dans une grille) ; un seul bandeau de message (première ligne, le reste se déplie au toucher) ; aide derrière le bouton « ? » ; herbes compactées ; compteur « n/total · CHROMA n ». Le bloc de transfert de sauvegarde (et `exportCode`/`importCode`) est retiré : le bouton SAUVEGARDES de l'accueil fait déjà tout (code LUDO1-, anciens PICROSSDEX1- acceptés), et `picross/fiche.js` garde maintenant les chromatiques. Cache v139.
 
 ## Flotte du bureau (25-26/11)
 Incrémental de flotte spatiale inspiré de *Desk Space* (Steam) : analyse du jeu d'origine, cinq maquettes (pixel écarté, aquarium, carte épurée à fenêtres flottantes validée le 26/11, sprites Relief choisis), **cahier des charges rédigé le 26/11** dans [`flotte-du-bureau.md`](flotte-du-bureau.md) (boucle, vaisseaux, zones et portée, améliorations, pirates, prestige « Horizon » à valider, appli fermée en fraction relevée par le prestige, PC et téléphone, technique, étapes). Outils de la piste 3D écartée dans `outils/sprites-kenney/` ; Kenney Space Kit crédité. Prochaine étape : réponses aux questions ouvertes (nom, prestige, plafond d'absence, sons), puis session 1 (socle), opusplan.
