@@ -5,7 +5,9 @@
 const W = 14, H = 22;          // grande grille ; la partie commence sur un petit morceau et s'agrandit chaque semaine
 const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
-const CAR_SPEED = 3.2;     // cases par seconde
+const CAR_SPEED = 2.6;     // cases par seconde
+const SERVICE = 2;         // secondes passées dans un commerce
+const FILE_MAX = 4;        // voitures qui peuvent faire la queue devant un commerce (en plus de ses 2 places)
 const NOMS_JOURS = ["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"];
 
 /* ---------- commerces ---------- */
@@ -140,7 +142,7 @@ function nouvellePartie(carteId, jour){
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, DEPART), cam: Object.assign({}, DEPART),
-    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: []};
+    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false};
   for (const t of ["bread", "book", "flower"]) ajouterCommerce(t, 3);
   for (let i = 0; i < 3; i++) ajouterMaison(3);
   if (jour) ecrire("allees.jourRun", {day: jour, semaines: 0, contents: 0, fini: false});
@@ -179,7 +181,7 @@ function choisirCellule(minD, maxD){
 }
 function ajouterCommerce(type, minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
-  const b = {k: "commerce", type, x: c[0], y: c[1], cap: 3, charge: 0, servis: 0, ne: S.t};
+  const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, charge: 0, servis: 0, ne: S.t};
   S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; return b;
 }
 function nbBesoins(){ const w = S.semaine; const r = S.rSpawn(); return w < 3 ? 1 : w < 6 ? (r < .5 ? 1 : 2) : (r < .35 ? 1 : r < .75 ? 2 : 3); }
@@ -219,21 +221,29 @@ function tracer(x0, y0, x1, y1, fn){
 }
 
 /* ---------- trajets ---------- */
+const gene = i => .6 * Math.max(S.occ[i], S.chaud[i]);   // coût d'une case : 1 + la gêne des voitures qui s'y trouvent
 function chercher(maison, type){
-  // parcours en largeur sur les cases de route, depuis celles qui touchent la maison
-  const dist = new Int16Array(W * H).fill(-1), pere = new Int16Array(W * H).fill(-1), file = [];
-  for (const [dx, dy] of VOIS){ const x = maison.x + dx, y = maison.y + dy; if (dans(x, y) && S.route[idx(x, y)]){ dist[idx(x, y)] = 1; file.push(idx(x, y)); } }
-  let meilleur = null, atteint = false;
+  // plus court chemin en temps (pas en nombre de cases) sur les cases de route, depuis celles qui touchent la maison :
+  // une route chargée coûte plus cher, donc les voitures contournent quand un autre chemin existe
+  const cout = new Float32Array(W * H).fill(Infinity), pere = new Int16Array(W * H).fill(-1), dedans = new Uint8Array(W * H), file = [];
+  for (const [dx, dy] of VOIS){ const x = maison.x + dx, y = maison.y + dy; if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y); cout[i] = 1 + gene(i); file.push(i); dedans[i] = 1; } }
   for (let h = 0; h < file.length; h++){
-    const i = file[h], x = i % W, y = (i / W) | 0;
+    const i = file[h], x = i % W, y = (i / W) | 0; dedans[i] = 0;
+    for (const [dx, dy] of VOIS){
+      const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
+      const j = idx(nx, ny); if (!S.route[j]) continue;
+      const c = cout[i] + 1 + gene(j);
+      if (c < cout[j]){ cout[j] = c; pere[j] = i; if (!dedans[j]){ dedans[j] = 1; file.push(j); } }
+    }
+  }
+  let meilleur = null, atteint = false;
+  for (let i = 0; i < W * H; i++){
+    if (cout[i] === Infinity) continue;
+    const x = i % W, y = (i / W) | 0;
     for (const [dx, dy] of VOIS){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
       const b = S.bat[idx(nx, ny)];
-      if (b && b.k === "commerce" && b.type === type){ atteint = true; if (b.charge < b.cap && (!meilleur || dist[i] < meilleur.d)) meilleur = {b, d: dist[i], depuis: i}; }
-    }
-    for (const [dx, dy] of VOIS){
-      const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
-      const j = idx(nx, ny); if (S.route[j] && dist[j] < 0){ dist[j] = dist[i] + 1; pere[j] = i; file.push(j); }
+      if (b && b.k === "commerce" && b.type === type){ atteint = true; if (b.charge < b.cap + FILE_MAX && (!meilleur || cout[i] < meilleur.d)) meilleur = {b, d: cout[i], depuis: i}; }
     }
   }
   if (!meilleur) return {atteint, chemin: null};
@@ -268,33 +278,64 @@ function etape(dt){
       }
     }
   }
+  gererFiles();
   for (let k = S.voitures.length - 1; k >= 0; k--){
     const v = S.voitures[k], ch = v.chemin;
-    if (v.phase === "service"){ v.t += dt; if (v.t >= 1.4){ servi(v); v.phase = "retour"; v.chemin = ch.slice().reverse(); v.i = 0; v.t = 0; v.x = ch[ch.length - 1][0]; v.y = ch[ch.length - 1][1]; } continue; }
-    let reste = CAR_SPEED * dt;
+    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "retour"; v.chemin = ch.slice().reverse(); v.i = 0; v.t = 0; v.x = ch[ch.length - 1][0]; v.y = ch[ch.length - 1][1]; } continue; }
+    if (v.phase === "file"){ if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
+    let reste = CAR_SPEED * dt * facteurTrafic(v);
     while (reste > 0 && v.i < v.chemin.length - 1){
       const a = v.chemin[v.i + 1];
       if (v.i + 1 < v.chemin.length - 1 && !S.route[idx(a[0], a[1])]){ coupe(v, k); break; }
       const dx = a[0] - v.x, dy = a[1] - v.y, d = Math.hypot(dx, dy);
       if (d > 0.001) v.ang = Math.atan2(dy, dx);
-      if (d <= reste){ v.x = a[0]; v.y = a[1]; v.i++; reste -= d; } else { v.x += dx / d * reste; v.y += dy / d * reste; reste = 0; }
+      if (d <= reste){
+        v.x = a[0]; v.y = a[1]; v.i++; reste -= d;
+        // commerce complet : elle s'arrête sur la route, derrière celles qui attendent déjà
+        if (v.phase === "aller" && v.i < v.chemin.length - 1 && v.commerce.enService >= v.commerce.cap && v.i >= v.chemin.length - 2 - longueurFile(v.commerce)){ v.phase = "file"; v.tf = S.t; break; }
+      } else { v.x += dx / d * reste; v.y += dy / d * reste; reste = 0; }
     }
-    if (v.removed) continue;
+    if (v.removed || v.phase === "file") continue;
     if (v.i >= v.chemin.length - 1){
-      if (v.phase === "aller"){ v.phase = "service"; v.t = 0; }
-      else { S.voitures.splice(k, 1); }
+      if (v.phase === "aller"){
+        if (v.commerce.enService < v.commerce.cap){ v.phase = "service"; v.t = 0; v.commerce.enService++; }
+        else { v.i = Math.max(0, v.chemin.length - 2); v.x = ch[v.i][0]; v.y = ch[v.i][1]; v.phase = "file"; v.tf = S.t; }
+      } else { S.voitures.splice(k, 1); }
     }
   }
   S.flashes = S.flashes.filter(f => (f.t += dt) < 1.2);
+  majTrafic(dt);
+}
+const longueurFile = b => S.voitures.reduce((n, v) => n + (v.phase === "file" && v.commerce === b ? 1 : 0), 0);
+// les voitures en file avancent quand une place se libère, la première entre dans le commerce
+function gererFiles(){
+  const par = new Map();
+  for (const v of S.voitures) if (v.phase === "file"){ if (!par.has(v.commerce)) par.set(v.commerce, []); par.get(v.commerce).push(v); }
+  for (const [b, l] of par){
+    l.sort((p, q) => p.tf - q.tf);
+    l.forEach((v, r) => { const lim = Math.max(1, v.chemin.length - 2 - r); if (v.i < lim || (r === 0 && b.enService < b.cap)) v.phase = "aller"; });
+  }
+}
+/* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
+function majTrafic(dt){
+  S.occ.fill(0);
+  for (const v of S.voitures){ if (v.phase === "service") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]) S.occ[idx(x, y)]++; }
+  const f = Math.min(1, dt * 2); let chaud = 0;
+  for (let i = 0; i < W * H; i++){ S.chaud[i] += (S.occ[i] - S.chaud[i]) * f; if (S.chaud[i] > 1.7) chaud++; }
+  if (chaud && !S.alerteTrafic){ S.alerteTrafic = true; toast("Embouteillage ! Ajoute un autre chemin"); }
+}
+function facteurTrafic(v){
+  const x = Math.round(v.x), y = Math.round(v.y); if (!dans(x, y)) return 1;
+  return 1 / (1 + .55 * Math.max(0, S.occ[idx(x, y)] - 1));
 }
 function coupe(v, k){
   // la route a été effacée sous la voiture : elle s'arrête, le besoin retourne en attente
   v.removed = true;
-  if (v.phase === "aller"){ v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.besoin.etat = "attend"; v.besoin.essai = 0; }
+  if (v.phase === "aller" || v.phase === "file"){ v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.besoin.etat = "attend"; v.besoin.essai = 0; }
   S.voitures.splice(k, 1);
 }
 function servi(v){
-  v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.commerce.servis++;
+  v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.commerce.enService = Math.max(0, v.commerce.enService - 1); v.commerce.servis++;
   v.besoin.etat = "repos"; v.besoin.cd = 18 + S.rMisc() * 24; v.besoin.ok = 1.3;
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5);
 }
@@ -436,6 +477,13 @@ function dessiner(){
     ctx.strokeStyle = pass ? TH.road : TH.edge; ctx.lineWidth = cs * (pass ? .4 : .52);
     ctx.beginPath(); for (const [x0, y0, x1, y1] of segs){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); } ctx.stroke();
   }
+  // trafic : un tronçon chargé passe à l'orange, puis au rouge
+  const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
+  for (const [col, lo, hi] of [["#ffb347", .85, 1.7], ["#ef6f6c", 1.7, 99]]){
+    ctx.strokeStyle = col; ctx.lineWidth = cs * .34; ctx.beginPath(); let n = 0;
+    for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)]) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
+    if (n) ctx.stroke();
+  }
   // rambardes des ponts
   ctx.strokeStyle = TH.ink; ctx.lineWidth = 2.4 * k; ctx.lineCap = "round";
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.route[idx(x, y)] && S.eau[idx(x, y)]){
@@ -549,7 +597,7 @@ cv.addEventListener("pointermove", e => {
   tracer(doigt.x, doigt.y, xx, yy, fn); doigt.x = xx; doigt.y = yy;
 });
 function leve(){
-  if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + "/" + b.cap + " clients"); }
+  if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (2 places)"); }
   doigt = null;
 }
 cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", () => doigt = null);
@@ -620,6 +668,6 @@ window.Allees = {
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
       const a = [m.x, m.y + (c.y > m.y ? 1 : -1)], b = [c.x + (m.x > c.x ? 1 : -1), c.y];
       tracer(a[0], a[1], b[0], a[1], poser); tracer(b[0], a[1], b[0], b[1], poser); } },
-  geom: () => ({cs, ox, oy}), CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), majTrafic, facteurTrafic, CARTES, DAY, PATIENCE
 };
 })();
