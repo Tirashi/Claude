@@ -21,4 +21,4 @@ https://claude.ai/artifact/XnEsz7CYgnAcRDCfhchcHh : `python3 outils/bannis-artef
 ## Pièges
 - Les héros regardent à gauche dans le pack : on retourne quand `dir > 0`.
 - Zones de toucher refaites à chaque image (`zone()`) : la dernière gagne.
-- Nuit quittée pendant le butin : reprise au placement.
+- Nuit quittée au butin : reprise au placement.
