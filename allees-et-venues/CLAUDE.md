@@ -7,8 +7,9 @@ Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de 
 - Parking : `loc2carte`, `entrerBaie`, `suivreWp` ; phases de voiture `aller`, `file`, `gare`, `service`, `sortie`, `retour` ; `b.baies` ; maisons = `dessinerMaison` (toit à deux pans).
 - Priorité à droite : `doitCeder`, `nbVoies`, `v.cede` ; virages : `poseVoiture` (Bézier) ; commerces en file : `placerType`, `S.enAttente`.
 - Voitures : `vitesseCible`, phase `file`, trafic par sens (`S.occD`), voie de droite.
+- Carte aléatoire : `nouvellePartie("alea", 0, graine)` ; pause active (`pointerdown` accepté en pause) ; bulles : `b.dem`, `bulleIcone`.
 - Liens : `S.lien` (bit par sens, `lier`, `liee`) posés par `tracer(..., true)` ; deux cases voisines ne sont reliées que si on a tracé de l'une à l'autre.
 - Tracé : `pointermove` s'arrête contre un bâtiment ; rendu : segments, ponts à contour sombre, terrains, parkings.
 - `effets.js` : `window.Fx` (sons synthétisés, musique, vibrations ; réglages `allees.reg`, muets sans toucher préalable) ; effets visuels `S.fx` dans `jeu.js`.
-- Hasard en trois flux (apparitions, délais, cartes). Sauvegardes `allees.*`.
-- Pièges : fichier local sans doctype (classes CSS insensibles à la casse) ; pas de `const top` ; étiquette par capture de « La Rivière » (`demo()`).
+- Hasard en trois flux. Sauvegardes `allees.*`.
+- Pièges : fichier local sans doctype (classes CSS sans casse) ; pas de `const top` ; étiquette = capture de `demo()`.

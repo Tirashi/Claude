@@ -79,3 +79,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 @keyframes bump{40%{transform:rotate(-45deg) scale(1.45)}}
 @keyframes clig{50%{transform:rotate(-45deg) scale(1.2)}}
 .seg.fx button:not(.on){opacity:.5;text-decoration:line-through}
+.gros.alea{background:#4a7fb5;color:#fff}.gros.alea small{display:block;font:600 12px Outfit;opacity:.85;margin-top:2px}
+/* pause qui laisse la carte libre : on peut tracer et effacer pendant qu'elle est affichée */
+#pause{pointer-events:none;background:transparent;backdrop-filter:none;align-items:flex-start;padding-top:calc(76px + env(safe-area-inset-top,0px))}
+#pause .boite{pointer-events:auto;max-width:420px;padding:12px;gap:8px;display:grid;grid-template-columns:1fr 1fr 1fr;box-shadow:0 8px 24px #0004}
+#pause .boite h2{grid-column:1/-1;font-size:20px}#pause .boite .seg{grid-column:1/-1;justify-self:center}
+#pause .boite .gros{padding:10px 4px;font-size:13px}

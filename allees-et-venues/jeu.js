@@ -166,15 +166,15 @@ function choisirDepart(eau){
   return liste.length ? liste[0].z : Object.assign({}, DEPART);
 }
 const ouvert = (x, y) => !!S && x >= S.ouv.x0 && x < S.ouv.x1 && y >= S.ouv.y0 && y < S.ouv.y1;
-function nouvellePartie(carteId, jour){
-  const carte = carteId === "jour" ? null : CARTES.find(c => c.id === carteId);
-  const graine = jour ? jour : carte.graine;
+function nouvellePartie(carteId, jour, graineAlea){
+  const alea = carteId === "alea", carte = (carteId === "jour" || alea) ? null : CARTES.find(c => c.id === carteId);
+  const graine = alea ? (graineAlea || (Date.now() % 1000000007) || 1) : jour ? jour : carte.graine;
   const rSpawn = rng(graine * 7 + 1), rMisc = rng(graine * 13 + 5), rCartes = rng(graine * 17 + 9);
-  const eau = jour ? modeleAleatoire(rng(graine)) : carte.gen();
+  const eau = (jour || alea) ? modeleAleatoire(rng(graine)) : carte.gen();
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   const depart = choisirDepart(eau), cg = composantes(eau);
-  S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), fx: [], grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
+  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), fx: [], grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
@@ -233,12 +233,13 @@ function ajouterCommerce(type, minD){
   const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t};
   S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
-function nbBesoins(){ const w = S.semaine, r = S.rSpawn(); return w < 2 ? 1 : w < 4 ? (r < .5 ? 1 : 2) : (r < .3 ? 1 : r < .7 ? 2 : 3); }
+// un besoin à l'apparition ; des maisons à deux besoins viennent à partir de la semaine 2, rarement trois dès la semaine 5
+function nbBesoins(){ const w = S.semaine, r = S.rSpawn(); return w < 2 ? 1 : w < 5 ? (r < .3 + .05 * w ? 2 : 1) : (r < .15 ? 3 : r < .5 ? 2 : 1); }
 function ajouterMaison(minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
   const n = nbBesoins(), types = S.debloques.filter(t => S.commerces.some(c => c.type === t)), besoins = [];
   if (!types.length) types.push("bread");
-  while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; besoins.push({type: t, etat: "repos", cd: 4 + S.rMisc() * 8, attente: 0, essai: 0, ok: 0, libre: true}); }
+  while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; const premier = besoins.length === 0; besoins.push({type: t, etat: premier ? "attend" : "repos", cd: 4 + S.rMisc() * 8, attente: 0, essai: 0, ok: 0, libre: true}); }   // le premier besoin est visible dès l'arrivée
   const b = {k: "maison", x: c[0], y: c[1], besoins, ne: S.t};
   S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
@@ -337,7 +338,8 @@ function envoyer(maison, besoin){
   if (!r.chemin) return false;
   r.commerce.charge++;
   besoin.etat = "trajet";
-  S.voitures.push({x: r.chemin[0][0], y: r.chemin[0][1], vit: .8, chemin: r.chemin, i: 0, phase: "aller", type: besoin.type, maison, besoin, commerce: r.commerce, t: 0, ang: 0});
+  const dem = {type: besoin.type, t0: S.t, t1: null}; r.commerce.dem = (r.commerce.dem || []).concat([dem]);
+  S.voitures.push({dem, x: r.chemin[0][0], y: r.chemin[0][1], vit: .8, chemin: r.chemin, i: 0, phase: "aller", type: besoin.type, maison, besoin, commerce: r.commerce, t: 0, ang: 0});
   return true;
 }
 
@@ -367,7 +369,7 @@ function etape(dt){
     if (v.angAff === undefined) v.angAff = v.ang || 0;
     { const da = ((v.ang || 0) - v.angAff + 3 * Math.PI) % (2 * Math.PI) - Math.PI; v.angAff += Math.max(-9 * dt, Math.min(9 * dt, da)); }
     if (v.phase === "gare" || v.phase === "sortie"){ suivreWp(v, dt); continue; }
-    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.wp = [v.wpA, v.wpE]; v.wi = 0; } continue; }
+    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.tSortie = S.t; v.wp = [v.wpA, v.wpE]; v.wi = 0; } continue; }
     if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
     if (doitCeder(v)){ v.attCroise = (v.attCroise || 0) + dt; v.cede = v.attCroise < 1.6; } else { v.attCroise = 0; v.cede = false; }   // après 1,6 s d'attente elle passe quand même (évite le blocage à quatre)
     v.vit = (v.vit || 0) + Math.max(-DECEL * dt, Math.min(ACCEL * dt, vitesseCible(v) - (v.vit || 0)));
@@ -492,7 +494,7 @@ function facteurTrafic(v){
 }
 function coupe(v, k){
   // la route a été effacée sous la voiture : elle s'arrête, le besoin retourne en attente
-  v.removed = true;
+  v.removed = true; if (v.dem && v.dem.t1 === null) v.dem.t1 = S.t;
   if (v.phase === "aller" || v.phase === "file"){ v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.besoin.etat = "attend"; v.besoin.essai = 0; }
   S.voitures.splice(k, 1);
 }
@@ -512,8 +514,8 @@ function suivreWp(v, dt){
   if (d <= reste){
     v.x = t[0]; v.y = t[1]; v.wi++;
     if (v.wi >= v.wp.length){
-      if (v.phase === "gare"){ v.phase = "service"; v.t = 0; v.ang = Math.atan2(v.wpB[1] - v.wpA[1], v.wpB[0] - v.wpA[0]); }
-      else { v.phase = "retour"; v.chemin = v.chemin.slice().reverse(); v.i = 0; v.vit = .5; v.x = v.chemin[0][0]; v.y = v.chemin[0][1]; }
+      if (v.phase === "gare"){ v.phase = "service"; v.t = 0; if (v.dem && v.dem.t1 === null) v.dem.t1 = S.t; v.ang = Math.atan2(v.wpB[1] - v.wpA[1], v.wpB[0] - v.wpA[0]); }
+      else { v.phase = "retour"; v.tRetour = S.t; v.chemin = v.chemin.slice().reverse(); v.i = 0; v.vit = .5; v.x = v.chemin[0][0]; v.y = v.chemin[0][1]; }
     }
   } else { v.x += dx / d * reste; v.y += dy / d * reste; }
 }
@@ -616,6 +618,7 @@ function sauverProgres(){
   const sem = S.attente ? S.semaine : semainesTerminees();
   if (S.jour){ ecrire("allees.jourRun", {day: S.jour, semaines: sem, contents: S.contents, fini: S.fini});
     const j = lire("allees.jour", {}); const old = j[S.jour]; if (!old || sem > old.semaines || (sem === old.semaines && S.contents > old.contents)){ j[S.jour] = {semaines: sem, contents: S.contents}; ecrire("allees.jour", j); } return; }
+  if (S.alea){ const o = lire("allees.alea", {semaines: 0, contents: 0}); if (sem > o.semaines || (sem === o.semaines && S.contents > o.contents)) ecrire("allees.alea", {semaines: sem, contents: S.contents}); return; }
   const c = lire("allees.cartes", {}); const old = c[S.carteId] || {semaines: 0, contents: 0};
   if (sem > old.semaines || (sem === old.semaines && S.contents > old.contents)){ c[S.carteId] = {semaines: sem, contents: S.contents}; ecrire("allees.cartes", c); }
 }
@@ -626,7 +629,7 @@ function finPartie(){
   $("f-titre").textContent = n >= 3 ? "Un village parfait !" : "Le village est à bout";
   $("f-texte").textContent = `${sem} semaine${sem > 1 ? "s" : ""} tenue${sem > 1 ? "s" : ""} · ${S.contents} habitants contents`;
   $("f-etoiles").innerHTML = [1, 2, 3].map(i => `<span class="${i <= n ? "" : "vide"}">★</span>`).join("");
-  $("b-rejouer").hidden = !!S.jour;
+  $("b-rejouer").hidden = !!S.jour; $("b-rejouer").textContent = S.alea ? "Une autre carte aléatoire" : "Rejouer cette carte";
   $("fin").hidden = false;
 }
 
@@ -650,6 +653,16 @@ function cube(x, y, w, L, pal, k){
   ctx.moveTo(x + w, y); ctx.lineTo(x + w + L, y + L); ctx.lineTo(x + w + L, y + w + L); ctx.lineTo(x + L, y + w + L); ctx.lineTo(x, y + w); ctx.lineTo(x + w, y + w); ctx.closePath(); ctx.fill();
   ctx.fillStyle = pal[1]; rr(ctx, x + 3 * k, y + 5 * k, w, w, 4 * k); ctx.fill();
   ctx.fillStyle = pal[0]; rr(ctx, x, y, w, w, 4 * k); ctx.fill();
+}
+const easeOutBack = a => 1 + 2.70158 * Math.pow(a - 1, 3) + 1.70158 * Math.pow(a - 1, 2);
+const easeInBack = a => 2.70158 * a * a * a - 1.70158 * a * a;
+// petite bulle ronde avec l'icône d'un type, qui rebondit à l'apparition et à la disparition
+function bulleIcone(X, Y, type, sc, k){
+  ctx.save(); ctx.translate(X, Y); ctx.scale(sc, sc);
+  ctx.fillStyle = TH.bubble; ctx.strokeStyle = TYPES[type].c[0]; ctx.lineWidth = 2.4 * k;
+  ctx.beginPath(); ctx.arc(0, 0, 11 * k, 0, 7); ctx.fill(); ctx.stroke();
+  dessinerIcone(ctx, type, 0, 0, .62 * k, TYPES[type].c[0], "#fff");
+  ctx.restore();
 }
 function pop(b){ const a = Math.min(1, (S.t - b.ne) / .45); return a >= 1 ? 1 : 1 + Math.sin(a * Math.PI) * .18 - (1 - a) * (1 - a); }
 function dessiner(){
@@ -710,7 +723,7 @@ function dessiner(){
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
   ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 3 * k;
   for (const b of S.commerces){ const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 27 * k * sc, y - 27 * k * sc, 54 * k * sc, 54 * k * sc, 12 * k); ctx.fill(); ctx.stroke(); }
-  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
+  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
@@ -733,6 +746,14 @@ function dessiner(){
       ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 8.5 * k, 14 * k, 17 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
     }
     ctx.restore();
+    if (b.dem){
+      b.dem = b.dem.filter(d => d.t1 === null || S.t - d.t1 < .4);
+      b.dem.forEach((d, i) => {
+        const age = S.t - d.t0, out = d.t1 === null ? 0 : (S.t - d.t1) / .35, n = b.dem.length;
+        const sB = out > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, out))) : easeOutBack(Math.min(1, age / .4)); if (sB <= .02) return;
+        bulleIcone(x + (i - (n - 1) / 2) * 26 * k, y - 38 * k, d.type, sB, k);
+      });
+    }
     const fl = longueurFile(b);
     if (fl > 0){ ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(x + 22 * k, y - 22 * k, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
       ctx.fillStyle = "#fff"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText(fl, x + 22 * k, y - 18.2 * k); }
@@ -740,7 +761,7 @@ function dessiner(){
   }
   // maisons
   for (const m of S.maisons.slice().sort((a, c) => a.y - c.y)){
-    const x = cx(m.x), y = cy(m.y), sc = pop(m);
+    const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
     dessinerMaison(x, y, k, m);
     const att = m.besoins.filter(b => b.etat === "attend"), oks = m.besoins.filter(b => b.ok > 0);
@@ -771,6 +792,10 @@ function dessiner(){
     ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.2 * k; rr(ctx, -L / 2, -Wd / 2, L, Wd, 3 * k); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "rgba(10,20,40,.42)"; rr(ctx, L * .08, -Wd * .36, L * .26, Wd * .72, 1.4 * k); ctx.fill();
     ctx.restore();
+    if (v.tSortie !== undefined){   // l'article acheté apparaît sur la voiture qui repart, puis disparaît
+      const a = S.t - v.tSortie, sortie = v.tRetour === undefined ? 0 : S.t - v.tRetour, sB = a < 0 ? 0 : sortie > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, sortie / .35))) : easeOutBack(Math.min(1, a / .4));
+      if (sB > .02 && sortie < .4) bulleIcone(x, y - 17 * k, v.type, sB * .85, k);
+    }
   }
   // tracé en cours : la case visée (rouge si on ne peut pas y poser) et les portes encore libres
   if (S.grilleA > .02 && doigt && outil === "route"){
@@ -842,7 +867,7 @@ function ouvrirFiche(m){
 let doigt = null;
 function celluleDe(e){ const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left - ox) / cs), Math.floor((e.clientY - r.top - oy) / cs)]; }
 cv.addEventListener("pointerdown", e => {
-  if (!S || S.pause || S.attente || S.fini) return;
+  if (!S || S.attente || S.fini) return;   // en pause on peut quand même tracer et effacer
   cv.setPointerCapture(e.pointerId);
   $("fiche").hidden = true;
   const [x, y] = celluleDe(e); if (!dans(x, y)) return;
@@ -892,26 +917,28 @@ function majMenu(){
   const jr = lire("allees.jourRun", null), joue = jr && jr.day === dayNum(), bj = $("b-jour");
   bj.innerHTML = joue ? `Carte du jour<small>Déjà jouée : ${jr.semaines} semaine${jr.semaines > 1 ? "s" : ""} · ${jr.contents} contents</small>` : `Carte du jour<small>Une seule tentative par jour</small>`;
   bj.disabled = !!joue;
+  const ra = lire("allees.alea", null); $("b-alea").innerHTML = ra ? `Carte aléatoire<small>Record : ${ra.semaines} semaine${ra.semaines > 1 ? "s" : ""} · ${ra.contents} contents</small>` : `Carte aléatoire<small>Un nouveau village à chaque partie</small>`;
 }
 function montrer(menu){
   $("menu").hidden = !menu; $("haut").hidden = menu; $("bas").hidden = menu; $("aide-bandeau").hidden = true;
   ["pause", "semaine", "fin", "fiche"].forEach(i => $(i).hidden = true);
   if (menu){ S = null; majMenu(); Fx.stopMusique(); }
 }
-function demarrer(carteId, sansAide){
+function demarrer(carteId, sansAide, graine){
   if (!aideVue && !sansAide && !$("aide").dataset.vu){ $("aide").dataset.vu = 1; $("aide").hidden = false; $("b-aide-ok").onclick = () => { $("aide").hidden = true; aideVue = true; ecrire("allees.aide", true); demarrer(carteId); }; return; }
   cache = {}; outil = "route";
-  if (carteId === "jour") nouvellePartie("jour", dayNum()); else nouvellePartie(carteId);
+  if (carteId === "jour") nouvellePartie("jour", dayNum()); else if (carteId === "alea") nouvellePartie("alea", 0, graine); else nouvellePartie(carteId);
   montrer(false); choisirOutil("route"); redim(); Fx.musique();
 }
 function quitter(){ if (S && !S.fini) sauverProgres(); montrer(true); }
-$("b-pause").onclick = () => { if (S && !S.attente && !S.fini){ S.pause = true; $("pause").hidden = false; } };
+$("b-pause").onclick = () => { if (S && !S.attente && !S.fini){ S.pause = !S.pause; $("pause").hidden = !S.pause; } };
 $("b-reprendre").onclick = () => { S.pause = false; $("pause").hidden = true; };
-$("b-recommencer").onclick = () => { const id = S.jour ? null : S.carteId; $("pause").hidden = true; if (id) demarrer(id); else quitter(); };
+$("b-recommencer").onclick = () => { const id = S.jour ? null : S.carteId, g = S.graine; $("pause").hidden = true; if (id) demarrer(id, false, g); else quitter(); };
 $("b-menu").onclick = quitter;
-$("b-rejouer").onclick = () => { const id = S.carteId; $("fin").hidden = true; demarrer(id); };
+$("b-rejouer").onclick = () => { const id = S.carteId; $("fin").hidden = true; demarrer(id); };   // une carte aléatoire : une nouvelle à chaque fois
 $("b-fin-menu").onclick = quitter;
 $("b-jour").onclick = () => demarrer("jour");
+$("b-alea").onclick = () => demarrer("alea");
 $("b-aide").onclick = () => { $("aide").hidden = false; $("b-aide-ok").onclick = () => { $("aide").hidden = true; aideVue = true; ecrire("allees.aide", true); }; };
 document.querySelectorAll("#bas .t").forEach(t => t.addEventListener("click", () => { Fx.clic(); choisirOutil(t.dataset.o); }));
 document.querySelectorAll("#seg-theme button").forEach(b => b.onclick = () => reglerTheme(b.dataset.t));
@@ -922,6 +949,7 @@ let dernier = 0;
 function boucle(ts){
   const dt = Math.min(.05, (ts - dernier) / 1000 || 0); dernier = ts;
   if (S && !S.pause && !S.attente && !S.fini) etape(dt * S.vitesse);
+  else if (S && S.pause){ for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < f.dur); }   // les effets vivent même en pause
   if (S){ const f = Math.min(1, dt * .5); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
   if (S){ S.grilleA += ((doigt && outil === "route" ? 1 : 0) - S.grilleA) * Math.min(1, dt * 10); Fx.calme(S.pause || S.attente || S.fini);
     Fx.intensite(S.maisons.length ? S.maisons.filter(m => m.besoins.some(b => b.etat === "attend")).length / S.maisons.length : 0); }

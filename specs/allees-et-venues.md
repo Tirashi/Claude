@@ -77,7 +77,7 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 Fait (v153, `effets.js` + `jeu.js`) : grille discrète sous le doigt et case visée (rouge si impossible), portes libres qui respirent, anneau à chaque case posée, sons à gamme pentatonique qui monte le long du tracé, « clic » à la connexion d'une porte, illumination de la maison qui peut enfin atteindre un commerce, apparition des bâtiments avec nuage de poussière, sourire et étincelles quand un habitant est servi, anneau de patience qui pulse et bulle qui tremble avec klaxon à 75 %, compteur de routes qui rebondit et clignote presque vide, chiffres de fin de semaine qui montent, musique douce qui s'agite avec le village, vibrations. **Réglages Sons / Musique / Vibrations** dans le menu et la pause (`allees.reg`).
 Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, gestes (pincer, double toucher), défis légers, vrais sons choisis à l'oreille (ceux-ci sont synthétisés, à régler sur le téléphone).
 
-## Liste d'améliorations du 29/11 (à programmer, dans l'ordre à décider)
+## Liste d'améliorations du 29/11 (lot A fait en v154 : cartes fixes + carte aléatoire, besoins, pause active, icônes ; lots B et C à faire)
 **Règles de jeu**
 - Besoins : à son apparition une maison a **un** besoin ; plus tard apparaissent des maisons à **2 besoins** (peut-être plus grandes, avec deux voitures dedans).
 - Cartes **fixes** (plus de génération aléatoire pour les 3 cartes) ; un **mode « carte aléatoire »** génère une carte, et la carte du jour en est une.
@@ -93,6 +93,8 @@ Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, 
 
 **Plateformes**
 - Le téléphone **passe à l'horizontale** pour jouer ; contrôles adaptés au **PC** (souris, clavier, molette).
+
+**Lot A fait (v154)** : les 3 cartes sont fixes ; bouton **Carte aléatoire** (nouveau village à chaque partie, record gardé dans `allees.alea`, la carte du jour reste la carte aléatoire du jour) ; une maison a **un besoin visible dès son arrivée**, des maisons à 2 besoins (un peu plus grandes) dès la semaine 2, 3 besoins rarement dès la semaine 5 ; la **pause** laisse la carte libre (tracer, effacer, changer d'outil ; le bouton pause bascule) ; une **bulle à l'icône du type** apparaît avec un rebond sur le magasin quand une voiture y va (disparaît quand elle est garée), puis sur la voiture qui repart.
 
 **À noter** : les points visuels (relief, formes, contours, paysage) demandent une **maquette avant** (règle du projet) ; les diagonales, les cartes fixes/aléatoires et les besoins touchent le cœur du jeu et se font avant le reste.
 
