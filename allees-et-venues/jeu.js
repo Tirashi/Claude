@@ -7,8 +7,8 @@ const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
-const DEMI_M = .425, DEMI_C = .675;
-const BAIE_Y = .37, APPROCHE_Y = .56;     // places de parking : centre (en cases, côté de la porte) et point d'approche
+const DEMI_M = .425, DEMI_C = .75;
+const BAIE_Y = .5, APPROCHE_Y = .68;     // places de parking : centre (en cases, côté de la porte) et point d'approche
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
 function loc2carte(b, lx, ly){ const t = angPorte(b), c = Math.cos(t), s = Math.sin(t); return [b.x + lx * c - ly * s, b.y + lx * s + ly * c]; }   // demi-côté du terrain d'une maison et d'un commerce (en cases)
@@ -83,9 +83,9 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 
 /* ---------- thèmes ---------- */
 const THEMES = {
-  clair: {ground: "#fbf3e4", blob: "#e6f0d2", water: "#bfe6ee", bank: "#e9f6f8", road: "#ffffff", edge: "#d9cbb0", ink: "#6b4a2f",
+  clair: {ground: "#fbf3e4", blob: "#e6f0d2", water: "#bfe6ee", bank: "#e9f6f8", road: "#ffffff", edge: "#e9dfc8", bld: "#b39a70", zone: "#d9cbb0", sh: "#e9ddc3", ink: "#6b4a2f",
     shadow: "rgba(107,74,47,.14)", house: ["#fff8ea", "#dcc79c"], bubble: "#ffffff", ring: "#6b4a2f", pont: "#8a6a4a"},
-  sombre: {ground: "#1f2433", blob: "#262c40", water: "#2c6f8f", bank: "#2a3550", road: "#eef1f8", edge: "#4d5a7c", ink: "#e9eefb",
+  sombre: {ground: "#1f2433", blob: "#262c40", water: "#2c6f8f", bank: "#2a3550", road: "#eef1f8", edge: "#3d4768", bld: "#10131f", zone: "#4d5a7c", sh: "#aeb7d0", ink: "#e9eefb",
     shadow: "rgba(0,0,0,.28)", house: ["#f4ead8", "#b9a47c"], bubble: "#ffffff", ring: "#e9eefb", pont: "#9db4d8"}
 };
 function appliquerTheme(){ TH = document.documentElement.classList.contains("sombre") ? THEMES.sombre : THEMES.clair;
@@ -699,6 +699,22 @@ function vue(){
   ox = (aw - cw * cs) / 2 - c.x0 * cs; oy = hautY + (ah - ch * cs) / 2 - c.y0 * cs;
 }
 const cx = x => ox + (x + .5) * cs, cy = y => oy + (y + .5) * cs;
+// un volume (carré, rond ou hexagone) : la forme répétée vers le bas pour l'épaisseur, une ombre longue vers la droite
+const FORMES = {bread: "round", book: "square", flower: "hex", cafe: "round", panier: "hex", soin: "square"};
+function chemin(f, x, y, r){
+  ctx.beginPath();
+  if (f === "round") ctx.arc(x, y, r, 0, 7);
+  else if (f === "hex"){ for (let i = 0; i < 6; i++){ const a = Math.PI / 6 + i * Math.PI / 3, px = x + Math.cos(a) * r * 1.06, py = y + Math.sin(a) * r * 1.06; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.closePath(); }
+  else rr(ctx, x - r, y - r, 2 * r, 2 * r, r * .28);
+}
+function volume(f, x, y, r, d, pal, k, terrain){
+  if (terrain){ ctx.save(); rr(ctx, terrain[0], terrain[1], terrain[2], terrain[2], 13 * k); ctx.clip(); }   // l'ombre ne tombe que sur le terrain du commerce
+  ctx.fillStyle = TH.sh; for (let i = 0; i <= d * 1.5; i += 1.6){ chemin(f, x + i * .7, y + i * .5, r); ctx.fill(); }
+  if (terrain) ctx.restore();
+  ctx.fillStyle = pal[1]; for (let i = d; i > 0; i -= 1.2){ chemin(f, x - i * .3, y + i * .9, r); ctx.fill(); }
+  ctx.fillStyle = pal[0]; chemin(f, x, y, r); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.6 * k; chemin(f, x, y, r - 3 * k); ctx.stroke();
+}
 function cube(x, y, w, L, pal, k){
   ctx.fillStyle = TH.shadow; ctx.beginPath();
   ctx.moveTo(x + w, y); ctx.lineTo(x + w + L, y + L); ctx.lineTo(x + w + L, y + w + L); ctx.lineTo(x + L, y + w + L); ctx.lineTo(x, y + w); ctx.lineTo(x + w, y + w); ctx.closePath(); ctx.fill();
@@ -725,7 +741,7 @@ function dessinerViaducs(k){
     for (let i = 1; i < n; i++){ const t = i / n; ctx.beginPath(); ctx.arc(cx(v.a[0]) + (cx(v.b[0]) - cx(v.a[0])) * t + 4 * k, cy(v.a[1]) + (cy(v.b[1]) - cy(v.a[1])) * t + 8 * k, 3 * k, 0, 7); ctx.fill(); }
     ctx.strokeStyle = TH.ring; ctx.lineWidth = cs * .42; ligneViaduc(v, 0, 0);
     ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .34; ligneViaduc(v, 0, 0);
-    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.setLineDash([7 * k, 6 * k]); ligneViaduc(v, 0, 0); ctx.setLineDash([]);
+    ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.6 * k; ctx.setLineDash([7 * k, 6 * k]); ligneViaduc(v, 0, 0); ctx.setLineDash([]);
     for (const p of [v.a, v.b]){ ctx.fillStyle = TH.ring; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .24, 0, 7); ctx.fill(); ctx.fillStyle = TH.road; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .17, 0, 7); ctx.fill(); }
   }
 }
@@ -758,12 +774,12 @@ function dessiner(){
     if (al > .01){ ctx.globalAlpha = al; ctx.fillRect(ox + x * cs - .5, oy + y * cs - .5, cs + 1, cs + 1); }
   }
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = TH.edge; ctx.lineWidth = 2.5 * k; ctx.setLineDash([8 * k, 7 * k]); ctx.lineCap = "butt";
+  ctx.strokeStyle = TH.zone; ctx.lineWidth = 2.5 * k; ctx.setLineDash([8 * k, 7 * k]); ctx.lineCap = "butt";
   ctx.strokeRect(ox + S.ouv.x0 * cs, oy + S.ouv.y0 * cs, (S.ouv.x1 - S.ouv.x0) * cs, (S.ouv.y1 - S.ouv.y0) * cs);
   ctx.setLineDash([]);
   // pendant le tracé : une grille discrète sous le doigt, et les portes qui attendent une route respirent
   if (S.grilleA > .02){
-    ctx.globalAlpha = S.grilleA * .5; ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.2 * k; ctx.lineCap = "butt"; ctx.beginPath();
+    ctx.globalAlpha = S.grilleA * .5; ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.2 * k; ctx.lineCap = "butt"; ctx.beginPath();
     for (let gx = S.ouv.x0; gx <= S.ouv.x1; gx++){ ctx.moveTo(ox + gx * cs, oy + S.ouv.y0 * cs); ctx.lineTo(ox + gx * cs, oy + S.ouv.y1 * cs); }
     for (let gy = S.ouv.y0; gy <= S.ouv.y1; gy++){ ctx.moveTo(ox + S.ouv.x0 * cs, oy + gy * cs); ctx.lineTo(ox + S.ouv.x1 * cs, oy + gy * cs); }
     ctx.stroke(); ctx.globalAlpha = 1;
@@ -795,8 +811,8 @@ function dessiner(){
   ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
-  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 3 * k;
-  for (const b of S.commerces){ const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 27 * k * sc, y - 27 * k * sc, 54 * k * sc, 54 * k * sc, 12 * k); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.bld; ctx.lineWidth = 3 * k;
+  for (const b of S.commerces){ const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 30 * k * sc, y - 30 * k * sc, 60 * k * sc, 60 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
@@ -811,13 +827,13 @@ function dessiner(){
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
     const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c, th = angPorte(b);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    const bx0 = x + Math.sin(th) * .24 * cs, by0 = y - Math.cos(th) * .24 * cs;   // centre du bâtiment
-    cube(bx0 - 15 * k, by0 - 15 * k, 30 * k, 11 * k, pal, k);
-    dessinerIcone(ctx, b.type, bx0, by0, .95 * k, "#fff", pal[0]);
+    const bx0 = x + Math.sin(th) * .19 * cs, by0 = y - Math.cos(th) * .19 * cs;   // centre du bâtiment, à l'opposé de la porte
+    volume(FORMES[b.type], bx0 - 3 * k, by0 - 5 * k, 19 * k, 13 * k, pal, k, [x - 30 * k, y - 30 * k, 60 * k]);
+    dessinerIcone(ctx, b.type, bx0 - 3 * k, by0 - 5 * k, 1.2 * k, "#fff", pal[0]);
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     for (let i = 0; i < b.cap; i++){
       const bi = (i - (b.cap - 1) / 2) * .5 * cs;
-      ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 8.5 * k, 14 * k, 17 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 8.5 * k, 14 * k, 17 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
     }
     ctx.restore();
     if (b.dem){
@@ -842,12 +858,12 @@ function dessiner(){
     if (att.length){
       const f = Math.max(...att.map(b => b.attente / PATIENCE));
       const urg = f > .75, pu = urg ? 1 + .08 * Math.sin(S.t * 14) : 1, sh = urg ? Math.sin(S.t * 32) * 1.6 * k : 0;
-      ctx.strokeStyle = TH.edge; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.arc(x, y, 17 * k * pu, 0, 7); ctx.stroke();
+      ctx.strokeStyle = TH.zone; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.arc(x, y, 17 * k * pu, 0, 7); ctx.stroke();
       ctx.strokeStyle = f > .66 ? "#ef6f6c" : TH.ring; ctx.beginPath(); ctx.arc(x, y, 17 * k * pu, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
       ctx.save(); ctx.translate(sh, 0);
       const n = att.length, bw = (10 + n * 20) * k, by = y - 40 * k;
       ctx.fillStyle = TH.bubble; ctx.beginPath(); ctx.moveTo(x - 6 * k, by + 17 * k); ctx.lineTo(x + 6 * k, by + 17 * k); ctx.lineTo(x, by + 25 * k); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = att.some(b => b.pasRelie) ? "#ef6f6c" : TH.edge; ctx.lineWidth = 2.4 * k; rr(ctx, x - bw / 2, by - 8 * k, bw, 26 * k, 13 * k); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = att.some(b => b.pasRelie) ? "#ef6f6c" : TH.zone; ctx.lineWidth = 2.4 * k; rr(ctx, x - bw / 2, by - 8 * k, bw, 26 * k, 13 * k); ctx.fill(); ctx.stroke();
       att.forEach((b, i) => dessinerIcone(ctx, b.type, x - bw / 2 + (10 + i * 20) * k, by + 5 * k, .72 * k, TYPES[b.type].c[0], "#fff"));
       ctx.restore();
     } else if (oks.length){
@@ -893,7 +909,7 @@ function dessiner(){
     const a = f.t / f.dur, X = cx(f.x), Y = cy(f.y);
     if (f.k === "ring"){ ctx.globalAlpha = (1 - a) * .85; ctx.strokeStyle = f.col || TH.ring; ctx.lineWidth = 3 * k * (1 - a) + 1; ctx.beginPath(); ctx.arc(X, Y, (f.r || .5) * cs * (.35 + a * .9), 0, 7); ctx.stroke(); }
     else if (f.k === "etin"){ const d = f.v * (1 - (1 - a) * (1 - a)) * cs; ctx.globalAlpha = 1 - a; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(X + Math.cos(f.a) * d, Y + Math.sin(f.a) * d, (1 - a) * 3.6 * k + .6, 0, 7); ctx.fill(); }
-    else if (f.k === "nuage"){ const d = f.v * a * cs; ctx.globalAlpha = (1 - a) * .45; ctx.fillStyle = TH.edge; ctx.beginPath(); ctx.arc(X + Math.cos(f.a) * d, Y + Math.sin(f.a) * d * .7 + cs * .15, (4 + a * 7) * k, 0, 7); ctx.fill(); }
+    else if (f.k === "nuage"){ const d = f.v * a * cs; ctx.globalAlpha = (1 - a) * .45; ctx.fillStyle = TH.zone; ctx.beginPath(); ctx.arc(X + Math.cos(f.a) * d, Y + Math.sin(f.a) * d * .7 + cs * .15, (4 + a * 7) * k, 0, 7); ctx.fill(); }
     else if (f.k === "plus"){ const yy = Y - cs * .55 - a * cs * .5, r = 9 * k * Math.min(1, a * 6 + .4); ctx.globalAlpha = a > .7 ? (1 - a) / .3 : 1; ctx.fillStyle = "#ffd25e"; ctx.beginPath(); ctx.arc(X, yy, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a5a00"; ctx.lineWidth = 1.6 * k; ctx.stroke();
       ctx.beginPath(); ctx.arc(X, yy + r * .1, r * .55, .2, Math.PI - .2); ctx.stroke(); ctx.fillStyle = "#8a5a00"; ctx.beginPath(); ctx.arc(X - r * .35, yy - r * .25, r * .11 + .5, 0, 7); ctx.arc(X + r * .35, yy - r * .25, r * .11 + .5, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
