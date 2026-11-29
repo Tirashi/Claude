@@ -131,7 +131,34 @@ function modeleAleatoire(r){
   const gen = [genRiviere, genLac, genIles][Math.floor(r() * 3)];
   return retourner(gen(), r() < .5, r() < .5);
 }
-const DEPART = {x0: 4, y0: 6, x1: 11, y1: 15};   // le morceau ouvert au début : 7 × 9 cases
+const DEPART = {x0: 4, y0: 6, x1: 11, y1: 15};   // le morceau ouvert au début : 7 × 9 cases (déplacé selon la carte)
+// terre d'un seul tenant : étiquette de chaque case de terre, taille de sa composante (sur toute la grille ou dans une zone)
+function composantes(eau, z){
+  const comp = new Int16Array(W * H).fill(-1), tailles = [];
+  const dedans = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (!z || (x >= z.x0 && x < z.x1 && y >= z.y0 && y < z.y1));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const i = y * W + x; if (!dedans(x, y) || eau[i] || comp[i] >= 0) continue;
+    const id = tailles.length, q = [i]; comp[i] = id;
+    for (let h = 0; h < q.length; h++){ const c = q[h], cx0 = c % W, cy0 = (c / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = cx0 + dx, ny = cy0 + dy, j = ny * W + nx; if (dedans(nx, ny) && !eau[j] && comp[j] < 0){ comp[j] = id; q.push(j); } } }
+    tailles.push(q.length);
+  }
+  return {comp, tailles};
+}
+// le morceau de départ : beaucoup de terre d'un seul tenant (de quoi poser six bâtiments sans pont), un peu d'eau pour le décor, près du centre
+function choisirDepart(eau){
+  const cands = [];
+  for (let y0 = 0; y0 + 9 <= H; y0++) for (let x0 = 0; x0 + 7 <= W; x0++){
+    const z = {x0, y0, x1: x0 + 7, y1: y0 + 9}, c = composantes(eau, z);
+    const grand = Math.max(0, ...c.tailles); let eaux = 0;
+    for (let y = z.y0; y < z.y1; y++) for (let x = z.x0; x < z.x1; x++) if (eau[y * W + x]) eaux++;
+    if (grand < 40) continue;
+    cands.push({z, eaux, sc: grand - (Math.abs(x0 + 3.5 - W / 2) + Math.abs(y0 + 4.5 - H / 2)) * .3});
+  }
+  const avecEau = cands.filter(c => c.eaux >= 5 && c.eaux <= 24), liste = avecEau.length ? avecEau : cands;
+  liste.sort((p, q) => q.sc - p.sc);
+  return liste.length ? liste[0].z : Object.assign({}, DEPART);
+}
 const ouvert = (x, y) => !!S && x >= S.ouv.x0 && x < S.ouv.x1 && y >= S.ouv.y0 && y < S.ouv.y1;
 function nouvellePartie(carteId, jour){
   const carte = carteId === "jour" ? null : CARTES.find(c => c.id === carteId);
@@ -140,11 +167,16 @@ function nouvellePartie(carteId, jour){
   const eau = jour ? modeleAleatoire(rng(graine)) : carte.gen();
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
+  const depart = choisirDepart(eau), cg = composantes(eau);
   S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
-    maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, DEPART), cam: Object.assign({}, DEPART),
+    maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, ouvAt: new Float64Array(W * H).fill(-1e9)};
+  // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
+  const cz = composantes(eau, S.ouv); let gid = 0; cz.tailles.forEach((t, i) => { if (t > cz.tailles[gid]) gid = i; });
+  S.terreDepart = new Set(); cz.comp.forEach((c, i) => { if (c === gid) S.terreDepart.add(i); });
   for (const t of ["bread", "book", "flower"]) ajouterCommerce(t, 3);
   for (let i = 0; i < 3; i++) ajouterMaison(3);
+  S.initial = false;
   if (jour) ecrire("allees.jourRun", {day: jour, semaines: 0, contents: 0, fini: false});
   return S;
 }
@@ -165,6 +197,7 @@ function cellulesLibres(minD, maxD){
   const res = [];
   for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++){
     if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || !emplacementOk(x, y)) continue;
+    if (S.initial ? !S.terreDepart.has(idx(x, y)) : S.compTaille[idx(x, y)] < 8) continue;   // au début sur la grande terre ; ensuite jamais sur un îlot minuscule
     let dmin = 99, cheb = 99;
     for (const b of S.maisons.concat(S.commerces)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
     if (cheb < minD) continue;
