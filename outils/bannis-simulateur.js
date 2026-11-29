@@ -1,18 +1,19 @@
 // Les Bannis : simulateur sans écran. Joue des nuits entières avec une escouade tirée au sort
 // (3 recrues tirées par les dés de case, placement par défaut, stats qui montent seules, objet équipé si le héros peut le porter).
 // Option --lancers : le joueur dépense son or en lancers du dé d'action (3 avant la vague, un d'urgence quand un héros tombe).
-// Usage : node outils/bannis-simulateur.js [nuits=40] [--lancers]
+// Option --renfort=N : niveau de renfort de l'arbre (la nuit commence au cercle N + 1, avec l'or et les niveaux qui vont avec).
+// Usage : node outils/bannis-simulateur.js [nuits=40] [--lancers] [--renfort=N]
 "use strict";
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const ctx = {console, Math, JSON, Date, Object, Array, Number, String}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ["donnees.js", "regles.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "bannis", f), "utf8"), ctx, {filename: f});
 const {R, D} = ctx.Bannis;
-const nuits = Number(process.argv[2]) || 40, avecDes = process.argv.includes("--lancers");
+const renfort = Number((process.argv.find(a => a.startsWith("--renfort=")) || "=0").split("=")[1]), nuits = Number(process.argv[2]) || 40, avecDes = process.argv.includes("--lancers");
 const lanc = {n: {}, or: 0, orGagne: 0}; let vaguesJouees = 0;
 const atteint = [], causes = {mur: 0, heros: 0, gagne: 0}, morts = {};
 let tempsTotal = 0; const murVague = {}, nbVague = {};
 for (let n = 0; n < nuits; n++){
-  const run = R.nouvelleRun(); run.heros = R.recruesDes(run); R.placerParDefaut(run);
+  const run = R.nouvelleRun(); run.heros = R.recruesDes(run); R.appliquerRenfort(run, renfort); R.placerParDefaut(run);
   let fin = null;
   while (!fin){
     R.preparerVague(run); vaguesJouees++;

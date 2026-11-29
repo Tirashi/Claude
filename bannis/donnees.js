@@ -75,10 +75,13 @@ const MONSTRES = {
 const PALIERS = [
   {jusqua: 3, l: ["gobelin", "gelee", "guepe", "serpent", "diablotin", "ver"]},
   {jusqua: 7, l: ["araignee", "spectre", "bete", "crabe", "mante", "gueule", "maudit", "grimoire", "diablotin", "gobelin"]},
-  {jusqua: 12, l: ["loup", "squelette", "lezard", "ogre", "chimere", "tigre", "braise", "oeil", "maudit", "mante"]}
+  {jusqua: 14, l: ["loup", "squelette", "lezard", "ogre", "chimere", "tigre", "braise", "oeil", "maudit", "mante"]}
 ];
-const BOSS = {4: ["hydre"], 8: ["naga"], 12: ["seigneur", "dragon"]};
-const NB_VAGUES = 12;
+const BOSS = {4: ["hydre"], 8: ["naga"], 12: ["dragon"], 14: ["seigneur", "dragon"]};
+const NB_VAGUES = 14;
+// Sept cercles de fortifications (29/11) : deux vagues par cercle, du plus loin de la bouche à la bouche ; décors dans decor.js
+const CERCLES = ["LA LISIERE", "LA FORET", "LES RUINES", "LA CEINTURE DE PIERRE", "LES LANDES BRULEES", "LES CENDRES", "LA BOUCHE"];
+const VAGUES_PAR_CERCLE = 2;
 
 // Objets : emplacement, icône (ligne, colonne dans img/icones.png), noms possibles.
 const SLOTS = {
@@ -205,7 +208,8 @@ const ARBRE = {
   qual:    {n: "QUALITE", d: "Une gravure par palier : RARE, puis EPIQUE, puis LEGENDAIRE.", couts: [10, 24, 45]},
   quoi:    {n: "OBJETS", d: "Une gravure d'objet par palier (arme, armure, bijou).", couts: [10, 20]},
   action:  {n: "ACTION", d: "Une gravure par palier sur le dé d'action.", couts: [14, 28, 48]},
+  renfort: {n: "RENFORT", d: "Une troupe de renfort : la nuit commence au cercle suivant, avec l'or et les niveaux qui vont avec.", couts: [12, 26, 44, 70]},
   legendes: {n: "LEGENDES", d: "Classe légendaire (évolution au niveau 3).", cout: 35}
 };
-B.D = {ARBRE, FACES_DEPART, EVENEMENTS, ACTIONS, RELIQUES, HEROS, CLASSES, PORTEE, ROLES, CROISSANCE, TRAITS, MONSTRES, PALIERS, BOSS, NB_VAGUES, SLOTS, RARETES, AFFIXES, BONUS_NIVEAU, XP_NIVEAUX, NIV_LEGENDAIRE, SORTS, SORTS_DEPART, TYPES_DES, FACES_SPECIALES, DES_TROUVES, MAX_DES, MARCHAND, NOMS, NOMS_F};
+B.D = {CERCLES, VAGUES_PAR_CERCLE, ARBRE, FACES_DEPART, EVENEMENTS, ACTIONS, RELIQUES, HEROS, CLASSES, PORTEE, ROLES, CROISSANCE, TRAITS, MONSTRES, PALIERS, BOSS, NB_VAGUES, SLOTS, RARETES, AFFIXES, BONUS_NIVEAU, XP_NIVEAUX, NIV_LEGENDAIRE, SORTS, SORTS_DEPART, TYPES_DES, FACES_SPECIALES, DES_TROUVES, MAX_DES, MARCHAND, NOMS, NOMS_F};
 })();

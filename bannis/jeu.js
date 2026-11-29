@@ -208,32 +208,32 @@ function dessinerUnite(u){
   }
 }
 
-/* ---------- décor : crépuscule, volcan, Muraille ---------- */
+/* ---------- décor : les sept cercles de fortifications (decor.js, 29/11), vue de dessus ---------- */
+const DC = window.Bannis.Decor;
+function cercleCourant(){ return G.run ? R.cercleDe(G.run.vague) - 1 : D.CERCLES.length - 1; }   // l'écran titre montre la bouche
 function fond(){
   const t = G.t;
-  let g = ctx.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, "#1a1040"); g.addColorStop(.5, "#6a3a7a"); g.addColorStop(.8, "#e07a5a"); g.addColorStop(1, "#40243a");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#fff"; for (let i = 0; i < 46; i++){ ctx.globalAlpha = .3 + .3*Math.sin(t*2 + i); ctx.fillRect((i*97) % W, 36 + (i*53) % 60, 2, 2); } ctx.globalAlpha = 1;
-  // la Gueule au loin
-  ctx.fillStyle = "#3a2050"; ctx.beginPath(); ctx.moveTo(250, 104); [[340, 84], [430, 70], [490, 40], [570, 40], [630, 66], [700, 84], [760, 92], [760, 104]].forEach(p => ctx.lineTo(...p)); ctx.fill();
-  const lg = .6 + Math.sin(t*2)*.2; ctx.fillStyle = `rgba(255,${110 + lg*60},40,${lg})`; ctx.fillRect(494, 37, 72, 6);
-  ctx.fillStyle = "rgba(90,50,70,.45)"; for (let i = 0; i < 4; i++){ const yy = 36 - ((t*10 + i*20) % 70); ctx.beginPath(); ctx.arc(530 + Math.sin(t + i)*14, yy, 10 + i*4, 0, 7); ctx.fill(); }
-  // sol
-  ctx.fillStyle = "#2a1838"; ctx.fillRect(0, 100, W, H - 100);
-  for (let y = 100; y < H; y += 4){ ctx.fillStyle = y % 8 ? "#33204a" : "#2a1838"; ctx.fillRect(0, y, W, 2); }
-  ctx.fillStyle = "rgba(0,0,0,.22)"; for (let x = 0; x < W; x += 8) for (let y = 104; y < H; y += 8) if (((x + y)/8) % 2 === 0) ctx.fillRect(x, y, 4, 4);
-  // cendres
-  ctx.fillStyle = "#ffae6a"; for (const c of G.nuages){ c.y -= c.v*.016; c.x += Math.sin(t + c.y*.05)*.2; if (c.y < 0){ c.y = H; c.x = Math.random()*W; } ctx.globalAlpha = .4; ctx.fillRect(c.x, c.y, c.r, c.r); } ctx.globalAlpha = 1;
+  if (!DC.pret()){ ctx.fillStyle = "#1a1228"; ctx.fillRect(0, 0, W, H); return; }
+  const c = cercleCourant();
+  // changement de cercle pendant une nuit : le décor défile, la bannière annonce le nom
+  const prec = G.cercleRun; G.cercleRun = G.run ? c : null;
+  if (G.run){ if (prec === null || prec === undefined){ G.bandeauCercle = {c, t0: t}; G.decorTrans = null; } else if (c !== prec){ G.decorTrans = {de: prec, vers: c, t0: t}; G.bandeauCercle = {c, t0: t}; } }
+  const tr = G.decorTrans, u = tr ? Math.min(1, (t - tr.t0)/1.1) : 1, e = u*u*(3 - 2*u), dx = u < 1 ? Math.round(W*(1 - e)) : 0;
+  if (tr && u < 1){ ctx.drawImage(DC.fond(tr.de), 0, 0, W*2, H*2, -Math.round(W*e), 0, W, H); }
+  ctx.drawImage(DC.fond(c), 0, 0, W*2, H*2, dx, 0, W, H);
+  ctx.save(); ctx.translate(dx, 0); DC.animer(ctx, c, t); ctx.restore();
+  ctx.fillStyle = DC.conf(c).teinte; ctx.fillRect(0, 0, W, H);
 }
 function muraille(){
-  const y0 = 72, y1 = 302, X = R.MUR_X;
-  ctx.fillStyle = "#4a4458"; ctx.fillRect(0, y0, X, y1 - y0);
-  ctx.fillStyle = "#3a3448"; for (let y = y0 + 8; y < y1; y += 14) for (let x = ((y/14) % 2)*12; x < X; x += 24) ctx.fillRect(x, y, 22, 1);
-  ctx.fillStyle = "#2c2838"; ctx.fillRect(X - 4, y0, 4, y1 - y0);
-  ctx.fillStyle = "#5c566c"; for (let x = 0; x < X; x += 16) ctx.fillRect(x, y0 - 12, 10, 12);
-  ctx.fillStyle = "#6a6480"; ctx.fillRect(0, y0, X, 4);
-  ctx.fillStyle = "rgba(255,190,90,.6)"; ctx.fillRect(14, y0 + 30, 6, 10); ctx.fillRect(28, y0 + 120, 6, 10);
   if (G.run){ const v = G.run.mur/G.run.murMax; barre(74, 56, 90, 7, v, v > .35 ? "#e8dcc0" : "#e8402a"); texte("MURAILLE " + Math.ceil(G.run.mur), 172, 63, 12, "#fff"); }
+}
+// bannière « CERCLE n » à l'arrivée dans un nouveau cercle
+function bandeauCercle(){
+  const b = G.bandeauCercle; if (!b || !G.run) return; const u = (G.t - b.t0)/3.2; if (u < 0 || u > 1) return;
+  const a = Math.min(1, u*6, (1 - u)*4); ctx.save(); ctx.globalAlpha = a;
+  carteM(W/2 - 190, 150, 380, 58, MOD.accent, "rgba(10,20,26,.9)");
+  texteM("CERCLE " + (b.c + 1) + " SUR " + D.CERCLES.length, W/2, 174, 13, MOD.doux, "center", {ombre: false});
+  texteM(D.CERCLES[b.c], W/2, 198, 20, MOD.or, "center", {max: 360}); ctx.restore();
 }
 
 /* ---------- écrans : titre ---------- */
@@ -372,7 +372,7 @@ function acheterArbre(b, cle){
   const s = statsJoueur(), c = R.acheter(G.a, s.eclats, b, cle);
   if (!c){ msgArbre(s.eclats ? "Pas assez d'éclats." : "Tu n'as pas d'éclats : gagne une nuit ou tiens longtemps."); SON.clic(); return; }
   s.eclats -= c; ecrire("bannis.stats", s); ecrire("bannis.arbre", G.a); SON.niveau(); SON.des(4);
-  msgArbre(b === "legendes" ? "Légende débloquée : " + D.CLASSES[cle].leg.n + "." : "Palier acheté : une gravure de plus dans la FORGE.");
+  msgArbre(b === "legendes" ? "Légende débloquée : " + D.CLASSES[cle].leg.n + "." : b === "renfort" ? "Renfort acquis : la prochaine nuit commence au cercle " + (G.a.niv.renfort + 1) + "." : "Palier acheté : une gravure de plus dans la FORGE.");
 }
 function ecranArbre(){
   const a = G.a, s = statsJoueur();
@@ -386,7 +386,7 @@ function ecranArbre(){
   const msg = G.arbreMsg && G.t - G.arbreMsg.t0 < 3 ? G.arbreMsg.t : null;
   if (msg) texteM(msg, 270, 58, 12, MOD.or, "left", {max: 480});
   if (ong === "arbre"){
-    const cartes = ["classes", "qual", "quoi", "action", "legendes"];
+    const cartes = ["classes", "qual", "quoi", "action", "legendes", "renfort"];
     cartes.forEach((b, ci) => {
       const x = 8 + (ci % 3)*252, y = 66 + Math.floor(ci/3)*148;
       if (b === "legendes"){
@@ -408,8 +408,6 @@ function ecranArbre(){
         if (proch) zone(cx, cy, 36, 34, () => acheterArbre(b));
       }
     });
-    carteM(512, 214, 236, 136, MOD.bord, "rgba(14,26,34,.7)"); paragrapheM("Chaque palier acheté donne une gravure : va dans la FORGE pour la poser sur une face d'un dé de départ.", 526, 240, 208, 12.5, MOD.doux, 1.25);
-    boutonM(526, 300, 208, 40, "ALLER A LA FORGE", () => { G.arbreOnglet = "forge"; SON.clic(); }, false);
   } else {
     const br = G.forge.br, creds = b => R.creditsGravure(a, b);
     texteM("1. CHOISIS UNE GRAVURE (tes crédits)", 14, 76, 12, MOD.accent, "left");
@@ -465,7 +463,7 @@ function ecranRecrutement(){
   });
   texteM(!tousFinis ? "Les dés roulent..." : G.relR > 0 ? "Relance disponible : 1" : "Relance utilisée", 16, 330, 14, G.relR > 0 && tousFinis ? MOD.accent : MOD.doux, "left");
   boutonM(300, 304, 450, 46, "A LA MURAILLE !", () => {
-    G.run.heros = G.recrues.slice(); R.placerParDefaut(G.run); R.preparerVague(G.run); allerPlacement(); SON.pose(); }, true, tousFinis);
+    G.run.heros = G.recrues.slice(); R.appliquerRenfort(G.run, R.arbreCharger(lire("bannis.arbre", null)).niv.renfort); R.placerParDefaut(G.run); R.preparerVague(G.run); allerPlacement(); SON.pose(); }, true, tousFinis);
   if (G.tuto) ecranTuto();
 }
 
@@ -519,6 +517,7 @@ function lancerCombat(){
 function hud(){
   panneau(4, 3, W - 8, 28);
   texte("VAGUE " + G.run.vague + "/" + D.NB_VAGUES, 16, 23, 16, "#fff");
+  texte("CERCLE " + R.cercleDe(G.run.vague) + " · " + D.CERCLES[R.cercleDe(G.run.vague) - 1], 300, 23, 13, "#8fe8d4", "left", {max: 240});
   icone([12, 7], 128, 6, 22); texte(String(G.run.or), 156, 23, 16, "#ffe14a");
   if (G.ecran === "combat"){
     petit(W - 108, 5, 44, 24); texte("x" + G.vitesse, W - 86, 23, 14, "#fff", "center");
@@ -790,7 +789,7 @@ function ecranButin(dt){
   // l'escouade au repos
   for (const h of G.run.heros){ const c = R.CASES[h.slot]; if (h.leg) aura(c[0], c[1], G.t);
     if (G.evo && G.evo.h === h) continue; dessinerHeros(R.classeDe(h).spr, h.mort ? "mort" : "victoire", G.t + h.id, c[0], c[1], 1, {alpha: h.mort ? .55 : 1}); }
-  hud();
+  hud(); bandeauCercle();
   if (B.etape !== "evolution"){ filEtapes(); }
   if (B.etape === "bilan"){
     consigne("regarde les progrès de tes héros", "Chaque héros debout gagne de l'expérience.");
@@ -906,7 +905,7 @@ function ecranFin(){
   grand(60, 20, W - 120, 320);
   texte(F.gagne ? "LE JOUR SE LEVE" : "LA MURAILLE EST TOMBEE", W/2, 66, 20, F.gagne ? "#ffe14a" : "#ff6a4a", "center", {titre: true, max: 560});
   if (F.gagne) texte("LA NUIT EST TENUE", W/2, 94, 16, "#ffe14a", "center", {titre: true});
-  const l = [["Vague atteinte", F.vague + " / " + D.NB_VAGUES], ["Monstres abattus", F.kills], ["Boss abattus", F.boss], ["Éclats de Gueule gagnés", "+" + F.eclats], ["Éclats en réserve", F.total], ["Record", "vague " + F.record]];
+  const l = [["Vague atteinte", F.vague + " / " + D.NB_VAGUES + "  ·  cercle " + R.cercleDe(F.vague)], ["Monstres abattus", F.kills], ["Boss abattus", F.boss], ["Éclats de Gueule gagnés", "+" + F.eclats], ["Éclats en réserve", F.total], ["Record", "vague " + F.record]];
   l.forEach(([a, b], i) => { texte(a, 90, 126 + i*30, 15, "#fff"); texte(String(b), 400, 126 + i*30, 15, "#ffe14a", "right"); });
   paragraphe("Les éclats achètent des gravures et des légendes dans l'arbre des dés.", 90, 318, 330, 12, "#ffe3a8");
   bouton(450, 110, 260, 48, "NOUVELLE NUIT", () => { nouvelleNuit(); SON.clic(); }, true, true);
@@ -1000,7 +999,7 @@ function boucle(now){
       const s = t.gros ? 1.4 - Math.min(.4, t.t*2) : 1; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - (t.t - .5)*2); ctx.translate(t.x, t.y - t.t*40); ctx.scale(s, s);
       texte(t.v, 0, 0, t.petit ? 13 : 20, t.c, "center"); ctx.restore(); t.d = 1; }
     G.txt = G.txt.filter(t => t.t < (t.d || 1));
-    hud(); bandeau(); cartes(); objets();
+    hud(); bandeau(); cartes(); objets(); bandeauCercle();
     if (G.lancer) ecranLancer(dt);
     if (G.tuto) ecranTuto();
   }

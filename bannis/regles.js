@@ -111,6 +111,22 @@ function monterNiveau(h){
 }
 function equiper(h, o){ const ancien = h.equip[o.slot]; const avant = stats(h).pv; h.equip[o.slot] = o; const apres = stats(h).pv; h.pv = Math.max(1, Math.min(apres, h.pv + (apres - avant))); return ancien; }
 
+/* ---------- cercles de fortifications (29/11) ---------- */
+const cercleDe = v => Math.min(D.CERCLES.length, Math.ceil(v/D.VAGUES_PAR_CERCLE));
+// le renfort (arbre) fait commencer la nuit au cercle suivant : 1re vague du cercle niv + 1
+const vagueDepart = niv => niv > 0 ? niv*D.VAGUES_PAR_CERCLE + 1 : 1;
+// à appliquer une fois l'escouade formée : or de départ et niveaux des héros à hauteur de la vague de départ
+function appliquerRenfort(run, niv){
+  const v = vagueDepart(niv); run.depart = v; if (v <= 1) return;
+  // la troupe a « déjà tenu » les vagues sautées : expérience, un objet équipé par vague, un peu d'or
+  for (let w = 1; w < v; w++){
+    run.vague = w;
+    for (const h of run.heros){ const k = gagnerXp(h, xpDeVague(run)*1.5); for (let i = 0; i < k; i++) monterNiveau(h); }
+    const o = genererObjet(w, !!D.BOSS[w], run), h = run.heros.find(x => peutPorter(x, o) && !x.equip[o.slot]) || run.heros.find(x => peutPorter(x, o)); if (h) equiper(h, o);
+  }
+  run.vague = v; run.or += 18*(v - 1); for (const h of run.heros) h.pv = stats(h).pv;
+}
+
 /* ---------- run ---------- */
 function nouvelleRun(){
   return {v: VERSION_RUN, vague: 1, or: 20, mur: 100, murMax: 100, heros: [], stock: {potion: 1, parchemin: 1, vue: 1}, kills: 0, boss: 0, revele: false, debut: Date.now(),
@@ -395,10 +411,11 @@ function graverSymbole(run, offre, d, i){   // run : un objet portant .faces   /
 }
 // ---- arbre des dés (entre les nuits) ----
 const BRANCHES = ["classes", "qual", "quoi", "action"];
-function arbreDefaut(){ return {niv: {classes: 0, qual: 0, quoi: 0, action: 0}, gravees: {classes: 0, qual: 0, quoi: 0, action: 0}, legendaires: [], faces: null}; }
+function arbreDefaut(){ return {niv: {classes: 0, qual: 0, quoi: 0, action: 0, renfort: 0}, gravees: {classes: 0, qual: 0, quoi: 0, action: 0}, legendaires: [], faces: null}; }
 function arbreCharger(a){
   const d = arbreDefaut(); if (!a || typeof a !== "object") return d;
   for (const b of BRANCHES){ d.niv[b] = Math.max(0, Math.min(D.ARBRE[b].couts.length, (a.niv && a.niv[b]) | 0)); d.gravees[b] = Math.max(0, Math.min(d.niv[b], (a.gravees && a.gravees[b]) | 0)); }
+  d.niv.renfort = Math.max(0, Math.min(D.ARBRE.renfort.couts.length, (a.niv && a.niv.renfort) | 0));
   d.legendaires = Array.isArray(a.legendaires) ? a.legendaires.filter(k => D.CLASSES[k]) : [];
   const f = a.faces; if (f && Array.isArray(f.slots) && f.slots.length === 3 && f.slots.every(x => Array.isArray(x) && x.length === 6 && x.every(c => D.CLASSES[c])) && ["quoi", "qual", "action"].every(k => Array.isArray(f[k]) && f[k].length === 6)) d.faces = f;
   return d;
@@ -443,7 +460,7 @@ function appliquerEvenement(run, k){
 }
 
 function xpDeVague(run){ return 12 + run.vague*4; }
-function eclatsDeRun(run, gagne){ return run.vague*4 + Math.floor(run.kills/4) + run.boss*10 + (gagne ? 30 : 0); }
+function eclatsDeRun(run, gagne){ return (run.vague - (run.depart || 1) + 1)*4 + Math.floor(run.kills/4) + run.boss*10 + (gagne ? 30 : 0); }
 
 /* ---------- sauvegarde ---------- */
 function sauver(run){ const c = Object.assign({}, run); delete c.compo; return JSON.stringify(c); }
@@ -458,7 +475,7 @@ function charger(txt){
   catch (e){ return null; }
 }
 
-B.R = {W, ZONE, MUR_X, CASES, creerHeros, recrues, recruesDes, BRANCHES, arbreDefaut, arbreCharger, creditsGravure, prochainCout, facesGravables, facesDeDepart, acheter, graverArbre, remettreAZero, lancerAction, appliquerRelique, peutLancer, debutLancers, PRIX_BASE, PAS_PRIX, MAX_HEROS, recrueDeCase, nouvellesFaces, faceAuHasard, graverSymbole, lancerEvenement, appliquerEvenement, classesDesDes, stats, classeDe, nivSuivant, gagnerXp, propositionsNiveau, appliquerBonus, peutEvoluer, evoluer,
+B.R = {cercleDe, vagueDepart, appliquerRenfort, W, ZONE, MUR_X, CASES, creerHeros, recrues, recruesDes, BRANCHES, arbreDefaut, arbreCharger, creditsGravure, prochainCout, facesGravables, facesDeDepart, acheter, graverArbre, remettreAZero, lancerAction, appliquerRelique, peutLancer, debutLancers, PRIX_BASE, PAS_PRIX, MAX_HEROS, recrueDeCase, nouvellesFaces, faceAuHasard, graverSymbole, lancerEvenement, appliquerEvenement, classesDesDes, stats, classeDe, nivSuivant, gagnerXp, propositionsNiveau, appliquerBonus, peutEvoluer, evoluer,
   genererObjet, genererButin, graverFace, nouveauDe, deTrouve, texteBonus, equiper, peutPorter, statsAvec, monterNiveau, nouvelleRun, nomsPris, placerParDefaut, preparerVague, composerVague, apercu, debutCombat, vivants, etape,
   lancerDes, resultatDes, tirerSort, jeterSort, utiliserObjet, xpDeVague, eclatsDeRun, sauver, charger,
   graine(f){ alea = f || Math.random; }};
