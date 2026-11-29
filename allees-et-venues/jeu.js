@@ -142,7 +142,7 @@ function nouvellePartie(carteId, jour){
   for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, DEPART), cam: Object.assign({}, DEPART),
-    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false};
+    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, ouvAt: new Float64Array(W * H).fill(-1e9)};
   for (const t of ["bread", "book", "flower"]) ajouterCommerce(t, 3);
   for (let i = 0; i < 3; i++) ajouterMaison(3);
   if (jour) ecrire("allees.jourRun", {day: jour, semaines: 0, contents: 0, fini: false});
@@ -398,12 +398,14 @@ function choisirCarte(c){
   S.attente = false; $("semaine").hidden = true;
   ajouterMaison(3);
 }
-// le village s'ouvre : une colonne de plus et une rangée de plus en haut et en bas, la caméra recule
+// le village s'ouvre : 2 colonnes et 3 rangées de plus, la caméra recule, le nouveau terrain se dévoile
 function agrandir(){
-  const o = S.ouv;
-  if (o.x0 > 0 && (S.semaine % 2 === 0 || o.x1 >= W)) o.x0--; else if (o.x1 < W) o.x1++; else if (o.x0 > 0) o.x0--;
-  if (o.y0 > 0) o.y0--; if (o.y1 < H) o.y1++;
-  toast("Le village s'agrandit");
+  const o = S.ouv, av = Object.assign({}, o), impair = S.semaine % 2 === 1;
+  if (o.x0 > 0) o.x0--; if (o.x1 < W) o.x1++;
+  if (o.y0 > 0) o.y0 -= Math.min(o.y0, impair ? 2 : 1); if (o.y1 < H) o.y1 += Math.min(H - o.y1, impair ? 1 : 2);
+  const now = performance.now();
+  for (let y = o.y0; y < o.y1; y++) for (let x = o.x0; x < o.x1; x++) if (x < av.x0 || x >= av.x1 || y < av.y0 || y >= av.y1) S.ouvAt[idx(x, y)] = now;
+  toast("Le village s'agrandit !");
 }
 
 /* ---------- progression ---------- */
@@ -460,28 +462,42 @@ function dessiner(){
   // eau : rive puis eau
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.eau[idx(x, y)]){ ctx.fillStyle = TH.bank; rr(ctx, ox + x * cs - .42 * cs, oy + y * cs - .42 * cs, cs * 1.84, cs * 1.84, cs * .62); ctx.fill(); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.eau[idx(x, y)]){ ctx.fillStyle = TH.water; rr(ctx, ox + x * cs - .24 * cs, oy + y * cs - .24 * cs, cs * 1.48, cs * 1.48, cs * .36); ctx.fill(); }
-  // terrain pas encore ouvert : voilé
-  ctx.fillStyle = TH.ground; ctx.globalAlpha = .62;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!ouvert(x, y)) ctx.fillRect(ox + x * cs - .5, oy + y * cs - .5, cs + 1, cs + 1);
+  // terrain pas encore ouvert : voilé ; le terrain qui vient de s'ouvrir se dévoile peu à peu
+  const tNow = performance.now();
+  ctx.fillStyle = TH.ground;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const al = ouvert(x, y) ? .62 * (1 - Math.min(1, (tNow - S.ouvAt[idx(x, y)]) / 2200)) : .62;
+    if (al > .01){ ctx.globalAlpha = al; ctx.fillRect(ox + x * cs - .5, oy + y * cs - .5, cs + 1, cs + 1); }
+  }
   ctx.globalAlpha = 1;
-  // routes
+  ctx.strokeStyle = TH.edge; ctx.lineWidth = 2.5 * k; ctx.setLineDash([8 * k, 7 * k]); ctx.lineCap = "butt";
+  ctx.strokeRect(ox + S.ouv.x0 * cs, oy + S.ouv.y0 * cs, (S.ouv.x1 - S.ouv.x0) * cs, (S.ouv.y1 - S.ouv.y0) * cs);
+  ctx.setLineDash([]);
+  // routes : fines, coins arrondis ; vers un bâtiment la route s'arrête au bord de son terrain
   const segs = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
-    const i = idx(x, y); const r = S.route[i], b = S.bat[i];
-    if (!r) continue;
-    segs.push([x, y, x, y]);
-    for (const [dx, dy] of VOIS){ const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue; const nb = S.bat[idx(nx, ny)]; if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)] || nb) segs.push([x, y, nx, ny]); }
+    if (!S.route[idx(x, y)]) continue;
+    segs.push([x, y, x, y, cx(x), cy(y)]);
+    for (const [dx, dy] of VOIS){
+      const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
+      const nb = S.bat[idx(nx, ny)];
+      if (nb){ const l = cs * (1 - (nb.k === "commerce" ? .675 : .425) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l]); }
+      else if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)]) segs.push([x, y, nx, ny, cx(nx), cy(ny)]);
+    }
   }
+  const tracerSegs = () => { ctx.beginPath(); for (const [x0, y0, , , px, py] of segs){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(px, py); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const pass of [0, 1]){
-    ctx.strokeStyle = pass ? TH.road : TH.edge; ctx.lineWidth = cs * (pass ? .4 : .52);
-    ctx.beginPath(); for (const [x0, y0, x1, y1] of segs){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); } ctx.stroke();
-  }
+  ctx.strokeStyle = TH.edge; ctx.lineWidth = cs * .32 + 7 * k; tracerSegs();
+  // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
+  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 3 * k;
+  for (const b of S.commerces){ const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 27 * k * sc, y - 27 * k * sc, 54 * k * sc, 54 * k * sc, 12 * k); ctx.fill(); ctx.stroke(); }
+  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .32; tracerSegs();
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
   for (const [col, lo, hi] of [["#ffb347", .85, 1.7], ["#ef6f6c", 1.7, 99]]){
-    ctx.strokeStyle = col; ctx.lineWidth = cs * .34; ctx.beginPath(); let n = 0;
-    for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)]) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
+    ctx.strokeStyle = col; ctx.lineWidth = cs * .2; ctx.beginPath(); let n = 0;
+    for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
   }
   // rambardes des ponts
@@ -493,16 +509,23 @@ function dessiner(){
     else { ctx.moveTo(cx(x) - cs * .26, cy(y) - cs * .5); ctx.lineTo(cx(x) - cs * .26, cy(y) + cs * .5); ctx.moveTo(cx(x) + cs * .26, cy(y) - cs * .5); ctx.lineTo(cx(x) + cs * .26, cy(y) + cs * .5); }
     ctx.stroke();
   }
-  // commerces
+  // commerces : le bâtiment en haut du terrain, les places de parking en bas (une voiture par client en cours)
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
-    const x = cx(b.x), y = cy(b.y), sc = pop(b);
+    const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c;
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 3 * k; rr(ctx, x - 27 * k, y - 27 * k, 54 * k, 54 * k, 12 * k); ctx.fill(); ctx.stroke();
-    const pal = TYPES[b.type].c;
-    cube(x - 17 * k, y - 17 * k, 34 * k, 16 * k, pal, k);
-    dessinerIcone(ctx, b.type, x, y - 1 * k, 1.05 * k, "#fff", pal[0]);
-    if (b.charge > 0){ ctx.fillStyle = TH.ring; ctx.beginPath(); ctx.arc(x + 19 * k, y - 19 * k, 9 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
-      ctx.fillStyle = TH.ground; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText(b.charge, x + 19 * k, y - 15.2 * k); }
+    cube(x - 15 * k, y - 24 * k, 30 * k, 11 * k, pal, k);
+    dessinerIcone(ctx, b.type, x, y - 9.5 * k, .95 * k, "#fff", pal[0]);
+    for (let i = 0; i < b.cap; i++){
+      const bx = x + (i - (b.cap - 1) / 2) * 21 * k, occ = i < (b.enService || 0);
+      ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bx - 9 * k, y + 8 * k, 18 * k, 15 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
+      if (occ){
+        ctx.fillStyle = pal[0]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * k; rr(ctx, bx - 5.5 * k, y + 10 * k, 11 * k, 11 * k, 3 * k); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.75)"; rr(ctx, bx - 3.4 * k, y + 11.4 * k, 6.8 * k, 4 * k, 1.5 * k); ctx.fill();
+      }
+    }
+    const fl = longueurFile(b);
+    if (fl > 0){ ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(x + 22 * k, y - 22 * k, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText(fl, x + 22 * k, y - 18.2 * k); }
     ctx.restore();
   }
   // maisons
@@ -517,7 +540,7 @@ function dessiner(){
       ctx.strokeStyle = f > .66 ? "#ef6f6c" : TH.ring; ctx.beginPath(); ctx.arc(x, y, 17 * k, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
       const n = att.length, bw = (10 + n * 20) * k, by = y - 40 * k;
       ctx.fillStyle = TH.bubble; ctx.beginPath(); ctx.moveTo(x - 6 * k, by + 17 * k); ctx.lineTo(x + 6 * k, by + 17 * k); ctx.lineTo(x, by + 25 * k); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = TH.edge; ctx.lineWidth = 2 * k; rr(ctx, x - bw / 2, by - 8 * k, bw, 26 * k, 13 * k); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = att.some(b => b.pasRelie) ? "#ef6f6c" : TH.edge; ctx.lineWidth = 2.4 * k; rr(ctx, x - bw / 2, by - 8 * k, bw, 26 * k, 13 * k); ctx.fill(); ctx.stroke();
       att.forEach((b, i) => dessinerIcone(ctx, b.type, x - bw / 2 + (10 + i * 20) * k, by + 5 * k, .72 * k, TYPES[b.type].c[0], "#fff"));
     } else if (oks.length){
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#8fcf9a"; ctx.lineWidth = 2.5 * k; ctx.beginPath(); ctx.arc(x + 13 * k, y - 22 * k, 10 * k, 0, 7); ctx.fill(); ctx.stroke();
@@ -589,12 +612,19 @@ cv.addEventListener("pointerdown", e => {
   if (outil === "gomme") effacer(x, y); else poser(x, y);
 });
 cv.addEventListener("pointermove", e => {
-  if (!doigt || !S) return;
+  if (!doigt || !S || doigt.stop) return;
   const [x, y] = celluleDe(e); if (x === doigt.x && y === doigt.y) return;
   doigt.bouge = true;
-  const fn = outil === "gomme" ? ((a, b) => { effacer(a, b); }) : poser;
   const xx = Math.max(0, Math.min(W - 1, x)), yy = Math.max(0, Math.min(H - 1, y));
-  tracer(doigt.x, doigt.y, xx, yy, fn); doigt.x = xx; doigt.y = yy;
+  if (outil === "gomme"){ tracer(doigt.x, doigt.y, xx, yy, (a, b) => { effacer(a, b); }); doigt.x = xx; doigt.y = yy; return; }
+  // une route ne traverse pas un bâtiment : le tracé s'arrête contre lui (il faut repartir de l'autre côté)
+  let dernier = [doigt.x, doigt.y];
+  const ok = tracer(doigt.x, doigt.y, xx, yy, (a, b) => {
+    if (S.bat[idx(a, b)] && !(a === doigt.x0 && b === doigt.y0)){ doigt.stop = true; return false; }
+    const r = poser(a, b); if (r !== false) dernier = [a, b]; return r;
+  });
+  doigt.x = dernier[0]; doigt.y = dernier[1];
+  if (!ok && !doigt.stop) doigt.stop = true;
 });
 function leve(){
   if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (2 places)"); }
@@ -646,7 +676,7 @@ let dernier = 0;
 function boucle(ts){
   const dt = Math.min(.05, (ts - dernier) / 1000 || 0); dernier = ts;
   if (S && !S.pause && !S.attente && !S.fini) etape(dt * S.vitesse);
-  if (S){ const f = Math.min(1, dt * 2.5); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
+  if (S){ const f = Math.min(1, dt * 1.3); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
   majHud(); dessiner();
   requestAnimationFrame(boucle);
 }
