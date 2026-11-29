@@ -46,17 +46,18 @@ Pas de couleurs à assortir : **les maisons sont neutres et ont des besoins** (p
 - **Nom : Allées et Venues.**
 
 ## Le prototype (28/11, `allees-et-venues/`, démo sur l'accueil)
-- **Terrain** : grille 9 × 14, eau en cases ; une route sur l'eau devient un pont (stock de ponts séparé : 6 au départ). Stock de routes : 60, +20 chaque semaine, la gomme rend la route.
+- **Terrain** : grande grille 14 × 22 (eau en cases, générée par `genRiviere`, `genLac`, `genIles` ; la carte du jour tire un modèle et le retourne au hasard). La partie commence sur un morceau de 7 × 9 cases au centre ; **chaque semaine la zone s'ouvre** (une colonne de plus, une rangée de plus en haut et en bas) et la caméra recule en douceur ; le terrain pas encore ouvert est voilé. Une route sur l'eau devient un pont (stock séparé : 6 au départ, +3 par carte). Routes : **30 au départ, +10 par semaine** (+25 par carte), la gomme les rend.
 - **Maisons** : neutres, 1 à 3 besoins selon la semaine ; un besoin se réveille au bout de 8 à 26 s puis toutes les 18 à 42 s après un trajet réussi.
 - **Trajet** : parcours en largeur sur les cases de route, du commerce du bon type le plus proche qui a de la place (3 clients à la fois) ; une voiture part, sert 1,4 s, revient. Route effacée sous la voiture : elle s'arrête et le besoin repart en attente.
 - **Patience** 45 s : anneau autour de la maison ; si elle se vide, −10 de bonheur ; +1,5 par habitant content ; 0 = fin.
-- **Temps** : un jour = 16 s (x1, x2, x3), une semaine = 7 jours. Une maison chaque jour, un commerce supplémentaire tous les trois jours (le type le plus demandé).
-- **Fin de semaine** : bilan puis **une carte sur deux** (nouveau commerce, +40 routes, +4 ponts, commerce de plus, fête du village).
+- **Temps** : un jour = 16 s (x1, x2, x3), une semaine = 7 jours. Une maison par jour dans la limite de **4 + 3 × semaine** maisons, un commerce supplémentaire tous les trois jours (le type le plus demandé). Les bâtiments sont espacés d'au moins 3 cases quand c'est possible (2 en dernier recours) et gardent toujours 2 cases voisines libres. Mesuré à la simulation : environ 15 % de la zone ouverte en bâtiments (contre 46 % sur l'ancienne petite carte, qui saturait de routes).
+- **Fin de semaine** : bilan puis **une carte sur deux** (nouveau commerce, +25 routes, +3 ponts, commerce de plus, fête du village).
 - **Interface** : barre du bas (Routes, Gomme, Ponts, Vitesse), fiche d'une maison au toucher, menu avec cartes et étoiles, carte du jour, pause automatique quand la page se cache, aide au premier lancement.
 - **Sauvegardes** : `allees.cartes` {carte: {semaines, contents}}, `allees.jour` {AAAAMMJJ: …}, `allees.jourRun`, `allees.theme`, `allees.aide`. Transfert `LUDO1-` dans la fiche. Pas de partie sauvegardée en cours.
 - **Objet de test** : `window.Allees` (`etat()`, `etape(dt)`, `demo()`, `relier(...)`, `demarrer(id, true)`).
 
 ## Reste à faire
+0. **Embouteillages** (idée du 29/11) : une route ne porte qu'un nombre limité de voitures, un axe surchargé ralentit tout ; à régler après essai de la carte qui s'agrandit.
 1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.
 2. Équilibrage sur le téléphone (rythme des maisons, patience, premiers jours).
 3. Rond-points, sens uniques, feux (boutons de la maquette) ; heures des besoins (pain le matin, café l'après-midi).

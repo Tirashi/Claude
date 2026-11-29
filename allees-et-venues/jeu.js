@@ -2,7 +2,7 @@
    Scripts classiques, canvas 2D. Objet de test : window.Allees. */
 (function(){
 "use strict";
-const W = 9, H = 14;
+const W = 14, H = 22;          // grande grille ; la partie commence sur un petit morceau et s'agrandit chaque semaine
 const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 3.2;     // cases par seconde
@@ -22,17 +22,38 @@ const COMM = {bread: ["Une boulangerie", "Une boulangerie de plus"], book: ["Une
 const ORDRE = ["bread", "book", "flower", "cafe", "panier", "soin"];
 
 /* ---------- cartes ---------- */
+function genRiviere(){
+  const e = new Uint8Array(W * H); let prev = null;
+  for (let y = 0; y < H; y++){
+    const x = Math.round(7 + 2.2 * Math.sin(y / 3.1)); e[y * W + x] = 1;
+    if (prev !== null && prev !== x) for (let k = Math.min(prev, x); k <= Math.max(prev, x); k++) e[y * W + k] = 1;
+    prev = x;
+  }
+  return e;
+}
+function genLac(){
+  const e = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    if (((x - 6.5) / 3.4) ** 2 + ((y - 10.5) / 3.9) ** 2 < 1 || ((x - 11) / 2.1) ** 2 + ((y - 17) / 2.2) ** 2 < 1 || ((x - 2) / 1.8) ** 2 + ((y - 3) / 1.8) ** 2 < 1) e[y * W + x] = 1;
+  return e;
+}
+function genIles(){
+  const e = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) e[y * W + 7] = 1;
+  for (let x = 0; x < W; x++) e[11 * W + x] = 1;
+  e[11 * W + 7] = 0;
+  return e;
+}
 const CARTES = [
-  {id: "riviere", nom: "La Rivière", sous: "Une rivière sépare le village.", graine: 11, grille: [
-    "....#....", "....#....", "....##...", ".....#...", ".....#...", "....##...", "...##....",
-    "...#.....", "...##....", "....#....", "....#....", "....##...", ".....#...", ".....#..."]},
-  {id: "lac", nom: "Le Lac", sous: "Un grand lac au milieu.", graine: 23, grille: [
-    ".........", ".........", "..###....", ".#####...", ".#####..#", ".#####..#", "..###...#",
-    ".......##", ".......#.", ".........", ".........", ".........", ".........", "........."]},
-  {id: "iles", nom: "Les Îles", sous: "Quatre rives à relier.", graine: 37, grille: [
-    "....#....", "....#....", "....#....", "....#....", "....#....", "....#....", "####.####",
-    "....#....", "....#....", "....#....", "....#....", "....#....", "....#....", "....#...."]}
+  {id: "riviere", nom: "La Rivière", sous: "Une rivière sépare le village.", graine: 11, gen: genRiviere},
+  {id: "lac", nom: "Le Lac", sous: "Un grand lac au milieu.", graine: 23, gen: genLac},
+  {id: "iles", nom: "Les Îles", sous: "Quatre rives à relier.", graine: 37, gen: genIles}
 ];
+function retourner(e, h, v){
+  const o = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[y * W + x] = e[(v ? H - 1 - y : y) * W + (h ? W - 1 - x : x)];
+  return o;
+}
 const SEUILS_ETOILES = [3, 6, 10];             // semaines terminées pour 1, 2, 3 étoiles
 const DEBLOCAGE = {riviere: 0, lac: 2, iles: 5}; // étoiles totales demandées
 
@@ -105,22 +126,20 @@ function urlIcone(type, taille, fg){
 
 /* ---------- création d'une partie ---------- */
 function modeleAleatoire(r){
-  const base = CARTES[Math.floor(r() * 3)].grille.map(l => l.split(""));
-  if (r() < .5) base.forEach(l => l.reverse());
-  if (r() < .5) base.reverse();
-  return base.map(l => l.join(""));
+  const gen = [genRiviere, genLac, genIles][Math.floor(r() * 3)];
+  return retourner(gen(), r() < .5, r() < .5);
 }
+const DEPART = {x0: 4, y0: 6, x1: 11, y1: 15};   // le morceau ouvert au début : 7 × 9 cases
+const ouvert = (x, y) => !!S && x >= S.ouv.x0 && x < S.ouv.x1 && y >= S.ouv.y0 && y < S.ouv.y1;
 function nouvellePartie(carteId, jour){
   const carte = carteId === "jour" ? null : CARTES.find(c => c.id === carteId);
   const graine = jour ? jour : carte.graine;
   const rSpawn = rng(graine * 7 + 1), rMisc = rng(graine * 13 + 5), rCartes = rng(graine * 17 + 9);
-  const grille = jour ? modeleAleatoire(rng(graine)) : carte.grille;
-  const eau = new Uint8Array(W * H);
-  grille.forEach((l, y) => { for (let x = 0; x < W; x++) if (l[x] === "#") eau[idx(x, y)] = 1; });
+  const eau = jour ? modeleAleatoire(rng(graine)) : carte.gen();
   const blobs = []; const rb = rng(graine * 3 + 2);
-  for (let i = 0; i < 7; i++) blobs.push([rb() * W, rb() * H, 1.4 + rb() * 2.4]);
+  for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
   S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
-    maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 60, ponts: 6,
+    maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, DEPART), cam: Object.assign({}, DEPART),
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: []};
   for (const t of ["bread", "book", "flower"]) ajouterCommerce(t, 3);
   for (let i = 0; i < 3; i++) ajouterMaison(3);
@@ -142,7 +161,7 @@ function emplacementOk(x, y){
 }
 function cellulesLibres(minD, maxD){
   const res = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+  for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++){
     if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || !emplacementOk(x, y)) continue;
     let dmin = 99, cheb = 99;
     for (const b of S.maisons.concat(S.commerces)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
@@ -154,18 +173,18 @@ function cellulesLibres(minD, maxD){
 }
 function choisirCellule(minD, maxD){
   let l = cellulesLibres(minD, maxD);
+  if (!l.length) l = cellulesLibres(minD, 0);
   if (!l.length) l = cellulesLibres(2, 0);
-  if (!l.length) l = cellulesLibres(1, 0);
   return l.length ? l[Math.floor(S.rSpawn() * l.length)] : null;
 }
 function ajouterCommerce(type, minD){
-  const c = choisirCellule(minD || 2, 5); if (!c) return null;
+  const c = choisirCellule(minD || 3, 6); if (!c) return null;
   const b = {k: "commerce", type, x: c[0], y: c[1], cap: 3, charge: 0, servis: 0, ne: S.t};
   S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; return b;
 }
 function nbBesoins(){ const w = S.semaine; const r = S.rSpawn(); return w < 3 ? 1 : w < 6 ? (r < .5 ? 1 : 2) : (r < .35 ? 1 : r < .75 ? 2 : 3); }
 function ajouterMaison(minD){
-  const c = choisirCellule(minD || 2, 5); if (!c) return null;
+  const c = choisirCellule(minD || 3, 6); if (!c) return null;
   const n = nbBesoins(), types = S.debloques.slice(), besoins = [];
   while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; besoins.push({type: t, etat: "repos", cd: 8 + S.rMisc() * 18, attente: 0, essai: 0, ok: 0, libre: true}); }
   const b = {k: "maison", x: c[0], y: c[1], besoins, ne: S.t};
@@ -176,7 +195,7 @@ function ajouterMaison(minD){
 const VOIS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const dans = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 function poser(x, y){
-  if (!dans(x, y)) return true;
+  if (!dans(x, y) || !ouvert(x, y)) return true;
   const i = idx(x, y);
   if (S.bat[i] || S.route[i]) return true;
   if (S.eau[i]){ if (S.ponts <= 0){ toast("Plus de ponts !"); return false; } S.ponts--; }
@@ -184,7 +203,7 @@ function poser(x, y){
   S.route[i] = 1; S.premiereRoute = true; return true;
 }
 function effacer(x, y){
-  if (!dans(x, y)) return;
+  if (!dans(x, y) || !ouvert(x, y)) return;
   const i = idx(x, y);
   if (!S.route[i]) return;
   S.route[i] = 0; if (S.eau[i]) S.ponts++; else S.routes++;
@@ -279,12 +298,12 @@ function servi(v){
   v.besoin.etat = "repos"; v.besoin.cd = 18 + S.rMisc() * 24; v.besoin.ok = 1.3;
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5);
 }
+const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
   const j = S.nJour % 7;
   if (j === 0){ finSemaine(); return; }
-  if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else ajouterMaison(2);
-  if (S.nJour > 1 && S.nJour % 4 === 0) ajouterMaison(2);
+  if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else if (S.maisons.length < plafondMaisons()) ajouterMaison(3);
   toast(NOMS_JOURS[j] + " : le village grandit");
 }
 function ajouterBesoinCommerce(){
@@ -294,7 +313,7 @@ function ajouterBesoinCommerce(){
     const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length;
     const s = dem / (com + .5); if (s > score){ score = s; pire = t; }
   }
-  if (pire){ const b = ajouterCommerce(pire, 2); if (b) toast("Nouveau commerce : " + TYPES[pire].n); }
+  if (pire){ const b = ajouterCommerce(pire, 3); if (b) toast("Nouveau commerce : " + TYPES[pire].n); }
 }
 
 /* ---------- fin de semaine et cartes ---------- */
@@ -306,8 +325,8 @@ function finSemaine(){
   const pool = [];
   const suivant = ORDRE.find(t => !S.debloques.includes(t));
   if (suivant) pool.push({id: "type", type: suivant, titre: COMM[suivant][0], desc: "Nouveau besoin pour les habitants et un premier commerce.", tag: "Nouveau commerce"});
-  pool.push({id: "routes", titre: "+40 routes", desc: "De quoi relier tout le monde.", tag: "Matériel"});
-  pool.push({id: "ponts", titre: "+4 ponts", desc: "Pour franchir l'eau.", tag: "Matériel"});
+  pool.push({id: "routes", titre: "+25 routes", desc: "De quoi prolonger le réseau.", tag: "Matériel"});
+  pool.push({id: "ponts", titre: "+3 ponts", desc: "Pour franchir l'eau.", tag: "Matériel"});
   const deja = S.debloques.slice(); let pire = deja[0], sc = -1;
   for (const t of deja){ const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length; if (dem / (com + .5) > sc){ sc = dem / (com + .5); pire = t; } }
   pool.push({id: "extra", type: pire, titre: COMM[pire][1], desc: "Pour désengorger la file d'attente.", tag: "Commerce"});
@@ -329,14 +348,21 @@ function finSemaine(){
   $("semaine").hidden = false;
 }
 function choisirCarte(c){
-  if (c.id === "type"){ S.debloques.push(c.type); ajouterCommerce(c.type, 2); }
-  else if (c.id === "routes") S.routes += 40;
-  else if (c.id === "ponts") S.ponts += 4;
-  else if (c.id === "extra") ajouterCommerce(c.type, 2);
+  if (c.id === "type"){ S.debloques.push(c.type); ajouterCommerce(c.type, 3); }
+  else if (c.id === "routes") S.routes += 25;
+  else if (c.id === "ponts") S.ponts += 3;
+  else if (c.id === "extra") ajouterCommerce(c.type, 3);
   else if (c.id === "fete") S.bonheur = Math.min(100, S.bonheur + 20);
-  S.routes += 20; S.semaine++;
+  S.routes += 10; S.semaine++; agrandir();
   S.attente = false; $("semaine").hidden = true;
-  ajouterMaison(2);
+  ajouterMaison(3);
+}
+// le village s'ouvre : une colonne de plus et une rangée de plus en haut et en bas, la caméra recule
+function agrandir(){
+  const o = S.ouv;
+  if (o.x0 > 0 && (S.semaine % 2 === 0 || o.x1 >= W)) o.x0--; else if (o.x1 < W) o.x1++; else if (o.x0 > 0) o.x0--;
+  if (o.y0 > 0) o.y0--; if (o.y1 < H) o.y1++;
+  toast("Le village s'agrandit");
 }
 
 /* ---------- progression ---------- */
@@ -361,13 +387,18 @@ function finPartie(){
 }
 
 /* ---------- affichage ---------- */
+let aw = 390, ah = 600, hautY = 72;
 function redim(){
   const r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  const haut = 66 + 6, bas = 122;
-  const dispo = r.height - haut - bas;
-  cs = Math.floor(Math.min((r.width - 30) / W, dispo / H)); if (cs < 20) cs = 20;
-  ox = Math.round((r.width - cs * W) / 2); oy = Math.round(haut + (dispo - cs * H) / 2);
+  hautY = 66 + 6; aw = r.width; ah = r.height - hautY - 122;
+  vue();
+}
+// la caméra montre la zone ouverte (elle recule en douceur quand le village s'agrandit)
+function vue(){
+  const c = S ? S.cam : DEPART, cw = c.x1 - c.x0, ch = c.y1 - c.y0;
+  cs = Math.min((aw - 24) / cw, ah / ch);
+  ox = (aw - cw * cs) / 2 - c.x0 * cs; oy = hautY + (ah - ch * cs) / 2 - c.y0 * cs;
 }
 const cx = x => ox + (x + .5) * cs, cy = y => oy + (y + .5) * cs;
 function cube(x, y, w, L, pal, k){
@@ -388,6 +419,10 @@ function dessiner(){
   // eau : rive puis eau
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.eau[idx(x, y)]){ ctx.fillStyle = TH.bank; rr(ctx, ox + x * cs - .42 * cs, oy + y * cs - .42 * cs, cs * 1.84, cs * 1.84, cs * .62); ctx.fill(); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.eau[idx(x, y)]){ ctx.fillStyle = TH.water; rr(ctx, ox + x * cs - .24 * cs, oy + y * cs - .24 * cs, cs * 1.48, cs * 1.48, cs * .36); ctx.fill(); }
+  // terrain pas encore ouvert : voilé
+  ctx.fillStyle = TH.ground; ctx.globalAlpha = .62;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!ouvert(x, y)) ctx.fillRect(ox + x * cs - .5, oy + y * cs - .5, cs + 1, cs + 1);
+  ctx.globalAlpha = 1;
   // routes
   const segs = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
@@ -563,6 +598,7 @@ let dernier = 0;
 function boucle(ts){
   const dt = Math.min(.05, (ts - dernier) / 1000 || 0); dernier = ts;
   if (S && !S.pause && !S.attente && !S.fini) etape(dt * S.vitesse);
+  if (S){ const f = Math.min(1, dt * 2.5); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
   majHud(); dessiner();
   requestAnimationFrame(boucle);
 }

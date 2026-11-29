@@ -2,6 +2,7 @@
 Jeu de routes (cahier des charges [`specs/allees-et-venues.md`](../specs/allees-et-venues.md)). Scripts classiques, pas de build.
 - `index.html` : écrans en HTML (menu, pause, fin de semaine, fin de partie, aide) et barres du haut et du bas ; `style.css` : thèmes par variables (`html.sombre`) ; `jeu.js` : tout le jeu (carte en canvas 2D, simulation, menus) ; `fiche.js` : fiche de l'accueil, transfert `LUDO1-`.
 - `window.Allees` sert aux tests : `demarrer(id, true)`, `demo()` (relie chaque maison), `etape(dt)`, `etat()`, `relier`, `geom()`.
+- Grille 14 × 22 ; `S.ouv` = zone ouverte (7 × 9 au départ, s'agrandit à chaque fin de semaine par `agrandir()`), `S.cam` = caméra qui la suit ; `ouvert(x, y)` borne la pose, les apparitions et le tracé.
 - Simulation sans rendu : `etape(dt)` avance en secondes de jeu ; trois flux de hasard séparés (apparitions, délais, cartes) pour que la carte du jour soit la même pour tous.
 - Sauvegardes : `allees.cartes`, `allees.jour`, `allees.jourRun`, `allees.theme`, `allees.aide`.
 - Pièges : le fichier local est lu sans doctype (noms de classes CSS insensibles à la casse : pas de `.D` à côté de `.d`) ; `const top` est interdit en haut de script (collision avec `window.top`) ; étiquette et jaquette faites par capture de la carte « La Rivière » (`Allees.demo()`).
