@@ -1,6 +1,6 @@
 """Planche d'assets de la maquette 12 des Bannis (28/11) : découpe « Pixel Art Top Down - Basic » (Cainos, 32x32) et fabrique des variantes recolorées.
-Usage : python3 -I outils/bannis-maquette/atlas12.py <dossier Texture du pack Cainos> <dossier de sortie>
-Sortie : <sortie>/atlas12-<variante>.png (même disposition pour toutes les variantes) et <sortie>/atlas12.json (rectangles).
+Usage : python3 -I outils/bannis-maquette/atlas12.py <dossier Texture du pack Cainos> <dossier de sortie> <campfires_PNG.png d'Idylwild>
+Sortie : <sortie>/feux12.png (torches et feux de camp d'Idylwild, CC0 : https://idylwild.itch.io/campfires), <sortie>/atlas12-<variante>.png (même disposition pour toutes les variantes) et <sortie>/atlas12.json (rectangles).
 Le pack se télécharge avec `python3 -I .claude/skills/packs-itch/itch.py https://cainos.itch.io/pixel-art-top-down-basic . <dossier>` (le dépôt ne contient pas le pack).
 Variantes : v vert d'origine, f forêt sombre, t terre, l landes brûlées, c cendres, b bouche (roche rouge sombre)."""
 import sys, json, os
@@ -46,3 +46,8 @@ V = {"v": (14, .85, .92, (235,245,225), .4), "f": (22, .95, .62, (170,205,200), 
      "c": (-28, .12, .55, (200,200,235), .6), "b": (-45, .28, .42, (255,170,185), .7)}
 for k, args in V.items(): teinte(base, *args).save(f"{OUT}atlas12-{k}.png", optimize=True)
 json.dump(R, open(OUT + "atlas12.json", "w")); print(len(R), "pièces,", LARG, "x", HAUT)
+# torches (16x20, 4 images) et feux de camp (48x48, 4 images) d'Idylwild : orange, ambre, feu de camp orange
+cf = Image.open(sys.argv[3]).convert("RGBA"); feux = Image.new("RGBA", (192, 88), (0, 0, 0, 0))
+for k in range(4):
+    feux.alpha_composite(cf.crop((192 + k*16, 160, 208 + k*16, 180)), (k*16, 0)); feux.alpha_composite(cf.crop((192 + k*16, 180, 208 + k*16, 200)), (64 + k*16, 0)); feux.alpha_composite(cf.crop((k*48, 144, k*48 + 48, 192)), (k*48, 40))
+feux.save(OUT + "feux12.png", optimize=True)

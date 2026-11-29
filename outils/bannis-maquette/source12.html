@@ -51,9 +51,10 @@ th{color:var(--texte)}
 const IMG = /*IMAGES*/{}, ATLAS = /*ATLAS*/{};
 try { document.fonts.load('700 20px "Titillium Web"'); } catch (e) {}
 const VAR = ["v","f","t","l","c","b"], AT = {}; let chargees = 0;
-VAR.forEach(k => { const im = new Image(); im.onload = () => { if (++chargees === VAR.length + 2) demarre(); }; im.src = IMG.atlas[k]; AT[k] = im; });
-const imH = new Image(); imH.onload = () => { if (++chargees === VAR.length + 2) demarre(); }; imH.src = IMG.heros;
-const imM = new Image(); imM.onload = () => { if (++chargees === VAR.length + 2) demarre(); }; imM.src = IMG.monstres;
+VAR.forEach(k => { const im = new Image(); im.onload = () => { if (++chargees === VAR.length + 3) demarre(); }; im.src = IMG.atlas[k]; AT[k] = im; });
+const imH = new Image(); imH.onload = () => { if (++chargees === VAR.length + 3) demarre(); }; imH.src = IMG.heros;
+const imF = new Image(); imF.onload = () => { if (++chargees === VAR.length + 3) demarre(); }; imF.src = IMG.feux;
+const imM = new Image(); imM.onload = () => { if (++chargees === VAR.length + 3) demarre(); }; imM.src = IMG.monstres;
 const W = 760, H = 360, K = 2, T = 54, E = T/32, Y0 = 28;
 const CL = {guerriere:0,mercenaire:2,illusionniste:4,pretresse:8};
 const EQ = ["guerriere","mercenaire","illusionniste","pretresse"], NOMS = ["KESS","RHYS","BALDO","ILSE"], CLS = ["GUERRIÈRE","MERCENAIRE","ILLUSIONNISTE","PRÊTRESSE"];
@@ -196,17 +197,18 @@ let FONDS = [];
 
 /* ---------- animations par-dessus ---------- */
 function flamme(g, x, y, t, s = 1){ [["#ff5a1a",1,9],["#ffa535",.75,6],["#fff0a0",.45,3.5]].forEach(([col,k,w],j) => { const h = (20 + 6*Math.sin(t*14 + j*2))*s*k, ww = w*s, dx = Math.sin(t*10 + j)*1.6*s; g.fillStyle = col; g.beginPath(); g.moveTo(x - ww, y); g.bezierCurveTo(x - ww*1.2, y - h*.5, x - ww*.3 + dx, y - h*.7, x + dx, y - h); g.bezierCurveTo(x + ww*.3 + dx, y - h*.7, x + ww*1.2, y - h*.5, x + ww, y); g.closePath(); g.fill(); }); }
-function brasero(g, x, y, t){ ombreSol(g, x, y + 2, 11, 4); g.fillStyle = "#1c1620"; g.fillRect(x - 2, y - 6, 4, 8); g.beginPath(); g.moveTo(x - 9, y - 12); g.lineTo(x + 9, y - 12); g.lineTo(x + 5, y - 5); g.lineTo(x - 5, y - 5); g.closePath(); g.fill(); g.fillStyle = "#ff8a3a"; g.fillRect(x - 7, y - 13, 14, 2); flamme(g, x, y - 12, t, 1.25); }
-function feuCamp(g, x, y, t){ ombreSol(g, x, y + 2, 12, 4); g.fillStyle = "#4a3220"; g.fillRect(x - 10, y - 3, 20, 4); g.fillStyle = "#6b4a2e"; g.fillRect(x - 8, y - 5, 16, 3); flamme(g, x, y - 4, t, 1.15); }
+/* torches (16x20) et feux de camp (48x48) d'Idylwild, 4 images animées */
+function torche(g, x, y, t, amb){ const k = Math.floor(t*7) % 4, e = 3.4; ombreSol(g, x, y + 1, 12, 4); g.drawImage(imF, (amb ? 64 : 0) + k*16, 0, 16, 20, Math.round(x - 8*e), Math.round(y - 20*e + 4), 16*e, 20*e); }
+function feuCamp(g, x, y, t){ const k = Math.floor(t*7) % 4, e = 1.7; g.drawImage(imF, k*48, 40, 48, 48, Math.round(x - 24*e), Math.round(y - 36*e), 48*e, 48*e); }
 function animer(g, n, t){
   const cf = CONF[n], f = .8 + .2*Math.sin(t*9) + .06*Math.sin(t*23);
-  const lum = [[66,118],[66,238]].concat(cf.feux ? [[745,130],[745,250]] : []);
+  const lum = [[92,112],[92,232]].concat(cf.feux ? [[745,130],[745,250]] : []);
   g.save(); g.globalCompositeOperation = "lighter";
   lum.forEach(([x,y]) => { const r = (x > 400 ? 70 : 95)*f; const gr = g.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, "rgba(255,170,70,.26)"); gr.addColorStop(1, "rgba(255,150,60,0)"); g.fillStyle = gr; g.fillRect(x - 110, y - 110, 220, 220); });
   if (n >= 2){ const a = n === 6 ? .42 : n === 5 ? .30 : n === 4 ? .18 : .1; const gr = g.createRadialGradient(630, 60, 4, 630, 60, 300); gr.addColorStop(0, `rgba(255,130,50,${a + .08*Math.sin(t*1.7)})`); gr.addColorStop(1, "rgba(255,110,40,0)"); g.fillStyle = gr; g.fillRect(280, 0, 480, 360); }
   if (n === 6) [[380,260],[470,300],[600,282]].forEach(([x,y],i) => { const gr = g.createRadialGradient(x, y, 2, x, y, 60); gr.addColorStop(0, `rgba(255,140,60,${.35 + .12*Math.sin(t*2 + i)})`); gr.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = gr; g.fillRect(x - 60, y - 60, 120, 120); });
   g.restore();
-  lum.forEach(([x,y]) => { if (x < 400) brasero(g, x, y + 8, t + x); else feuCamp(g, x, y + 14, t + y); });
+  lum.forEach(([x,y]) => { if (x < 400) torche(g, x, y + 24, t + x*.01, n >= 4); else feuCamp(g, x, y + 22, t + y*.01); });
   for (let i = 0; i < 40; i++){ const s = i*13.7, x = (s*37 + t*(12 + i%5*5)) % (W + 40) - 20, y = H - ((s*17 + t*(26 + i%7*9)) % (H + 20)); g.globalAlpha = .25 + .45*((i*7)%5)/5; g.fillStyle = cf.braise; g.fillRect(Math.round(x/2)*2, Math.round(y/2)*2, 2, 2); } g.globalAlpha = 1;
   for (let k = 0; k < 3; k++){ const y = 150 + k*60, o = (t*(14 + k*7)) % 400; g.save(); g.globalAlpha = n === 1 ? .16 : .09; g.fillStyle = cf.brume; for (let i = -1; i < 4; i++){ g.beginPath(); g.ellipse(i*300 + o, y, 170, 14 + k*3, 0, 0, 7); g.fill(); } g.restore(); }
 }

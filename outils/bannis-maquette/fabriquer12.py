@@ -7,7 +7,7 @@ ICI = os.path.dirname(os.path.abspath(__file__)); RAC = os.path.dirname(os.path.
 def uri(chemin):
     b = io.BytesIO(); Image.open(chemin).convert("RGBA").save(b, "PNG", optimize=True); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
 src = open(os.path.join(ICI, "source12.html"), encoding="utf8").read()
-imgs = {"heros": uri(os.path.join(RAC, "bannis/img/heros.png")), "monstres": uri(os.path.join(RAC, "bannis/img/monstres.png")), "atlas": {k: uri(D + f"atlas12-{k}.png") for k in "vfltcb"}}
+imgs = {"heros": uri(os.path.join(RAC, "bannis/img/heros.png")), "monstres": uri(os.path.join(RAC, "bannis/img/monstres.png")), "feux": uri(D + "feux12.png"), "atlas": {k: uri(D + f"atlas12-{k}.png") for k in "vfltcb"}}
 out = src.replace("/*IMAGES*/{}", json.dumps(imgs)).replace("/*ATLAS*/{}", open(D + "atlas12.json").read())
 open(os.path.join(RAC, "maquettes/bannis-12.html"), "w", encoding="utf8").write(out)
 print(len(out) // 1024, "Ko")
