@@ -7,6 +7,8 @@ const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
+const DEMI_M = .425, DEMI_C = .675;   // demi-côté du terrain d'une maison et d'un commerce (en cases)
+const ACCEL = 4, DECEL = 7;           // cases par seconde et par seconde : les voitures accélèrent et freinent
 const FILE_MAX = 4;        // voitures qui peuvent faire la queue devant un commerce (en plus de ses 2 places)
 const NOMS_JOURS = ["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"];
 
@@ -78,9 +80,9 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 /* ---------- thèmes ---------- */
 const THEMES = {
   clair: {ground: "#fbf3e4", blob: "#e6f0d2", water: "#bfe6ee", bank: "#e9f6f8", road: "#ffffff", edge: "#d9cbb0", ink: "#6b4a2f",
-    shadow: "rgba(107,74,47,.14)", house: ["#fff8ea", "#dcc79c"], bubble: "#ffffff", ring: "#6b4a2f"},
+    shadow: "rgba(107,74,47,.14)", house: ["#fff8ea", "#dcc79c"], bubble: "#ffffff", ring: "#6b4a2f", pont: "#8a6a4a"},
   sombre: {ground: "#1f2433", blob: "#262c40", water: "#2c6f8f", bank: "#2a3550", road: "#eef1f8", edge: "#4d5a7c", ink: "#e9eefb",
-    shadow: "rgba(0,0,0,.28)", house: ["#f4ead8", "#b9a47c"], bubble: "#ffffff", ring: "#e9eefb"}
+    shadow: "rgba(0,0,0,.28)", house: ["#f4ead8", "#b9a47c"], bubble: "#ffffff", ring: "#e9eefb", pont: "#9db4d8"}
 };
 function appliquerTheme(){ TH = document.documentElement.classList.contains("sombre") ? THEMES.sombre : THEMES.clair;
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = TH.ground; }
@@ -170,7 +172,7 @@ function nouvellePartie(carteId, jour){
   const depart = choisirDepart(eau), cg = composantes(eau);
   S = {carteId, jour: jour || 0, nom: jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
-    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, ouvAt: new Float64Array(W * H).fill(-1e9)};
+    debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
   const cz = composantes(eau, S.ouv); let gid = 0; cz.tailles.forEach((t, i) => { if (t > cz.tailles[gid]) gid = i; });
   S.terreDepart = new Set(); cz.comp.forEach((c, i) => { if (c === gid) S.terreDepart.add(i); });
@@ -193,10 +195,20 @@ function emplacementOk(x, y){
   for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; const o = S.bat[idx(a, b)]; if (o && voisinsLibres(a, b, [x, y]) < 2) return false; }
   return true;
 }
+// chaque bâtiment a UNE porte (une case voisine) : seule une route sur cette case le relie (plus de liaison par simple voisinage)
+function portesPossibles(x, y){
+  const l = [];
+  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || !ouvert(a, b) || S.eau[idx(a, b)] || S.bat[idx(a, b)] || S.reserve[idx(a, b)]) continue; l.push([dx, dy]); }
+  return l;
+}
+function poserPorte(b){
+  const l = portesPossibles(b.x, b.y), c = l[Math.floor(S.rSpawn() * l.length)] || [0, 1];
+  b.dx = c[0]; b.dy = c[1]; b.px = b.x + b.dx; b.py = b.y + b.dy; S.reserve[idx(b.px, b.py)] = 1;
+}
 function cellulesLibres(minD, maxD){
   const res = [];
   for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++){
-    if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || !emplacementOk(x, y)) continue;
+    if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || S.reserve[idx(x, y)] || !emplacementOk(x, y) || !portesPossibles(x, y).length) continue;
     if (S.initial ? !S.terreDepart.has(idx(x, y)) : S.compTaille[idx(x, y)] < 8) continue;   // au début sur la grande terre ; ensuite jamais sur un îlot minuscule
     let dmin = 99, cheb = 99;
     for (const b of S.maisons.concat(S.commerces)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
@@ -215,7 +227,7 @@ function choisirCellule(minD, maxD){
 function ajouterCommerce(type, minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
   const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, charge: 0, servis: 0, ne: S.t};
-  S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; return b;
+  S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
 }
 function nbBesoins(){ const w = S.semaine; const r = S.rSpawn(); return w < 3 ? 1 : w < 6 ? (r < .5 ? 1 : 2) : (r < .35 ? 1 : r < .75 ? 2 : 3); }
 function ajouterMaison(minD){
@@ -223,7 +235,7 @@ function ajouterMaison(minD){
   const n = nbBesoins(), types = S.debloques.slice(), besoins = [];
   while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; besoins.push({type: t, etat: "repos", cd: 8 + S.rMisc() * 18, attente: 0, essai: 0, ok: 0, libre: true}); }
   const b = {k: "maison", x: c[0], y: c[1], besoins, ne: S.t};
-  S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; return b;
+  S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); return b;
 }
 
 /* ---------- routes ---------- */
@@ -256,10 +268,11 @@ function tracer(x0, y0, x1, y1, fn){
 /* ---------- trajets ---------- */
 const gene = i => .6 * Math.max(S.occ[i], S.chaud[i]);   // coût d'une case : 1 + la gêne des voitures qui s'y trouvent
 function chercher(maison, type){
-  // plus court chemin en temps (pas en nombre de cases) sur les cases de route, depuis celles qui touchent la maison :
-  // une route chargée coûte plus cher, donc les voitures contournent quand un autre chemin existe
+  // plus court chemin en temps (pas en nombre de cases) sur les cases de route, depuis la porte de la maison jusqu'à la porte
+  // d'un commerce du bon type : une route chargée coûte plus cher, donc les voitures contournent quand un autre chemin existe
   const cout = new Float32Array(W * H).fill(Infinity), pere = new Int16Array(W * H).fill(-1), dedans = new Uint8Array(W * H), file = [];
-  for (const [dx, dy] of VOIS){ const x = maison.x + dx, y = maison.y + dy; if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y); cout[i] = 1 + gene(i); file.push(i); dedans[i] = 1; } }
+  const dep = idx(maison.px, maison.py);
+  if (S.route[dep]){ cout[dep] = 1 + gene(dep); file.push(dep); dedans[dep] = 1; }
   for (let h = 0; h < file.length; h++){
     const i = file[h], x = i % W, y = (i / W) | 0; dedans[i] = 0;
     for (const [dx, dy] of VOIS){
@@ -270,19 +283,17 @@ function chercher(maison, type){
     }
   }
   let meilleur = null, atteint = false;
-  for (let i = 0; i < W * H; i++){
-    if (cout[i] === Infinity) continue;
-    const x = i % W, y = (i / W) | 0;
-    for (const [dx, dy] of VOIS){
-      const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
-      const b = S.bat[idx(nx, ny)];
-      if (b && b.k === "commerce" && b.type === type){ atteint = true; if (b.charge < b.cap + FILE_MAX && (!meilleur || cout[i] < meilleur.d)) meilleur = {b, d: cout[i], depuis: i}; }
-    }
+  for (const b of S.commerces){
+    if (b.type !== type) continue;
+    const i = idx(b.px, b.py); if (cout[i] === Infinity) continue;
+    atteint = true; if (b.charge < b.cap + FILE_MAX && (!meilleur || cout[i] < meilleur.d)) meilleur = {b, d: cout[i], depuis: i};
   }
   if (!meilleur) return {atteint, chemin: null};
   const cases = []; for (let i = meilleur.depuis; i >= 0; i = pere[i]) cases.push([i % W, (i / W) | 0]);
   cases.reverse();
-  return {atteint, chemin: [[maison.x, maison.y]].concat(cases, [[meilleur.b.x, meilleur.b.y]]), commerce: meilleur.b};
+  // la voiture part du bord du terrain de la maison et s'arrête au bord de celui du commerce : jamais à travers un bâtiment
+  const c = meilleur.b;
+  return {atteint, chemin: [[maison.x + maison.dx * DEMI_M, maison.y + maison.dy * DEMI_M]].concat(cases, [[c.x + c.dx * DEMI_C, c.y + c.dy * DEMI_C]]), commerce: c};
 }
 function envoyer(maison, besoin){
   const r = chercher(maison, besoin.type);
@@ -290,7 +301,7 @@ function envoyer(maison, besoin){
   if (!r.chemin) return false;
   r.commerce.charge++;
   besoin.etat = "trajet";
-  S.voitures.push({x: maison.x, y: maison.y, chemin: r.chemin, i: 0, phase: "aller", type: besoin.type, maison, besoin, commerce: r.commerce, t: 0, ang: 0});
+  S.voitures.push({x: r.chemin[0][0], y: r.chemin[0][1], vit: .8, chemin: r.chemin, i: 0, phase: "aller", type: besoin.type, maison, besoin, commerce: r.commerce, t: 0, ang: 0});
   return true;
 }
 
@@ -315,8 +326,9 @@ function etape(dt){
   for (let k = S.voitures.length - 1; k >= 0; k--){
     const v = S.voitures[k], ch = v.chemin;
     if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "retour"; v.chemin = ch.slice().reverse(); v.i = 0; v.t = 0; v.x = ch[ch.length - 1][0]; v.y = ch[ch.length - 1][1]; } continue; }
-    if (v.phase === "file"){ if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
-    let reste = CAR_SPEED * dt * facteurTrafic(v);
+    if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
+    v.vit = (v.vit || 0) + Math.max(-DECEL * dt, Math.min(ACCEL * dt, vitesseCible(v) - (v.vit || 0)));
+    let reste = v.vit * dt * facteurTrafic(v);
     while (reste > 0 && v.i < v.chemin.length - 1){
       const a = v.chemin[v.i + 1];
       if (v.i + 1 < v.chemin.length - 1 && !S.route[idx(a[0], a[1])]){ coupe(v, k); break; }
@@ -350,16 +362,28 @@ function gererFiles(){
   }
 }
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
+// vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
+function vitesseCible(v){
+  const ch = v.chemin, n = ch.length; if (v.i >= n - 1) return CAR_SPEED * .35;
+  const a = ch[v.i + 1], d = Math.hypot(a[0] - v.x, a[1] - v.y); let cible = CAR_SPEED;
+  if (v.i + 2 < n){
+    const b = ch[v.i + 2], p = ch[v.i], d1 = [a[0] - p[0], a[1] - p[1]], d2 = [b[0] - a[0], b[1] - a[1]];
+    const cosA = (d1[0] * d2[0] + d1[1] * d2[1]) / ((Math.hypot(d1[0], d1[1]) || 1) * (Math.hypot(d2[0], d2[1]) || 1));
+    if (cosA < .5){ const vt = CAR_SPEED * .4; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / 1.2); }
+  } else { const vt = CAR_SPEED * .35; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / .9); }
+  return cible;
+}
+const dirDe = ang => ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
 function majTrafic(dt){
-  S.occ.fill(0);
-  for (const v of S.voitures){ if (v.phase === "service") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]) S.occ[idx(x, y)]++; }
+  S.occ.fill(0); S.occD.fill(0);
+  for (const v of S.voitures){ if (v.phase === "service") continue; const x = Math.round(v.x), y = Math.round(v.y); if (dans(x, y) && S.route[idx(x, y)]){ const i = idx(x, y), d = i * 4 + dirDe(v.ang || 0); S.occD[d]++; S.occ[i] = Math.max(S.occ[i], S.occD[d]); } }
   const f = Math.min(1, dt * 2); let chaud = 0;
   for (let i = 0; i < W * H; i++){ S.chaud[i] += (S.occ[i] - S.chaud[i]) * f; if (S.chaud[i] > 1.7) chaud++; }
   if (chaud && !S.alerteTrafic){ S.alerteTrafic = true; toast("Embouteillage ! Ajoute un autre chemin"); }
 }
 function facteurTrafic(v){
   const x = Math.round(v.x), y = Math.round(v.y); if (!dans(x, y)) return 1;
-  return 1 / (1 + .55 * Math.max(0, S.occ[idx(x, y)] - 1));
+  return 1 / (1 + .55 * Math.max(0, S.occD[idx(x, y) * 4 + dirDe(v.ang || 0)] - 1));   // seules les voitures qui roulent dans le même sens gênent
 }
 function coupe(v, k){
   // la route a été effacée sous la voiture : elle s'arrête, le besoin retourne en attente
@@ -377,8 +401,9 @@ function nouveauJour(){
   S.nJour++;
   const j = S.nJour % 7;
   if (j === 0){ finSemaine(); return; }
+  if (S.semaine >= 2 && j <= 5) agrandirPas(j - 1);
   if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else if (S.maisons.length < plafondMaisons()) ajouterMaison(3);
-  toast(NOMS_JOURS[j] + " : le village grandit");
+  if (S.semaine >= 2 && j === 1) toast("Le village s'agrandit");
 }
 function ajouterBesoinCommerce(){
   // le commerce qui manque le plus : type avec le plus de demandeurs par commerce
@@ -427,18 +452,23 @@ function choisirCarte(c){
   else if (c.id === "ponts") S.ponts += 3;
   else if (c.id === "extra") ajouterCommerce(c.type, 3);
   else if (c.id === "fete") S.bonheur = Math.min(100, S.bonheur + 20);
-  S.routes += 10; S.semaine++; agrandir();
+  S.routes += 10; S.semaine++;
   S.attente = false; $("semaine").hidden = true;
   ajouterMaison(3);
 }
-// le village s'ouvre : 2 colonnes et 3 rangées de plus, la caméra recule, le nouveau terrain se dévoile
-function agrandir(){
-  const o = S.ouv, av = Object.assign({}, o), impair = S.semaine % 2 === 1;
-  if (o.x0 > 0) o.x0--; if (o.x1 < W) o.x1++;
-  if (o.y0 > 0) o.y0 -= Math.min(o.y0, impair ? 2 : 1); if (o.y1 < H) o.y1 += Math.min(H - o.y1, impair ? 1 : 2);
+// le village s'ouvre petit à petit : un pas par jour (du lundi au vendredi, dès la 2e semaine), la caméra recule en continu
+const PAS = [[0, -1], [-1, 0], [0, 1], [1, 0], [0, -1]];   // haut, gauche, bas, droite, haut : 2 colonnes et 3 rangées par semaine
+function agrandirPas(n){
+  const o = S.ouv, av = Object.assign({}, o), [dx, dy] = PAS[n];
+  let fait = false;
+  for (const [ex, ey] of [[dx, dy], [-dx, -dy]]){   // sinon du côté opposé (carte au bord de la grille)
+    if (ex < 0 && o.x0 > 0){ o.x0--; fait = true; } else if (ex > 0 && o.x1 < W){ o.x1++; fait = true; }
+    else if (ey < 0 && o.y0 > 0){ o.y0--; fait = true; } else if (ey > 0 && o.y1 < H){ o.y1++; fait = true; }
+    if (fait) break;
+  }
+  if (!fait) return;
   const now = performance.now();
   for (let y = o.y0; y < o.y1; y++) for (let x = o.x0; x < o.x1; x++) if (x < av.x0 || x >= av.x1 || y < av.y0 || y >= av.y1) S.ouvAt[idx(x, y)] = now;
-  toast("Le village s'agrandit !");
 }
 
 /* ---------- progression ---------- */
@@ -499,48 +529,51 @@ function dessiner(){
   const tNow = performance.now();
   ctx.fillStyle = TH.ground;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
-    const al = ouvert(x, y) ? .62 * (1 - Math.min(1, (tNow - S.ouvAt[idx(x, y)]) / 2200)) : .62;
+    const al = ouvert(x, y) ? .62 * (1 - Math.min(1, (tNow - S.ouvAt[idx(x, y)]) / 3500)) : .62;
     if (al > .01){ ctx.globalAlpha = al; ctx.fillRect(ox + x * cs - .5, oy + y * cs - .5, cs + 1, cs + 1); }
   }
   ctx.globalAlpha = 1;
   ctx.strokeStyle = TH.edge; ctx.lineWidth = 2.5 * k; ctx.setLineDash([8 * k, 7 * k]); ctx.lineCap = "butt";
   ctx.strokeRect(ox + S.ouv.x0 * cs, oy + S.ouv.y0 * cs, (S.ouv.x1 - S.ouv.x0) * cs, (S.ouv.y1 - S.ouv.y0) * cs);
   ctx.setLineDash([]);
-  // routes : fines, coins arrondis ; vers un bâtiment la route s'arrête au bord de son terrain
+  // routes : fines, coins arrondis ; vers un bâtiment la route s'arrête au bord de son terrain (seulement par sa porte)
   const segs = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
     if (!S.route[idx(x, y)]) continue;
-    segs.push([x, y, x, y, cx(x), cy(y)]);
+    const eauC = S.eau[idx(x, y)];
+    segs.push([x, y, x, y, cx(x), cy(y), eauC]);
     for (const [dx, dy] of VOIS){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
       const nb = S.bat[idx(nx, ny)];
-      if (nb){ const l = cs * (1 - (nb.k === "commerce" ? .675 : .425) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l]); }
-      else if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)]) segs.push([x, y, nx, ny, cx(nx), cy(ny)]);
+      if (nb){ if (nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l, eauC]); } }
+      else if ((dx > 0 || dy > 0) && S.route[idx(nx, ny)]) segs.push([x, y, nx, ny, cx(nx), cy(ny), eauC || S.eau[idx(nx, ny)]]);
     }
   }
-  const tracerSegs = () => { ctx.beginPath(); for (const [x0, y0, , , px, py] of segs){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(px, py); } ctx.stroke(); };
+  // portes pas encore reliées : un petit bout de route pâle montre où brancher la route
+  const portes = [];
+  for (const b of S.maisons.concat(S.commerces)) if (!S.route[idx(b.px, b.py)]){
+    const dm = b.k === "commerce" ? DEMI_C : DEMI_M, fin = b.k === "commerce" ? .88 : .86;
+    portes.push([cx(b.x) + b.dx * cs * (dm - .04), cy(b.y) + b.dy * cs * (dm - .04), cx(b.x) + b.dx * cs * fin, cy(b.y) + b.dy * cs * fin]);
+  }
+  const tracerSegs = pont => { ctx.beginPath(); for (const [x0, y0, , , px, py, p] of segs) if (pont === undefined || !!p === pont){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(px, py); } ctx.stroke(); };
+  const tracerPortes = () => { ctx.beginPath(); for (const [a0, b0, a1, b1] of portes){ ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = TH.edge; ctx.lineWidth = cs * .32 + 7 * k; tracerSegs();
+  const lr = cs * .32;
+  ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
+  ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
+  ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
   ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 3 * k;
   for (const b of S.commerces){ const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 27 * k * sc, y - 27 * k * sc, 54 * k * sc, 54 * k * sc, 12 * k); ctx.fill(); ctx.stroke(); }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
-  ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .32; tracerSegs();
+  ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
+  ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
   for (const [col, lo, hi] of [["#ffb347", .85, 1.7], ["#ef6f6c", 1.7, 99]]){
     ctx.strokeStyle = col; ctx.lineWidth = cs * .2; ctx.beginPath(); let n = 0;
     for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
-  }
-  // rambardes des ponts
-  ctx.strokeStyle = TH.ink; ctx.lineWidth = 2.4 * k; ctx.lineCap = "round";
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.route[idx(x, y)] && S.eau[idx(x, y)]){
-    const hz = (dans(x - 1, y) && S.route[idx(x - 1, y)]) || (dans(x + 1, y) && S.route[idx(x + 1, y)]);
-    ctx.beginPath();
-    if (hz){ ctx.moveTo(cx(x) - cs * .5, cy(y) - cs * .26); ctx.lineTo(cx(x) + cs * .5, cy(y) - cs * .26); ctx.moveTo(cx(x) - cs * .5, cy(y) + cs * .26); ctx.lineTo(cx(x) + cs * .5, cy(y) + cs * .26); }
-    else { ctx.moveTo(cx(x) - cs * .26, cy(y) - cs * .5); ctx.lineTo(cx(x) - cs * .26, cy(y) + cs * .5); ctx.moveTo(cx(x) + cs * .26, cy(y) - cs * .5); ctx.lineTo(cx(x) + cs * .26, cy(y) + cs * .5); }
-    ctx.stroke();
   }
   // commerces : le bâtiment en haut du terrain, les places de parking en bas (une voiture par client en cours)
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
@@ -552,8 +585,8 @@ function dessiner(){
       const bx = x + (i - (b.cap - 1) / 2) * 21 * k, occ = i < (b.enService || 0);
       ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bx - 9 * k, y + 8 * k, 18 * k, 15 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
       if (occ){
-        ctx.fillStyle = pal[0]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * k; rr(ctx, bx - 5.5 * k, y + 10 * k, 11 * k, 11 * k, 3 * k); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.75)"; rr(ctx, bx - 3.4 * k, y + 11.4 * k, 6.8 * k, 4 * k, 1.5 * k); ctx.fill();
+        ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.3 * k; rr(ctx, bx - 5 * k, y + 10 * k, 10 * k, 11 * k, 3 * k); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(10,20,40,.4)"; rr(ctx, bx - 3.2 * k, y + 11.4 * k, 6.4 * k, 3.6 * k, 1.4 * k); ctx.fill();
       }
     }
     const fl = longueurFile(b);
@@ -581,15 +614,16 @@ function dessiner(){
     }
     ctx.restore();
   }
-  // voitures
+  // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   for (const v of S.voitures){
     if (v.phase === "service") continue;
-    const x = cx(v.x), y = cy(v.y), pal = TYPES[v.type].c;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(v.ang);
-    if (v.phase === "retour") ctx.globalAlpha = .75;
-    ctx.fillStyle = "rgba(0,0,0,.14)"; rr(ctx, -cs * .22 + 2 * k, -cs * .13 + 3 * k, cs * .44, cs * .26, 4 * k); ctx.fill();
-    ctx.fillStyle = pal[0]; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8 * k; rr(ctx, -cs * .22, -cs * .13, cs * .44, cs * .26, 4 * k); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,.75)"; rr(ctx, cs * .02, -cs * .09, cs * .11, cs * .18, 2 * k); ctx.fill();
+    const pal = TYPES[v.type].c, ang = v.ang || 0, voie = cs * .085;
+    const x = cx(v.x) - Math.sin(ang) * voie, y = cy(v.y) + Math.cos(ang) * voie, L = cs * .3, Wd = cs * .16;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    if (v.phase === "retour") ctx.globalAlpha = .8;
+    ctx.fillStyle = "rgba(0,0,0,.16)"; rr(ctx, -L / 2 + 1.2 * k, -Wd / 2 + 1.8 * k, L, Wd, 3 * k); ctx.fill();
+    ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.2 * k; rr(ctx, -L / 2, -Wd / 2, L, Wd, 3 * k); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(10,20,40,.42)"; rr(ctx, L * .08, -Wd * .36, L * .26, Wd * .72, 1.4 * k); ctx.fill();
     ctx.restore();
   }
   // éclairs d'humeur
@@ -709,7 +743,7 @@ let dernier = 0;
 function boucle(ts){
   const dt = Math.min(.05, (ts - dernier) / 1000 || 0); dernier = ts;
   if (S && !S.pause && !S.attente && !S.fini) etape(dt * S.vitesse);
-  if (S){ const f = Math.min(1, dt * 1.3); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
+  if (S){ const f = Math.min(1, dt * .5); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
   majHud(); dessiner();
   requestAnimationFrame(boucle);
 }
@@ -729,8 +763,7 @@ window.Allees = {
   relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
-      const a = [m.x, m.y + (c.y > m.y ? 1 : -1)], b = [c.x + (m.x > c.x ? 1 : -1), c.y];
-      tracer(a[0], a[1], b[0], a[1], poser); tracer(b[0], a[1], b[0], b[1], poser); } },
+      tracer(m.px, m.py, c.px, m.py, poser); tracer(c.px, m.py, c.px, c.py, poser); } },
   geom: () => ({cs, ox, oy}), majTrafic, facteurTrafic, CARTES, DAY, PATIENCE
 };
 })();
