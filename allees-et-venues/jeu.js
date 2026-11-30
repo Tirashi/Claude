@@ -1059,25 +1059,25 @@ function majHud(){
   maj("ro", S.routes, v => { $("n-routes").textContent = v; bump($("n-routes")); });
   maj("rob", S.routes <= 6, v => $("n-routes").classList.toggle("bas", v));
   maj("au", S.autoroutes, v => { $("n-auto").textContent = v; bump($("n-auto")); document.querySelector('#bas .t[data-o="auto"]').classList.toggle("off", v <= 0); });
-  maj("eq", S.typeEquip * 1000 + (S.typeEquip === 1 ? S.feux : S.ronds), () => majEquip());
+  maj("eq", S.feux * 100 + S.ronds, () => majEquip());
   maj("po", S.ponts, v => { $("n-ponts").textContent = v; bump($("n-ponts")); });
   maj("vi", S.vitesse, v => $("n-vitesse").textContent = "×" + v);
   $("aide-bandeau").hidden = S.premiereRoute || S.fini;
 }
 function majEquip(){
   if (!S) return;
-  const feu = S.typeEquip === 1;
-  $("l-equip").textContent = feu ? "Feu" : "Rond-pt";
-  $("i-equip").innerHTML = feu ? '<rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="16" r="1.2"/>' : '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/>';
-  const n = feu ? S.feux : S.ronds; $("n-equip").textContent = n; document.querySelector('#bas .t[data-o="equip"]').classList.toggle("off", n <= 0);
+  for (const [o, n] of [["feu", S.feux], ["rond", S.ronds]]){
+    const t = document.querySelector('#bas .t[data-o="' + o + '"]'); t.classList.toggle("off", n <= 0); $("n-" + o).textContent = n;
+  }
 }
 function choisirOutil(o){
   if (o === "auto" && S && S.autoroutes <= 0){ toast("Pas d'autoroute pour l'instant : une carte de fin de semaine en donne"); return; }
   if (o === "pont"){ toast("Les ponts se posent tout seuls sur l'eau"); return; }
   if (o === "vitesse"){ S.vitesse = S.vitesse % 3 + 1; return; }
-  if (o === "equip" && outil === "equip" && S){ S.typeEquip = 3 - S.typeEquip; majEquip(); return; }
+  const bouton = o;
+  if (o === "feu" || o === "rond"){ if (S) S.typeEquip = o === "feu" ? 1 : 2; o = "equip"; }   // les deux boutons règlent le même outil
   outil = o;
-  document.querySelectorAll("#bas .t").forEach(t => t.classList.toggle("on", t.dataset.o === outil));
+  document.querySelectorAll("#bas .t").forEach(t => t.classList.toggle("on", t.dataset.o === bouton));
 }
 function ouvrirFiche(m){
   const f = $("fiche");
@@ -1252,7 +1252,8 @@ document.addEventListener("keydown", e => {
   else if (k === "1") choisirOutil("route");
   else if (k === "2" || k === "e") choisirOutil("gomme");
   else if (k === "3") choisirOutil("auto");
-  else if (k === "4" || k === "5"){ S.typeEquip = k === "4" ? 1 : 2; outil === "equip" ? majEquip() : choisirOutil("equip"); majEquip(); }
+  else if (k === "4") choisirOutil("feu");
+  else if (k === "5") choisirOutil("rond");
   else if (k === "v") choisirOutil("vitesse");
   else if (k === "0" || k === "home"){ vz.z = 1; vz.px = 0; vz.py = 0; vue(); }
 });
