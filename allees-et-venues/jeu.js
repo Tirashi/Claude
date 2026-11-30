@@ -264,6 +264,32 @@ function arriveeSecond(z){
   S.slots.splice(S.slots.indexOf(S.bat[idx(z.bx, z.by)]), 1);
   const b = fabriquerCommerce(z.typeB, z.bx, z.by, 0, z.dy); b.zone = z; z.b = b; nuage(z.bx, z.by); Fx.apparition(); toast("Le second commerce arrive : " + TYPES[z.typeB].n);
 }
+/* ---------- fin de partie : quand il n'y a plus de place, le village se densifie ---------- */
+// un commerce de plus quand il n'y a plus de place : le plus chargé du type gagne une place de parking (3 au plus, hors zones doubles)
+function agrandirCommerce(type){
+  const l = S.commerces.filter(c => c.type === type && c.cap < 3 && !c.zone).sort((a, b) => (b.charge + b.servis * .01) - (a.charge + a.servis * .01));
+  if (!l.length) return false;
+  const c = l[0]; c.cap++; c.baies.push(null); c.ne = S.t; nuage(c.x, c.y); Fx.apparition();
+  toast(TYPES[type].n + " : le commerce s'agrandit (" + c.cap + " places)"); return true;
+}
+// un nouveau type de commerce sans place : un commerce en double et inoccupé se reconvertit
+function reconvertir(type){
+  const l = S.commerces.filter(c => !c.zone && c.charge === 0 && c.enService === 0 && S.commerces.filter(d => d.type === c.type).length >= 2).sort((a, b) => a.servis - b.servis);
+  if (!l.length) return false;
+  const c = l[0], avant = c.type; c.type = type; c.servis = 0; c.ne = S.t; nuage(c.x, c.y); Fx.apparition();
+  toast(TYPES[avant].n + " devient " + TYPES[type].n.toLowerCase() + " : plus de place pour un nouveau commerce"); return true;
+}
+// une maison de plus quand il n'y a plus de place : une maison existante a un nouveau besoin (4 au plus)
+function densifier(){
+  const types = S.debloques.filter(t => S.commerces.some(c => c.type === t));
+  const cands = S.maisons.filter(m => m.besoins.length < 4 && types.some(t => !m.besoins.some(b => b.type === t))).sort((a, b) => a.besoins.length - b.besoins.length);
+  if (!cands.length) return false;
+  const m = cands[Math.floor(S.rMisc() * Math.min(cands.length, 4))], libres = types.filter(t => !m.besoins.some(b => b.type === t));
+  const t = libres[Math.floor(S.rMisc() * libres.length)];
+  m.besoins.push({type: t, etat: "attend", cd: 0, attente: 0, essai: 0, ok: 0, libre: true}); m.ne = S.t;
+  fxAjouter({k: "ring", x: m.x, y: m.y, r: .9, col: "#f2b134", dur: .6}); Fx.apparition();
+  toast("Le quartier se densifie : une maison veut aussi " + TYPES[t].n.toLowerCase()); return true;
+}
 function nbBesoins(){ const w = S.semaine, r = S.rSpawn(); return w < 2 ? 1 : w < 5 ? (r < .3 + .05 * w ? 2 : 1) : (r < .15 ? 3 : r < .5 ? 2 : 1); }
 function ajouterMaison(minD){
   const c = choisirCellule(minD || 3, 6); if (!c) return null;
@@ -279,6 +305,7 @@ const VOIS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // huit directions : les quatre premières sont les côtés, les quatre suivantes les diagonales (k ^ 1 = la direction opposée)
 const DIRS = VOIS.concat([[1, 1], [-1, -1], [-1, 1], [1, -1]]);
 const VIT_AUTO = 2.2;
+const TAILLE_M = [1, 1, 1.1, 1.18, 1.24];   // une maison à plusieurs besoins est plus grande
 const FEU_T = 4;   // secondes de vert par axe
 // état du feu pour un axe : "v" vert, "o" orange (on passe encore), "r" rouge ; 0,6 s de rouge partout au changement
 function etatFeu(axeH){
@@ -635,7 +662,7 @@ function servi(v){
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5); v.besoin.alerte = false;
   const m = v.maison; if (m){ fxAjouter({k: "plus", x: m.x, y: m.y, dur: 1.1}); etincelles(m.x, m.y, TYPES[v.type].c[0], 8); Fx.servi(); }
 }
-const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2);
+const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2) || (!S.commerces.some(c => c.type === t) && reconvertir(t));
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
@@ -644,12 +671,14 @@ function nouveauJour(){
   const j = S.nJour % 7;
   if (j === 0){ finSemaine(); return; }
   if (S.semaine >= 2 && j <= 5) agrandirPas(j - 1);
-  if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else if (S.maisons.length < plafondMaisons()) ajouterMaison(3);
+  if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else if (S.maisons.length < plafondMaisons()){ if (!ajouterMaison(3)) densifier(); }
   if (S.semaine >= 2 && j === 1) toast("Le village s'agrandit");
 }
 // pose un commerce du type demandé : si la carte est pleine, on assouplit l'espacement ; sinon il sera posé dès qu'il y aura de la place
 function placerType(type){
   const b = ajouterCommerce(type, 3) || ajouterCommerce(type, 2);
+  if (!b && (S.commerces.some(c => c.type === type) ? agrandirCommerce(type) : reconvertir(type))) return;
+  if (!b && S.commerces.some(c => c.type === type)){ S.routes += 10; toast("Plus de place : 10 routes de plus à la place"); return; }
   if (!b){ S.enAttente.push(type); toast("Un commerce arrive dès qu'il y a de la place"); }
   return b;
 }
@@ -667,7 +696,7 @@ function ajouterBesoinCommerce(){
     const second = autres.slice().sort((p, q) => scoreType(q) - scoreType(p))[0];
     if (second && ajouterZoneDouble(pire, second)){ toast("Une zone double : " + TYPES[pire].n + " et bientôt " + TYPES[second].n); return; }
   }
-  if (pire){ const b = ajouterCommerce(pire, 3); if (b) toast("Nouveau commerce : " + TYPES[pire].n); }
+  if (pire){ const b = ajouterCommerce(pire, 3); if (b) toast("Nouveau commerce : " + TYPES[pire].n); else agrandirCommerce(pire); }
 }
 const scoreType = t => S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0) / (S.commerces.filter(c => c.type === t).length + .5);
 
@@ -930,7 +959,7 @@ function dessiner(){
   ctx.fillStyle = TH.road; ctx.strokeStyle = TH.bld; ctx.lineWidth = 3 * k;
   for (const z of S.zones){ rr(ctx, cx(z.a.x) - 32 * k, cy(z.a.y) - 32 * k, cs + 64 * k, 64 * k, 13 * k); ctx.fill(); ctx.stroke(); }
   for (const b of S.commerces){ if (b.zone) continue; const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 32 * k * sc, y - 32 * k * sc, 64 * k * sc, 64 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
-  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
+  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)]; rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
@@ -970,7 +999,7 @@ function dessiner(){
   }
   // maisons
   for (const m of S.maisons.slice().sort((a, c) => a.y - c.y)){
-    const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1);
+    const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)];
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
     dessinerMaison(x, y, k, m);
     const att = m.besoins.filter(b => b.etat === "attend"), oks = m.besoins.filter(b => b.ok > 0);
@@ -1168,7 +1197,7 @@ function leve(){
     if (doigt.bouge && !(a[0] === b[0] && a[1] === b[1])){ const m = autoroutePossible(a, b); if (m) { toast(m); Fx.bloque(); } else poserAutoroute(a, b); }
     doigt = null; return;
   }
-  if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (2 places)"); }
+  if (doigt && !doigt.bouge && S){ const b = S.bat[idx(doigt.x0, doigt.y0)] || null; if (b && b.k === "maison") ouvrirFiche(b); else if (b && b.k === "commerce") toast(TYPES[b.type].n + " · " + b.charge + " client" + (b.charge > 1 ? "s" : "") + " (" + b.cap + " places)"); }
   doigt = null;
 }
 let survol = null, espace = false;

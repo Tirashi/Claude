@@ -11,6 +11,7 @@ Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de 
 - Liens : `S.lien` (8 bits, `DIRS`, `lier`, `liee`) posés par `tracer(..., true)` ; diagonales : `diagonalePossible`.
 - Autoroutes : `S.viaducs`, `poserAutoroute`, `surViaduc`, `VIT_AUTO` ; outil `auto`. Équipements : `S.equip` (1 feu, 2 rond), `placerEquip`, `etatFeu`, outils `feu` et `rond` (outil réel `equip`).
 - Gestes : `ptrs`, `majGeste` (deux doigts), défilement au bord dans `boucle`. Paysage : `redim` (classe `html.paysage`), `vz` (zoom), `majOrientation` ; PC : molette, clic droit, clavier (`keydown`).
+- Fin de partie : `densifier`, `agrandirCommerce`, `reconvertir`.
 - Zone double : `S.zones`, `S.slots`, `ajouterZoneDouble`, `arriveeSecond`.
 - Rendu : segments, ponts, terrains, volumes des commerces (`volume`, `FORMES`).
 - `effets.js` : `window.Fx` (sons synthétisés, musique, vibrations ; réglages `allees.reg`, muets sans toucher préalable) ; effets visuels `S.fx` dans `jeu.js`.
