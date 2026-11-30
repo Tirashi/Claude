@@ -7,8 +7,8 @@ const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
-const DEMI_M = .425, DEMI_C = .75;
-const BAIE_Y = .5, APPROCHE_Y = .68;     // places de parking : centre (en cases, côté de la porte) et point d'approche
+const DEMI_M = .425, DEMI_C = .8;
+const BAIE_Y = .5, APPROCHE_Y = .73;     // places de parking : centre (en cases, côté de la porte) et point d'approche
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
 function loc2carte(b, lx, ly){ const t = angPorte(b), c = Math.cos(t), s = Math.sin(t); return [b.x + lx * c - ly * s, b.y + lx * s + ly * c]; }   // demi-côté du terrain d'une maison et d'un commerce (en cases)
@@ -771,7 +771,12 @@ function redim(){
 // la caméra montre la zone ouverte (elle recule en douceur quand le village s'agrandit)
 function vue(){
   const c = S ? S.cam : DEPART, cw = c.x1 - c.x0, ch = c.y1 - c.y0;
-  const fit = Math.min((aw - 24) / cw, ah / ch); cs = fit * vz.z;
+  let fit = Math.min((aw - 24) / cw, ah / ch);
+  if (paysage) fit = Math.max(fit, Math.min((aw - 24) / cw, 38));   // en paysage : des cases d'au moins 38 px, la carte défile
+  cs = fit * vz.z;
+  // le décalage choisi reste raisonnable : on ne perd pas la carte de vue
+  const exX = Math.max(0, (cw * cs - aw) / 2) + 40, exY = Math.max(0, (ch * cs - ah) / 2) + 40;
+  vz.px = Math.max(-exX, Math.min(exX, vz.px)); vz.py = Math.max(-exY, Math.min(exY, vz.py));
   ox = gauche + (aw - cw * cs) / 2 - c.x0 * cs + vz.px; oy = hautY + (ah - ch * cs) / 2 - c.y0 * cs + vz.py;
 }
 // molette : on zoome autour du curseur
@@ -923,8 +928,8 @@ function dessiner(){
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
   ctx.fillStyle = TH.road; ctx.strokeStyle = TH.bld; ctx.lineWidth = 3 * k;
-  for (const z of S.zones){ rr(ctx, cx(z.a.x) - 30 * k, cy(z.a.y) - 30 * k, cs + 60 * k, 60 * k, 13 * k); ctx.fill(); ctx.stroke(); }
-  for (const b of S.commerces){ if (b.zone) continue; const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 30 * k * sc, y - 30 * k * sc, 60 * k * sc, 60 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
+  for (const z of S.zones){ rr(ctx, cx(z.a.x) - 32 * k, cy(z.a.y) - 32 * k, cs + 64 * k, 64 * k, 13 * k); ctx.fill(); ctx.stroke(); }
+  for (const b of S.commerces){ if (b.zone) continue; const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 32 * k * sc, y - 32 * k * sc, 64 * k * sc, 64 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * (m.besoins.length > 1 ? 1.12 : 1); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
@@ -941,13 +946,13 @@ function dessiner(){
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
     const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c, th = angPorte(b);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    const bx0 = x + Math.sin(th) * .16 * cs, by0 = y - Math.cos(th) * .16 * cs;   // centre du bâtiment, à l'opposé de la porte
-    volume(FORMES[b.type], bx0, by0 - 3 * k, 15 * k, 8 * k, pal, k, [x - 30 * k, y - 30 * k, 60 * k]);
+    const bx0 = x + Math.sin(th) * .15 * cs, by0 = y - Math.cos(th) * .15 * cs;   // centre du bâtiment, à l'opposé de la porte
+    volume(FORMES[b.type], bx0, by0 - 3 * k, 15 * k, 8 * k, pal, k, [x - 32 * k, y - 32 * k, 64 * k]);
     dessinerIcone(ctx, b.type, bx0, by0 - 3 * k, 1.02 * k, "#fff", pal[0]);
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     for (let i = 0; i < b.cap; i++){
       const bi = (i - (b.cap - 1) / 2) * .5 * cs;
-      ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 8.5 * k, 14 * k, 17 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 7.5 * k, 14 * k, 15 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
     }
     ctx.restore();
     if (b.dem){
@@ -1093,6 +1098,11 @@ let doigt = null;
 function celluleDe(e){ const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left - ox) / cs), Math.floor((e.clientY - r.top - oy) / cs)]; }
 cv.addEventListener("pointerdown", e => {
   if (!S || S.attente || S.fini) return;   // en pause on peut quand même tracer et effacer
+  ptrs.set(e.pointerId, pos(e));
+  if (ptrs.size >= 2){   // un deuxième doigt : c'est un geste, pas un tracé ; une case posée par le premier doigt est reprise
+    if (doigt && !doigt.bouge && !doigt.pan && doigt.outil === "route" && S.route[idx(doigt.x0, doigt.y0)] && S.nPose) effacer(doigt.x0, doigt.y0);
+    doigt = null; demarrerGeste(); return;
+  }
   cv.setPointerCapture(e.pointerId);
   $("fiche").hidden = true;
   if (e.button === 1 || (e.button === 0 && espace)){ doigt = {pan: true, sx: e.clientX, sy: e.clientY, px0: vz.px, py0: vz.py}; cv.style.cursor = "grabbing"; e.preventDefault(); return; }
@@ -1110,11 +1120,29 @@ cv.addEventListener("pointerdown", e => {
   if (o === "gomme"){ if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } }
   else if (S.nPose > n0){ Fx.pose(doigt.chaine++); verifierRelies(); }
 });
+const ptrs = new Map(); let geste = null;
+const pos = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+function demarrerGeste(){
+  const p = [...ptrs.values()]; if (p.length < 2) return;
+  geste = {d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2};
+}
+// deux doigts : pincer pour zoomer, glisser pour déplacer la carte
+function majGeste(){
+  const p = [...ptrs.values()]; if (p.length < 2 || !geste) return;
+  const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+  zoomerAutour(mx, my, d / geste.d); vz.px += mx - geste.mx; vz.py += my - geste.my; vue();
+  geste = {d, mx, my};
+}
 cv.addEventListener("pointermove", e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, pos(e));
+  if (geste && ptrs.size >= 2){ majGeste(); return; }
+  deplacer(e);
+});
+function deplacer(e){
   if (!S) return;
   if (!doigt){ if (e.pointerType === "mouse") survol = celluleDe(e); return; }
   if (doigt.pan){ vz.px = doigt.px0 + e.clientX - doigt.sx; vz.py = doigt.py0 + e.clientY - doigt.sy; vue(); return; }
-  survol = null;
+  survol = null; doigt.ex = e.clientX; doigt.ey = e.clientY;
   const [x, y] = celluleDe(e); doigt.cur = [x, y];
   if (doigt.auto){ doigt.bouge = true; doigt.cur = [Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))]; return; }
   if (doigt.stop || (x === doigt.x && y === doigt.y)) return;
@@ -1132,7 +1160,7 @@ cv.addEventListener("pointermove", e => {
   if (!ok && !doigt.stop) doigt.stop = true;
   if (S.nPose > n0){ doigt.chaine += S.nPose - n0; Fx.pose(doigt.chaine); verifierRelies(); }
   if (doigt.stop){ Fx.bloque(); fxAjouter({k: "ring", x: Math.max(0, Math.min(W - 1, xx)), y: Math.max(0, Math.min(H - 1, yy)), r: .45, dur: .4, col: "#ef6f6c"}); }
-});
+}
 function leve(){
   if (doigt && doigt.pan){ doigt = null; cv.style.cursor = ""; return; }
   if (doigt && doigt.auto && S){
@@ -1147,7 +1175,8 @@ let survol = null, espace = false;
 cv.addEventListener("contextmenu", e => e.preventDefault());
 cv.addEventListener("pointerleave", () => survol = null);
 cv.addEventListener("wheel", e => { if (!S) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomerAutour(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive: false});
-cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", () => doigt = null);
+const finPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) geste = null; };
+cv.addEventListener("pointerup", e => { finPtr(e); if (ptrs.size === 0) leve(); }); cv.addEventListener("pointercancel", e => { finPtr(e); doigt = null; });
 
 /* ---------- menus ---------- */
 function etoilesTotal(){ const c = lire("allees.cartes", {}); return CARTES.reduce((n, k) => n + etoilesPour((c[k.id] || {semaines: 0}).semaines), 0); }
@@ -1200,6 +1229,14 @@ function boucle(ts){
   if (S){ const f = Math.min(1, dt * .5); for (const k of ["x0", "y0", "x1", "y1"]) S.cam[k] += (S.ouv[k] - S.cam[k]) * f; vue(); }
   if (S){ S.grilleA += ((doigt && outil === "route" ? 1 : 0) - S.grilleA) * Math.min(1, dt * 10); Fx.calme(S.pause || S.attente || S.fini);
     Fx.intensite(S.maisons.length ? S.maisons.filter(m => m.besoins.some(b => b.etat === "attend")).length / S.maisons.length : 0); }
+  if (S && doigt && !doigt.pan && doigt.ex !== undefined){   // le doigt près du bord de la carte la fait défiler (tracé de longues routes)
+    const r = cv.getBoundingClientRect(), fx = doigt.ex - r.left, fy = doigt.ey - r.top, m = 56, v = 340 * dt;
+    let dx = 0, dy = 0;
+    const c = S.cam, grandH = (c.y1 - c.y0) * cs > ah + 2, grandL = (c.x1 - c.x0) * cs > aw - 20;
+    if (grandH){ if (fy < hautY + m) dy = v; else if (fy > hautY + ah - m) dy = -v; }
+    if (grandL){ if (fx < gauche + m) dx = v; else if (fx > gauche + aw - m) dx = -v; }
+    if (dx || dy){ const a = vz.px, b = vz.py; vz.px += dx; vz.py += dy; vue(); if (vz.px !== a || vz.py !== b) deplacer({clientX: doigt.ex, clientY: doigt.ey, pointerType: "touch"}); }
+  }
   majHud(); dessiner();
   requestAnimationFrame(boucle);
 }
