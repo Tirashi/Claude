@@ -13,6 +13,7 @@ Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de 
 - Gestes : `ptrs`, `majGeste` (deux doigts), défilement au bord dans `boucle`. Paysage : `redim` (classe `html.paysage`), `vz` (zoom), `majOrientation` ; PC : molette, clic droit, clavier (`keydown`).
 - Voitures en file : `voitureDevant`, `GAP_MIN` ; parking : place libre la plus à droite (`entrerBaie`) ; rond-point : arc `RAYON_ROND` dans `poseVoiture` ; feux : `pastilleFeu` (4 coins) ; vitesse = bouton du haut `b-vit` ; case libérée : `S.libreAt`.
 - Demandes ciblées : `b.cible` (commerce visé), `choisirCible` (le moins visé, le plus proche), `chercher(m, type, cible)` ; icônes qui s'accumulent au-dessus du commerce ; cartes de fin de semaine = lots de matériel, commerces par `arriveesAuto`.
+- Rendu A (lot 3) : `tracerSegs` dessine le réseau case par case (moitiés de branches, virages en courbe, anneau de rond-point `cs*.42` fondu avec ses branches), `marqueur` (pastille goutte), voiture carrée à pare-brise. Reste du lot 3 (parking en épi, commerces plus petits, arbres) avec le lot 4.
 - Fin de partie : `densifier`, `agrandirCommerce`, `reconvertir`.
 - Zone double : `S.zones`, `S.slots`, `ajouterZoneDouble`, `arriveeSecond`.
 - Rendu : segments, ponts, terrains, volumes des commerces (`volume`, `FORMES`).

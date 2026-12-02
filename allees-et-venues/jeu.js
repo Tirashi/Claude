@@ -547,7 +547,7 @@ function gererFiles(){
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
 // position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
-const RAYON_ROND = .3;
+const RAYON_ROND = .38;
 function poseVoiture(v){
   const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
   if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
@@ -906,12 +906,16 @@ function cube(x, y, w, L, pal, k){
 const easeOutBack = a => 1 + 2.70158 * Math.pow(a - 1, 3) + 1.70158 * Math.pow(a - 1, 2);
 const easeInBack = a => 2.70158 * a * a * a - 1.70158 * a * a;
 // petite bulle ronde avec l'icône d'un type, qui rebondit à l'apparition et à la disparition
-function bulleIcone(X, Y, type, sc, k){
-  ctx.save(); ctx.translate(X, Y); ctx.scale(sc, sc);
-  ctx.fillStyle = TH.bubble; ctx.strokeStyle = TYPES[type].c[0]; ctx.lineWidth = 2.4 * k;
-  ctx.beginPath(); ctx.arc(0, 0, 11 * k, 0, 7); ctx.fill(); ctx.stroke();
-  dessinerIcone(ctx, type, 0, 0, .62 * k, TYPES[type].c[0], "#fff");
-  ctx.restore();
+// marqueur de position : goutte blanche dont la pointe (X, Y) désigne le lieu
+function marqueur(X, Y, type, r, urg, k){
+  const yc = Y - r * 1.85;
+  ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(X, Y + 1 * k, r * .6, r * .22, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(X, yc, r, .2 * Math.PI, .8 * Math.PI, true); ctx.lineTo(X, Y); ctx.closePath();
+  ctx.fillStyle = TH.bubble; ctx.fill(); ctx.lineWidth = (urg ? 3 : 2.2) * k; ctx.strokeStyle = urg ? "#ef6f6c" : TYPES[type].c[0]; ctx.stroke();
+  dessinerIcone(ctx, type, X, yc, r / 11 * .62 * k, TYPES[type].c[0], "#fff");
+}
+function bulleIcone(X, Y, type, sc, k){   // icône d'une voiture en route ou d'un client : le marqueur grandit depuis sa pointe
+  ctx.save(); ctx.translate(X, Y + 12 * k); ctx.scale(sc, sc); marqueur(0, 0, type, 11 * k, false, k); ctx.restore();
 }
 // les autoroutes passent au-dessus de tout : ombre portée sur ce qu'elles survolent, bord foncé, piliers, voie claire
 // feux tricolores (un signal par axe, qui montre l'état) et ronds-points (anneau et îlot vert)
@@ -929,16 +933,14 @@ function dessinerEquip(k){
       pastilleFeu(X - d, Y + d, eh, k); pastilleFeu(X + d, Y - d, eh, k); pastilleFeu(X - d, Y - d, ev, k); pastilleFeu(X + d, Y + d, ev, k);
     }
     else {
-      ctx.lineCap = "round"; ctx.strokeStyle = TH.edge; ctx.lineWidth = cs * .36; ctx.beginPath(); ctx.arc(X, Y, cs * .34, 0, 7); ctx.stroke();
-      ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .28; ctx.beginPath(); ctx.arc(X, Y, cs * .34, 0, 7); ctx.stroke();
-      ctx.fillStyle = "#7fb069"; ctx.beginPath(); ctx.arc(X, Y, cs * .16, 0, 7); ctx.fill();
+      ctx.fillStyle = "#7fb069"; ctx.beginPath(); ctx.arc(X, Y, Math.max(cs * .1, cs * .26 - 4.5 * k), 0, 7); ctx.fill();   // îlot vert ; l'anneau est dessiné avec les routes
     }
   }
 }
 // extrémités en pixels ; sur un rond-point, la rampe s'arrête au bord de l'anneau et s'y raccorde
 function boutsViaduc(v){
   let ax = cx(v.a[0]), ay = cy(v.a[1]), bx = cx(v.b[0]), by = cy(v.b[1]);
-  const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, c = cs * .34;
+  const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, c = cs * .42;
   const ra = S.equip[idx(v.a[0], v.a[1])] === 2, rb = S.equip[idx(v.b[0], v.b[1])] === 2;
   if (ra){ ax += ux * c; ay += uy * c; } if (rb){ bx -= ux * c; by -= uy * c; }
   return [ax, ay, bx, by, ra, rb];
@@ -1017,7 +1019,39 @@ function dessiner(){
     const dm = b.k === "commerce" ? DEMI_C : DEMI_M, fin = b.k === "commerce" ? .88 : .86;
     portes.push([cx(b.x) + b.dx * cs * (dm - .04), cy(b.y) + b.dy * cs * (dm - .04), cx(b.x) + b.dx * cs * fin, cy(b.y) + b.dy * cs * fin]);
   }
-  const tracerSegs = pont => { ctx.beginPath(); for (const [x0, y0, , , px, py, p] of segs) if (pont === undefined || !!p === pont){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(px, py); } ctx.stroke(); };
+  // le réseau, case par case : chaque case dessine sa moitié de chaque branche (jusqu'au milieu du bord), un virage devient une courbe, un rond-point est un anneau dont les branches partent du bord
+  const tracerSegs = pont => {
+    ctx.beginPath();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      const i0 = idx(x, y); if (!S.route[i0]) continue;
+      const X = cx(x), Y = cy(y), eauC = !!S.eau[i0], rond = S.equip[i0] === 2, arms = [];
+      for (const [kk, [dx, dy]] of DIRS.entries()){
+        const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
+        const nb = S.bat[idx(nx, ny)];
+        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true}); } }
+        else if (S.route[idx(nx, ny)] && liee(i0, kk)){
+          const p = eauC || !!S.eau[idx(nx, ny)];
+          if (kk < 4) arms.push({kk, dx, dy, ex: X + dx * cs * .5, ey: Y + dy * cs * .5, p});
+          else if (kk % 2 === 0) arms.push({kk, dx, dy, ex: cx(nx), ey: cy(ny), p, diag: true});
+          else arms.push({kk, dx, dy, p, diag: true, saute: true});   // l'autre case dessine cette diagonale, mais elle compte pour savoir si on est dans un virage
+        }
+      }
+      const ok = a => pont === undefined || !!a.p === pont;
+      const r = rond ? cs * .42 : 0;
+      if (rond && ok({p: eauC})){ ctx.moveTo(X + r, Y); ctx.arc(X, Y, r, 0, 7); }
+      if (!rond && arms.length === 2 && arms.every(a => !a.diag && !a.porte) && (arms[0].kk ^ 1) !== arms[1].kk){
+        if (ok({p: eauC || arms[0].p || arms[1].p})){ ctx.moveTo(arms[0].ex, arms[0].ey); ctx.quadraticCurveTo(X, Y, arms[1].ex, arms[1].ey); }
+        continue;
+      }
+      if (!arms.length && ok({p: eauC})){ ctx.moveTo(X, Y); ctx.lineTo(X, Y); }
+      for (const a of arms){
+        if (a.saute || !ok(a)) continue;
+        const L = Math.hypot(a.dx, a.dy) || 1;
+        ctx.moveTo(X + a.dx / L * r, Y + a.dy / L * r); ctx.lineTo(a.ex, a.ey);
+      }
+    }
+    ctx.stroke();
+  };
   const tracerPortes = () => { ctx.beginPath(); for (const [a0, b0, a1, b1] of portes){ ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const lr = cs * .32;
@@ -1065,11 +1099,11 @@ function dessiner(){
       const att = []; for (const h of S.maisons) for (const d of h.besoins) if (d.etat === "attend" && d.cible === b) att.push(d);
       const nb = Math.min(att.length, 5);
       att.slice(0, nb).forEach((d, i) => {
-        const urg = d.pasRelie || d.attente > PATIENCE * .66, X = x + (i - (nb - 1) / 2) * 17 * k, Y = y - 62 * k - (urg ? Math.sin(S.t * 10 + i) * 1.4 * k : 0);
-        ctx.fillStyle = TH.bubble; ctx.strokeStyle = urg ? "#ef6f6c" : TYPES[d.type].c[0]; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(X, Y, 8.6 * k, 0, 7); ctx.fill(); ctx.stroke();
-        dessinerIcone(ctx, d.type, X, Y, .5 * k, TYPES[d.type].c[0], "#fff");
+        const urg = d.pasRelie || d.attente > PATIENCE * .66, X = x + (i - (nb - 1) / 2) * 19 * k, Y = y - 44 * k - (urg ? Math.abs(Math.sin(S.t * 8 + i)) * 2.5 * k : 0);
+        marqueur(X, Y, d.type, 9 * k, urg, k);
       });
-      if (att.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (att.length - 5), x + 2.5 * 17 * k + 4 * k, y - 58 * k); }
+
+      if (att.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (att.length - 5), x + 2.5 * 19 * k + 4 * k, y - 56 * k); }
     }
     const fl = longueurFile(b);
     if (fl > 0){ ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(x + 22 * k, y - 22 * k, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
@@ -1103,12 +1137,17 @@ function dessiner(){
   dessinerEquip(k);
   const dessinerV = v => {
     const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .085 : 0;
-    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, L = cs * .3, Wd = cs * .16;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .4 / 22;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
-    ctx.fillStyle = "rgba(0,0,0,.16)"; rr(ctx, -L / 2 + 1.2 * k, -Wd / 2 + 1.8 * k, L, Wd, 3 * k); ctx.fill();
-    ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.2 * k; rr(ctx, -L / 2, -Wd / 2, L, Wd, 3 * k); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "rgba(10,20,40,.42)"; rr(ctx, L * .08, -Wd * .36, L * .26, Wd * .72, 1.4 * k); ctx.fill();
+    // caisse carrée, pare-brise (à l'avant, à droite), lunette arrière, toit clair, phares
+    ctx.fillStyle = "rgba(0,0,0,.2)"; rr(ctx, -10.5, -5, 22, 13, 3.5); ctx.fill();
+    ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.2; rr(ctx, -11, -6.5, 22, 13, 3.4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#2c3a4f";
+    ctx.beginPath(); ctx.moveTo(2.2, -5); ctx.lineTo(5.6, -4); ctx.lineTo(5.6, 4); ctx.lineTo(2.2, 5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-8.4, -4.2); ctx.lineTo(-6.2, -4.6); ctx.lineTo(-6.2, 4.6); ctx.lineTo(-8.4, 4.2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.35)"; rr(ctx, -5.6, -4.4, 7.2, 8.8, 2); ctx.fill();
+    ctx.fillStyle = "#ffe9a8"; ctx.fillRect(9.2, -5.2, 1.8, 2.2); ctx.fillRect(9.2, 3, 1.8, 2.2);
     ctx.restore();
     if (v.tSortie !== undefined){   // l'article acheté apparaît sur la voiture qui repart, puis disparaît
       const a = S.t - v.tSortie, sortie = v.tRetour === undefined ? 0 : S.t - v.tRetour, sB = a < 0 ? 0 : sortie > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, sortie / .35))) : easeOutBack(Math.min(1, a / .4));
