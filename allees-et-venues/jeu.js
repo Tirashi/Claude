@@ -1164,7 +1164,7 @@ function dessiner(){
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .12) * cs, 1.3 * cs); ctx.lineTo((s - .08) * cs, .86 * cs); }
+    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .07) * cs, 1.18 * cs); ctx.lineTo((s - .07) * cs, .84 * cs); }
     ctx.stroke();
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
