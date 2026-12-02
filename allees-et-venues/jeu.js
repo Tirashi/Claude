@@ -2,7 +2,8 @@
    Scripts classiques, canvas 2D. Objet de test : window.Allees. */
 (function(){
 "use strict";
-const W = 14, H = 22;          // grande grille ; la partie commence sur un petit morceau et s'agrandit chaque semaine
+const W = 37, H = 21;          // grande grille horizontale ; la partie commence sur 14 × 8 cases et s'agrandit chaque jour jusqu'à tout couvrir (une demi-heure environ)
+const DEP_W = 14, DEP_H = 8;
 const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 2.6;     // cases par seconde
@@ -30,30 +31,32 @@ const COMM = {bread: ["Une boulangerie", "Une boulangerie de plus"], book: ["Une
 const ORDRE = ["bread", "book", "flower", "cafe", "panier", "soin"];
 
 /* ---------- cartes ---------- */
+// La Rivière : une petite rivière d'une case, à gauche du départ : elle n'apparaît qu'après plusieurs agrandissements
 function genRiviere(){
   const e = new Uint8Array(W * H); let prev = null;
   for (let y = 0; y < H; y++){
-    const x = Math.round(7 + 2.2 * Math.sin(y / 3.1)); e[y * W + x] = 1;
+    const x = Math.round(7.5 + 1.3 * Math.sin(y / 4.2 + .6));
     if (prev !== null && prev !== x) for (let k = Math.min(prev, x); k <= Math.max(prev, x); k++) e[y * W + k] = 1;
-    prev = x;
+    e[y * W + x] = 1; prev = x;
   }
   return e;
 }
+// Le Lac : un grand lac à l'est, un étang au nord-ouest et une mare au sud
 function genLac(){
   const e = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
-    if (((x - 6.5) / 3.4) ** 2 + ((y - 10.5) / 3.9) ** 2 < 1 || ((x - 11) / 2.1) ** 2 + ((y - 17) / 2.2) ** 2 < 1 || ((x - 2) / 1.8) ** 2 + ((y - 3) / 1.8) ** 2 < 1) e[y * W + x] = 1;
+    if (((x - 29.5) / 4.6) ** 2 + ((y - 9) / 3.8) ** 2 < 1 || ((x - 6) / 2.6) ** 2 + ((y - 4) / 2.2) ** 2 < 1 || ((x - 16) / 3.2) ** 2 + ((y - 18.2) / 1.7) ** 2 < 1) e[y * W + x] = 1;
   return e;
 }
+// Les Îles : deux rivières qui se croisent, quatre rives à relier
 function genIles(){
   const e = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) e[y * W + 7] = 1;
-  for (let x = 0; x < W; x++) e[11 * W + x] = 1;
-  e[11 * W + 7] = 0;
+  for (let y = 0; y < H; y++){ const x = Math.round(24 + 1.2 * Math.sin(y / 3)); e[y * W + x] = 1; e[y * W + x + 1] = 1; }
+  for (let x = 0; x < W; x++){ const y = Math.round(15 + .9 * Math.sin(x / 4)); e[y * W + x] = 1; }
   return e;
 }
 const CARTES = [
-  {id: "riviere", nom: "La Rivière", sous: "Une rivière sépare le village.", graine: 11, gen: genRiviere},
+  {id: "riviere", nom: "La Rivière", sous: "Une petite rivière attend plus loin.", graine: 11, gen: genRiviere, depart: {x0: 12, y0: 6}},
   {id: "lac", nom: "Le Lac", sous: "Un grand lac au milieu.", graine: 23, gen: genLac},
   {id: "iles", nom: "Les Îles", sous: "Quatre rives à relier.", graine: 37, gen: genIles}
 ];
@@ -137,7 +140,7 @@ function modeleAleatoire(r){
   const gen = [genRiviere, genLac, genIles][Math.floor(r() * 3)];
   return retourner(gen(), r() < .5, r() < .5);
 }
-const DEPART = {x0: 4, y0: 6, x1: 11, y1: 15};   // le morceau ouvert au début : 7 × 9 cases (déplacé selon la carte)
+const DEPART = {x0: 12, y0: 6, x1: 12 + DEP_W, y1: 6 + DEP_H};   // le morceau ouvert au début : 14 × 8 cases (déplacé selon la carte)
 // terre d'un seul tenant : étiquette de chaque case de terre, taille de sa composante (sur toute la grille ou dans une zone)
 function composantes(eau, z){
   const comp = new Int16Array(W * H).fill(-1), tailles = [];
@@ -154,12 +157,12 @@ function composantes(eau, z){
 // le morceau de départ : beaucoup de terre d'un seul tenant (de quoi poser six bâtiments sans pont), un peu d'eau pour le décor, près du centre
 function choisirDepart(eau){
   const cands = [];
-  for (let y0 = 0; y0 + 9 <= H; y0++) for (let x0 = 0; x0 + 7 <= W; x0++){
-    const z = {x0, y0, x1: x0 + 7, y1: y0 + 9}, c = composantes(eau, z);
+  for (let y0 = 0; y0 + DEP_H <= H; y0++) for (let x0 = 0; x0 + DEP_W <= W; x0++){
+    const z = {x0, y0, x1: x0 + DEP_W, y1: y0 + DEP_H}, c = composantes(eau, z);
     const grand = Math.max(0, ...c.tailles); let eaux = 0;
     for (let y = z.y0; y < z.y1; y++) for (let x = z.x0; x < z.x1; x++) if (eau[y * W + x]) eaux++;
-    if (grand < 40) continue;
-    cands.push({z, eaux, sc: grand - (Math.abs(x0 + 3.5 - W / 2) + Math.abs(y0 + 4.5 - H / 2)) * .3});
+    if (grand < 72) continue;
+    cands.push({z, eaux, sc: grand - (Math.abs(x0 + DEP_W / 2 - W / 2) + Math.abs(y0 + DEP_H / 2 - H / 2)) * .6});
   }
   const avecEau = cands.filter(c => c.eaux >= 5 && c.eaux <= 24), liste = avecEau.length ? avecEau : cands;
   liste.sort((p, q) => q.sc - p.sc);
@@ -172,8 +175,8 @@ function nouvellePartie(carteId, jour, graineAlea){
   const rSpawn = rng(graine * 7 + 1), rMisc = rng(graine * 13 + 5), rCartes = rng(graine * 17 + 9);
   const eau = (jour || alea) ? modeleAleatoire(rng(graine)) : carte.gen();
   const blobs = []; const rb = rng(graine * 3 + 2);
-  for (let i = 0; i < 14; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
-  const depart = choisirDepart(eau), cg = composantes(eau);
+  for (let i = 0; i < 34; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
+  const depart = carte && carte.depart ? {x0: carte.depart.x0, y0: carte.depart.y0, x1: carte.depart.x0 + DEP_W, y1: carte.depart.y0 + DEP_H} : choisirDepart(eau), cg = composantes(eau);
   S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), zones: [], slots: [], fx: [], equip: new Uint8Array(W * H), feux: 0, ronds: 0, typeEquip: 1, viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), libreAt: new Float64Array(W * H), occD: new Uint8Array(W * H * 4)};
@@ -721,8 +724,8 @@ function nouveauJour(){
   for (const t of S.enAttente.slice()) if (placerTypeSilencieux(t)) S.enAttente.splice(S.enAttente.indexOf(t), 1);
   const j = S.nJour % 7;
   if (j === 0){ finSemaine(); return; }
-  if (S.semaine >= 2 && j <= 5) agrandirPas(j - 1);
-  if (j % 3 === 2 && S.nJour > 2) ajouterBesoinCommerce(); else if (S.maisons.length < plafondMaisons()){ if (!ajouterMaison(3)) densifier(); }
+  if (S.semaine >= 2) agrandir();
+  if (j % 3 === 2 && S.nJour > 2 && ajouterBesoinCommerce()){} else if (S.maisons.length < plafondMaisons()){ if (!ajouterMaison(3)) densifier(); }
   if (S.semaine >= 2 && j === 1) toast("Le village s'agrandit");
 }
 // pose un commerce du type demandé : si la carte est pleine, on assouplit l'espacement ; sinon il sera posé dès qu'il y aura de la place
@@ -740,6 +743,7 @@ function ajouterBesoinCommerce(){
     const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length;
     const s = dem / (com + .5); if (s > score){ score = s; pire = t; }
   }
+  if (score < 2.2 && S.nJour > 6) return false;   // assez de commerces pour la demande : une maison viendra à la place
   // dès que la carte a assez dézoomé : une zone double (grand parking, deux commerces) quand il y a la place
   const aire = (S.ouv.x1 - S.ouv.x0) * (S.ouv.y1 - S.ouv.y0);
   if (pire && S.semaine >= 2 && aire >= 100 && S.zones.length < (S.semaine >= 5 ? 2 : 1) && S.debloques.length >= 2){
@@ -748,6 +752,7 @@ function ajouterBesoinCommerce(){
     if (second && ajouterZoneDouble(pire, second)){ toast("Une zone double : " + TYPES[pire].n + " et bientôt " + TYPES[second].n); return; }
   }
   if (pire){ const b = ajouterCommerce(pire, 3); if (b) toast("Nouveau commerce : " + TYPES[pire].n); else agrandirCommerce(pire); }
+  return true;
 }
 const scoreType = t => S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0) / (S.commerces.filter(c => c.type === t).length + .5);
 
@@ -806,17 +811,15 @@ function choisirCarte(c){
   S.attente = false; $("semaine").hidden = true;
   ajouterMaison(3);
 }
-// le village s'ouvre petit à petit : un pas par jour (du lundi au vendredi, dès la 2e semaine), la caméra recule en continu
-const PAS = [[0, -1], [-1, 0], [0, 1], [1, 0], [0, -1]];   // haut, gauche, bas, droite, haut : 2 colonnes et 3 rangées par semaine
-function agrandirPas(n){
-  const o = S.ouv, av = Object.assign({}, o), [dx, dy] = PAS[n];
-  let fait = false;
-  for (const [ex, ey] of [[dx, dy], [-dx, -dy]]){   // sinon du côté opposé (carte au bord de la grille)
-    if (ex < 0 && o.x0 > 0){ o.x0--; fait = true; } else if (ex > 0 && o.x1 < W){ o.x1++; fait = true; }
-    else if (ey < 0 && o.y0 > 0){ o.y0--; fait = true; } else if (ey > 0 && o.y1 < H){ o.y1++; fait = true; }
-    if (fait) break;
-  }
-  if (!fait) return;
+// le village s'ouvre petit à petit : chaque jour dès la 2e semaine, vers une taille qui suit le temps (toute la carte vers la 17e semaine) ;
+// on gagne une colonne ou une rangée du côté où il reste le plus de place, la caméra recule en continu
+const JOURS_CROISSANCE = 110;
+function agrandir(){
+  const f = Math.min(1, Math.max(0, (S.nJour - 7) / JOURS_CROISSANCE));
+  const tw = Math.round(DEP_W + (W - DEP_W) * f), th = Math.round(DEP_H + (H - DEP_H) * f);
+  const o = S.ouv, av = Object.assign({}, o);
+  while (o.x1 - o.x0 < tw && (o.x0 > 0 || o.x1 < W)){ if (o.x1 >= W || (o.x0 > 0 && o.x0 >= W - o.x1)) o.x0--; else o.x1++; }
+  while (o.y1 - o.y0 < th && (o.y0 > 0 || o.y1 < H)){ if (o.y1 >= H || (o.y0 > 0 && o.y0 >= H - o.y1)) o.y0--; else o.y1++; }
   const now = performance.now();
   for (let y = o.y0; y < o.y1; y++) for (let x = o.x0; x < o.x1; x++) if (x < av.x0 || x >= av.x1 || y < av.y0 || y >= av.y1) S.ouvAt[idx(x, y)] = now;
 }
@@ -858,7 +861,7 @@ function redim(){
 function vue(){
   const c = S ? S.cam : DEPART, cw = c.x1 - c.x0, ch = c.y1 - c.y0;
   let fit = Math.min((aw - 24) / cw, ah / ch);
-  if (paysage) fit = Math.max(fit, Math.min((aw - 24) / cw, 38));   // en paysage : des cases d'au moins 38 px, la carte défile
+  fit = Math.max(fit, paysage ? 34 : 24);   // des cases assez grandes pour tracer au doigt : la grande carte défile (glisser à deux doigts, bord de l'écran)
   cs = fit * vz.z;
   // le décalage choisi reste raisonnable : on ne perd pas la carte de vue
   const exX = Math.max(0, (cw * cs - aw) / 2) + 40, exY = Math.max(0, (ch * cs - ah) / 2) + 40;
@@ -979,9 +982,15 @@ function dessiner(){
   ctx.fillStyle = TH.ground; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = TH.blob;
   for (const [bx, by, br] of S.blobs){ ctx.beginPath(); ctx.arc(ox + bx * cs, oy + by * cs, br * cs, 0, 7); ctx.fill(); }
-  // eau : rive puis eau
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.eau[idx(x, y)]){ ctx.fillStyle = TH.bank; rr(ctx, ox + x * cs - .42 * cs, oy + y * cs - .42 * cs, cs * 1.84, cs * 1.84, cs * .62); ctx.fill(); }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.eau[idx(x, y)]){ ctx.fillStyle = TH.water; rr(ctx, ox + x * cs - .24 * cs, oy + y * cs - .24 * cs, cs * 1.48, cs * 1.48, cs * .36); ctx.fill(); }
+  // eau : rive puis eau, en traits arrondis d'une case à l'autre (une rivière d'une case reste fine, un lac garde ses rives douces)
+  const tracerEau = () => { ctx.beginPath();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!S.eau[idx(x, y)]) continue; const X = cx(x), Y = cy(y); ctx.moveTo(X, Y); ctx.lineTo(X, Y);
+      if (x + 1 < W && S.eau[idx(x + 1, y)]){ ctx.moveTo(X, Y); ctx.lineTo(X + cs, Y); } if (y + 1 < H && S.eau[idx(x, y + 1)]){ ctx.moveTo(X, Y); ctx.lineTo(X, Y + cs); }
+      for (const sx of [-1, 1]) if (y + 1 < H && dans(x + sx, y + 1) && S.eau[idx(x + sx, y + 1)]){ ctx.moveTo(X, Y); ctx.lineTo(X + sx * cs, Y + cs); } }
+    ctx.stroke(); };
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = TH.bank; ctx.lineWidth = cs * 1.3; tracerEau();
+  ctx.strokeStyle = TH.water; ctx.lineWidth = cs * 1.02; tracerEau();
   // terrain pas encore ouvert : voilé ; le terrain qui vient de s'ouvrir se dévoile peu à peu
   const tNow = performance.now();
   ctx.fillStyle = TH.ground;
@@ -1422,6 +1431,6 @@ window.Allees = {
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
       tracer(m.px, m.py, c.px, m.py, poser, true); tracer(c.px, m.py, c.px, c.py, poser, true); } },
-  geom: () => ({cs, ox, oy}), verifierRelies, ajouterZoneDouble, arriveeSecond, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), agrandir, W, H, verifierRelies, ajouterZoneDouble, arriveeSecond, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();
