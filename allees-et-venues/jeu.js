@@ -381,7 +381,7 @@ function nuage(x, y){   // trois ondes qui s'élargissent l'une après l'autre, 
 function verifierRelies(){
   let relie = false;
   for (const m of S.maisons){
-    const ok = m.besoins.some(b => chercher(m, b.type).atteint);
+    const ok = m.besoins.some(b => chercher(m, b.type, b.cible && S.commerces.includes(b.cible) ? b.cible : null).atteint);
     if (ok && !m.relieVu){ m.relieVu = true; relie = true; fxAjouter({k: "ring", x: m.x, y: m.y, r: 1.1, col: "#4fae63", dur: .7}); fxAjouter({k: "ring", x: m.x, y: m.y, r: .7, col: "#4fae63", dur: .5}); etincelles(m.x, m.y, "#4fae63", 10); }
     else if (!ok) m.relieVu = false;
   }
@@ -392,7 +392,7 @@ function verifierRelies(){
 
 /* ---------- trajets ---------- */
 const gene = i => .6 * Math.max(S.occ[i], S.chaud[i]);   // coût d'une case : 1 + la gêne des voitures qui s'y trouvent
-function chercher(maison, type){
+function chercher(maison, type, cible){
   // plus court chemin en temps (pas en nombre de cases) sur les cases de route, depuis la porte de la maison jusqu'à la porte
   // d'un commerce du bon type : une route chargée coûte plus cher, donc les voitures contournent quand un autre chemin existe
   const cout = new Float32Array(W * H).fill(Infinity), pere = new Int16Array(W * H).fill(-1), dedans = new Uint8Array(W * H), file = [];
@@ -413,7 +413,7 @@ function chercher(maison, type){
   }
   let meilleur = null, atteint = false;
   for (const b of S.commerces){
-    if (b.type !== type) continue;
+    if (b.type !== type || (cible && b !== cible)) continue;
     const i = idx(b.px, b.py); if (cout[i] === Infinity) continue;
     atteint = true; if (b.charge < b.cap + FILE_MAX && (!meilleur || cout[i] < meilleur.d)) meilleur = {b, d: cout[i], depuis: i};
   }
@@ -452,8 +452,19 @@ function poserAutoroute(a, b){
   fxAjouter({k: "ring", x: a[0], y: a[1], r: .8, col: "#4fae63", dur: .6}); fxAjouter({k: "ring", x: b[0], y: b[1], r: .8, col: "#4fae63", dur: .6});
   etincelles(a[0], a[1], "#4fae63", 8); etincelles(b[0], b[1], "#4fae63", 8); Fx.relie(); verifierRelies();  if (S.autoroutes <= 0 && outil === "auto") choisirOutil("route");
 }
+// chaque habitant vise un commerce précis du bon type : le moins visé et le plus proche (les demandes se répartissent)
+function choisirCible(m, b){
+  let meilleur = null, sc = 1e9;
+  for (const c of S.commerces){
+    if (c.type !== b.type) continue;
+    let n = 0; for (const h of S.maisons) for (const d of h.besoins) if (d !== b && d.cible === c && (d.etat === "attend" || d.etat === "trajet")) n++;
+    const s = n * 1.3 + c.charge * .4 + (Math.abs(c.x - m.x) + Math.abs(c.y - m.y)) * .12 + S.rMisc() * .05;
+    if (s < sc){ sc = s; meilleur = c; }
+  }
+  return meilleur;
+}
 function envoyer(maison, besoin){
-  const r = chercher(maison, besoin.type);
+  const r = chercher(maison, besoin.type, besoin.cible);
   besoin.pasRelie = !r.atteint; besoin.pleine = r.atteint && !r.chemin;
   if (!r.chemin) return false;
   r.commerce.charge++;
@@ -473,11 +484,13 @@ function etape(dt){
     if (b.ok > 0) b.ok -= dt;
     if (b.etat === "repos"){ b.cd -= dt; if (b.cd <= 0){ if (S.commerces.some(c => c.type === b.type)){ b.etat = "attend"; b.attente = 0; b.essai = 0; } else b.cd = 2; } }   // pas de commerce de ce type : le besoin patiente sans fâcher personne
     if (b.etat === "attend"){
+      if (!b.cible || !S.commerces.includes(b.cible) || b.cible.type !== b.type) b.cible = choisirCible(m, b);
       b.attente += dt; b.essai -= dt;
       if (b.essai <= 0){ b.essai = .4; envoyer(m, b); }
+      if (b.etat === "attend" && b.pleine && b.attente > PATIENCE * .35 && !b.reciblee){ b.reciblee = true; b.cible = choisirCible(m, b); }   // file pleine : on vise plutôt un autre commerce du même type
       if (b.etat === "attend" && !b.alerte && b.attente >= PATIENCE * .75){ b.alerte = true; Fx.klaxon(); }
       if (b.etat === "attend" && b.attente >= PATIENCE){
-        b.alerte = false; Fx.rate(); b.etat = "repos"; b.cd = 8 + S.rMisc() * 12; S.bonheur = Math.max(0, S.bonheur - 10); S.flashes.push({x: m.x, y: m.y, t: 0, mal: true});
+        b.alerte = false; b.cible = null; b.reciblee = false; Fx.rate(); b.etat = "repos"; b.cd = 8 + S.rMisc() * 12; S.bonheur = Math.max(0, S.bonheur - 10); S.flashes.push({x: m.x, y: m.y, t: 0, mal: true});
         if (S.bonheur <= 0){ finPartie(); return; }
       }
     }
@@ -696,7 +709,7 @@ function suivreWp(v, dt){
 function servi(v){
   if (v.commerce.baies[v.baie] === v) v.commerce.baies[v.baie] = null;
   v.commerce.charge = Math.max(0, v.commerce.charge - 1); v.commerce.enService = Math.max(0, v.commerce.enService - 1); v.commerce.servis++;
-  v.besoin.etat = "repos"; v.besoin.cd = 7 + S.rMisc() * 11; v.besoin.ok = 1.3;
+  v.besoin.etat = "repos"; v.besoin.cible = null; v.besoin.reciblee = false; v.besoin.cd = 7 + S.rMisc() * 11; v.besoin.ok = 1.3;
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5); v.besoin.alerte = false;
   const m = v.maison; if (m){ fxAjouter({k: "plus", x: m.x, y: m.y, dur: 1.1}); etincelles(m.x, m.y, TYPES[v.type].c[0], 8); Fx.servi(); }
 }
@@ -746,42 +759,48 @@ function finSemaine(){
   sauverProgres();
   $("s-titre").textContent = "Semaine " + S.semaine + " terminée";
   Fx.semaine(); compter("s-bonheur", Math.round(S.bonheur), " %"); compter("s-contents", S.contents, ""); compter("s-record", S.semaine, "");
+  // le joueur ne choisit plus un commerce : ils arrivent seuls ; il choisit un lot d'équipements parmi deux
   const pool = [];
-  const suivant = ORDRE.find(t => !S.debloques.includes(t));
-  if (suivant) pool.push({id: "type", type: suivant, titre: COMM[suivant][0], desc: "Nouveau besoin pour les habitants et un premier commerce.", tag: "Nouveau commerce"});
-  pool.push({id: "routes", titre: "+25 routes", desc: "De quoi prolonger le réseau.", tag: "Matériel"});
-  if (S.semaine >= 2) pool.unshift({id: "auto", titre: "Une autoroute", desc: "Relie deux routes en passant au-dessus de tout, à grande vitesse.", tag: "Matériel"});
-  if (S.semaine >= 2){ pool.push({id: "feu", titre: "2 feux tricolores", desc: "Sur un croisement : les voitures passent à tour de rôle.", tag: "Matériel"}); pool.push({id: "rond", titre: "2 ronds-points", desc: "Sur un croisement : on cède seulement à qui est déjà dedans.", tag: "Matériel"}); }
-  pool.push({id: "ponts", titre: "+3 ponts", desc: "Pour franchir l'eau.", tag: "Matériel"});
-  const deja = S.debloques.slice(); let pire = deja[0], sc = -1;
-  for (const t of deja){ const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length; if (dem / (com + .5) > sc){ sc = dem / (com + .5); pire = t; } }
-  pool.push({id: "extra", type: pire, titre: COMM[pire][1], desc: "Pour désengorger la file d'attente.", tag: "Commerce"});
-  if (S.bonheur < 85) pool.push({id: "fete", titre: "Fête du village", desc: "Le bonheur remonte de 20 %.", tag: "Bonheur"});
-  // deux cartes distinctes ; la première est un nouveau commerce quand il y en a un
+  pool.push({id: "chantier", ico: "routes", titre: "Chantier", desc: "+25 routes et 3 ponts.", tag: "Matériel"});
+  if (S.semaine < 2) pool.push({id: "reseau", ico: "routes", titre: "Grand réseau", desc: "+45 routes.", tag: "Matériel"});
+  if (S.semaine >= 2){
+    pool.push({id: "voie", ico: "auto", titre: "Voie rapide", desc: "Une autoroute et 15 routes.", tag: "Matériel"});
+    pool.push({id: "feux", ico: "feu", titre: "Carrefours à feux", desc: "3 feux tricolores et 10 routes.", tag: "Matériel"});
+    pool.push({id: "ronds", ico: "rond", titre: "Ronds-points", desc: "3 ronds-points et 10 routes.", tag: "Matériel"});
+    pool.push({id: "mixte", ico: "feu", titre: "Carrefours variés", desc: "2 feux, 2 ronds-points et une autoroute.", tag: "Matériel"});
+  }
+  if (S.bonheur < 85) pool.push({id: "fete", ico: "fete", titre: "Fête du village", desc: "Le bonheur remonte de 20 % et 15 routes.", tag: "Bonheur"});
   const choix = [];
-  if (suivant && S.semaine <= 4) choix.push(pool.shift());
+  if (S.bonheur < 70 && pool.some(c => c.id === "fete")) choix.push(pool.splice(pool.findIndex(c => c.id === "fete"), 1)[0]);
   while (choix.length < 2 && pool.length){ choix.push(pool.splice(Math.floor(S.rCartes() * pool.length), 1)[0]); }
   const box = $("s-cartes"); box.innerHTML = "";
   for (const c of choix){
     const b = document.createElement("button"); b.className = "cc";
     let vis = "";
-    if (c.type) vis = `<div class="big" style="background:${TYPES[c.type].c[0]}"><img src="${urlIcone(c.type, 28, "#fff")}" alt=""></div>`;
-    else vis = `<div class="big" style="background:${c.id === "fete" ? "#ef6f6c" : c.id === "auto" || c.id === "feu" || c.id === "rond" ? "#4a7fb5" : "#5a8f4a"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${c.id === "auto" ? '<path d="M4 18L20 6M4 14L16 5M8 19L20 10"/>' : c.id === "feu" ? '<rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="16" r="1.2"/>' : c.id === "rond" ? '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/>' : c.id === "routes" ? '<rect x="5" y="12" width="14" height="6" rx="2"/><rect x="5" y="7" width="14" height="6" rx="2" opacity=".5"/>' : c.id === "ponts" ? '<path d="M3 16h18M5 16c0-6 14-6 14 0M8.5 11.5V16M12 10.2V16M15.5 11.5V16"/>' : '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>'}</svg></div>`;
+    vis = `<div class="big" style="background:${c.ico === "fete" ? "#ef6f6c" : c.ico === "auto" || c.ico === "feu" || c.ico === "rond" ? "#4a7fb5" : "#5a8f4a"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${c.ico === "auto" ? '<path d="M4 18L20 6M4 14L16 5M8 19L20 10"/>' : c.ico === "feu" ? '<rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="16" r="1.2"/>' : c.ico === "rond" ? '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/>' : c.ico === "routes" ? '<rect x="5" y="12" width="14" height="6" rx="2"/><rect x="5" y="7" width="14" height="6" rx="2" opacity=".5"/>' : c.ico === "ponts" ? '<path d="M3 16h18M5 16c0-6 14-6 14 0M8.5 11.5V16M12 10.2V16M15.5 11.5V16"/>' : '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>'}</svg></div>`;
     b.innerHTML = `${vis}<b>${c.titre}</b><span>${c.desc}</span><div class="tagn">${c.tag}</div>`;
     b.onclick = () => choisirCarte(c);
     box.appendChild(b);
   }
   $("semaine").hidden = false;
 }
+// les nouveaux commerces arrivent seuls à la fin de la semaine : un nouveau type (jusqu'à la 4e semaine), puis le type le plus demandé
+function arriveesAuto(){
+  const suivant = ORDRE.find(t => !S.debloques.includes(t));
+  if (suivant && S.semaine <= 4){ S.debloques.push(suivant); placerType(suivant); toast("Nouveau commerce : " + COMM[suivant][0]); }
+  let pire = null, sc = 0;
+  for (const t of S.debloques){ const dem = S.maisons.reduce((n, m) => n + m.besoins.filter(b => b.type === t).length, 0), com = S.commerces.filter(c => c.type === t).length; if (dem / (com + .5) > sc){ sc = dem / (com + .5); pire = t; } }
+  if (pire && sc > 1.2 && pire !== suivant) placerType(pire);
+}
 function choisirCarte(c){
-  if (c.id === "type"){ S.debloques.push(c.type); placerType(c.type); }
-  else if (c.id === "routes") S.routes += 25;
-  else if (c.id === "ponts") S.ponts += 3;
-  else if (c.id === "auto") S.autoroutes++;
-  else if (c.id === "feu") S.feux += 2;
-  else if (c.id === "rond") S.ronds += 2;
-  else if (c.id === "extra") placerType(c.type);
-  else if (c.id === "fete") S.bonheur = Math.min(100, S.bonheur + 20);
+  arriveesAuto();
+  if (c.id === "chantier"){ S.routes += 25; S.ponts += 3; }
+  else if (c.id === "reseau") S.routes += 45;
+  else if (c.id === "voie"){ S.autoroutes++; S.routes += 15; }
+  else if (c.id === "feux"){ S.feux += 3; S.routes += 10; }
+  else if (c.id === "ronds"){ S.ronds += 3; S.routes += 10; }
+  else if (c.id === "mixte"){ S.feux += 2; S.ronds += 2; S.autoroutes++; }
+  else if (c.id === "fete"){ S.bonheur = Math.min(100, S.bonheur + 20); S.routes += 15; }
   S.routes += 10; S.semaine++;
   if (S.semaine === 2){ S.feux += 1; S.ronds += 1; toast("Nouveau : un feu et un rond-point pour les croisements"); }
   S.attente = false; $("semaine").hidden = true;
@@ -1041,6 +1060,16 @@ function dessiner(){
         const sB = out > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, out))) : easeOutBack(Math.min(1, age / .4)); if (sB <= .02) return;
         bulleIcone(x + (i - (n - 1) / 2) * 26 * k, y - 38 * k, d.type, sB, k);
       });
+    }
+    {   // les demandes qui attendent encore ce commerce s'accumulent au-dessus de lui (rouges quand il n'est pas relié ou que l'attente s'éternise)
+      const att = []; for (const h of S.maisons) for (const d of h.besoins) if (d.etat === "attend" && d.cible === b) att.push(d);
+      const nb = Math.min(att.length, 5);
+      att.slice(0, nb).forEach((d, i) => {
+        const urg = d.pasRelie || d.attente > PATIENCE * .66, X = x + (i - (nb - 1) / 2) * 17 * k, Y = y - 62 * k - (urg ? Math.sin(S.t * 10 + i) * 1.4 * k : 0);
+        ctx.fillStyle = TH.bubble; ctx.strokeStyle = urg ? "#ef6f6c" : TYPES[d.type].c[0]; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(X, Y, 8.6 * k, 0, 7); ctx.fill(); ctx.stroke();
+        dessinerIcone(ctx, d.type, X, Y, .5 * k, TYPES[d.type].c[0], "#fff");
+      });
+      if (att.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (att.length - 5), x + 2.5 * 17 * k + 4 * k, y - 58 * k); }
     }
     const fl = longueurFile(b);
     if (fl > 0){ ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(x + 22 * k, y - 22 * k, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
