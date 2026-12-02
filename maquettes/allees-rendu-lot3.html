@@ -1,0 +1,204 @@
+<title>Allées et Venues rendu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap">
+<style>
+/* Mise en page : une carte de téléphone, deux directions de rendu à basculer, puis les détails agrandis */
+:root{--bg:#f6f0e4;--fg:#3d2c1c;--mut:#7d6a56;--card:#fffaf0;--line:#e3d6bf;--accent:#c4602b;--seg:#ece1cc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a16;--fg:#f1e8d8;--mut:#b4a58f;--card:#28231d;--line:#3d352b;--accent:#f0925c;--seg:#332c24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1a16;--fg:#f1e8d8;--mut:#b4a58f;--card:#28231d;--line:#3d352b;--accent:#f0925c;--seg:#332c24;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Outfit,system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:430px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:15px;margin:0 0 6px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+p{margin:0}.mut{color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:14px;padding:4px;gap:4px}
+.seg button{font:700 15px Outfit,sans-serif;border:0;border-radius:11px;padding:10px 8px;background:transparent;color:var(--mut);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 4px #0002}
+.seg button:focus-visible{outline:2px solid var(--accent)}
+canvas{width:100%;height:auto;display:block;border-radius:18px;border:1px solid var(--line)}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+</style>
+<main>
+  <div><h1>Allées et Venues : nouveau rendu</h1>
+  <p class="mut">Lot 3 : routes organiques, voitures plus carrées, pastilles en marqueur, parkings en épi, commerces plus petits, arbres qui s'effacent sous les routes.</p></div>
+  <div class="seg" role="group" aria-label="Direction">
+    <button id="bA" aria-pressed="true">A · Quartier doux</button>
+    <button id="bB" aria-pressed="false">B · Carte nette</button>
+  </div>
+  <canvas id="scene" width="736" height="920" aria-label="Aperçu d'une partie"></canvas>
+  <p class="mut" id="desc"></p>
+  <div>
+    <h2>Les détails, de près</h2>
+    <canvas id="det" width="736" height="560" aria-label="Voiture, marqueur, parking, onde"></canvas>
+  </div>
+  <div class="note">
+    <h2>Ce qui change</h2>
+    <ul>
+      <li>Un commerce occupe 3 × 2 cases : bâtiment de 2 × 2 et parking de 2 × 1 avec des places en épi. Une maison tient sur une case.</li>
+      <li>Les routes tournent avec des courbes ; le rond-point tient sur une case et déborde sur les voisines.</li>
+      <li>Les voitures ont pare-brise, lunette arrière et phares.</li>
+      <li>Les demandes sont des marqueurs de position, empilés au-dessus du commerce.</li>
+      <li>Les arbres disparaissent sous les routes ; une onde signale chaque arrivée.</li>
+    </ul>
+  </div>
+</main>
+<script>
+/* Directions : mêmes formes, deux ambiances. Tout est tiré des couleurs ci-dessous. */
+const DIR = {
+  A: {nom:"A · Quartier doux", sol:"#f4ead4", sol2:"#e8efd2", arbre:["#7fae6a","#a3c984"], route:"#ffffff", bord:"#dccbab", axe:null, halo:"#f4ead4",
+      mur:["#fff4de","#e0c9a0"], toit:["#dc9a74","#bb7352"], park:"#ece0c8", parkL:"#fff", ombre:"rgba(107,74,47,.16)", pin:"#fff", pinBord:"#6b4a2f",
+      desc:"Direction A : la douceur actuelle, avec routes blanches aux angles arrondis, ombres chaudes et marqueurs blancs."},
+  B: {nom:"B · Carte nette", sol:"#e6efe9", sol2:"#d3e6d4", arbre:["#4f9a67","#79bb86"], route:"#3f4a5c", bord:"#2e3746", axe:"#f2f4f7", halo:"#e6efe9",
+      mur:["#ffffff","#c9d4e0"], toit:["#e9806a","#c45f4c"], park:"#c9d3dc", parkL:"#ffffff", ombre:"rgba(30,45,70,.2)", pin:null, pinBord:"#ffffff",
+      desc:"Direction B : plus graphique, comme une carte routière : asphalte sombre avec axe pointillé, aplats francs et marqueurs de couleur."}
+};
+const TYPES = {bread:"#ee9a4a", flower:"#e867a0", book:"#4f8fd8"};
+const rr = (c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+
+function icone(c,t,x,y,s,col){
+  c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.strokeStyle=col;c.lineCap="round";c.lineWidth=2.2;
+  if(t==="bread"){c.beginPath();c.ellipse(0,0,8,5,-.5,0,7);c.fill();c.strokeStyle=c.canvas?"rgba(0,0,0,.25)":"#000";c.lineWidth=1.6;c.beginPath();c.moveTo(-3,-3.4);c.lineTo(-1,0.4);c.moveTo(1,-4.4);c.lineTo(3,-.6);c.stroke()}
+  else if(t==="flower"){for(let i=0;i<5;i++){const a=i/5*6.283;c.beginPath();c.arc(Math.cos(a)*4.2,Math.sin(a)*4.2,3.2,0,7);c.fill()}c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.arc(0,0,2,0,7);c.fill()}
+  else {c.beginPath();c.moveTo(0,-5);c.lineTo(0,6);c.stroke();c.beginPath();c.moveTo(0,-5);c.quadraticCurveTo(-5,-7,-9,-4.5);c.lineTo(-9,5);c.quadraticCurveTo(-5,3,0,6);c.fill();c.beginPath();c.moveTo(0,-5);c.quadraticCurveTo(5,-7,9,-4.5);c.lineTo(9,5);c.quadraticCurveTo(5,3,0,6);c.fill()}
+  c.restore();
+}
+/* Marqueur de position : goutte pointée vers le commerce */
+function marqueur(c,D,x,y,t,r,urgent){
+  const yc=y-r*1.85;
+  c.save();
+  c.fillStyle="rgba(0,0,0,.2)";c.beginPath();c.ellipse(x,y+1,r*.6,r*.22,0,0,7);c.fill();
+  c.beginPath();c.arc(x,yc,r,.2*Math.PI,.8*Math.PI,true);c.lineTo(x,y);c.closePath();
+  c.fillStyle=D.pin||TYPES[t];c.fill();c.lineWidth=urgent?3:2.2;c.strokeStyle=urgent?"#e5484d":D.pinBord;c.stroke();
+  if(D.pin){}else{c.fillStyle="rgba(255,255,255,.95)";c.beginPath();c.arc(x,yc,r*.72,0,7);c.fill()}
+  icone(c,t,x,yc,r/13,D.pin?TYPES[t]:TYPES[t]);
+  c.restore();
+}
+/* Voiture : caisse carrée, pare-brise, lunette arrière, toit clair, phares */
+function voiture(c,x,y,ang,col,s){
+  s=s||1;c.save();c.translate(x,y);c.rotate(ang);c.scale(s,s);
+  c.fillStyle="rgba(0,0,0,.2)";rr(c,-10.5,-5,22,13,3.5);c.fill();
+  c.fillStyle=col[0];c.strokeStyle=col[1];c.lineWidth=1.2;rr(c,-11,-6.5,22,13,3.4);c.fill();c.stroke();
+  c.fillStyle="#2c3a4f";                         // pare-brise (avant à droite)
+  c.beginPath();c.moveTo(2.2,-5);c.lineTo(5.6,-4);c.lineTo(5.6,4);c.lineTo(2.2,5);c.closePath();c.fill();
+  c.beginPath();c.moveTo(-8.4,-4.2);c.lineTo(-6.2,-4.6);c.lineTo(-6.2,4.6);c.lineTo(-8.4,4.2);c.closePath();c.fill();   // lunette arrière
+  c.fillStyle="rgba(255,255,255,.35)";rr(c,-5.6,-4.4,7.2,8.8,2);c.fill();   // toit
+  c.fillStyle="#ffe9a8";c.fillRect(9.2,-5.2,1.8,2.2);c.fillRect(9.2,3,1.8,2.2);
+  c.restore();
+}
+const COUL=[["#e8825f","#b85a3a"],["#6aa0d6","#44709f"],["#e9c15a","#b5902f"],["#7fbf8a","#52915f"]];
+
+function scene(k){
+  const D=DIR[k], cv=document.getElementById("scene"), c=cv.getContext("2d"), U=46*2, ox=0, oy=0;
+  const X=gx=>ox+gx*U, Y=gy=>oy+gy*U;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle=D.sol;c.fillRect(0,0,cv.width,cv.height);
+  c.fillStyle=D.sol2;[[1.5,8.2,2.4],[6.6,2.2,2.2],[5,6.6,2]].forEach(([a,b,r])=>{c.beginPath();c.arc(X(a),Y(b),r*U,0,7);c.fill()});
+  // arbres : deux zones ; les routes les effacent ensuite
+  const arbres=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(const [zx,zy,zw,zh] of [[.1,.2,1.6,2.8],[5.6,7.0,2.2,2.6],[.2,7.2,1.8,2.2]]) for(let i=0;i<26;i++) arbres.push([X(zx+rnd()*zw),Y(zy+rnd()*zh),11+rnd()*9]);
+  arbres.sort((a,b)=>a[1]-b[1]);
+  for(const [x,y,r] of arbres){c.fillStyle="rgba(0,0,0,.12)";c.beginPath();c.arc(x+3,y+5,r,0,7);c.fill();c.fillStyle=D.arbre[0];c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle=D.arbre[1];c.beginPath();c.arc(x-r*.28,y-r*.3,r*.55,0,7);c.fill()}
+  // tracés : points de grille, coins arrondis
+  const R=[[[0,4.5],[3.5,4.5],[7.5,4.5]],[[3.5,1.6],[3.5,4.5],[3.5,7.6],[6.2,7.6],[6.2,5.2],[7.5,5.2]],[[0,8.8],[1.6,8.8],[1.6,7.6],[3.5,7.6]]];
+  const trace=(rad)=>{for(const p of R){c.beginPath();c.moveTo(X(p[0][0]),Y(p[0][1]));for(let i=1;i<p.length-1;i++)c.arcTo(X(p[i][0]),Y(p[i][1]),X(p[i+1][0]),Y(p[i+1][1]),rad);c.lineTo(X(p[p.length-1][0]),Y(p[p.length-1][1]));c.stroke()}};
+  c.lineCap="round";c.lineJoin="round";
+  c.strokeStyle=D.halo;c.lineWidth=U*.95;trace(U*.9);            // dégagement : les arbres s'effacent sous la route
+  c.strokeStyle=D.bord;c.lineWidth=U*.56;trace(U*.8);
+  c.strokeStyle=D.route;c.lineWidth=U*.46;trace(U*.8);
+  if(D.axe){c.strokeStyle=D.axe;c.lineWidth=2.4;c.setLineDash([10,12]);c.lineCap="butt";trace(U*.8);c.setLineDash([]);c.lineCap="round"}
+  // rond-point sur une case, qui déborde sur les voisines
+  const rx=X(3.5), ry=Y(4.5);
+  c.fillStyle=D.halo;c.beginPath();c.arc(rx,ry,U*.78,0,7);c.fill();
+  c.strokeStyle=D.bord;c.lineWidth=U*.5;c.beginPath();c.arc(rx,ry,U*.5,0,7);c.stroke();
+  c.strokeStyle=D.route;c.lineWidth=U*.4;c.beginPath();c.arc(rx,ry,U*.5,0,7);c.stroke();
+  if(D.axe){c.strokeStyle=D.axe;c.lineWidth=2.4;c.setLineDash([8,10]);c.beginPath();c.arc(rx,ry,U*.5,0,7);c.stroke();c.setLineDash([])}
+  c.fillStyle=D.arbre[1];c.beginPath();c.arc(rx,ry,U*.2,0,7);c.fill();
+  // commerces 3 × 2 : bâtiment 2 × 2 et parking 2 × 1 en épi du côté de la route
+  const commerces=[{t:"bread",gx:4.5,gy:1.5,porte:"s",n:3},{t:"flower",gx:.8,gy:5.3,porte:"n",n:2},{t:"book",gx:4.5,gy:5.3,porte:"n",n:5}];
+  for(const m of commerces) commerce(c,D,m,U,X,Y);
+  // maisons d'une case
+  [[1.2,1.2],[2.5,2.6],[6.9,2.8],[5.1,9.1],[2.1,9.4]].forEach(([a,b],i)=>maison(c,D,X(a),Y(b),U,i));
+  // onde d'apparition sur une maison qui vient d'arriver
+  [.2,.5,.8].forEach((f,i)=>{c.strokeStyle="rgba(242,177,52,"+(.85-f*.7)+")";c.lineWidth=5-i;c.beginPath();c.arc(X(2.5),Y(2.6),U*(.35+f*.9),0,7);c.stroke()});
+  // voitures sur la voie de droite
+  voiture(c,X(2.2),Y(4.5)+9,0,COUL[0],1.5);voiture(c,X(5.4),Y(4.5)-9,Math.PI,COUL[1],1.5);voiture(c,X(3.5)+9,Y(6.3),Math.PI/2,COUL[2],1.5);voiture(c,X(5),Y(7.6)+9,0,COUL[3],1.5);
+  document.getElementById("desc").textContent=D.desc;
+}
+function maison(c,D,x,y,U,i){
+  const w=U*.5;
+  c.fillStyle=D.ombre;rr(c,x-w/2+4,y-w/2+6,w,w,8);c.fill();
+  c.fillStyle=D.mur[1];rr(c,x-w/2,y-w/2+w*.3,w,w*.7,6);c.fill();
+  const t=[["#dc9a74","#bb7352"],["#98a4c0","#727f9e"],["#dcbd74","#bc9a52"],["#9bb592","#76946f"]][i%4];
+  c.fillStyle=t[0];rr(c,x-w/2-2,y-w/2-2,w+4,w*.55,6);c.fill();c.fillStyle=t[1];rr(c,x-w/2-2,y-w/2-2+w*.5,w+4,w*.5,6);c.fill();
+  c.fillStyle="rgba(255,255,255,.6)";c.fillRect(x-w/2+2,y-w/2-2+w*.5-1,w-4,2);
+}
+function commerce(c,D,m,U,X,Y){
+  const col=TYPES[m.t], w=U*2, h=U*3, x0=X(m.gx), y0=Y(m.gy);
+  // plot (3 × 2) : dalle sous le bâtiment et le parking
+  const bat={x:x0+U*.15,y:m.porte==="s"?y0+U*.1:y0+U*1.05,w:w-U*.3,h:U*1.7};
+  const park={x:x0,y:m.porte==="s"?y0+U*1.95:y0+U*.1,w:w,h:U*.9};
+  c.fillStyle=D.park;rr(c,x0,y0,w,h,U*.2);c.fill();
+  // places en épi : traits inclinés à 60 degrés, une voiture garée
+  c.strokeStyle=D.parkL;c.lineWidth=2.6;c.lineCap="round";
+  const n=4, py=park.y+U*.08, pw=park.w/n;
+  for(let i=0;i<=n;i++){const px=park.x+i*pw;c.beginPath();c.moveTo(px+ (i>0&&i<n?0:0),py+(m.porte==="s"?U*.78:0));c.lineTo(px+pw*.5*(m.porte==="s"?1:-1)*.0+ (m.porte==="s"?pw*.36:pw*.36),py+(m.porte==="s"?0:U*.78));c.stroke()}
+  voitureEpi(c,park,n,m);
+  // bâtiment : volume court, toit de la couleur du commerce
+  const d=U*.2;
+  c.fillStyle=D.ombre;rr(c,bat.x+d*.7,bat.y+d*1.1,bat.w,bat.h,U*.22);c.fill();
+  c.fillStyle=shade(col,-.28);rr(c,bat.x,bat.y+d,bat.w,bat.h,U*.22);c.fill();
+  c.fillStyle=col;rr(c,bat.x,bat.y,bat.w,bat.h,U*.22);c.fill();
+  c.fillStyle="rgba(255,255,255,.28)";rr(c,bat.x+U*.12,bat.y+U*.1,bat.w-U*.24,bat.h*.2,U*.1);c.fill();
+  icone(c,m.t,bat.x+bat.w/2,bat.y+bat.h/2,U/22,"#fff");
+  // marqueurs de demandes au-dessus du commerce
+  const nb=m.n>4?4:m.n;
+  for(let i=0;i<nb;i++) marqueur(c,D,x0+w/2+(i-(nb-1)/2)*U*.46,(m.porte==="s"?y0:y0+U*.95)-U*.04,m.t,U*.17,m.n>3&&i>=nb-2);
+}
+function voitureEpi(c,park,n,m){
+  const pw=park.w/n, i=1, cx=park.x+i*pw+pw*.5+(m.porte==="s"?2:-2), cy=park.y+park.h*.52;
+  voiture(c,cx,cy,m.porte==="s"?-Math.PI*.38:Math.PI*.38,COUL[1],1.25);
+}
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v*(1+a))));return "rgb("+f(r)+","+f(g)+","+f(b)+")"}
+
+function details(){
+  const cv=document.getElementById("det"), c=cv.getContext("2d"), DA=DIR.A, DB=DIR.B;
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=getComputedStyle(document.body).getPropertyValue("--card").trim()||"#fff";c.fillRect(0,0,cv.width,cv.height);
+  const fg=getComputedStyle(document.body).color;
+  const lab=(t,x,y)=>{c.fillStyle=fg;c.globalAlpha=.7;c.font="700 22px Outfit,sans-serif";c.textAlign="center";c.fillText(t,x,y);c.globalAlpha=1};
+  // ligne 1 : voiture avant / après, marqueur A / B
+  c.fillStyle="#e3e0d8";c.fillRect(30,40,300,150);
+  c.save();c.translate(100,115);c.fillStyle="rgba(0,0,0,.16)";rr(c,-24,-12,56,26,9);c.fill();c.fillStyle="#e8825f";c.strokeStyle="#b85a3a";c.lineWidth=2;rr(c,-26,-13,56,26,9);c.fill();c.stroke();c.fillStyle="rgba(10,20,40,.42)";rr(c,-2,-10,16,20,4);c.fill();c.restore();
+  voiture(c,255,115,0,COUL[0],3.2);
+  lab("avant",100,170);lab("après",255,170);
+  c.fillStyle=DB.sol;c.fillRect(366,40,340,150);
+  marqueur(c,DA,470,150,"bread",34,false);marqueur(c,DB,600,150,"flower",34,true);
+  lab("A blanc",470,182);lab("B couleur, urgent",603,182);
+  // ligne 2 : parking en épi, onde
+  const mp={porte:"s"};const dz=DIR.A;
+  c.fillStyle=dz.sol;c.fillRect(30,230,300,150);
+  c.fillStyle=dz.park;rr(c,50,255,260,100,12);c.fill();
+  c.strokeStyle="#fff";c.lineWidth=4;c.lineCap="round";
+  for(let i=0;i<=4;i++){const x=60+i*60;c.beginPath();c.moveTo(x,345);c.lineTo(x+26,268);c.stroke()}
+  voiture(c,128,305,-Math.PI*.38,COUL[1],1.7);voiture(c,248,305,-Math.PI*.38,COUL[3],1.7);
+  lab("parking en épi",180,408);
+  c.fillStyle=dz.sol;c.fillRect(366,230,340,150);
+  [.2,.5,.8].forEach((f,i)=>{c.strokeStyle="rgba(242,177,52,"+(.9-f*.7)+")";c.lineWidth=7-i*2;c.beginPath();c.arc(536,305,24+f*60,0,7);c.stroke()});
+  maison(c,dz,536,305,100,0);
+  lab("onde d'apparition",536,408);
+  // ligne 3 : routes
+  c.fillStyle=DA.sol;c.fillRect(30,440,300,100);c.fillStyle=DB.sol;c.fillRect(366,440,340,100);
+  for(const [D,x0] of [[DA,30],[DB,366]]){
+    c.lineCap="round";c.lineJoin="round";const p=()=>{c.beginPath();c.moveTo(x0+20,520);c.lineTo(x0+130,520);c.arcTo(x0+190,520,x0+190,470,50);c.lineTo(x0+190,455);c.stroke()};
+    c.strokeStyle=D.bord;c.lineWidth=52;p();c.strokeStyle=D.route;c.lineWidth=42;p();
+    if(D.axe){c.strokeStyle=D.axe;c.lineWidth=2.4;c.setLineDash([8,10]);c.lineCap="butt";p();c.setLineDash([])}
+  }
+}
+function choisir(k){
+  document.getElementById("bA").setAttribute("aria-pressed",k==="A");document.getElementById("bB").setAttribute("aria-pressed",k==="B");
+  scene(k);
+}
+document.getElementById("bA").onclick=()=>choisir("A");document.getElementById("bB").onclick=()=>choisir("B");
+const go=()=>{choisir(document.getElementById("bB").getAttribute("aria-pressed")==="true"?"B":"A");details()};
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);go();
+</script>
