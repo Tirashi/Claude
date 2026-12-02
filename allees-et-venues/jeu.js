@@ -1009,12 +1009,12 @@ const easeOutBack = a => 1 + 2.70158 * Math.pow(a - 1, 3) + 1.70158 * Math.pow(a
 const easeInBack = a => 2.70158 * a * a * a - 1.70158 * a * a;
 // petite bulle ronde avec l'icône d'un type, qui rebondit à l'apparition et à la disparition
 // marqueur de position : goutte blanche dont la pointe (X, Y) désigne le lieu
-function marqueur(X, Y, type, r, urg, k){
+function marqueur(X, Y, type, r, urg, k, plein){
   const yc = Y - r * 1.85;
   ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(X, Y + 1 * k, r * .6, r * .22, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(X, yc, r, .2 * Math.PI, .8 * Math.PI, true); ctx.lineTo(X, Y); ctx.closePath();
-  ctx.fillStyle = TH.bubble; ctx.fill(); ctx.lineWidth = (urg ? 3 : 2.2) * k; ctx.strokeStyle = urg ? "#ef6f6c" : TYPES[type].c[0]; ctx.stroke();
-  dessinerIcone(ctx, type, X, yc, r / 11 * .62 * k, TYPES[type].c[0], "#fff");
+  ctx.fillStyle = plein ? TYPES[type].c[0] : TH.bubble; ctx.fill(); ctx.lineWidth = (urg ? 3 : 2.2) * k; ctx.strokeStyle = urg ? "#ef6f6c" : plein ? TH.bubble : TYPES[type].c[0]; ctx.stroke();
+  dessinerIcone(ctx, type, X, yc, r / 11 * .62 * k, plein ? "#fff" : TYPES[type].c[0], plein ? TYPES[type].c[0] : "#fff");
 }
 function bulleIcone(X, Y, type, sc, k){   // icône d'une voiture en route ou d'un client : le marqueur grandit depuis sa pointe
   ctx.save(); ctx.translate(X, Y + 12 * k); ctx.scale(sc, sc); marqueur(0, 0, type, 11 * k, false, k); ctx.restore();
@@ -1210,23 +1210,20 @@ function dessiner(){
     dessinerIcone(ctx, b.type, bx0, by0 - 3 * k, cs / 40 * 1.75, "#fff", pal[0]);
     ctx.restore();
     const tete = by0 - rB - 6 * k;   // marqueurs et compteurs au-dessus du bâtiment
-    if (b.dem){
-      b.dem = b.dem.filter(d => d.t1 === null || S.t - d.t1 < .4);
-      b.dem.forEach((d, i) => {
-        const age = S.t - d.t0, out = d.t1 === null ? 0 : (S.t - d.t1) / .35, n = b.dem.length;
-        const sB = out > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, out))) : easeOutBack(Math.min(1, age / .4)); if (sB <= .02) return;
-        bulleIcone(bx0 + (i - (n - 1) / 2) * 26 * k, tete + 4 * k, d.type, sB, k);
-      });
-    }
-    {   // les demandes qui attendent encore ce commerce s'accumulent au-dessus de lui (rouges quand il n'est pas relié ou que l'attente s'éternise)
-      const att = []; for (const h of S.maisons) for (const d of h.besoins) if (d.etat === "attend" && d.cible === b) att.push(d);
-      const nb = Math.min(att.length, 5);
-      att.slice(0, nb).forEach((d, i) => {
-        const urg = d.pasRelie || d.attente > PATIENCE * .66, X = bx0 + (i - (nb - 1) / 2) * 19 * k, Y = tete - 6 * k - (urg ? Math.abs(Math.sin(S.t * 8 + i)) * 2.5 * k : 0);
+    {   // une goutte par maison qui veut ce commerce, jusqu'à ce que sa voiture se gare : cerclée tant qu'elle attend (rouge si pas reliée ou si l'attente s'éternise),
+        // pleine quand la voiture est en route ; elle s'efface quand la voiture arrive au parking
+      if (b.dem) b.dem = b.dem.filter(d => d.t1 === null || S.t - d.t1 < .4);
+      const l = (b.dem || []).map(d => ({d, route: true}));
+      for (const h of S.maisons) for (const d of h.besoins) if (d.etat === "attend" && d.cible === b) l.push({d, route: false});
+      const nb = Math.min(l.length, 5);
+      l.slice(0, nb).forEach(({d, route}, i) => {
+        const X = bx0 + (i - (nb - 1) / 2) * 19 * k;
+        if (route){ const out = d.t1 === null ? 0 : (S.t - d.t1) / .35, sB = out > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, out))) : 1; if (sB <= .02) return;
+          ctx.save(); ctx.translate(X, tete - 6 * k); ctx.scale(sB, sB); marqueur(0, 0, d.type, 9 * k, false, k, true); ctx.restore(); return; }
+        const urg = d.pasRelie || d.attente > PATIENCE * .66, Y = tete - 6 * k - (urg ? Math.abs(Math.sin(S.t * 8 + i)) * 2.5 * k : 0);
         marqueur(X, Y, d.type, 9 * k, urg, k);
       });
-
-      if (att.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (att.length - 5), bx0 + 2.5 * 19 * k + 4 * k, tete - 18 * k); }
+      if (l.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (l.length - 5), bx0 + 2.5 * 19 * k + 4 * k, tete - 18 * k); }
     }
     const fl = longueurFile(b);
     if (fl > 0){ const fx0 = bx0 + rB, fy0 = by0 - rB; ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(fx0, fy0, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
