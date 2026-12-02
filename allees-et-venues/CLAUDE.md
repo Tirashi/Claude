@@ -2,8 +2,10 @@
 Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de build.
 - `index.html` (écrans, barres) ; `style.css` (thèmes `html.sombre`) ; `jeu.js` (carte en canvas, simulation, menus) ; `fiche.js` (accueil, `LUDO1-`).
 - `window.Allees` pour les tests : `demarrer(id, true)`, `demo()` (relie de porte à porte), `etape(dt)`, `etat()`, `chercher`, `geom()`.
-- Grille 14 × 22 ; `S.ouv` = zone ouverte (7 × 9, un pas par jour dès la semaine 2, `agrandirPas`), `S.cam` = caméra ; `choisirDepart` choisit le départ, les 6 premiers bâtiments sur `S.terreDepart`.
-- **Portes** : `b.px, b.py` (case de la porte, `S.reserve`) ; seule une route sur la porte relie ; `chercher` = Dijkstra porte à porte, chemin qui part du bord du terrain (`DEMI_M`, `DEMI_C`).
+- Grille 37 × 21 (paysage) ; `S.ouv` = zone ouverte (14 × 8 au départ, grandit chaque jour dès la semaine 2 jusqu'à toute la carte en `JOURS_CROISSANCE` jours, `agrandir`), `S.cam` = caméra ; `carte.depart` fixe le départ (La Rivière : la rivière arrive après plusieurs agrandissements) ; `choisirDepart` choisit le départ, les 6 premiers bâtiments sur `S.terreDepart`.
+- **Portes** : `b.px, b.py` (case de la porte, `S.reserve`) ; seule une route sur la porte relie ; `chercher` = Dijkstra porte à porte, chemin qui part du bord du terrain (`DEMI_M` ; commerce : `bordCommerce`).
+- Commerces 3 × 2 (lot 4) : `empreinte` (bâtiment 2 × 2 + parking 2 × 1), `b.r`, `b.cells`, centre `b.x, b.y`, repère local `loc2carte` (+ly vers la porte), porte décalée `b.pl` ; parking en épi `BAIE_PAS`, `BAIE`, `APPROCHE`, `baieX` ; placement `ecart`, `espaceOk`, `choisirEmpreinte`, `fabriquerCommerce`.
+- Arbres : `S.arbres` (bosquets), effacés sous une route, un bâtiment ou une porte.
 - Parking : `loc2carte`, `entrerBaie`, `suivreWp` ; phases de voiture `aller`, `file`, `gare`, `service`, `sortie`, `retour` ; `b.baies` ; maisons = `dessinerMaison` (toit à deux pans).
 - Priorité à droite : `doitCeder`, `nbVoies`, `v.cede` ; virages : `poseVoiture` (Bézier) ; commerces en file : `placerType`, `S.enAttente`.
 - Voitures : `vitesseCible`, phase `file`, trafic par sens (`S.occD`), voie de droite.
@@ -13,7 +15,7 @@ Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de 
 - Gestes : `ptrs`, `majGeste` (deux doigts), défilement au bord dans `boucle`. Paysage : `redim` (classe `html.paysage`), `vz` (zoom), `majOrientation` ; PC : molette, clic droit, clavier (`keydown`).
 - Voitures en file : `voitureDevant`, `GAP_MIN` ; parking : place libre la plus à droite (`entrerBaie`) ; rond-point : arc `RAYON_ROND` dans `poseVoiture` ; feux : `pastilleFeu` (4 coins) ; vitesse = bouton du haut `b-vit` ; case libérée : `S.libreAt`.
 - Demandes ciblées : `b.cible` (commerce visé), `choisirCible` (le moins visé, le plus proche), `chercher(m, type, cible)` ; icônes qui s'accumulent au-dessus du commerce ; cartes de fin de semaine = lots de matériel, commerces par `arriveesAuto`.
-- Rendu A (lot 3) : `tracerSegs` dessine le réseau case par case (moitiés de branches, virages en courbe, anneau de rond-point `cs*.42` fondu avec ses branches), `marqueur` (pastille goutte), voiture carrée à pare-brise. Reste du lot 3 (parking en épi, commerces plus petits, arbres) avec le lot 4.
+- Rendu A (lot 3) : `tracerSegs` dessine le réseau case par case (moitiés de branches, virages en courbe, anneau de rond-point `cs*.42` fondu avec ses branches), `marqueur` (pastille goutte), voiture carrée à pare-brise.
 - Fin de partie : `densifier`, `agrandirCommerce`, `reconvertir`.
 - Zone double : `S.zones`, `S.slots`, `ajouterZoneDouble`, `arriveeSecond`.
 - Rendu : segments, ponts, terrains, volumes des commerces (`volume`, `FORMES`).

@@ -8,8 +8,10 @@ const DAY = 16;            // secondes de jeu par jour
 const PATIENCE = 45;       // secondes avant qu'un habitant se fâche
 const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
-const DEMI_M = .425, DEMI_C = .8;
-const BAIE_Y = .5, APPROCHE_Y = .73;     // places de parking : centre (en cases, côté de la porte) et point d'approche
+const DEMI_M = .425;
+// parking en épi (repère du commerce, +ly vers la porte) : places espacées de .6 case, la voiture entre de biais depuis le bord
+const BAIE_PAS = .6, BAIE = [-.06, .84], APPROCHE = [.3, 1.42];
+const baieX = (b, n) => (n - (b.cap - 1) / 2) * BAIE_PAS;
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
 function loc2carte(b, lx, ly){ const t = angPorte(b), c = Math.cos(t), s = Math.sin(t); return [b.x + lx * c - ly * s, b.y + lx * s + ly * c]; }   // demi-côté du terrain d'une maison et d'un commerce (en cases)
@@ -87,9 +89,9 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 /* ---------- thèmes ---------- */
 const THEMES = {
   clair: {ground: "#fbf3e4", blob: "#e6f0d2", water: "#bfe6ee", bank: "#e9f6f8", road: "#ffffff", edge: "#e9dfc8", bld: "#b39a70", zone: "#d9cbb0", sh: "#f0e6d0", ink: "#6b4a2f",
-    shadow: "rgba(107,74,47,.14)", house: ["#fff8ea", "#dcc79c"], bubble: "#ffffff", ring: "#6b4a2f", pont: "#8a6a4a"},
+    shadow: "rgba(107,74,47,.14)", house: ["#fff8ea", "#dcc79c"], bubble: "#ffffff", ring: "#6b4a2f", pont: "#8a6a4a", arbre: ["#8fbb77", "#b0d391"]},
   sombre: {ground: "#1f2433", blob: "#262c40", water: "#2c6f8f", bank: "#2a3550", road: "#eef1f8", edge: "#3d4768", bld: "#10131f", zone: "#4d5a7c", sh: "#cfd5e6", ink: "#e9eefb",
-    shadow: "rgba(0,0,0,.28)", house: ["#f4ead8", "#b9a47c"], bubble: "#ffffff", ring: "#e9eefb", pont: "#9db4d8"}
+    shadow: "rgba(0,0,0,.28)", house: ["#f4ead8", "#b9a47c"], bubble: "#ffffff", ring: "#e9eefb", pont: "#9db4d8", arbre: ["#2f4d40", "#3f6352"]}
 };
 function appliquerTheme(){ TH = document.documentElement.classList.contains("sombre") ? THEMES.sombre : THEMES.clair;
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = TH.ground; }
@@ -176,8 +178,15 @@ function nouvellePartie(carteId, jour, graineAlea){
   const eau = (jour || alea) ? modeleAleatoire(rng(graine)) : carte.gen();
   const blobs = []; const rb = rng(graine * 3 + 2);
   for (let i = 0; i < 34; i++) blobs.push([rb() * W, rb() * H, 1.6 + rb() * 2.8]);
+  // bosquets : des arbres en grappes sur la terre ; une route ou un bâtiment posé dessus les efface
+  const arbres = [];
+  for (let g = 0; g < 16; g++){ const gx = rb() * W, gy = rb() * H, gr = .9 + rb() * 1.4, n = 8 + Math.floor(rb() * 10);
+    for (let i = 0; i < n; i++){ const a = rb() * 6.283, d = Math.sqrt(rb()) * gr, x = gx + Math.cos(a) * d, y = gy + Math.sin(a) * d * .8;
+      const cx0 = Math.floor(x), cy0 = Math.floor(y); if (!dans(cx0, cy0) || eau[idx(cx0, cy0)]) continue;
+      arbres.push({x, y, r: .17 + rb() * .1, i: idx(cx0, cy0), s: 1}); } }
+  arbres.sort((a, b) => a.y - b.y);
   const depart = carte && carte.depart ? {x0: carte.depart.x0, y0: carte.depart.y0, x1: carte.depart.x0 + DEP_W, y1: carte.depart.y0 + DEP_H} : choisirDepart(eau), cg = composantes(eau);
-  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), zones: [], slots: [], fx: [], equip: new Uint8Array(W * H), feux: 0, ronds: 0, typeEquip: 1, viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
+  S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, arbres, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), zones: [], slots: [], fx: [], equip: new Uint8Array(W * H), feux: 0, ronds: 0, typeEquip: 1, viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
     maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), libreAt: new Float64Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
@@ -191,36 +200,56 @@ function nouvellePartie(carteId, jour, graineAlea){
 }
 
 /* ---------- placement des bâtiments ---------- */
+// rectangle occupé par un bâtiment (une case pour une maison, 3 × 2 pour un commerce) et écarts entre rectangles
+const rectDe = b => b.r || {x0: b.x, y0: b.y, x1: b.x, y1: b.y};
+const ecart = (a, b) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1);                       // 1 = côte à côte
+const ecartM = (a, b) => Math.max(0, a.x0 - b.x1, b.x0 - a.x1) + Math.max(0, a.y0 - b.y1, b.y0 - a.y1);       // distance « à pied »
 function voisinsLibres(x, y, sauf){
   let n = 0;
-  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || (sauf && sauf[0] === a && sauf[1] === b) || S.bat[idx(a, b)]) continue; n++; }
+  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || S.bat[idx(a, b)]) continue;
+    if (sauf && (sauf instanceof Set ? sauf.has(idx(a, b)) : sauf[0] === a && sauf[1] === b)) continue; n++; }
   return n;
 }
-// un bâtiment garde au moins deux cases voisines sans bâtiment (pour y poser des routes), et ne bouche pas celles de ses voisins
+// une maison garde au moins deux cases voisines sans bâtiment (pour y poser des routes), et ne bouche pas celles des maisons voisines
 function emplacementOk(x, y){
   if (voisinsLibres(x, y) < 2) return false;
-  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; const o = S.bat[idx(a, b)]; if (o && voisinsLibres(a, b, [x, y]) < 2) return false; }
+  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; const o = S.bat[idx(a, b)]; if (o && o.k === "maison" && voisinsLibres(a, b, [x, y]) < 2) return false; }
   return true;
 }
-// chaque bâtiment a UNE porte (une case voisine) : seule une route sur cette case le relie (plus de liaison par simple voisinage)
+// chaque bâtiment a UNE porte (une case voisine) : seule une route sur cette case le relie
+const porteLibre = (a, b) => dans(a, b) && ouvert(a, b) && !S.eau[idx(a, b)] && !S.bat[idx(a, b)] && !S.reserve[idx(a, b)];
 function portesPossibles(x, y){
   const l = [];
-  for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || !ouvert(a, b) || S.eau[idx(a, b)] || S.bat[idx(a, b)] || S.reserve[idx(a, b)]) continue; l.push([dx, dy]); }
+  for (const [dx, dy] of VOIS) if (porteLibre(x + dx, y + dy)) l.push([dx, dy]);
   return l;
 }
 function poserPorte(b){
   const l = portesPossibles(b.x, b.y), c = l[Math.floor(S.rSpawn() * l.length)] || [0, 1];
   b.dx = c[0]; b.dy = c[1]; b.px = b.x + b.dx; b.py = b.y + b.dy; S.reserve[idx(b.px, b.py)] = 1;
 }
+// une case où l'on peut bâtir
+function caseLibre(x, y){
+  if (!dans(x, y) || !ouvert(x, y)) return false;
+  const i = idx(x, y);
+  if (S.eau[i] || S.bat[i] || S.route[i] || S.reserve[i] || S.libreAt[i] > S.t) return false;
+  return S.initial ? S.terreDepart.has(i) : S.compTaille[i] >= 8;   // au début sur la grande terre ; ensuite jamais sur un îlot minuscule
+}
+// la place d'un bâtiment est assez loin des autres (ecart >= minD), et assez près d'au moins un (maxD, distance à pied)
+function espaceOk(r, minD, maxD, sauf){
+  let proche = !maxD || !(S.maisons.length + S.commerces.length);
+  for (const o of S.maisons.concat(S.commerces, S.slots)){
+    if (o === sauf) continue;
+    const ro = rectDe(o), e = ecart(r, ro), min = (o.k === "maison" && r.x0 === r.x1 && r.y0 === r.y1) ? minD : minD - 1;   // un commerce peut être un peu plus près
+    if (e < min) return false;
+    if (!proche && ecartM(r, ro) <= maxD) proche = true;
+  }
+  return proche;
+}
 function cellulesLibres(minD, maxD){
   const res = [];
   for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++){
-    if (S.eau[idx(x, y)] || S.bat[idx(x, y)] || S.route[idx(x, y)] || S.reserve[idx(x, y)] || S.libreAt[idx(x, y)] > S.t || !emplacementOk(x, y) || !portesPossibles(x, y).length) continue;
-    if (S.initial ? !S.terreDepart.has(idx(x, y)) : S.compTaille[idx(x, y)] < 8) continue;   // au début sur la grande terre ; ensuite jamais sur un îlot minuscule
-    let dmin = 99, cheb = 99;
-    for (const b of S.maisons.concat(S.commerces, S.slots)){ const dx = Math.abs(b.x - x), dy = Math.abs(b.y - y); cheb = Math.min(cheb, Math.max(dx, dy)); dmin = Math.min(dmin, dx + dy); }
-    if (cheb < minD) continue;
-    if (maxD && S.maisons.length + S.commerces.length && dmin > maxD) continue;
+    if (!caseLibre(x, y) || !emplacementOk(x, y) || !portesPossibles(x, y).length) continue;
+    if (!espaceOk({x0: x, y0: y, x1: x, y1: y}, minD, maxD)) continue;
     res.push([x, y]);
   }
   return res;
@@ -231,41 +260,75 @@ function choisirCellule(minD, maxD){
   if (!l.length) l = cellulesLibres(2, 0);
   return l.length ? l[Math.floor(S.rSpawn() * l.length)] : null;
 }
+/* ---------- commerces de 3 × 2 cases : bâtiment de 2 × 2, parking de 2 × 1 du côté de la porte ---------- */
+const DIRS_PORTE = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+// l'empreinte d'un commerce dont le coin haut-gauche est (x0, y0) et la porte du côté (dx, dy)
+function empreinte(x0, y0, dx, dy){
+  const vert = dy !== 0, r = vert ? {x0, y0, x1: x0 + 1, y1: y0 + 2} : {x0, y0, x1: x0 + 2, y1: y0 + 1};
+  const cells = []; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) cells.push([x, y]);
+  const portes = vert ? [[x0, dy > 0 ? y0 + 3 : y0 - 1], [x0 + 1, dy > 0 ? y0 + 3 : y0 - 1]] : [[dx > 0 ? x0 + 3 : x0 - 1, y0], [dx > 0 ? x0 + 3 : x0 - 1, y0 + 1]];
+  return {r, cells, dx, dy, cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2, portes};
+}
+function empreinteOk(e, minD, maxD){
+  const dedans = new Set(e.cells.map(([x, y]) => idx(x, y)));
+  for (const [x, y] of e.cells){
+    if (!caseLibre(x, y)) return false;
+    for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b)) continue; const o = S.bat[idx(a, b)]; if (o && o.k === "maison" && voisinsLibres(o.x, o.y, dedans) < 2) return false; }
+  }
+  if (!e.portes.some(([a, b]) => porteLibre(a, b))) return false;
+  return espaceOk(e.r, minD, maxD);
+}
+function empreintesLibres(minD, maxD){
+  const res = [];
+  for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++) for (const [dx, dy] of DIRS_PORTE){
+    const e = empreinte(x, y, dx, dy); if (empreinteOk(e, minD, maxD)) res.push(e);
+  }
+  return res;
+}
+function choisirEmpreinte(minD, maxD){
+  let l = empreintesLibres(minD, maxD);
+  if (!l.length) l = empreintesLibres(minD, 0);
+  if (!l.length) l = empreintesLibres(2, 0);
+  return l.length ? l[Math.floor(S.rSpawn() * l.length)] : null;
+}
+function fabriquerCommerce(type, e, porte){
+  const ps = e.portes.filter(([a, b]) => porteLibre(a, b)), p = porte || ps[Math.floor(S.rSpawn() * ps.length)] || e.portes[0];
+  const b = {k: "commerce", type, x: e.cx, y: e.cy, r: e.r, cells: e.cells, dx: e.dx, dy: e.dy, px: p[0], py: p[1], cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t};
+  const t = angPorte(b); b.pl = Math.round(((b.px - b.x) * Math.cos(t) + (b.py - b.y) * Math.sin(t)) * 2) / 2;   // la porte est en face d'une des deux places : à gauche ou à droite
+  for (const [x, y] of e.cells) S.bat[idx(x, y)] = b;
+  S.reserve[idx(b.px, b.py)] = 1; S.commerces.push(b); return b;
+}
+// le bord du terrain d'un commerce, juste devant sa porte : là où les voitures entrent et sortent
+const bordCommerce = c => loc2carte(c, c.pl, 1.5);
 function ajouterCommerce(type, minD){
-  const c = choisirCellule(minD || 3, 6); if (!c) return null;
-  const b = {k: "commerce", type, x: c[0], y: c[1], cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t};
-  S.commerces.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
+  const e = choisirEmpreinte(minD || 3, 7); if (!e) return null;
+  const b = fabriquerCommerce(type, e);
+  if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
 // un besoin à l'apparition ; des maisons à deux besoins viennent à partir de la semaine 2, rarement trois dès la semaine 5
-/* ---------- zone de commerce double : un grand parking, deux commerces différents côte à côte, deux accès ---------- */
-function fabriquerCommerce(type, x, y, dx, dy){
-  const b = {k: "commerce", type, x, y, cap: 2, enService: 0, baies: [null, null], charge: 0, servis: 0, ne: S.t, dx, dy, px: x + dx, py: y + dy};
-  S.commerces.push(b); S.bat[idx(x, y)] = b; S.reserve[idx(b.px, b.py)] = 1; return b;
-}
-function zonePossible(x, y, sy){
-  const cells = [[x, y], [x + 1, y]], portes = [[x, y + sy], [x + 1, y + sy]];
-  for (const [a, b] of cells.concat(portes)) if (!dans(a, b) || !ouvert(a, b) || S.eau[idx(a, b)] || S.bat[idx(a, b)] || S.route[idx(a, b)] || S.reserve[idx(a, b)]) return false;
-  for (const [a, b] of cells) if (S.compTaille[idx(a, b)] < 8) return false;
-  for (const o of S.maisons.concat(S.commerces, S.slots)) for (const [a, b] of cells) if (Math.max(Math.abs(o.x - a), Math.abs(o.y - b)) < 2) return false;
-  return true;
-}
+/* ---------- zone de commerce double : deux commerces différents côte à côte, le second arrive un ou deux jours après ---------- */
 function ajouterZoneDouble(typeA, typeB){
   const l = [];
-  for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1 - 1; x++) for (const sy of [1, -1]) if (zonePossible(x, y, sy)){
-    let dmin = 99; for (const o of S.maisons.concat(S.commerces)) dmin = Math.min(dmin, Math.abs(o.x - x) + Math.abs(o.y - y));
-    if (dmin <= 8) l.push([x, y, sy]);
+  for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++) for (const [dx, dy] of DIRS_PORTE){
+    const ea = empreinte(x, y, dx, dy), eb = dy !== 0 ? empreinte(x + 2, y, dx, dy) : empreinte(x, y + 2, dx, dy);
+    if (!empreinteOk(ea, 3, 8) || !empreinteOk(eb, 3, 8)) continue;
+    l.push([ea, eb]);
   }
   if (!l.length) return null;
-  const [x, y, sy] = l[Math.floor(S.rSpawn() * l.length)];
-  const a = fabriquerCommerce(typeA, x, y, 0, sy), slot = {k: "slot", x: x + 1, y, px: -9, py: -9};
-  S.slots.push(slot); S.bat[idx(x + 1, y)] = slot; S.reserve[idx(x + 1, y + sy)] = 1;
-  const z = {a, bx: x + 1, by: y, dy: sy, typeB: typeB, jour: S.nJour + 1 + Math.floor(S.rSpawn() * 2), b: null}; a.zone = z; S.zones.push(z);
-  nuage(x, y); Fx.apparition(); return z;
+  const [ea, eb] = l[Math.floor(S.rSpawn() * l.length)];
+  const pb = eb.portes.filter(([x, y]) => porteLibre(x, y)); if (!pb.length) return null;
+  const a = fabriquerCommerce(typeA, ea);
+  const porteB = pb[Math.floor(S.rSpawn() * pb.length)];
+  const slot = {k: "slot", x: eb.cx, y: eb.cy, r: eb.r, cells: eb.cells, emp: eb, porte: porteB, px: -9, py: -9};
+  S.slots.push(slot); for (const [x, y] of eb.cells) S.bat[idx(x, y)] = slot; S.reserve[idx(porteB[0], porteB[1])] = 1;
+  const z = {a, slot, typeB, jour: S.nJour + 1 + Math.floor(S.rSpawn() * 2), b: null}; a.zone = z; S.zones.push(z);
+  nuage(a.x, a.y); Fx.apparition(); return z;
 }
 // le second commerce de la zone arrive un ou deux jours après le premier
 function arriveeSecond(z){
-  S.slots.splice(S.slots.indexOf(S.bat[idx(z.bx, z.by)]), 1);
-  const b = fabriquerCommerce(z.typeB, z.bx, z.by, 0, z.dy); b.zone = z; z.b = b; nuage(z.bx, z.by); Fx.apparition(); toast("Le second commerce arrive : " + TYPES[z.typeB].n);
+  const s = z.slot; S.slots.splice(S.slots.indexOf(s), 1);
+  for (const [x, y] of s.cells) S.bat[idx(x, y)] = null; S.reserve[idx(s.porte[0], s.porte[1])] = 0;
+  const b = fabriquerCommerce(z.typeB, s.emp, s.porte); b.zone = z; z.b = b; nuage(b.x, b.y); Fx.apparition(); toast("Le second commerce arrive : " + TYPES[z.typeB].n);
 }
 /* ---------- fin de partie : quand il n'y a plus de place, le village se densifie ---------- */
 // un commerce de plus quand il n'y a plus de place : le plus chargé du type gagne une place de parking (3 au plus, hors zones doubles)
@@ -425,7 +488,7 @@ function chercher(maison, type, cible){
   cases.reverse();
   // la voiture part du bord du terrain de la maison et s'arrête au bord de celui du commerce : jamais à travers un bâtiment
   const c = meilleur.b;
-  return {atteint, chemin: [[maison.x + maison.dx * DEMI_M, maison.y + maison.dy * DEMI_M]].concat(cases, [[c.x + c.dx * DEMI_C, c.y + c.dy * DEMI_C]]), commerce: c};
+  return {atteint, chemin: [[maison.x + maison.dx * DEMI_M, maison.y + maison.dy * DEMI_M]].concat(cases, [bordCommerce(c)]), commerce: c};
 }
 // feu tricolore ou rond-point : se pose sur un croisement (3 routes ou plus), en quantité limitée
 function placerEquip(x, y){
@@ -688,13 +751,13 @@ function entrerBaie(v){
   // on se gare sur la place libre la plus proche de son côté droit (on roule à droite, le nez vers le bâtiment)
   for (let n = 0; n < b.baies.length; n++){
     if (b.baies[n]) continue;
-    const p = loc2carte(b, (n - (b.cap - 1) / 2) * .5, BAIE_Y), sc = (p[0] - b.x) * b.dy - (p[1] - b.y) * b.dx;
+    const p = loc2carte(b, baieX(b, n), BAIE[1]), sc = (p[0] - b.x) * b.dy - (p[1] - b.y) * b.dx;
     if (sc > meilleur){ meilleur = sc; i = n; }
   }
-  const bi = (i - (b.cap - 1) / 2) * .5;
+  const bi = baieX(b, i);
   b.baies[i] = v; b.enService++; v.baie = i;
   v.wpE = [v.chemin[v.chemin.length - 1][0], v.chemin[v.chemin.length - 1][1]];
-  v.wpA = loc2carte(b, bi, APPROCHE_Y); v.wpB = loc2carte(b, bi, BAIE_Y);
+  v.wpA = loc2carte(b, bi + APPROCHE[0], APPROCHE[1]); v.wpB = loc2carte(b, bi + BAIE[0], BAIE[1]);
   v.wp = [v.wpA, v.wpB]; v.wi = 0; v.phase = "gare"; v.vit = 0;
 }
 // manœuvre dans le parking : on avance vers la place, on en ressort en marche arrière (sans tourner)
@@ -991,6 +1054,14 @@ function dessiner(){
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.strokeStyle = TH.bank; ctx.lineWidth = cs * 1.3; tracerEau();
   ctx.strokeStyle = TH.water; ctx.lineWidth = cs * 1.02; tracerEau();
+  // arbres : ils rapetissent puis disparaissent quand une route, un bâtiment ou un équipement prend leur case
+  for (const a of S.arbres || []){
+    const pris = S.route[a.i] || S.bat[a.i] || S.reserve[a.i]; a.s += ((pris ? 0 : 1) - a.s) * .18; if (a.s < .03) continue;
+    const X = ox + a.x * cs, Y = oy + a.y * cs, r = a.r * cs * a.s;
+    ctx.fillStyle = TH.shadow; ctx.beginPath(); ctx.arc(X + r * .2, Y + r * .35, r, 0, 7); ctx.fill();
+    ctx.fillStyle = TH.arbre[0]; ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = TH.arbre[1]; ctx.beginPath(); ctx.arc(X - r * .28, Y - r * .3, r * .55, 0, 7); ctx.fill();
+  }
   // terrain pas encore ouvert : voilé ; le terrain qui vient de s'ouvrir se dévoile peu à peu
   const tNow = performance.now();
   ctx.fillStyle = TH.ground;
@@ -1018,15 +1089,15 @@ function dessiner(){
     for (const [k, [dx, dy]] of DIRS.entries()){
       const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
       const nb = S.bat[idx(nx, ny)];
-      if (nb){ if (k < 4 && nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l, eauC]); } }
+      if (nb){ if (k < 4 && nb.px === x && nb.py === y){ const l = cs * (nb.k === "commerce" ? .6 : 1 - DEMI_M + .1); segs.push([x, y, nx, ny, cx(x) + dx * l, cy(y) + dy * l, eauC]); } }
       else if (k % 2 === 0 && S.route[idx(nx, ny)] && liee(idx(x, y), k)) segs.push([x, y, nx, ny, cx(nx), cy(ny), eauC || S.eau[idx(nx, ny)]]);
     }
   }
   // portes pas encore reliées : un petit bout de route pâle montre où brancher la route
   const portes = [];
   for (const b of S.maisons.concat(S.commerces)) if (!S.route[idx(b.px, b.py)]){
-    const dm = b.k === "commerce" ? DEMI_C : DEMI_M, fin = b.k === "commerce" ? .88 : .86;
-    portes.push([cx(b.x) + b.dx * cs * (dm - .04), cy(b.y) + b.dy * cs * (dm - .04), cx(b.x) + b.dx * cs * fin, cy(b.y) + b.dy * cs * fin]);
+    if (b.k === "commerce"){ const p0 = loc2carte(b, b.pl, 1.46), p1 = loc2carte(b, b.pl, 1.88); portes.push([cx(p0[0]), cy(p0[1]), cx(p1[0]), cy(p1[1])]); continue; }
+    portes.push([cx(b.x) + b.dx * cs * (DEMI_M - .04), cy(b.y) + b.dy * cs * (DEMI_M - .04), cx(b.x) + b.dx * cs * .86, cy(b.y) + b.dy * cs * .86]);
   }
   // le réseau, case par case : chaque case dessine sa moitié de chaque branche (jusqu'au milieu du bord), un virage devient une courbe, un rond-point est un anneau dont les branches partent du bord
   const tracerSegs = pont => {
@@ -1037,7 +1108,7 @@ function dessiner(){
       for (const [kk, [dx, dy]] of DIRS.entries()){
         const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
         const nb = S.bat[idx(nx, ny)];
-        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (1 - (nb.k === "commerce" ? DEMI_C : DEMI_M) + .1); arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true}); } }
+        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (nb.k === "commerce" ? .6 : 1 - DEMI_M + .1); arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true}); } }
         else if (S.route[idx(nx, ny)] && liee(i0, kk)){
           const p = eauC || !!S.eau[idx(nx, ny)];
           if (kk < 4) arms.push({kk, dx, dy, ex: X + dx * cs * .5, ey: Y + dy * cs * .5, p});
@@ -1069,8 +1140,10 @@ function dessiner(){
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
   ctx.fillStyle = TH.road; ctx.strokeStyle = TH.bld; ctx.lineWidth = 3 * k;
-  for (const z of S.zones){ rr(ctx, cx(z.a.x) - 32 * k, cy(z.a.y) - 32 * k, cs + 64 * k, 64 * k, 13 * k); ctx.fill(); ctx.stroke(); }
-  for (const b of S.commerces){ if (b.zone) continue; const x = cx(b.x), y = cy(b.y), sc = pop(b); rr(ctx, x - 32 * k * sc, y - 32 * k * sc, 64 * k * sc, 64 * k * sc, 13 * k); ctx.fill(); ctx.stroke(); }
+  const plotRect = (r, sc) => { const x0 = cx(r.x0) - cs / 2, y0 = cy(r.y0) - cs / 2, w = (r.x1 - r.x0 + 1) * cs, h = (r.y1 - r.y0 + 1) * cs, m = 3 * k, gx = x0 + w / 2, gy = y0 + h / 2;
+    rr(ctx, gx - (w / 2 - m) * sc, gy - (h / 2 - m) * sc, (w - 2 * m) * sc, (h - 2 * m) * sc, 12 * k); };
+  for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.fill(); ctx.stroke(); }
+  for (const b of S.commerces){ if (b.zone) continue; plotRect(b.r, pop(b)); ctx.fill(); ctx.stroke(); }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)]; rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
@@ -1082,41 +1155,45 @@ function dessiner(){
     if (n) ctx.stroke();
   }
   // l'emplacement du second commerce d'une zone double, en pointillé tant qu'il n'est pas arrivé
-  for (const z of S.zones) if (!z.b){ const X = cx(z.bx), Y = cy(z.by); ctx.strokeStyle = TH.zone; ctx.lineWidth = 2.2 * k; ctx.setLineDash([6 * k, 5 * k]); rr(ctx, X - 17 * k, Y - 17 * k, 34 * k, 34 * k, 8 * k); ctx.stroke(); ctx.setLineDash([]); }
+  for (const z of S.zones) if (!z.b){ const s = z.slot, r = s.r, X = cx(s.x), Y = cy(s.y), w = (r.x1 - r.x0 + 1) * cs * .7, h = (r.y1 - r.y0 + 1) * cs * .7; ctx.strokeStyle = TH.zone; ctx.lineWidth = 2.2 * k; ctx.setLineDash([6 * k, 5 * k]); rr(ctx, X - w / 2, Y - h / 2, w, h, 10 * k); ctx.stroke(); ctx.setLineDash([]); }
   // commerces : le bâtiment à l'opposé de la porte, les places de parking du côté de la porte (tournés selon la porte)
   for (const b of S.commerces.slice().sort((a, c) => a.y - c.y)){
     const x = cx(b.x), y = cy(b.y), sc = pop(b), pal = TYPES[b.type].c, th = angPorte(b);
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
-    const bx0 = x + Math.sin(th) * .15 * cs, by0 = y - Math.cos(th) * .15 * cs;   // centre du bâtiment, à l'opposé de la porte
-    volume(FORMES[b.type], bx0, by0 - 3 * k, 15 * k, 8 * k, pal, k, [x - 32 * k, y - 32 * k, 64 * k]);
-    dessinerIcone(ctx, b.type, bx0, by0 - 3 * k, 1.02 * k, "#fff", pal[0]);
+    // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
-    for (let i = 0; i < b.cap; i++){
-      const bi = (i - (b.cap - 1) / 2) * .5 * cs;
-      ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.7 * k; ctx.setLineDash([3 * k, 2.5 * k]); rr(ctx, bi - 7 * k, BAIE_Y * cs - 7.5 * k, 14 * k, 15 * k, 3 * k); ctx.stroke(); ctx.setLineDash([]);
-    }
+    ctx.strokeStyle = TH.zone; ctx.lineWidth = 2 * k; ctx.lineCap = "round"; ctx.beginPath();
+    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .2) * cs, 1.36 * cs); ctx.lineTo((s - .14) * cs, .64 * cs); }
+    ctx.stroke();
+    // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
+    rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
+    ctx.rotate(-th); ctx.translate(-x, -y);
+    const pb = loc2carte(b, 0, -.5), bx0 = cx(pb[0]), by0 = cy(pb[1]), rB = cs * .56;
+    volume(FORMES[b.type], bx0, by0 - 3 * k, rB, 9 * k, pal, k, null);
+    dessinerIcone(ctx, b.type, bx0, by0 - 3 * k, cs / 40 * 1.75, "#fff", pal[0]);
     ctx.restore();
+    const tete = by0 - rB - 6 * k;   // marqueurs et compteurs au-dessus du bâtiment
     if (b.dem){
       b.dem = b.dem.filter(d => d.t1 === null || S.t - d.t1 < .4);
       b.dem.forEach((d, i) => {
         const age = S.t - d.t0, out = d.t1 === null ? 0 : (S.t - d.t1) / .35, n = b.dem.length;
         const sB = out > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, out))) : easeOutBack(Math.min(1, age / .4)); if (sB <= .02) return;
-        bulleIcone(x + (i - (n - 1) / 2) * 26 * k, y - 38 * k, d.type, sB, k);
+        bulleIcone(bx0 + (i - (n - 1) / 2) * 26 * k, tete + 4 * k, d.type, sB, k);
       });
     }
     {   // les demandes qui attendent encore ce commerce s'accumulent au-dessus de lui (rouges quand il n'est pas relié ou que l'attente s'éternise)
       const att = []; for (const h of S.maisons) for (const d of h.besoins) if (d.etat === "attend" && d.cible === b) att.push(d);
       const nb = Math.min(att.length, 5);
       att.slice(0, nb).forEach((d, i) => {
-        const urg = d.pasRelie || d.attente > PATIENCE * .66, X = x + (i - (nb - 1) / 2) * 19 * k, Y = y - 44 * k - (urg ? Math.abs(Math.sin(S.t * 8 + i)) * 2.5 * k : 0);
+        const urg = d.pasRelie || d.attente > PATIENCE * .66, X = bx0 + (i - (nb - 1) / 2) * 19 * k, Y = tete - 6 * k - (urg ? Math.abs(Math.sin(S.t * 8 + i)) * 2.5 * k : 0);
         marqueur(X, Y, d.type, 9 * k, urg, k);
       });
 
-      if (att.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (att.length - 5), x + 2.5 * 19 * k + 4 * k, y - 56 * k); }
+      if (att.length > 5){ ctx.fillStyle = "#ef6f6c"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "left"; ctx.fillText("+" + (att.length - 5), bx0 + 2.5 * 19 * k + 4 * k, tete - 18 * k); }
     }
     const fl = longueurFile(b);
-    if (fl > 0){ ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(x + 22 * k, y - 22 * k, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText(fl, x + 22 * k, y - 18.2 * k); }
+    if (fl > 0){ const fx0 = bx0 + rB, fy0 = by0 - rB; ctx.fillStyle = "#ef6f6c"; ctx.beginPath(); ctx.arc(fx0, fy0, 8.5 * k, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 * k; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${11 * k}px Outfit, sans-serif`; ctx.textAlign = "center"; ctx.fillText(fl, fx0, fy0 + 3.8 * k); }
     ctx.restore();
   }
   // maisons
@@ -1429,8 +1506,14 @@ window.Allees = {
   etat: () => S, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
   relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser, true); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
+  // relie chaque maison à un commerce de son premier besoin par le plus court chemin libre (tests et étiquette)
   demo(){ for (const m of S.maisons){ const c = S.commerces.find(c => c.type === m.besoins[0].type); if (!c) continue;
-      tracer(m.px, m.py, c.px, m.py, poser, true); tracer(c.px, m.py, c.px, c.py, poser, true); } },
+      const dep = idx(m.px, m.py), arr = idx(c.px, c.py), pere = new Int32Array(W * H).fill(-2), q = [dep]; pere[dep] = -1;
+      for (let h = 0; h < q.length && pere[arr] === -2; h++){ const i = q[h], x = i % W, y = (i / W) | 0;
+        for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || !ouvert(a, b)) continue; const n = idx(a, b); if (pere[n] !== -2 || S.bat[n] || (S.reserve[n] && n !== arr)) continue; pere[n] = i; q.push(n); } }
+      if (pere[arr] === -2) continue;
+      const ch = []; for (let i = arr; i >= 0; i = pere[i]) ch.push(i);
+      for (let k = 0; k < ch.length; k++){ const i = ch[k]; poser(i % W, (i / W) | 0); if (k) lier(ch[k - 1] % W, (ch[k - 1] / W) | 0, i % W, (i / W) | 0); } } },
   geom: () => ({cs, ox, oy}), agrandir, W, H, verifierRelies, ajouterZoneDouble, arriveeSecond, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();
