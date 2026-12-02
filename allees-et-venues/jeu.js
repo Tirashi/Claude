@@ -10,7 +10,7 @@ const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
 const DEMI_M = .425;
 // parking en épi (repère du commerce, +ly vers la porte) : places espacées de .6 case, la voiture entre de biais depuis le bord
-const BAIE_PAS = .6, BAIE = [-.06, .84], APPROCHE = [.3, 1.42];
+const BAIE_PAS = .42, BAIE = [-.04, 1.0], APPROCHE = [.22, 1.42];
 const baieX = (b, n) => (n - (b.cap - 1) / 2) * BAIE_PAS;
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
@@ -927,7 +927,7 @@ function vue(){
   fit = Math.max(fit, paysage ? 34 : 24);   // des cases assez grandes pour tracer au doigt : la grande carte défile (glisser à deux doigts, bord de l'écran)
   cs = fit * vz.z;
   // le décalage choisi reste raisonnable : on ne perd pas la carte de vue
-  const exX = Math.max(0, (cw * cs - aw) / 2) + 40, exY = Math.max(0, (ch * cs - ah) / 2) + 40;
+  const ex = Math.max(40, cs * 3), exX = Math.max(0, (cw * cs - aw) / 2) + ex, exY = Math.max(0, (ch * cs - ah) / 2) + ex;
   vz.px = Math.max(-exX, Math.min(exX, vz.px)); vz.py = Math.max(-exY, Math.min(exY, vz.py));
   ox = gauche + (aw - cw * cs) / 2 - c.x0 * cs + vz.px; oy = hautY + (ah - ch * cs) / 2 - c.y0 * cs + vz.py;
 }
@@ -1139,12 +1139,13 @@ function dessiner(){
   ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
   // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
-  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.bld; ctx.lineWidth = 3 * k;
+  // même liseré clair que les routes : le terrain et la route qui y entre se fondent l'un dans l'autre
+  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 7 * k;
   const plotRect = (r, sc) => { const x0 = cx(r.x0) - cs / 2, y0 = cy(r.y0) - cs / 2, w = (r.x1 - r.x0 + 1) * cs, h = (r.y1 - r.y0 + 1) * cs, m = 3 * k, gx = x0 + w / 2, gy = y0 + h / 2;
     rr(ctx, gx - (w / 2 - m) * sc, gy - (h / 2 - m) * sc, (w - 2 * m) * sc, (h - 2 * m) * sc, 12 * k); };
-  for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.fill(); ctx.stroke(); }
-  for (const b of S.commerces){ if (b.zone) continue; plotRect(b.r, pop(b)); ctx.fill(); ctx.stroke(); }
-  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)]; rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.fill(); ctx.stroke(); }
+  for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.stroke(); ctx.fill(); }
+  for (const b of S.commerces){ if (b.zone) continue; plotRect(b.r, pop(b)); ctx.stroke(); ctx.fill(); }
+  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)]; rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.stroke(); ctx.fill(); }
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
@@ -1162,13 +1163,13 @@ function dessiner(){
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
-    ctx.strokeStyle = TH.zone; ctx.lineWidth = 2 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .2) * cs, 1.36 * cs); ctx.lineTo((s - .14) * cs, .64 * cs); }
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
+    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .12) * cs, 1.3 * cs); ctx.lineTo((s - .08) * cs, .86 * cs); }
     ctx.stroke();
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
     ctx.rotate(-th); ctx.translate(-x, -y);
-    const pb = loc2carte(b, 0, -.5), bx0 = cx(pb[0]), by0 = cy(pb[1]), rB = cs * .56;
+    const pb = loc2carte(b, 0, -.5), bx0 = cx(pb[0]), by0 = cy(pb[1]), rB = cs * .66;
     volume(FORMES[b.type], bx0, by0 - 3 * k, rB, 9 * k, pal, k, null);
     dessinerIcone(ctx, b.type, bx0, by0 - 3 * k, cs / 40 * 1.75, "#fff", pal[0]);
     ctx.restore();
@@ -1222,8 +1223,8 @@ function dessiner(){
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   dessinerEquip(k);
   const dessinerV = v => {
-    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .085 : 0;
-    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .4 / 22;
+    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .075 : 0;
+    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .27 / 22;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     // caisse carrée, pare-brise (à l'avant, à droite), lunette arrière, toit clair, phares
@@ -1289,6 +1290,7 @@ function majHud(){
   maj("con", S.contents, v => $("v-contents").textContent = v);
   maj("jr", S.nJour % 7, v => $("v-jour").textContent = NOMS_JOURS[v]);
   maj("pr", Math.round(S.jourT / DAY * 100), v => $("b-pause").style.setProperty("--p", v + "%"));
+  maj("pz", !!S.pause, v => $("b-pause").classList.toggle("arret", v));
   const bump = el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
   maj("ro", S.routes, v => { $("n-routes").textContent = v; bump($("n-routes")); });
   maj("rob", S.routes <= 6, v => $("n-routes").classList.toggle("bas", v));
@@ -1339,8 +1341,9 @@ cv.addEventListener("pointerdown", e => {
   }
   cv.setPointerCapture(e.pointerId);
   $("fiche").hidden = true;
-  if (e.button === 1 || (e.button === 0 && espace)){ doigt = {pan: true, sx: e.clientX, sy: e.clientY, px0: vz.px, py0: vz.py}; cv.style.cursor = "grabbing"; e.preventDefault(); return; }
-  const [x, y] = celluleDe(e); if (!dans(x, y)) return;
+  const [x, y] = celluleDe(e);
+  // bouton du milieu, espace, ou un doigt posé hors de la zone constructible : on déplace la carte
+  if (e.button === 1 || (e.button === 0 && espace) || (e.button !== 2 && (!dans(x, y) || !ouvert(x, y)))){ doigt = {pan: true, sx: e.clientX, sy: e.clientY, px0: vz.px, py0: vz.py}; cv.style.cursor = "grabbing"; e.preventDefault(); return; }
   const o = e.button === 2 ? "gomme" : outil;   // clic droit : gomme
   doigt = {x, y, x0: x, y0: y, bouge: false, cur: [x, y], chaine: 0, outil: o};
   if (o === "equip"){ placerEquip(x, y); doigt = null; return; }
@@ -1442,8 +1445,12 @@ function demarrer(carteId, sansAide, graine){
 }
 function quitter(){ if (S && !S.fini) sauverProgres(); montrer(true); }
 $("b-vit").onclick = () => choisirOutil("vitesse");
-$("b-pause").onclick = () => { if (S && !S.attente && !S.fini){ S.pause = !S.pause; $("pause").hidden = !S.pause; } };
-$("b-reprendre").onclick = () => { S.pause = false; $("pause").hidden = true; };
+// pause = le temps s'arrête, on peut encore tracer ; le menu est un bouton à part
+const basculerPause = () => { if (S && !S.attente && !S.fini) S.pause = !S.pause; };
+const ouvrirMenu = () => { if (S && !S.attente && !S.fini){ S.pause = true; S.pauseMenu = true; $("pause").hidden = false; } };
+$("b-pause").onclick = basculerPause;
+$("b-options").onclick = ouvrirMenu;
+$("b-reprendre").onclick = () => { S.pause = false; S.pauseMenu = false; $("pause").hidden = true; };
 $("b-recommencer").onclick = () => { const id = S.jour ? null : S.carteId, g = S.graine; $("pause").hidden = true; if (id) demarrer(id, false, g); else quitter(); };
 $("b-menu").onclick = quitter;
 $("b-rejouer").onclick = () => { const id = S.carteId; $("fin").hidden = true; demarrer(id); };   // une carte aléatoire : une nouvelle à chaque fois
@@ -1483,7 +1490,7 @@ document.addEventListener("keydown", e => {
   if (e.key === " "){ espace = true; if (S) e.preventDefault(); cv.style.cursor = "grab"; return; }
   if (!S || S.fini || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === "p" || k === "escape"){ if (!S.attente){ S.pause = !S.pause; $("pause").hidden = !S.pause; } }
+  if (k === "p") basculerPause(); else if (k === "escape"){ if (!$("pause").hidden) $("b-reprendre").onclick(); else ouvrirMenu(); }
   else if (k === "1") choisirOutil("route");
   else if (k === "2" || k === "e") choisirOutil("gomme");
   else if (k === "3") choisirOutil("auto");
@@ -1494,7 +1501,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keyup", e => { if (e.key === " "){ espace = false; cv.style.cursor = ""; } });
 $("b-portrait").onclick = () => { ignorePortrait = true; majOrientation(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden && S && !S.pause && !S.attente && !S.fini){ S.pause = true; $("pause").hidden = false; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && S && !S.pause && !S.attente && !S.fini) S.pause = true; });
 reglerTheme(lire("allees.theme", "auto"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener && matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (lire("allees.theme", "auto") === "auto") reglerTheme("auto"); });
 ajuster(); montrer(true);

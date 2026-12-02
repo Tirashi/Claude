@@ -5,11 +5,11 @@ Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de 
 - Grille 37 × 21 (paysage) ; `S.ouv` = zone ouverte (14 × 8 au départ, grandit chaque jour dès la semaine 2 jusqu'à toute la carte en `JOURS_CROISSANCE` jours, `agrandir`), `S.cam` = caméra ; `carte.depart` fixe le départ (La Rivière : la rivière arrive après plusieurs agrandissements) ; `choisirDepart` choisit le départ, les 6 premiers bâtiments sur `S.terreDepart`.
 - **Portes** : `b.px, b.py` (case de la porte, `S.reserve`) ; seule une route sur la porte relie ; `chercher` = Dijkstra porte à porte, chemin qui part du bord du terrain (`DEMI_M` ; commerce : `bordCommerce`).
 - Commerces 3 × 2 (lot 4) : `empreinte` (bâtiment 2 × 2 + parking 2 × 1), `b.r`, `b.cells`, centre `b.x, b.y`, repère local `loc2carte` (+ly vers la porte), porte décalée `b.pl` ; parking en épi `BAIE_PAS`, `BAIE`, `APPROCHE`, `baieX` ; placement `ecart`, `espaceOk`, `choisirEmpreinte`, `fabriquerCommerce`.
-- Arbres : `S.arbres` (bosquets), effacés sous une route, un bâtiment ou une porte.
+- Arbres : `S.arbres` (bosquets), effacés sous une route, un bâtiment ou une porte. Terrains bordés du même liseré que les routes (`TH.edge`), voiture longue de `cs*.27`.
 - Parking : `loc2carte`, `entrerBaie`, `suivreWp` ; phases de voiture `aller`, `file`, `gare`, `service`, `sortie`, `retour` ; `b.baies` ; maisons = `dessinerMaison` (toit à deux pans).
 - Priorité à droite : `doitCeder`, `nbVoies`, `v.cede` ; virages : `poseVoiture` (Bézier) ; commerces en file : `placerType`, `S.enAttente`.
 - Voitures : `vitesseCible`, phase `file`, trafic par sens (`S.occD`), voie de droite.
-- Carte aléatoire : `nouvellePartie("alea", 0, graine)` ; pause active (`pointerdown` accepté en pause) ; bulles : `b.dem`, `bulleIcone`.
+- Carte aléatoire : `nouvellePartie("alea", 0, graine)` ; pause active (`pointerdown` accepté en pause) : `b-pause` = `basculerPause` (sans menu), `b-options` (☰) = `ouvrirMenu` ; un doigt posé hors de la zone ouverte déplace la carte ; bulles : `b.dem`, `bulleIcone`.
 - Liens : `S.lien` (8 bits, `DIRS`, `lier`, `liee`) posés par `tracer(..., true)` ; diagonales : `diagonalePossible`.
 - Autoroutes : `S.viaducs`, `poserAutoroute`, `surViaduc`, `VIT_AUTO` ; outil `auto`. Équipements : `S.equip` (1 feu, 2 rond), `placerEquip`, `etatFeu`, outils `feu` et `rond` (outil réel `equip`).
 - Gestes : `ptrs`, `majGeste` (deux doigts), défilement au bord dans `boucle`. Paysage : `redim` (classe `html.paysage`), `vz` (zoom), `majOrientation` ; PC : molette, clic droit, clavier (`keydown`).

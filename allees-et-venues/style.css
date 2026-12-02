@@ -106,3 +106,6 @@ canvas{cursor:crosshair}
 .paysage .semaine{max-width:620px}.paysage .logo h1{font-size:38px}
 .t{width:50px;font-size:9px}.bot{padding-left:4px;padding-right:4px}.paysage .t{font-size:0}.d{width:36px;height:36px}.paysage .t .d{width:32px;height:32px}
 .bot{padding-left:12px;padding-right:16px}.t{width:46px}.paysage .bot{padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:0}
+
+#b-pause .ij{display:none}#b-pause.arret .ip{display:none}#b-pause.arret .ij{display:inline}
+#b-pause.arret{background:var(--accent)}
