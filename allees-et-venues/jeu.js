@@ -223,8 +223,8 @@ function portesPossibles(x, y){
   for (const [dx, dy] of VOIS) if (porteLibre(x + dx, y + dy)) l.push([dx, dy]);
   return l;
 }
-function poserPorte(b){
-  const l = portesPossibles(b.x, b.y), c = l[Math.floor(S.rSpawn() * l.length)] || [0, 1];
+function poserPorte(b, choix){
+  const l = portesPossibles(b.x, b.y), c = choix || l[Math.floor(S.rSpawn() * l.length)] || [0, 1];
   b.dx = c[0]; b.dy = c[1]; b.px = b.x + b.dx; b.py = b.y + b.dy; S.reserve[idx(b.px, b.py)] = 1;
 }
 // une case où l'on peut bâtir
@@ -245,6 +245,27 @@ function espaceOk(r, minD, maxD, sauf){
   }
   return proche;
 }
+// accès : une porte doit toucher la grande zone libre (cases ouvertes sans bâtiment ni porte, l'eau comprise : ponts) ;
+// un nouveau bâtiment ne doit enfermer aucune porte (ni la sienne) : sinon on ne pourrait l'atteindre qu'en roulant sur la porte d'un autre
+function portesDe(){ const l = []; for (const b of S.maisons.concat(S.commerces)) l.push(idx(b.px, b.py)); for (const s of S.slots) l.push(idx(s.porte[0], s.porte[1])); return l; }
+function portesEnfermees(bloc, portes){
+  const ban = new Set(bloc.map(([x, y]) => idx(x, y))); for (const [x, y] of portes) ban.add(idx(x, y));
+  const comp = new Int32Array(W * H).fill(-1); let best = -1, bestN = 0, nc = 0;
+  for (let s = 0; s < W * H; s++){
+    if (comp[s] >= 0 || ban.has(s) || S.bat[s] || S.reserve[s] || !ouvert(s % W, (s / W) | 0)) continue;
+    const q = [s]; comp[s] = nc;
+    for (let h = 0; h < q.length; h++){ const i = q[h], x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of VOIS){ const a = x + dx, b = y + dy; if (!dans(a, b) || !ouvert(a, b)) continue; const n = idx(a, b); if (comp[n] >= 0 || ban.has(n) || S.bat[n] || S.reserve[n]) continue; comp[n] = nc; q.push(n); } }
+    if (q.length > bestN){ bestN = q.length; best = nc; } nc++;
+  }
+  const res = new Set();
+  for (const i of portesDe().concat(portes.map(([x, y]) => idx(x, y)))){ const x = i % W, y = (i / W) | 0;
+    if (!VOIS.some(([dx, dy]) => dans(x + dx, y + dy) && comp[idx(x + dx, y + dy)] === best)) res.add(i); }
+  return res;
+}
+// vrai si le bâtiment (cases bloc, portes) n'enferme aucune porte de plus qu'avant
+function accesOk(bloc, portes, avant){ for (const i of portesEnfermees(bloc, portes)) if (!avant.has(i)) return false; return true; }
+const melanger = l => { for (let i = l.length - 1; i > 0; i--){ const k = Math.floor(S.rSpawn() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; };
 function cellulesLibres(minD, maxD){
   const res = [];
   for (let y = S.ouv.y0; y < S.ouv.y1; y++) for (let x = S.ouv.x0; x < S.ouv.x1; x++){
@@ -254,11 +275,17 @@ function cellulesLibres(minD, maxD){
   }
   return res;
 }
+// une case et sa porte, choisies au hasard parmi celles qui n'enferment personne
 function choisirCellule(minD, maxD){
-  let l = cellulesLibres(minD, maxD);
-  if (!l.length) l = cellulesLibres(minD, 0);
-  if (!l.length) l = cellulesLibres(2, 0);
-  return l.length ? l[Math.floor(S.rSpawn() * l.length)] : null;
+  const avant = portesEnfermees([], []);
+  for (const [a, b] of [[minD, maxD], [minD, 0], [2, 0]]){
+    let essais = 0;
+    for (const [x, y] of melanger(cellulesLibres(a, b))){
+      for (const [dx, dy] of melanger(portesPossibles(x, y))) if (accesOk([[x, y]], [[x + dx, y + dy]], avant)) return [x, y, dx, dy];
+      if (++essais > 80) break;
+    }
+  }
+  return null;
 }
 /* ---------- commerces de 3 × 2 cases : bâtiment de 2 × 2, parking de 2 × 1 du côté de la porte ---------- */
 const DIRS_PORTE = [[0, 1], [0, -1], [1, 0], [-1, 0]];
@@ -286,10 +313,15 @@ function empreintesLibres(minD, maxD){
   return res;
 }
 function choisirEmpreinte(minD, maxD){
-  let l = empreintesLibres(minD, maxD);
-  if (!l.length) l = empreintesLibres(minD, 0);
-  if (!l.length) l = empreintesLibres(2, 0);
-  return l.length ? l[Math.floor(S.rSpawn() * l.length)] : null;
+  const avant = portesEnfermees([], []);
+  for (const [a, b] of [[minD, maxD], [minD, 0], [2, 0]]){
+    let essais = 0;
+    for (const e of melanger(empreintesLibres(a, b))){
+      for (const p of melanger(e.portes.filter(([x, y]) => porteLibre(x, y)))) if (accesOk(e.cells, [p], avant)){ e.porte = p; return e; }
+      if (++essais > 60) break;
+    }
+  }
+  return null;
 }
 function fabriquerCommerce(type, e, porte){
   const ps = e.portes.filter(([a, b]) => porteLibre(a, b)), p = porte || ps[Math.floor(S.rSpawn() * ps.length)] || e.portes[0];
@@ -302,7 +334,7 @@ function fabriquerCommerce(type, e, porte){
 const bordCommerce = c => loc2carte(c, c.pl, 1.5);
 function ajouterCommerce(type, minD){
   const e = choisirEmpreinte(minD || 3, 7); if (!e) return null;
-  const b = fabriquerCommerce(type, e);
+  const b = fabriquerCommerce(type, e, e.porte);
   if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
 // un besoin à l'apparition ; des maisons à deux besoins viennent à partir de la semaine 2, rarement trois dès la semaine 5
@@ -314,11 +346,15 @@ function ajouterZoneDouble(typeA, typeB){
     if (!empreinteOk(ea, 3, 8) || !empreinteOk(eb, 3, 8)) continue;
     l.push([ea, eb]);
   }
-  if (!l.length) return null;
-  const [ea, eb] = l[Math.floor(S.rSpawn() * l.length)];
-  const pb = eb.portes.filter(([x, y]) => porteLibre(x, y)); if (!pb.length) return null;
-  const a = fabriquerCommerce(typeA, ea);
-  const porteB = pb[Math.floor(S.rSpawn() * pb.length)];
+  const avant = portesEnfermees([], []); let ch = null, essais = 0;
+  for (const [ea, eb] of melanger(l)){
+    for (const pa of ea.portes.filter(([x, y]) => porteLibre(x, y))) for (const pb of eb.portes.filter(([x, y]) => porteLibre(x, y)))
+      if (!ch && (pa[0] !== pb[0] || pa[1] !== pb[1]) && accesOk(ea.cells.concat(eb.cells), [pa, pb], avant)) ch = [ea, eb, pa, pb];
+    if (ch || ++essais > 40) break;
+  }
+  if (!ch) return null;
+  const [ea, eb, pa, porteB] = ch;
+  const a = fabriquerCommerce(typeA, ea, pa);
   const slot = {k: "slot", x: eb.cx, y: eb.cy, r: eb.r, cells: eb.cells, emp: eb, porte: porteB, px: -9, py: -9};
   S.slots.push(slot); for (const [x, y] of eb.cells) S.bat[idx(x, y)] = slot; S.reserve[idx(porteB[0], porteB[1])] = 1;
   const z = {a, slot, typeB, jour: S.nJour + 1 + Math.floor(S.rSpawn() * 2), b: null}; a.zone = z; S.zones.push(z);
@@ -363,7 +399,7 @@ function ajouterMaison(minD){
   if (!types.length) types.push("bread");
   while (besoins.length < n && types.length){ const t = types.splice(Math.floor(S.rSpawn() * types.length), 1)[0]; const premier = besoins.length === 0; besoins.push({type: t, etat: premier ? "attend" : "repos", cd: 4 + S.rMisc() * 8, attente: 0, essai: 0, ok: 0, libre: true}); }   // le premier besoin est visible dès l'arrivée
   const b = {k: "maison", x: c[0], y: c[1], besoins, ne: S.t};
-  S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
+  S.maisons.push(b); S.bat[idx(b.x, b.y)] = b; poserPorte(b, [c[2], c[3]]); if (!S.initial){ nuage(b.x, b.y); Fx.apparition(); } return b;
 }
 
 /* ---------- routes ---------- */
@@ -1521,6 +1557,6 @@ window.Allees = {
       if (pere[arr] === -2) continue;
       const ch = []; for (let i = arr; i >= 0; i = pere[i]) ch.push(i);
       for (let k = 0; k < ch.length; k++){ const i = ch[k]; poser(i % W, (i / W) | 0); if (k) lier(ch[k - 1] % W, (ch[k - 1] / W) | 0, i % W, (i / W) | 0); } } },
-  geom: () => ({cs, ox, oy}), agrandir, W, H, verifierRelies, ajouterZoneDouble, arriveeSecond, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
+  geom: () => ({cs, ox, oy}), agrandir, portesEnfermees, W, H, verifierRelies, ajouterZoneDouble, arriveeSecond, placerEquip, etatFeu, poserAutoroute, autoroutePossible, surViaduc,  majTrafic, facteurTrafic, poseVoiture, doitCeder, placerType, CARTES, DAY, PATIENCE
 };
 })();
