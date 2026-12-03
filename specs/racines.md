@@ -200,6 +200,10 @@ Le jeu réussit s'il crée des **moments de partage**, pas des sessions de grind
 - Le pixel art reste possible : le style se décidera sur la maquette (prochaine étape, avant tout code).
 - Le journal suit l'herbier (une page par espèce découverte) ; la fin du journal = l'herbier complet, mais le jardin continue ensuite (pas de fin au jeu).
 
+## Maquette du style (03/12)
+
+[Maquette](https://claude.ai/artifact/SCVNhdQAxSqYauVvbwhyv2) (source `maquettes/racines.html`) : l'île entière en portrait, 9 parcelles en losange et 4 à défricher, plantes à 5 états (graine, pousse, bouton, fleur, sieste), fiche d'une plante (arroser, engrais, tailler, arracher), planter une graine, herbier avec page du journal, météo (soleil / pluie) et nuit. Deux variantes, comme décidé le 16/10 : **A** pixel art doux aux couleurs pastel, **B** aquarelle à contours encrés. Reste à choisir par l'utilisateur ; ensuite M1 (prototype jouable, `racines/`).
+
 ## Idée d'origine (passages d'IDEES.md déplacés le 05/11)
 Recopiés tels quels lors du rangement du 05/11 ([`plan-rangement.md`](plan-rangement.md), phase 3) ; `IDEES.md` ne garde qu'une ligne qui renvoie ici. Les liens relatifs de ces passages partent de la racine du dépôt.
 
