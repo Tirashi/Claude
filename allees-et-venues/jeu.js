@@ -1014,7 +1014,7 @@ function marqueur(X, Y, type, r, urg, k, plein){
   ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(X, Y + 1 * k, r * .6, r * .22, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(X, yc, r, .2 * Math.PI, .8 * Math.PI, true); ctx.lineTo(X, Y); ctx.closePath();
   ctx.fillStyle = plein ? TYPES[type].c[0] : TH.bubble; ctx.fill(); ctx.lineWidth = (urg ? 3 : 2.2) * k; ctx.strokeStyle = urg ? "#ef6f6c" : plein ? TH.bubble : TYPES[type].c[0]; ctx.stroke();
-  dessinerIcone(ctx, type, X, yc, r / 11 * .62 * k, plein ? "#fff" : TYPES[type].c[0], plein ? TYPES[type].c[0] : "#fff");
+  dessinerIcone(ctx, type, X, yc, r / 16, plein ? "#fff" : TYPES[type].c[0], plein ? TYPES[type].c[0] : "#fff");
 }
 function bulleIcone(X, Y, type, sc, k){   // icône d'une voiture en route ou d'un client : le marqueur grandit depuis sa pointe
   ctx.save(); ctx.translate(X, Y + 12 * k); ctx.scale(sc, sc); marqueur(0, 0, type, 11 * k, false, k); ctx.restore();
