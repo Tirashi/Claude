@@ -84,7 +84,8 @@ let S = null;            // partie en cours
 let outil = "route";
 let aideVue = lire("allees.aide", false);
 let cs = 40, ox = 0, oy = 0, dpr = 1, TH = null;
-const cv = $("cv"), ctx = cv.getContext("2d");
+const cv = $("cv");
+let ctx = cv.getContext("2d");   // let : la surface des routes se dessine parfois sur un calque (surfaceRoutes)
 
 /* ---------- thèmes ---------- */
 const THEMES = {
@@ -1159,6 +1160,42 @@ function apercuAutoroute(k){
   if (ok){ ctx.beginPath(); ctx.arc(cx(b[0]), cy(b[1]), cs * .3, 0, 7); ctx.stroke(); }
 }
 function pop(b){ const a = Math.min(1, (S.t - b.ne) / .45); return a >= 1 ? 1 : 1 + Math.sin(a * Math.PI) * .18 - (1 - a) * (1 - a); }
+// surface des routes adoucie : le liseré et la voie claire sont dessinés chacun sur un calque, puis flou + seuil (filtre SVG fabriqué ici) ;
+// tous les raccords (diagonales, entrées des terrains, croisements) deviennent des courbes sans cran, quoi qu'il arrive.
+// Les calques sont gardés tant que rien ne change (cle), et couvrent l'écran plus une marge : un déplacement de la carte ne refait rien.
+const surf = {cle: "", vu: "", t: 0, ox: 0, oy: 0, ok: null, brut: null, l: null, v: null};
+function filtreGoo(nom, sd, pente){
+  const id = "goo-" + nom + "-" + sd + "-" + pente; if (document.getElementById(id)) return id;
+  let svg = document.getElementById("goo-defs");
+  if (!svg){ svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "goo-defs"; svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.style.position = "absolute"; document.body.appendChild(svg); }
+  const f = document.createElementNS("http://www.w3.org/2000/svg", "filter"); f.id = id; f.setAttribute("x", "-5%"); f.setAttribute("y", "-5%"); f.setAttribute("width", "110%"); f.setAttribute("height", "110%"); f.setAttribute("color-interpolation-filters", "sRGB");
+  f.innerHTML = '<feGaussianBlur stdDeviation="' + sd + '"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + pente + ' ' + (-.45 * pente + .5) + '"/>';
+  svg.appendChild(f); return id;
+}
+function surfaceRoutes(cle, lisere, voie){
+  if (surf.ok === null){ try { const t = document.createElement("canvas").getContext("2d"); t.filter = "blur(1px)"; surf.ok = t.filter === "blur(1px)"; } catch (e){ surf.ok = false; } }
+  if (!surf.ok){ lisere(); voie(); return; }
+  const M = 120, Wc = cv.width + Math.round(2 * M * dpr), Hc = cv.height + Math.round(2 * M * dpr), now = performance.now();
+  if (!surf.brut){ surf.brut = document.createElement("canvas"); surf.l = document.createElement("canvas"); surf.v = document.createElement("canvas"); }
+  const perime = cle !== surf.cle || Math.abs(ox - surf.ox) > M * .9 || Math.abs(oy - surf.oy) > M * .9 || surf.l.width !== Wc || surf.l.height !== Hc;
+  if (perime){
+    // le flou coûte cher : pendant qu'on trace, zoome, déplace la carte ou qu'un bâtiment apparaît, dessin direct ; on adoucit une fois l'image posée (150 ms)
+    const vu = cle + "|" + Math.round(ox / M) + "," + Math.round(oy / M) + "|" + Wc + "x" + Hc;
+    if (vu !== surf.vu){ surf.vu = vu; surf.t = now; }
+    if (now - surf.t < 150){ lisere(); voie(); return; }
+    for (const c of [surf.brut, surf.l, surf.v]) if (c.width !== Wc || c.height !== Hc){ c.width = Wc; c.height = Hc; }
+    const b = surf.brut.getContext("2d"), garde = ctx, sd = Math.max(1, Math.round(cs * dpr * .07 * 2) / 2);
+    for (const [nom, fn, s] of [["l", lisere, sd * 1.25], ["v", voie, sd]]){
+      b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, Wc, Hc); b.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr);
+      ctx = b; try { fn(); } finally { ctx = garde; }
+      const o = surf[nom].getContext("2d"); o.clearRect(0, 0, Wc, Hc); o.filter = "url(#" + filtreGoo(nom, s, 10) + ")"; o.drawImage(surf.brut, 0, 0); o.filter = "none";
+    }
+    surf.cle = cle; surf.ox = ox; surf.oy = oy;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const X = Math.round((ox - surf.ox - M) * dpr), Y = Math.round((oy - surf.oy - M) * dpr);
+  ctx.drawImage(surf.l, X, Y); ctx.drawImage(surf.v, X, Y); ctx.restore();
+}
 function dessiner(){
   if (!S){ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = TH.ground; ctx.fillRect(0, 0, cv.width, cv.height); return; }
   const k = cs / 40;
@@ -1346,25 +1383,31 @@ function dessiner(){
   const tracerPortes = () => { ctx.beginPath(); for (const [a0, b0, a1, b1] of portes){ ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const lr = cs * LR;   // routes larges : deux voies où les voitures se croisent
-  ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
-  ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
-  // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
-  // même liseré clair que les routes : le terrain et la route qui y entre se fondent l'un dans l'autre
-  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 7 * k;
+  // les terrains des bâtiments (parking des commerces, petit terrain des maisons) : même liseré que les routes, le terrain et la route qui y entre se fondent
   const plotRect = (r, sc, rayons) => { const x0 = cx(r.x0) - cs / 2, y0 = cy(r.y0) - cs / 2, w = (r.x1 - r.x0 + 1) * cs, h = (r.y1 - r.y0 + 1) * cs, m = 3 * k, gx = x0 + w / 2, gy = y0 + h / 2;
     rr(ctx, gx - (w / 2 - m) * sc, gy - (h / 2 - m) * sc, (w - 2 * m) * sc, (h - 2 * m) * sc, rayons || 12 * k); };
-  for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.stroke(); ctx.fill(); }
-  for (const b of S.commerces){ if (b.zone) continue; const en = entree(b);
-    if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); ctx.stroke(); }
-    plotRect(b.r, pop(b), en && en.rayons); ctx.stroke(); ctx.fill();
-    if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); ctx.fill(); }
-  }
-  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)], en = entree(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, en ? en.rayons : 8 * k); ctx.stroke(); ctx.fill(); }
-  ctx.fillStyle = TH.edge; congesTerrains(3.5 * k);
-  ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
-  ctx.fillStyle = TH.road; congesTerrains(0);
-  ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
+  const terrains = trait => { const f = () => { if (trait) ctx.stroke(); ctx.fill(); };
+    for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); f(); }
+    for (const b of S.commerces){ if (b.zone) continue; const en = entree(b);
+      if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); f(); }
+      plotRect(b.r, pop(b), en && en.rayons); f(); }
+    for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)], en = entree(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, en ? en.rayons : 8 * k); f(); }
+  };
+  // deux passes : tout le liseré (routes, ponts, terrains), puis toute la voie claire
+  const lisere = () => { ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
+    ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
+    ctx.fillStyle = ctx.strokeStyle = TH.edge; ctx.lineWidth = 7 * k; terrains(true); congesTerrains(3.5 * k); };
+  const voie = () => { ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.fillStyle = TH.road; terrains(false);
+    ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
+    ctx.fillStyle = TH.road; congesTerrains(0); };
+  let cle = cs.toFixed(2) + "|" + dpr + "|" + cv.width + "x" + cv.height + "|" + TH.road + TH.edge + TH.pont + "|" + S.zones.map(z => z.b ? 2 : 1).join("");
+  { let hh = 0; for (let i = 0; i < S.route.length; i++) hh = (Math.imul(hh, 31) + S.route[i] + S.lien[i] * 3 + S.equip[i] * 1031) | 0; cle += "|" + hh; }
+  for (const b of S.maisons.concat(S.commerces)) cle += "|" + b.x + "," + b.y + "," + b.px + "," + b.py + "," + Math.round(pop(b) * 200) + "," + (b.besoins ? b.besoins.length : 0) + "," + (b.r ? b.r.x0 + "," + b.r.y0 + "," + b.r.x1 + "," + b.r.y1 : "");
+  surfaceRoutes(cle, lisere, voie);
+  ctx.globalAlpha = .55; ctx.fillStyle = ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
   for (const [col, lo, hi] of [["#ffb347", 1.7, 2.6], ["#ef6f6c", 2.6, 99]]){
@@ -1735,7 +1778,7 @@ requestAnimationFrame(boucle);
 if (location.hash === "#jour") setTimeout(() => { if (!$("b-jour").disabled) demarrer("jour"); }, 0);
 
 /* ---------- objet de test ---------- */
-window.Allees = {
+window.Allees = { surf, dessiner,
   etat: () => S, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
   relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser, true); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
