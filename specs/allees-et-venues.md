@@ -126,3 +126,5 @@ Le lot 4 change le cœur du plateau : il se fait en dernier, quand le reste est 
 2. ✅ Prototype jouable (28/11).
 3. Essais sur le téléphone, retours, équilibrage.
 4. Classements, rond-points et sens uniques, sons.
+
+**Menus (03/12)** : boutons trop serrés dans le menu en partie, accueil tassé sur PC ; [maquette des menus](https://claude.ai/artifact/T4FumTPeb8mYbHadatjFBx) (`maquettes/allees-menus.html`) : A « la carte posée » (menu au centre, réglages à interrupteurs) et B « le volet sur le côté » (menu qui glisse depuis la droite, accueil à colonne blanche) ; interface PC agrandie de 45 % dans les deux ; à valider.
