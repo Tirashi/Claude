@@ -10,7 +10,7 @@ const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
 const DEMI_M = .425;
 // parking en épi (repère du commerce, +ly vers la porte) : places espacées de .6 case, la voiture entre de biais depuis le bord
-const BAIE_PAS = .42, BAIE = [-.04, 1.0], APPROCHE = [.22, 1.42];
+const BAIE_PAS = .34, BAIE = [-.04, 1.0], APPROCHE = [.22, 1.42];
 const baieX = (b, n) => (n - (b.cap - 1) / 2) * BAIE_PAS;
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
@@ -650,8 +650,8 @@ function gererFiles(){
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
 // position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
-const LR = .66, VOIE = LR / 4, VOITURE = .33, ANNEAU = .56;   // proportions (maquette C du 03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
-const RAYON_ROND = .4, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
+const LR = .4, VOIE = LR / 4, VOITURE = .27, ANNEAU = .42;   // proportions (03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
+const RAYON_ROND = .38, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
 function poseVoiture(v){
   const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
   if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
@@ -704,7 +704,7 @@ function vitesseCible(v){
   if (v.cede) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (d - .45) / .7)));   // on s'arrête avant le carrefour
   return cible;
 }
-const GAP_MIN = .46;   // voitures longues de 0,33 case
+const GAP_MIN = .4;   // voitures longues de 0,27 case
 // distance à la voiture qui roule juste devant, dans la même voie (9 s'il n'y en a pas) ; bloquée trop longtemps, on ne la regarde plus (évite les nœuds)
 function voitureDevant(v, dt){
   if (surViaduc(v)){ v.attSuit = 0; return 9; }
@@ -1328,7 +1328,7 @@ function dessiner(){
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .08) * cs, 1.2 * cs); ctx.lineTo((s - .08) * cs, .8 * cs); }
+    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .07) * cs, 1.17 * cs); ctx.lineTo((s - .07) * cs, .83 * cs); }
     ctx.stroke();
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
