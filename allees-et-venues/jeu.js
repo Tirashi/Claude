@@ -1672,7 +1672,7 @@ if (location.hash === "#jour") setTimeout(() => { if (!$("b-jour").disabled) dem
 
 /* ---------- objet de test ---------- */
 window.Allees = {
-  etat: () => S, poseVoiture, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
+  etat: () => S, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
   relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser, true); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   // relie chaque maison à un commerce de son premier besoin par le plus court chemin libre (tests et étiquette)
