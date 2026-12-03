@@ -1180,12 +1180,20 @@ function dessiner(){
       const sx = px || -dx, sy = py || -dy;
       // commerce dont la porte est au bout du bord : le terrain s'étend jusqu'au bord extérieur de la route (bord droit, coin arrondi), comme un parking qui longe la rue
       if (b.k === "commerce" && place > 0 && place < RF + cr){
-        const versP = bras(px, py), droit = bras(-dx, -dy), U = versP ? D - hw : D + hw;
+        const versP = bras(px, py), droit = bras(-dx, -dy), n1 = dans(b.px - dx, b.py - dy) ? idx(b.px - dx, b.py - dy) : -1;
+        // la route file tout droit puis tourne de l'autre côté à la case suivante : le terrain va jusqu'à ce virage (bords alignés)
+        const virage = droit && n1 >= 0 && liee(n1, kDir(-px, -py)) && !liee(n1, kDir(-dx, -dy)) && !liee(n1, kDir(px, py)) && !S.bat[n1];
+        const U = versP ? D - hw : virage ? D + cs + hw : D + hw, demi = Math.max(0, (L - hw) / 2);
         const P = (u, v) => [E0x - dx * u + px * v, E0y - dy * u + py * v], A = P(-cr, 0), B = P(U, L);
         const x0 = Math.min(A[0], B[0]), y0 = Math.min(A[1], B[1]), rx = [0, 0, 0, 0];
-        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = cr;   // le coin extérieur (bout de la route, bout du bord) est arrondi
+        // coin extérieur arrondi ; si la route repart tout droit, le coin et l'arc vers la route se partagent la marche
+        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = droit && !virage ? Math.min(cr, demi) : cr;
         ext.push({x: x0, y: y0, w: Math.abs(A[0] - B[0]), h: Math.abs(A[1] - B[1]), r: rx,
-          conge: versP ? [...P(U, L), px, py, dx, dy] : droit ? [...P(D + hw, hw), -dx, -dy, px, py] : null});
+          conge: versP ? [...P(U, L), px, py, dx, dy] : droit && !virage ? [...P(D + hw, hw), -dx, -dy, px, py] : null, rc: versP ? null : demi});
+        if (virage){   // la case du virage : une bande le long de la route, du bord de la case jusqu'au coin arrondi (le coin du virage ne dépasse pas)
+          const A2 = P(D + cs - hw, -cs / 2), B2 = P(U, L), r2 = [0, 0, 0, 0]; r2[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = cr;
+          ext.push({x: Math.min(A2[0], B2[0]), y: Math.min(A2[1], B2[1]), w: Math.abs(A2[0] - B2[0]), h: Math.abs(A2[1] - B2[1]), r: r2, conge: null, rc: null});
+        }
         rayons[coin(sx, sy)] = 0; rT[px + "," + py] = {rT: 0, rN: RF};
         continue;
       }
@@ -1247,7 +1255,7 @@ function dessiner(){
       const en = entree(b); if (!en) continue;
       const {dx, dy, E0x, E0y} = en, hw = lr / 2 + e;
       for (const sgn of [1, -1]){ const px = -dy * sgn, py = dx * sgn; conge(E0x - dx * e + px * hw, E0y - dy * e + py * hw, px, py, -dx, -dy, en.rT[px + "," + py].rT - e); }
-      for (const x of en.ext) if (x.conge){ const [Ex, Ey, ax, ay, bx, by] = x.conge; conge(Ex + (ax + bx) * e, Ey + (ay + by) * e, ax, ay, bx, by, Math.min(RF, ecartTerrain(b) / 2) - e); }
+      for (const x of en.ext) if (x.conge){ const [Ex, Ey, ax, ay, bx, by] = x.conge; conge(Ex + (ax + bx) * e, Ey + (ay + by) * e, ax, ay, bx, by, (x.rc !== null ? Math.min(RF, x.rc) : Math.min(RF, ecartTerrain(b) / 2)) - e); }
     }
     ctx.fill();
   };
