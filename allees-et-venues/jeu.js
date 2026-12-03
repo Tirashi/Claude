@@ -605,7 +605,7 @@ function etape(dt){
     if (v.angAff === undefined) v.angAff = v.ang || 0;
     { const da = ((v.ang || 0) - v.angAff + 3 * Math.PI) % (2 * Math.PI) - Math.PI; v.angAff += Math.max(-9 * dt, Math.min(9 * dt, da)); }
     if (v.phase === "gare" || v.phase === "sortie"){ suivreWp(v, dt); continue; }
-    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.tSortie = S.t; v.wp = [v.wpA, v.wpE]; v.wi = 0; } continue; }
+    if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.tSortie = S.t; v.legs = v.sortieL; v.li = 0; v.lt = 0; } continue; }
     if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
     const ced = doitCeder(v);
     if (ced === "feu"){ v.cede = true; v.attCroise = 0; } else if (ced){ v.attCroise = (v.attCroise || 0) + dt; v.cede = v.attCroise < 1.6; } else { v.attCroise = 0; v.cede = false; }   // après 1,6 s d'attente elle passe quand même (évite le blocage à quatre)
@@ -792,21 +792,31 @@ function entrerBaie(v){
   }
   const bi = baieX(b, i);
   b.baies[i] = v; b.enService++; v.baie = i;
-  v.wpE = [v.chemin[v.chemin.length - 1][0], v.chemin[v.chemin.length - 1][1]];
-  v.wpA = loc2carte(b, bi + APPROCHE[0], APPROCHE[1]); v.wpB = loc2carte(b, bi + BAIE[0], BAIE[1]);
-  v.wp = [v.wpA, v.wpB]; v.wi = 0; v.phase = "gare"; v.vit = 0;
+  // repère local : la place B, l'axe de la place (le nez vers le bâtiment), le recul ; les manœuvres sont des courbes de Bézier
+  const E = [v.chemin[v.chemin.length - 1][0], v.chemin[v.chemin.length - 1][1]];
+  const ax = APPROCHE[0] - BAIE[0], ay = APPROCHE[1] - BAIE[1], al = Math.hypot(ax, ay), ux = ax / al, uy = ay / al;   // vers l'arrière de la voiture garée
+  const L = (lx, ly) => loc2carte(b, lx, ly), Bl = [bi + BAIE[0], BAIE[1]];
+  const P1 = [Bl[0] + ux * .3, Bl[1] + uy * .3], cote = b.pl > P1[0] ? -1 : 1;   // en reculant, l'arrière part du côté opposé à la sortie
+  const R = [P1[0] + cote * .32, P1[1]];
+  v.wpE = E;
+  v.entree = {p0: E, p1: L(Bl[0] + ux * .42, Bl[1] + uy * .42), p2: L(Bl[0], Bl[1]), rev: false};
+  v.sortieL = [{p0: L(Bl[0], Bl[1]), p1: L(P1[0], P1[1]), p2: L(R[0], R[1]), rev: true},      // marche arrière en braquant
+               {p0: L(R[0], R[1]), p1: L(R[0] - cote * .3, R[1]), p2: E, rev: false}];          // puis en avant vers la sortie
+  v.legs = [v.entree]; v.li = 0; v.lt = 0; v.phase = "gare"; v.vit = 0;
 }
-// manœuvre dans le parking : on avance vers la place, on en ressort en marche arrière (sans tourner)
+// manœuvres dans le parking : on suit des courbes ; le cap suit la tangente (inversée en marche arrière), on ne glisse jamais de côté
+const bez = (g, t) => { const u = 1 - t; return [u * u * g.p0[0] + 2 * u * t * g.p1[0] + t * t * g.p2[0], u * u * g.p0[1] + 2 * u * t * g.p1[1] + t * t * g.p2[1]]; };
+const bezT = (g, t) => [2 * (1 - t) * (g.p1[0] - g.p0[0]) + 2 * t * (g.p2[0] - g.p1[0]), 2 * (1 - t) * (g.p1[1] - g.p0[1]) + 2 * t * (g.p2[1] - g.p1[1])];
 function suivreWp(v, dt){
-  const t = v.wp[v.wi], dx = t[0] - v.x, dy = t[1] - v.y, d = Math.hypot(dx, dy), reste = 1.25 * dt;
-  if (v.phase === "gare" && d > .001) v.ang = Math.atan2(dy, dx);
-  if (d <= reste){
-    v.x = t[0]; v.y = t[1]; v.wi++;
-    if (v.wi >= v.wp.length){
-      if (v.phase === "gare"){ v.phase = "service"; v.t = 0; if (v.dem && v.dem.t1 === null) v.dem.t1 = S.t; v.ang = Math.atan2(v.wpB[1] - v.wpA[1], v.wpB[0] - v.wpA[0]); }
-      else { v.phase = "retour"; v.tRetour = S.t; v.chemin = v.chemin.slice().reverse(); v.i = 0; v.vit = .5; v.x = v.chemin[0][0]; v.y = v.chemin[0][1]; }
-    }
-  } else { v.x += dx / d * reste; v.y += dy / d * reste; }
+  const g = v.legs[v.li], d = bezT(g, v.lt), l = Math.hypot(d[0], d[1]) || 1, vit = g.rev ? .6 : 1.1;
+  v.lt = Math.min(1, v.lt + vit * dt / l);
+  const p = bez(g, v.lt), dd = bezT(g, Math.min(.999, v.lt)); v.x = p[0]; v.y = p[1];
+  if (Math.hypot(dd[0], dd[1]) > 1e-4){ v.ang = Math.atan2(dd[1], dd[0]) + (g.rev ? Math.PI : 0); v.angAff = v.ang; }
+  if (v.lt < 1) return;
+  v.li++; v.lt = 0;
+  if (v.li < v.legs.length) return;
+  if (v.phase === "gare"){ v.phase = "service"; v.t = 0; if (v.dem && v.dem.t1 === null) v.dem.t1 = S.t; }
+  else { v.phase = "retour"; v.tRetour = S.t; v.chemin = v.chemin.slice().reverse(); v.i = 0; v.vit = .5; v.x = v.chemin[0][0]; v.y = v.chemin[0][1]; }
 }
 function servi(v){
   if (v.commerce.baies[v.baie] === v) v.commerce.baies[v.baie] = null;

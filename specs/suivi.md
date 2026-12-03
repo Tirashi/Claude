@@ -249,3 +249,4 @@ Incrémental de flotte spatiale inspiré de *Desk Space* (Steam) : analyse du je
 - **02/12 — Allées et Venues, une seule goutte (v171)** : la bulle « voiture en route » est fusionnée avec la goutte d'attente : une goutte par maison au-dessus du commerce, cerclée en attente, pleine quand la voiture roule, effacée quand elle se gare.
 - **03/12 — Allées et Venues, icônes des gouttes (v172)** : l'icône du produit était agrandie deux fois par le zoom et débordait de la goutte sur le téléphone ; elle suit maintenant la taille de la goutte.
 - **03/12 — Allées et Venues (v173)** : icône centrée dans la bulle des maisons ; 50 routes au départ au lieu de 30 (la grande carte demande plus de routes avant d'avoir un réseau).
+- **03/12 — Allées et Venues, manœuvres au parking (v174)** : les voitures ne glissent plus de côté ; entrée en courbe dans la place, sortie en marche arrière en braquant puis en avant vers la sortie (courbes de Bézier, cap = tangente).
