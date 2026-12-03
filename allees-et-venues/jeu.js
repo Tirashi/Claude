@@ -650,7 +650,8 @@ function gererFiles(){
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
 // position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
-const RAYON_ROND = .38, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
+const LR = .66, VOIE = LR / 4, VOITURE = .33, ANNEAU = .56;   // proportions (maquette C du 03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
+const RAYON_ROND = .4, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
 function poseVoiture(v){
   const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
   if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
@@ -703,7 +704,7 @@ function vitesseCible(v){
   if (v.cede) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (d - .45) / .7)));   // on s'arrête avant le carrefour
   return cible;
 }
-const GAP_MIN = .36;
+const GAP_MIN = .46;   // voitures longues de 0,33 case
 // distance à la voiture qui roule juste devant, dans la même voie (9 s'il n'y en a pas) ; bloquée trop longtemps, on ne la regarde plus (évite les nœuds)
 function voitureDevant(v, dt){
   if (surViaduc(v)){ v.attSuit = 0; return 9; }
@@ -1077,14 +1078,14 @@ function dessinerEquip(k){
       pastilleFeu(X - d, Y + d, eh, k); pastilleFeu(X + d, Y - d, eh, k); pastilleFeu(X - d, Y - d, ev, k); pastilleFeu(X + d, Y + d, ev, k);
     }
     else {
-      ctx.fillStyle = "#7fb069"; ctx.beginPath(); ctx.arc(X, Y, Math.max(cs * .1, cs * .26 - 4.5 * k), 0, 7); ctx.fill();   // îlot vert ; l'anneau est dessiné avec les routes
+      const ri = cs * (ANNEAU - LR / 2); ctx.fillStyle = TH.edge; ctx.beginPath(); ctx.arc(X, Y, ri, 0, 7); ctx.fill(); ctx.fillStyle = "#7fb069"; ctx.beginPath(); ctx.arc(X, Y, ri - 3.5 * k, 0, 7); ctx.fill();   // îlot vert ; l'anneau est dessiné avec les routes
     }
   }
 }
 // extrémités en pixels ; sur un rond-point, la rampe s'arrête au bord de l'anneau et s'y raccorde
 function boutsViaduc(v){
   let ax = cx(v.a[0]), ay = cy(v.a[1]), bx = cx(v.b[0]), by = cy(v.b[1]);
-  const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, c = cs * .42;
+  const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, c = cs * ANNEAU;
   const ra = S.equip[idx(v.a[0], v.a[1])] === 2, rb = S.equip[idx(v.b[0], v.b[1])] === 2;
   if (ra){ ax += ux * c; ay += uy * c; } if (rb){ bx -= ux * c; by -= uy * c; }
   return [ax, ay, bx, by, ra, rb];
@@ -1255,7 +1256,7 @@ function dessiner(){
         }
       }
       const ok = a => pont === undefined || !!a.p === pont;
-      const r = rond ? cs * .42 : 0;
+      const r = rond ? cs * ANNEAU : 0;
       if (rond && ok({p: eauC})){ ctx.moveTo(X + r, Y); ctx.arc(X, Y, r, 0, 7); }
       if (!rond && arms.length === 2 && arms.every(a => !a.diag && !a.porte) && (arms[0].kk ^ 1) !== arms[1].kk){
         if (ok({p: eauC || arms[0].p || arms[1].p})){ ctx.moveTo(arms[0].ex, arms[0].ey); ctx.quadraticCurveTo(X, Y, arms[1].ex, arms[1].ey); }
@@ -1291,7 +1292,7 @@ function dessiner(){
   };
   const tracerPortes = () => { ctx.beginPath(); for (const [a0, b0, a1, b1] of portes){ ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const lr = cs * .4;   // routes larges : deux voies où les petites voitures se croisent
+  const lr = cs * LR;   // routes larges : deux voies où les voitures se croisent
   ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
   ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
@@ -1314,7 +1315,7 @@ function dessiner(){
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
   for (const [col, lo, hi] of [["#ffb347", 1.7, 2.6], ["#ef6f6c", 2.6, 99]]){
-    ctx.strokeStyle = col; ctx.lineWidth = cs * .26; ctx.beginPath(); let n = 0;
+    ctx.strokeStyle = col; ctx.lineWidth = cs * LR * .65; ctx.beginPath(); let n = 0;
     for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
   }
@@ -1327,7 +1328,7 @@ function dessiner(){
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .055) * cs, 1.13 * cs); ctx.lineTo((s - .055) * cs, .87 * cs); }
+    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .08) * cs, 1.2 * cs); ctx.lineTo((s - .08) * cs, .8 * cs); }
     ctx.stroke();
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
@@ -1383,8 +1384,8 @@ function dessiner(){
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   dessinerEquip(k);
   const dessinerV = v => {
-    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .1 : 0;
-    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .2 / 22;
+    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * VOIE : 0;
+    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * VOITURE / 22;
     // ombre portée toujours vers le bas de l'écran, quel que soit le cap (elle ne tourne pas autour de la voiture en manœuvre)
     ctx.save(); ctx.translate(x + .6 * sc, y + 1.8 * sc); ctx.rotate(ang); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
