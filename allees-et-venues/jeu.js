@@ -957,7 +957,8 @@ function finPartie(){
 
 /* ---------- affichage ---------- */
 let aw = 390, ah = 600, hautY = 72, gauche = 0, paysage = false;
-const vz = {z: 1, px: 0, py: 0};   // zoom et décalage choisis à la main (molette, clic milieu ou espace + glisser)
+const ZOOM_DEPART = .8;   // la partie commence un peu dézoomée : on voit la ville et ses abords
+const vz = {z: ZOOM_DEPART, px: 0, py: 0};   // zoom et décalage choisis à la main (molette, clic milieu ou espace + glisser)
 function redim(){
   paysage = window.innerWidth > window.innerHeight * 1.15;   // en paysage : outils en colonne à gauche, carte sur toute la hauteur
   document.documentElement.classList.toggle("paysage", paysage);
@@ -1019,15 +1020,15 @@ const easeOutBack = a => 1 + 2.70158 * Math.pow(a - 1, 3) + 1.70158 * Math.pow(a
 const easeInBack = a => 2.70158 * a * a * a - 1.70158 * a * a;
 // petite bulle ronde avec l'icône d'un type, qui rebondit à l'apparition et à la disparition
 // marqueur de position : goutte blanche dont la pointe (X, Y) désigne le lieu
-function marqueur(X, Y, type, r, urg, k, plein){
+function marqueur(X, Y, type, r, urg, k, plein, sansOmbre){
   const yc = Y - r * 1.85;
-  ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(X, Y + 1 * k, r * .6, r * .22, 0, 0, 7); ctx.fill();
+  if (!sansOmbre){ ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(X, Y + 1 * k, r * .6, r * .22, 0, 0, 7); ctx.fill(); }
   ctx.beginPath(); ctx.arc(X, yc, r, .2 * Math.PI, .8 * Math.PI, true); ctx.lineTo(X, Y); ctx.closePath();
   ctx.fillStyle = plein ? TYPES[type].c[0] : TH.bubble; ctx.fill(); ctx.lineWidth = (urg ? 3 : 2.2) * k; ctx.strokeStyle = urg ? "#ef6f6c" : plein ? TH.bubble : TYPES[type].c[0]; ctx.stroke();
   dessinerIcone(ctx, type, X, yc, r / 16, plein ? "#fff" : TYPES[type].c[0], plein ? TYPES[type].c[0] : "#fff");
 }
 function bulleIcone(X, Y, type, sc, k){   // icône d'une voiture en route ou d'un client : le marqueur grandit depuis sa pointe
-  ctx.save(); ctx.translate(X, Y + 12 * k); ctx.scale(sc, sc); marqueur(0, 0, type, 11 * k, false, k); ctx.restore();
+  ctx.save(); ctx.translate(X, Y + 12 * k); ctx.scale(sc, sc); marqueur(0, 0, type, 11 * k, false, k, false, true); ctx.restore();   // sans ombre au sol : elle tomberait sur la voiture
 }
 // les autoroutes passent au-dessus de tout : ombre portée sur ce qu'elles survolent, bord foncé, piliers, voie claire
 // feux tricolores (un signal par axe, qui montre l'état) et ronds-points (anneau et îlot vert)
@@ -1268,10 +1269,13 @@ function dessiner(){
   const dessinerV = v => {
     const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .075 : 0;
     const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .27 / 22;
+    // ombre portée toujours vers le bas de l'écran, quel que soit le cap (elle ne tourne pas autour de la voiture en manœuvre)
+    ctx.save(); ctx.translate(x + .6 * sc, y + 1.6 * sc); ctx.rotate(ang); ctx.scale(sc, sc);
+    if (v.phase === "retour") ctx.globalAlpha = .8;
+    ctx.fillStyle = "rgba(0,0,0,.2)"; rr(ctx, -11, -6.5, 22, 13, 3.5); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     // caisse carrée, pare-brise (à l'avant, à droite), lunette arrière, toit clair, phares
-    ctx.fillStyle = "rgba(0,0,0,.2)"; rr(ctx, -10.5, -5, 22, 13, 3.5); ctx.fill();
     ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.2; rr(ctx, -11, -6.5, 22, 13, 3.4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#2c3a4f";
     ctx.beginPath(); ctx.moveTo(2.2, -5); ctx.lineTo(5.6, -4); ctx.lineTo(5.6, 4); ctx.lineTo(2.2, 5); ctx.closePath(); ctx.fill();
@@ -1482,7 +1486,7 @@ function montrer(menu){
 }
 function demarrer(carteId, sansAide, graine){
   if (!aideVue && !sansAide && !$("aide").dataset.vu){ $("aide").dataset.vu = 1; $("aide").hidden = false; $("b-aide-ok").onclick = () => { $("aide").hidden = true; aideVue = true; ecrire("allees.aide", true); demarrer(carteId); }; return; }
-  cache = {}; outil = "route"; vz.z = 1; vz.px = 0; vz.py = 0;
+  cache = {}; outil = "route"; vz.z = ZOOM_DEPART; vz.px = 0; vz.py = 0;
   if (carteId === "jour") nouvellePartie("jour", dayNum()); else if (carteId === "alea") nouvellePartie("alea", 0, graine); else nouvellePartie(carteId);
   montrer(false); choisirOutil("route"); redim(); Fx.musique();
 }
@@ -1541,7 +1545,7 @@ document.addEventListener("keydown", e => {
   else if (k === "4") choisirOutil("feu");
   else if (k === "5") choisirOutil("rond");
   else if (k === "v") choisirOutil("vitesse");
-  else if (k === "0" || k === "home"){ vz.z = 1; vz.px = 0; vz.py = 0; vue(); }
+  else if (k === "0" || k === "home"){ vz.z = ZOOM_DEPART; vz.px = 0; vz.py = 0; vue(); }
 });
 document.addEventListener("keyup", e => { if (e.key === " "){ espace = false; cv.style.cursor = ""; } });
 $("b-portrait").onclick = () => { ignorePortrait = true; majOrientation(); };
