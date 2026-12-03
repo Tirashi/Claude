@@ -1,0 +1,186 @@
+<title>Allées et Venues, proportions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+<style>
+/* Mise en page : trois écrans de téléphone en paysage, l'un sous l'autre, même scène, proportions différentes */
+:root{
+  --bg:#efe6d4; --card:#fffaf0; --fg:#4a3422; --muted:#8a7258; --accent:#d9644a;
+  --ground:#fbf3e4; --road:#ffffff; --edge:#e9dfc8; --zone:#d9cbb0; --plot:#f3e8d2; --frame:#2b2420;
+  --f:"Outfit",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151925; --card:#1d2230; --fg:#e9eefb; --muted:#9aa4c0; --accent:#ff8a6b;
+  --ground:#1f2433; --road:#eef1f8; --edge:#3d4768; --zone:#4d5a7c; --plot:#2a3148; --frame:#05070c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151925; --card:#1d2230; --fg:#e9eefb; --muted:#9aa4c0; --accent:#ff8a6b;
+  --ground:#1f2433; --road:#eef1f8; --edge:#3d4768; --zone:#4d5a7c; --plot:#2a3148; --frame:#05070c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+main{max-width:760px;margin:0 auto;display:grid;gap:22px}
+h1{font-size:1.5rem;margin:0;text-wrap:balance}
+p{margin:0;line-height:1.5;color:var(--muted);max-width:65ch}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.bar button{font:600 .9rem var(--f);border:2px solid var(--edge);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:999px;cursor:pointer}
+.bar button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:10px;min-width:0}
+.tete{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lettre{font-weight:700;font-size:1.3rem;color:var(--accent)}
+h2{font-size:1.05rem;margin:0}
+.tel{background:var(--frame);border-radius:22px;padding:10px 14px;max-width:100%}
+canvas{display:block;width:100%;aspect-ratio:12/7;border-radius:10px;background:var(--ground)}
+.chiffres{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chiffres b{color:var(--fg);font-weight:600}
+</style>
+
+<main>
+  <div style="display:grid;gap:8px">
+    <h1>Proportions des voitures</h1>
+    <p>La même scène dessinée trois fois : un croisement, un rond-point, deux magasins avec leur parking et deux maisons. A est le jeu tel qu'il est. B et C grossissent les voitures et les routes et resserrent les bâtiments, C étant le plus proche de ton image de référence.</p>
+  </div>
+  <div class="bar" role="group" aria-label="Vue">
+    <button id="v-norm" aria-pressed="true">Vue du jeu</button>
+    <button id="v-zoom" aria-pressed="false">Vue rapprochée (parking)</button>
+  </div>
+
+  <section>
+    <div class="tete"><span class="lettre">A</span><h2>Actuel</h2></div>
+    <div class="tel"><canvas id="cA" width="1200" height="700"></canvas></div>
+    <div class="chiffres"><span>Route <b>0,40</b> case</span><span>Voiture <b>0,20 × 0,11</b></span><span>Magasin <b>1,85</b> case</span><span>Place <b>0,26</b></span><span>Magasin = <b>4,6</b> largeurs de route</span></div>
+  </section>
+
+  <section>
+    <div class="tete"><span class="lettre">B</span><h2>Entre les deux</h2></div>
+    <div class="tel"><canvas id="cB" width="1200" height="700"></canvas></div>
+    <div class="chiffres"><span>Route <b>0,50</b> case</span><span>Voiture <b>0,26 × 0,13</b></span><span>Magasin <b>1,50</b> case</span><span>Place <b>0,32</b></span><span>Magasin = <b>3</b> largeurs de route</span></div>
+  </section>
+
+  <section>
+    <div class="tete"><span class="lettre">C</span><h2>Proche de la référence</h2></div>
+    <div class="tel"><canvas id="cC" width="1200" height="700"></canvas></div>
+    <div class="chiffres"><span>Route <b>0,66</b> case</span><span>Voiture <b>0,33 × 0,16</b></span><span>Magasin <b>1,30</b> case</span><span>Place <b>0,40</b></span><span>Magasin = <b>2</b> largeurs de route</span></div>
+  </section>
+
+  <p>La grille ne change pas : un magasin occupe toujours son lot de 2 × 3 cases et une maison sa case. Seuls changent la largeur des routes, la taille des voitures, celle des bâtiments dans leur lot et les places du parking.</p>
+</main>
+
+<script>
+const DIR = {
+  A:{rw:.40, cl:.20, cw:.11, bs:1.85, hs:.85, hb:.62, sl:.26, pas:.42, ring:.42},
+  B:{rw:.50, cl:.26, cw:.13, bs:1.50, hs:.80, hb:.55, sl:.32, pas:.34, ring:.48},
+  C:{rw:.66, cl:.33, cw:.16, bs:1.30, hs:.75, hb:.50, sl:.40, pas:.38, ring:.58}
+};
+const COUL = {rose:["#e8738a","#c4566d"], bleu:["#5aa9d6","#3d82ad"], vert:["#6cbf7a","#4a9a58"], jaune:["#f2b84b","#cf9330"]};
+let zoom = false;
+
+function tok(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+function rr(c,x,y,w,h,r){ c.beginPath(); c.roundRect(x,y,w,h,r); }
+
+function voiture(c,x,y,ang,d,cs,col){
+  const L=d.cl*cs, W=d.cw*cs;
+  c.save(); c.translate(x,y); c.rotate(ang);
+  c.fillStyle="rgba(0,0,0,.12)"; rr(c,-L/2+1,-W/2+2,L,W,W*.42); c.fill();
+  c.fillStyle=COUL[col][0]; rr(c,-L/2,-W/2,L,W,W*.42); c.fill();
+  c.fillStyle="rgba(255,255,255,.35)"; rr(c,-L*.18,-W*.32,L*.36,W*.64,W*.2); c.fill();
+  c.strokeStyle="rgba(40,30,30,.35)"; c.lineWidth=Math.max(1,W*.09);
+  c.beginPath(); c.moveTo(L*.2,-W*.3); c.lineTo(L*.2,W*.3); c.stroke();
+  c.restore();
+}
+
+function dessiner(id, d){
+  const cv=document.getElementById(id), c=cv.getContext("2d");
+  const cs=cv.width/12;
+  const G=tok("--ground"), R=tok("--road"), E=tok("--edge"), Z=tok("--zone"), P=tok("--plot");
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle=G; c.fillRect(0,0,cv.width,cv.height);
+  if(zoom){ c.translate(cv.width/2,cv.height/2); c.scale(2.2,2.2); c.translate(-7*cs,-2.9*cs); }
+  const P2=(x,y)=>[x*cs,y*cs];
+
+  // lots (terrains)
+  function lot(x,y,w,h,r){ c.fillStyle=P; c.strokeStyle=E; c.lineWidth=cs*.04; rr(c,x*cs+cs*.06,y*cs+cs*.06,w*cs-cs*.12,h*cs-cs*.12,cs*.25); c.fill(); c.stroke(); }
+  lot(6,0,2,3); lot(1,4,2,3); lot(1,1,1,1); lot(6,5,1,1); lot(11,5,1,1);
+
+  // routes : liste de polylignes en centres de cases
+  const lignes=[
+    [[-1,3.5],[13,3.5]],
+    [[4.5,-1],[4.5,8]],
+    [[10.5,3.5],[10.5,8]],
+    [[10.5,-1],[10.5,3.5]],
+    [[1.5,2.0],[1.5,3.5]],
+    [[6.5,5.0],[6.5,3.5]],
+    [[11.5,5.0],[11.5,4.6],[11.2,4.2]]
+  ];
+  for(const [col,w] of [[E,d.rw+.06],[R,d.rw]]){
+    c.strokeStyle=col; c.lineWidth=w*cs; c.lineCap="round"; c.lineJoin="round";
+    for(const l of lignes){ c.beginPath(); l.forEach((p,i)=>i?c.lineTo(...P2(...p)):c.moveTo(...P2(...p))); c.stroke(); }
+    c.beginPath(); c.arc(10.5*cs,3.5*cs,d.ring*cs,0,7); c.stroke();
+  }
+  // îlot du rond-point
+  c.fillStyle=G; c.strokeStyle=E; c.lineWidth=cs*.03;
+  c.beginPath(); c.arc(10.5*cs,3.5*cs,Math.max(.05,d.ring-d.rw/2-.02)*cs,0,7); c.fill(); c.stroke();
+  c.fillStyle="#9ccf7f"; c.beginPath(); c.arc(10.5*cs,3.5*cs,Math.max(.03,d.ring-d.rw/2-.08)*cs,0,7); c.fill();
+
+  // parking + magasin : lot x0..x0+2, bâtiment côté fond, parking côté route
+  function magasin(x0,yRoute,sens,coul,nGares){
+    // sens = -1 : magasin au-dessus de la route ; +1 : en dessous
+    const yP = yRoute + sens*.5;              // bord du parking côté route
+    const cx = (x0+1)*cs;
+    // places en épi
+    const n=Math.floor(1.7/d.pas), x1=x0+1-(n-1)*d.pas/2;
+    c.strokeStyle=Z; c.lineWidth=cs*.025; c.lineCap="round";
+    const ang=Math.PI/3, dx=Math.cos(ang)*d.sl, dy=Math.sin(ang)*d.sl;
+    const yb=yRoute+sens*1.0-sens*dy/2;
+    const places=[];
+    for(let i=0;i<=n;i++){
+      const x=x1-d.pas/2+i*d.pas;
+      c.beginPath(); c.moveTo(x*cs,yb*cs); c.lineTo((x+dx)*cs,(yb+sens*dy)*cs); c.stroke();
+      if(i<n) places.push([x+d.pas/2+dx/2,yb+sens*dy/2]);
+    }
+    places.slice(0,nGares).forEach((p,i)=>voiture(c,p[0]*cs,p[1]*cs,sens*ang,d,cs,["bleu","vert","jaune","rose"][i%4]));
+    // bâtiment : centré dans les 2 cases du fond
+    const by=(yRoute+sens*(.5+1+1))*cs, s=d.bs*cs, h=s*.16;
+    const [c1,c2]=COUL[coul];
+    c.fillStyle="rgba(0,0,0,.12)"; rr(c,cx-s/2+3,by-s/2+h+3,s,s,s*.1); c.fill();
+    c.fillStyle=c2; rr(c,cx-s/2,by-s/2+h,s,s,s*.1); c.fill();
+    c.fillStyle=c1; rr(c,cx-s/2,by-s/2,s,s,s*.1); c.fill();
+    c.fillStyle="rgba(255,255,255,.25)"; rr(c,cx-s*.32,by-s*.32,s*.64,s*.64,s*.06); c.fill();
+    c.fillStyle="#fff"; c.beginPath(); c.arc(cx,by,s*.13,0,7); c.fill();
+    c.fillStyle=c2; c.beginPath(); c.arc(cx,by,s*.07,0,7); c.fill();
+  }
+  magasin(6,3.5,-1,"rose",3);
+  magasin(1,3.5,1,"bleu",2);
+
+  // maisons
+  function maison(x,y,coul){
+    const cx=(x+.5)*cs, cy=(y+.5)*cs, s=d.hb*cs, h=s*.22, [c1,c2]=COUL[coul];
+    c.fillStyle="rgba(0,0,0,.12)"; rr(c,cx-s/2+2,cy-s/2+h+2,s,s*.8,s*.08); c.fill();
+    c.fillStyle=c2; rr(c,cx-s/2,cy-s/2+h,s,s*.8,s*.08); c.fill();
+    c.fillStyle=c1; c.beginPath(); c.moveTo(cx-s/2,cy-s*.1); c.lineTo(cx,cy-s/2); c.lineTo(cx+s/2,cy-s*.1); c.lineTo(cx+s/2,cy+s*.3); c.lineTo(cx-s/2,cy+s*.3); c.closePath(); c.fill();
+    c.strokeStyle="rgba(255,255,255,.35)"; c.lineWidth=cs*.03; c.beginPath(); c.moveTo(cx-s/2,cy-s*.1); c.lineTo(cx,cy-s/2); c.lineTo(cx+s/2,cy-s*.1); c.stroke();
+  }
+  maison(1,1,"vert"); maison(6,5,"jaune"); maison(11,5,"rose");
+
+  // voitures sur les routes (voie de droite)
+  const v=d.rw/4;
+  [[2.6,"vert"],[8.3,"bleu"]].forEach(([x,k])=>voiture(c,x*cs,(3.5+v)*cs,0,d,cs,k));
+  [[3.4,"jaune"],[7.2,"rose"]].forEach(([x,k])=>voiture(c,x*cs,(3.5-v)*cs,Math.PI,d,cs,k));
+  voiture(c,(4.5-v)*cs,1.4*cs,Math.PI/2,d,cs,"bleu");
+  voiture(c,(4.5+v)*cs,5.6*cs,-Math.PI/2,d,cs,"vert");
+  voiture(c,(4.5-v)*cs,2.5*cs,Math.PI/2,d,cs,"rose");
+  // rond-point (sens antihoraire à l'écran, voie de droite)
+  const rv=d.ring;
+  [[-0.6,"jaune"],[2.3,"vert"]].forEach(([a,k])=>voiture(c,10.5*cs+Math.cos(a)*rv*cs,3.5*cs+Math.sin(a)*rv*cs,a-Math.PI/2,d,cs,k));
+  voiture(c,(10.5+v)*cs,5.3*cs,-Math.PI/2,d,cs,"bleu");
+  voiture(c,(10.5-v)*cs,1.5*cs,Math.PI/2,d,cs,"rose");
+  voiture(c,(6.5-v)*cs,4.3*cs,Math.PI/2,d,cs,"jaune");
+}
+
+function tout(){ dessiner("cA",DIR.A); dessiner("cB",DIR.B); dessiner("cC",DIR.C); }
+function vue(z){ zoom=z; document.getElementById("v-norm").setAttribute("aria-pressed",!z); document.getElementById("v-zoom").setAttribute("aria-pressed",z); tout(); }
+document.getElementById("v-norm").onclick=()=>vue(false);
+document.getElementById("v-zoom").onclick=()=>vue(true);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",tout);
+new MutationObserver(tout).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+document.fonts && document.fonts.ready.then(tout);
+tout();
+</script>
