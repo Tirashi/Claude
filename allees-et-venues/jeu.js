@@ -1544,6 +1544,12 @@ function deplacer(e){
   const [x, y] = celluleDe(e); doigt.cur = [x, y];
   if (doigt.auto){ doigt.bouge = true; doigt.cur = [Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))]; return; }
   if (doigt.stop || (x === doigt.x && y === doigt.y)) return;
+  // on n'avance que quand le doigt approche du centre de la case : en passant par un coin, il ne prend pas la case d'à côté,
+  // et le tracé part en diagonale vers la case d'après (sauf si le doigt est déjà loin, geste rapide)
+  if (doigt.outil !== "gomme" && Math.max(Math.abs(x - doigt.x), Math.abs(y - doigt.y)) < 2){
+    const r = cv.getBoundingClientRect(), fx = (e.clientX - r.left - ox) / cs - .5, fy = (e.clientY - r.top - oy) / cs - .5;
+    if (Math.hypot(fx - x, fy - y) > .42) return;
+  }
   doigt.bouge = true;
   const xx = Math.max(0, Math.min(W - 1, x)), yy = Math.max(0, Math.min(H - 1, y));
   if (doigt.outil === "gomme"){ const r0 = S.routes + S.ponts; tracer(doigt.x, doigt.y, xx, yy, (a, b) => { effacer(a, b); }); doigt.x = xx; doigt.y = yy; if (S.routes + S.ponts > r0){ Fx.gomme(); verifierRelies(); } return; }
