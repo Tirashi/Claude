@@ -1490,12 +1490,13 @@ function quitter(){ if (S && !S.fini) sauverProgres(); montrer(true); }
 $("b-vit").onclick = () => choisirOutil("vitesse");
 // pause = le temps s'arrête, on peut encore tracer ; le menu est un bouton à part
 const basculerPause = () => { if (S && !S.attente && !S.fini) S.pause = !S.pause; };
-const ouvrirMenu = () => { if (S && !S.attente && !S.fini){ S.pause = true; S.pauseMenu = true; $("pause").hidden = false; } };
+const ouvrirMenu = () => { if (S && !S.attente && !S.fini){ S.pause = true; S.pauseMenu = true; $("p-sous").textContent = S.nom + " · semaine " + S.semaine; $("pause").hidden = false; } };
 $("b-pause").onclick = basculerPause;
 $("b-options").onclick = ouvrirMenu;
 $("b-reprendre").onclick = () => { S.pause = false; S.pauseMenu = false; $("pause").hidden = true; };
 $("b-recommencer").onclick = () => { const id = S.jour ? null : S.carteId, g = S.graine; $("pause").hidden = true; if (id) demarrer(id, false, g); else quitter(); };
 $("b-menu").onclick = quitter;
+$("pause").addEventListener("click", e => { if (e.target === $("pause") && S && S.pauseMenu) $("b-reprendre").onclick(); });   // toucher le voile = continuer
 $("b-rejouer").onclick = () => { const id = S.carteId; $("fin").hidden = true; demarrer(id); };   // une carte aléatoire : une nouvelle à chaque fois
 $("b-fin-menu").onclick = quitter;
 $("b-jour").onclick = () => demarrer("jour");

@@ -44,7 +44,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 /* écrans */
 .ecran{position:absolute;inset:0;z-index:10;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px));overflow:auto;touch-action:pan-y}
 .ecran.voile{background:var(--veil);backdrop-filter:blur(3px)}
-.centre{width:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.centre{width:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;gap:18px}
+.gauche,.droite{display:flex;flex-direction:column;gap:14px}
 .logo h1{margin:0;font:800 44px/1 Outfit;letter-spacing:-.03em}.logo p{margin:8px 0 0;color:var(--mut);font-weight:600}
 .cartes{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .carte{display:flex;align-items:center;gap:12px;background:var(--sheet);border:0;border-radius:20px;padding:12px 14px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 4px 0 var(--btn2)}
@@ -56,10 +57,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .gros.second{background:var(--sheet);color:var(--ink)}
 .gros.jour{background:#5a8f4a;color:#fff}.gros.jour small{display:block;font:600 12px Outfit;opacity:.85;margin-top:2px}
 .gros:disabled{opacity:.5;cursor:default}
-.reglages{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .seg{display:flex;background:var(--sheet);border-radius:14px;padding:3px}.seg button{border:0;background:none;color:var(--mut);font:800 12px Outfit;padding:7px 11px;border-radius:11px;cursor:pointer}.seg button.on{background:var(--btn);color:var(--btnfg)}
 .lien{border:0;background:none;color:var(--mut);font:700 13px Outfit;text-decoration:underline;cursor:pointer}
-.liens{text-align:center;margin-top:2px}.liens a{color:var(--mut);font:700 13px Outfit;text-decoration:none}
 .boite{width:100%;max-width:380px;background:var(--sheet);border-radius:28px;padding:22px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px #0004;text-align:center}
 .boite h2{margin:0;font:800 26px Outfit}.boite small{color:var(--mut);font:700 11px Outfit;letter-spacing:.1em;text-transform:uppercase}.boite p{margin:0;color:var(--mut)}
 .etoiles{font-size:34px;letter-spacing:4px;color:#f2b134}.etoiles .vide{color:var(--line)}
@@ -75,17 +74,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .cc .tagn{display:inline-block;margin-top:8px;font:800 10px Outfit;letter-spacing:.06em;text-transform:uppercase;background:var(--tag);color:var(--tagfg);padding:3px 8px;border-radius:9px}
 .astuce{margin:14px 0 0;color:var(--mut);font:700 12px Outfit}
 /* effets : réglages, compteurs qui réagissent */
-.seg.fx{align-self:center}.seg.fx button{padding:7px 9px}
 .bd.bump{animation:bump .3s}.bd.bas{background:var(--accent);color:#fff;animation:clig 1s infinite}
 @keyframes bump{40%{transform:rotate(-45deg) scale(1.45)}}
 @keyframes clig{50%{transform:rotate(-45deg) scale(1.2)}}
-.seg.fx button:not(.on){opacity:.5;text-decoration:line-through}
 .gros.alea{background:#4a7fb5;color:#fff}.gros.alea small{display:block;font:600 12px Outfit;opacity:.85;margin-top:2px}
-/* pause qui laisse la carte libre : on peut tracer et effacer pendant qu'elle est affichée */
-#pause{pointer-events:none;background:transparent;backdrop-filter:none;align-items:flex-start;padding-top:calc(76px + env(safe-area-inset-top,0px))}
-#pause .boite{pointer-events:auto;max-width:420px;padding:12px;gap:8px;display:grid;grid-template-columns:1fr 1fr 1fr;box-shadow:0 8px 24px #0004}
-#pause .boite .seg{grid-column:1/-1;justify-self:center}
-#pause .boite .gros{padding:10px 4px;font-size:13px}
 .bot{padding-left:8px;padding-right:8px}.t{width:58px}
 .d{width:40px;height:40px}.t{gap:12px}
 /* paysage : outils en colonne à gauche, carte sur toute la hauteur, fiche à droite */
@@ -97,15 +89,51 @@ canvas{cursor:crosshair}
 .paysage .top{padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
 .paysage .aide{bottom:10px;width:60%}
 .paysage .fiche{left:auto;right:12px;width:340px;bottom:12px;max-height:calc(100% - 80px);overflow:auto}
-.paysage #pause{padding-top:calc(60px + env(safe-area-inset-top,0px))}
-.paysage .centre{max-width:860px;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start;align-content:center}
-.paysage .centre{row-gap:8px}.paysage .centre>*{grid-column:1}
-.paysage .centre>.cartes{grid-column:2;grid-row:1/span 3;margin-top:0;gap:6px}.paysage .centre>#b-jour{grid-column:2;grid-row:4}.paysage .centre>#b-alea{grid-column:2;grid-row:5}
-.paysage .ecran{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px}
-.paysage .carte{padding:8px 12px}.paysage .carte .mini{width:36px;height:36px}.paysage .gros{padding:10px}.paysage .logo p{margin-top:4px}
+.paysage .ecran{padding:calc(12px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-right,0px)) 12px calc(24px + env(safe-area-inset-left,0px))}
+.paysage .carte{padding:8px 12px;min-height:52px}.paysage .carte .mini{width:34px;height:34px}.paysage .logo p{margin-top:4px}
 .paysage .semaine{max-width:620px}.paysage .logo h1{font-size:38px}
 .t{width:50px;font-size:9px}.bot{padding-left:4px;padding-right:4px}.paysage .t{font-size:0}.d{width:36px;height:36px}.paysage .t .d{width:32px;height:32px}
 .bot{padding-left:12px;padding-right:16px}.t{width:46px}.paysage .bot{padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:0}
 
 #b-pause .ij{display:none}#b-pause.arret .ip{display:none}#b-pause.arret .ij{display:inline}
 #b-pause.arret{background:var(--accent)}
+
+/* menus, direction A « la carte posée » : boutons de 48 px au moins, écarts de 10 px au moins */
+.gros{min-height:48px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo .gros{padding:10px 8px;font-size:15px}
+.bloc-regl{background:var(--sheet);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 0 var(--btn2)}
+.bloc-regl .ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;font:800 14px Outfit}
+.bloc-regl .seg{background:var(--bg)}.bloc-regl .seg button{padding:9px 12px;min-height:38px}
+.bloc-regl .bascules{flex-direction:row;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.bloc-regl .bascules button{flex:1;flex-direction:column;gap:6px;padding:2px 0;font-size:12px;min-height:0}
+.bascules{display:flex;flex-direction:column;gap:6px}
+.bascules button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border:0;background:none;color:var(--ink);font:700 15px Outfit;cursor:pointer;padding:0}
+.bascules i{position:relative;width:46px;height:26px;border-radius:13px;background:var(--meter);flex:none;transition:background .15s}
+.bascules i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.bascules .on i{background:#5a8f4a}.bascules .on i::after{transform:translateX(20px)}
+.liens{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.liens a,.lien{color:var(--mut);font:700 14px Outfit;text-decoration:none;padding:12px 4px;min-height:44px;border:0;background:none;cursor:pointer}
+.lien{text-decoration:underline}
+.paysage .centre{max-width:820px;display:grid;grid-template-columns:1fr 1.1fr;column-gap:40px;align-items:center}
+.paysage .logo h1{font-size:36px}.paysage .gauche{gap:12px}.paysage .droite{gap:10px}.paysage .cartes{margin-top:0;gap:8px}
+/* menu en partie */
+.menu-jeu{max-width:360px;text-align:left;gap:12px;padding:22px 22px 14px;display:grid;grid-template-columns:1fr;grid-template-areas:"t" "c" "r" "g" "q"}
+.menu-jeu .tete{grid-area:t;margin-bottom:4px}.menu-jeu .tete h2{font-size:28px;line-height:1.1}.menu-jeu .tete small{text-transform:none;letter-spacing:0;font-size:13px}
+#b-reprendre{grid-area:c}#b-recommencer{grid-area:r;border:2px solid var(--line);box-shadow:none}
+.menu-jeu .regl{grid-area:g;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0 6px}
+.menu-jeu .regl small{display:block;margin-bottom:2px}
+.quitter{grid-area:q;border:0;background:none;color:var(--wfg);font:800 15px Outfit;min-height:48px;cursor:pointer;border-radius:14px}
+.quitter:hover,.lien:hover,.liens a:hover{opacity:.8}
+/* téléphone à l'horizontale : actions à gauche, réglages à droite */
+@media (max-height:520px) and (min-width:560px){
+ .menu-jeu{max-width:460px;column-gap:24px;grid-template-columns:1fr 1fr;grid-template-areas:"t t" "c g" "r g" "q g";padding:18px 20px 12px}
+ .menu-jeu .regl{border:0;border-left:1px solid var(--line);padding:0 0 0 20px;align-self:start}
+ .quitter{justify-self:start;padding:0 4px}
+}
+/* PC : toute l'interface plus grande */
+@media (pointer:fine) and (min-width:1000px) and (min-height:640px){
+ .ecran>*,.hud,.fiche,.toast{zoom:1.3}
+}
+@media (pointer:fine) and (min-width:1280px) and (min-height:760px){
+ .ecran>*,.hud,.fiche,.toast{zoom:1.45}
+}
