@@ -187,7 +187,7 @@ function nouvellePartie(carteId, jour, graineAlea){
   arbres.sort((a, b) => a.y - b.y);
   const depart = carte && carte.depart ? {x0: carte.depart.x0, y0: carte.depart.y0, x1: carte.depart.x0 + DEP_W, y1: carte.depart.y0 + DEP_H} : choisirDepart(eau), cg = composantes(eau);
   S = {carteId, jour: jour || 0, alea, graine, nom: alea ? "Carte aléatoire" : jour ? "Carte du jour" : carte.nom, eau, blobs, arbres, route: new Uint8Array(W * H), lien: new Uint8Array(W * H), zones: [], slots: [], fx: [], equip: new Uint8Array(W * H), feux: 0, ronds: 0, typeEquip: 1, viaduc: new Map(), viaducs: [], autoroutes: 0, grilleA: 0, touchees: new Set(), nPose: 0, bat: new Array(W * H).fill(null),
-    maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 30, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
+    maisons: [], commerces: [], voitures: [], t: 0, jourT: 0, nJour: 0, semaine: 1, bonheur: 100, contents: 0, routes: 50, ponts: 6, ouv: Object.assign({}, depart), cam: Object.assign({}, depart), compTaille: cg.comp.map(c => c < 0 ? 0 : cg.tailles[c]), initial: true,
     debloques: ["bread", "book", "flower"], vitesse: 1, fini: false, pause: false, attente: false, rSpawn, rMisc, rCartes, premiereRoute: false, flashes: [], occ: new Uint8Array(W * H), chaud: new Float32Array(W * H), alerteTrafic: false, enAttente: [], ouvAt: new Float64Array(W * H).fill(-1e9), reserve: new Uint8Array(W * H), libreAt: new Float64Array(W * H), occD: new Uint8Array(W * H * 4)};
   // les premiers bâtiments sont tous sur la plus grande terre du morceau de départ : jouable sans pont
   const cz = composantes(eau, S.ouv); let gid = 0; cz.tailles.forEach((t, i) => { if (t > cz.tailles[gid]) gid = i; });
@@ -1245,7 +1245,7 @@ function dessiner(){
       const n = att.length, bw = (10 + n * 20) * k, by = y - 40 * k;
       ctx.fillStyle = TH.bubble; ctx.beginPath(); ctx.moveTo(x - 6 * k, by + 17 * k); ctx.lineTo(x + 6 * k, by + 17 * k); ctx.lineTo(x, by + 25 * k); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = att.some(b => b.pasRelie) ? "#ef6f6c" : TH.zone; ctx.lineWidth = 2.4 * k; rr(ctx, x - bw / 2, by - 8 * k, bw, 26 * k, 13 * k); ctx.fill(); ctx.stroke();
-      att.forEach((b, i) => dessinerIcone(ctx, b.type, x - bw / 2 + (10 + i * 20) * k, by + 5 * k, .72 * k, TYPES[b.type].c[0], "#fff"));
+      att.forEach((b, i) => dessinerIcone(ctx, b.type, x + (i - (n - 1) / 2) * 20 * k, by + 5 * k, .72 * k, TYPES[b.type].c[0], "#fff"));
       ctx.restore();
     } else if (oks.length){
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#8fcf9a"; ctx.lineWidth = 2.5 * k; ctx.beginPath(); ctx.arc(x + 13 * k, y - 22 * k, 10 * k, 0, 7); ctx.fill(); ctx.stroke();
