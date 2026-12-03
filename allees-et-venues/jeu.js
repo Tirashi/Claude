@@ -1147,7 +1147,20 @@ function dessiner(){
     portes.push([cx(b.x) + b.dx * cs * (DEMI_M - .04), cy(b.y) + b.dy * cs * (DEMI_M - .04), cx(b.x) + b.dx * cs * .86, cy(b.y) + b.dy * cs * .86]);
   }
   // le réseau, case par case : chaque case dessine sa moitié de chaque branche (jusqu'au milieu du bord), un virage devient une courbe, un rond-point est un anneau dont les branches partent du bord
+  // congé : un coin arrondi entre deux bords de route qui se croisent à angle droit (E = coin, a et b = directions des deux bords)
+  // (les côtés droits débordent d'un pixel dans la route : pas de fine ligne due à l'anticrénelage)
+  const conge = (Ex, Ey, ax, ay, bx, by, rf) => { if (rf <= .5) return; const o = 1;
+    ctx.moveTo(Ex - (ax + bx) * o, Ey - (ay + by) * o); ctx.lineTo(Ex + ax * rf - bx * o, Ey + ay * rf - by * o); ctx.lineTo(Ex + ax * rf, Ey + ay * rf);
+    ctx.arcTo(Ex, Ey, Ex + bx * rf, Ey + by * rf, rf); ctx.lineTo(Ex + bx * rf - ax * o, Ey + by * rf - ay * o); ctx.closePath(); };
+  const RF = cs * .26;   // rayon des coins arrondis des croisements (sur le bord de la voie claire)
+  // devant une porte : écart entre le bord de la route et le terrain, rayon du coin du terrain ; le coin du croisement prend le reste (les deux arcs se rejoignent)
+  const devantPorte = b => {
+    const t = b.k === "commerce" ? cs / 2 : 17 * k * TAILLE_M[Math.min(4, b.besoins.length)];
+    const ecart = (b.k === "commerce" ? cs / 2 + 3 * k : cs - t) - lr / 2, rT = Math.min(RF, t - lr / 2 - 4 * k);
+    return {t, rT, rN: Math.max(0, Math.min(RF, ecart - rT))};
+  };
   const tracerSegs = pont => {
+    const h = ctx.lineWidth / 2, conges = [];
     ctx.beginPath();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
       const i0 = idx(x, y); if (!S.route[i0]) continue;
@@ -1155,7 +1168,7 @@ function dessiner(){
       for (const [kk, [dx, dy]] of DIRS.entries()){
         const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
         const nb = S.bat[idx(nx, ny)];
-        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (nb.k === "commerce" ? .6 : 1 - DEMI_M + .1); arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true}); } }
+        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (nb.k === "commerce" ? .6 : 1 - DEMI_M + .1); arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true, rN: devantPorte(nb).rN}); } }
         else if (S.route[idx(nx, ny)] && liee(i0, kk)){
           const p = eauC || !!S.eau[idx(nx, ny)];
           if (kk < 4) arms.push({kk, dx, dy, ex: X + dx * cs * .5, ey: Y + dy * cs * .5, p});
@@ -1176,12 +1189,37 @@ function dessiner(){
         const L = Math.hypot(a.dx, a.dy) || 1;
         ctx.moveTo(X + a.dx / L * r, Y + a.dy / L * r); ctx.lineTo(a.ex, a.ey);
       }
+      // coins arrondis entre deux branches à angle droit (croisement, T, virage vers une porte)
+      if (!rond) for (const a of arms) for (const b of arms){
+        if (a.diag || b.diag || a.kk >= b.kk || a.dx * b.dx + a.dy * b.dy !== 0 || !ok(a) || !ok(b)) continue;
+        conges.push([X + (a.dx + b.dx) * h, Y + (a.dy + b.dy) * h, a.dx, a.dy, b.dx, b.dy, Math.min(a.porte ? a.rN : RF, b.porte ? b.rN : RF)]);
+      }
     }
     ctx.stroke();
+    if (conges.length){ ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); for (const c of conges) conge(c[0], c[1], c[2], c[3], c[4], c[5], c[6] - (h - lr / 2)); ctx.fill(); }
+  };
+  // coins arrondis là où une route entre sur le terrain d'un bâtiment (e = épaisseur du liseré, 0 pour la voie claire)
+  const congesTerrains = e => {
+    ctx.beginPath();
+    for (const b of S.maisons.concat(S.commerces)){
+      if (!S.route[idx(b.px, b.py)] || pop(b) < 1) continue;
+      let dx, dy, E0x, E0y; const rT = devantPorte(b).rT;
+      if (b.k === "commerce"){
+        const r = b.zone ? null : b.r; if (!r) continue;
+        dx = Math.max(r.x0, Math.min(r.x1, b.px)) - b.px; dy = Math.max(r.y0, Math.min(r.y1, b.py)) - b.py; if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
+        E0x = cx(b.px) + dx * (cs / 2 + 3 * k); E0y = cy(b.py) + dy * (cs / 2 + 3 * k);
+      } else {
+        dx = -b.dx; dy = -b.dy; const t = 17 * k * TAILLE_M[Math.min(4, b.besoins.length)];
+        E0x = cx(b.x) - dx * t; E0y = cy(b.y) - dy * t;
+      }
+      const hw = lr / 2 + e, rr0 = rT - e;
+      for (const s of [1, -1]){ const px = -dy * s, py = dx * s; conge(E0x - dx * e + px * hw, E0y - dy * e + py * hw, px, py, -dx, -dy, rr0); }
+    }
+    ctx.fill();
   };
   const tracerPortes = () => { ctx.beginPath(); for (const [a0, b0, a1, b1] of portes){ ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const lr = cs * .32;
+  const lr = cs * .4;   // routes larges : deux voies où les petites voitures se croisent
   ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
   ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
@@ -1193,12 +1231,14 @@ function dessiner(){
   for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.stroke(); ctx.fill(); }
   for (const b of S.commerces){ if (b.zone) continue; plotRect(b.r, pop(b)); ctx.stroke(); ctx.fill(); }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)]; rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, 8 * k); ctx.stroke(); ctx.fill(); }
+  ctx.fillStyle = TH.edge; congesTerrains(3.5 * k);
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
+  ctx.fillStyle = TH.road; congesTerrains(0);
   ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
   for (const [col, lo, hi] of [["#ffb347", 1.7, 2.6], ["#ef6f6c", 2.6, 99]]){
-    ctx.strokeStyle = col; ctx.lineWidth = cs * .2; ctx.beginPath(); let n = 0;
+    ctx.strokeStyle = col; ctx.lineWidth = cs * .26; ctx.beginPath(); let n = 0;
     for (const [x0, y0, x1, y1] of segs){ if (!S.route[idx(x0, y0)] || (S.bat[idx(x1, y1)])) continue; const hh = Math.max(idr(x0, y0), (x1 !== x0 || y1 !== y0) ? idr(x1, y1) : 0); if (hh >= lo && hh < hi){ ctx.moveTo(cx(x0), cy(y0)); ctx.lineTo(cx(x1), cy(y1)); n++; } }
     if (n) ctx.stroke();
   }
@@ -1211,7 +1251,7 @@ function dessiner(){
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
     ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .07) * cs, 1.18 * cs); ctx.lineTo((s - .07) * cs, .84 * cs); }
+    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .055) * cs, 1.13 * cs); ctx.lineTo((s - .055) * cs, .87 * cs); }
     ctx.stroke();
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
@@ -1267,21 +1307,18 @@ function dessiner(){
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   dessinerEquip(k);
   const dessinerV = v => {
-    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .075 : 0;
-    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .27 / 22;
+    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * .1 : 0;
+    const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * .2 / 22;
     // ombre portée toujours vers le bas de l'écran, quel que soit le cap (elle ne tourne pas autour de la voiture en manœuvre)
-    ctx.save(); ctx.translate(x + .6 * sc, y + 1.6 * sc); ctx.rotate(ang); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x + .6 * sc, y + 1.8 * sc); ctx.rotate(ang); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
-    ctx.fillStyle = "rgba(0,0,0,.2)"; rr(ctx, -11, -6.5, 22, 13, 3.5); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0,.18)"; rr(ctx, -11, -6, 22, 12, 5); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
-    // caisse carrée, pare-brise (à l'avant, à droite), lunette arrière, toit clair, phares
-    ctx.fillStyle = pal[0]; ctx.strokeStyle = pal[1]; ctx.lineWidth = 1.2; rr(ctx, -11, -6.5, 22, 13, 3.4); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#2c3a4f";
-    ctx.beginPath(); ctx.moveTo(2.2, -5); ctx.lineTo(5.6, -4); ctx.lineTo(5.6, 4); ctx.lineTo(2.2, 5); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-8.4, -4.2); ctx.lineTo(-6.2, -4.6); ctx.lineTo(-6.2, 4.6); ctx.lineTo(-8.4, 4.2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.35)"; rr(ctx, -5.6, -4.4, 7.2, 8.8, 2); ctx.fill();
-    ctx.fillStyle = "#ffe9a8"; ctx.fillRect(9.2, -5.2, 1.8, 2.2); ctx.fillRect(9.2, 3, 1.8, 2.2);
+    // petite gélule : caisse aux coins ronds, toit clair, pare-brise et lunette en traits fins
+    ctx.fillStyle = pal[0]; rr(ctx, -11, -6, 22, 12, 5); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.42)"; rr(ctx, -5, -4.4, 9.5, 8.8, 2.6); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.22)"; rr(ctx, 5.2, -4.4, 1.8, 8.8, .9); ctx.fill(); rr(ctx, -7.4, -4, 1.5, 8, .7); ctx.fill();
     ctx.restore();
     if (v.tSortie !== undefined){   // l'article acheté apparaît sur la voiture qui repart, puis disparaît
       const a = S.t - v.tSortie, sortie = v.tRetour === undefined ? 0 : S.t - v.tRetour, sB = a < 0 ? 0 : sortie > 0 ? Math.max(0, 1 - easeInBack(Math.min(1, sortie / .35))) : easeOutBack(Math.min(1, a / .4));
