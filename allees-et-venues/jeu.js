@@ -609,7 +609,7 @@ function etape(dt){
     if (v.phase === "service"){ v.t += dt; if (v.t >= SERVICE){ servi(v); v.phase = "sortie"; v.tSortie = S.t; v.legs = v.sortieL; v.li = 0; v.lt = 0; } continue; }
     if (v.phase === "file"){ v.vit = 0; if (!S.route[idx(Math.round(v.x), Math.round(v.y))]) coupe(v, k); continue; }   // elle attend sur la route
     const ced = doitCeder(v);
-    if (ced === "feu"){ v.cede = true; v.attCroise = 0; } else if (ced){ v.attCroise = (v.attCroise || 0) + dt; v.cede = v.attCroise < 1.6; } else { v.attCroise = 0; v.cede = false; }   // après 1,6 s d'attente elle passe quand même (évite le blocage à quatre)
+    if (ced === "feu"){ v.cede = true; v.attCroise = 0; } else if (ced === "rond"){ v.attCroise = 0; v.cede = true; if ((v.vit || 0) < .3) v.attRond = (v.attRond || 0) + dt; } else if (ced){ v.attCroise = (v.attCroise || 0) + dt; v.cede = v.attCroise < 1.6; } else { v.attCroise = 0; v.cede = false; v.attRond = 0; }   // après 1,6 s d'attente elle passe quand même (évite le blocage à quatre)
     v.gap = voitureDevant(v, dt);
     v.vit = (v.vit || 0) + Math.max(-DECEL * dt, Math.min(ACCEL * dt, vitesseCible(v) - (v.vit || 0)));
     v.boost = v.boost || 1; v.boost += ((surViaduc(v) ? VIT_AUTO : 1) - v.boost) * Math.min(1, dt * 4);   // on prend de la vitesse en montant sur l'autoroute
@@ -650,7 +650,7 @@ function gererFiles(){
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
 // position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
-const RAYON_ROND = .38;
+const RAYON_ROND = .38, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
 function poseVoiture(v){
   const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
   if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
@@ -677,6 +677,7 @@ function poseVoiture(v){
       let dl = ((th1 - th0) % (2 * Math.PI) - 2 * Math.PI) % (2 * Math.PI); if (dl > -.05) dl = -2 * Math.PI;
       const th = th0 + dl * coin.t, R = RAYON_ROND;
       x = coin.C[0] + R * Math.cos(th); y = coin.C[1] + R * Math.sin(th); ang = Math.atan2(-Math.cos(th), Math.sin(th));
+      return {x, y, ang, rond: {C: coin.C, th, th0, fin: th0 + dl, arc: -dl * R}};   // sur l'anneau : angle actuel, d'entrée et de sortie
     } else
     if (coin){
       const {C, din: di, dout: dOut, t} = coin, A = [C[0] - di[0] * r, C[1] - di[1] * r], B = [C[0] + dOut[0] * r, C[1] + dOut[1] * r], u = 1 - t;
@@ -694,7 +695,11 @@ function vitesseCible(v){
     const cosA = (d1[0] * d2[0] + d1[1] * d2[1]) / ((Math.hypot(d1[0], d1[1]) || 1) * (Math.hypot(d2[0], d2[1]) || 1));
     if (cosA < .5){ const vt = CAR_SPEED * .4; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / 1.2); }
   } else { const vt = CAR_SPEED * .35; cible = vt + (CAR_SPEED - vt) * Math.min(1, d / .9); }
-  if (v.gap < 9) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (v.gap - GAP_MIN) / .5)));   // on garde ses distances : en file derrière celle de devant
+  // rond-point : vitesse régulière sur l'anneau (le trajet dessiné est plus long ou plus court que le trajet logique de 0,8 case) ; on ralentit en approchant
+  const po = poseVoiture(v);
+  if (po.rond) cible = VIT_ANNEAU * .8 / Math.max(.3, po.rond.arc);
+  else if (v.i + 2 < n && S.equip[idx(a[0], a[1])] === 2) cible = Math.min(cible, VIT_ANNEAU + (CAR_SPEED - VIT_ANNEAU) * Math.max(0, Math.min(1, (d - .4) / .8)));
+  if (v.gap < 9) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (v.gap - GAP_MIN) / .5)) * (po.rond ? .8 / Math.max(.3, po.rond.arc) : 1));   // on garde ses distances : en file derrière celle de devant
   if (v.cede) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (d - .45) / .7)));   // on s'arrête avant le carrefour
   return cible;
 }
@@ -703,8 +708,19 @@ const GAP_MIN = .36;
 function voitureDevant(v, dt){
   if (surViaduc(v)){ v.attSuit = 0; return 9; }
   const a = v.ang || 0, hx = Math.cos(a), hy = Math.sin(a); let g = 9;
+  const pv = (v.phase === "aller" || v.phase === "retour") ? poseVoiture(v).rond : null;
+  if (pv){   // sur l'anneau : distance mesurée le long de l'anneau, aux seules voitures de l'anneau qui roulent devant
+    for (const u of S.voitures){
+      if (u === v || (u.phase !== "aller" && u.phase !== "retour")) continue;
+      const pu = poseVoiture(u).rond; if (!pu || pu.C[0] !== pv.C[0] || pu.C[1] !== pv.C[1]) continue;
+      const dth = ((pv.th - pu.th) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); if (dth < 1e-3 || dth > Math.PI) continue;   // on tourne vers les angles décroissants
+      g = Math.min(g, dth * RAYON_ROND);
+    }
+    v.attSuit = 0; return g;
+  }
   for (const u of S.voitures){
     if (u === v || (u.phase !== "aller" && u.phase !== "retour") || surViaduc(u)) continue;
+    if (poseVoiture(u).rond) continue;   // celles de l'anneau : c'est la priorité à l'entrée qui compte (doitCeder)
     const dx = u.x - v.x, dy = u.y - v.y, d = dx * hx + dy * hy; if (d <= 0 || d > 1.2) continue;
     if (Math.abs(-dx * hy + dy * hx) > .22) continue;
     const ua = u.ang || 0; if (Math.cos(ua) * hx + Math.sin(ua) * hy < .6) continue;
@@ -745,12 +761,26 @@ function doitCeder(v){
   const P = ch[v.i], hl = Math.hypot(N[0] - P[0], N[1] - P[1]) || 1, h = [(N[0] - P[0]) / hl, (N[1] - P[1]) / hl], r = [-h[1], h[0]];   // r = ma droite
   const eq = S.equip[idx(N[0], N[1])];
   if (eq === 1) return (dN > .3 && etatFeu(Math.abs(h[0]) >= Math.abs(h[1])) === "r") ? "feu" : false;   // feu rouge : on s'arrête avant le croisement
-  if (eq === 2){   // rond-point : on cède seulement à qui est déjà dedans
+  if (eq === 2){   // rond-point : déjà sur l'anneau, on ne s'arrête plus ; à l'entrée, on cède aux voitures de l'anneau qui vont passer devant soi
+    if (dN < .42 || poseVoiture(v).rond) return false;
+    const thE = Math.atan2(-h[1], -h[0]);   // point de l'anneau où l'on entre
     for (const u of S.voitures){
-      if (u === v || (u.phase !== "aller" && u.phase !== "retour") || surViaduc(u) || u.i + 1 >= u.chemin.length) continue;
-      const du = Math.hypot(N[0] - u.x, N[1] - u.y), un = u.chemin[u.i + 1];
-      if (du < .5) return true;   // elle est dans le rond-point
-      if (Math.abs(un[0] - N[0]) < .01 && Math.abs(un[1] - N[1]) < .01 && (du < dN - .02 || (Math.abs(du - dN) <= .02 && S.voitures.indexOf(u) < S.voitures.indexOf(v)))) return true;   // elle y arrive avant moi
+      if (u === v || (u.phase !== "aller" && u.phase !== "retour")) continue;
+      const pu = poseVoiture(u).rond; if (!pu || pu.C[0] !== N[0] || pu.C[1] !== N[1]) continue;
+      const dth = ((pu.th - thE) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), reste = pu.th - pu.fin;
+      if (dth < reste + .05 && dth * RAYON_ROND < 1.1) return "rond";       // elle va passer devant mon entrée
+      if ((2 * Math.PI - dth) * RAYON_ROND < GAP_MIN) return "rond";       // elle vient juste de passer : on la laisse s'éloigner
+    }
+    // chacun son tour : on laisse entrer celle qui attend depuis plus longtemps à une entrée que l'on va croiser sur l'anneau
+    if (v.i + 2 < ch.length){
+      const B = ch[v.i + 2], thX = Math.atan2(B[1] - N[1], B[0] - N[0]);
+      let dl = ((thX - thE) % (2 * Math.PI) - 2 * Math.PI) % (2 * Math.PI); if (dl > -.05) dl = -2 * Math.PI;
+      for (const u of S.voitures){
+        if (u === v || !u.cede || (u.attRond || 0) < 2 || (u.attRond || 0) <= (v.attRond || 0) || u.i + 1 >= u.chemin.length) continue;
+        const un = u.chemin[u.i + 1], up = u.chemin[u.i]; if (un[0] !== N[0] || un[1] !== N[1]) continue;
+        const thU = Math.atan2(up[1] - N[1], up[0] - N[0]), d = ((thE - thU) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        if (d > .05 && d < -dl && d * RAYON_ROND < 1.2) return "rond";
+      }
     }
     return false;
   }
@@ -1641,7 +1671,7 @@ if (location.hash === "#jour") setTimeout(() => { if (!$("b-jour").disabled) dem
 
 /* ---------- objet de test ---------- */
 window.Allees = {
-  etat: () => S, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
+  etat: () => S, poseVoiture, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
   relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser, true); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
   // relie chaque maison à un commerce de son premier besoin par le plus court chemin libre (tests et étiquette)
