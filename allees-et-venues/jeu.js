@@ -10,7 +10,7 @@ const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
 const DEMI_M = .425;
 // parking en épi (repère du commerce, +ly vers la porte) : places espacées de .6 case, la voiture entre de biais depuis le bord
-const BAIE_PAS = .34, BAIE = [-.04, 1.0], APPROCHE = [.22, 1.42];
+const BAIE_PAS = .3, BAIE = [0, 1.0], APPROCHE = [.22, 1.42];
 const baieX = (b, n) => (n - (b.cap - 1) / 2) * BAIE_PAS;
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
@@ -650,8 +650,15 @@ function gererFiles(){
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
 // position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
-const LR = .4, VOIE = LR / 4, VOITURE = .27, ANNEAU = .42;   // proportions (03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
+const LR = .4, VOIE = LR / 4, VOITURE = .3, ANNEAU = .42;   // proportions (03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
 const RAYON_ROND = .38, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
+// courbe de Bézier cubique de P0 (cap T0) à P3 (cap T3) : position et tangente en s
+function cubique(P0, T0, P3, T3, s){
+  const h = Math.hypot(P3[0] - P0[0], P3[1] - P0[1]) / 3, P1 = [P0[0] + T0[0] * h, P0[1] + T0[1] * h], P2 = [P3[0] - T3[0] * h, P3[1] - T3[1] * h], u = 1 - s;
+  const f = i => u * u * u * P0[i] + 3 * u * u * s * P1[i] + 3 * u * s * s * P2[i] + s * s * s * P3[i];
+  const d = i => 3 * u * u * (P1[i] - P0[i]) + 6 * u * s * (P2[i] - P1[i]) + 3 * s * s * (P3[i] - P2[i]);
+  return [[f(0), f(1)], [d(0), d(1)]];
+}
 function poseVoiture(v){
   const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
   if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
@@ -676,9 +683,15 @@ function poseVoiture(v){
     if (coin && coin.rond){   // rond-point : arc de l'anneau, dans le sens inverse des aiguilles d'une montre (on roule à droite)
       const th0 = Math.atan2(-coin.din[1], -coin.din[0]), th1 = Math.atan2(coin.dout[1], coin.dout[0]);
       let dl = ((th1 - th0) % (2 * Math.PI) - 2 * Math.PI) % (2 * Math.PI); if (dl > -.05) dl = -2 * Math.PI;
-      const th = th0 + dl * coin.t, R = RAYON_ROND;
-      x = coin.C[0] + R * Math.cos(th); y = coin.C[1] + R * Math.sin(th); ang = Math.atan2(-Math.cos(th), Math.sin(th));
-      return {x, y, ang, rond: {C: coin.C, th, th0, fin: th0 + dl, arc: -dl * R}};   // sur l'anneau : angle actuel, d'entrée et de sortie
+      const th = th0 + dl * coin.t, R = RAYON_ROND, C = coin.C, Rv = R - .02;   // on roule au milieu de l'anneau : les voies des branches restent à l'extérieur du cercle, l'entrée et la sortie se raccordent en douceur
+      // dessin (voie comprise) : l'anneau, raccordé aux branches par deux courbes douces (même position et même cap des deux côtés)
+      const Q = t => [C[0] + Rv * Math.cos(t), C[1] + Rv * Math.sin(t)], T = t => [Math.sin(t), -Math.cos(t)], nR = d => [-d[1] * VOIE, d[0] * VOIE];
+      const ad = -dl, ae = Math.min(.9, ad * .3), te = ae / ad;
+      let P, D;
+      if (coin.t < te){ const di = coin.din, n = nR(di), S0 = [C[0] - di[0] * r + n[0], C[1] - di[1] * r + n[1]], t1 = th0 - ae; [P, D] = cubique(S0, di, Q(t1), T(t1), coin.t / te); }
+      else if (coin.t > 1 - te){ const d2 = coin.dout, n = nR(d2), E1 = [C[0] + d2[0] * r + n[0], C[1] + d2[1] * r + n[1]], t0 = th0 + dl + ae; [P, D] = cubique(Q(t0), T(t0), E1, d2, (coin.t - (1 - te)) / te); }
+      else { P = Q(th); D = T(th); }
+      return {x: P[0], y: P[1], ang: Math.atan2(D[1], D[0]), voie: true, rond: {C, th, th0, fin: th0 + dl, arc: -dl * R}};   // sur l'anneau : angle actuel, d'entrée et de sortie
     } else
     if (coin){
       const {C, din: di, dout: dOut, t} = coin, A = [C[0] - di[0] * r, C[1] - di[1] * r], B = [C[0] + dOut[0] * r, C[1] + dOut[1] * r], u = 1 - t;
@@ -704,7 +717,7 @@ function vitesseCible(v){
   if (v.cede) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (d - .45) / .7)));   // on s'arrête avant le carrefour
   return cible;
 }
-const GAP_MIN = .4;   // voitures longues de 0,27 case
+const GAP_MIN = .42;   // voitures longues de 0,3 case
 // distance à la voiture qui roule juste devant, dans la même voie (9 s'il n'y en a pas) ; bloquée trop longtemps, on ne la regarde plus (évite les nœuds)
 function voitureDevant(v, dt){
   if (surViaduc(v)){ v.attSuit = 0; return 9; }
@@ -831,10 +844,17 @@ function entrerBaie(v){
   const P1 = [Bl[0] + ux * .3, Bl[1] + uy * .3], cote = b.pl > P1[0] ? -1 : 1;   // en reculant, l'arrière part du côté opposé à la sortie
   const R = [P1[0] + cote * .32, P1[1]];
   v.wpE = E;
-  v.entree = {p0: E, p1: L(Bl[0] + ux * .42, Bl[1] + uy * .42), p2: L(Bl[0], Bl[1]), rev: false};
+  // raccords sans à-coup : on part de la voie de droite (là où la voiture est dessinée) dans son cap, et on y revient dans le cap du retour
+  const ch = v.chemin, n = ch.length, Q = ch[Math.max(0, n - 2)], hl = Math.hypot(E[0] - Q[0], E[1] - Q[1]) || 1, h = [(E[0] - Q[0]) / hl, (E[1] - Q[1]) / hl];
+  const Ein = [E[0] - h[1] * VOIE, E[1] + h[0] * VOIE], Eout = [E[0] + h[1] * VOIE, E[1] - h[0] * VOIE];   // à l'aller et au retour, la voie de droite
+  const milieu = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const c1 = [Ein[0] + h[0] * .22, Ein[1] + h[1] * .22], c2 = L(Bl[0] + ux * .42, Bl[1] + uy * .42), M1 = milieu(c1, c2);
+  v.entree = [{p0: Ein, p1: c1, p2: M1, rev: false}, {p0: M1, p1: c2, p2: L(Bl[0], Bl[1]), rev: false}];
+  const c3 = L(R[0] - cote * .3, R[1]), c4 = [Eout[0] + h[0] * .22, Eout[1] + h[1] * .22], M2 = milieu(c3, c4);
   v.sortieL = [{p0: L(Bl[0], Bl[1]), p1: L(P1[0], P1[1]), p2: L(R[0], R[1]), rev: true},      // marche arrière en braquant
-               {p0: L(R[0], R[1]), p1: L(R[0] - cote * .3, R[1]), p2: E, rev: false}];          // puis en avant vers la sortie
-  v.legs = [v.entree]; v.li = 0; v.lt = 0; v.phase = "gare"; v.vit = 0;
+               {p0: L(R[0], R[1]), p1: c3, p2: M2, rev: false}, {p0: M2, p1: c4, p2: Eout, rev: false}];   // puis en avant vers la sortie
+  v.x = Ein[0]; v.y = Ein[1]; v.ang = v.angAff = Math.atan2(h[1], h[0]);
+  v.legs = v.entree; v.li = 0; v.lt = 0; v.phase = "gare"; v.vit = 0;
 }
 // manœuvres dans le parking : on suit des courbes ; le cap suit la tangente (inversée en marche arrière), on ne glisse jamais de côté
 const bez = (g, t) => { const u = 1 - t; return [u * u * g.p0[0] + 2 * u * t * g.p1[0] + t * t * g.p2[0], u * u * g.p0[1] + 2 * u * t * g.p1[1] + t * t * g.p2[1]]; };
@@ -1090,20 +1110,43 @@ function boutsViaduc(v){
   if (ra){ ax += ux * c; ay += uy * c; } if (rb){ bx -= ux * c; by -= uy * c; }
   return [ax, ay, bx, by, ra, rb];
 }
-function ligneViaduc(v, dx, dy){ const [ax, ay, bx, by] = boutsViaduc(v); ctx.beginPath(); ctx.moveTo(ax + dx, ay + dy); ctx.lineTo(bx + dx, by + dy); ctx.stroke(); }
+// autoroutes : un tablier en partie transparent (on voit la carte dessous), opaque aux deux bouts où il descend en rampe et s'élargit jusqu'à la largeur de la route
+let calque = null;
 function dessinerViaducs(k){
+  if (!S.viaducs.length) return;
+  if (!calque) calque = document.createElement("canvas");
+  if (calque.width !== cv.width || calque.height !== cv.height){ calque.width = cv.width; calque.height = cv.height; }
+  const c = calque.getContext("2d"), lr = cs * LR, rampe = cs * .8, dt = cs * .22, db = cs * .3;
   ctx.lineCap = "round";
   for (const v of S.viaducs){
-    const [ax, ay, bx, by, ra, rb] = boutsViaduc(v);
-    ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = cs * .2; ligneViaduc(v, 3 * k, 5 * k);
+    const [ax, ay, bx, by, ra, rb] = boutsViaduc(v), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux;
+    // ombre portée et piles, sur la carte (seulement la partie en l'air)
+    const f = Math.min(.45, rampe / L), sx = ax + (bx - ax) * f, sy = ay + (by - ay) * f, tx = bx - (bx - ax) * f, ty = by - (by - ay) * f;
+    ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = cs * .2; ctx.beginPath(); ctx.moveTo(sx + 3 * k, sy + 5 * k); ctx.lineTo(tx + 3 * k, ty + 5 * k); ctx.stroke();
     const n = Math.max(1, Math.round(v.len)); ctx.fillStyle = "rgba(0,0,0,.16)";
-    for (let i = 1; i < n; i++){ const t = i / n; ctx.beginPath(); ctx.arc(ax + (bx - ax) * t + 3 * k, ay + (by - ay) * t + 5 * k, 2.2 * k, 0, 7); ctx.fill(); }
-    ctx.globalAlpha = .82;
-    ctx.strokeStyle = TH.ring; ctx.lineWidth = cs * .3; ligneViaduc(v, 0, 0);
-    ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .22; ligneViaduc(v, 0, 0);
-    ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.3 * k; ctx.setLineDash([6 * k, 6 * k]); ligneViaduc(v, 0, 0); ctx.setLineDash([]);
-    [[v.a, ra], [v.b, rb]].forEach(([p, r]) => { if (r) return; ctx.fillStyle = TH.ring; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .18, 0, 7); ctx.fill(); ctx.fillStyle = TH.road; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .12, 0, 7); ctx.fill(); });
-    ctx.globalAlpha = 1;
+    for (let i = 1; i < n; i++){ const t = i / n; if (t < f || t > 1 - f) continue; ctx.beginPath(); ctx.arc(ax + (bx - ax) * t + 3 * k, ay + (by - ay) * t + 5 * k, 2.2 * k, 0, 7); ctx.fill(); }
+    // le tablier dessiné à part, puis posé avec une transparence qui croît vers le milieu
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, calque.width, calque.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineCap = "round";
+    const bout = (px, py, sgn, rondPt) => {   // rampe : trapèze de la largeur de la route au bout, de la largeur du tablier plus loin
+      const qx = px + ux * sgn * rampe, qy = py + uy * sgn * rampe, w0 = rondPt ? db : lr + 7 * k;
+      c.beginPath(); c.moveTo(px + nx * w0 / 2, py + ny * w0 / 2); c.lineTo(qx + nx * db / 2, qy + ny * db / 2); c.lineTo(qx - nx * db / 2, qy - ny * db / 2); c.lineTo(px - nx * w0 / 2, py - ny * w0 / 2); c.closePath(); c.fill();
+    };
+    const trace = (w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); };
+    // bord : couleur des routes sur les rampes, bord plus foncé de l'autoroute sur la partie en l'air
+    c.strokeStyle = TH.ring; c.lineWidth = db; c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke();
+    c.fillStyle = TH.edge; bout(ax, ay, 1, ra); bout(bx, by, -1, rb);
+    if (!ra){ c.beginPath(); c.arc(ax, ay, (lr + 7 * k) / 2, 0, 7); c.fill(); } if (!rb){ c.beginPath(); c.arc(bx, by, (lr + 7 * k) / 2, 0, 7); c.fill(); }
+    trace(dt, TH.road); c.fillStyle = TH.road;
+    const bout2 = (px, py, sgn, rondPt) => { const qx = px + ux * sgn * rampe, qy = py + uy * sgn * rampe, w0 = (rondPt ? db : lr) - (db - dt);
+      c.beginPath(); c.moveTo(px + nx * w0 / 2, py + ny * w0 / 2); c.lineTo(qx + nx * dt / 2, qy + ny * dt / 2); c.lineTo(qx - nx * dt / 2, qy - ny * dt / 2); c.lineTo(px - nx * w0 / 2, py - ny * w0 / 2); c.closePath(); c.fill(); };
+    bout2(ax, ay, 1, ra); bout2(bx, by, -1, rb);
+    if (!ra){ c.beginPath(); c.arc(ax, ay, lr / 2, 0, 7); c.fill(); } if (!rb){ c.beginPath(); c.arc(bx, by, lr / 2, 0, 7); c.fill(); }
+    c.strokeStyle = TH.zone; c.lineWidth = 1.3 * k; c.setLineDash([6 * k, 6 * k]); c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke(); c.setLineDash([]);
+    // masque : opaque sur les rampes, transparent au milieu
+    const g = c.createLinearGradient(ax, ay, bx, by), f2 = Math.min(.5, f + .12);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(f, "rgba(0,0,0,1)"); g.addColorStop(f2, "rgba(0,0,0,.6)"); g.addColorStop(1 - f2, "rgba(0,0,0,.6)"); g.addColorStop(1 - f, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,1)");
+    c.globalCompositeOperation = "destination-in"; c.fillStyle = g; c.fillRect(-1e4, -1e4, 2e4, 2e4); c.globalCompositeOperation = "source-over";
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(calque, 0, 0); ctx.restore();
   }
 }
 // pendant le tracé d'une autoroute : la ligne qui suit le doigt, verte si on peut la poser
@@ -1214,13 +1257,17 @@ function dessiner(){
         const versP = bras(px, py), droit = bras(-dx, -dy), n1 = dans(b.px - dx, b.py - dy) ? idx(b.px - dx, b.py - dy) : -1;
         // la route file tout droit puis tourne de l'autre côté à la case suivante : le terrain va jusqu'à ce virage (bords alignés)
         const virage = droit && n1 >= 0 && liee(n1, kDir(-px, -py)) && !liee(n1, kDir(-dx, -dy)) && !liee(n1, kDir(px, py)) && !S.bat[n1];
-        const U = versP ? D - hw : virage ? D + cs + hw : D + hw, demi = Math.max(0, (L - hw) / 2);
+        // seule une diagonale part de la porte : le terrain s'arrête au milieu de la case de la porte, la route en biais part de là
+        // ou la route file tout droit puis repart en diagonale au-dessus du terrain : pas de marche en S, le terrain s'arrête aussi au milieu de la case
+        const diag = (!versP && !droit && !bras(px, py) && [[-dx + px, -dy + py], [-dx - px, -dy - py]].some(([ux, uy]) => bras(ux, uy)))
+          || (droit && n1 >= 0 && !virage && liee(n1, kDir(-dx + px, -dy + py)));
+        const U = versP ? D - hw : virage ? D + cs + hw : diag ? D : D + hw, demi = Math.max(0, (L - hw) / 2);
         const P = (u, v) => [E0x - dx * u + px * v, E0y - dy * u + py * v], A = P(-cr, 0), B = P(U, L);
         const x0 = Math.min(A[0], B[0]), y0 = Math.min(A[1], B[1]), rx = [0, 0, 0, 0];
         // coin extérieur arrondi ; si la route repart tout droit, le coin et l'arc vers la route se partagent la marche
-        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = droit && !virage ? Math.min(cr, demi) : cr;
+        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = droit && !virage && !diag ? Math.min(cr, demi) : cr;
         ext.push({x: x0, y: y0, w: Math.abs(A[0] - B[0]), h: Math.abs(A[1] - B[1]), r: rx,
-          conge: versP ? [...P(U, L), px, py, dx, dy] : droit && !virage ? [...P(D + hw, hw), -dx, -dy, px, py] : null, rc: versP ? null : demi});
+          conge: versP ? [...P(U, L), px, py, dx, dy] : droit && !virage && !diag ? [...P(D + hw, hw), -dx, -dy, px, py] : null, rc: versP ? null : demi});
         if (virage){   // la case du virage : une bande le long de la route, du bord de la case jusqu'au coin arrondi (le coin du virage ne dépasse pas)
           const A2 = P(D + cs - hw, -cs / 2), B2 = P(U, L), r2 = [0, 0, 0, 0]; r2[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = cr;
           ext.push({x: Math.min(A2[0], B2[0]), y: Math.min(A2[1], B2[1]), w: Math.abs(A2[0] - B2[0]), h: Math.abs(A2[1] - B2[1]), r: r2, conge: null, rc: null});
@@ -1275,6 +1322,12 @@ function dessiner(){
         const nd = dans(x + a.dx + b.dx, y + a.dy + b.dy) && S.bat[idx(x + a.dx + b.dx, y + a.dy + b.dy)], rDiag = nd ? ecartTerrain(nd) / 2 : RF;
         conges.push([X + (a.dx + b.dx) * h, Y + (a.dy + b.dy) * h, a.dx, a.dy, b.dx, b.dy, Math.min(rNPorte(a, b), rNPorte(b, a), rDiag)]);
       }
+      // une route droite qui part en diagonale (angle de 135°) : le coin intérieur est arrondi aussi, pas de cran
+      if (!rond) for (const a of arms) for (const b of arms){
+        if (a.diag || !b.diag || !ok(a) || !ok(b) || a.dx * b.dx + a.dy * b.dy !== -1) continue;
+        const bx = b.dx / Math.SQRT2, by = b.dy / Math.SQRT2, mx = a.dx + bx, my = a.dy + by, ml = Math.hypot(mx, my), e = h / Math.sin(Math.PI * 3 / 8) / ml;
+        conges.push([X + mx * e, Y + my * e, a.dx, a.dy, bx, by, RF * 3]);
+      }
     }
     ctx.stroke();
     if (conges.length){ ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); for (const c of conges) conge(c[0], c[1], c[2], c[3], c[4], c[5], c[6] - (h - lr / 2)); ctx.fill(); }
@@ -1327,9 +1380,10 @@ function dessiner(){
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
-    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .07) * cs, 1.17 * cs); ctx.lineTo((s - .07) * cs, .83 * cs); }
-    ctx.stroke();
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.1 * k; ctx.lineCap = "round"; ctx.globalAlpha = .7; ctx.beginPath();
+    { const ax = APPROCHE[0] - BAIE[0], ay = APPROCHE[1] - BAIE[1], al = Math.hypot(ax, ay), hx = ax / al * .17, hy = ay / al * .17;   // dans l'axe des voitures garées, un peu plus longs qu'elles
+      for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + hx) * cs, (BAIE[1] + hy) * cs); ctx.lineTo((s - hx) * cs, (BAIE[1] - hy) * cs); } }
+    ctx.stroke(); ctx.globalAlpha = 1;
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
     ctx.rotate(-th); ctx.translate(-x, -y);
@@ -1384,13 +1438,17 @@ function dessiner(){
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   dessinerEquip(k);
   const dessinerV = v => {
-    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * VOIE : 0;
+    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = !po.voie && (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * VOIE : 0;
     const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * VOITURE / 22;
+    // le dessin tourne au plus à 7 rad/s : pas de coup de volant brusque à l'entrée d'un rond-point (la position, elle, est déjà continue)
+    { const t = performance.now(), dtv = v.tV ? Math.min(.1, (t - v.tV) / 1000) : 1; v.tV = t;
+      if (v.angV === undefined || dtv >= 1) v.angV = ang; else { const da = (ang - v.angV + 3 * Math.PI) % (2 * Math.PI) - Math.PI; v.angV += Math.max(-7 * dtv, Math.min(7 * dtv, da)); } }
+    const angS = v.angV;
     // ombre portée toujours vers le bas de l'écran, quel que soit le cap (elle ne tourne pas autour de la voiture en manœuvre)
-    ctx.save(); ctx.translate(x + .6 * sc, y + 1.8 * sc); ctx.rotate(ang); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x + .6 * sc, y + 1.8 * sc); ctx.rotate(angS); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     ctx.fillStyle = "rgba(0,0,0,.18)"; rr(ctx, -11, -6, 22, 12, 5); ctx.fill(); ctx.restore();
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angS); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     // petite gélule : caisse aux coins ronds, toit clair, pare-brise et lunette en traits fins
     ctx.fillStyle = pal[0]; rr(ctx, -11, -6, 22, 12, 5); ctx.fill();
