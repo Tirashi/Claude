@@ -1171,16 +1171,33 @@ function dessiner(){
       E0x = cx(b.x) - dx * t; E0y = cy(b.y) - dy * t;
       X0 = cx(b.x) - t; X1 = cx(b.x) + t; Y0 = cy(b.y) - t; Y1 = cy(b.y) + t; cr = 8 * k; ecart = cs - t - lr / 2;
     }
-    const rayons = [cr, cr, cr, cr], rT = {};
+    const rayons = [cr, cr, cr, cr], rT = {}, ext = [], hw = lr / 2, i0 = idx(b.px, b.py);
+    const bras = (ux, uy) => dans(b.px + ux, b.py + uy) && S.route[idx(b.px + ux, b.py + uy)] && liee(i0, kDir(ux, uy));
+    const coin = (sx, sy) => sy < 0 ? (sx < 0 ? 0 : 1) : (sx > 0 ? 2 : 3);
+    const D = b.k === "commerce" ? cs / 2 + 3 * k : cs - t;   // du bord du terrain au milieu de la case devant la porte
     for (const sgn of [1, -1]){
-      const px = -dy * sgn, py = dx * sgn, L = px > 0 ? X1 - Cx : px < 0 ? Cx - X0 : py > 0 ? Y1 - Cy : Cy - Y0, place = L - lr / 2;
-      let a = Math.min(RF, place - cr), c = cr;
-      if (a < place / 2){ a = Math.max(0, place / 2); c = Math.max(0, Math.min(cr, place / 2)); }
-      const sx = px || -dx, sy = py || -dy; rayons[sy < 0 ? (sx < 0 ? 0 : 1) : (sx > 0 ? 2 : 3)] = c;
+      const px = -dy * sgn, py = dx * sgn, L = px > 0 ? X1 - Cx : px < 0 ? Cx - X0 : py > 0 ? Y1 - Cy : Cy - Y0, place = L - hw;
+      const sx = px || -dx, sy = py || -dy;
+      // commerce dont la porte est au bout du bord : le terrain s'étend jusqu'au bord extérieur de la route (bord droit, coin arrondi), comme un parking qui longe la rue
+      if (b.k === "commerce" && place > 0 && place < RF + cr){
+        const versP = bras(px, py), droit = bras(-dx, -dy), U = versP ? D - hw : D + hw;
+        const P = (u, v) => [E0x - dx * u + px * v, E0y - dy * u + py * v], A = P(-cr, 0), B = P(U, L);
+        const x0 = Math.min(A[0], B[0]), y0 = Math.min(A[1], B[1]), rx = [0, 0, 0, 0];
+        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = cr;   // le coin extérieur (bout de la route, bout du bord) est arrondi
+        ext.push({x: x0, y: y0, w: Math.abs(A[0] - B[0]), h: Math.abs(A[1] - B[1]), r: rx,
+          conge: versP ? [...P(U, L), px, py, dx, dy] : droit ? [...P(D + hw, hw), -dx, -dy, px, py] : null});
+        rayons[coin(sx, sy)] = 0; rT[px + "," + py] = {rT: 0, rN: RF};
+        continue;
+      }
+      // arc d'entrée : au plus la moitié de l'écart (la poche entre terrain et route se termine en U) ; bord court : arc et coin du terrain se le partagent
+      const aMax = Math.min(RF, ecart / 2); let c = cr, a = Math.min(aMax, place - cr);
+      if (place < 2 * cr){ c = Math.max(0, Math.min(cr, place / 2)); a = Math.max(0, Math.min(aMax, place - c)); }
+      rayons[coin(sx, sy)] = c;
       rT[px + "," + py] = {rT: a, rN: Math.max(0, Math.min(RF, ecart - a))};
     }
-    return {dx, dy, E0x, E0y, rayons, rT};
+    return {dx, dy, E0x, E0y, rayons, rT, ext};
   };
+  const ecartTerrain = b => b.k === "commerce" ? cs / 2 + 3 * k - lr / 2 : cs - 17 * k * TAILLE_M[Math.min(4, b.besoins.length)] - lr / 2;   // de la route d'à côté au bord du terrain
   const rNPorte = (a, b) => { if (!a.porte) return RF; const q = a.ent && a.ent.rT[b.dx + "," + b.dy]; return q ? q.rN : RF; };
   const tracerSegs = pont => {
     const h = ctx.lineWidth / 2, conges = [];
@@ -1215,7 +1232,9 @@ function dessiner(){
       // coins arrondis entre deux branches à angle droit (croisement, T, virage vers une porte)
       if (!rond) for (const a of arms) for (const b of arms){
         if (a.diag || b.diag || a.kk >= b.kk || a.dx * b.dx + a.dy * b.dy !== 0 || !ok(a) || !ok(b)) continue;
-        conges.push([X + (a.dx + b.dx) * h, Y + (a.dy + b.dy) * h, a.dx, a.dy, b.dx, b.dy, Math.min(rNPorte(a, b), rNPorte(b, a))]);
+        // un terrain dans le coin (case en diagonale) : poche étroite entre la route et le terrain, l'arc n'en prend que la moitié
+        const nd = dans(x + a.dx + b.dx, y + a.dy + b.dy) && S.bat[idx(x + a.dx + b.dx, y + a.dy + b.dy)], rDiag = nd ? ecartTerrain(nd) / 2 : RF;
+        conges.push([X + (a.dx + b.dx) * h, Y + (a.dy + b.dy) * h, a.dx, a.dy, b.dx, b.dy, Math.min(rNPorte(a, b), rNPorte(b, a), rDiag)]);
       }
     }
     ctx.stroke();
@@ -1228,6 +1247,7 @@ function dessiner(){
       const en = entree(b); if (!en) continue;
       const {dx, dy, E0x, E0y} = en, hw = lr / 2 + e;
       for (const sgn of [1, -1]){ const px = -dy * sgn, py = dx * sgn; conge(E0x - dx * e + px * hw, E0y - dy * e + py * hw, px, py, -dx, -dy, en.rT[px + "," + py].rT - e); }
+      for (const x of en.ext) if (x.conge){ const [Ex, Ey, ax, ay, bx, by] = x.conge; conge(Ex + (ax + bx) * e, Ey + (ay + by) * e, ax, ay, bx, by, Math.min(RF, ecartTerrain(b) / 2) - e); }
     }
     ctx.fill();
   };
@@ -1243,7 +1263,11 @@ function dessiner(){
   const plotRect = (r, sc, rayons) => { const x0 = cx(r.x0) - cs / 2, y0 = cy(r.y0) - cs / 2, w = (r.x1 - r.x0 + 1) * cs, h = (r.y1 - r.y0 + 1) * cs, m = 3 * k, gx = x0 + w / 2, gy = y0 + h / 2;
     rr(ctx, gx - (w / 2 - m) * sc, gy - (h / 2 - m) * sc, (w - 2 * m) * sc, (h - 2 * m) * sc, rayons || 12 * k); };
   for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.stroke(); ctx.fill(); }
-  for (const b of S.commerces){ if (b.zone) continue; const en = entree(b); plotRect(b.r, pop(b), en && en.rayons); ctx.stroke(); ctx.fill(); }
+  for (const b of S.commerces){ if (b.zone) continue; const en = entree(b);
+    if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); ctx.stroke(); }
+    plotRect(b.r, pop(b), en && en.rayons); ctx.stroke(); ctx.fill();
+    if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); ctx.fill(); }
+  }
   for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)], en = entree(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, en ? en.rayons : 8 * k); ctx.stroke(); ctx.fill(); }
   ctx.fillStyle = TH.edge; congesTerrains(3.5 * k);
   ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
