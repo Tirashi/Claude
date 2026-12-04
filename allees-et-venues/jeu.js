@@ -1302,13 +1302,15 @@ function dessiner(){
         const [ux, uy] = diags[0].map(v => v / Math.SQRT2), px = -dy, py = dx, D = cs / 2 + 3 * k;
         const vs = (px ? [X0 - Cx, X1 - Cx].map(v => v * px) : [Y0 - Cy, Y1 - Cy].map(v => v * py)).sort((a, c) => a - c);
         const Q = (sA, v) => [Cx + dx * sA + px * v, Cy + dy * sA + py * v];
-        let poly = [Q(D, vs[0]), Q(D, vs[1]), Q(-cs, vs[1]), Q(-cs, vs[0])];
-        poly = couperPoly(poly, -uy, ux, Cx, Cy, hw); poly = couperPoly(poly, uy, -ux, Cx, Cy, hw); poly = couperPoly(poly, ux, uy, Cx, Cy, 0);
-        // et une bande dans le terrain, sur la largeur du raccord au bord du terrain : elle recouvre le coin arrondi du terrain de ce côté
-        const sur = poly.filter(P => Math.abs((P[0] - Cx) * dx + (P[1] - Cy) * dy - D) < .5).map(P => (P[0] - Cx) * px + (P[1] - Cy) * py);
-        const bande = sur.length ? [Q(D - 1, Math.min(...sur)), Q(D - 1, Math.max(...sur)), Q(D + cr + 2, Math.max(...sur)), Q(D + cr + 2, Math.min(...sur))] : null;
+        // un bout de route droit jusqu'au milieu de la case de la porte, puis le virage à 45° ; du côté opposé au virage, si le bord du terrain est proche,
+        // le bout de route s'élargit jusqu'à lui : le bord du terrain descend tout droit et devient le bord de la route
+        const lat = Math.sign(diags[0][0] * px + diags[0][1] * py), vO = lat > 0 ? (-vs[0] - hw < RF + cr ? vs[0] : -hw) : (vs[1] - hw < RF + cr ? vs[1] : hw), vI = lat > 0 ? hw : -hw;
+        const bout = [Q(D + cr + 2, vO), Q(D + cr + 2, vI), Q(0, vI), Q(0, vO)];
+        let coinV = [Q(0, vs[0]), Q(0, vs[1]), Q(-cs, vs[1]), Q(-cs, vs[0])];   // le coin extérieur du virage, entre le bout droit et le bord de la route en biais
+        coinV = couperPoly(coinV, -uy, ux, Cx, Cy, hw); coinV = couperPoly(coinV, uy, -ux, Cx, Cy, hw); coinV = couperPoly(coinV, ux, uy, Cx, Cy, 0);
+        const lo = Math.min(vO, vI), hi = Math.max(vO, vI); coinV = couperPoly(coinV, px, py, Cx, Cy, hi); coinV = couperPoly(coinV, -px, -py, Cx, Cy, -lo);
         for (const sg of [1, -1]) rT[(-dy * sg) + "," + (dx * sg)] = {rT: 0, rN: RF};
-        return {dx, dy, E0x, E0y, rayons, rT, ext, raccord: bande ? [poly, bande] : [poly]};
+        return {dx, dy, E0x, E0y, rayons, rT, ext, raccord: [bout, coinV]};
       }
     }
     const coin = (sx, sy) => sy < 0 ? (sx < 0 ? 0 : 1) : (sx > 0 ? 2 : 3);
@@ -1418,7 +1420,7 @@ function dessiner(){
     for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); f(); }
     for (const b of S.commerces){ if (b.zone) continue; const en = entree(b);
       if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); f(); }
-      if (en && en.raccord) en.raccord.forEach((pl, j) => { if (pl.length < 3) return; ctx.beginPath(); pl.forEach(([X, Y], i) => i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y)); ctx.closePath(); if (j) ctx.fill(); else f(); });   // la bande dans le terrain : remplie seulement
+      if (en && en.raccord) en.raccord.forEach((pl, j) => { if (pl.length < 3) return; ctx.beginPath(); pl.forEach(([X, Y], i) => i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y)); ctx.closePath(); f(); });
       plotRect(b.r, pop(b), en && en.rayons); f(); }
     for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)], en = entree(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, en ? en.rayons : 8 * k); f(); }
   };
