@@ -1,0 +1,39 @@
+/* Atelier de musique : direction B de la maquette (console sombre, pads néon) */
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:#0b0d17;color:#cfe4ff;font-family:Outfit,"Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.atelier{max-width:460px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+h1{margin:0;flex:1;min-width:120px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.ludo-retour{color:#7f8bb8;font-size:12px;text-decoration:none;padding:8px 0}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.btn{padding:10px 13px;border-radius:8px;background:#161a2b;box-shadow:inset 0 0 0 1px #2c3354;font-weight:600;font-size:13px;touch-action:manipulation}
+.btn:active{background:#202645}
+.btn.go{background:#3df5c0;color:#05231b;box-shadow:0 0 16px #3df5c088;padding:12px 22px;font-size:15px}
+.btn.on{background:#27305a;box-shadow:inset 0 0 0 2px #3df5c0}
+.ligne{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips .btn{padding:8px 12px;min-width:38px}
+.grille{touch-action:none;user-select:none;-webkit-user-select:none}
+.rang{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.rang.sep{margin-top:10px}
+.lab{width:64px;flex:none;font-size:11px;line-height:1.1;color:#9fb0dc}
+.cells{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.c{aspect-ratio:1;border-radius:7px;background:#161a2b;box-shadow:inset 0 0 0 1px #262c47;position:relative;min-height:0}
+.c.beat{background:#1a1f35}
+.c.on{background:var(--k);box-shadow:0 0 12px var(--k),inset 0 0 6px #fff8}
+.c.tail{background:color-mix(in srgb,var(--k) 55%,#0b0d17);box-shadow:0 0 8px color-mix(in srgb,var(--k) 60%,transparent);border-top-left-radius:0;border-bottom-left-radius:0}
+.c.tail::before{content:"";position:absolute;left:-6px;top:0;bottom:0;width:6px;background:inherit;pointer-events:none}
+.c.on.suite{border-top-right-radius:0;border-bottom-right-radius:0}
+.c.cur{box-shadow:inset 0 0 0 2px #fff}
+.c.tail.cur,.c.on.cur{filter:brightness(1.5)}
+.nums .c{background:none;box-shadow:none;aspect-ratio:auto;font-size:10px;text-align:center;color:#4b5580;padding:2px 0}
+.nums .c.cur{color:#fff;box-shadow:none}
+.aide{font-size:12px;color:#7f8bb8;line-height:1.35;margin:10px 0 0}
+.sec{font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 6px;opacity:.7}
+.sec small{text-transform:none;letter-spacing:0}
+.barre{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.tempo{flex:1;font-size:12px;min-width:140px}
+.tempo input{width:100%;margin:4px 0 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:9px 14px;font-size:13px;border-radius:8px;background:#000d;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86%;text-align:center}
+.toast.on{opacity:1}

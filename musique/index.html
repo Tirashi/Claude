@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Atelier de musique</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b0d17">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="atelier">
+  <header class="top">
+    <a href="../index.html" class="ludo-retour">◀ Ludothèque</a>
+    <h1>Atelier musique</h1>
+    <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
+  </header>
+
+  <div class="ligne">
+    <div class="chips" id="slots" aria-label="Morceaux"></div>
+    <div class="chips" id="pages" aria-label="Pages de 8 pas"></div>
+  </div>
+
+  <section id="grille" class="grille"></section>
+  <p class="aide">Touche une case pour poser une note. Pour les notes de basse et de mélodie, <b>glisse vers la droite</b> pour la faire durer. Retouche-la pour l'effacer.</p>
+
+  <div class="sec">Ambiance <small>(la gamme change, rien ne sonne faux)</small></div>
+  <div class="chips" id="ambiances"></div>
+
+  <div class="barre">
+    <button class="btn go" id="jouer" type="button">▶ Jouer</button>
+    <label class="tempo">Tempo <span id="bpmv">104</span><input type="range" id="bpm" min="70" max="160" value="104"></label>
+  </div>
+  <div class="barre">
+    <button class="btn" id="wav" type="button">⬇ Fichier audio</button>
+    <button class="btn" id="json" type="button">🎮 Pour un jeu</button>
+    <button class="btn" id="vider" type="button">Tout effacer</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

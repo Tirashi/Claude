@@ -1,0 +1,200 @@
+/* Atelier de musique : séquenceur à pas, gamme pentatonique (rien ne sonne faux).
+   Modèle : rangs[r][s] = durée en pas de la note qui COMMENCE au pas s (0 = rien). Percussions : toujours 1. */
+(function(){
+"use strict";
+var PAS_PAGE = 8, PAGES_MAX = 4;
+var AMBIANCES = {"Joyeux":[0,2,4,7,9], "Rêveur":[0,2,3,7,10], "Mystère":[0,1,4,7,8], "Aventure":[0,2,5,7,9]};
+// rangs de haut en bas : mélodie aiguë -> grave, basse, percussions
+var DEFS = [];
+var COUL_MEL = ["#ff6bb5","#e96bd0","#c06bff","#a06bff","#8d6bff","#7f7bff"];
+for (var d = 5; d >= 0; d--) DEFS.push({lab: d == 5 ? "Mélodie" : "", type: "m", deg: d, k: COUL_MEL[5 - d]});
+DEFS.push({lab: "Basse haut", type: "b", deg: 3, k: "#2fb7c9"}, {lab: "Basse bas", type: "b", deg: 0, k: "#4cc9a4"},
+  {lab: "Charley", type: "d", id: 2, k: "#f2cc00"}, {lab: "Caisse claire", type: "d", id: 1, k: "#ffb703"}, {lab: "Grosse caisse", type: "d", id: 0, k: "#ff7a59"});
+var NB = DEFS.length;
+
+function vide(){ var t = []; for (var r = 0; r < NB; r++){ t.push(new Array(PAS_PAGE * PAGES_MAX).fill(0)); } return t; }
+function modele(){
+  var m = {v: 1, bpm: 104, amb: "Joyeux", pages: 1, rangs: vide()};
+  var bas = NB - 1, cl = NB - 2, ch = NB - 3, b0 = NB - 4;
+  m.rangs[bas][0] = m.rangs[bas][4] = 1; m.rangs[cl][2] = m.rangs[cl][6] = 1;
+  for (var i = 1; i < 8; i += 2) m.rangs[ch][i] = 1;
+  m.rangs[b0][0] = 2; m.rangs[b0][4] = 2;
+  m.rangs[2][1] = 1; m.rangs[3][3] = 2; m.rangs[1][6] = 1;
+  return m;
+}
+
+// ---------- sauvegarde : 3 emplacements ----------
+var CLE = "musique.v1";
+var banque = {cur: 0, songs: [modele(), null, null]};
+try { var b = JSON.parse(localStorage.getItem(CLE) || "null"); if (b && b.songs && b.songs.length == 3) banque = b; } catch (e) {}
+function song(){ if (!banque.songs[banque.cur]) banque.songs[banque.cur] = modele(); return banque.songs[banque.cur]; }
+var tSave = 0;
+function sauver(){ clearTimeout(tSave); tSave = setTimeout(function(){ try { localStorage.setItem(CLE, JSON.stringify(banque)); } catch (e) {} }, 300); }
+
+// ---------- audio ----------
+var ac = null, sortie = null;
+function ctxAudio(){ if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); sortie = chaine(ac); } if (ac.state == "suspended") ac.resume(); return ac; }
+function chaine(ctx){ var g = ctx.createGain(); g.gain.value = .8; var c = ctx.createDynamicsCompressor(); g.connect(c); c.connect(ctx.destination); return g; }
+function bruit(ctx){ if (ctx._br) return ctx._br; var n = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate), d = n.getChannelData(0);
+  for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); return ctx._br = n; }
+function freq(n){ return 440 * Math.pow(2, (n - 69) / 12); }
+function noteMidi(amb, deg, base){ var s = AMBIANCES[amb]; return base + s[deg % 5] + 12 * Math.floor(deg / 5); }
+function voix(ctx, dest, t, def, amb, dur){
+  var g = ctx.createGain(); g.connect(dest);
+  if (def.type == "d"){
+    if (def.id == 0){ var o = ctx.createOscillator(); o.connect(g); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
+      g.gain.setValueAtTime(.7, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.start(t); o.stop(t + .2); return; }
+    var s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = def.id == 1 ? 1200 : 6000;
+    s.buffer = bruit(ctx); s.connect(hp); hp.connect(g); g.gain.setValueAtTime(def.id == 1 ? .4 : .15, t); s.start(t); return;
+  }
+  var bas = def.type == "b", n = noteMidi(amb, def.deg, bas ? 36 : 60), o2 = ctx.createOscillator(), v = bas ? .4 : .13;
+  o2.type = bas ? "triangle" : "square"; o2.frequency.value = freq(n);
+  var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = bas ? 900 : 2400; o2.connect(f); f.connect(g);
+  var fin = t + Math.max(dur, .1);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .01);
+  g.gain.setValueAtTime(v * .85, Math.max(t + .02, fin - .06)); g.gain.exponentialRampToValueAtTime(.001, fin + .06);
+  o2.start(t); o2.stop(fin + .08);
+}
+function pasSec(m){ return 60 / m.bpm / 2; }   // un pas = une croche
+
+// ---------- lecture ----------
+var jouer = false, pasLu = 0, tProch = 0, file = [], tmr = 0, raf = 0, page = 0, pasVu = -1;
+function planifier(){
+  var m = song(), total = m.pages * PAS_PAGE, sec = pasSec(m);
+  while (tProch < ac.currentTime + .12){
+    for (var r = 0; r < NB; r++){ var L = m.rangs[r][pasLu]; if (L > 0) voix(ac, sortie, tProch, DEFS[r], m.amb, L * sec); }
+    file.push({t: tProch, s: pasLu}); tProch += sec; pasLu = (pasLu + 1) % total;
+  }
+}
+function boucleVisu(){
+  if (!jouer) return;
+  while (file.length && file[0].t <= ac.currentTime){ var e = file.shift(); if (e.s != pasVu){ var avant = pasVu; pasVu = e.s;
+    var p = Math.floor(e.s / PAS_PAGE); if (p != page && (avant < 0 || Math.floor(avant / PAS_PAGE) != p)) page = p; majVue(); } }
+  raf = requestAnimationFrame(boucleVisu);
+}
+function lancer(){ ctxAudio(); jouer = true; pasLu = 0; pasVu = -1; file = []; tProch = ac.currentTime + .05; planifier(); tmr = setInterval(planifier, 25);
+  raf = requestAnimationFrame(boucleVisu); el.jouer.textContent = "■ Stop"; }
+function arreter(){ jouer = false; clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
+
+// ---------- interface ----------
+var el = {}; ["grille","slots","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast"].forEach(function(id){ el[id] = document.getElementById(id); });
+var cells = [];   // cells[r][i] (i = colonne 0..7 de la page)
+function bati(){
+  el.grille.innerHTML = ""; cells = [];
+  var nums = document.createElement("div"); nums.className = "rang nums"; nums.innerHTML = '<div class="lab"></div><div class="cells"></div>';
+  for (var i = 0; i < PAS_PAGE; i++){ var n = document.createElement("div"); n.className = "c"; n.textContent = i + 1; nums.lastChild.appendChild(n); }
+  el.grille.appendChild(nums);
+  DEFS.forEach(function(def, r){
+    var row = document.createElement("div"); row.className = "rang" + (r == 6 || r == 8 ? " sep" : ""); // espace avant la basse et les percussions
+    var lab = document.createElement("div"); lab.className = "lab"; lab.textContent = def.lab; row.appendChild(lab);
+    var cs = document.createElement("div"); cs.className = "cells"; cells[r] = [];
+    for (var i = 0; i < PAS_PAGE; i++){ var c = document.createElement("div"); c.className = "c" + (i % 4 == 0 ? " beat" : ""); c.style.setProperty("--k", def.k);
+      c.dataset.r = r; c.dataset.i = i; cs.appendChild(c); cells[r].push(c); }
+    row.appendChild(cs); el.grille.appendChild(row);
+  });
+}
+// qui couvre le pas s sur le rang r ? renvoie le pas de départ de la note, ou -1
+function couvre(m, r, s){ for (var a = s; a >= 0; a--){ var L = m.rangs[r][a]; if (L > 0) return a + L > s ? a : -1; } return -1; }
+function majVue(){
+  var m = song(), base = page * PAS_PAGE;
+  for (var r = 0; r < NB; r++) for (var i = 0; i < PAS_PAGE; i++){
+    var s = base + i, c = cells[r][i], dep = s < m.pages * PAS_PAGE ? couvre(m, r, s) : -1, L = dep >= 0 ? m.rangs[r][dep] : 0;
+    var sur = dep == s, queue = dep >= 0 && dep != s;
+    c.classList.toggle("on", sur); c.classList.toggle("tail", queue);
+    c.classList.toggle("suite", sur && L > 1 && i < PAS_PAGE - 1);
+    c.classList.toggle("cur", s == pasVu);
+  }
+  var ns = el.grille.firstChild.lastChild.children; for (var j = 0; j < PAS_PAGE; j++){ ns[j].textContent = base + j + 1; ns[j].classList.toggle("cur", base + j == pasVu); }
+  el.pages.querySelectorAll(".btn").forEach(function(b, k){ if (b.dataset.p !== undefined) b.classList.toggle("on", +b.dataset.p == page); });
+  el.slots.querySelectorAll(".btn").forEach(function(b, k){ b.classList.toggle("on", k == banque.cur); });
+  el.ambiances.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.textContent == m.amb); });
+  el.bpm.value = m.bpm; el.bpmv.textContent = m.bpm;
+}
+function barres(){
+  var m = song(); el.pages.innerHTML = "";
+  for (var p = 0; p < m.pages; p++){ var b = document.createElement("button"); b.className = "btn"; b.dataset.p = p; b.textContent = p + 1; b.type = "button";
+    b.onclick = (function(p){ return function(){ page = p; majVue(); }; })(p); el.pages.appendChild(b); }
+  if (m.pages < PAGES_MAX){ var plus = document.createElement("button"); plus.className = "btn"; plus.type = "button"; plus.textContent = "+ 8 pas"; plus.title = "Ajouter 8 pas";
+    plus.onclick = function(){ m.pages++; page = m.pages - 1; sauver(); barres(); majVue(); }; el.pages.appendChild(plus); }
+  if (m.pages > 1){ var moins = document.createElement("button"); moins.className = "btn"; moins.type = "button"; moins.textContent = "−"; moins.title = "Retirer la dernière page";
+    moins.onclick = function(){ var d = (m.pages - 1) * PAS_PAGE, plein = m.rangs.some(function(rg){ return rg.slice(d).some(function(x){ return x; }); });
+      if (plein && !confirm("Retirer la page " + m.pages + " et ses notes ?")) return;
+      m.rangs.forEach(function(rg){ rg.fill(0, d); rg.forEach(function(L, s){ if (s < d && L && s + L > d) rg[s] = d - s; }); });
+      m.pages--; if (page >= m.pages) page = m.pages - 1; if (pasLu >= m.pages * PAS_PAGE) pasLu = 0; sauver(); barres(); majVue(); }; el.pages.appendChild(moins); }
+}
+function toast(t){ el.toast.textContent = t; el.toast.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.toast.classList.remove("on"); }, 2000); }
+
+// ---------- toucher : poser, faire durer, effacer ----------
+var geste = null;
+function sonCourt(r){ ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[r], song().amb, .25); }
+function celluleSous(x, y){ var e = document.elementFromPoint(x, y); return e && e.dataset && e.dataset.r !== undefined && e.classList.contains("c") ? e : null; }
+function tronquer(m, r, s){ var dep = couvre(m, r, s); if (dep >= 0 && dep < s) m.rangs[r][dep] = s - dep; }  // une note qui en recouvre une autre la raccourcit
+el.grille.addEventListener("pointerdown", function(ev){
+  var c = celluleSous(ev.clientX, ev.clientY); if (!c) return; ev.preventDefault();
+  var m = song(), r = +c.dataset.r, s = page * PAS_PAGE + +c.dataset.i, def = DEFS[r];
+  if (s >= m.pages * PAS_PAGE) return;
+  var dep = couvre(m, r, s);
+  if (def.type == "d"){ if (dep >= 0) m.rangs[r][s] = 0; else { m.rangs[r][s] = 1; sonCourt(r); } majVue(); sauver(); return; }
+  if (dep >= 0){ geste = {mode: "effacer", r: r, dep: dep, x: ev.clientX, y: ev.clientY}; return; }   // effacé au relâchement si on n'a pas glissé
+  tronquer(m, r, s); m.rangs[r][s] = 1; sonCourt(r); geste = {mode: "tracer", r: r, s: s}; majVue(); sauver();
+});
+el.grille.addEventListener("pointermove", function(ev){
+  if (!geste) return;
+  if (geste.mode == "effacer"){ if (Math.abs(ev.clientX - geste.x) + Math.abs(ev.clientY - geste.y) > 12) geste.mode = "rien"; return; }
+  if (geste.mode != "tracer") return;
+  var c = celluleSous(ev.clientX, ev.clientY); if (!c || +c.dataset.r != geste.r) return;
+  var m = song(), fin = page * PAS_PAGE + +c.dataset.i, L = Math.max(1, fin - geste.s + 1), tot = m.pages * PAS_PAGE;
+  for (var a = geste.s + 1; a < geste.s + L && a < tot; a++) if (m.rangs[geste.r][a] > 0){ L = a - geste.s; break; }   // s'arrête avant la note suivante
+  L = Math.min(L, tot - geste.s);
+  if (m.rangs[geste.r][geste.s] != L){ m.rangs[geste.r][geste.s] = L; majVue(); sauver(); }
+});
+function fin(){ if (geste && geste.mode == "effacer"){ song().rangs[geste.r][geste.dep] = 0; majVue(); sauver(); } geste = null; }
+window.addEventListener("pointerup", fin); window.addEventListener("pointercancel", function(){ geste = null; });
+
+// ---------- boutons ----------
+function bSlots(){ el.slots.innerHTML = ""; for (var k = 0; k < 3; k++){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "♪" + (k + 1);
+  b.onclick = (function(k){ return function(){ if (jouer) arreter(); banque.cur = k; page = 0; sauver(); barres(); majVue(); }; })(k); el.slots.appendChild(b); } }
+Object.keys(AMBIANCES).forEach(function(a){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = a;
+  b.onclick = function(){ song().amb = a; sauver(); majVue(); var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[2], a, .3); voix(ac, sortie, ac.currentTime + .25, DEFS[0], a, .3); }; el.ambiances.appendChild(b); });
+el.jouer.onclick = function(){ jouer ? arreter() : lancer(); };
+el.bpm.oninput = function(){ song().bpm = +el.bpm.value; el.bpmv.textContent = el.bpm.value; sauver(); };
+el.hasard.onclick = function(){
+  var m = song(), tot = m.pages * PAS_PAGE; m.rangs = vide();
+  var proba = [.18,.15,.12,.12,.15,.2, .22,.2, .45,.2,.2];
+  for (var r = 0; r < NB; r++) for (var s = 0; s < tot; s++){ if (Math.random() < proba[r]){
+    var L = DEFS[r].type == "d" ? 1 : 1 + Math.floor(Math.random() * 3); L = Math.min(L, tot - s);
+    for (var a = s + 1; a < s + L; a++) if (m.rangs[r][a]) L = a - s; m.rangs[r][s] = L; s += L - 1; } }
+  m.rangs[NB - 1][0] = 1; sauver(); majVue();
+};
+el.vider.onclick = function(){ if (!confirm("Tout effacer dans ce morceau ?")) return; var m = song(); m.rangs = vide(); sauver(); majVue(); };
+
+// ---------- sorties : fichier audio et format pour les jeux ----------
+function telecharge(blob, nom){ var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+function ecrireWav(buf){
+  var d = buf.getChannelData(0), n = d.length, out = new DataView(new ArrayBuffer(44 + n * 2)), sr = buf.sampleRate;
+  function t(o, s){ for (var i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); }
+  t(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); t(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); t(36, "data"); out.setUint32(40, n * 2, true);
+  for (var i = 0; i < n; i++){ var v = Math.max(-1, Math.min(1, d[i])); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  return new Blob([out], {type: "audio/wav"});
+}
+el.wav.onclick = function(){
+  var m = song(), sec = pasSec(m), tot = m.pages * PAS_PAGE, SR = 44100, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  var dureeBoucle = tot * sec, ctx = new Off(1, Math.ceil(SR * (dureeBoucle * 2 + .5)), SR), dest = chaine(ctx);
+  for (var tour = 0; tour < 2; tour++) for (var s = 0; s < tot; s++) for (var r = 0; r < NB; r++){ var L = m.rangs[r][s];
+    if (L > 0) voix(ctx, dest, tour * dureeBoucle + s * sec, DEFS[r], m.amb, L * sec); }
+  toast("Fabrication du fichier…");
+  var fait = function(buf){ telecharge(ecrireWav(buf), "morceau-" + (banque.cur + 1) + ".wav"); toast("Fichier audio prêt (2 tours)"); };
+  var p = ctx.startRendering(); if (p && p.then) p.then(fait); else ctx.oncomplete = function(e){ fait(e.renderedBuffer); };
+};
+el.json.onclick = function(){
+  var m = song(), pistes = DEFS.map(function(def, r){ var notes = []; m.rangs[r].forEach(function(L, s){ if (L > 0 && s < m.pages * PAS_PAGE) notes.push(def.type == "d" ? [s] : [s, L]); });
+    return {type: def.type, id: def.id, deg: def.deg, notes: notes}; }).filter(function(p){ return p.notes.length; });
+  var o = {format: "ludotheque-musique", v: 1, bpm: m.bpm, ambiance: m.amb, gamme: AMBIANCES[m.amb], pas: m.pages * PAS_PAGE, pistes: pistes};
+  telecharge(new Blob([JSON.stringify(o)], {type: "application/json"}), "morceau-" + (banque.cur + 1) + ".musique.json"); toast("Morceau enregistré pour les jeux");
+};
+
+window.Musique = {AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
+bati(); bSlots(); barres(); majVue();
+})();
