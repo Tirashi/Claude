@@ -35,3 +35,10 @@ Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque chan
 - **Enregistrer** : lance la boucle si besoin, pose chaque note au pas courant (arrondi : en retard de plus d'un demi-pas → pas suivant), durée = temps de maintien ; un seul « annuler » défait la prise. Arrêter la lecture arrête l'enregistrement.
 - **Thèmes** : Auto · Clair · Sombre (`musique.theme`, classe `clair` sur `<html>`) ; variables CSS dans `style.css`.
 - Lot 6 (Piano Hero) : les tuiles qui se suivent dans une même colonne doivent être nettement séparées (espace, contour, reflet).
+
+## Lot 6 — Piano Hero (04/12, maquette 2 validée)
+- `musique/hero.js` + section `#hero` (plein écran) ouverte par « 🎮 Piano Hero ». 8 colonnes = do à do, sons du timbre de mélodie choisi dans l'atelier (`Musique.note(demi-tons, durée)`).
+- Airs (domaine public, tous dans l'octave do–do) : Au clair de la lune, Frère Jacques, Ode à la joie, Ah ! vous dirai-je maman, Vive le vent.
+- Jeu : fenêtre ±0,3 s (parfait < 0,11 s), série qui multiplie les points, étoiles à 50 / 75 / 95 % de notes touchées ; Lent (150 px/s, tempo ×0,7) / Normal ; « Voir comment » joue tout seul. Meilleures étoiles dans `musique.hero` (pas encore dans le transfert `LUDO1-`).
+- Tuiles : espace de 7 px, contour de la couleur du fond, reflet, nom de la note → deux notes identiques qui se suivent restent distinctes.
+- Reste possible : notes longues tenues, plus d'airs (ceux qui sortent de l'octave demandent une transposition), transfert des étoiles.

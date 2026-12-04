@@ -70,8 +70,21 @@
     <button class="btn" id="vider" type="button">Tout effacer</button>
   </div>
   <div class="themes"><span>Thème</span><div class="chips" id="themes"><button class="btn" type="button" data-t="auto">Auto</button><button class="btn" type="button" data-t="clair">Clair</button><button class="btn" type="button" data-t="sombre">Sombre</button></div></div>
+  <button class="btn" id="herotog" type="button" style="margin-top:10px">🎮 Piano Hero</button>
   <div class="toast" id="toast" role="status"></div>
 </main>
+<section class="hero" id="hero" hidden>
+  <div class="hero-in">
+    <div class="top"><button class="btn" id="hx" type="button">◀ Atelier</button><h1>Piano Hero</h1></div>
+    <div class="chips" id="hsongs"></div>
+    <div class="hud"><div><small>Score</small><b id="hsc">0</b></div><div><small>Série</small><b id="hco">0</b></div><div><small>Étoiles</small><b id="hst">☆☆☆</b></div></div>
+    <div class="stage"><canvas id="hcv"></canvas><div class="fb" id="hfb"></div></div>
+    <div class="hkeys" id="hkeys"></div>
+    <div class="top" style="margin:10px 0 0"><button class="btn go" id="hgo" type="button">▶ Jouer</button><button class="btn" id="hdemo" type="button">👀 Voir comment</button><button class="btn" id="hvit" type="button" style="margin-left:auto">Lent</button></div>
+    <div class="hend" id="hend" hidden><div id="hendt"></div></div>
+  </div>
+</section>
 <script src="app.js"></script>
+<script src="hero.js"></script>
 </body>
 </html>

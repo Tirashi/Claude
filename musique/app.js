@@ -354,6 +354,6 @@ el.json.onclick = function(){
   telecharge(new Blob([JSON.stringify(o)], {type: "application/json"}), "morceau-" + (banque.cur + 1) + ".musique.json"); toast("Morceau enregistré pour les jeux");
 };
 
-window.Musique = {AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
+window.Musique = {note: function(x, dur){ var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim); }, AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
 bati(); bSlots(); barres(); majVue(); majHisto();
 })();
