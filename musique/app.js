@@ -104,7 +104,7 @@ function lancer(){ ctxAudio(); jouer = true; pasLu = plage(song())[0]; pasVu = -
 function arreter(){ jouer = false; clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
 
 // ---------- interface ----------
-var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd"].forEach(function(id){ el[id] = document.getElementById(id); });
+var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd","accomp"].forEach(function(id){ el[id] = document.getElementById(id); });
 var cells = [];   // cells[r][i] (i = colonne 0..7 de la page)
 function bati(){
   el.grille.innerHTML = ""; cells = [];
@@ -206,6 +206,30 @@ el.annuler.onclick = annuler; el.refaire.onclick = refaire;
   g[2].forEach(function(o){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.v = o[0]; b.textContent = o[1];
     b.onclick = function(){ var m = song(); if (m.tim[g[0]] != o[0]) memo(); m.tim[g[0]] = o[0]; sauver(); majVue(); sonCourt(g[0] == "m" ? 2 : 10); };
     g[1].appendChild(b); }); });
+// accompagnement automatique : toutes les 4 croches, la basse prend l'accord (do ou sol) qui va le mieux avec les notes de la mélodie
+function accorder(style){
+  var m = song(), tot = m.pages * PAS_PAGE, sc = AMBIANCES[m.amb];
+  var C = [0, 3, 4, 7], G = [7, 10, 11, 2], accord = 0;   // 0 = do (basse bas), 1 = sol (basse haut)
+  var plein = m.rangs.slice(6).some(function(rg){ return rg.slice(0, tot).some(function(x){ return x; }); });
+  if (plein && !confirm("Remplacer la basse" + (style == "basse" ? "" : " et la batterie") + " par un accompagnement ? (↶ pour revenir)")) return;
+  memo(); if (jouer) arreter();
+  var rangs = style == "basse" ? [6, 7] : [6, 7, 8, 9, 10];
+  rangs.forEach(function(r){ m.rangs[r] = new Array(PAS_PAGE * PAGES_MAX).fill(0); });
+  for (var g = 0; g < tot; g += 4){
+    var sC = 0, sG = 0;
+    for (var s = g; s < g + 4; s++) for (var r = 0; r < 6; r++) if (m.rangs[r][s] > 0){ var pc = sc[DEFS[r].deg % 5];
+      if (C.indexOf(pc) >= 0) sC++; if (G.indexOf(pc) >= 0) sG++; }
+    if (sC || sG) accord = sG > sC ? 1 : 0;   // égalité ou rien : on garde l'accord d'avant (do au départ)
+    var rb = accord ? 6 : 7;
+    if (style == "rythme") { m.rangs[rb][g] = 1; m.rangs[rb][g + 2] = 1; } else m.rangs[rb][g] = 4;
+  }
+  if (style != "basse") for (var s2 = 0; s2 < tot; s2++){ var k = s2 % 8;
+    if (style == "rythme"){ if (k == 0 || k == 4) m.rangs[10][s2] = 1; if (k == 2 || k == 6) m.rangs[9][s2] = 1; if (k % 2) m.rangs[8][s2] = 1; }
+    else { if (k == 0) m.rangs[10][s2] = 1; if (k == 2 || k == 6) m.rangs[8][s2] = 1; } }
+  sauver(); majVue(); toast("Accompagnement posé");
+}
+[["calme", "Calme"], ["rythme", "Rythmé"], ["basse", "Seulement la basse"]].forEach(function(o){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = o[1];
+  b.onclick = function(){ accorder(o[0]); }; el.accomp.appendChild(b); });
 // morceaux modèles : [rang, [[pas, durée], ...]] ; rangs 0 à 5 = mélodie (aigu en haut), 6 et 7 = basse, 8 charley, 9 caisse claire, 10 grosse caisse
 var pairs = function(a){ return a.map(function(s){ return [s, 1]; }); };
 var MODELES = [
