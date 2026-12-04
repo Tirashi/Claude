@@ -14,7 +14,7 @@ var NB = DEFS.length;
 
 function vide(){ var t = []; for (var r = 0; r < NB; r++){ t.push(new Array(PAS_PAGE * PAGES_MAX).fill(0)); } return t; }
 function modele(){
-  var m = {v: 1, bpm: 104, amb: "Joyeux", pages: 1, mute: {m: false, b: false, d: false}, rangs: vide()};
+  var m = {v: 1, bpm: 104, amb: "Joyeux", pages: 1, mute: {m: false, b: false, d: false}, tim: {m: "8bit", d: "nat"}, rangs: vide()};
   var bas = NB - 1, cl = NB - 2, ch = NB - 3, b0 = NB - 4;
   m.rangs[bas][0] = m.rangs[bas][4] = 1; m.rangs[cl][2] = m.rangs[cl][6] = 1;
   for (var i = 1; i < 8; i += 2) m.rangs[ch][i] = 1;
@@ -27,12 +27,12 @@ function modele(){
 var CLE = "musique.v1";
 var banque = {cur: 0, songs: [modele(), null, null]};
 try { var b = JSON.parse(localStorage.getItem(CLE) || "null"); if (b && b.songs && b.songs.length == 3) banque = b; } catch (e) {}
-function song(){ var m = banque.songs[banque.cur] || (banque.songs[banque.cur] = modele()); if (!m.mute) m.mute = {m: false, b: false, d: false}; return m; }
+function song(){ var m = banque.songs[banque.cur] || (banque.songs[banque.cur] = modele()); if (!m.mute) m.mute = {m: false, b: false, d: false}; if (!m.tim) m.tim = {m: "8bit", d: "nat"}; return m; }
 // annuler / refaire : photos du morceau (notes, pages, ambiance) prises avant chaque changement
 var histo = {u: [], r: []};
-function photo(){ var m = song(); return JSON.stringify({rangs: m.rangs, pages: m.pages, amb: m.amb}); }
+function photo(){ var m = song(); return JSON.stringify({rangs: m.rangs, pages: m.pages, amb: m.amb, tim: m.tim, bpm: m.bpm}); }
 function memo(){ histo.u.push(photo()); if (histo.u.length > 60) histo.u.shift(); histo.r = []; majHisto(); }
-function reprendre(j){ var o = JSON.parse(j), m = song(); m.rangs = o.rangs; m.pages = o.pages; m.amb = o.amb; if (page >= m.pages) page = m.pages - 1; if (pasLu >= m.pages * PAS_PAGE) pasLu = 0; sauver(); barres(); majVue(); majHisto(); }
+function reprendre(j){ var o = JSON.parse(j), m = song(); m.rangs = o.rangs; m.pages = o.pages; m.amb = o.amb; if (o.tim) m.tim = o.tim; if (o.bpm) m.bpm = o.bpm; if (page >= m.pages) page = m.pages - 1; if (pasLu >= m.pages * PAS_PAGE) pasLu = 0; sauver(); barres(); majVue(); majHisto(); }
 function annuler(){ if (!histo.u.length) return; histo.r.push(photo()); reprendre(histo.u.pop()); }
 function refaire(){ if (!histo.r.length) return; histo.u.push(photo()); reprendre(histo.r.pop()); }
 function majHisto(){ if (el.annuler){ el.annuler.disabled = !histo.u.length; el.refaire.disabled = !histo.r.length; } }
@@ -47,8 +47,25 @@ function bruit(ctx){ if (ctx._br) return ctx._br; var n = ctx.createBuffer(1, ct
   for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); return ctx._br = n; }
 function freq(n){ return 440 * Math.pow(2, (n - 69) / 12); }
 function noteMidi(amb, deg, base){ var s = AMBIANCES[amb]; return base + s[deg % 5] + 12 * Math.floor(deg / 5); }
-function voix(ctx, dest, t, def, amb, dur){
-  var g = ctx.createGain(); g.connect(dest);
+function voix(ctx, dest, t, def, amb, dur, tim){
+  var g = ctx.createGain(); g.connect(dest); tim = tim || {m: "8bit", d: "nat"};
+  if (def.type == "d" && tim.d == "8bit"){   // batterie 8 bits : coups courts et carrés
+    if (def.id == 0){ var k = ctx.createOscillator(); k.type = "square"; k.connect(g); k.frequency.setValueAtTime(130, t); k.frequency.exponentialRampToValueAtTime(40, t + .12);
+      g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); k.start(t); k.stop(t + .16); return; }
+    var sn = ctx.createBufferSource(), hf = ctx.createBiquadFilter(); hf.type = "highpass"; hf.frequency.value = def.id == 1 ? 700 : 9000; sn.buffer = bruit(ctx); sn.connect(hf); hf.connect(g);
+    g.gain.setValueAtTime(def.id == 1 ? .3 : .1, t); g.gain.exponentialRampToValueAtTime(.001, t + (def.id == 1 ? .1 : .035)); sn.start(t);
+    if (def.id == 1){ var b = ctx.createOscillator(), bg = ctx.createGain(); b.type = "square"; b.frequency.value = 210; b.connect(bg); bg.connect(dest); bg.gain.setValueAtTime(.1, t); bg.gain.exponentialRampToValueAtTime(.001, t + .06); b.start(t); b.stop(t + .08); }
+    return;
+  }
+  if (def.type == "m" && tim.m != "8bit"){   // mélodie douce ou piano
+    var nn = noteMidi(amb, def.deg, 60), fq = freq(nn), a1 = ctx.createOscillator(), a2 = ctx.createOscillator(), h2 = ctx.createGain(), lp = ctx.createBiquadFilter(), fn;
+    a1.type = tim.m == "piano" ? "triangle" : "sine"; a2.type = "sine"; a1.frequency.value = fq; a2.frequency.value = fq * 2; h2.gain.value = tim.m == "piano" ? .4 : .25;
+    lp.type = "lowpass"; lp.frequency.value = tim.m == "piano" ? 3200 : 1800; a1.connect(lp); a2.connect(h2); h2.connect(lp); lp.connect(g);
+    var d0 = Math.max(dur, .1);
+    if (tim.m == "piano"){ var dec = Math.min(d0, 1.2) + .1; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.3, t + .005); g.gain.exponentialRampToValueAtTime(.04, t + dec); g.gain.exponentialRampToValueAtTime(.0005, t + dec + .2); fn = t + dec + .25; }
+    else { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2, t + .04); g.gain.setValueAtTime(.17, Math.max(t + .05, t + d0 - .06)); g.gain.exponentialRampToValueAtTime(.001, t + d0 + .12); fn = t + d0 + .15; }
+    a1.start(t); a2.start(t); a1.stop(fn); a2.stop(fn); return;
+  }
   if (def.type == "d"){
     if (def.id == 0){ var o = ctx.createOscillator(); o.connect(g); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
       g.gain.setValueAtTime(.7, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.start(t); o.stop(t + .2); return; }
@@ -72,7 +89,7 @@ function planifier(){
   var m = song(), sec = pasSec(m);
   while (tProch < ac.currentTime + .12){
     var pl = plage(m); if (pasLu < pl[0] || pasLu >= pl[1]) pasLu = pl[0];
-    for (var r = 0; r < NB; r++){ var L = m.rangs[r][pasLu]; if (L > 0 && !m.mute[DEFS[r].type]) voix(ac, sortie, tProch, DEFS[r], m.amb, L * sec); }
+    for (var r = 0; r < NB; r++){ var L = m.rangs[r][pasLu]; if (L > 0 && !m.mute[DEFS[r].type]) voix(ac, sortie, tProch, DEFS[r], m.amb, L * sec, m.tim); }
     file.push({t: tProch, s: pasLu}); tProch += sec; pasLu = pasLu + 1 >= pl[1] ? pl[0] : pasLu + 1;
   }
 }
@@ -87,7 +104,7 @@ function lancer(){ ctxAudio(); jouer = true; pasLu = plage(song())[0]; pasVu = -
 function arreter(){ jouer = false; clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
 
 // ---------- interface ----------
-var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle"].forEach(function(id){ el[id] = document.getElementById(id); });
+var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd"].forEach(function(id){ el[id] = document.getElementById(id); });
 var cells = [];   // cells[r][i] (i = colonne 0..7 de la page)
 function bati(){
   el.grille.innerHTML = ""; cells = [];
@@ -122,6 +139,8 @@ function majVue(){
   el.grille.querySelectorAll(".rang[data-t]").forEach(function(row){ row.classList.toggle("coupe", !!m.mute[row.dataset.t]); });
   el.pistes.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("coupee", !!m.mute[b.dataset.t]); });
   el.boucle.classList.toggle("on", boucle);
+  el.timm.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.dataset.v == m.tim.m); });
+  el.timd.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.dataset.v == m.tim.d); });
 }
 function barres(){
   var m = song(); el.pages.innerHTML = "";
@@ -140,7 +159,7 @@ function toast(t){ el.toast.textContent = t; el.toast.classList.add("on"); clear
 
 // ---------- toucher : poser, faire durer, effacer ----------
 var geste = null;
-function sonCourt(r){ ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[r], song().amb, .25); }
+function sonCourt(r){ ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[r], song().amb, .25, song().tim); }
 function celluleSous(x, y){ var e = document.elementFromPoint(x, y); return e && e.dataset && e.dataset.r !== undefined && e.classList.contains("c") ? e : null; }
 function tronquer(m, r, s){ var dep = couvre(m, r, s); if (dep >= 0 && dep < s) m.rangs[r][dep] = s - dep; }  // une note qui en recouvre une autre la raccourcit
 el.grille.addEventListener("pointerdown", function(ev){
@@ -169,7 +188,7 @@ window.addEventListener("pointerup", fin); window.addEventListener("pointercance
 function bSlots(){ el.slots.innerHTML = ""; for (var k = 0; k < 3; k++){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "♪" + (k + 1);
   b.onclick = (function(k){ return function(){ if (jouer) arreter(); banque.cur = k; page = 0; histo = {u: [], r: []}; majHisto(); sauver(); barres(); majVue(); }; })(k); el.slots.appendChild(b); } }
 Object.keys(AMBIANCES).forEach(function(a){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = a;
-  b.onclick = function(){ if (song().amb != a) memo(); song().amb = a; sauver(); majVue(); var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[2], a, .3); voix(ac, sortie, ac.currentTime + .25, DEFS[0], a, .3); }; el.ambiances.appendChild(b); });
+  b.onclick = function(){ if (song().amb != a) memo(); song().amb = a; sauver(); majVue(); var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[2], a, .3, m.tim); voix(ac, sortie, ac.currentTime + .25, DEFS[0], a, .3, m.tim); }; el.ambiances.appendChild(b); });
 el.jouer.onclick = function(){ jouer ? arreter() : lancer(); };
 el.bpm.oninput = function(){ song().bpm = +el.bpm.value; el.bpmv.textContent = el.bpm.value; sauver(); };
 el.hasard.onclick = function(){
@@ -183,6 +202,28 @@ el.hasard.onclick = function(){
 el.vider.onclick = function(){ if (!confirm("Tout effacer dans ce morceau ?")) return; memo(); var m = song(); m.rangs = vide(); sauver(); majVue(); };
 
 el.annuler.onclick = annuler; el.refaire.onclick = refaire;
+[["m", el.timm, [["8bit", "8 bits"], ["doux", "Doux"], ["piano", "Piano"]], 5], ["d", el.timd, [["nat", "Naturelle"], ["8bit", "8 bits"]], 0]].forEach(function(g){
+  g[2].forEach(function(o){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.v = o[0]; b.textContent = o[1];
+    b.onclick = function(){ var m = song(); if (m.tim[g[0]] != o[0]) memo(); m.tim[g[0]] = o[0]; sauver(); majVue(); sonCourt(g[0] == "m" ? 2 : 10); };
+    g[1].appendChild(b); }); });
+// morceaux modèles : [rang, [[pas, durée], ...]] ; rangs 0 à 5 = mélodie (aigu en haut), 6 et 7 = basse, 8 charley, 9 caisse claire, 10 grosse caisse
+var pairs = function(a){ return a.map(function(s){ return [s, 1]; }); };
+var MODELES = [
+  {n: "Rock", bpm: 124, amb: "Aventure", tim: {m: "8bit", d: "nat"}, r: {1: [[6,2],[14,2]], 2: [[0,2],[2,2],[8,2],[10,2]], 3: [[4,2],[6,2],[12,2],[14,2]],
+    6: pairs([2,6,10,14]), 7: [[0,3],[3,1],[4,3],[7,1],[8,3],[11,1],[12,3],[15,1]], 8: pairs([0,2,4,6,8,10,12,14]), 9: pairs([4,12]), 10: pairs([0,3,6,8,11,14])}},
+  {n: "Berceuse", bpm: 76, amb: "Rêveur", tim: {m: "doux", d: "nat"}, r: {1: [[0,4],[8,2],[10,2]], 2: [[4,2],[6,2],[12,4]], 6: [[4,4],[12,4]], 7: [[0,8],[8,8]], 8: pairs([4,12]), 10: pairs([0,8])}},
+  {n: "Jeu vidéo", bpm: 138, amb: "Joyeux", tim: {m: "8bit", d: "8bit"}, r: {0: pairs([0,8]), 1: pairs([1,9]), 2: pairs([2,10]), 3: pairs([3,11]), 4: pairs([4,12]), 5: pairs([5,13]),
+    6: pairs([2,6,10,14]), 7: [[0,2],[4,2],[8,2],[12,2]], 8: pairs([0,2,4,6,8,10,12,14]), 9: pairs([4,12]), 10: pairs([0,8])}},
+  {n: "Mystère", bpm: 96, amb: "Mystère", tim: {m: "piano", d: "nat"}, r: {1: [[0,2],[3,1],[6,2],[11,1]], 3: [[4,2],[10,2],[14,2]], 5: [[0,4],[8,4]],
+    6: [[6,2],[14,2]], 7: [[0,4],[8,4]], 8: pairs([2,6,10,14]), 9: pairs([12]), 10: pairs([0,7,8])}}
+];
+MODELES.forEach(function(mo){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = mo.n;
+  b.onclick = function(){ var m = song(), plein = m.rangs.some(function(rg){ return rg.some(function(x){ return x; }); });
+    if (plein && !confirm("Remplacer ce morceau par le modèle « " + mo.n + " » ? (↶ pour revenir)")) return;
+    memo(); if (jouer) arreter();
+    m.rangs = vide(); Object.keys(mo.r).forEach(function(r){ mo.r[r].forEach(function(n){ m.rangs[+r][n[0]] = n[1]; }); });
+    m.pages = 2; m.bpm = mo.bpm; m.amb = mo.amb; m.tim = {m: mo.tim.m, d: mo.tim.d}; page = 0; sauver(); barres(); majVue(); };
+  el.modeles.appendChild(b); });
 el.boucle.onclick = function(){ boucle = !boucle; majVue(); };
 [["m", "Mélodie"], ["b", "Basse"], ["d", "Batterie"]].forEach(function(t){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.t = t[0]; b.textContent = t[1];
   b.title = "Couper ou remettre"; b.onclick = function(){ var m = song(); m.mute[t[0]] = !m.mute[t[0]]; sauver(); majVue(); }; el.pistes.appendChild(b); });
@@ -216,7 +257,7 @@ el.wav.onclick = function(){
   var m = song(), sec = pasSec(m), tot = m.pages * PAS_PAGE, SR = 44100, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   var dureeBoucle = tot * sec, ctx = new Off(1, Math.ceil(SR * (dureeBoucle * 2 + .5)), SR), dest = chaine(ctx);
   for (var tour = 0; tour < 2; tour++) for (var s = 0; s < tot; s++) for (var r = 0; r < NB; r++){ var L = m.rangs[r][s];
-    if (L > 0 && !m.mute[DEFS[r].type]) voix(ctx, dest, tour * dureeBoucle + s * sec, DEFS[r], m.amb, L * sec); }
+    if (L > 0 && !m.mute[DEFS[r].type]) voix(ctx, dest, tour * dureeBoucle + s * sec, DEFS[r], m.amb, L * sec, m.tim); }
   toast("Fabrication du fichier…");
   var fait = function(buf){ telecharge(ecrireWav(buf), "morceau-" + (banque.cur + 1) + ".wav"); toast("Fichier audio prêt (2 tours)"); };
   var p = ctx.startRendering(); if (p && p.then) p.then(fait); else ctx.oncomplete = function(e){ fait(e.renderedBuffer); };
@@ -224,7 +265,7 @@ el.wav.onclick = function(){
 el.json.onclick = function(){
   var m = song(), pistes = DEFS.map(function(def, r){ var notes = []; m.rangs[r].forEach(function(L, s){ if (L > 0 && s < m.pages * PAS_PAGE) notes.push(def.type == "d" ? [s] : [s, L]); });
     return {type: def.type, id: def.id, deg: def.deg, notes: notes}; }).filter(function(p){ return p.notes.length; });
-  var o = {format: "ludotheque-musique", v: 1, bpm: m.bpm, ambiance: m.amb, gamme: AMBIANCES[m.amb], pas: m.pages * PAS_PAGE, pistes: pistes};
+  var o = {format: "ludotheque-musique", v: 1, bpm: m.bpm, ambiance: m.amb, gamme: AMBIANCES[m.amb], timbres: m.tim, pas: m.pages * PAS_PAGE, pistes: pistes};
   telecharge(new Blob([JSON.stringify(o)], {type: "application/json"}), "morceau-" + (banque.cur + 1) + ".musique.json"); toast("Morceau enregistré pour les jeux");
 };
 

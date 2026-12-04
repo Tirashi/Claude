@@ -15,7 +15,7 @@ Atelier (pas un jeu) : découvrir la création musicale, très simple. Idée de 
 
 ## Lots d'améliorations (décidés le 04/12, l'utilisateur les veut tous)
 1. **Confort** : annuler / refaire, copier une page à la suite, boucler la page à l'écran, couper une piste (mélodie / basse / batterie). ✅ 04/12 (v194).
-2. **Pour bien démarrer** : 3 ou 4 morceaux modèles (rock, berceuse, jeu vidéo…) à modifier ; plusieurs timbres au choix (mélodie douce / piano / 8 bits, autre batterie).
+2. **Pour bien démarrer** ✅ 04/12 (v195) : 4 morceaux modèles (Rock, Berceuse, Jeu vidéo, Mystère : 2 pages, tempo, ambiance et sons réglés ; un modèle remplace le morceau, ↶ pour revenir) ; timbres au choix, enregistrés dans le morceau (`tim`) : mélodie 8 bits / Doux / Piano, batterie Naturelle / 8 bits. Le `.musique.json` porte `timbres`.
 3. **Pour les jeux** : lecteur commun dans `commun/` qui joue le `.musique.json` comme musique de fond (puis en mettre une dans un jeu) ; morceau du jour ou défi « refais cette mélodie » (à décider).
 4. **Aide à composer** : accompagnement automatique (basse ou accords qui suivent la mélodie).
 À éviter : plus de 4 pages, tonalités au choix, notes hors gamme, accords (complique l'écran).

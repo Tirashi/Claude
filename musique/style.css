@@ -41,3 +41,4 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .top .btn{padding:8px 12px;font-size:16px}
 .rang.coupe{opacity:.3}
 .btn.coupee{opacity:.55;text-decoration:line-through}
+.sons{display:flex;align-items:center;gap:8px;margin-bottom:6px}.sons>span{width:64px;font-size:11px;color:#9fb0dc;flex:none}
