@@ -29,6 +29,7 @@ const JEUX = {
   empilage: {a: [["xy", [195, 549]], ["attente", 1200]].concat(Array(14).fill([["js", "cur.o = 0; placeCur(); lacher()"], ["attente", 250]]).flat(), [["attente", 1200]]), e: [0, 225, 390, 273], j: [0, 125, 390, 513]},
   escadrille: {a: [["xy", [195, 496]], ["attente", 1500]], e: [10, 120, 370, 259], j: [40, 100, 300, 395]},
   injagility: {a: [], e: [100, 215, 190, 133], j: [130, 200, 130, 170]},
+  temples: {a: [["clic", "NOUVELLE PARTIE"], ["attente", 800], ["js", "Temples.entrer('B', 'S')"], ["attente", 2600]], net: true, e: [10, 62, 370, 259], j: [60, 60, 250, 329]},
   lanterne: {a: [["clic", "Nouvelle partie"], ["attente", 1500], ["clic", "Commencer"], ["attente", 4000]], e: [0, 200, 390, 273], j: [60, 150, 270, 356]},
   lignee: {a: [["clic", "FACILE"], ["attente", 1500]], e: [10, 90, 370, 259], j: [40, 80, 310, 409]},
   'lune-rover': {a: [], e: [40, 320, 310, 217], j: [70, 290, 250, 330]},

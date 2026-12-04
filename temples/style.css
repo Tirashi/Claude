@@ -1,0 +1,25 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;font:600 14px/1.4 system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#jeu{width:min(100vw,520px,calc((100vh - 220px) * 480 / 432));margin:0 auto;padding:8px 8px 20px}
+.hud{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:#1a212c;margin-bottom:6px;min-height:44px}
+#coeurs{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+#coeurs img{width:34px;height:34px;margin:-6px -5px;image-rendering:pixelated}#coeurs img.vide{filter:grayscale(1) brightness(.4)}
+#objets{display:flex;gap:6px;align-items:center;font-size:12px}
+#objets span{background:#262e3c;border-radius:6px;padding:2px 6px}
+#plan{width:44px;height:44px;image-rendering:pixelated}
+#bPause{border:0;background:#262e3c;color:#e6edf3;border-radius:8px;width:34px;height:34px}
+#scene{position:relative}
+canvas#cv{width:100%;display:block;border-radius:8px;background:#000;image-rendering:pixelated}
+#msg{position:absolute;left:0;right:0;bottom:8%;text-align:center;padding:6px;background:#000b;color:#fff;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+#msg.on{opacity:1}
+.ecran{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0d1117ee;border-radius:8px;text-align:center;padding:16px}
+.ecran[hidden]{display:none}
+.ecran h1{font-size:34px;letter-spacing:4px;margin:0}.ecran h2{font-size:24px;margin:0}
+.ecran .sous{color:#8b98a9;font-size:13px;margin:0 0 6px}
+.ecran button,.bouton{border:0;background:#46557a;color:#fff;border-radius:10px;padding:12px 22px;font:700 14px system-ui;min-width:220px;text-decoration:none;display:inline-block}
+.bouton{background:#262e3c}
+.cmd{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:0 6px}
+.croix{display:grid;grid-template:repeat(3,56px)/repeat(3,56px);gap:2px}
+.croix button,.bt{border:0;background:#262e3c;color:#e6edf3;font-size:20px;border-radius:12px}.croix button.p{background:#46557a}
+.bts{display:flex;gap:12px;align-items:center}.bt{width:70px;height:70px;border-radius:50%;font:800 12px system-ui}.bt.a{background:#b8433f}.bt.b{background:#3f6fb8;width:62px;height:62px;margin-top:30px;font-size:10px}.bt.off{opacity:.35}.bt:active{filter:brightness(1.3)}
+@media (min-width:700px){.cmd{display:none}}

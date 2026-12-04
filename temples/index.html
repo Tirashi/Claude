@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Temples</title>
+<meta name="description" content="Temples : un petit jeu d'aventure façon Zelda. Traverse la Crypte, ses énigmes et ses monstres, jusqu'au gardien.">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="jeu">
+  <div class="hud">
+    <div id="coeurs"></div>
+    <div id="objets"></div>
+    <canvas id="plan" width="60" height="60"></canvas>
+    <button id="bPause" aria-label="Pause" hidden>❚❚</button>
+  </div>
+  <div id="scene">
+    <canvas id="cv" width="480" height="432" aria-label="La salle du temple"></canvas>
+    <div id="msg"></div>
+    <div class="ecran" id="eTitre">
+      <h1>TEMPLES</h1>
+      <p class="sous">La Crypte : six salles, un objet, un gardien.</p>
+      <button id="bNouvelle">NOUVELLE PARTIE</button>
+      <button id="bContinuer">CONTINUER</button>
+      <a class="bouton ludo-retour" href="../index.html">◀ LUDOTHEQUE</a>
+    </div>
+    <div class="ecran" id="ePause" hidden>
+      <h2>PAUSE</h2>
+      <button id="bReprendre">REPRENDRE</button>
+      <button id="bTitre">MENU</button>
+    </div>
+    <div class="ecran" id="eFin" hidden>
+      <h2 id="fTitre"></h2>
+      <p class="sous" id="fTexte"></p>
+      <button id="bRejouer">REESSAYER</button>
+      <button id="bTitre2">MENU</button>
+    </div>
+  </div>
+  <div class="cmd">
+    <div class="croix" id="croix"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><span></span><button data-k="right">▶</button><span></span><button data-k="down">▼</button><span></span></div>
+    <div class="bts"><button class="bt b off" id="bB">BOOMERANG</button><button class="bt a" id="bA">EPEE</button></div>
+  </div>
+</div>
+<script src="donnees.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>

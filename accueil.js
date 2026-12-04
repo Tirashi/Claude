@@ -15,6 +15,7 @@ const ORDRE = [
   "queens/index.html",
   "demineur/index.html",
   "allees-et-venues/index.html",
+  "temples/index.html",
   "nurikabe/index.html",
   "code-secret/index.html",
   "injagility/index.html",
@@ -75,6 +76,7 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-04", "neuf", "temples", "Nouveau : Temples (démo), une petite aventure façon Zelda. Traverse la Crypte : monstres à l'épée, coffres et clés, un fossé à franchir avec le boomerang, puis le gardien. Ton héros marche dans quatre directions."],
   ["2026-11-28", "neuf", "allees-et-venues", "Nouveau : Allées et Venues (démo). Les maisons ont des besoins : trace des routes du bout du doigt pour les relier au bon commerce, sans fâcher les habitants. Trois cartes à étoiles, une carte du jour, thème clair ou sombre."],
   ["2026-11-28", "neuf", "nurikabe", "Nouveau : Nurikabe, un puzzle d'îles qui se joue comme une carte. Pose la mer (bateaux, baleines, serpents de mer) et la terre (forêts, montagnes), pour que chaque village ait son île. Deux styles, parchemin ou atlas colorié, un thème sombre, quatre tailles et une carte du jour."],
   ["2026-11-28", "neuf", "code-secret", "Nouveau : le Code secret, un Mastermind à gemmes. Niveau Normal : un indice sur chaque gemme ; niveau Difficile : les pastilles du vrai jeu. Un code du jour pour toute la famille, deux styles et un thème sombre."],
