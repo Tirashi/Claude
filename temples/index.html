@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#0d1117">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<!-- polices dans le dépôt (hors connexion) ; data-google : le lien utilisé par l'artefact (outils/artefact.py) -->
+<link rel="stylesheet" href="../polices/temples.css" data-google="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Titillium+Web:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,23 +24,55 @@
   <div id="scene">
     <canvas id="cv" width="480" height="432" aria-label="La salle du temple"></canvas>
     <div id="msg"></div>
-    <div class="ecran" id="eTitre">
-      <h1>RUINES ET ARTEFACTS</h1>
-      <p class="sous">La Crypte : six salles, un objet, un gardien.</p>
-      <button id="bNouvelle">NOUVELLE PARTIE</button>
-      <button id="bContinuer">CONTINUER</button>
-      <a class="bouton ludo-retour" href="../index.html">◀ LUDOTHEQUE</a>
+    <div class="ecran titre" id="eTitre">
+      <div class="logo"><small>LES</small><h1>RUINES<i>et</i>ARTEFACTS</h1><div class="filet"></div><p class="sous">Chapitre 1 · La Crypte</p></div>
+      <div class="menu">
+        <button class="b1" id="bContinuer"><b>CONTINUER</b><small id="cInfo"></small></button>
+        <button id="bNouvelle">NOUVELLE PARTIE</button>
+        <button id="bAide">COMMENT JOUER</button>
+        <a class="bouton ludo-retour" href="../index.html">◀ LUDOTHEQUE</a>
+      </div>
     </div>
     <div class="ecran" id="ePause" hidden>
       <h2>PAUSE</h2>
-      <button id="bReprendre">REPRENDRE</button>
-      <button id="bTitre">MENU</button>
+      <div class="stats" id="pStats"></div>
+      <div class="menu">
+        <button class="b1" id="bReprendre">REPRENDRE</button>
+        <button id="bAide2">COMMENT JOUER</button>
+        <button id="bTitre">SAUVEGARDER ET QUITTER</button>
+      </div>
+    </div>
+    <div class="ecran" id="eAide" hidden>
+      <h2>COMMENT JOUER</h2>
+      <div class="aide">
+        <div class="bloc"><h3>COMMANDES</h3>
+          <p><b>Téléphone</b> : la croix déplace le héros, le bouton rouge donne un coup d'épée, le bleu lance le boomerang.</p>
+          <p><b>Clavier</b> : flèches ou ZQSD, <kbd>Espace</kbd> épée, <kbd>X</kbd> boomerang, <kbd>Échap</kbd> pause.</p></div>
+        <div class="bloc"><h3>DANS LA CRYPTE</h3>
+          <p>Vide une salle pour ouvrir ses portes et faire apparaître son coffre.</p>
+          <p>L'eau et les pointes font mal. Un monstre prépare son coup en rougissant : recule.</p>
+          <p>Le boomerang étourdit un monstre (un coup d'épée lui fait alors double dégât) et tire les leviers de loin.</p>
+          <p>Le gardien charge en ligne droite : esquive de côté, il s'assomme contre le mur.</p>
+          <p>Les monstres lâchent parfois un cœur. La partie est sauvée à chaque changement de salle.</p></div>
+      </div>
+      <button class="b1" id="bRetourAide">RETOUR</button>
+    </div>
+    <div class="ecran" id="eConfirm" hidden>
+      <h2>RECOMMENCER ?</h2>
+      <p class="sous">Ta partie en cours sera effacée.</p>
+      <div class="menu">
+        <button class="b1" id="bOui">OUI, NOUVELLE PARTIE</button>
+        <button id="bNon">NON, GARDER MA PARTIE</button>
+      </div>
     </div>
     <div class="ecran" id="eFin" hidden>
       <h2 id="fTitre"></h2>
       <p class="sous" id="fTexte"></p>
-      <button id="bRejouer">REESSAYER</button>
-      <button id="bTitre2">MENU</button>
+      <div class="stats" id="fStats"></div>
+      <div class="menu">
+        <button class="b1" id="bRejouer">REESSAYER</button>
+        <button id="bTitre2">MENU</button>
+      </div>
     </div>
   </div>
   <div class="cmd">

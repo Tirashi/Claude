@@ -1,0 +1,5 @@
+/* Cinzel (Natanael Gama, SIL OFL 1.1) et Titillium Web (Accademia di Belle Arti di Urbino, SIL OFL 1.1), latin, pour Ruines et Artéfacts */
+@font-face{font-family:"Cinzel";font-weight:600 700;src:url("cinzel.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Titillium Web";font-weight:400;src:url("titillium-web-400.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Titillium Web";font-weight:600;src:url("titillium-web-600.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Titillium Web";font-weight:700;src:url("titillium-web-700.woff2") format("woff2");font-display:swap}

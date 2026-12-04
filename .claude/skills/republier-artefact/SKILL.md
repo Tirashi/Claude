@@ -47,3 +47,4 @@ Un jeu sans lien ci-dessous : demander le lien à l'utilisateur avant d'en crée
 
 Queens, Sudoku, Touché Coulé, Tetris, Snake, Asteroids, Solitaire, le Jeu de la vie, Odyssée, Le Mot d'or, Romet et Résistance **n'ont pas d'artefact** : on les joue sur le site. Ne pas en créer sans demande.
 | Armateur des étoiles (`flotte/`, ex-« Flotte du bureau » ; créé le 26/11) | https://claude.ai/artifact/G8fypxapvG7eFT7PaSvrzU |
+| Ruines et Artéfacts (`temples/` ; copie fabriquée par `python3 outils/temples-artefact.py <sortie>` : images en base64 ; créé le 04/12) | https://claude.ai/artifact/EkAxtvhaCPZfwsWvP4wdCm |

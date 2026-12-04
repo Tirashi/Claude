@@ -12,16 +12,16 @@ const cv = $("cv"), c = cv.getContext("2d"); c.imageSmoothingEnabled = false;
 // ---------- images ----------
 const IMG = {};
 let attente = 0;
-["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = "img/" + n + ".png"; IMG[n] = i; });
+["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = (window.TEMPLES_IMG && window.TEMPLES_IMG[n]) || "img/" + n + ".png"; IMG[n] = i; });
 function T(s, cx, cy, cw, ch, x, y){ c.drawImage(IMG[s], cx * 48, cy * 48, cw * 48, ch * 48, Math.round(x), Math.round(y), cw * 48, ch * 48); }
 // ---------- état ----------
 let P = null, cur = null, st = null, ens = [], hero = null, boom = null, bonus = [], coffre = null;
 let hurtI = 0, shake = 0, msgT = 0, held = new Set(), mode = "titre", gagne = false, anim = 0, flashT = 0;
 const sol = {};
 function hash(a){ let h = 2166136261; for (let i = 0; i < a.length; i++){ h ^= a.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function nouvellePartie(){ return {salle: TEMPLE.depart, arr: "S", hp: 5, max: 5, cles: 0, boom: false, grandecle: false, pont: false, ouvertes: {}, salles: {}, vus: {}, fini: false}; }
+function nouvellePartie(){ return {salle: TEMPLE.depart, arr: "S", hp: 5, max: 5, cles: 0, boom: false, grandecle: false, pont: false, ouvertes: {}, salles: {}, vus: {}, fini: false, t: 0, morts: 0}; }
 function lire(){ try { const s = JSON.parse(localStorage.getItem(CLE)); return s && s.salle && TEMPLE.salles[s.salle] ? s : null; } catch (e){ return null; } }
-function sauver(){ try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e){} }
+function sauver(){ if (mode === "titre") return; try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e){} }
 // ---------- animation ----------
 const DT = {walk: .08, slash: .045, hurt: .05, thrust: .03};
 class A {
@@ -92,17 +92,41 @@ function entrer(id, depuis){
 function msg(t, d = 3){ const m = $("msg"); m.textContent = t; m.classList.add("on"); msgT = d; }
 // ---------- interface ----------
 function maj_hud(){
-  let h = ""; for (let i = 0; i < P.max; i++) h += `<img src="img/coeur.png" class="${i < P.hp ? "" : "vide"}" alt="">`;
+  let h = ""; for (let i = 0; i < P.max; i++) h += `<img src="${IMG.coeur.src}" class="${i < P.hp ? "" : "vide"}" alt="">`;
   $("coeurs").innerHTML = h;
   $("objets").innerHTML = (P.cles ? `<span>CLE x${P.cles}</span>` : "") + (P.grandecle ? "<span>GRANDE CLE</span>" : "") + (P.boom ? "<span>BOOMERANG</span>" : "");
   $("bB").classList.toggle("off", !P.boom);
   const p = $("plan").getContext("2d"); p.clearRect(0, 0, 60, 60);
   for (const id in TEMPLE.salles){ const s = TEMPLE.salles[id]; if (!P.vus[id]) continue; p.fillStyle = id === cur.id ? "#ffe066" : (P.salles[id] && P.salles[id].clear ? "#6a7a99" : "#3a4254"); p.fillRect(4 + s.gx * 18, 2 + s.gy * 14, 15, 11); }
 }
-function ecran(nom){ ["eTitre", "ePause", "eFin"].forEach(e => $(e).hidden = e !== nom); $("bPause").hidden = nom !== null; }
-function titre(){ mode = "titre"; $("bContinuer").hidden = !lire(); ecran("eTitre"); }
-function fin(titreTxt, texte, rejouer){ mode = "fin"; $("fTitre").textContent = titreTxt; $("fTexte").textContent = texte; $("bRejouer").hidden = !rejouer; ecran("eFin"); }
-function commencer(p){ P = p; hero = new A("hero", W / 2, H - 52); hero.dir = "up"; hero.safe = [hero.x, hero.y]; held.clear(); hurtI = 0; entrer(P.salle, P.arr || "S"); mode = "jeu"; ecran(null); maj_hud(); }
+const ECRANS = ["eTitre", "ePause", "eAide", "eConfirm", "eFin"];
+function ecran(nom){ document.body.classList.toggle("sanshud", nom === "eTitre" || nom === "eConfirm" || (nom === "eAide" && retourAide === "titre")); ECRANS.forEach(e => $(e).hidden = e !== nom); $("bPause").hidden = nom !== null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+const hms = t => { t = Math.floor(t || 0); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+const nbSalles = p => Object.values(p.salles || {}).filter(x => x && x.clear).length;
+function stats(p){
+  const tot = Object.keys(TEMPLE.salles).length;
+  return `<div>SALLES<b>${nbSalles(p)} / ${tot}</b></div><div>COEURS<b>${p.hp} / ${p.max}</b></div><div>TEMPS<b>${hms(p.t)}</b></div><div>CHUTES<b>${p.morts || 0}</b></div>`;
+}
+// décor de l'écran titre : le vestibule, un héros qui s'entraîne, deux monstres immobiles
+function decor(){
+  P = nouvellePartie(); P.salles[TEMPLE.depart] = {clear: true, coffre: true};
+  hero = new A("hero", W / 2, H / 2); entrer(TEMPLE.depart, "S");
+  hero.x = W / 2; hero.y = H / 2 + 30; hero.dir = "down"; $("msg").classList.remove("on"); msgT = 0;
+  const z = new A("zombie", 130, 300); z.dir = "right"; const q = new A("squelette", 350, 290); q.dir = "left"; ens = [z, q]; coffre = null; decorT = 0;
+}
+let decorT = 0, retourAide = "titre";
+function titre(){
+  mode = "titre"; const s = lire();
+  decor();
+  $("bContinuer").hidden = !s;
+  if (s) $("cInfo").textContent = s.fini ? "Crypte terminée · " + hms(s.t) : `${TEMPLE.salles[s.salle].nom} · ${s.hp}/${s.max} cœurs · ${hms(s.t)}`;
+  ecran("eTitre");
+}
+function pauser(){ if (mode !== "jeu") return; mode = "pause"; sauver(); $("pStats").innerHTML = stats(P); ecran("ePause"); }
+function reprendre(){ if (mode !== "pause") return; mode = "jeu"; ecran(null); }
+function aide(de){ retourAide = de; ecran("eAide"); }
+function fin(titreTxt, texte, rejouer){ mode = "fin"; $("fTitre").textContent = titreTxt; $("fTexte").textContent = texte; $("fStats").innerHTML = stats(P); $("bRejouer").textContent = rejouer ? "REESSAYER" : "REJOUER LA CRYPTE"; ecran("eFin"); }
+function commencer(p){ P = p; mode = "jeu"; hero = new A("hero", W / 2, H - 52); hero.dir = "up"; hero.safe = [hero.x, hero.y]; held.clear(); hurtI = 0; coffre = null; entrer(P.salle, P.arr || "S"); ecran(null); maj_hud(); }
 // ---------- actions ----------
 function frapper(){ if (mode !== "jeu" || hero.atk || hero.thr > 0) return; hero.atk = true; hero.hit = false; hero.atkT = 0; hero.jouer("slash", true, .045); }
 function lancer(){
@@ -130,7 +154,7 @@ function ouvrirCoffre(){
   else if (o === "grandecle"){ P.grandecle = true; msg("La GRANDE CLE : elle ouvre la salle du gardien.", 4); }
   coffre = {t: 0, o}; sauver(); maj_hud();
 }
-function perdre(){ mode = "mort"; hero.jouer("hurt", true); setTimeout(() => { if (mode === "mort") fin("TOMBE…", "Tu reprends à l'entrée de la salle.", true); }, 900); }
+function perdre(){ mode = "mort"; P.morts = (P.morts || 0) + 1; hero.jouer("hurt", true); setTimeout(() => { if (mode === "mort"){ const s = lire(); if (s){ s.morts = P.morts; s.t = P.t; try { localStorage.setItem(CLE, JSON.stringify(s)); } catch (e){} } fin("TOMBE…", "Tu reprends à l'entrée de la salle, cœurs refaits.", true); } }, 900); }
 function toucher(n){ if (hurtI > 0) return; P.hp -= n; hurtI = 1; shake = .14; maj_hud(); if (P.hp <= 0){ P.hp = 0; maj_hud(); perdre(); } }
 // ---------- boucle ----------
 function dirDe(dx, dy){ return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); }
@@ -138,7 +162,7 @@ function bouger(o, dx, dy, ennemi, demi){ if (libre(o.x + dx, o.y, ennemi, demi)
 function maj(dt){
   anim += dt; flashT = Math.max(0, flashT - dt);
   if (msgT > 0){ msgT -= dt; if (msgT <= 0) $("msg").classList.remove("on"); }
-  hurtI = Math.max(0, hurtI - dt); shake = Math.max(0, shake - dt);
+  hurtI = Math.max(0, hurtI - dt); shake = Math.max(0, shake - dt); if (mode === "jeu") P.t = (P.t || 0) + dt;
   hero.t += dt; ens.forEach(e => e.t += dt); if (coffre) coffre.t += dt;
   if (mode === "mort") return;
   if (hero.thr > 0){ hero.thr -= dt; if (hero.thr <= 0){ hero.thr = 0; hero.jouer("walk", true); hero.stat = true; } }
@@ -205,7 +229,7 @@ function maj(dt){
   // sorties
   const sorties = [["N", hero.y < 2 * TS - 2 && Math.abs(hero.x - W / 2) < 34, "S"], ["S", hero.y > H - 18 && Math.abs(hero.x - W / 2) < 34, "N"], ["W", hero.x < TS - 2 && hero.y > 2.9 * TS && hero.y < 5.2 * TS, "E"], ["E", hero.x > W - TS + 2 && hero.y > 2.9 * TS && hero.y < 5.2 * TS, "W"]];
   for (const [cote, ok, arrivee] of sorties) if (ok && porteOuverte(cote)){
-    if (cur.portes[cote] === "exit"){ P.fini = true; sauver(); fin("LA CRYPTE EST A TOI", "Le boomerang ouvre de nouveaux passages dans le monde… à suivre.", false); mode = "fin"; return; }
+    if (cur.portes[cote] === "exit"){ P.fini = true; sauver(); fin("CRYPTE VAINCUE", "Le boomerang ouvre de nouveaux passages dans le monde… à suivre.", false); mode = "fin"; return; }
     const v = voisine(cur, cote); if (cote === "S" && cur.id === TEMPLE.depart){ hero.y = H - 60; return; }
     if (v){ entrer(v.id, arrivee); return; }
   }
@@ -270,6 +294,7 @@ let dernier = 0;
 function boucle(n){
   const dt = Math.min(.05, (n - dernier) / 1000); dernier = n;
   if (mode === "jeu" || mode === "mort") maj(dt);
+  else if (mode === "titre" && hero){ decorT += dt; hero.t += dt; ens.forEach(e => e.t += dt); if (decorT > 2.2){ decorT = 0; hero.jouer("slash", true, .06); } else if (hero.an === "slash" && hero.fin){ hero.jouer("walk", true); hero.stat = true; } }
   if (cur) dessiner();
   requestAnimationFrame(boucle);
 }
@@ -278,18 +303,25 @@ const TOUCHES = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight
 addEventListener("keydown", e => {
   const k = TOUCHES[e.key];
   if (k){ held.add(k); e.preventDefault(); } else if (e.key === " "){ frapper(); e.preventDefault(); } else if (e.key === "x" || e.key === "X") lancer();
-  else if (e.key === "Escape" || e.key === "p" || e.key === "P"){ if (mode === "jeu"){ mode = "pause"; ecran("ePause"); } else if (mode === "pause"){ mode = "jeu"; ecran(null); } }
+  else if (e.key === "Escape" || e.key === "p" || e.key === "P"){ if (mode === "jeu") pauser(); else if (mode === "pause") reprendre(); else if (mode === "aide") $("bRetourAide").click(); }
 });
 addEventListener("keyup", e => { const k = TOUCHES[e.key]; if (k) held.delete(k); });
 document.querySelectorAll("#croix button").forEach(b => { const d = b.dataset.k; b.addEventListener("pointerdown", e => { e.preventDefault(); held.add(d); b.classList.add("p"); }); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => { held.delete(d); b.classList.remove("p"); })); });
 $("bA").addEventListener("pointerdown", e => { e.preventDefault(); frapper(); });
 $("bB").addEventListener("pointerdown", e => { e.preventDefault(); lancer(); });
-$("bNouvelle").onclick = () => commencer(nouvellePartie());
+const nouvelle = () => commencer(nouvellePartie());
+$("bNouvelle").onclick = () => { if (lire()){ mode = "confirm"; ecran("eConfirm"); } else nouvelle(); };
+$("bOui").onclick = nouvelle;
+$("bNon").onclick = titre;
 $("bContinuer").onclick = () => { const s = lire(); if (s) commencer(s); };
-$("bPause").onclick = () => { if (mode === "jeu"){ mode = "pause"; ecran("ePause"); } };
-$("bReprendre").onclick = () => { mode = "jeu"; ecran(null); };
+$("bAide").onclick = () => { mode = "aide"; aide("titre"); };
+$("bAide2").onclick = () => { mode = "aide"; aide("pause"); };
+$("bRetourAide").onclick = () => { if (retourAide === "pause"){ mode = "pause"; ecran("ePause"); } else titre(); };
+$("bPause").onclick = pauser;
+$("bReprendre").onclick = reprendre;
 $("bTitre").onclick = $("bTitre2").onclick = titre;
-$("bRejouer").onclick = () => { const s = lire(); const base = s || nouvellePartie(); base.hp = base.max; commencer(base); };
+$("bRejouer").onclick = () => { if (P.fini && mode === "fin" && $("bRejouer").textContent.startsWith("REJOUER")) return nouvelle(); const s = lire(); const base = s || nouvellePartie(); base.hp = base.max; commencer(base); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauser(); });
 function pret(){ titre(); requestAnimationFrame(t => { dernier = t; boucle(t); }); }
 window.Temples = {tuer: () => ens.forEach(e => { if (!e.mort) degat(e, 99, false); }), etat: () => ({P, cur, st, ens, hero, mode}), commencer, nouvellePartie, entrer, frapper, lancer, lire, titre};
 })();
