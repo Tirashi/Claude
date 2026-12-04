@@ -1305,12 +1305,13 @@ function dessiner(){
         // un bout de route droit jusqu'au milieu de la case de la porte, puis le virage à 45° ; du côté opposé au virage, si le bord du terrain est proche,
         // le bout de route s'élargit jusqu'à lui : le bord du terrain descend tout droit et devient le bord de la route
         const lat = Math.sign(diags[0][0] * px + diags[0][1] * py), vO = lat > 0 ? (-vs[0] - hw < RF + cr ? vs[0] : -hw) : (vs[1] - hw < RF + cr ? vs[1] : hw), vI = lat > 0 ? hw : -hw;
-        const bout = [Q(D + cr + 2, vO), Q(D + cr + 2, vI), Q(0, vI), Q(0, vO)];
-        let coinV = [Q(0, vs[0]), Q(0, vs[1]), Q(-cs, vs[1]), Q(-cs, vs[0])];   // le coin extérieur du virage, entre le bout droit et le bord de la route en biais
-        coinV = couperPoly(coinV, -uy, ux, Cx, Cy, hw); coinV = couperPoly(coinV, uy, -ux, Cx, Cy, hw); coinV = couperPoly(coinV, ux, uy, Cx, Cy, 0);
-        const lo = Math.min(vO, vI), hi = Math.max(vO, vI); coinV = couperPoly(coinV, px, py, Cx, Cy, hi); coinV = couperPoly(coinV, -px, -py, Cx, Cy, -lo);
+        // un seul contour : bord du terrain (ou du bout droit) jusqu'à sa rencontre avec le bord de la route en biais, puis ce bord, sans marche ni creux
+        const nA = [-uy, ux], nB = [uy, -ux], nO = (nA[0] * px + nA[1] * py) * vO > 0 ? nA : nB, nI = nO === nA ? nB : nA;
+        const coupe = (n, v) => Q((hw - v * (n[0] * px + n[1] * py)) / (n[0] * dx + n[1] * dy), v);   // le côté v = cte rencontre le bord de la route (n·(P - C) = hw)
+        const F = n => [Cx + ux * cs * .5 + n[0] * hw, Cy + uy * cs * .5 + n[1] * hw];
+        const poly = [Q(D + cr + 2, vO), coupe(nO, vO), F(nO), F(nI), coupe(nI, vI), Q(D + cr + 2, vI)];
         for (const sg of [1, -1]) rT[(-dy * sg) + "," + (dx * sg)] = {rT: 0, rN: RF};
-        return {dx, dy, E0x, E0y, rayons, rT, ext, raccord: [bout, coinV]};
+        return {dx, dy, E0x, E0y, rayons, rT, ext, raccord: [poly]};
       }
     }
     const coin = (sx, sy) => sy < 0 ? (sx < 0 ? 0 : 1) : (sx > 0 ? 2 : 3);
