@@ -268,3 +268,6 @@ Incrémental de flotte spatiale inspiré de *Desk Space* (Steam) : analyse du je
 - 04/12 (v188) : Allées et Venues, raccord en diagonale refait d'après le dessin de l'utilisateur : bout de route droit sous le commerce (le bord du terrain descend tout droit et devient le bord de la route), puis virage à 45°.
 - 04/12 (v189) : Allées et Venues, raccord en diagonale d'un seul contour : le côté du bout droit file jusqu'au bord de la route en biais puis le suit (plus de petit creux au coude, entouré par l'utilisateur).
 - 04/12 (v190) : Allées et Venues, plus de tremblement des routes pendant le tracé (dessin direct et adouci passaient de l'un à l'autre avec une largeur différente) : seuil du filtre à 0,5, adoucissement immédiat sur un appareil rapide, sinon seulement doigt levé.
+- 04/12 : tremblement confirmé disparu sur le téléphone (v190).
+- 04/12 : raccords en diagonale (v189) validés sur le téléphone.
+- 04/12 (v191) : Allées et Venues, les commerces ne changent plus de type en cours de partie (`reconvertir` retiré) : un nouveau type sans place attend qu'il y en ait.
