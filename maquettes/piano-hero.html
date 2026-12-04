@@ -50,7 +50,7 @@ canvas{display:block;width:100%;height:340px;border-radius:12px}
 .C .key{background:#2c2560;color:#f2f0ff;border:2px solid #110d22;border-radius:0;font:400 7px 'Press Start 2P';box-shadow:inset 0 -6px 0 var(--k)}.C .key.p{background:var(--k);color:#000}
 .C canvas{border-radius:0}.C #vclav div[style]{font:400 7px/1.6 'Press Start 2P'!important}.C .pk .w{border-radius:0;font-family:'Press Start 2P';font-size:6px}.C .pk .b{border-radius:0}
 </style></head><body>
-<div class="tabs" id="t1"><button data-s="A" class="on">A · Console</button><button data-s="B">B · Pâte à sons</button><button data-s="C">C · Cartouche</button></div>
+<div class="tabs" id="t1"><button data-s="A" class="on">Thème sombre (console)</button><button data-s="B">Thème clair (pâte à sons)</button></div>
 <div class="tabs sub" id="t2"><button data-v="hero" class="on">Piano Hero</button><button data-v="clavier">Clavier dans l'atelier</button></div>
 <div class="note" id="note"></div>
 
@@ -72,15 +72,16 @@ canvas{display:block;width:100%;height:340px;border-radius:12px}
  </section>
 </div>
 <script>
-const TXT={hero:"<b>Piano Hero</b> : les notes tombent, touche la touche juste quand la note arrive sur la ligne. Joue pour de vrai (essaie « Ode à la joie »), ou lance « Voir comment » pour que la machine joue. Seuls des airs du domaine public sont prévus.",
+const TXT={hero:"<b>Piano Hero</b> : les notes tombent, touche la touche juste quand la note arrive sur la ligne. Joue pour de vrai (essaie « Au clair de la lune », où les mêmes notes se répètent), ou lance « Voir comment » pour que la machine joue. Seuls des airs du domaine public sont prévus.",
  clavier:"<b>Clavier dans l'atelier</b> : une octave (do à do) avec les touches noires. « Gamme » grise les notes qui sortent de la gamme choisie, pour que rien ne sonne faux. « Enregistrer » pose les notes jouées dans la mélodie."};
 const NM=['do','ré','mi','fa','sol','la','si','do'], FQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const SK={A:{bg:'#070912',line:'#1d2340',cols:['#ff7a59','#ffb703','#f2cc00','#4cc9a4','#2fb7c9','#8d6bff','#c06bff','#ff6bb5'],hit:'#3df5c0',txt:'#cfe4ff'},
  B:{bg:'#fffaf2',line:'#eadcc6',cols:['#ff7a59','#ffb703','#e6c000','#4cc9a4','#2fb7c9','#8d6bff','#c06bff','#ff6bb5'],hit:'#ff7a59',txt:'#3a2e4d'},
  C:{bg:'#110d22',line:'#2c2560',cols:['#e8264d','#ffb703','#ffd23f','#5cff8a','#3ad0ff','#8d6bff','#c06bff','#ff6bb5'],hit:'#ffd23f',txt:'#f2f0ff'}};
-const SONGS={ode:{n:'Ode à la joie',bpm:108,notes:[[2,0,1],[2,1,1],[3,2,1],[4,3,1],[4,4,1],[3,5,1],[2,6,1],[1,7,1],[0,8,1],[0,9,1],[1,10,1],[2,11,1],[2,12,1.5],[1,13.5,.5],[1,14,2]]},
+const SONGS={clair:{n:'Au clair de la lune',bpm:100,notes:[[0,0,1],[0,1,1],[0,2,1],[1,3,1],[2,4,2],[1,6,2],[0,8,1],[2,9,1],[1,10,1],[1,11,1],[0,12,2]]},
+ ode:{n:'Ode à la joie',bpm:108,notes:[[2,0,1],[2,1,1],[3,2,1],[4,3,1],[4,4,1],[3,5,1],[2,6,1],[1,7,1],[0,8,1],[0,9,1],[1,10,1],[2,11,1],[2,12,1.5],[1,13.5,.5],[1,14,2]]},
  frere:{n:'Frère Jacques',bpm:112,notes:[[0,0,1],[1,1,1],[2,2,1],[0,3,1],[0,4,1],[1,5,1],[2,6,1],[0,7,1],[2,8,1],[3,9,1],[4,10,2],[2,12,1],[3,13,1],[4,14,2]]}};
-let skin='A',view='hero',song='ode',slow=true,ac,run=null,pts=0,combo=0,hits=0,auto=false;
+let skin='A',view='hero',song='clair',slow=true,ac,run=null,pts=0,combo=0,hits=0,auto=false;
 const $=id=>document.getElementById(id),ph=$('ph'),cv=$('cv'),cx=cv.getContext('2d');
 function snd(l,v=.3){ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=typeof l=='number'&&l>20?l:FQ[l];o.connect(g);g.connect(ac.destination);const t=ac.currentTime;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.start(t);o.stop(t+.5)}
 // touches
@@ -100,7 +101,11 @@ function draw(t){const W=cv.clientWidth,H=cv.clientHeight,S=SK[skin],ly=H-14,w=W
  for(let i=1;i<8;i++){cx.fillStyle=S.line;cx.fillRect(i*w-.5,0,1,H)}cx.fillStyle=S.hit;cx.globalAlpha=.9;cx.fillRect(0,ly,W,3);cx.globalAlpha=1;
  if(!run){cx.fillStyle=S.txt;cx.globalAlpha=.6;cx.font='600 14px Outfit';cx.textAlign='center';cx.fillText('Touche ▶ Jouer',W/2,H/2);cx.globalAlpha=1;return}
  run.notes.forEach(n=>{if(n.h&&t>n.t+n.d)return;const yb=ly-(n.t-t)*SPEED(),yt=yb-n.d*SPEED();if(yb<0||yt>H)return;cx.fillStyle=n.m?'#555':SK[skin].cols[n.l];cx.globalAlpha=n.h?.45:1;
-  const x=n.l*w+3,ww=w-6,h=Math.max(14,yb-yt);cx.beginPath();cx.roundRect?cx.roundRect(x,yb-h,ww,h,skin=='C'?0:8):cx.rect(x,yb-h,ww,h);cx.fill();cx.globalAlpha=1})}
+  const x=n.l*w+4,ww=w-8,GAP=7,h=Math.max(20,yb-yt-GAP),y0=yb-GAP-h;cx.beginPath();cx.roundRect?cx.roundRect(x,y0,ww,h,9):cx.rect(x,y0,ww,h);cx.fill();
+  cx.globalAlpha=n.h?.45:1;cx.lineWidth=2;cx.strokeStyle=skin=='A'?'#070912':'#fffaf2';cx.stroke();
+  cx.fillStyle='rgba(255,255,255,.45)';cx.beginPath();cx.roundRect?cx.roundRect(x+4,y0+3,ww-8,5,3):cx.rect(x+4,y0+3,ww-8,5);cx.fill();
+  cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(x+3,y0+h-4,ww-6,3);
+  if(!n.m){cx.fillStyle='#fff';cx.font='700 12px Outfit';cx.textAlign='center';cx.fillText(NM[n.l],x+ww/2,y0+h-9)}cx.globalAlpha=1})}
 let prev=-9;
 function loop(){if(!run)return;const t=now();draw(t);
  run.notes.forEach(n=>{if(auto&&!n.h&&t>=n.t){n.h=true;snd(n.l,.25);combo++;hits++;pts+=100;flash('PARFAIT !',true);hud()}
