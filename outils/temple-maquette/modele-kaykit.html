@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Temple · essai de KayKit en 3D</title>
+<style>
+/* Essai du pack KayKit Dungeon (murs, sol, colonnes, torches, coffre) avec les personnages animés de KayKit Adventurers et Skeletons (Kay Lousberg, CC0). */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0f1220;color:#e9eefb;font:600 14px/1.4 system-ui,sans-serif;display:flex;justify-content:center;min-height:100vh;touch-action:manipulation;user-select:none}
+.wrap{width:min(100vw,440px);padding:10px 10px 24px}
+h1{font-size:16px;margin:6px 0 2px}.sous{font-size:12px;color:#9aa6c8;margin:0 0 8px}
+.hud{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:10px;margin-bottom:6px;background:#1c2136}
+.hud svg{width:22px;height:22px}.hud .vide path{fill:#3a3f5a}.hud .coeurs{display:flex;gap:4px}
+.persos{display:flex;gap:6px;margin-bottom:8px}.persos button{flex:1;padding:7px 2px;border:0;border-radius:10px;background:#1c2136;color:#9aa6c8;font:700 12px system-ui}.persos button.on{background:#e9eefb;color:#0f1220}
+.scene{position:relative;width:100%;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#07080f}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.msg{position:absolute;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000c;color:#fff;font-size:13px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}.msg.on{opacity:1}
+.cmd{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:0 6px}
+.croix{display:grid;grid-template:repeat(3,56px)/repeat(3,56px);gap:2px}
+.croix button,.bt{border:0;background:#262c47;color:#e9eefb;font-size:20px;border-radius:12px}.croix button.p{background:#4b5688}
+.bt{width:78px;height:78px;border-radius:50%;font:800 14px system-ui;background:#b8433f}.bt:active{filter:brightness(1.3)}
+.note{font-size:12px;color:#9aa6c8;margin-top:12px;line-height:1.55}.note b{color:#e9eefb}
+#chg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07080f;color:#9aa6c8}
+</style></head>
+<body><div class="wrap">
+<h1>Temple · essai de KayKit en 3D</h1>
+<p class="sous">Salle bâtie avec le KayKit Dungeon Pack, personnages animés KayKit. Marche dans toutes les directions, frappe, affronte un squelette puis le géant.</p>
+<div class="persos" id="persos"><button data-p="Knight" class="on">Chevalier</button><button data-p="Rogue_Hooded">Voleur</button><button data-p="Barbarian">Barbare</button><button data-p="Mage">Mage</button><button data-p="Ranger">Rôdeur</button></div>
+<div class="hud"><div class="coeurs" id="coeurs"></div><div id="info">Ennemis : 3</div></div>
+<div class="scene" id="scene"><canvas id="cv"></canvas><div id="chg">Chargement des modèles…</div><div class="msg" id="msg"></div></div>
+<div class="cmd">
+ <div class="croix" id="croix"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><span></span><button data-k="right">▶</button><span></span><button data-k="down">▼</button><span></span></div>
+ <button class="bt" id="bA">COUP</button>
+</div>
+<p class="note"><b>Ce que ça donne :</b> le héros peut s'orienter dans toutes les directions (pas seulement 4) sans aucun sprite à dessiner ; les animations (marche, course, coups, bouclier, arc, sorts, mort) sont déjà là ; les murs, le sol, les colonnes et les torches du pack se posent comme des Lego. <b>En contrepartie :</b> c'est de la 3D (plus lourd, caméra à régler), et les énigmes se jouent sur une grille que la caméra rend moins lisible que le pixel art.<br>
+<b>Pack :</b> KayKit Dungeon Pack, Adventurers, Skeletons, Character Animations (Kay Lousberg, CC0).</p>
+</div>
+<script>window.createImageBitmap=undefined;</script>
+<script>/*THREE*/</script>
+<script>/*GLTF*/</script>
+<script>/*KD*/</script>
+<script>/*AVENTURIERS*/</script>
+<script>
+"use strict";
+const octets=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new DataView(u.buffer);};
+const geos={};
+function geo(nom){
+ if(geos[nom])return geos[nom];const e=KD[nom];if(!e)throw new Error('modèle inconnu '+nom);
+ const [n,ni,b64]=e,dv=octets(b64),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
+ for(let i=0;i<n*3;i++,o+=2)pos[i]=dv.getInt16(o,true)/4096;for(let i=0;i<n*3;i++,o+=1)nor[i]=dv.getInt8(o)/127;for(let i=0;i<n*2;i++,o+=2)uv[i]=dv.getUint16(o,true)/65535;
+ const grand=n>=65536,idx=grand?new Uint32Array(ni):new Uint16Array(ni);for(let i=0;i<ni;i++,o+=grand?4:2)idx[i]=grand?dv.getUint32(o,true):dv.getUint16(o,true);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeBoundingBox();return geos[nom]=g;
+}
+const cv=document.getElementById('cv'),box=document.getElementById('scene');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07080f);scene.fog=new THREE.Fog(0x07080f,16,34);
+const cam=new THREE.PerspectiveCamera(40,4/5,.1,100);
+scene.add(new THREE.HemisphereLight(0x8fa6ff,0x2a1a30,.65));
+const sun=new THREE.DirectionalLight(0xffe8c8,.8);sun.position.set(-5,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:40});sun.shadow.bias=-.001;scene.add(sun);
+function resize(){const w=box.clientWidth,h=box.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);
+// matière de l'atlas du Dungeon Pack
+const texD=new THREE.Texture();texD.flipY=false;texD.encoding=THREE.sRGBEncoding;{const im=new Image();im.onload=()=>{texD.image=im;texD.needsUpdate=true;};im.src=KD_TEX;}
+const matD=new THREE.MeshStandardMaterial({map:texD,roughness:.8,metalness:0});
+function obj(nom,x,z,ry=0,s=1){const m=new THREE.Mesh(geo(nom),matD);m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(s);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+// ----- la salle : 7 × 8 cases de 2 unités -----
+const TW=7,TH=8,U=2,X0=-(TW-1)*U/2,Z0=-(TH-1)*U/2;
+const room=[];
+for(let i=0;i<TW;i++)for(let j=0;j<TH;j++)obj((i+j)%5===0?'floor_tile_large_rocks':'floor_tile_large',X0+i*U,Z0+j*U);
+const HX=TW*U/2,HZ=TH*U/2;
+for(let i=0;i<TW;i++){obj(i===3?'wall_doorway':'wall',X0+i*U,-HZ,0);obj('wall',X0+i*U,HZ,Math.PI);}
+for(let j=0;j<TH;j++){obj('wall',-HX,Z0+j*U,Math.PI/2);obj('wall',HX,Z0+j*U,-Math.PI/2);}
+[[-HX,-HZ],[HX,-HZ],[-HX,HZ],[HX,HZ]].forEach(([x,z])=>obj('pillar',x,z));
+const lights=[];
+[-4,4].forEach(x=>{obj('torch_mounted',x,-HZ+.9,0);const l=new THREE.PointLight(0xff9a3c,1.4,11,1.6);l.position.set(x,2.2,-HZ+1.6);scene.add(l);lights.push(l);});
+[-HX+1,HX-1].forEach(x=>{obj('torch_mounted',x,2.5,Math.PI/2*(x<0?1:-1));});
+obj('chest_gold',-HX+1.6,HZ-3,Math.PI/2);obj('crates_stacked',HX-1.6,HZ-1.6,-.3);obj('barrel_large',-HX+1.3,-HZ+1.5);obj('box_large',HX-1.5,-HZ+1.6,.4);obj('column',-3,-1);obj('column',3,-1);
+// ----- personnages -----
+const AV={modeles:{},mats:{},armes:{},clips:{}};
+const TEXTURE_ARME={sword_1handed:'Knight',sword_2handed_color:'Knight',shield_badge_color:'Knight',bow_withString:'Ranger',arrow_bow:'Ranger',axe_1handed:'Barbarian',dagger:'Rogue_Hooded',staff:'Mage',Skeleton_Blade:'Skeleton_Warrior',Skeleton_Axe:'Skeleton_Warrior',Skeleton_Staff:'Skeleton_Warrior',Skeleton_Shield_Small_A:'Skeleton_Warrior'};
+const ARMES_PERSO={Knight:['sword_1handed','shield_badge_color'],Rogue_Hooded:['dagger',null],Barbarian:['axe_1handed',null],Mage:['staff',null],Ranger:['sword_1handed',null],Skeleton_Warrior:['Skeleton_Blade','Skeleton_Shield_Small_A']};
+async function prep(){
+ const ch=new THREE.GLTFLoader(),lire=src=>new Promise((ok,ko)=>ch.parse(src,'',ok,ko));
+ for(const p of Object.keys(ARMES_PERSO)){
+  const g=await lire(Uint8Array.from(atob(AVENTURIERS.persos[p]),c=>c.charCodeAt(0)).buffer);AV.modeles[p]=g.scene;
+  let carte=null;g.scene.traverse(o=>{if(o.isMesh&&!carte)carte=o.material.map;});
+  const t=new THREE.CanvasTexture((()=>{const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(carte.image,0,0,256,256);return c;})());t.flipY=false;t.encoding=THREE.sRGBEncoding;
+  AV.mats[p]={peau:new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:0,skinning:true}),fixe:new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:0})};
+ }
+ for(const a in AVENTURIERS.armes){try{AV.armes[a]=(await lire(AVENTURIERS.armes[a])).scene;}catch(e){}}
+ AVENTURIERS.clips.forEach(j=>{AV.clips[j.name]=THREE.AnimationClip.parse(j);});
+ const b=new THREE.Box3().setFromObject(AV.modeles.Knight);AV.haut=b.max.y-b.min.y;
+}
+function perso(type,haut){
+ const o=THREE.SkeletonUtils.clone(AV.modeles[type]),m=AV.mats[type];
+ o.traverse(x=>{if(x.isMesh){x.material=x.isSkinnedMesh?m.peau:m.fixe;x.castShadow=true;x.frustumCulled=false;}});
+ const [d,gch]=ARMES_PERSO[type];
+ const arme=(nom,os)=>{if(!nom||!AV.armes[nom])return;const w=AV.armes[nom].clone(),src=TEXTURE_ARME[nom],mw=src&&AV.mats[src]&&AV.mats[src].fixe;w.traverse(x=>{if(x.isMesh){if(mw)x.material=mw;x.castShadow=true;}});const main=o.getObjectByName(os);if(main)main.add(w);};
+ arme(d,'handslotr');arme(gch,'handslotl');
+ o.scale.setScalar(haut/AV.haut);const g=new THREE.Group();g.add(o);g.userData={mixer:new THREE.AnimationMixer(o),actions:{},courant:null};return g;
+}
+function jouer(g,nom,une=false){const u=g.userData;if(!AV.clips[nom])return null;const a=u.actions[nom]||(u.actions[nom]=u.mixer.clipAction(AV.clips[nom]));if(u.courant===a&&!une)return a;a.reset();a.setLoop(une?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=une;if(u.courant&&u.courant!==a)u.courant.fadeOut(.15);a.fadeIn(.15).play();u.courant=a;return a;}
+// ----- jeu -----
+let H,hero=null,en=[],hp=3,held=new Set(),atk=0,hit=false,hurt=0,msgT=0,type='Knight',fini=false;
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z" fill="#ef4f6a"/></svg>';
+function hud(){document.getElementById('coeurs').innerHTML=[0,1,2].map(i=>i<hp?HEART:HEART.replace('<svg','<svg class="vide"')).join('');document.getElementById('info').textContent=fini?(hp>0?'Salle vaincue !':'Tombé…'):'Ennemis : '+en.filter(e=>!e.mort).length;}
+function say(t,d=3){msgT=d;const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');}
+function poser(){
+ if(hero)scene.remove(hero.g);hero={g:perso(type,1.7),x:0,z:5.5,ang:Math.PI,v:0};scene.add(hero.g);hero.g.position.set(hero.x,0,hero.z);hero.g.rotation.y=hero.ang;jouer(hero.g,'Idle_A');
+}
+function nouvelle(){
+ en.forEach(e=>scene.remove(e.g));en=[];hp=3;fini=false;atk=0;hurt=0;poser();
+ const mk=(x,z,h,pv,boss)=>{const g=perso('Skeleton_Warrior',h);g.position.set(x,0,z);scene.add(g);jouer(g,'Idle_A');return {g,x,z,hp:pv,max:pv,boss,tm:Math.random(),atk:0,ang:0,mort:false,hurt:0};};
+ en=[mk(-3,-2,1.7,2),mk(3.5,-3,1.7,2),mk(0,-5,3.6,7,true)];hud();say("Frappe les squelettes. Le géant garde la porte.",4);
+}
+function frapper(){if(fini||atk>0)return;atk=.62;hit=false;jouer(hero.g,'Melee_1H_Attack_Chop',true);}
+function update(dt){
+ lights.forEach((l,i)=>l.intensity=1.4+Math.sin(performance.now()/90+i*2)*.25);
+ if(msgT>0){msgT-=dt;if(msgT<=0)document.getElementById('msg').classList.remove('on');}
+ hero.g.userData.mixer.update(dt);en.forEach(e=>e.g.userData.mixer.update(dt));
+ if(fini)return;
+ hurt=Math.max(0,hurt-dt);
+ let dx=(held.has('right')?1:0)-(held.has('left')?1:0),dz=(held.has('down')?1:0)-(held.has('up')?1:0);
+ if(atk>0){atk-=dt;if(!hit&&atk<.36){hit=true;const fx=Math.sin(hero.ang),fz=Math.cos(hero.ang);
+   en.forEach(e=>{if(e.mort)return;const ex=e.x-hero.x,ez=e.z-hero.z,d=Math.hypot(ex,ez),r=e.boss?3.4:2.4;if(d<r&&(ex*fx+ez*fz)/(d||1)>.2){e.hp--;e.hurt=.3;jouer(e.g,'Hit_A',true);if(e.hp<=0){e.mort=true;jouer(e.g,'Skeletons_Death',true);hud();if(en.every(q=>q.mort)){fini=true;say("Le temple est à toi !",5);hud();}}}});}
+  if(atk<=0)jouer(hero.g,'Idle_A');}
+ else if(dx||dz){const l=Math.hypot(dx,dz);dx/=l;dz/=l;const sp=4.6;hero.x=Math.max(-HX+1.2,Math.min(HX-1.2,hero.x+dx*sp*dt));hero.z=Math.max(-HZ+1.2,Math.min(HZ-1.2,hero.z+dz*sp*dt));
+  const cible=Math.atan2(dx,dz);let d=cible-hero.ang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;hero.ang+=d*Math.min(1,dt*14);jouer(hero.g,'Running_A');}
+ else jouer(hero.g,'Idle_A');
+ hero.g.position.set(hero.x,0,hero.z);hero.g.rotation.y=hero.ang;hero.g.visible=!(hurt>0&&Math.floor(performance.now()/60)%2);
+ for(const e of en){if(e.mort)continue;const ex=hero.x-e.x,ez=hero.z-e.z,d=Math.hypot(ex,ez);e.ang=Math.atan2(ex,ez);e.g.rotation.y=e.ang;
+  const r=e.boss?3:1.8;
+  if(e.atk>0){e.atk-=dt;if(e.atk<.3&&!e.did){e.did=true;if(d<r+.6&&hurt<=0){hp--;hurt=1.2;hud();if(hp<=0){fini=true;jouer(hero.g,'Death_A',true);hud();say("Tu es tombé…",4);}}}}
+  else if(d>r){const sp=e.boss?1.4:2;e.x+=ex/d*sp*dt;e.z+=ez/d*sp*dt;e.g.position.set(e.x,0,e.z);jouer(e.g,'Walking_A');}
+  else{e.atk=.9;e.did=false;jouer(e.g,'Melee_1H_Attack_Chop',true);}
+  e.g.position.set(e.x,0,e.z);}
+ cam.position.set(hero.x*.75,11.5,hero.z*.75+9.5);cam.lookAt(hero.x*.75,0,hero.z*.75-1);
+}
+const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right'};
+addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){held.add(k);e.preventDefault();}else if(e.key===' '||e.key==='x'){frapper();e.preventDefault();}});
+addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)held.delete(k);});
+document.querySelectorAll('#croix button').forEach(b=>{const d=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d);b.classList.add('p');});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{held.delete(d);b.classList.remove('p');}));});
+document.getElementById('bA').addEventListener('pointerdown',e=>{e.preventDefault();frapper();});
+document.querySelectorAll('#persos button').forEach(b=>b.onclick=()=>{type=b.dataset.p;document.querySelectorAll('#persos button').forEach(x=>x.classList.toggle('on',x===b));const p0={x:hero.x,z:hero.z,ang:hero.ang};poser();hero.x=p0.x;hero.z=p0.z;hero.ang=p0.ang;});
+let last=performance.now();
+function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);R.render(scene,cam);requestAnimationFrame(boucle);}
+prep().then(()=>{document.getElementById('chg').remove();resize();nouvelle();window.__T={hero:()=>hero,en:()=>en,hp:()=>hp,fini:()=>fini};requestAnimationFrame(boucle);}).catch(e=>{document.getElementById('chg').textContent='Erreur : '+e.message;console.error(e);});
+</script></body></html>
