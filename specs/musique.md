@@ -14,5 +14,6 @@ Atelier (pas un jeu) : découvrir la création musicale, très simple. Idée de 
 `rangs[r][s]` = durée en pas de la note qui commence au pas `s` (0 = rien). Une note qui en recouvre une autre la raccourcit ; le tracé s'arrête avant la note suivante.
 
 ## Fait / reste
-- 04/12, session 1 : outil jouable dans `musique/` (pas encore sur l'accueil).
-- Reste : essai sur le téléphone ; fiche d'accueil + objet d'étagère + étiquette ; `transfert` LUDO1 (`musique.v1`) ; `sw.js` ; un lecteur du `.musique.json` partagé dans `commun/` pour l'utiliser comme musique de jeu ; défaire / refaire ?
+- 04/12, session 1 : outil jouable dans `musique/` ; numéros ♪ 1 à ♪ 6 sur les rangs de mélodie (retour de l'utilisateur).
+- 04/12 : **sur l'accueil** (`musique/fiche.js`, objet « synthé » = `objet: "synth"` dans `OBJETS` d'`accueil.js`, icône `musique`, ligne du journal, `transfert` LUDO1 qui ne remplace jamais un morceau déjà présent, `sw.js` v192).
+- Reste : essai sur le téléphone ; un lecteur du `.musique.json` partagé dans `commun/` pour l'utiliser comme musique de jeu ; défaire / refaire ?
