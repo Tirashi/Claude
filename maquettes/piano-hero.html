@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier de musique — clavier et Piano Hero (maquette 2)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Press+Start+2P&family=Outfit:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Outfit,system-ui,sans-serif;background:#222;color:#fff;padding:10px 10px 40px}
+.tabs{display:flex;gap:6px;max-width:420px;margin:0 auto 8px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:90px;padding:9px 4px;border:0;border-radius:10px;background:#444;color:#ddd;font:600 13px Outfit;cursor:pointer}
+.tabs button.on{background:#fff;color:#000}.tabs.sub button{background:#333;font-size:12px}.tabs.sub button.on{background:#fff;color:#000}
+.note{max-width:420px;margin:0 auto 10px;font-size:13px;color:#bbb;line-height:1.35}
+.phone{max-width:420px;margin:0 auto;border-radius:22px;padding:12px;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ttl{font-weight:600;font-size:15px}
+.btn{border:0;cursor:pointer;font:600 13px Outfit;padding:9px 12px;color:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.hud{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 2px}
+.hud b{font-size:22px}.hud small{display:block;font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+.stage{position:relative}
+canvas{display:block;width:100%;height:340px;border-radius:12px}
+.fb{position:absolute;left:0;right:0;top:46%;text-align:center;font-weight:600;font-size:24px;pointer-events:none;opacity:0;transition:opacity .3s}
+.fb.on{opacity:1}
+.keys{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:6px}
+.key{height:92px;border:0;border-radius:0 0 9px 9px;cursor:pointer;font:600 11px Outfit;padding:0 0 8px;display:flex;align-items:flex-end;justify-content:center}
+.key.p{transform:translateY(3px)}
+.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#000a;border-radius:22px;gap:10px;font-size:18px}
+.end .btn{justify-self:center}
+/* clavier de l'atelier */
+.pk{position:relative;height:120px;margin-top:8px}
+.pk .w{position:absolute;top:0;bottom:0;border:0;border-radius:0 0 8px 8px;background:#f4f1ea;color:#555;font:600 10px Outfit;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;box-shadow:inset 0 -4px 0 #cfc9ba}
+.pk .b{position:absolute;top:0;height:72px;border:0;border-radius:0 0 6px 6px;background:#161a2b;box-shadow:inset 0 -3px 0 #000;z-index:2}
+.pk .w.p{background:#3df5c0}.pk .b.p{background:#3df5c0}.pk .off{opacity:.28}
+.rec{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.strip{display:flex;gap:3px;flex-wrap:wrap;min-height:28px;margin-top:6px}
+.strip i{font-style:normal;font-size:11px;padding:4px 7px;border-radius:6px;background:#27305a}
+/* A : console néon */
+.A{background:#0b0d17;color:#cfe4ff}.A .btn{background:#161a2b;box-shadow:inset 0 0 0 1px #2c3354;border-radius:8px}.A .btn.on{box-shadow:inset 0 0 0 2px #3df5c0}
+.A .btn.go{background:#3df5c0;color:#05231b;box-shadow:0 0 16px #3df5c088}
+.A .key{background:#161a2b;color:#9fb0dc;box-shadow:inset 0 -5px 0 var(--k)}.A .key.p{background:var(--k);color:#000}
+.A .ttl{letter-spacing:.14em;text-transform:uppercase;font-size:13px}
+/* B : clair, doux */
+.B{background:#fff6e8;color:#3a2e4d;font-family:Fredoka,Outfit,sans-serif}.B .btn{background:#fff;border-radius:99px;box-shadow:0 2px 0 #eadcc6;font-family:Fredoka}.B .btn.on{background:#ffd6c9}
+.B .btn.go{background:#ff7a59;color:#fff;box-shadow:0 3px 0 #c9502f}
+.B .key{background:#fff;color:#7b6c96;border-radius:0 0 14px 14px;box-shadow:inset 0 -6px 0 var(--k),0 2px 0 #eadcc6}.B .key.p{background:var(--k);color:#fff}
+.B .end{color:#fff}
+/* C : cartouche rétro */
+.C{background:#1e1840;color:#f2f0ff;font-family:'Press Start 2P',monospace;border:4px solid #4b4a5c}.C .ttl{font:400 10px 'Press Start 2P';color:#ffd23f;text-shadow:2px 2px 0 #000}
+.C .btn{font:400 8px 'Press Start 2P';background:#000;border:2px solid #fff;border-radius:3px;padding:9px 8px}.C .btn.go{background:#e8264d}.C .btn.on{background:#2c2560}
+.C .hud b{font:400 14px 'Press Start 2P'}.C .hud small{font:400 6px 'Press Start 2P'}.C .fb{font:400 12px 'Press Start 2P'}
+.C .key{background:#2c2560;color:#f2f0ff;border:2px solid #110d22;border-radius:0;font:400 7px 'Press Start 2P';box-shadow:inset 0 -6px 0 var(--k)}.C .key.p{background:var(--k);color:#000}
+.C canvas{border-radius:0}.C #vclav div[style]{font:400 7px/1.6 'Press Start 2P'!important}.C .pk .w{border-radius:0;font-family:'Press Start 2P';font-size:6px}.C .pk .b{border-radius:0}
+</style></head><body>
+<div class="tabs" id="t1"><button data-s="A" class="on">A · Console</button><button data-s="B">B · Pâte à sons</button><button data-s="C">C · Cartouche</button></div>
+<div class="tabs sub" id="t2"><button data-v="hero" class="on">Piano Hero</button><button data-v="clavier">Clavier dans l'atelier</button></div>
+<div class="note" id="note"></div>
+
+<div class="phone A" id="ph">
+ <section id="vhero">
+  <div class="top"><div class="ttl">Piano Hero</div><div class="chips" id="songs"></div></div>
+  <div class="hud"><div><small>Score</small><b id="sc">0</b></div><div><small>Série</small><b id="co">0</b></div><div><small>Étoiles</small><b id="st">☆☆☆</b></div></div>
+  <div class="stage"><canvas id="cv"></canvas><div class="fb" id="fb"></div></div>
+  <div class="keys" id="keys"></div>
+  <div class="top" style="margin:10px 0 0"><div class="chips"><button class="btn go" id="go">▶ Jouer</button><button class="btn" id="demo">👀 Voir comment</button></div><button class="btn" id="vit">Lent</button></div>
+  <div class="end" id="end" hidden><div id="endt"></div><button class="btn go" id="again">Rejouer</button></div>
+ </section>
+ <section id="vclav" hidden>
+  <div class="top"><div class="ttl">Clavier</div><div class="chips"><button class="btn" id="gam">Gamme : toutes les notes</button></div></div>
+  <div style="font-size:12px;opacity:.7">Joue au doigt. Sous la grille de l'atelier, on peut aussi enregistrer ce que tu joues : les notes se posent dans la mélodie.</div>
+  <div class="pk" id="pk"></div>
+  <div class="rec"><button class="btn go" id="rec">● Enregistrer</button><button class="btn" id="clr">Effacer</button></div>
+  <div class="strip" id="strip"></div>
+ </section>
+</div>
+<script>
+const TXT={hero:"<b>Piano Hero</b> : les notes tombent, touche la touche juste quand la note arrive sur la ligne. Joue pour de vrai (essaie « Ode à la joie »), ou lance « Voir comment » pour que la machine joue. Seuls des airs du domaine public sont prévus.",
+ clavier:"<b>Clavier dans l'atelier</b> : une octave (do à do) avec les touches noires. « Gamme » grise les notes qui sortent de la gamme choisie, pour que rien ne sonne faux. « Enregistrer » pose les notes jouées dans la mélodie."};
+const NM=['do','ré','mi','fa','sol','la','si','do'], FQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
+const SK={A:{bg:'#070912',line:'#1d2340',cols:['#ff7a59','#ffb703','#f2cc00','#4cc9a4','#2fb7c9','#8d6bff','#c06bff','#ff6bb5'],hit:'#3df5c0',txt:'#cfe4ff'},
+ B:{bg:'#fffaf2',line:'#eadcc6',cols:['#ff7a59','#ffb703','#e6c000','#4cc9a4','#2fb7c9','#8d6bff','#c06bff','#ff6bb5'],hit:'#ff7a59',txt:'#3a2e4d'},
+ C:{bg:'#110d22',line:'#2c2560',cols:['#e8264d','#ffb703','#ffd23f','#5cff8a','#3ad0ff','#8d6bff','#c06bff','#ff6bb5'],hit:'#ffd23f',txt:'#f2f0ff'}};
+const SONGS={ode:{n:'Ode à la joie',bpm:108,notes:[[2,0,1],[2,1,1],[3,2,1],[4,3,1],[4,4,1],[3,5,1],[2,6,1],[1,7,1],[0,8,1],[0,9,1],[1,10,1],[2,11,1],[2,12,1.5],[1,13.5,.5],[1,14,2]]},
+ frere:{n:'Frère Jacques',bpm:112,notes:[[0,0,1],[1,1,1],[2,2,1],[0,3,1],[0,4,1],[1,5,1],[2,6,1],[0,7,1],[2,8,1],[3,9,1],[4,10,2],[2,12,1],[3,13,1],[4,14,2]]}};
+let skin='A',view='hero',song='ode',slow=true,ac,run=null,pts=0,combo=0,hits=0,auto=false;
+const $=id=>document.getElementById(id),ph=$('ph'),cv=$('cv'),cx=cv.getContext('2d');
+function snd(l,v=.3){ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=typeof l=='number'&&l>20?l:FQ[l];o.connect(g);g.connect(ac.destination);const t=ac.currentTime;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.start(t);o.stop(t+.5)}
+// touches
+const keys=$('keys');for(let i=0;i<8;i++){const b=document.createElement('button');b.className='key';b.textContent=NM[i];b.dataset.i=i;b.onpointerdown=e=>{e.preventDefault();b.classList.add('p');press(i)};b.onpointerup=b.onpointerleave=()=>b.classList.remove('p');keys.appendChild(b)}
+function colors(){const c=SK[skin].cols;[...keys.children].forEach((b,i)=>b.style.setProperty('--k',c[i]))}colors();
+const sb=$('songs');Object.keys(SONGS).forEach(k=>{const b=document.createElement('button');b.className='btn'+(k==song?' on':'');b.textContent=SONGS[k].n;b.onclick=()=>{song=k;[...sb.children].forEach(x=>x.classList.toggle('on',x==b));stop()};sb.appendChild(b)});
+function size(){const r=cv.getBoundingClientRect(),d=2;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+const SPEED=()=>slow?150:230;
+function start(a){stop();auto=a;const s=SONGS[song],bs=60/s.bpm;run={t0:performance.now()/1000+2,bs,notes:s.notes.map(n=>({l:n[0],t:n[1]*bs,d:n[2]*bs,h:false,m:false})),end:0};run.end=Math.max(...run.notes.map(n=>n.t+n.d))+1.5;pts=0;combo=0;hits=0;$('end').hidden=true;hud();requestAnimationFrame(loop)}
+function stop(){run=null;pts=0;combo=0;hits=0;hud();draw(-2)}
+function now(){return performance.now()/1000-run.t0}
+function press(l){snd(l);if(!run||auto)return;const t=now();let best=null;run.notes.forEach(n=>{if(n.l==l&&!n.h&&!n.m&&Math.abs(n.t-t)<.28&&(!best||Math.abs(n.t-t)<Math.abs(best.t-t)))best=n});
+ if(best){best.h=true;const e=Math.abs(best.t-t);combo++;hits++;pts+=(e<.1?100:60)+combo*2;flash(e<.1?'PARFAIT !':'BIEN',true)}else{combo=0;flash('RATÉ',false)}hud()}
+function flash(t,ok){const f=$('fb');f.textContent=t;f.style.color=ok?SK[skin].hit:'#ff5d73';f.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>f.classList.remove('on'),420)}
+function hud(){$('sc').textContent=pts;$('co').textContent=combo;const tot=run?run.notes.length:SONGS[song].notes.length,r=hits/tot,s=r>.9?3:r>.65?2:r>.3?1:0;$('st').textContent='★'.repeat(s)+'☆'.repeat(3-s)}
+function draw(t){const W=cv.clientWidth,H=cv.clientHeight,S=SK[skin],ly=H-14,w=W/8;cx.fillStyle=S.bg;cx.fillRect(0,0,W,H);
+ for(let i=1;i<8;i++){cx.fillStyle=S.line;cx.fillRect(i*w-.5,0,1,H)}cx.fillStyle=S.hit;cx.globalAlpha=.9;cx.fillRect(0,ly,W,3);cx.globalAlpha=1;
+ if(!run){cx.fillStyle=S.txt;cx.globalAlpha=.6;cx.font='600 14px Outfit';cx.textAlign='center';cx.fillText('Touche ▶ Jouer',W/2,H/2);cx.globalAlpha=1;return}
+ run.notes.forEach(n=>{if(n.h&&t>n.t+n.d)return;const yb=ly-(n.t-t)*SPEED(),yt=yb-n.d*SPEED();if(yb<0||yt>H)return;cx.fillStyle=n.m?'#555':SK[skin].cols[n.l];cx.globalAlpha=n.h?.45:1;
+  const x=n.l*w+3,ww=w-6,h=Math.max(14,yb-yt);cx.beginPath();cx.roundRect?cx.roundRect(x,yb-h,ww,h,skin=='C'?0:8):cx.rect(x,yb-h,ww,h);cx.fill();cx.globalAlpha=1})}
+let prev=-9;
+function loop(){if(!run)return;const t=now();draw(t);
+ run.notes.forEach(n=>{if(auto&&!n.h&&t>=n.t){n.h=true;snd(n.l,.25);combo++;hits++;pts+=100;flash('PARFAIT !',true);hud()}
+  if(!auto&&!n.h&&!n.m&&t>n.t+.28){n.m=true;combo=0;hud()}});
+ if(t>run.end){const tot=run.notes.length,r=hits/tot,s=r>.9?3:r>.65?2:r>.3?1:0;$('endt').innerHTML=(auto?'Voilà comment ça se joue !':'Terminé !<br>'+pts+' points<br>'+'★'.repeat(s)+'☆'.repeat(3-s));$('end').hidden=false;run=null;return}
+ requestAnimationFrame(loop)}
+$('go').onclick=()=>start(false);$('demo').onclick=()=>start(true);$('again').onclick=()=>start(false);$('vit').onclick=()=>{slow=!slow;$('vit').textContent=slow?'Lent':'Rapide'};
+addEventListener('keydown',e=>{const i='asdfghjk'.indexOf(e.key);if(i>=0&&view=='hero'){keys.children[i].classList.add('p');press(i)}});addEventListener('keyup',e=>{const i='asdfghjk'.indexOf(e.key);if(i>=0)keys.children[i].classList.remove('p')});
+// clavier de l'atelier : une octave avec noires
+const WH=[0,2,4,5,7,9,11,12],BL={1:1,3:3,6:6,8:8,10:10}, pk=$('pk'),GAM=[0,2,4,7,9,12];let gamOn=false,recOn=false;const strip=$('strip'),BN=['do','do♯','ré','ré♯','mi','fa','fa♯','sol','sol♯','la','la♯','si','do'];
+function kb(){pk.innerHTML='';const wd=100/8;WH.forEach((s,i)=>mk(s,'w',i*wd,wd));[1,3,6,8,10].forEach(s=>{const i=WH.findIndex(x=>x>s)-1;mk(s,'b',(i+1)*wd-wd*.3,wd*.6)})}
+function mk(s,c,x,w){const b=document.createElement('button');b.className=c;b.style.left=x+'%';b.style.width=w+'%';if(c=='w')b.textContent=BN[s];if(gamOn&&GAM.indexOf(s)<0)b.classList.add('off');
+ b.onpointerdown=e=>{e.preventDefault();b.classList.add('p');snd(261.63*Math.pow(2,s/12));if(recOn){const i=document.createElement('i');i.textContent=BN[s];strip.appendChild(i)}};b.onpointerup=b.onpointerleave=()=>b.classList.remove('p');pk.appendChild(b)}
+$('gam').onclick=()=>{gamOn=!gamOn;$('gam').textContent=gamOn?'Gamme : seulement la gamme':'Gamme : toutes les notes';kb()};
+$('rec').onclick=()=>{recOn=!recOn;$('rec').textContent=recOn?'■ Arrêter':'● Enregistrer'};$('clr').onclick=()=>strip.innerHTML='';kb();
+// onglets
+document.querySelectorAll('#t1 button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#t1 button').forEach(x=>x.classList.toggle('on',x==b));skin=b.dataset.s;ph.className='phone '+skin;colors();if(!run)draw(-2)});
+document.querySelectorAll('#t2 button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#t2 button').forEach(x=>x.classList.toggle('on',x==b));view=b.dataset.v;$('vhero').hidden=view!='hero';$('vclav').hidden=view!='clavier';$('note').innerHTML=TXT[view];if(view=='hero'){size();if(!run)draw(-2)}});
+$('note').innerHTML=TXT.hero;addEventListener('resize',()=>{size();if(!run)draw(-2)});size();draw(-2);
+</script></body></html>
