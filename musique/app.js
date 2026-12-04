@@ -7,7 +7,7 @@ var AMBIANCES = {"Joyeux":[0,2,4,7,9], "Rêveur":[0,2,3,7,10], "Mystère":[0,1,4
 // rangs de haut en bas : mélodie aiguë -> grave, basse, percussions
 var DEFS = [];
 var COUL_MEL = ["#ff6bb5","#e96bd0","#c06bff","#a06bff","#8d6bff","#7f7bff"];
-for (var d = 5; d >= 0; d--) DEFS.push({lab: d == 5 ? "Mélodie" : "", type: "m", deg: d, k: COUL_MEL[5 - d]});
+for (var d = 5; d >= 0; d--) DEFS.push({lab: "♪ " + (d + 1), type: "m", deg: d, k: COUL_MEL[5 - d]});
 DEFS.push({lab: "Basse haut", type: "b", deg: 3, k: "#2fb7c9"}, {lab: "Basse bas", type: "b", deg: 0, k: "#4cc9a4"},
   {lab: "Charley", type: "d", id: 2, k: "#f2cc00"}, {lab: "Caisse claire", type: "d", id: 1, k: "#ffb703"}, {lab: "Grosse caisse", type: "d", id: 0, k: "#ff7a59"});
 var NB = DEFS.length;
