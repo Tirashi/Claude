@@ -1,6 +1,6 @@
 # Suivi des chantiers (détails)
 
-## 04/12 : Temples (jeu façon Zelda)
+## 04/12 : Ruines et Artéfacts (ex-Temples, jeu façon Zelda ; nom validé le 04/12, dossier `temples/` gardé)
 Demande de l'utilisateur : donjons et temples avec énigmes et combats, **vrais packs d'assets**, plusieurs temples, objets qui ouvrent des passages, héros à 4 directions. Maquettes 1 à 4 refusées (dessin par le code ; comshadow + Tiny Swords ; vryell ; KayKit 3D trop lent ; Tiny Tileset + Pixel Crawler), **maquette 5** (LPC + Dungeon Crawl) « bonne direction », **maquette 6** (packs Medieval Dungeon et Sewer de la bibliothèque de l'utilisateur) « mieux ». **Session 1** : `temples/` (la Crypte : A vestibule avec clé, B gardes avec porte verrouillée, D boomerang, C fossé et levier, F grande clé, E gardien) ; moteur de salles en données, sauvegarde `temples.partie`, fiche, étiquette, crédits (LPC à compléter calque par calque avec `CREDITS.csv`). Pas d'artefact du jeu encore (accord à demander). Reste : essai sur le téléphone, nom, monde extérieur, temples 2 et 3 (arc, bombes, grappin), sons.
 
 ## 28/11 : Nurikabe et Code secret

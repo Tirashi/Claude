@@ -1,4 +1,4 @@
-# Temples (cahier des charges, nom provisoire)
+# Ruines et Artéfacts (cahier des charges ; dossier `temples/`)
 
 Idée de l'utilisateur du 04/12 : un petit jeu de donjons et de temples « comme dans les Zelda », avec des énigmes et des combats, **fait avec de vrais packs d'assets** (pas de dessin par le code).
 
@@ -23,7 +23,7 @@ Idée de l'utilisateur du 04/12 : un petit jeu de donjons et de temples « comme
 Coup de 0,27 s (touche à 0,12 s), ennemis qui annoncent leur coup (0,54 s de préparation, touche à 0,36 s), un cœur par coup, 5 cœurs, 1 s d'invulnérabilité ; boomerang (portée 190, retour au héros, étourdit 2,2 s, dégât ×2 sur étourdi) ; cristal qui bâtit un pont sur la fosse ; boss à barre de vie, porte à grille.
 
 ## À décider avec l'utilisateur (propositions)
-1. **Nom** (« Temples » provisoire).
+1. **Nom** : « Ruines et Artéfacts » (proposé par l'utilisateur, validé le 04/12 ; dossier `temples/` et clé `temples.partie` gardés).
 2. **Structure** : un **monde** (carte de zones écran par écran, à la Zelda) avec 3 temples ; chaque temple donne un objet qui ouvre une zone du monde : boomerang (cristaux, étourdir), arc (cibles lointaines), bombes (murs fissurés), grappin ou plume (fosses), lanterne (salles sombres).
 3. **Temples** : 1 Crypte (boomerang, boss orc), 2 Fournaise (arc ou bombes, boss à définir), 3 Abysses (grappin, boss final) ; clés, petites clés et grande clé, carte du temple.
 4. **Sauvegarde** : emplacement unique (localStorage), points de sauvegarde aux entrées.
