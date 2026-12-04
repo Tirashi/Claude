@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Temple · maquette 6</title>
+<style>
+/* Personnages : Universal LPC Spritesheet Character Generator (calques composés, CC-BY-SA 3.0 / GPL 3.0 / OGA-BY) ; décor et boomerang : Dungeon Crawl Stone Soup (CC0). */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0d1117;color:#e6edf3;font:600 14px/1.4 system-ui,sans-serif;display:flex;justify-content:center;touch-action:manipulation;user-select:none}
+.wrap{width:min(100vw,460px);padding:10px 10px 24px}
+h1{font-size:16px;margin:6px 0 2px}.sous{font-size:12px;color:#8b98a9;margin:0 0 8px}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:10px;background:#1a212c;margin-bottom:6px}
+.hud svg{width:20px;height:20px;margin-right:3px}
+canvas{width:100%;display:block;border-radius:8px;background:#000;image-rendering:pixelated}
+.cmd{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:0 6px}
+.croix{display:grid;grid-template:repeat(3,56px)/repeat(3,56px);gap:2px}
+.croix button,.bt{border:0;background:#262e3c;color:#e6edf3;font-size:20px;border-radius:12px}.croix button.p{background:#46557a}
+.bts{display:flex;gap:12px;align-items:center}.bt{width:70px;height:70px;border-radius:50%;font:800 12px system-ui}.bt.a{background:#b8433f}.bt.b{background:#3f6fb8;width:62px;height:62px;margin-top:30px}.bt.off{opacity:.35}.bt:active{filter:brightness(1.3)}
+.note{font-size:12px;color:#8b98a9;margin-top:12px;line-height:1.55}.note b{color:#e6edf3}
+</style></head><body><div class="wrap">
+<h1>Temple · maquette 6</h1>
+<p class="sous">Trois salles : les gardes, le fossé, le gardien. L'objet de la première ouvre le passage de la deuxième.</p>
+<div class="hud"><div id="coeurs"></div><div id="info"></div></div>
+<canvas id="cv" width="480" height="384"></canvas>
+<div class="cmd"><div class="croix" id="croix"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><span></span><button data-k="right">▶</button><span></span><button data-k="down">▼</button><span></span></div>
+<div class="bts"><button class="bt b off" id="bB">BOOMERANG</button><button class="bt a" id="bA">ÉPÉE</button></div></div>
+<p class="note"><b>Packs :</b> personnages du générateur LPC (héros, squelette, zombie, orc composés par calques), décor, boomerang et cristal de Dungeon Crawl Stone Soup (CC0). Clavier : flèches, espace = épée, X = boomerang. Le boomerang étourdit ; une épée sur un ennemi étourdi fait double dégât.</p>
+</div>
+<script>
+"use strict";
+const LPC=/*LPC*/{},TU=/*TUILES*/{};
+const cv=document.getElementById('cv'),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+let att=0;const P={};
+for(const p in LPC)for(const a in LPC[p]){const o=LPC[p][a];att++;o.img=new Image();o.img.onload=()=>{if(!--att)go();};o.img.src='data:image/png;base64,'+o.png;}
+const tl={};for(const k in TU){att++;const i=new Image();i.onload=()=>{if(!--att)go();};i.src=TU[k];tl[k]=i;}
+const TS=48,COLS=10,ROWS=8,W=COLS*TS,H=ROWS*TS,ROW={up:0,left:1,down:2,right:3},VEC={up:[0,-1],left:[-1,0],right:[1,0],down:[0,1]};
+const sol=[],mur=[];for(let j=0;j<ROWS;j++){sol[j]=[];mur[j]=[];for(let i=0;i<COLS;i++){sol[j][i]=(Math.random()*4)|0;mur[j][i]=(Math.random()*4)|0;}}
+// ----- salles -----
+const SALLES=[
+ {nom:'Salle des gardes',ennemis:[['zombie',120,230],['zombie',350,250],['squelette',240,190]],autel:true},
+ {nom:'Salle du fossé',ennemis:[['squelette',130,320],['squelette',350,310]],fosse:true},
+ {nom:'Salle du gardien',ennemis:[['orc',240,180,1.35,10]],boss:true}];
+let salle,porteOuv,pontOk,autelItem,boomerang=false,boom=null,pit=[],hurtI=0,shake=0,msgT=0,msgTxt='',fini=false,hp=5,held=new Set(),hero,ens=[],stunMult=2;
+const HEART=n=>Array.from({length:5},(_,i)=>`<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z" fill="${i<n?'#ef4f6a':'#3a4254'}"/></svg>`).join('');
+function hud(){document.getElementById('coeurs').innerHTML=HEART(hp);document.getElementById('info').textContent=fini?(hp>0?'Temple vaincu !':'Tombé…'):SALLES[salle].nom+' · '+(ens.filter(e=>!e.mort).length?'Ennemis : '+ens.filter(e=>!e.mort).length:'Va vers la porte');document.getElementById('bB').classList.toggle('off',!boomerang);}
+function msg(t,d=3){msgTxt=t;msgT=d;}
+class A{constructor(p,x,y,sc=1){this.p=p;this.x=x;this.y=y;this.sc=sc;this.dir='down';this.an='walk';this.t=0;this.stat=true;this.fin=false;this.dtf=null;}
+ jouer(a,force,dtf){if(this.an!==a||force){this.an=a;this.t=0;this.fin=false;}this.dtf=dtf||null;}
+ frame(){const o=LPC[this.p][this.an];const dtf=this.dtf||({walk:.08,slash:.045,hurt:.05,thrust:.05}[this.an]);let k=Math.floor(this.t/dtf);
+  if(this.an==='walk'){if(this.stat)return [o,0];return [o,1+k%8];}if(k>=o.n){this.fin=true;k=o.n-1;}return [o,k];}
+ dessiner(){const [o,k]=this.frame();const s=this.sc,w=128*s;
+  if(this.mort)c.globalAlpha=Math.max(0,this.fade??1);else if(this.clign&&Math.floor(performance.now()/60)%2)c.globalAlpha=.35;
+  c.fillStyle='#0007';c.beginPath();c.ellipse(this.x,this.y,11*s,4*s,0,0,7);c.fill();
+  if(this.stun>0){c.filter='grayscale(.6) brightness(1.3) hue-rotate(60deg)';}
+  c.drawImage(o.img,k*128,ROW[this.dir]*128,128,128,Math.round(this.x-w/2),Math.round(this.y-90*s),w,w);c.filter='none';c.globalAlpha=1;
+  if(this.stun>0){c.fillStyle='#ffe066';c.font='bold 10px system-ui';c.textAlign='center';c.fillText('★ ★',this.x,this.y-72*s);}}}
+function creer(){
+ const S=SALLES[salle];porteOuv=false;pontOk=false;autelItem=false;ens=[];pit=[];boom=null;
+ if(S.fosse)for(let i=1;i<COLS-1;i++)pit.push([i,4]);
+ S.ennemis.forEach(([p,x,y,sc,pv])=>{const e=new A(p,x,y,sc||1);e.hp=pv||(p==='zombie'?3:3);e.max=e.hp;e.cd=1+Math.random();e.stun=0;e.atk=false;e.stat=false;e.boss=!!S.boss;ens.push(e);});
+ hero.x=W/2;hero.y=H-60;hero.dir='up';hero.atk=false;hero.stat=true;hud();msg(S.nom);}
+function pitAt(x,y){const i=(x/TS)|0,j=(y/TS)|0;return pit.some(([a,b])=>a===i&&b===j)&&!(pontOk&&(i===4||i===5));}
+function dirDe(dx,dy){return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
+function frapper(){if(fini||hero.atk||hero.thr)return;hero.atk=true;hero.hit=false;hero.atkT=0;hero.jouer('slash',true,.045);}
+function lancer(){if(fini||!boomerang||boom||hero.atk)return;const[vx,vy]=VEC[hero.dir];hero.thr=.22;hero.jouer('thrust',true,.03);boom={x:hero.x+vx*20,y:hero.y-22+vy*20,vx,vy,d:0,ret:false,a:0,hits:new Set()};}
+function degat(e,n,stun){e.hp-=n;e.clign=true;e.hurtT=.25;if(stun)e.stun=2.2;if(e.hp<=0){e.mort=true;e.fade=1;e.jouer('hurt',true);e.atk=false;apres();}else if(!stun){e.jouer('hurt',true);e.atk=false;}}
+function apres(){hud();if(ens.every(e=>e.mort)){const S=SALLES[salle];if(S.autel){autelItem=true;msg("L'autel s'illumine !",3);}else if(S.fosse){msg('Le cristal est sur l’autre rive…',3);}if(!S.fosse)porteOuv=true;if(S.boss){porteOuv=true;msg('Le temple est vaincu !',4);}hud();}}
+function clampH(){hero.x=Math.max(TS+10,Math.min(W-TS-10,hero.x));hero.y=Math.max(porteOuv&&Math.abs(hero.x-W/2)<30?6:TS*2+22,Math.min(H-TS-4,hero.y));}
+function maj(dt){
+ if(msgT>0)msgT-=dt;hurtI=Math.max(0,hurtI-dt);shake=Math.max(0,shake-dt);
+ hero.t+=dt;ens.forEach(e=>e.t+=dt);if(hero.thr>0){hero.thr-=dt;if(hero.thr<=0){hero.jouer('walk',true);hero.stat=true;}}
+ if(fini)return;
+ let dx=(held.has('right')?1:0)-(held.has('left')?1:0),dy=(held.has('down')?1:0)-(held.has('up')?1:0);
+ if(hero.atk){hero.atkT+=dt;if(!hero.hit&&hero.atkT>.12){hero.hit=true;const[vx,vy]=VEC[hero.dir];
+   ens.forEach(e=>{if(e.mort)return;const ex=e.x-hero.x,ey=(e.y-hero.y),d=Math.hypot(ex,ey),r=44*e.sc;if(d<r&&(ex*vx+ey*vy)/(d||1)>.15){degat(e,e.stun>0?stunMult:1,false);e.x+=vx*10;e.y+=vy*10;shake=.08;}});}
+  if(hero.atkT>.3){hero.atk=false;hero.jouer('walk',true);hero.stat=true;}}
+ else if(!hero.thr&&(dx||dy)){const l=Math.hypot(dx,dy);dx/=l;dy/=l;hero.x+=dx*90*dt;hero.y+=dy*90*dt;if(!held.has('x')){hero.dir=dirDe(dx,dy);}hero.stat=false;if(hero.an!=='walk')hero.jouer('walk',true);clampH();
+  if(pitAt(hero.x,hero.y+0)){hp--;hurtI=1;hero.x=W/2;hero.y=H-60;shake=.2;hud();msg('Tu es tombé dans le fossé !',2);if(hp<=0){fini=true;hud();}}}
+ else if(!hero.atk&&!hero.thr){hero.stat=true;if(hero.an!=='walk')hero.jouer('walk',true);}
+ // boomerang
+ if(boom){const sp=300*dt;const rx=hero.x-boom.x,ry=(hero.y-22)-boom.y;
+  if(!boom.ret){boom.x+=boom.vx*sp;boom.y+=boom.vy*sp;boom.d+=sp;if(boom.d>250||boom.x<TS||boom.x>W-TS||boom.y<TS*2||boom.y>H-TS)boom.ret=true;}
+  else{const d=Math.hypot(rx,ry);if(d<14){boom=null;}else{boom.x+=rx/d*sp*1.1;boom.y+=ry/d*sp*1.1;}}
+  if(boom){boom.a+=dt*20;ens.forEach(e=>{if(e.mort||boom.hits.has(e))return;if(Math.hypot(e.x-boom.x,e.y-22-boom.y)<32*e.sc){boom.hits.add(e);degat(e,1,true);shake=.06;boom.ret=true;}});
+   if(SALLES[salle].fosse&&!pontOk&&Math.hypot(boom.x-5.5*TS,boom.y-2.5*TS)<28){pontOk=true;boom.ret=true;porteOuv=true;msg('Le cristal ouvre un pont !',3);hud();}}}
+ // pick-up
+ if(autelItem&&!boomerang&&Math.hypot(hero.x-W/2,hero.y-(H/2+10))<34){boomerang=true;autelItem=false;msg('Boomerang ! (bouton bleu)',4);hud();}
+ // ennemis
+ for(const e of ens){if(e.mort){if(e.fin)e.fade-=dt*1.4;continue;}
+  e.hurtT=Math.max(0,(e.hurtT||0)-dt);if(e.hurtT<=0)e.clign=false;
+  if(e.stun>0){e.stun-=dt;e.stat=true;e.jouer('walk');continue;}
+  const ex=hero.x-e.x,ey=hero.y-e.y,d=Math.hypot(ex,ey);
+  if(e.an==='hurt'&&!e.fin)continue;
+  e.dir=dirDe(ex,ey);const reach=(e.boss?54:32);
+  if(e.atk){e.atkT+=dt;if(!e.did&&e.atkT>.36){e.did=true;const dd=Math.hypot(hero.x-e.x,hero.y-e.y);if(dd<reach+12&&hurtI<=0){hp--;hurtI=1;shake=.14;hero.x+=ex/d*14;hero.y+=ey/d*14;clampH();hud();if(hp<=0){fini=true;hud();msg('Tu es tombé…',4);}}}
+   if(e.atkT>.6){e.atk=false;e.cd=.9+Math.random()*.8;e.jouer('walk',true);e.stat=true;}}
+  else if(d>reach){const sp=({zombie:30,squelette:48,orc:42})[e.p];e.stat=false;e.x+=ex/d*sp*dt;e.y+=ey/d*sp*dt;if(e.an!=='walk')e.jouer('walk',true);}
+  else{e.stat=true;if(e.an!=='walk')e.jouer('walk',true);e.cd-=dt;if(e.cd<=0){e.atk=true;e.did=false;e.atkT=0;e.jouer('slash',true,.09);}}
+  e.x=Math.max(TS+14,Math.min(W-TS-14,e.x));e.y=Math.max(TS*2+25,Math.min(H-TS-4,e.y));
+  if(pit.length&&pitAt(e.x,e.y)){e.y=Math.min(e.y,3.9*TS);if(e.y>4*TS&&e.y<5*TS)e.y=5.05*TS;}
+ }
+ hero.clign=hurtI>0;
+ if(porteOuv&&hero.y<70&&Math.abs(hero.x-W/2)<30){if(salle<SALLES.length-1){salle++;creer();}else{fini=true;hud();msg('Zone suivante débloquée…',5);}}
+}
+const SH={};
+function T(s,cx,cy,cw,ch,x,y){c.drawImage(tl[s],cx*48,cy*48,cw*48,ch*48,Math.round(x),Math.round(y),cw*48,ch*48);}
+function decor(){
+ const S=SALLES[salle];
+ for(let j=2;j<ROWS-1;j++)for(let i=1;i<COLS-1;i++){const v=sol[j][i];T('ms',v%2,(v>>1)*2,1,1,i*TS,j*TS);}
+ if(S.fosse){for(let i=1;i<COLS-1;i++){const pont=pontOk&&(i===4||i===5);if(pont)T('ms',6,10,1,1,i*TS,4*TS);else T('ms',4+(i%2),9,1,1,i*TS,4*TS);}}
+ // murs : deux rangées en haut, une sur les côtés et en bas
+ for(let i=0;i<COLS;i++){const v=mur[0][i];T('md',[7,7,7,7][v],2,1,1,i*TS,0);T('md',7,3,1,1,i*TS,TS);T('ms',4+(v%2),2,1,1,i*TS,(ROWS-1)*TS);}
+ for(let j=2;j<ROWS-1;j++){T('ms',4+(mur[j][0]%2),2,1,1,0,j*TS);T('ms',4+(mur[j][1]%2),2,1,1,(COLS-1)*TS,j*TS);}
+ [[2],[7]].forEach(([i])=>{T('md',5,2,1,2,i*TS,0);});
+ // porte 2 x 2 cases
+ const dx=4*TS;
+ if(S.boss)T('md',porteOuv?4:6,0,2,2,dx,0);else T('md',porteOuv?2:0,0,2,2,dx,0);
+ if(S.autel){const cx=W/2-24,cy=H/2-10;T('md3',0,0,1,1,cx,cy);}
+ if(S.autel&&autelItem){T('md3',3,0,1,1,W/2-24,H/2-10);c.save();c.translate(W/2,H/2-34+Math.sin(performance.now()/250)*3);c.drawImage(tl.boomerang,-16,-16);c.restore();}
+ else if(S.autel&&boomerang){T('md3',3,0,1,1,W/2-24,H/2-10);}
+ if(S.fosse)T('md3',pontOk?11:13,4,1,2,5*TS,TS*2-4);
+ // décor : torches murales, vases, squelette
+ T('md',4,2,1,1,3*TS,TS);T('md',6,2,1,1,6*TS,TS);
+ T('md3',8,12,1,2,TS*1,TS*2-4);T('md3',8,12,1,2,(COLS-2)*TS,TS*2-4);
+}
+function dessiner(){
+ c.save();if(shake>0)c.translate((Math.random()-.5)*3,(Math.random()-.5)*3);
+ c.fillStyle='#07090d';c.fillRect(0,0,W,H);decor();
+ const L=[hero,...ens];L.sort((a,b)=>(a.mort?-1:0)-(b.mort?-1:0)||a.y-b.y);L.forEach(a=>a.dessiner());
+ if(boom){c.save();c.translate(boom.x,boom.y);c.rotate(boom.a);c.drawImage(tl.boomerang,-16,-16);c.restore();}
+ const b=ens.find(e=>e.boss&&!e.mort);if(b){c.fillStyle='#000a';c.fillRect(70,H-24,W-140,7);c.fillStyle='#d94b4b';c.fillRect(71,H-23,(W-142)*b.hp/b.max,5);}
+ if(msgT>0){c.fillStyle='#000b';c.fillRect(0,H/2+30,W,24);c.fillStyle='#fff';c.font='600 13px system-ui';c.textAlign='center';c.fillText(msgTxt,W/2,H/2+46);}
+ c.restore();}
+const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right'};
+addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){held.add(k);e.preventDefault();}else if(e.key===' '){frapper();e.preventDefault();}else if(e.key==='x')lancer();});
+addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)held.delete(k);});
+document.querySelectorAll('#croix button').forEach(b=>{const d=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d);b.classList.add('p');});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{held.delete(d);b.classList.remove('p');}));});
+document.getElementById('bA').addEventListener('pointerdown',e=>{e.preventDefault();frapper();});
+document.getElementById('bB').addEventListener('pointerdown',e=>{e.preventDefault();lancer();});
+function go(){hero=new A('hero',W/2,H-60);salle=(+location.hash.slice(1)||1)-1;if(salle>0)boomerang=true;creer();window.__T={hero:()=>hero,ens:()=>ens,hp:()=>hp,fini:()=>fini,salle:()=>salle,bm:()=>boomerang};let last=performance.now();(function b(n){const dt=Math.min(.05,(n-last)/1000);last=n;maj(dt);dessiner();requestAnimationFrame(b);})(last);}
+</script></body></html>
