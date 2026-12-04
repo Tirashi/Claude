@@ -1173,13 +1173,13 @@ function couperPoly(poly, nx, ny, Cx, Cy, lim){
   }
   return out;
 }
-const surf = {cle: "", vu: "", t: 0, ox: 0, oy: 0, ok: null, brut: null, l: null, v: null};
+const surf = {cle: "", vu: "", t: 0, cout: 0, ox: 0, oy: 0, ok: null, brut: null, l: null, v: null};
 function filtreGoo(nom, sd, pente){
   const id = "goo-" + nom + "-" + sd + "-" + pente; if (document.getElementById(id)) return id;
   let svg = document.getElementById("goo-defs");
   if (!svg){ svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "goo-defs"; svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.style.position = "absolute"; document.body.appendChild(svg); }
   const f = document.createElementNS("http://www.w3.org/2000/svg", "filter"); f.id = id; f.setAttribute("x", "-5%"); f.setAttribute("y", "-5%"); f.setAttribute("width", "110%"); f.setAttribute("height", "110%"); f.setAttribute("color-interpolation-filters", "sRGB");
-  f.innerHTML = '<feGaussianBlur stdDeviation="' + sd + '"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + pente + ' ' + (-.45 * pente + .5) + '"/>';
+  f.innerHTML = '<feGaussianBlur stdDeviation="' + sd + '"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + pente + ' ' + (-.5 * pente + .5) + '"/>';
   svg.appendChild(f); return id;
 }
 function surfaceRoutes(cle, lisere, voie){
@@ -1192,7 +1192,8 @@ function surfaceRoutes(cle, lisere, voie){
     // le flou coûte cher : pendant qu'on trace, zoome, déplace la carte ou qu'un bâtiment apparaît, dessin direct ; on adoucit une fois l'image posée (150 ms)
     const vu = cle + "|" + Math.round(ox / M) + "," + Math.round(oy / M) + "|" + Wc + "x" + Hc;
     if (vu !== surf.vu){ surf.vu = vu; surf.t = now; }
-    if (now - surf.t < 150){ lisere(); voie(); return; }
+    // appareil rapide (adoucissement en moins de 25 ms) : tout de suite ; sinon on attend que l'image soit posée (et que le doigt soit levé)
+    if (surf.cout > 25 && (now - surf.t < 150 || doigt)){ lisere(); voie(); return; }
     for (const c of [surf.brut, surf.l, surf.v]) if (c.width !== Wc || c.height !== Hc){ c.width = Wc; c.height = Hc; }
     const b = surf.brut.getContext("2d"), garde = ctx, sd = Math.max(1, Math.round(cs * dpr * .07 * 2) / 2);
     for (const [nom, fn, s] of [["l", lisere, sd * 1.25], ["v", voie, sd]]){
@@ -1201,6 +1202,7 @@ function surfaceRoutes(cle, lisere, voie){
       const o = surf[nom].getContext("2d"); o.clearRect(0, 0, Wc, Hc); o.filter = "url(#" + filtreGoo(nom, s, 10) + ")"; o.drawImage(surf.brut, 0, 0); o.filter = "none";
     }
     surf.cle = cle; surf.ox = ox; surf.oy = oy;
+    const c = performance.now() - now; surf.cout = surf.cout ? surf.cout * .7 + c * .3 : c;
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   const X = Math.round((ox - surf.ox - M) * dpr), Y = Math.round((oy - surf.oy - M) * dpr);
