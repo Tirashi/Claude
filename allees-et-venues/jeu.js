@@ -376,13 +376,6 @@ function agrandirCommerce(type){
   const c = l[0]; c.cap++; c.baies.push(null); c.ne = S.t; nuage(c.x, c.y); Fx.apparition();
   toast(TYPES[type].n + " : le commerce s'agrandit (" + c.cap + " places)"); return true;
 }
-// un nouveau type de commerce sans place : un commerce en double et inoccupé se reconvertit
-function reconvertir(type){
-  const l = S.commerces.filter(c => !c.zone && c.charge === 0 && c.enService === 0 && S.commerces.filter(d => d.type === c.type).length >= 2).sort((a, b) => a.servis - b.servis);
-  if (!l.length) return false;
-  const c = l[0], avant = c.type; c.type = type; c.servis = 0; c.ne = S.t; nuage(c.x, c.y); Fx.apparition();
-  toast(TYPES[avant].n + " devient " + TYPES[type].n.toLowerCase() + " : plus de place pour un nouveau commerce"); return true;
-}
 // une maison de plus quand il n'y a plus de place : une maison existante a un nouveau besoin (4 au plus)
 function densifier(){
   const types = S.debloques.filter(t => S.commerces.some(c => c.type === t));
@@ -878,7 +871,7 @@ function servi(v){
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5); v.besoin.alerte = false;
   const m = v.maison; if (m){ fxAjouter({k: "plus", x: m.x, y: m.y, dur: 1.1}); etincelles(m.x, m.y, TYPES[v.type].c[0], 8); Fx.servi(); }
 }
-const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2) || (!S.commerces.some(c => c.type === t) && reconvertir(t));
+const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2);   // un commerce ne change jamais de type en cours de partie : le nouveau attend qu'il y ait de la place
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
@@ -893,7 +886,7 @@ function nouveauJour(){
 // pose un commerce du type demandé : si la carte est pleine, on assouplit l'espacement ; sinon il sera posé dès qu'il y aura de la place
 function placerType(type){
   const b = ajouterCommerce(type, 3) || ajouterCommerce(type, 2);
-  if (!b && (S.commerces.some(c => c.type === type) ? agrandirCommerce(type) : reconvertir(type))) return;
+  if (!b && S.commerces.some(c => c.type === type) && agrandirCommerce(type)) return;
   if (!b && S.commerces.some(c => c.type === type)){ S.routes += 10; toast("Plus de place : 10 routes de plus à la place"); return; }
   if (!b){ S.enAttente.push(type); toast("Un commerce arrive dès qu'il y a de la place"); }
   return b;

@@ -270,3 +270,4 @@ Incrémental de flotte spatiale inspiré de *Desk Space* (Steam) : analyse du je
 - 04/12 (v190) : Allées et Venues, plus de tremblement des routes pendant le tracé (dessin direct et adouci passaient de l'un à l'autre avec une largeur différente) : seuil du filtre à 0,5, adoucissement immédiat sur un appareil rapide, sinon seulement doigt levé.
 - 04/12 : tremblement confirmé disparu sur le téléphone (v190).
 - 04/12 : raccords en diagonale (v189) validés sur le téléphone.
+- 04/12 (v191) : Allées et Venues, les commerces ne changent plus de type en cours de partie (`reconvertir` retiré) : un nouveau type sans place attend qu'il y en ait.
