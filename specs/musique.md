@@ -29,3 +29,9 @@ Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque chan
 - 04/12 : **sur l'accueil** (`musique/fiche.js`, objet « synthé » = `objet: "synth"` dans `OBJETS` d'`accueil.js`, icône `musique`, ligne du journal, `transfert` LUDO1 qui ne remplace jamais un morceau déjà présent, `sw.js` v192).
 - 04/12 : jaquette en photo pour le volet (`musique/jaquette.jpg`, fabriquée par `outils/etiquettes.js musique`, qui accepte `BASE=file:///…/` pour se passer de serveur) ; `sw.js` v193.
 - Reste : essai sur le téléphone ; un lecteur du `.musique.json` partagé dans `commun/` pour l'utiliser comme musique de jeu ; défaire / refaire ?
+
+## Lot 5 et thèmes (04/12)
+- **Clavier** (bouton 🎹) : une octave do–do, touches noires. « Gamme seulement » **activé par défaut** : les touches hors gamme sont grisées, chaque touche active joue un degré de la mélodie (do suivant = degré 5). « Toutes les notes » joue tout mais n'enregistre pas les notes hors gamme.
+- **Enregistrer** : lance la boucle si besoin, pose chaque note au pas courant (arrondi : en retard de plus d'un demi-pas → pas suivant), durée = temps de maintien ; un seul « annuler » défait la prise. Arrêter la lecture arrête l'enregistrement.
+- **Thèmes** : Auto · Clair · Sombre (`musique.theme`, classe `clair` sur `<html>`) ; variables CSS dans `style.css`.
+- Lot 6 (Piano Hero) : les tuiles qui se suivent dans une même colonne doivent être nettement séparées (espace, contour, reflet).

@@ -11,10 +11,12 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Fredoka:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>/* thème posé avant l'affichage (pas d'éclair) : musique.theme = "auto" | "clair" | "sombre" */
+(function(){try{var t=JSON.parse(localStorage.getItem("musique.theme")||'"auto"');if(t==="clair"||(t!=="sombre"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.classList.add("clair");}catch(e){}})();</script>
 <main class="atelier">
   <header class="top">
     <a href="../index.html" class="ludo-retour">◀ Ludothèque</a>
@@ -36,6 +38,12 @@
   </div>
 
   <section id="grille" class="grille"></section>
+  <button class="btn" id="clavtog" type="button" style="margin-top:10px">🎹 Afficher le clavier</button>
+  <section class="clavier" id="clavier" hidden>
+    <div class="chips"><button class="btn on" id="gam" type="button">Gamme seulement</button><button class="btn" id="rec" type="button">● Enregistrer</button></div>
+    <div class="pk" id="pk"></div>
+    <p class="aidek" id="aidek">Joue au doigt. Les touches grisées sortent de la gamme. « Enregistrer » lance la boucle : chaque note jouée se pose dans la mélodie, à l'endroit où en est la lecture, et dure autant que tu la tiens.</p>
+  </section>
   <p class="aide">Touche une case pour poser une note. Pour les notes de basse et de mélodie, <b>glisse vers la droite</b> pour la faire durer. Retouche-la pour l'effacer.</p>
 
   <div class="sec">Accompagnement <small>(la basse suit ta mélodie)</small></div>
@@ -61,6 +69,7 @@
     <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
     <button class="btn" id="vider" type="button">Tout effacer</button>
   </div>
+  <div class="themes"><span>Thème</span><div class="chips" id="themes"><button class="btn" type="button" data-t="auto">Auto</button><button class="btn" type="button" data-t="clair">Clair</button><button class="btn" type="button" data-t="sombre">Sombre</button></div></div>
   <div class="toast" id="toast" role="status"></div>
 </main>
 <script src="app.js"></script>

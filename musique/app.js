@@ -58,7 +58,7 @@ function voix(ctx, dest, t, def, amb, dur, tim){
     return;
   }
   if (def.type == "m" && tim.m != "8bit"){   // mélodie douce ou piano
-    var nn = noteMidi(amb, def.deg, 60), fq = freq(nn), a1 = ctx.createOscillator(), a2 = ctx.createOscillator(), h2 = ctx.createGain(), lp = ctx.createBiquadFilter(), fn;
+    var nn = def.midi != null ? def.midi : noteMidi(amb, def.deg, 60), fq = freq(nn), a1 = ctx.createOscillator(), a2 = ctx.createOscillator(), h2 = ctx.createGain(), lp = ctx.createBiquadFilter(), fn;
     a1.type = tim.m == "piano" ? "triangle" : "sine"; a2.type = "sine"; a1.frequency.value = fq; a2.frequency.value = fq * 2; h2.gain.value = tim.m == "piano" ? .4 : .25;
     lp.type = "lowpass"; lp.frequency.value = tim.m == "piano" ? 3200 : 1800; a1.connect(lp); a2.connect(h2); h2.connect(lp); lp.connect(g);
     var d0 = Math.max(dur, .1);
@@ -72,7 +72,7 @@ function voix(ctx, dest, t, def, amb, dur, tim){
     var s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = def.id == 1 ? 1200 : 6000;
     s.buffer = bruit(ctx); s.connect(hp); hp.connect(g); g.gain.setValueAtTime(def.id == 1 ? .4 : .15, t); s.start(t); return;
   }
-  var bas = def.type == "b", n = noteMidi(amb, def.deg, bas ? 36 : 60), o2 = ctx.createOscillator(), v = bas ? .4 : .13;
+  var bas = def.type == "b", n = def.midi != null ? def.midi : noteMidi(amb, def.deg, bas ? 36 : 60), o2 = ctx.createOscillator(), v = bas ? .4 : .13;
   o2.type = bas ? "triangle" : "square"; o2.frequency.value = freq(n);
   var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = bas ? 900 : 2400; o2.connect(f); f.connect(g);
   var fin = t + Math.max(dur, .1);
@@ -84,7 +84,7 @@ function plage(m){ return boucle ? [page * PAS_PAGE, page * PAS_PAGE + PAS_PAGE]
 function pasSec(m){ return 60 / m.bpm / 2; }   // un pas = une croche
 
 // ---------- lecture ----------
-var boucle = false, jouer = false, pasLu = 0, tProch = 0, file = [], tmr = 0, raf = 0, page = 0, pasVu = -1;
+var pasT = 0, boucle = false, jouer = false, pasLu = 0, tProch = 0, file = [], tmr = 0, raf = 0, page = 0, pasVu = -1;
 function planifier(){
   var m = song(), sec = pasSec(m);
   while (tProch < ac.currentTime + .12){
@@ -95,16 +95,16 @@ function planifier(){
 }
 function boucleVisu(){
   if (!jouer) return;
-  while (file.length && file[0].t <= ac.currentTime){ var e = file.shift(); if (e.s != pasVu){ var avant = pasVu; pasVu = e.s;
+  while (file.length && file[0].t <= ac.currentTime){ var e = file.shift(); if (e.s != pasVu){ var avant = pasVu; pasVu = e.s; pasT = e.t;
     var p = Math.floor(e.s / PAS_PAGE); if (!boucle && p != page && (avant < 0 || Math.floor(avant / PAS_PAGE) != p)) page = p; majVue(); } }
   raf = requestAnimationFrame(boucleVisu);
 }
 function lancer(){ ctxAudio(); jouer = true; pasLu = plage(song())[0]; pasVu = -1; file = []; tProch = ac.currentTime + .05; planifier(); tmr = setInterval(planifier, 25);
   raf = requestAnimationFrame(boucleVisu); el.jouer.textContent = "■ Stop"; }
-function arreter(){ jouer = false; clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
+function arreter(){ jouer = false; if (enreg){ enreg = false; el.rec.classList.remove("recon"); el.rec.textContent = "● Enregistrer"; } clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
 
 // ---------- interface ----------
-var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd","accomp"].forEach(function(id){ el[id] = document.getElementById(id); });
+var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd","accomp","clavtog","clavier","gam","rec","pk","themes"].forEach(function(id){ el[id] = document.getElementById(id); });
 var cells = [];   // cells[r][i] (i = colonne 0..7 de la page)
 function bati(){
   el.grille.innerHTML = ""; cells = [];
@@ -138,7 +138,7 @@ function majVue(){
   el.bpm.value = m.bpm; el.bpmv.textContent = m.bpm;
   el.grille.querySelectorAll(".rang[data-t]").forEach(function(row){ row.classList.toggle("coupe", !!m.mute[row.dataset.t]); });
   el.pistes.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("coupee", !!m.mute[b.dataset.t]); });
-  el.boucle.classList.toggle("on", boucle);
+  el.boucle.classList.toggle("on", boucle); if (el.clavier && !el.clavier.hidden && clavCle != m.amb + "|" + gamme) bati_clavier();
   el.timm.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.dataset.v == m.tim.m); });
   el.timd.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.dataset.v == m.tim.d); });
 }
@@ -265,6 +265,67 @@ el.copier.onclick = function(){   // la page à l'écran est recopiée sur la su
   });
   page++; sauver(); barres(); majVue(); toast("Page copiée");
 };
+
+// ---------- clavier : une octave, do à do ----------
+var BLANCHES = [0, 2, 4, 5, 7, 9, 11, 12], NOIRES = [1, 3, 6, 8, 10], NOMS = ["do","do♯","ré","ré♯","mi","fa","fa♯","sol","sol♯","la","la♯","si","do"];
+var gamme = true, enreg = false, tenues = {}, clavCle = "";
+function degDe(m, x){ var sc = AMBIANCES[m.amb]; if (x == 12) return 5; var i = sc.indexOf(x); return i; }   // degré de la touche dans la gamme (-1 : hors gamme)
+function bati_clavier(){
+  var m = song(); el.pk.innerHTML = ""; clavCle = m.amb + "|" + gamme;
+  function touche(x, cl, gauche, large){
+    var b = document.createElement("button"); b.type = "button"; b.className = cl; b.style.left = gauche + "%"; b.style.width = large + "%"; b.dataset.x = x;
+    if (cl == "w") b.textContent = NOMS[x];
+    if (degDe(m, x) < 0 && gamme) b.classList.add("off");
+    el.pk.appendChild(b);
+  }
+  var lw = 100 / BLANCHES.length;
+  BLANCHES.forEach(function(x, i){ touche(x, "w", i * lw, lw); });
+  NOIRES.forEach(function(x){ var i = BLANCHES.findIndex(function(y){ return y > x; }) - 1; touche(x, "b", (i + 1) * lw - lw * .3, lw * .6); });
+}
+function jouerTouche(x, dur){ var m = song(), d = degDe(m, x); ctxAudio();
+  voix(ac, sortie, ac.currentTime + .01, d >= 0 ? {type: "m", deg: d} : {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim); }
+function pasCourant(m){
+  var pl = plage(m), sec = pasSec(m), s = pasVu < 0 ? pl[0] : pasVu;
+  if (ac && ac.currentTime - pasT > sec / 2) s++;   // en retard de plus d'une demi-croche : le pas suivant
+  return s >= pl[1] ? pl[0] : s;
+}
+el.pk.addEventListener("pointerdown", function(ev){
+  var b = ev.target.closest("button"); if (!b) return; ev.preventDefault();
+  var x = +b.dataset.x, m = song(), d = degDe(m, x);
+  if (gamme && d < 0) return;   // note interdite : rien ne se passe
+  b.classList.add("p"); jouerTouche(x, .45);
+  if (enreg && jouer){
+    if (d < 0){ toast("Cette note n'est pas dans la gamme : jouée mais pas posée"); return; }
+    var r = 5 - d, s = pasCourant(m); tronquer(m, r, s); m.rangs[r][s] = 1; tenues[ev.pointerId] = {r: r, s: s, t: ac.currentTime}; majVue(); sauver();
+  }
+  b.setPointerCapture && b.setPointerCapture(ev.pointerId);
+});
+function lacher(ev){
+  var b = ev.target.closest && ev.target.closest("button"); if (b) b.classList.remove("p");
+  var h = tenues[ev.pointerId]; if (!h) return; delete tenues[ev.pointerId];
+  var m = song(), tot = m.pages * PAS_PAGE, L = Math.max(1, Math.round((ac.currentTime - h.t) / pasSec(m)));
+  for (var a = h.s + 1; a < h.s + L && a < tot; a++) if (m.rangs[h.r][a] > 0){ L = a - h.s; break; }
+  L = Math.min(L, tot - h.s); m.rangs[h.r][h.s] = L; majVue(); sauver();
+}
+el.pk.addEventListener("pointerup", lacher); el.pk.addEventListener("pointercancel", lacher);
+el.clavtog.onclick = function(){ var v = el.clavier.hidden; el.clavier.hidden = !v; el.clavtog.textContent = v ? "🎹 Masquer le clavier" : "🎹 Afficher le clavier"; if (v) bati_clavier(); };
+el.gam.onclick = function(){ gamme = !gamme; el.gam.classList.toggle("on", gamme); el.gam.textContent = gamme ? "Gamme seulement" : "Toutes les notes"; bati_clavier(); };
+el.rec.onclick = function(){
+  enreg = !enreg; el.rec.classList.toggle("recon", enreg); el.rec.textContent = enreg ? "■ Arrêter" : "● Enregistrer";
+  if (enreg){ memo(); if (!jouer) lancer(); if (!gamme){ gamme = true; el.gam.classList.add("on"); el.gam.textContent = "Gamme seulement"; bati_clavier(); } }
+};
+// thème : Auto · Clair · Sombre
+var thSys = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null, theme = "auto";
+try { theme = JSON.parse(localStorage.getItem("musique.theme") || '"auto"'); } catch (e) {}
+function appliquerTheme(){
+  var clair = theme == "clair" || (theme == "auto" && !!(thSys && thSys.matches));
+  document.documentElement.classList.toggle("clair", clair);
+  var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = clair ? "#fff6e8" : "#0b0d17";
+  el.themes.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.dataset.t == theme); });
+}
+el.themes.querySelectorAll(".btn").forEach(function(b){ b.onclick = function(){ theme = b.dataset.t; try { localStorage.setItem("musique.theme", JSON.stringify(theme)); } catch (e) {} appliquerTheme(); }; });
+if (thSys){ if (thSys.addEventListener) thSys.addEventListener("change", appliquerTheme); else if (thSys.addListener) thSys.addListener(appliquerTheme); }
+appliquerTheme();
 
 // ---------- sorties : fichier audio et format pour les jeux ----------
 function telecharge(blob, nom){ var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
