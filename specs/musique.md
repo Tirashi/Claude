@@ -13,6 +13,15 @@ Atelier (pas un jeu) : découvrir la création musicale, très simple. Idée de 
 ## Modèle
 `rangs[r][s]` = durée en pas de la note qui commence au pas `s` (0 = rien). Une note qui en recouvre une autre la raccourcit ; le tracé s'arrête avant la note suivante.
 
+## Lots d'améliorations (décidés le 04/12, l'utilisateur les veut tous)
+1. **Confort** : annuler / refaire, copier une page à la suite, boucler la page à l'écran, couper une piste (mélodie / basse / batterie). ✅ 04/12 (v194).
+2. **Pour bien démarrer** : 3 ou 4 morceaux modèles (rock, berceuse, jeu vidéo…) à modifier ; plusieurs timbres au choix (mélodie douce / piano / 8 bits, autre batterie).
+3. **Pour les jeux** : lecteur commun dans `commun/` qui joue le `.musique.json` comme musique de fond (puis en mettre une dans un jeu) ; morceau du jour ou défi « refais cette mélodie » (à décider).
+4. **Aide à composer** : accompagnement automatique (basse ou accords qui suivent la mélodie).
+À éviter : plus de 4 pages, tonalités au choix, notes hors gamme, accords (complique l'écran).
+
+Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque changement, 60 au plus, vidées quand on change de morceau ; la sourdine est enregistrée dans le morceau (`mute: {m, b, d}`) et respectée par le fichier audio ; la boucle de page ne s'enregistre pas.
+
 ## Fait / reste
 - 04/12, session 1 : outil jouable dans `musique/` ; numéros ♪ 1 à ♪ 6 sur les rangs de mélodie (retour de l'utilisateur).
 - 04/12 : **sur l'accueil** (`musique/fiche.js`, objet « synthé » = `objet: "synth"` dans `OBJETS` d'`accueil.js`, icône `musique`, ligne du journal, `transfert` LUDO1 qui ne remplace jamais un morceau déjà présent, `sw.js` v192).

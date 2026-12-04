@@ -19,12 +19,20 @@
   <header class="top">
     <a href="../index.html" class="ludo-retour">◀ Ludothèque</a>
     <h1>Atelier musique</h1>
-    <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
+    <button class="btn" id="annuler" type="button" title="Annuler">↶</button>
+    <button class="btn" id="refaire" type="button" title="Refaire">↷</button>
   </header>
 
   <div class="ligne">
     <div class="chips" id="slots" aria-label="Morceaux"></div>
+    <div class="chips" id="pistes" aria-label="Couper une piste"></div>
+  </div>
+  <div class="ligne">
     <div class="chips" id="pages" aria-label="Pages de 8 pas"></div>
+    <div class="chips">
+      <button class="btn" id="copier" type="button" title="Copier cette page à la suite">⧉ Copier</button>
+      <button class="btn" id="boucle" type="button" title="Jouer seulement cette page">🔁 Page</button>
+    </div>
   </div>
 
   <section id="grille" class="grille"></section>
@@ -40,6 +48,7 @@
   <div class="barre">
     <button class="btn" id="wav" type="button">⬇ Fichier audio</button>
     <button class="btn" id="json" type="button">🎮 Pour un jeu</button>
+    <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
     <button class="btn" id="vider" type="button">Tout effacer</button>
   </div>
   <div class="toast" id="toast" role="status"></div>

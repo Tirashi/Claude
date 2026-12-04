@@ -37,3 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .tempo input{width:100%;margin:4px 0 0}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:9px 14px;font-size:13px;border-radius:8px;background:#000d;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86%;text-align:center}
 .toast.on{opacity:1}
+.btn:disabled{opacity:.35;cursor:default}
+.top .btn{padding:8px 12px;font-size:16px}
+.rang.coupe{opacity:.3}
+.btn.coupee{opacity:.55;text-decoration:line-through}

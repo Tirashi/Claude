@@ -14,7 +14,7 @@ var NB = DEFS.length;
 
 function vide(){ var t = []; for (var r = 0; r < NB; r++){ t.push(new Array(PAS_PAGE * PAGES_MAX).fill(0)); } return t; }
 function modele(){
-  var m = {v: 1, bpm: 104, amb: "Joyeux", pages: 1, rangs: vide()};
+  var m = {v: 1, bpm: 104, amb: "Joyeux", pages: 1, mute: {m: false, b: false, d: false}, rangs: vide()};
   var bas = NB - 1, cl = NB - 2, ch = NB - 3, b0 = NB - 4;
   m.rangs[bas][0] = m.rangs[bas][4] = 1; m.rangs[cl][2] = m.rangs[cl][6] = 1;
   for (var i = 1; i < 8; i += 2) m.rangs[ch][i] = 1;
@@ -27,7 +27,15 @@ function modele(){
 var CLE = "musique.v1";
 var banque = {cur: 0, songs: [modele(), null, null]};
 try { var b = JSON.parse(localStorage.getItem(CLE) || "null"); if (b && b.songs && b.songs.length == 3) banque = b; } catch (e) {}
-function song(){ if (!banque.songs[banque.cur]) banque.songs[banque.cur] = modele(); return banque.songs[banque.cur]; }
+function song(){ var m = banque.songs[banque.cur] || (banque.songs[banque.cur] = modele()); if (!m.mute) m.mute = {m: false, b: false, d: false}; return m; }
+// annuler / refaire : photos du morceau (notes, pages, ambiance) prises avant chaque changement
+var histo = {u: [], r: []};
+function photo(){ var m = song(); return JSON.stringify({rangs: m.rangs, pages: m.pages, amb: m.amb}); }
+function memo(){ histo.u.push(photo()); if (histo.u.length > 60) histo.u.shift(); histo.r = []; majHisto(); }
+function reprendre(j){ var o = JSON.parse(j), m = song(); m.rangs = o.rangs; m.pages = o.pages; m.amb = o.amb; if (page >= m.pages) page = m.pages - 1; if (pasLu >= m.pages * PAS_PAGE) pasLu = 0; sauver(); barres(); majVue(); majHisto(); }
+function annuler(){ if (!histo.u.length) return; histo.r.push(photo()); reprendre(histo.u.pop()); }
+function refaire(){ if (!histo.r.length) return; histo.u.push(photo()); reprendre(histo.r.pop()); }
+function majHisto(){ if (el.annuler){ el.annuler.disabled = !histo.u.length; el.refaire.disabled = !histo.r.length; } }
 var tSave = 0;
 function sauver(){ clearTimeout(tSave); tSave = setTimeout(function(){ try { localStorage.setItem(CLE, JSON.stringify(banque)); } catch (e) {} }, 300); }
 
@@ -55,29 +63,31 @@ function voix(ctx, dest, t, def, amb, dur){
   g.gain.setValueAtTime(v * .85, Math.max(t + .02, fin - .06)); g.gain.exponentialRampToValueAtTime(.001, fin + .06);
   o2.start(t); o2.stop(fin + .08);
 }
+function plage(m){ return boucle ? [page * PAS_PAGE, page * PAS_PAGE + PAS_PAGE] : [0, m.pages * PAS_PAGE]; }   // les pas joués : tout le morceau, ou la page à l'écran
 function pasSec(m){ return 60 / m.bpm / 2; }   // un pas = une croche
 
 // ---------- lecture ----------
-var jouer = false, pasLu = 0, tProch = 0, file = [], tmr = 0, raf = 0, page = 0, pasVu = -1;
+var boucle = false, jouer = false, pasLu = 0, tProch = 0, file = [], tmr = 0, raf = 0, page = 0, pasVu = -1;
 function planifier(){
-  var m = song(), total = m.pages * PAS_PAGE, sec = pasSec(m);
+  var m = song(), sec = pasSec(m);
   while (tProch < ac.currentTime + .12){
-    for (var r = 0; r < NB; r++){ var L = m.rangs[r][pasLu]; if (L > 0) voix(ac, sortie, tProch, DEFS[r], m.amb, L * sec); }
-    file.push({t: tProch, s: pasLu}); tProch += sec; pasLu = (pasLu + 1) % total;
+    var pl = plage(m); if (pasLu < pl[0] || pasLu >= pl[1]) pasLu = pl[0];
+    for (var r = 0; r < NB; r++){ var L = m.rangs[r][pasLu]; if (L > 0 && !m.mute[DEFS[r].type]) voix(ac, sortie, tProch, DEFS[r], m.amb, L * sec); }
+    file.push({t: tProch, s: pasLu}); tProch += sec; pasLu = pasLu + 1 >= pl[1] ? pl[0] : pasLu + 1;
   }
 }
 function boucleVisu(){
   if (!jouer) return;
   while (file.length && file[0].t <= ac.currentTime){ var e = file.shift(); if (e.s != pasVu){ var avant = pasVu; pasVu = e.s;
-    var p = Math.floor(e.s / PAS_PAGE); if (p != page && (avant < 0 || Math.floor(avant / PAS_PAGE) != p)) page = p; majVue(); } }
+    var p = Math.floor(e.s / PAS_PAGE); if (!boucle && p != page && (avant < 0 || Math.floor(avant / PAS_PAGE) != p)) page = p; majVue(); } }
   raf = requestAnimationFrame(boucleVisu);
 }
-function lancer(){ ctxAudio(); jouer = true; pasLu = 0; pasVu = -1; file = []; tProch = ac.currentTime + .05; planifier(); tmr = setInterval(planifier, 25);
+function lancer(){ ctxAudio(); jouer = true; pasLu = plage(song())[0]; pasVu = -1; file = []; tProch = ac.currentTime + .05; planifier(); tmr = setInterval(planifier, 25);
   raf = requestAnimationFrame(boucleVisu); el.jouer.textContent = "■ Stop"; }
 function arreter(){ jouer = false; clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
 
 // ---------- interface ----------
-var el = {}; ["grille","slots","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast"].forEach(function(id){ el[id] = document.getElementById(id); });
+var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle"].forEach(function(id){ el[id] = document.getElementById(id); });
 var cells = [];   // cells[r][i] (i = colonne 0..7 de la page)
 function bati(){
   el.grille.innerHTML = ""; cells = [];
@@ -85,7 +95,7 @@ function bati(){
   for (var i = 0; i < PAS_PAGE; i++){ var n = document.createElement("div"); n.className = "c"; n.textContent = i + 1; nums.lastChild.appendChild(n); }
   el.grille.appendChild(nums);
   DEFS.forEach(function(def, r){
-    var row = document.createElement("div"); row.className = "rang" + (r == 6 || r == 8 ? " sep" : ""); // espace avant la basse et les percussions
+    var row = document.createElement("div"); row.className = "rang" + (r == 6 || r == 8 ? " sep" : ""); row.dataset.t = def.type; // espace avant la basse et les percussions
     var lab = document.createElement("div"); lab.className = "lab"; lab.textContent = def.lab; row.appendChild(lab);
     var cs = document.createElement("div"); cs.className = "cells"; cells[r] = [];
     for (var i = 0; i < PAS_PAGE; i++){ var c = document.createElement("div"); c.className = "c" + (i % 4 == 0 ? " beat" : ""); c.style.setProperty("--k", def.k);
@@ -109,16 +119,20 @@ function majVue(){
   el.slots.querySelectorAll(".btn").forEach(function(b, k){ b.classList.toggle("on", k == banque.cur); });
   el.ambiances.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("on", b.textContent == m.amb); });
   el.bpm.value = m.bpm; el.bpmv.textContent = m.bpm;
+  el.grille.querySelectorAll(".rang[data-t]").forEach(function(row){ row.classList.toggle("coupe", !!m.mute[row.dataset.t]); });
+  el.pistes.querySelectorAll(".btn").forEach(function(b){ b.classList.toggle("coupee", !!m.mute[b.dataset.t]); });
+  el.boucle.classList.toggle("on", boucle);
 }
 function barres(){
   var m = song(); el.pages.innerHTML = "";
   for (var p = 0; p < m.pages; p++){ var b = document.createElement("button"); b.className = "btn"; b.dataset.p = p; b.textContent = p + 1; b.type = "button";
     b.onclick = (function(p){ return function(){ page = p; majVue(); }; })(p); el.pages.appendChild(b); }
   if (m.pages < PAGES_MAX){ var plus = document.createElement("button"); plus.className = "btn"; plus.type = "button"; plus.textContent = "+ 8 pas"; plus.title = "Ajouter 8 pas";
-    plus.onclick = function(){ m.pages++; page = m.pages - 1; sauver(); barres(); majVue(); }; el.pages.appendChild(plus); }
+    plus.onclick = function(){ memo(); m.pages++; page = m.pages - 1; sauver(); barres(); majVue(); }; el.pages.appendChild(plus); }
   if (m.pages > 1){ var moins = document.createElement("button"); moins.className = "btn"; moins.type = "button"; moins.textContent = "−"; moins.title = "Retirer la dernière page";
     moins.onclick = function(){ var d = (m.pages - 1) * PAS_PAGE, plein = m.rangs.some(function(rg){ return rg.slice(d).some(function(x){ return x; }); });
       if (plein && !confirm("Retirer la page " + m.pages + " et ses notes ?")) return;
+      memo();
       m.rangs.forEach(function(rg){ rg.fill(0, d); rg.forEach(function(L, s){ if (s < d && L && s + L > d) rg[s] = d - s; }); });
       m.pages--; if (page >= m.pages) page = m.pages - 1; if (pasLu >= m.pages * PAS_PAGE) pasLu = 0; sauver(); barres(); majVue(); }; el.pages.appendChild(moins); }
 }
@@ -134,9 +148,9 @@ el.grille.addEventListener("pointerdown", function(ev){
   var m = song(), r = +c.dataset.r, s = page * PAS_PAGE + +c.dataset.i, def = DEFS[r];
   if (s >= m.pages * PAS_PAGE) return;
   var dep = couvre(m, r, s);
-  if (def.type == "d"){ if (dep >= 0) m.rangs[r][s] = 0; else { m.rangs[r][s] = 1; sonCourt(r); } majVue(); sauver(); return; }
+  if (def.type == "d"){ memo(); if (dep >= 0) m.rangs[r][s] = 0; else { m.rangs[r][s] = 1; sonCourt(r); } majVue(); sauver(); return; }
   if (dep >= 0){ geste = {mode: "effacer", r: r, dep: dep, x: ev.clientX, y: ev.clientY}; return; }   // effacé au relâchement si on n'a pas glissé
-  tronquer(m, r, s); m.rangs[r][s] = 1; sonCourt(r); geste = {mode: "tracer", r: r, s: s}; majVue(); sauver();
+  memo(); tronquer(m, r, s); m.rangs[r][s] = 1; sonCourt(r); geste = {mode: "tracer", r: r, s: s}; majVue(); sauver();
 });
 el.grille.addEventListener("pointermove", function(ev){
   if (!geste) return;
@@ -148,25 +162,44 @@ el.grille.addEventListener("pointermove", function(ev){
   L = Math.min(L, tot - geste.s);
   if (m.rangs[geste.r][geste.s] != L){ m.rangs[geste.r][geste.s] = L; majVue(); sauver(); }
 });
-function fin(){ if (geste && geste.mode == "effacer"){ song().rangs[geste.r][geste.dep] = 0; majVue(); sauver(); } geste = null; }
+function fin(){ if (geste && geste.mode == "effacer"){ memo(); song().rangs[geste.r][geste.dep] = 0; majVue(); sauver(); } geste = null; }
 window.addEventListener("pointerup", fin); window.addEventListener("pointercancel", function(){ geste = null; });
 
 // ---------- boutons ----------
 function bSlots(){ el.slots.innerHTML = ""; for (var k = 0; k < 3; k++){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "♪" + (k + 1);
-  b.onclick = (function(k){ return function(){ if (jouer) arreter(); banque.cur = k; page = 0; sauver(); barres(); majVue(); }; })(k); el.slots.appendChild(b); } }
+  b.onclick = (function(k){ return function(){ if (jouer) arreter(); banque.cur = k; page = 0; histo = {u: [], r: []}; majHisto(); sauver(); barres(); majVue(); }; })(k); el.slots.appendChild(b); } }
 Object.keys(AMBIANCES).forEach(function(a){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = a;
-  b.onclick = function(){ song().amb = a; sauver(); majVue(); var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[2], a, .3); voix(ac, sortie, ac.currentTime + .25, DEFS[0], a, .3); }; el.ambiances.appendChild(b); });
+  b.onclick = function(){ if (song().amb != a) memo(); song().amb = a; sauver(); majVue(); var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, DEFS[2], a, .3); voix(ac, sortie, ac.currentTime + .25, DEFS[0], a, .3); }; el.ambiances.appendChild(b); });
 el.jouer.onclick = function(){ jouer ? arreter() : lancer(); };
 el.bpm.oninput = function(){ song().bpm = +el.bpm.value; el.bpmv.textContent = el.bpm.value; sauver(); };
 el.hasard.onclick = function(){
-  var m = song(), tot = m.pages * PAS_PAGE; m.rangs = vide();
+  memo(); var m = song(), tot = m.pages * PAS_PAGE; m.rangs = vide();
   var proba = [.18,.15,.12,.12,.15,.2, .22,.2, .45,.2,.2];
   for (var r = 0; r < NB; r++) for (var s = 0; s < tot; s++){ if (Math.random() < proba[r]){
     var L = DEFS[r].type == "d" ? 1 : 1 + Math.floor(Math.random() * 3); L = Math.min(L, tot - s);
     for (var a = s + 1; a < s + L; a++) if (m.rangs[r][a]) L = a - s; m.rangs[r][s] = L; s += L - 1; } }
   m.rangs[NB - 1][0] = 1; sauver(); majVue();
 };
-el.vider.onclick = function(){ if (!confirm("Tout effacer dans ce morceau ?")) return; var m = song(); m.rangs = vide(); sauver(); majVue(); };
+el.vider.onclick = function(){ if (!confirm("Tout effacer dans ce morceau ?")) return; memo(); var m = song(); m.rangs = vide(); sauver(); majVue(); };
+
+el.annuler.onclick = annuler; el.refaire.onclick = refaire;
+el.boucle.onclick = function(){ boucle = !boucle; majVue(); };
+[["m", "Mélodie"], ["b", "Basse"], ["d", "Batterie"]].forEach(function(t){ var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.t = t[0]; b.textContent = t[1];
+  b.title = "Couper ou remettre"; b.onclick = function(){ var m = song(); m.mute[t[0]] = !m.mute[t[0]]; sauver(); majVue(); }; el.pistes.appendChild(b); });
+el.copier.onclick = function(){   // la page à l'écran est recopiée sur la suivante (créée si besoin)
+  var m = song(), b0 = page * PAS_PAGE, b1 = b0 + PAS_PAGE;
+  if (page >= PAGES_MAX - 1){ toast("4 pages au maximum"); return; }
+  var existe = page < m.pages - 1, plein = existe && m.rangs.some(function(rg){ return rg.slice(b1, b1 + PAS_PAGE).some(function(x){ return x; }); });
+  if (plein && !confirm("Remplacer la page " + (page + 2) + " par une copie de la page " + (page + 1) + " ?")) return;
+  memo();
+  if (!existe) m.pages = page + 2;
+  m.rangs.forEach(function(rg, r){
+    var dep = couvre(m, r, b1); if (dep >= 0 && dep < b1) rg[dep] = b1 - dep;
+    for (var i = 0; i < PAS_PAGE; i++){ rg[b1 + i] = 0; }
+    for (var j = 0; j < PAS_PAGE; j++){ var L = rg[b0 + j]; if (L > 0) rg[b1 + j] = Math.min(L, PAS_PAGE - j); }
+  });
+  page++; sauver(); barres(); majVue(); toast("Page copiée");
+};
 
 // ---------- sorties : fichier audio et format pour les jeux ----------
 function telecharge(blob, nom){ var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
@@ -183,7 +216,7 @@ el.wav.onclick = function(){
   var m = song(), sec = pasSec(m), tot = m.pages * PAS_PAGE, SR = 44100, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   var dureeBoucle = tot * sec, ctx = new Off(1, Math.ceil(SR * (dureeBoucle * 2 + .5)), SR), dest = chaine(ctx);
   for (var tour = 0; tour < 2; tour++) for (var s = 0; s < tot; s++) for (var r = 0; r < NB; r++){ var L = m.rangs[r][s];
-    if (L > 0) voix(ctx, dest, tour * dureeBoucle + s * sec, DEFS[r], m.amb, L * sec); }
+    if (L > 0 && !m.mute[DEFS[r].type]) voix(ctx, dest, tour * dureeBoucle + s * sec, DEFS[r], m.amb, L * sec); }
   toast("Fabrication du fichier…");
   var fait = function(buf){ telecharge(ecrireWav(buf), "morceau-" + (banque.cur + 1) + ".wav"); toast("Fichier audio prêt (2 tours)"); };
   var p = ctx.startRendering(); if (p && p.then) p.then(fait); else ctx.oncomplete = function(e){ fait(e.renderedBuffer); };
@@ -196,5 +229,5 @@ el.json.onclick = function(){
 };
 
 window.Musique = {AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
-bati(); bSlots(); barres(); majVue();
+bati(); bSlots(); barres(); majVue(); majHisto();
 })();
