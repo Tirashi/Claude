@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier de musique — maquette 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Press+Start+2P&family=Outfit:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:Outfit,system-ui,sans-serif;background:#222;color:#fff;padding:10px 10px 40px}
+.tabs{display:flex;gap:6px;max-width:420px;margin:0 auto 10px}
+.tabs button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#444;color:#ddd;font:600 13px Outfit;cursor:pointer}
+.tabs button.on{background:#fff;color:#000}
+.note{max-width:420px;margin:0 auto 10px;font-size:13px;color:#bbb;line-height:1.35}
+.phone{max-width:420px;margin:0 auto;border-radius:22px;padding:14px;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.ttl{font-size:18px;font-weight:600}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.lab{width:62px;font-size:11px;flex:none;line-height:1.1}
+.cells{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.c{aspect-ratio:1;border:0;padding:0;cursor:pointer;transition:transform .08s}
+.c:active{transform:scale(.88)}
+.bar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.btn{border:0;cursor:pointer;font:600 14px Outfit;padding:10px 14px;color:inherit}
+.grow{flex:1}
+.sec{font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin:10px 0 5px;opacity:.65}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 12px;font-size:12px;border-radius:8px;background:#000c;color:#fff;opacity:0;transition:.3s;pointer-events:none;text-align:center;width:80%}
+.toast.on{opacity:1}
+/* A : Pâte à sons — moderne, clair, pastel */
+.A{background:#fff6e8;color:#3a2e4d;font-family:Fredoka,Outfit,sans-serif}
+.A .c{border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #eadcc6}
+.A .c.on{box-shadow:none;background:var(--k)}
+.A .c.cur{outline:3px solid #3a2e4d33}
+.A .c.on.cur{transform:scale(1.15)}
+.A .btn{border-radius:99px;background:#fff;box-shadow:0 2px 0 #eadcc6}
+.A .btn.go{background:#ff7a59;color:#fff;box-shadow:0 3px 0 #c9502f;padding:12px 22px;font-size:16px}
+.A .lab{font-weight:500}
+/* B : Console — sombre, néon, pads carrés */
+.B{background:#0b0d17;color:#cfe4ff}
+.B .c{border-radius:7px;background:#161a2b;box-shadow:inset 0 0 0 1px #262c47}
+.B .c.on{background:var(--k);box-shadow:0 0 14px var(--k),inset 0 0 6px #fff8}
+.B .c.cur{box-shadow:inset 0 0 0 2px #fff}
+.B .btn{border-radius:8px;background:#161a2b;box-shadow:inset 0 0 0 1px #2c3354}
+.B .btn.go{background:#3df5c0;color:#05231b;box-shadow:0 0 16px #3df5c088}
+.B .ttl{letter-spacing:.14em;text-transform:uppercase;font-size:14px}
+/* C : Cartouche — rétro 16 bits */
+.C{background:#1e1840;color:#f2f0ff;font-family:'Press Start 2P',monospace;border:4px solid #4b4a5c}
+.C .ttl{font:400 11px 'Press Start 2P';color:#ffd23f;text-shadow:2px 2px 0 #000}
+.C .lab{font:400 7px 'Press Start 2P';line-height:1.5}
+.C .c{background:#2c2560;border:2px solid #110d22;border-radius:0}
+.C .c.on{background:var(--k);box-shadow:inset -3px -3px 0 #0006,inset 3px 3px 0 #fff5}
+.C .c.cur{border-color:#fff}
+.C .btn{font:400 9px 'Press Start 2P';background:#000;border:2px solid #fff;border-radius:3px;padding:10px 9px}
+.C .btn.go{background:#e8264d}
+.C .sec{font:400 7px 'Press Start 2P'}
+</style></head><body>
+<div class="tabs"><button data-s="A" class="on">A · Pâte à sons</button><button data-s="B">B · Console</button><button data-s="C">C · Cartouche</button></div>
+<div class="note" id="note"></div>
+<div class="phone A" id="ph">
+ <div class="top"><div class="ttl" id="ttl">Atelier de musique</div><button class="btn" id="mode">🎲 Surprends-moi</button></div>
+ <div id="grid"></div>
+ <div class="sec">Ambiance (la gamme change, rien ne sonne faux)</div>
+ <div class="chips" id="moods"></div>
+ <div class="bar">
+  <button class="btn go" id="play">▶ Jouer</button>
+  <label class="grow" style="font-size:12px">Tempo <input type="range" id="bpm" min="70" max="160" value="104" style="width:100%"></label>
+ </div>
+ <div class="bar" style="margin-top:8px">
+  <button class="btn" data-t="Sauvegardé sur cet appareil ✓">💾 Sauver</button>
+  <button class="btn" data-t="Fichier audio .wav créé (maquette)">⬇ Fichier audio</button>
+  <button class="btn" data-t="Morceau proposé aux jeux de la Ludothèque (maquette)">🎮 Pour un jeu</button>
+ </div>
+ <div class="toast" id="toast"></div>
+</div>
+<script>
+const NOTES={A:"Trois directions : <b>A</b> claire et douce (hors rétro), <b>B</b> console sombre néon, <b>C</b> rétro de la Ludothèque. La grille joue pour de vrai : touche les cases et lance la boucle (8 pas)."};
+const ROWS=[["Grosse caisse","d",'#ff7a59'],["Caisse claire","d",'#ffb703'],["Charley","d",'#f2cc00'],
+ ["Basse bas","b0",'#4cc9a4'],["Basse haut","b1",'#2fb7c9'],["Mélodie 1","m0",'#8d6bff'],["Mélodie 2","m1",'#c06bff'],["Mélodie 3","m2",'#ff6bb5']];
+const MOODS={"Joyeux":[0,2,4,7,9],"Rêveur":[0,2,3,7,10],"Mystère":[0,1,4,7,8],"Aventure":[0,2,5,7,9]};
+let mood="Joyeux",root=48,on=ROWS.map(()=>Array(8).fill(false)),step=-1,timer=null,ac;
+on[0][0]=on[0][4]=on[1][2]=on[1][6]=true;[0,1,2,3,4,5,6,7].forEach(i=>on[2][i]=i%2==1);on[3][0]=on[3][4]=on[5][1]=on[6][3]=on[5][6]=true;
+const g=document.getElementById('grid');
+ROWS.forEach((r,ri)=>{const d=document.createElement('div');d.className='row';d.innerHTML=`<div class="lab">${r[0]}</div><div class="cells"></div>`;
+ const cs=d.querySelector('.cells');for(let i=0;i<8;i++){const b=document.createElement('button');b.className='c';b.style.setProperty('--k',r[2]);
+  b.onclick=()=>{on[ri][i]=!on[ri][i];b.classList.toggle('on',on[ri][i]);if(on[ri][i])sound(ri)};cs.appendChild(b)}g.appendChild(d)});
+function paint(){g.querySelectorAll('.row').forEach((row,ri)=>row.querySelectorAll('.c').forEach((c,i)=>{c.classList.toggle('on',on[ri][i]);c.classList.toggle('cur',i==step)}))}
+paint();
+const mo=document.getElementById('moods');
+Object.keys(MOODS).forEach(m=>{const b=document.createElement('button');b.className='btn';b.textContent=m;b.onclick=()=>{mood=m;sound(5)};mo.appendChild(b)});
+function freq(n){return 440*Math.pow(2,(n-69)/12)}
+function sound(ri){ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,sc=MOODS[mood];
+ const o=ac.createOscillator(),gn=ac.createGain();o.connect(gn);gn.connect(ac.destination);let len=.15,f,ty='sine',v=.3;
+ if(ri==0){ty='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);len=.18;v=.7}
+ else if(ri<3){const nb=ac.createBuffer(1,ac.sampleRate*.12,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=ac.createBufferSource(),hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=ri==1?1200:6000;s.buffer=nb;s.connect(hp);hp.connect(gn);gn.gain.setValueAtTime(ri==1?.4:.15,t);s.start(t);return}
+ else{const k=ri-3;const deg=k<2?[0,4][k]:[4,2,0][k-2]*1;const oct=k<2?-24:0;const n=root+oct+sc[deg%5]+(k>=2?12:0);ty=k<2?'triangle':'square';o.frequency.value=freq(n);v=k<2?.4:.12;len=.22}
+ o.type=ty;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+len);o.start(t);o.stop(t+len+.02)}
+function tick(){step=(step+1)%8;ROWS.forEach((_,ri)=>{if(on[ri][step])sound(ri)});paint()}
+const pl=document.getElementById('play'),bpm=document.getElementById('bpm');
+function restart(){if(timer){clearInterval(timer);timer=setInterval(tick,60000/bpm.value/2)}}
+pl.onclick=()=>{if(timer){clearInterval(timer);timer=null;step=-1;paint();pl.textContent='▶ Jouer'}else{ac=ac||new (window.AudioContext||window.webkitAudioContext)();tick();timer=setInterval(tick,60000/bpm.value/2);pl.textContent='■ Stop'}};
+bpm.oninput=restart;
+document.getElementById('mode').onclick=()=>{on=ROWS.map((r,ri)=>Array(8).fill(0).map((_,i)=>Math.random()<[.25,.2,.45,.2,.15,.2,.2,.15][ri]));on[0][0]=true;paint()};
+const toast=document.getElementById('toast');document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{toast.textContent=b.dataset.t;toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1800)});
+const ph=document.getElementById('ph'),note=document.getElementById('note');note.innerHTML=NOTES.A;
+const TT={A:"Atelier de musique",B:"Atelier musique",C:"MUSIQUE"};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));ph.className='phone '+b.dataset.s;document.getElementById('ttl').textContent=TT[b.dataset.s]});
+</script></body></html>
