@@ -1,0 +1,36 @@
+# Temples (cahier des charges, nom provisoire)
+
+Idée de l'utilisateur du 04/12 : un petit jeu de donjons et de temples « comme dans les Zelda », avec des énigmes et des combats, **fait avec de vrais packs d'assets** (pas de dessin par le code).
+
+## Cahier des charges de l'utilisateur (04/12)
+- Un temple avec un **boss** ; plusieurs temples à la suite.
+- Des **objets à débloquer** dans un temple, qui ouvrent le passage vers d'autres zones.
+- Un héros à **4 directions** (façon Minish Cap).
+- Combat réactif : le coup doit être rapide (retour sur KayKit 3D : « attaques lentes, combat pas facile »).
+
+## Historique des maquettes (04/12)
+1 (dessinée par le code), 2 (tuiles comshadow + Tiny Swords), 3 (vryell), KayKit en 3D, 4 (Tiny Tileset + Pixel Crawler) : refusées ou pas retenues. **Maquette 5 validée** ([lien](https://claude.ai/artifact/5wGHjmbHKidRW1JS932Bca), sources `outils/temple-maquette/lpc-temple.py`, `fabriquer5.py`, `modele5.html`) : « c'est la bonne direction ».
+
+## Direction retenue
+- **Personnages** : calques du Universal LPC Spritesheet Character Generator (CC-BY-SA 3.0 / GPL 3.0 / OGA-BY ; crédit par calque, voir `CREDITS.csv` du dépôt LPC). Cases de 128 px (corps de 64 px au centre, pour l'arc de l'épée), 4 lignes (haut, gauche, bas, droite), marche 9 images, coup d'épée 6, blessure 6, lancer 8. Héros, squelette, zombie, orc faits ; d'autres corps et têtes existent (gobelin, troll, loup, rat, vampire, minotaure…) et le dépôt a arc, boomerang, masse, hache, lance, baguette, boucliers.
+- **Décor et objets** : Dungeon Crawl Stone Soup, tuiles de 32 px (CC0) : sols, murs, portes, grilles, autels, fosses, pièges, statues, cristaux, objets (boomerang…). Cloner `crawl-ref/source/rltiles` (voir `outils/lanterne-tuiles.py`).
+- Rendu : canvas 2D en 416 × 288 (13 × 9 cases de 32 px), mise à l'échelle CSS pixelisée ; croix + deux boutons (épée, objet), clavier flèches / espace / X.
+
+## Ce que la maquette a déjà réglé
+Coup de 0,27 s (touche à 0,12 s), ennemis qui annoncent leur coup (0,54 s de préparation, touche à 0,36 s), un cœur par coup, 5 cœurs, 1 s d'invulnérabilité ; boomerang (portée 190, retour au héros, étourdit 2,2 s, dégât ×2 sur étourdi) ; cristal qui bâtit un pont sur la fosse ; boss à barre de vie, porte à grille.
+
+## À décider avec l'utilisateur (propositions)
+1. **Nom** (« Temples » provisoire).
+2. **Structure** : un **monde** (carte de zones écran par écran, à la Zelda) avec 3 temples ; chaque temple donne un objet qui ouvre une zone du monde : boomerang (cristaux, étourdir), arc (cibles lointaines), bombes (murs fissurés), grappin ou plume (fosses), lanterne (salles sombres).
+3. **Temples** : 1 Crypte (boomerang, boss orc), 2 Fournaise (arc ou bombes, boss à définir), 3 Abysses (grappin, boss final) ; clés, petites clés et grande clé, carte du temple.
+4. **Sauvegarde** : emplacement unique (localStorage), points de sauvegarde aux entrées.
+5. **Pas de classement** au début ; un défi du jour (donjon généré ?) à discuter plus tard.
+
+## Étapes proposées
+1. Moteur de salles en données (tuiles, portes, ennemis, énigmes), temple 1 complet en 6 à 8 salles, boss, objet, sauvegarde ; fiche, accueil, étiquette, crédits (voir la liste de contrôle du mémo).
+2. Monde extérieur et deuxième objet qui ouvre une zone.
+3. Temples 2 et 3, boss, fin.
+4. Sons, musique, équilibrage, PC et téléphone.
+
+## Annexe : texte détaillé d'IDEES.md avant le passage en chantier (04/12)
+- **Temples façon Zelda** (04/12, demande de l'utilisateur ; rejoint « L'Île au phare » plus bas) : [maquette 1](https://claude.ai/artifact/3qBcRqL7eB5Q8LKnrW4Sy6) (source `maquettes/temple-zelda.html`), une salle jouable (bloc, plaque, grille, coffre, clé, porte, slimes, épée) en 3 directions : A pixel 16 bits, B illustré HD, C 3D à plat ; **refusée** (04/12 : « utilise des packs d'assets », pas de dessin par le code) ; [maquette 2](https://claude.ai/artifact/QLVJbK9cj4sXeEeXmygAUK) (source `maquettes/temple-zelda-2.html`, fabriquée par `outils/temple-maquette/fabriquer.py`) : même salle avec les tuiles de packs achetés (A Rune Forge, B Assyrian Palace, C Goblin Cave Lair, de comshadow) et le guerrier et les gobelins de Tiny Swords ; **refusée aussi** (04/12 : « aucune des directions ne me va, il faut d'autres packs »). **Cahier des charges de l'utilisateur (04/12)** : un temple avec un boss, pourquoi pas **plusieurs temples à la suite** ; des **objets à débloquer** dans un temple, qui ouvrent le passage vers d'autres zones ; un **héros à 4 directions façon Zelda Minish Cap**. [Planche des packs candidats](https://claude.ai/artifact/GUxkF1Fsj2ZRagzqB7EdTa) (04/12) : héros Legend de Foozle (CC0, épée, arc, bombes…, mon favori), Water Warrior, Faune, Tiny Tileset ; décors Water Temple d'Atari Boy (même auteur que Legend, Fire / Earth / Wind annoncés gratuits mais pas sortis), Lucifer de Foozle (CC0, sombre, boss à 4 directions) ; payants : GB Oracles, Goblin Portal, #NotZelda. Retour (04/12) : regarder aussi les packs que l'utilisateur possède (Kenney Tiny, KayKit, free-game-assets, vryell). **Maquette 3** ([lien](https://claude.ai/artifact/F2hu9yM3WNN9pUuMLMUhcE), source `maquettes/temple-zelda-3.html`, fabriquée par `outils/temple-maquette/fabriquer3.py`) avec le **Tiny Dungeon Pack de vryell** (16 px, héros à 4 directions avec épée, boomerang, portage ; slimes, chauves-souris, squelettes, zombies ; coffres, clés, interrupteurs, fosses ; salles en 5 couleurs = plusieurs temples) : salle du fossé (boomerang dans un coffre, interrupteur de l'autre côté, pont, porte) puis boss squelette étourdi par le boomerang. **Essais des autres packs (04/12)** : [KayKit en 3D jouable](https://claude.ai/artifact/B8ZRKTQj1n1tnLv6hChrbr) (source `outils/temple-maquette/modele-kaykit.html` : salle, héros animé libre de tourner, squelettes, géant) ; [planche Kenney Tiny et Craftpix](https://claude.ai/artifact/QY75xc8yDLkdd2kWcN1yUL) (Kenney : images fixes de face, sans animation ; Craftpix : décors animés sans personnage). Retour sur KayKit : « en 3D pas trop mal, mais attaques lentes et combat pas facile » ; il demande d'autres packs 2D. **Maquette 4** ([lien](https://claude.ai/artifact/5ToDndvNrGCX7fCeNQ5K5T), source `outils/temple-maquette/modele4.html`, fabriquée par `fabriquer4.py`) : héros à 4 directions au choix (chevalier, voleur de Tiny Tileset ; aventurier de Pixel_Poem), monstres Tiny Tileset (slime, squelette, champignon), salle Pixel Crawler d'Anokolisa ; coup de 0,3 s, roulade, ennemis qui annoncent leur coup, gardien à 8 PV puis porte. Autres pistes gratuites non essayées : Boss Pack LITE (roi slime), N3XUS Starter ; payants : Riclmbr Pixel Dungeon (4,79 $, 8 héros, 25 monstres, boss), 16Pixel Fire Dungeon. **Maquette 5** (04/12, après « tu as regardé les packs que nous avons déjà ? » : LPC et Dungeon Crawl sont déjà dans le projet) : [lien](https://claude.ai/artifact/5wGHjmbHKidRW1JS932Bca), sources `outils/temple-maquette/lpc-temple.py` (héros, squelette, zombie, orc composés par calques LPC), `fabriquer5.py`, `modele5.html` ; trois salles (gardes, fossé, gardien), boomerang gagné sur l'autel qui touche le cristal et ouvre un pont, orc étourdissable ; décor et boomerang de Dungeon Crawl. En attente de la validation de l'utilisateur.
