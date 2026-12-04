@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Temple · maquette 2 (assets de packs)</title>
+<style>
+/* Maquette : UNE salle de temple jouable, trois habillages (même logique, trois rendus). Dessiné tout en code, aucune ressource extérieure. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0f1220;color:#e9eefb;font:600 14px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;touch-action:manipulation;user-select:none}
+.wrap{width:min(100vw,420px);padding:10px 10px 24px}
+h1{font-size:16px;margin:6px 0 2px}
+.sous{font-size:12px;color:#9aa6c8;margin:0 0 8px}
+.onglets{display:flex;gap:6px;margin-bottom:8px}
+.onglets button{flex:1;padding:8px 4px;border:0;border-radius:10px;background:#1c2136;color:#9aa6c8;font:700 12px system-ui;cursor:pointer}
+.onglets button.on{background:#e9eefb;color:#0f1220}
+.hud{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:10px;margin-bottom:6px;background:#1c2136}
+.hud .coeurs{display:flex;gap:4px}
+.hud svg{width:22px;height:22px}
+.hud .vide path{fill:#3a3f5a}
+.hud .cle{width:26px;height:26px;opacity:.25}
+.hud .cle.ok{opacity:1}
+.hud .titre{font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.scene{position:relative;width:100%;aspect-ratio:7/9;border-radius:12px;overflow:hidden;background:#000}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+.scene canvas.on{display:block}
+#cG{image-rendering:pixelated}
+.msg{position:absolute;left:8px;right:8px;bottom:8px;padding:8px 10px;border-radius:10px;background:#000b;color:#fff;font-size:13px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.msg.on{opacity:1}
+.fin{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000c;font-size:20px;font-weight:800;text-align:center}
+.fin.on{display:flex}
+.fin button{padding:10px 18px;border:0;border-radius:10px;font:700 14px system-ui;background:#e9eefb;color:#0f1220}
+.cmd{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:0 6px}
+.croix{display:grid;grid-template:repeat(3,56px)/repeat(3,56px);gap:2px}
+.croix button,.bA{border:0;background:#262c47;color:#e9eefb;font-size:20px;border-radius:12px}
+.croix button:active,.bA:active,.croix button.p{background:#4b5688}
+.bA{width:84px;height:84px;border-radius:50%;font:800 18px system-ui;background:#b8433f}
+.bA:active{background:#e0605b}
+.note{font-size:12px;color:#9aa6c8;margin-top:12px;line-height:1.5}
+.note b{color:#e9eefb}
+/* habillage du HUD par direction */
+.dA .hud{background:#1b1840;border:2px solid #6b6fd0;border-radius:2px;font-family:"Courier New",monospace}
+.dA .hud svg path{shape-rendering:crispEdges}
+.dB .hud{background:linear-gradient(#2b2118,#1c150f);border:1px solid #8a6a3a;color:#f3deb0}
+.dC .hud{background:#17202e;border:1px solid #2f4a6b}
+</style></head>
+<body><div class="wrap dA" id="wrap">
+<h1>Temple du Gardien · salle 1</h1>
+<p class="sous">Même salle, trois jeux de tuiles de packs itch.io (Rune Forge, Assyrian Palace, Goblin Cave Lair) + guerrier et gobelins de Tiny Swords. Joue-la : croix = marcher, bouton rouge = épée / ouvrir.</p>
+<div class="onglets">
+ <button data-d="A" class="on">A · Temple runique</button>
+ <button data-d="B">B · Temple d'Assur</button>
+ <button data-d="C">C · Caverne gobeline</button>
+</div>
+<div class="hud"><div class="coeurs" id="coeurs"></div>
+ <div class="titre" id="titreHud">Salle 1</div>
+ <svg class="cle" id="cle" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.5" fill="#f2c94c"/><circle cx="8" cy="8" r="1.8" fill="#1c2136"/><rect x="10.5" y="7" width="11" height="3" fill="#f2c94c"/><rect x="17" y="9" width="2.5" height="5" fill="#f2c94c"/><rect x="13" y="9" width="2.2" height="3.5" fill="#f2c94c"/></svg></div>
+<div class="scene" id="scene">
+ <canvas id="cG" width="672" height="864" class="on"></canvas>
+ <div class="msg" id="msg"></div>
+ <div class="fin" id="fin"><div id="finT"></div><button id="finB">Rejouer</button></div>
+</div>
+<div class="cmd">
+ <div class="croix" id="croix">
+  <span></span><button data-k="up">▲</button><span></span>
+  <button data-k="left">◀</button><span></span><button data-k="right">▶</button>
+  <span></span><button data-k="down">▼</button><span></span>
+ </div>
+ <button class="bA" id="bA">ÉPÉE</button>
+</div>
+<p class="note"><b>Énigme de la salle :</b> deux gobelins gardent la pièce. Pousse le bloc sur la plaque pour lever la grille, ouvre le coffre (A), prends la clé, puis ouvre la porte du nord. Clavier : flèches / ZQSD + espace.<br>
+<b>Assets :</b> tuiles de temple des packs <i>Rune Forge</i>, <i>Assyrian Palace</i> et <i>Goblin Cave Lair</i> (comshadow, itch.io) ; guerrier et gobelin de <i>Tiny Swords</i> (Pixel Frog).</p>
+</div>
+<script>/*ASSETS*/</script>
+<script>
+"use strict";
+/* ================= LOGIQUE (commune aux trois habillages) ================= */
+const MAP=["###D###","#C#...#","#G#...#","#.....#","#..T..#","#....P#","#.....#","#..T..#","#######"];
+const NW=7, NH=9, STEP=0.15;
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+let S;
+function tile(x,y){return (y<0||y>=NH||x<0||x>=NW)?'#':MAP[y][x];}
+function reset(){
+ S={hp:3,key:false,chestOpen:false,doorOpen:false,gateOpen:false,won:false,dead:false,t:0,msgT:0,
+  block:{x:3,y:5,fx:3,fy:5,bt:1},
+  p:{x:3,y:6,fx:3,fy:6,tx:3,ty:6,mv:0,face:'up',flip:0,swing:0,hurt:0,walk:0,px:3,py:6},
+  enemies:[mk(5,2),mk(1,7)],pickups:[],parts:[]};
+ say("Pousse le bloc sur la plaque.");
+ majHud(); document.getElementById('fin').classList.remove('on');
+}
+function mk(x,y){return {x,y,fx:x,fy:y,mv:0,wait:Math.random(),hp:2,hurt:0,px:x,py:y,ph:Math.random()*6};}
+function say(t,d=3){S.msgT=d;const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');}
+function solid(x,y,self){
+ const c=tile(x,y);
+ if(c==='#'||c==='T'||c==='C')return true;
+ if(c==='G'&&!S.gateOpen)return true;
+ if(c==='D'&&!S.doorOpen)return true;
+ if(S.block.x===x&&S.block.y===y&&self!=='block')return true;
+ return false;
+}
+function enemyAt(x,y,ex){return S.enemies.some(e=>e!==ex&&((e.x===x&&e.y===y)||(e.fx===x&&e.fy===y&&e.mv>0)));}
+const held=new Set();
+function tryMove(d){
+ const p=S.p,[dx,dy]=DIRS[d];p.face=d;if(dx)p.flip=dx<0?1:0;
+ const tx=p.x+dx,ty=p.y+dy;
+ if(S.block.x===tx&&S.block.y===ty){
+  const bx=tx+dx,by=ty+dy;
+  if(!solid(bx,by,'block')&&!enemyAt(bx,by)){
+   S.block.fx=tx;S.block.fy=ty;S.block.x=bx;S.block.y=by;S.block.bt=0;
+   S.plate=(bx===5&&by===5);
+   if(S.plate&&!S.gateOpen){S.gateOpen=true;say("Clac ! La grille se lève.");}
+   go(tx,ty);
+  }
+  return;
+ }
+ if(tile(tx,ty)==='C'){interact();return;}
+ if(tile(tx,ty)==='D'&&!S.doorOpen){interact();return;}
+ if(!solid(tx,ty))go(tx,ty);
+}
+function go(tx,ty){const p=S.p;p.fx=p.x;p.fy=p.y;p.x=tx;p.y=ty;p.mv=STEP;}
+function interact(){
+ const p=S.p,[dx,dy]=DIRS[p.face],tx=p.x+dx,ty=p.y+dy,c=tile(tx,ty);
+ if(c==='C'&&!S.chestOpen){S.chestOpen=true;S.key=true;puff(tx,ty,'#f2c94c',10);say("Tu as trouvé une petite clé !");majHud();return true;}
+ if(c==='D'&&!S.doorOpen){
+  if(S.key){S.doorOpen=true;S.key=false;puff(tx,ty,'#f2c94c',10);say("La porte s'ouvre.");majHud();}
+  else say("La porte est verrouillée.");
+  return true;}
+ return false;
+}
+function attack(){
+ const p=S.p; if(S.dead||S.won||p.swing>0)return;
+ if(interact())return;
+ p.swing=0.24;
+ const [dx,dy]=DIRS[p.face],fx=p.px+dx,fy=p.py+dy;
+ for(const e of S.enemies){
+  if(Math.hypot(e.px-fx,e.py-fy)<0.85&&e.hurt<=0){
+   e.hp--;e.hurt=0.35;puff(e.px,e.py,'#cfe9ff',6);
+   const kx=e.x+dx,ky=e.y+dy;
+   if(e.hp>0&&!solid(kx,ky)&&!enemyAt(kx,ky,e)&&!(S.block.x===kx&&S.block.y===ky)){e.fx=e.x;e.fy=e.y;e.x=kx;e.y=ky;e.mv=0.18;}
+  }
+ }
+ S.enemies=S.enemies.filter(e=>{if(e.hp<=0){puff(e.px,e.py,'#7fc8ff',14);if(Math.random()<0.6)S.pickups.push({x:e.x,y:e.y});if(!S.enemies.some(o=>o!==e&&o.hp>0))say("La pièce est calme… pense à la plaque.");return false;}return true;});
+}
+function puff(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*2.2;S.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:0.5+Math.random()*0.3,c});}}
+function update(dt){
+ S.t+=dt; const p=S.p;
+ if(S.msgT>0){S.msgT-=dt;if(S.msgT<=0)document.getElementById('msg').classList.remove('on');}
+ if(S.dead||S.won)return;
+ p.hurt=Math.max(0,p.hurt-dt);p.swing=Math.max(0,p.swing-dt);
+ if(p.mv>0){p.mv-=dt;const k=1-Math.max(0,p.mv)/STEP;p.px=p.fx+(p.x-p.fx)*k;p.py=p.fy+(p.y-p.fy)*k;p.walk+=dt*9;}
+ else{p.px=p.x;p.py=p.y;
+  if(p.swing<=0){for(const d of ['up','down','left','right']){if(held.has(d)){tryMove(d);break;}}}}
+ const b=S.block;if(b.bt<1){b.bt=Math.min(1,b.bt+dt/STEP);}
+ b.px=b.fx+(b.x-b.fx)*b.bt;b.py=b.fy+(b.y-b.fy)*b.bt;
+ for(const e of S.enemies){
+  e.hurt=Math.max(0,e.hurt-dt);e.ph+=dt*5;
+  if(e.mv>0){e.mv-=dt;const k=1-Math.max(0,e.mv)/0.35;e.px=e.fx+(e.x-e.fx)*Math.min(1,k);e.py=e.fy+(e.y-e.fy)*Math.min(1,k);}
+  else{e.px=e.x;e.py=e.y;e.wait-=dt;
+   if(e.wait<=0){const ds=Object.values(DIRS).sort(()=>Math.random()-.5);
+    // le slime aime se rapprocher du héros une fois sur deux
+    if(Math.random()<.5)ds.sort((a,b)=>Math.hypot(e.x+a[0]-p.x,e.y+a[1]-p.y)-Math.hypot(e.x+b[0]-p.x,e.y+b[1]-p.y));
+    for(const [dx,dy] of ds){const nx=e.x+dx,ny=e.y+dy;if(!solid(nx,ny)&&!enemyAt(nx,ny,e)&&tile(nx,ny)!=='D'){e.fx=e.x;e.fy=e.y;e.x=nx;e.y=ny;e.mv=0.35;break;}}
+    e.wait=0.5+Math.random()*0.7;}}
+  if(p.hurt<=0&&Math.hypot(e.px-p.px,e.py-p.py)<0.62){
+   S.hp--;p.hurt=1.1;puff(p.px,p.py,'#ff6b6b',8);majHud();
+   if(S.hp<=0){S.dead=true;fin("Tu es tombé…");}
+  }
+ }
+ S.pickups=S.pickups.filter(k=>{if(Math.hypot(k.x-p.px,k.y-p.py)<0.6){if(S.hp<3){S.hp++;majHud();}puff(k.x,k.y,'#ff8aa0',6);return false;}return true;});
+ S.parts.forEach(q=>{q.x+=q.vx*dt*.4;q.y+=q.vy*dt*.4;q.l-=dt;});S.parts=S.parts.filter(q=>q.l>0);
+ if(S.doorOpen&&p.x===3&&p.y===0&&p.mv<=0&&!S.won){S.won=true;fin("Salle suivante…");}
+}
+function fin(t){document.getElementById('finT').textContent=t;document.getElementById('fin').classList.add('on');}
+/* ---- HUD ---- */
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z" fill="#ef4f6a"/></svg>';
+function majHud(){
+ document.getElementById('coeurs').innerHTML=[0,1,2].map(i=>i<S.hp?HEART:HEART.replace('<svg','<svg class="vide"')).join('');
+ document.getElementById('cle').classList.toggle('ok',S.key);
+}
+/* ================= RENDU : sprites des packs (tuile 96 px, toile 672 × 864) ================= */
+const T=96,cv=document.getElementById('cG'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const IMG={};let theme='A',pret=0;
+function chargerImages(cb){
+ const noms=[];for(const th in ASSETS.themes)for(const k in ASSETS.themes[th])for(let i=0;i<ASSETS.themes[th][k].length;i++)noms.push([th,k,i]);
+ const feuilles=Object.keys(ASSETS.feuilles);let reste=noms.length+feuilles.length;
+ const fin=()=>{if(--reste===0)cb();};
+ for(const [th,k,i] of noms){const im=new Image();im.onload=fin;im.src=ASSETS.themes[th][k][i];(IMG[th]=IMG[th]||{})[k]=(IMG[th][k]||[]);IMG[th][k][i]=im;}
+ for(const k of feuilles){const im=new Image();im.onload=fin;im.src=ASSETS.feuilles[k].src;IMG[k]=im;}
+}
+function img(k,v=0){const a=IMG[theme][k];return a[v%a.length];}
+function sprite(feuille,fr,cx,cy,sc,flip,alpha=1){
+ const f=ASSETS.feuilles[feuille],im=IMG[feuille],n=f.n,w=im.width/n,h=im.height;
+ g.save();g.globalAlpha=alpha;g.translate(cx,cy);if(flip)g.scale(-1,1);
+ g.drawImage(im,(fr%n)*w,0,w,h,-w*sc/2,-h*sc/2,w*sc,h*sc);g.restore();
+}
+function ombre(x,y,rx,ry,a=.35){g.fillStyle='rgba(0,0,0,'+a+')';g.beginPath();g.ellipse(x,y,rx,ry,0,0,6.3);g.fill();}
+function drawG(){
+ const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);g.fillStyle='#0b0c14';g.fillRect(0,0,W,H);
+ const TH=ASSETS.themes[theme];
+ // sol puis murs
+ for(let y=0;y<NH;y++)for(let x=0;x<NW;x++){
+  const c=tile(x,y),X=x*T,Y=y*T;
+  if(c==='#'){g.drawImage(img('mur',(x*3+y)%img('mur').length?0:0),X,Y,T,T);continue;}
+  g.drawImage(img('sol',(x*5+y*3)%3),X,Y,T,T);
+ }
+ // ombres le long des murs
+ const sg=g.createLinearGradient(0,T,0,T+34);sg.addColorStop(0,'#0007');sg.addColorStop(1,'#0000');g.fillStyle=sg;g.fillRect(T,T,(NW-2)*T,34);
+ const sl=g.createLinearGradient(T,0,T+30,0);sl.addColorStop(0,'#0006');sl.addColorStop(1,'#0000');g.fillStyle=sl;g.fillRect(T,T,30,(NH-2)*T);
+ const sr=g.createLinearGradient((NW-1)*T,0,(NW-1)*T-30,0);sr.addColorStop(0,'#0006');sr.addColorStop(1,'#0000');g.fillStyle=sr;g.fillRect((NW-1)*T-30,T,30,(NH-2)*T);
+ // objets fixes (pose : bas de la case)
+ for(let y=0;y<NH;y++)for(let x=0;x<NW;x++){
+  const c=tile(x,y),X=x*T,Y=y*T;
+  if(c==='P'){g.drawImage(img(S.plate?'plaque1':'plaque0'),X,Y,T,T);if(S.plate){g.globalCompositeOperation='lighter';const gd=g.createRadialGradient(X+T/2,Y+T/2,4,X+T/2,Y+T/2,70);gd.addColorStop(0,'#5dffa066');gd.addColorStop(1,'#0000');g.fillStyle=gd;g.fillRect(X-30,Y-30,T+60,T+60);g.globalCompositeOperation='source-over';}}
+  if(c==='D'){g.drawImage(img(S.doorOpen?'ouverte':'porte'),X,Y,T,T);}
+  if(c==='G'){g.drawImage(img(S.gateOpen?'ouverte':'grille'),X,Y,T,T);}
+  if(c==='C'){const im=img(S.chestOpen?'coffre1':'coffre0');ombre(X+T/2,Y+T-18,34,10);g.drawImage(im,X+T/2-im.width,Y+T-18-im.height*1.7,im.width*2,im.height*2);
+   if(S.chestOpen){g.globalCompositeOperation='lighter';const gd=g.createRadialGradient(X+T/2,Y+40,2,X+T/2,Y+40,50);gd.addColorStop(0,'#ffe27a88');gd.addColorStop(1,'#0000');g.fillStyle=gd;g.fillRect(X-20,Y-20,T+40,T+40);g.globalCompositeOperation='source-over';}}
+ }
+}
+function drawG2(){
+ // éléments qui se trient en profondeur : piliers, bloc, torches, ennemis, héros
+ const items=[];
+ for(let y=0;y<NH;y++)for(let x=0;x<NW;x++){if(tile(x,y)==='T')items.push({y:y+1,f:()=>{const im=img('pilier'),w=im.width*ASSETS.echelle.pilier,h=im.height*ASSETS.echelle.pilier;ombre(x*T+T/2,y*T+T-10,w*.45,10);g.drawImage(im,x*T+T/2-w/2,y*T+T-8-h,w,h);}});}
+ for(const tx of [2,4]){items.push({y:1.05,f:()=>{const im=img('torche'),w=im.width*ASSETS.echelle.torche,h=im.height*ASSETS.echelle.torche;g.drawImage(im,tx*T+T/2-w/2,T-h+8,w,h);}});}
+ {const b=S.block;items.push({y:b.py+1,f:()=>{ombre(b.px*T+T/2,b.py*T+T-12,40,12,.4);g.drawImage(img('bloc'),b.px*T+4,b.py*T-6,T-8,T-8);}});}
+ for(const k of S.pickups)items.push({y:k.y+1,f:()=>{const X=k.x*T+T/2,Y=k.y*T+T/2+Math.sin(S.t*6)*4;g.fillStyle='#ff5a78';g.shadowColor='#ff5a78';g.shadowBlur=14;g.beginPath();g.moveTo(X,Y+16);g.bezierCurveTo(X-30,Y-4,X-12,Y-24,X,Y-9);g.bezierCurveTo(X+12,Y-24,X+30,Y-4,X,Y+16);g.fill();g.shadowBlur=0;}});
+ const sc=ASSETS.echelle.perso;
+ for(const e of S.enemies)items.push({y:e.py+1,f:()=>{if(e.hurt>0&&Math.floor(S.t*20)%2)return;const X=e.px*T+T/2,Y=e.py*T+T/2;ombre(X,Y+34,26,8);
+   const mv=e.mv>0,fr=Math.floor(S.t*(mv?10:7))%(mv?6:8);sprite(mv?'gob_marche':'gob_repos',fr,X,Y-6,sc,S.p.px<e.px,1);}});
+ {const p=S.p;items.push({y:p.py+1.01,f:()=>{if(p.hurt>0&&Math.floor(S.t*20)%2)return;const X=p.px*T+T/2,Y=p.py*T+T/2;ombre(X,Y+34,26,8);
+   let n,fr;if(p.swing>0){n='guer_coup';fr=Math.min(3,Math.floor((1-p.swing/0.24)*4));}else if(p.mv>0){n='guer_marche';fr=Math.floor(p.walk)%6;}else{n='guer_repos';fr=Math.floor(S.t*8)%8;}
+   sprite(n,fr,X,Y-6,sc,p.flip);
+   if(p.swing>0){const [dx,dy]=DIRS[p.face],k=1-p.swing/0.24;g.save();g.translate(X,Y-6);g.strokeStyle='#ffffffd0';g.lineWidth=7;g.lineCap='round';g.shadowColor='#bfe0ff';g.shadowBlur=16;g.beginPath();const a0=Math.atan2(dy,dx);g.arc(0,0,64,a0-1+(k-.5)*1.6,a0-.1+(k-.5)*1.6);g.stroke();g.restore();}}});}
+ items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+ for(const q of S.parts){g.fillStyle=q.c;g.globalAlpha=Math.max(0,q.l*1.8);g.beginPath();g.arc(q.x*T+T/2,q.y*T+T/2,6,0,6.3);g.fill();g.globalAlpha=1;}
+ // lumière des torches + vignette
+ g.globalCompositeOperation='lighter';
+ for(const tx of [2,4]){const fl=1+Math.sin(S.t*9+tx)*.06,gd=g.createRadialGradient(tx*T+T/2,T,6,tx*T+T/2,T,300*fl);gd.addColorStop(0,ASSETS.lueur);gd.addColorStop(1,'#0000');g.fillStyle=gd;g.fillRect(0,0,cv.width,cv.height);}
+ g.globalCompositeOperation='source-over';
+ const vg=g.createRadialGradient(cv.width/2,cv.height/2,260,cv.width/2,cv.height/2,620);vg.addColorStop(0,'#0000');vg.addColorStop(1,ASSETS.vignette);g.fillStyle=vg;g.fillRect(0,0,cv.width,cv.height);
+}
+/* ================= BOUCLE, COMMANDES ================= */
+function choisir(d){
+ theme=d;document.getElementById('wrap').className='wrap d'+d;
+ document.querySelectorAll('.onglets button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));
+ document.getElementById('titreHud').textContent=ASSETS.noms[d];
+}
+document.querySelectorAll('.onglets button').forEach(b=>b.onclick=()=>choisir(b.dataset.d));
+const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',z:'up',s:'down',a:'left',q:'left',d:'right'};
+addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){held.add(k);e.preventDefault();}else if(e.key===' '||e.key==='Enter'||e.key==='x'){attack();e.preventDefault();}});
+addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)held.delete(k);});
+document.querySelectorAll('#croix button').forEach(b=>{
+ const d=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d);b.classList.add('p');});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{held.delete(d);b.classList.remove('p');}));
+});
+document.getElementById('bA').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
+document.getElementById('finB').onclick=reset;
+let last=performance.now();
+function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);drawG();drawG2();requestAnimationFrame(boucle);}
+chargerImages(()=>{reset();choisir((location.hash.match(/#([ABC])/)||[,'A'])[1]);window.__S=()=>S;requestAnimationFrame(boucle);});
+</script></body></html>
