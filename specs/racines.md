@@ -204,6 +204,10 @@ Le jeu réussit s'il crée des **moments de partage**, pas des sessions de grind
 
 [Maquette](https://claude.ai/artifact/SCVNhdQAxSqYauVvbwhyv2) (source `maquettes/racines.html`) : l'île entière en portrait, 9 parcelles en losange et 4 à défricher, plantes à 5 états (graine, pousse, bouton, fleur, sieste), fiche d'une plante (arroser, engrais, tailler, arracher), planter une graine, herbier avec page du journal, météo (soleil / pluie) et nuit. Deux variantes, comme décidé le 16/10 : **A** pixel art doux aux couleurs pastel, **B** aquarelle à contours encrés. Reste à choisir par l'utilisateur ; ensuite M1 (prototype jouable, `racines/`).
 
+## Maquette 2 : vraies images, plus d'île volante (04/12)
+
+À la demande de l'utilisateur (« A et B, pas forcément une île volante », en laissant de côté ses choix de DA précédents), [maquette 2](https://claude.ai/artifact/Crce1fHcPk2yxzz4gQ9Ftc) (source `maquettes/racines-2/`, images dans `img/`) avec deux packs trouvés sur itch.io (créditées dans `credits/index.html`) : **A** aquarelles botaniques de Saironwen (27 fleurs, crédit obligatoire : herbier, fiche de plante, planches du carnet) et **B** aquarelle-crayon de Lily Belmira (CC0 : tiges, fleurs, herbes, buissons, rochers, lavis ; les plantes sont **composées** à la volée, avec `hue-rotate` pour la couleur, ce qui colle aux gènes). Trois dispositions au sol : **1** le carré vu de dessus (3 × 3 plates-bandes, haies, 3 parcelles à défricher), **2** le carnet du jardinier (planches collées au scotch sur page quadrillée, post-it « à défricher »), **3** le jardin vu de face (trois rangées en profondeur). Pas encore de choix. Autres packs repérés (non retenus) : pixel art (karsiori CC0, ranju), Sprout Lands (étapes de croissance, 3,99 $ en commercial), Kenney Nature Kit et Quaternius pour la 3D.
+
 ## Idée d'origine (passages d'IDEES.md déplacés le 05/11)
 Recopiés tels quels lors du rangement du 05/11 ([`plan-rangement.md`](plan-rangement.md), phase 3) ; `IDEES.md` ne garde qu'une ligne qui renvoie ici. Les liens relatifs de ces passages partent de la racine du dépôt.
 
