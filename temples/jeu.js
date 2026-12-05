@@ -15,7 +15,7 @@ const src = n => (window.TEMPLES_IMG && window.TEMPLES_IMG[n]) || "img/" + n + "
 document.querySelectorAll("img[data-i]").forEach(e => { e.src = src(e.dataset.i); });
 document.querySelectorAll(".bt").forEach(e => { e.style.backgroundImage = `url(${src("btn")})`; });
 let attente = 0;
-["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur", "lock_or", "key_or"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = src(n); IMG[n] = i; });
+["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur", "portes", "cle", "cle_or"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = src(n); IMG[n] = i; });
 function T(s, cx, cy, cw, ch, x, y){ c.drawImage(IMG[s], cx * 48, cy * 48, cw * 48, ch * 48, Math.round(x), Math.round(y), cw * 48, ch * 48); }
 // ---------- état ----------
 let P = null, cur = null, st = null, ens = [], hero = null, boom = null, bonus = [], coffre = null;
@@ -105,7 +105,7 @@ function msg(t, d = 3){ const m = $("msg"); m.textContent = t; m.classList.add("
 function maj_hud(){
   let h = ""; for (let i = 0; i < P.max; i++) h += `<img src="${src("coeur")}" class="${i < P.hp ? "" : "vide"}" alt="">`;
   $("coeurs").innerHTML = h;
-  $("objets").innerHTML = (P.cles ? `<span><img src="${src("key_or")}" alt="">x${P.cles}</span>` : "") + (P.grandecle ? `<span><img src="${src("key_or")}" alt="">GRANDE</span>` : "") + (P.boom ? `<span><img src="${src("boomerang")}" alt=""></span>` : "");
+  $("objets").innerHTML = (P.cles ? `<span><img src="${src("cle")}" alt="">x${P.cles}</span>` : "") + (P.grandecle ? `<span><img src="${src("cle_or")}" alt="">GRANDE</span>` : "") + (P.boom ? `<span><img src="${src("boomerang")}" alt=""></span>` : "");
   $("bB").hidden = !P.boom;
   const p = $("plan").getContext("2d"); p.clearRect(0, 0, 60, 60);
   for (const id in TEMPLE.salles){ const s = TEMPLE.salles[id]; if (!P.vus[id]) continue; p.fillStyle = id === cur.id ? "#ffe066" : (P.salles[id] && P.salles[id].clear ? "#6a7a99" : "#3a4254"); p.fillRect(4 + s.gx * 18, 2 + s.gy * 14, 15, 11); }
@@ -260,6 +260,9 @@ function chargeBoss(e, dt, ex, ey, d){
   e.stat = true; if (q.t > .6){ e.ch = null; e.cdc = 3 + Math.random() * 2; }
 }
 // ---------- dessin ----------
+const DECO = {web: ["md3", 0, 4, 2, 2], skulls: ["md3", 6, 0, 1, 1], bonesA: ["md3", 7, 0, 1, 1], bonesB: ["md3", 6, 1, 1, 1], mound: ["md3", 7, 1, 1, 1], skel: ["md3", 4, 2, 2, 2], ribs: ["md3", 2, 2, 2, 2], pile: ["md3", 6, 4, 2, 2],
+  pot: ["md3", 10, 14, 1, 1], blood: ["md3", 14, 14, 1, 1], blood2: ["md3", 15, 14, 1, 1], rubble: ["md3", 13, 14, 1, 1], sherd: ["md3", 11, 15, 1, 1], sherd2: ["md3", 12, 15, 1, 1], brazier: ["md3", 11, 14, 1, 1], amphore: ["md3", 14, 15, 1, 1]};
+function deco(sol){ (cur.deco || []).forEach(([n, col, lig, flip]) => { const d = DECO[n]; if ((n === "web") === sol) return; c.save(); if (flip){ c.translate(Math.round((col + d[3]) * TS), 0); c.scale(-1, 1); T(d[0], d[1], d[2], d[3], d[4], 0, lig * TS); } else T(d[0], d[1], d[2], d[3], d[4], col * TS, lig * TS); c.restore(); }); }
 function dessinerSalle(){
   const k0 = hash(cur.id);
   for (let j = 2; j < ROWS - 1; j++) for (let i = 1; i < COLS - 1; i++){ const v = hash(cur.id + i + "," + j) & 3; T("ms1", v % 2, (v >> 1) * 2, 1, 1, i * TS, j * TS); }
@@ -276,24 +279,26 @@ function dessinerSalle(){
   const N = porteEtat("N"), S = porteEtat("S"), E = porteEtat("E"), Wd = porteEtat("W");
   const sol2 = (x, y, w, h) => { for (let jj = 0; jj < h; jj++) for (let ii = 0; ii < w; ii++){ const v = hash("p" + x + "," + y + ii + jj) & 3; T("ms1", v % 2, (v >> 1) * 2, 1, 1, x + ii * TS, y + jj * TS); } };
   const ombre = (x, y, w, h, dir) => { const g = dir === "v" ? c.createLinearGradient(0, y, 0, y + h) : c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "rgba(4,5,9,.8)"); g.addColorStop(1, "rgba(4,5,9,0)"); return g; };
-  const cadenas = (x, y, grand) => { const p = 1 + Math.sin(anim * 4) * .12; c.save(); c.translate(x, y); c.scale(p, p); c.shadowColor = "#ffcf4a"; c.shadowBlur = 14; const z = grand ? 34 : 28; c.drawImage(IMG.lock_or, -z / 2, -z / 2, z, z); c.restore(); };
+  const lueur = (x, y, r) => { const a = .12 + .1 * Math.sin(anim * 2.4), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,238,200,${a * 2.2})`); g.addColorStop(1, "rgba(255,238,200,0)"); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
   [["N", N], ["S", S]].forEach(([cote, e]) => {
-    if (e === "mur") return; const t = cur.portes[cote], haut = cote === "N", y = haut ? 0 : (ROWS - 1) * TS, h = haut ? 2 * TS : TS, sy = haut ? 0 : 1;
-    const ligne = (a, b) => T("md1", a, b + sy, 2, haut ? 2 : 1, 4 * TS, y);
+    if (e === "mur") return; const t = cur.portes[cote], haut = cote === "N", y = haut ? 0 : (ROWS - 1) * TS, h = haut ? 2 * TS : TS, sy = haut ? 0 : 1, x0 = 4 * TS;
     if (e === "ouverte"){
-      sol2(4 * TS, haut ? 0 : y, 2, haut ? 2 : 1); c.fillStyle = ombre(0, y, 0, h, "v"); if (!haut){ const g = c.createLinearGradient(0, y + h, 0, y); g.addColorStop(0, "rgba(4,5,9,.85)"); g.addColorStop(1, "rgba(4,5,9,0)"); c.fillStyle = g; } c.fillRect(4 * TS, y, 2 * TS, h);
-      if (t === "boss" || t === "exit") ligne(8, 0); else ligne(12, 0);
+      // le sol de la salle voisine se devine sous l'arche, dans la forme de l'arche seulement (sinon il déborde sur le mur)
+      c.save(); c.beginPath(); if (haut){ c.moveTo(x0 + 12, y + h); c.lineTo(x0 + 12, y + 38); c.arc(x0 + 48, y + 38, 36, Math.PI, 0); c.lineTo(x0 + 84, y + h); } else c.rect(x0 + 12, y, 72, h); c.closePath(); c.clip();
+      sol2(x0, y, 2, haut ? 2 : 1); const g = haut ? c.createLinearGradient(0, y, 0, y + h) : c.createLinearGradient(0, y + h, 0, y); g.addColorStop(0, "rgba(4,5,9,.8)"); g.addColorStop(1, "rgba(4,5,9,0)"); c.fillStyle = g; c.fillRect(x0, y, 2 * TS, h); c.restore();
+      T("md1", t === "boss" || t === "exit" ? 8 : 12, haut ? 0 : 1, 2, haut ? 2 : 1, x0, y);
     } else {
-      c.fillStyle = "#0b0c11"; c.fillRect(4 * TS, y, 2 * TS, h);
-      if (e === "fermee") ligne(6, 0); else if (t === "boss") ligne(10, 0); else ligne(2, 2);
-      if (e === "verrou") cadenas(W / 2, haut ? 58 : y + 24, t === "boss");
+      const k = e === "fermee" ? 0 : (t === "boss" ? 2 : 1);
+      c.drawImage(IMG.portes, k * 96, haut ? 0 : 48, 96, haut ? 96 : 48, x0, y, 96, haut ? 96 : 48);
+      if (e === "verrou") lueur(x0 + (t === "boss" ? 47 : 66), haut ? 59 : y + 11, t === "boss" ? 20 : 15);
     }
   });
   [["E", E, (COLS - 1) * TS], ["W", Wd, 0]].forEach(([cote, e, x]) => {
     if (e === "mur") return; const t = cur.portes[cote];
     if (e === "ouverte"){ sol2(x, 3 * TS, 1, 2); const g = c.createLinearGradient(x, 0, x + TS, 0); const sens = cote === "E"; g.addColorStop(sens ? 1 : 0, "rgba(4,5,9,.6)"); g.addColorStop(sens ? 0 : 1, "rgba(4,5,9,0)"); c.fillStyle = g; c.fillRect(x, 3 * TS, TS, 2 * TS); c.fillStyle = "#3b4150"; c.fillRect(x, 3 * TS - 3, TS, 5); c.fillRect(x, 5 * TS - 2, TS, 5); c.fillStyle = "#1a1d26"; c.fillRect(x, 3 * TS + 2, TS, 3); c.fillRect(x, 5 * TS - 5, TS, 3); }
-    else { c.fillStyle = "#0b0c11"; c.fillRect(x, 3 * TS, TS, 2 * TS); T("md1", 12, 6, 1, 2, x, 3 * TS); if (e === "verrou") cadenas(x + TS / 2, 4 * TS, t === "boss"); }
+    else { c.drawImage(IMG.portes, (e === "fermee" ? 0 : t === "boss" ? 2 : 1) * 96 + 12, 4, 72, 90, x, 3 * TS + 3, TS, 2 * TS - 8); if (e === "verrou") lueur(x + TS / 2, 4 * TS + 6, 26); }
   });
+  deco(true);
   // décor
   cur.carte.forEach((r, j) => { for (let i = 0; i < 8; i++){
     const t = r[i], x = (i + 1) * TS, y = (j + 2) * TS;
@@ -301,13 +306,14 @@ function dessinerSalle(){
     else if (t === "T") T("md3", 8, 12, 1, 2, x, y - TS + 44);
     else if (t === "L") T("md3", P.pont ? 11 : 13, 4, 1, 2, x, y - TS + 6);
   } });
-  if (coffreVisible()){ const cx = cur.coffre.c * TS, cy = cur.coffre.r * TS; T("md3", st.coffre ? 3 : 0, 0, 1, 1, cx, cy);
-    if (coffre && coffre.t < 2.2){ const yy = cy - 26 - Math.min(coffre.t, 1) * 30; if (coffre.o === "boom") c.drawImage(IMG.boomerang, cx + 8, yy, 32, 32); else { c.font = "28px serif"; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(coffre.o === "cle" ? "🗝️" : "🔑", cx + 24, yy + 28); } } }
+  if (coffreVisible()){ const cx = cur.coffre.c * TS, cy = cur.coffre.r * TS; const cv_ = {cle: [0, 3], boom: [2, 3], grandecle: [4, 5]}[cur.coffre.objet] || [0, 3]; T("md3", cv_[st.coffre ? 1 : 0], 0, 1, 1, cx, cy);
+    if (coffre && coffre.t < 2.2){ const yy = cy - 26 - Math.min(coffre.t, 1) * 30; if (coffre.o === "boom") c.drawImage(IMG.boomerang, cx + 8, yy, 32, 32); else { const im = coffre.o === "cle" ? IMG.cle : IMG.cle_or; c.drawImage(im, cx + 24 - im.width * .3, yy + 4, im.width * .6, im.height * .6); } } }
 }
-function dessiner(){
+function dessiner(){ 
   c.save(); if (shake > 0) c.translate((Math.random() - .5) * 3, (Math.random() - .5) * 3);
   c.fillStyle = "#07090d"; c.fillRect(0, 0, W, H); dessinerSalle();
   bonus.forEach(b => c.drawImage(IMG.coeur, b.x - 12, b.y - 24 + Math.sin(b.t * 6) * 2, 24, 24));
+  deco(false);
   const L = [hero, ...ens]; L.sort((a, b) => (a.mort ? -1 : 0) - (b.mort ? -1 : 0) || a.y - b.y);
   hero.clign = hurtI > 0 && mode === "jeu"; L.forEach(a => a.dessiner());
   if (boom){ c.save(); c.translate(boom.x, boom.y); c.rotate(boom.a); c.drawImage(IMG.boomerang, -16, -16); c.restore(); }

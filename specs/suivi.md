@@ -5,6 +5,8 @@ Demande de l'utilisateur : donjons et temples avec énigmes et combats, **vrais 
 
 *Menus (04/12, retours : « finir la démo, soigner tout le menuing »)* : écran titre sur le vestibule animé (logo en Cinzel, CONTINUER avec la salle, les cœurs et le temps, confirmation avant d'effacer une partie), COMMENT JOUER (aussi depuis la pause), pause avec statistiques et sauvegarde, écran de mort et de fin avec statistiques (salles, cœurs, temps, chutes), pause automatique quand l'onglet est caché. Testés par Playwright : porte verrouillée, coffres du boomerang et de la grande clé, mort et réessai, fin. Artefact : `outils/temples-artefact.py` (images en base64) ; polices dans `polices/temples.css`. Reste : sons et musique, monde extérieur, temples 2 et 3.
 
+*2e série (05/12)* : clé ancienne du pack (Medieval Dungeon, planche B-05, teintée en or pour la grande clé), portes de la planche B-04 (porte de bois fermée, porte à serrure, porte du gardien à anneaux ; trous remplis en sombre par script), arches ouvertes de B-01, lueur douce et lente sur la serrure à la place du cadenas jaune, décors de B-03 (toiles, os, sang, pots, braziers, ruines) par salle (`deco` dans `donnees.js`), coffres de plusieurs styles.
+
 *Retours du 05/12* : bouton boomerang caché tant qu'on n'a pas l'objet (icône au lieu du texte), manette Kenney Mobile Controls (CC0) à la place de la croix, ennemis replacés hors du décor et à plus de 190 px du héros à l'arrivée (réveil après 1,1 s), portes refaites (ouverte = passage sombre avec le sol, fermée = grille, verrouillée = grille à serrure et cadenas doré qui palpite), murs du haut refaits avec les torches du pack, clés et boomerang en icônes dans le HUD.
 
 ## 28/11 : Nurikabe et Code secret
