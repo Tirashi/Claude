@@ -10,6 +10,7 @@ const path = require('path'), fs = require('fs');
 const RACINE = path.join(__dirname, '..');
 const E = [300, 210], J = [220, 290];   // tailles des images (étiquette, jaquette)
 const JEUX = {
+  racines: {a: [["js", "Racines.S.nightMode='jour';['mauve','soleil','givre','mauve','soleil','givre','soleil','mauve','givre','soleil','mauve','givre'].forEach((k,i)=>{Racines.S.seeds[k]=9;Racines.planter(i,k);});Racines.avancer(60*14);document.getElementById('bulle').classList.remove('on');document.getElementById('toast').classList.add('hide')"], ["attente", 1500]], net: true, e: [0, 130, 390, 273], j: [40, 120, 310, 409]},
   'allees-et-venues': {a: [["js", "Allees.demarrer('riviere', true); Allees.demo(); for (let i = 0; i < 400 && Allees.etat().voitures.length < 2; i++) Allees.etape(.05); Allees.etat().pause = true"], ["attente", 400]], e: [0, 130, 390, 273], j: [40, 120, 310, 409]},
   alunissage: {a: [["attente", 500]], net: true, e: [190, 270, 130, 90], j: [210, 260, 90, 120]},
   amiral: {a: [["xy", [195, 454]], ["attente", 1500], ["xy", [293, 688]], ["attente", 2500]], e: [10, 120, 370, 259], j: [40, 100, 300, 395]},

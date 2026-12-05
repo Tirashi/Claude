@@ -5,6 +5,24 @@
 (function (){
 "use strict";
 const ICONS = {
+  racines: {pal:{o:"#2b3a1e", g:"#7fc060", G:"#4c8a3a", p:"#f27aa8", P:"#d94f86", y:"#ffd84a", b:"#8a5a32", s:"#c9e8a0"}, map:[
+    "................",
+    "................",
+    ".....oPPPo......",
+    "....oPpppPo.....",
+    "...oPpyyypPo....",
+    "...oPpyyypPo....",
+    "....oPpppPo.....",
+    ".....oPPPo......",
+    "......oGo..oPo..",
+    "....oo.oGoopyPo.",
+    "...oGGoGoGoPPo..",
+    "....oGGGoGo.....",
+    ".....ooGGo......",
+    "...obbbGbbbo....",
+    "...obbbbbbbo....",
+    "................"
+  ]},
   allees: {pal:{o:"#3b2a1a", g:"#9fcf8f", r:"#fff8ea", s:"#ff9f4a", d:"#c9692a", b:"#5aa9e6", B:"#2f6fae", h:"#dcc79c"}, map:[
     "................",
     ".oooooooooooooo.",
