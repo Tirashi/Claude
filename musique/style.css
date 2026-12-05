@@ -101,3 +101,9 @@ html.clair .c.tail{border-radius:0 99px 99px 0}
 .carte:active{background:var(--btnact)}
 .carte .ico{font-size:24px}.carte .tt{flex:1;font-weight:600;font-size:15px}.carte .tt small{display:block;font-weight:400;color:var(--faint);font-size:12px;margin-top:2px}
 .carte .et{font-size:16px;letter-spacing:2px;color:var(--onring)}
+
+/* Réglages dans une feuille, barre de lecture collée en bas */
+.barre.collee{position:sticky;bottom:0;z-index:5;margin:10px -12px 0;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -1px 0 var(--padline)}
+.voile{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.feuille{width:100%;max-width:460px;max-height:86vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 14px max(20px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0006}
+.feuille .top{margin-bottom:4px}

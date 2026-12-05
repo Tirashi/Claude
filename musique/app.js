@@ -104,7 +104,7 @@ function lancer(){ ctxAudio(); jouer = true; pasLu = plage(song())[0]; pasVu = -
 function arreter(){ jouer = false; if (enreg){ enreg = false; el.rec.classList.remove("recon"); el.rec.textContent = "● Enregistrer"; } clearInterval(tmr); cancelAnimationFrame(raf); pasVu = -1; el.jouer.textContent = "▶ Jouer"; majVue(); }
 
 // ---------- interface ----------
-var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd","accomp","clavier","gam","rec","pk","themes"].forEach(function(id){ el[id] = document.getElementById(id); });
+var el = {}; ["grille","slots","pistes","pages","ambiances","jouer","bpm","bpmv","hasard","wav","json","vider","toast","annuler","refaire","copier","boucle","modeles","timm","timd","accomp","regl","voile","fermer","clavier","gam","rec","pk","themes"].forEach(function(id){ el[id] = document.getElementById(id); });
 var cells = [];   // cells[r][i] (i = colonne 0..7 de la page)
 function bati(){
   el.grille.innerHTML = ""; cells = [];
@@ -308,6 +308,9 @@ function lacher(ev){
   L = Math.min(L, tot - h.s); m.rangs[h.r][h.s] = L; majVue(); sauver();
 }
 el.pk.addEventListener("pointerup", lacher); el.pk.addEventListener("pointercancel", lacher);
+function reglages(v){ el.voile.hidden = !v; }
+el.regl.onclick = function(){ reglages(true); }; el.fermer.onclick = function(){ reglages(false); };
+el.voile.addEventListener("click", function(e){ if (e.target == el.voile) reglages(false); else if (e.target.closest("#modeles .btn, #hasard")) reglages(false); });
 function onglet(o){ if (o == "hero"){ if (window.MusiqueHero) window.MusiqueHero.ouvrir(); return; }
   el.clavier.hidden = o != "clav"; if (o == "clav") bati_clavier();
   [].forEach.call(document.querySelectorAll("#onglets button"), function(b){ b.classList.toggle("on", b.dataset.o == o); }); }
