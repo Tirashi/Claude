@@ -78,7 +78,24 @@ const SPDEF={
 const ETAT=['une graine en terre','une jeune pousse','un bouton prêt à s’ouvrir','en fleur','fait la sieste'];
 /* anneau des teintes : une graine peut muter vers une espèce voisine */
 const RING=Object.keys(SPDEF).sort((a,b)=>SPDEF[a].t.h-SPDEF[b].t.h);
+/* la feuille de terre a des trous (ronds de semis) : on les rebouche avec la couleur voisine */
+function sansTrous(img){
+  const k=mk(img.width,img.height),x=k.getContext('2d');x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,k.width,k.height),a=d.data,w=k.width,h=k.height,seen=new Uint8Array(w*h);
+  for(let s=0;s<w*h;s++){
+    if(seen[s]||a[s*4+3]>20)continue;
+    const comp=[s];seen[s]=1;let edge=false;
+    for(let i=0;i<comp.length;i++){const p=comp[i],px=p%w,py=(p/w)|0;
+      if(px===0||py===0||px===w-1||py===h-1)edge=true;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)return;const q=ny*w+nx;if(!seen[q]&&a[q*4+3]<=20){seen[q]=1;comp.push(q);}});}
+    if(edge||comp.length>320)continue;
+    comp.forEach(p=>{let q=p;while(q%w>0&&a[q*4+3]<=20)q--;if(a[q*4+3]<=20){q=p;while(q%w<w-1&&a[q*4+3]<=20)q++;}
+      if(a[q*4+3]>20){a[p*4]=a[q*4];a[p*4+1]=a[q*4+1];a[p*4+2]=a[q*4+2];a[p*4+3]=255;}});
+  }
+  x.putImageData(d,0,0);return k;
+}
 function buildSprites(){
+  IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);
   def('house','build',104,15,64,68);def('barn','build',11,516,90,81);
   def('tree','trees',54,8,36,56);def('stump','trees',100,40,23,24);def('apple','fruit',70,24,36,56);def('blossom','fruit',166,24,36,56);
   def('lamp','objects',80,32,16,32);def('mail','objects',48,48,16,16);def('scare','objects',0,0,16,32);def('barrel','objects',96,16,16,16);def('crate','objects',80,0,16,32);def('chest','objects',32,80,16,16);def('anvil','objects',32,16,16,16);
