@@ -100,8 +100,8 @@ LANTERNE.journal = e => {
   if (!d['outil:grappin']) return 'Explorer le Moulin noyé. De la brume barre une porte : la lanterne saura quoi faire.';
   if (!d.dame_vaincue) return 'Le grappin franchit l\'eau jusqu\'aux pieux. Trouver la clé du moulin et la Flamme bleue.';
   if (!d.acte2_fini) return 'La Flamme bleue brille. Lire la fresque du moulin avec Vérène.';
-  if (!d.isee_conseil) return 'Au Hameau caché, au sud du Marais des cloches : écouter ce qu\'Isée veut montrer.';
-  if (!d.mission_roches) return 'Retourner à l\'abbaye de Saint-Cendre, au nord de Clairfond, avec la Flamme bleue. Garder les flammes dans la lanterne.';
+  if (!d.isee_conseil) return 'Au Hameau caché : parler à Isée, sur le chemin au centre du hameau. Pour repartir, suivre le chemin vers le bas, jusqu\'au sentier du marais.';
+  if (!d.mission_roches) return 'Retourner à l\'abbaye de Saint-Cendre, au nord de Clairfond, avec la Flamme bleue. Chemin : sortir du hameau par le bas, puis le marais, Port-Gris, la route des marais et Clairfond.';
   if (!d.roches_vues) return 'Prendre la route des cimes, à l\'ouest de Clairfond, jusqu\'au village des Hautes-Roches.';
   if (!d['outil:masse']) return 'Descendre dans les Mines de sel, au nord du village des Hautes-Roches.';
   if (!d.geant_vaincu) return 'La masse brise les rochers fendus et les murs fissurés. Trouver la clé des mines et la Flamme d\'or.';

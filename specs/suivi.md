@@ -192,3 +192,6 @@ Session 5c : 11 nouvelles pages du journal d'Aubrin dans 11 cartes (12 avec la p
 
 ## La Dernière Lanterne, quêtes et Catacombes (27/11)
 Session 5d : trois quêtes de compagnons (menu des lanternes après la fin), Catacombes des premiers veilleurs (2 salles, 5 équipements, Premier Veilleur niveau 15). Cache v132. Reste : essai sur le téléphone, sons, sortie de démo, `LUDO1-`.
+
+## La Dernière Lanterne, Hameau caché moins déroutant (05/12)
+Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sans savoir où aller. Chemin de terre tracé de l'arrivée à la sortie du sud, Isée plus près (10, 10), panneau, rappel à chaque arrivée tant qu'on n'a pas parlé à Isée, Journal et message final de la scène avec l'itinéraire du retour. Cache v133.
