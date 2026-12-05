@@ -43,11 +43,12 @@ class A {
     else if (this.alerte) c.filter = "sepia(1) saturate(5) hue-rotate(-30deg)";
     c.drawImage(IMG[this.p], k * 128, BASE[this.an] + ROW[this.dir] * 128, 128, 128, Math.round(this.x - w / 2), Math.round(this.y - 90 * s), w, w);
     c.filter = "none"; c.globalAlpha = 1;
-    if (this.stun > 0){ c.fillStyle = "#ffe066"; c.font = "bold 11px system-ui"; c.textAlign = "center"; c.fillText("★ ★ ★", this.x, this.y - 74 * s); }
+    if (this.stun > 0 && !this.mort){ c.fillStyle = "#ffe066"; c.font = "bold 11px system-ui"; c.textAlign = "center"; c.fillText("★ ★ ★", this.x, this.y - 74 * s); }
   }
 }
 // ---------- salles ----------
-const salleSt = id => P.salles[id] || (P.salles[id] = {clear: false, coffre: false});
+const salleSt = id => { const s = P.salles[id] || (P.salles[id] = {clear: false, coffre: false}); if (!s.pots) s.pots = {}; return s; };
+const potEntier = (col, lig) => (cur.pots || []).some((p, i) => p[0] === col && p[1] === lig && !st.pots[i]);
 function porteEtat(cote){
   const t = cur.portes[cote]; if (!t) return "mur";
   if (t === "open") return "ouverte";
@@ -71,7 +72,7 @@ function solide(x, y, ennemi){
   if (col === 9 && lig >= 3 && lig <= 4) return !porteOuverte("E");
   if (col === 0 || col === 9 || lig <= 1 || lig === 8) return true;
   const t = cur.carte[lig - 2][col - 1];
-  if (t === "P" || t === "T" || t === "L") return true;
+  if (t === "P" || t === "T" || t === "L" || potEntier(col, lig)) return true;
   if (ennemi && (t === "~" || (t === "b" && !P.pont))) return true;
   if (coffreVisible() && col === cur.coffre.c && lig === cur.coffre.r) return true;
   return false;
@@ -145,9 +146,12 @@ function lancer(){
   const [vx, vy] = VEC[hero.dir]; hero.thr = .22; hero.jouer("thrust", true, .03);
   boom = {x: hero.x + vx * 20, y: hero.y - 22 + vy * 20, vx, vy, d: 0, ret: false, a: 0, hits: new Set()};
 }
+function casser(x, y, r){
+  (cur.pots || []).forEach((p, i) => { if (st.pots[i]) return; const px = (p[0] + .5) * TS, py = (p[1] + .5) * TS; if (Math.hypot(px - x, py - y) < r){ st.pots[i] = 1; shake = .08; if (Math.random() < .4) bonus.push({x: px, y: py + 6, t: 0}); } });
+}
 function degat(e, n, stun){
   e.hp -= n; e.clign = true; e.hurtT = .25; if (stun) e.stun = 2.2;
-  if (e.hp <= 0){ e.mort = true; e.fade = 1; e.jouer("hurt", true); e.atk = false; e.ch = null; e.alerte = false; if (!e.boss && Math.random() < .3) bonus.push({x: e.x, y: e.y, t: 0}); verifier(); }
+  if (e.hp <= 0){ e.mort = true; e.stun = 0; e.fade = 1; e.jouer("hurt", true); e.atk = false; e.ch = null; e.alerte = false; if (!e.boss && Math.random() < .3) bonus.push({x: e.x, y: e.y, t: 0}); verifier(); }
   else if (!stun){ e.jouer("hurt", true); e.atk = false; e.ch = null; e.alerte = false; }
 }
 function verifier(){
@@ -183,6 +187,7 @@ function maj(dt){
     if (!hero.hit && hero.atkT > .12){
       hero.hit = true; const [vx, vy] = VEC[hero.dir];
       ens.forEach(e => { if (e.mort) return; const ex = e.x - hero.x, ey = e.y - hero.y, d = Math.hypot(ex, ey), r = 46 * e.sc; if (d < r && (ex * vx + ey * vy) / (d || 1) > .15){ degat(e, e.stun > 0 ? 2 : 1, false); e.x += vx * 10; e.y += vy * 10; shake = .08; } });
+      casser(hero.x + vx * 30, hero.y - 8 + vy * 30, 40);
       if (cur.carte.some(r => r.includes("L"))) cur.carte.forEach((r, i) => { const j = r.indexOf("L"); if (j >= 0 && !P.pont && Math.hypot((j + 1.5) * TS - hero.x - vx * 20, (i + 2.5) * TS - hero.y - vy * 20) < 56) baisserPont(); });
     }
     if (hero.atkT > .3){ hero.atk = false; hero.jouer("walk", true); hero.stat = true; }
@@ -214,6 +219,7 @@ function maj(dt){
     if (boom){
       boom.a += dt * 20;
       ens.forEach(e => { if (e.mort || boom.hits.has(e)) return; if (Math.hypot(e.x - boom.x, e.y - 22 - boom.y) < 34 * e.sc){ boom.hits.add(e); degat(e, 1, true); shake = .06; boom.ret = true; } });
+      casser(boom.x, boom.y, 30);
       cur.carte.forEach((r, i) => { const j = r.indexOf("L"); if (j >= 0 && !P.pont && Math.hypot((j + 1.5) * TS - boom.x, (i + 2.5) * TS - boom.y) < 34){ baisserPont(); boom.ret = true; } });
     }
   }
@@ -299,6 +305,7 @@ function dessinerSalle(){
     else { c.drawImage(IMG.portes, (e === "fermee" ? 0 : t === "boss" ? 2 : 1) * 96 + 12, 4, 72, 90, x, 3 * TS + 3, TS, 2 * TS - 8); if (e === "verrou") lueur(x + TS / 2, 4 * TS + 6, 26); }
   });
   deco(true);
+  (cur.pots || []).forEach((p, i) => { if (st.pots[i]) T("md3", 11, 15, 1, 1, p[0] * TS, p[1] * TS); else T("md3", 10, 14, 1, 1, p[0] * TS, p[1] * TS - 2); });
   // décor
   cur.carte.forEach((r, j) => { for (let i = 0; i < 8; i++){
     const t = r[i], x = (i + 1) * TS, y = (j + 2) * TS;
