@@ -207,3 +207,144 @@ Retour de l'utilisateur (19/11) : « c'est pas mal là » : **session 1 validée
 - Simulateur : vague moyenne inchangée (environ 6 avec les dés).
 
 Retour de l'utilisateur : en attente.
+
+## 18. Comparaison avec Slotbound et pistes de simplification (26/11)
+
+L'utilisateur a découvert **Slotbound** (Optima Arch, Steam, sorti vers le 12-13/11/2026, environ 10 $, démo gratuite) : « ils ont fait à peu près ce que je voulais faire ». Démo non jouable depuis l'environnement de Claude (jeu Windows/macOS) ; comparaison faite sur des extraits de recherche web (Steam, TodayWeGame, wikis), pas sur le jeu.
+
+**Slotbound** : roguelite autobattler. Une machine à sous 3×3 invoque les unités (trois symboles alignés sur l'une des huit lignes) ; on les fusionne en les absorbant ; objets et « cores » faussent les probabilités ; vagues de jugement et de boss ; ennemis qui avancent, un cœur perdu par ennemi qui passe, le boss met fin à la partie ; monnaie de méta-progression. Démo « Très positif » (342 avis), jeu complet autour de 77-79 % ; reproche : pics de difficulté aux vagues de jugement. Le code a été écrit par une IA (polémique de presse).
+
+| | Slotbound | Les Bannis |
+|---|---|---|
+| Hasard | la machine crée l'armée | héros tirés au sort ; dés et sorts du Mage |
+| Geste du joueur | tirer le levier, fusionner | placer, garder / relancer les dés, sorts, équiper |
+| Combat | plateau, ennemis qui avancent | mouvement libre façon action-RPG, Muraille |
+| Cadre | défense abstraite | histoire du Mage banni, classes, légendaires |
+
+**À prendre chez eux** : un hasard lisible en un seul geste ; le tirage qui *crée* l'équipe plutôt qu'une liste ; la fusion par absorption comme moteur de progression simple ; surveiller les pics de difficulté des boss.
+
+**Pistes à trancher avec l'utilisateur** (aucune programmée, maquette d'abord) :
+1. **Tirage des condamnés aux dés** : au début de la nuit, on lance les dés pour faire sortir les 3 recrues (valeur = classe / rareté ; relance limitée ; dés gardés) au lieu de la liste imposée. Le tirage devient le premier geste du jeu.
+2. **Dés plus souvent, mais un seul geste** : un lancer par vague pour l'équipement (butin tiré au dé : valeur = rareté, face spéciale = affixe), au lieu de choisir dans une liste.
+3. **Simplifier les dés** : garder un seul dé visible (d6) pour les tirages, et reléguer faces spéciales, combos, d4-d20 et graver une face à l'arbre / aux reliques (introduits un par un).
+4. **Cartes à la place des dés pour les sorts et les objets** : un paquet de sorts et d'objets, on pioche une main, on garde ou on défausse (le « garder / relancer » devient « garder / défausser »). Lisible et connu, mais s'éloigne de l'idée « dompter le dé ».
+5. **Une machine à rouleaux** pour les recrues (copie de Slotbound, à éviter : on voudrait notre propre identité) ; variante : rouleaux de **dés** (trois dés alignés = combo = recrue).
+6. **Fusion** : deux recrues identiques s'absorbent pour évoluer (déjà l'évolution au butin, à rapprocher).
+
+Recommandation de Claude : 1 + 2 d'abord (le dé reste notre signature, mais sert plus tôt et plus souvent), avec le 3 comme règle de départ (un seul dé au début, les autres arrivent par l'arbre) ; une maquette à 2-3 directions (tirage des recrues aux dés, butin aux dés, variante cartes) avant tout code.
+
+**Maquette 5 (26/11)** : [artefact](https://claude.ai/artifact/GxrBk8wJY34zCzxy4KqMFz), `maquettes/bannis-5.html`, sources `outils/bannis-maquette/source5.html` + `fabriquer5.py` (utilise seulement `bannis/img/`). Trois directions jouables, écrans RECRUES et BUTIN : **A** dés des condamnés (3 d6, la face = la classe, garder + une relance, butin : un dé par objet, Regalia), **B** un seul dé (interface moderne, Outfit ; trois lancers pour l'équipe, un pour le butin), **C** cartes (5 piochées, on en garde 3, butin : 3 cartes face cachée). Choix de l'utilisateur : en attente.
+
+**Maquette 6 (27/11)** : retour de l'utilisateur sur la maquette 5 : « pas super compréhensible » ; nouvelle approche : **dés à symboles**. Une face = une classe, un équipement ou une rareté ; au départ 3 faces d'une classe et 3 d'une autre (exemple de l'utilisateur : guerrier + archer) ; les améliorations **remplacent une ou deux faces** (le dé devient le deck). [Artefact](https://claude.ai/artifact/AwB6sRPUD5MaA7oupRYPXn), `maquettes/bannis-6.html`, sources `outils/bannis-maquette/source6.html` + `fabriquer6.py`. Deux habillages jouables aux mêmes règles : A Regalia, B interface moderne ; trois écrans : RECRUES (dé des classes, trois lancers, un relancer), BUTIN (dé QUOI + dé QUALITÉ), ATELIER (choisir une amélioration parmi 3 et la graver sur une face). Idées proposées, pas encore en maquette : les recrues ajoutent leurs faces au dé des classes, dé des sorts à symboles, combat à dés (classe qui porte son coup spécial), dé d'événement par nuit. À trancher : un dé de classes pour les trois recrues ou un par recrue ; deux dés d'objets ou un seul ; sprite d'archère à trouver (l'illusionniste fait le tireur dans la maquette).
+
+## 19. Session 3 : les dés à symboles (27/11)
+
+**Décisions de l'utilisateur (27/11, après la maquette 6)** : direction **B** (interface moderne) ; **un dé par case de recrue** (on peut ainsi graver toujours la même classe dans une case) ; **deux dés pour l'objet** (QUOI + QUELLE QUALITÉ) ; les améliorations **remplacent une face** d'un dé choisi ; un dé de sorts pour le Mage « à voir » (pas trop lourd pour un autobattler : **pas fait**, les dés chiffrés de la session 2 restent pour les sorts) ; **un dé d'événement** par nuit, c'est lui qui amène un nouveau combattant ; petit tuto et menus plus bavards.
+
+**Fait** :
+- `run.faces` : `slots` (3 dés de 6 classes : guerrière/mercenaire, illusionniste/magicienne, prêtresse/barde, 3 faces de chaque), `quoi` (arme, armure, bijou ×2), `qual` (4 communs, 2 rares ; indices de `RARETES`), `event` (recrue, forge, bénédiction, raid, coffre, nuit calme). `VERSION_RUN` 2 (anciennes sauvegardes ignorées).
+- Recrutement : les 3 condamnés sortent des 3 dés (une relance au toucher), les 6 faces de chaque dé sont visibles.
+- Butin : `genererObjet(vague, mieux, run)` tire QUOI et QUALITÉ dans les dés ; boss : le premier objet est au moins rare.
+- **Atelier** après les vagues paires : 3 offres (face classe, face qualité, face classe ou objet), on touche la face à remplacer.
+- **Événement** après les vagues 3, 6 et 9 : dé lancé à la main ; recrue (4 héros au plus, sinon 20 or), forge (une amélioration de plus), bénédiction (soins), raid (−15 Muraille, +30 or), coffre (objet rare ou mieux), nuit calme (+10 or, +10 Muraille).
+- Tuto en 4 pages à la première nuit (`bannis.tuto`), bouton « ? » ensuite. Titillium Web pour ces écrans.
+- Simulateur : vague moyenne ≈ 5,9 (inchangée). Tests : `outils/fumee.js` (faces, gravure, événement recrue, coffre).
+
+**À faire / à voir** : tester sur le téléphone ; style moderne pour tout le jeu ? ; dé de sorts pour le Mage ; recrues qui ajoutent leurs faces ; équilibrage des faces (quelles classes en plus ? légendaire dès la vague 6) ; sprite d'archère.
+
+**Session 3b (27/11, retours : « on passe en moderne », animations des dés, menus incompréhensibles)** :
+- **Tout le jeu en interface moderne** : `panneau`, `grand`, `petit`, `bouton`, `barre` et `texte` de `jeu.js` redessinés (cartes arrondies sombres, liseré teal, Titillium Web) ; les planches Dragon Regalia ne sont plus chargées (`img/ui-*.png` restent dans le dépôt, inutilisées). Les sprites restent en pixel art. Pas de nouvelle maquette : extension du style validé de la maquette 6 (direction B).
+- **Animations des dés** (`tileFace` : `t0`, `pool`, `dur`, `deal`) : le dé rebondit, tourne en ralentissant, ses faces défilent, une ombre suit, puis il se tasse en se posant ; sons `SON.des` (tic-tac puis choc) ; les trois dés des recrues tombent l'un après l'autre et leur combattant n'apparaît qu'une fois posés ; le butin fait rouler les deux dés (QUOI, QUALITÉ) de chaque objet avant de le montrer ; l'événement roule 1,4 s ; l'atelier fait entrer les offres en glissant et la face gravée passe de l'ancienne à la nouvelle.
+- **Menus** : fil d'étapes en haut du butin (BILAN, OBJET, ATELIER, EVENEMENT, MARCHAND ; seules les étapes de la vague), bandeau « A FAIRE : … » avec une phrase d'aide sur chaque écran (recrues, bilan, niveau, objet, équipement, atelier en 2 temps, événement, marchand) ; boutons plus explicites (« NE RIEN PRENDRE : 12 PIECES D'OR », « NE PAS L'EQUIPER : VENDRE », « LANCER LA VAGUE SUIVANTE ») ; atelier : une carte par offre avec sa description ; événement : légende des 6 faces avant le lancer ; marchand : « D8 DE SORTS » et « FACE DE SORT x2 » (plus de confusion avec les faces de l'atelier) ; cartes des héros : niveau dans une pastille.
+- **À voir** : le placement, le combat et l'écran du plateau de dés de sorts ont gardé leur mise en page, seulement restylés ; essai sur le téléphone ; fusionner les dés de sorts chiffrés avec le principe des symboles ?
+
+## 20. Maquette 7 : le dé d'action (28/11)
+
+**Demande de l'utilisateur (28/11)** : retirer la jauge et les sorts chiffrés (session 2) et les remplacer par « quelque chose qui permet de lancer des dés pour gagner des trucs » pendant la partie, comme la machine à sous de Slotbound (nouveaux personnages, améliorations, équipement). Recherche : dans Slotbound, environ 6 tours de machine par vague, prix qui monte à chaque tour (100 puis +50, remis à zéro à la vague suivante), trois symboles alignés = une unité, unité en double = absorption (niveaux, étoiles, branches), objets achetés entre les vagues, « core » au choix parmi 3 après le 5e tour (sources de fans, chiffres variables).
+
+**Proposition** : un **dé d'action** à 6 faces payé en or (l'or vient des monstres tués) : RECRUE (dé de la case ; une classe déjà présente est **absorbée** : niveau +1), OBJET (dés QUOI + QUALITÉ), PROGRÈS (bonus de stat), SOIN, SORT (usage unique, au prochain danger), RELIQUE (1 choix sur 3 : lancers moins chers, un lancer de plus, une face remplacée : c'est l'atelier). Prix 10, 15, 20... remis à 10 à chaque vague. Les légendaires viendraient de l'absorption (étoiles).
+
+**[Maquette 7](https://claude.ai/artifact/Ghua5mZn2iLAifw9W8kXhW)** (`maquettes/bannis-7.html`, sources `outils/bannis-maquette/source7.html` + `fabriquer7.py`) : trois téléphones jouables : **A** lancers avant le combat (6 au plus), **B** lancers pendant le combat (sans limite, selon l'or), **C** 3 lancers avant + 1 lancer d'urgence pendant. **Choix de l'utilisateur (28/11) : C** (3 lancers avant le combat + 1 lancer d'urgence pendant), avec des animations et des choses à l'écran pour amuser le joueur, et le simulateur pour régler les prix (« ça me semble pas très cher »).
+
+À décider ensuite : étoiles et évolutions par absorption ; que devient l'ancien atelier (devient la face RELIQUE ?) ; ce que deviennent le marchand et l'événement de nuit ; équilibrage de l'or (4 par monstre, 20 par vague dans la maquette).
+
+## 21. Session 4 : le dé d'action (28/11, direction C)
+
+**Retiré** : la jauge du Mage, le plateau de dés de sorts (réserve, combos, déraillements), l'écran du grimoire, les dés et pages de grimoire du butin, les articles « D8 de sorts » et « face de sort x2 » du marchand. Les sorts restent comme **effets** de la face SORT.
+
+**Fait** :
+- `run.faces.action` (recrue, objet, progrès, soin, sort, relique), `D.ACTIONS`, `D.RELIQUES` ; `R.lancerAction(run, phase, C, force)` paie l'or, tire la face et applique l'effet (en combat, les unités sont rafraîchies : `rafraichirUnite`) ; `R.peutLancer`, `R.debutLancers` (appelé par `preparerVague`), `R.appliquerRelique`. `VERSION_RUN` 3.
+- **Prix** réglés au simulateur (`node outils/bannis-simulateur.js 80 --lancers`) : **16 or, puis +8 à chaque lancer, retour à 16 à la vague suivante**, 3 lancers avant le combat et 1 d'urgence (relique SANG-FROID : +1). Résultat : vague moyenne ≈ 6,6 avec lancers (contre ≈ 5,2 sans), environ 1,7 lancer joué par vague (l'or ne suffit pas pour tout).
+- **Absorption** : une classe déjà là monte d'un niveau (`absorber`) ; escouade pleine (4 héros) : absorbée par un héros au hasard. Pas encore d'étoiles ni d'évolution par absorption (les légendaires restent liés à `bannis.arbre`).
+- **Écran** : panneau « DÉ D'ACTION » dans le placement (prix, lancers restants, les 6 faces expliquées), bouton « LANCER LE DÉ : N OR » en combat (le combat se met en pause pendant le résultat), carte de résultat animée (le dé roule, pièces qui partent du compteur, particules, héros qui tombe ou aura de lumière pour l'absorption, rayons de rareté pour l'objet, croix vertes pour le soin, choix de relique), sort lancé tout de suite (combat) ou gardé pour le premier gros groupe (préparation).
+- Atelier : une 3e offre peut être une face d'action ; 6 rangées de dés à l'atelier.
+- Tests : `outils/fumee.js` (lancers et coût), simulateur `--lancers` (remplace `--des`).
+
+**À voir** : étoiles et évolution par absorption ; or de départ (20) et gains (2 à 4 par monstre, ×3 élite, ×8 boss) ; marchand (potion, parchemin, longue-vue, Muraille) à garder ou à simplifier ; sons dédiés ; essai sur le téléphone.
+
+## 22. Retours du 28/11 : panneau, quatre héros, arbre des dés
+
+**Retours de l'utilisateur** : le panneau du dé d'action à droite est presque trop petit ; avec plus de 3 héros, les infos du bas sont trop petites et des boutons chevauchent le dernier héros de la liste ; les dés de classes et de qualité devraient se **graver entre les nuits, via un arbre d'améliorations** qu'on débloque entre les runs (et non pendant la nuit).
+
+**Fait** :
+- Panneau du dé d'action agrandi (dé de 80 px, prix et lancers en 15-16 px, gros bouton LANCER), explications déplacées dans un bouton « ? » et dans le tuto (page « LE DE D'ACTION », ouverte à la première nuit).
+- **Quatre héros** : cartes du bas en grille 2 × 2 (plus larges, nom et classe lisibles, barres de vie et d'expérience) ; écran « QUI LE PORTE ? » à lignes compactes ; bouton et texte du bas repoussés.
+- **Arbre des dés** (`ecranArbre`, accès par le titre et par l'écran de fin) : les éclats de Gueule (`bannis.stats.eclats`) achètent des paliers : CLASSES (6 paliers : 8, 14, 22, 32, 45, 60), QUALITE (3 : 10, 24, 45 ; palier 1 = face RARE, 2 = EPIQUE, 3 = LEGENDAIRE), OBJETS (2 : 10, 20), ACTION (3 : 14, 28, 48) et LEGENDES (35 par classe, débloque `legendaires()`). Chaque palier donne un **crédit de gravure** ; l'onglet **FORGE** pose la gravure pour de bon sur une face d'un dé de départ (type, face, puis face à remplacer) ; « tout remettre à zéro » rend les crédits. Sauvegarde : `bannis.arbre` ({niv, gravees, legendaires, faces}) ; `R.facesDeDepart(arbre)` fournit les dés d'une nouvelle nuit.
+- **Retiré** : l'atelier pendant la nuit (le dé d'événement a une face BOURSE, +30 or, à la place de la forge) ; le fil d'étapes du butin n'a plus ATELIER.
+- Tests : `outils/fumee.js` (gravure de l'arbre, achat de palier).
+
+**À voir** : prix des paliers (revenu d'une nuit : environ 30 à 60 éclats) ; faut-il des gravures pour le dé d'événement ; légendes liées à l'évolution niveau 3 ; essai sur le téléphone.
+
+## 23. Maquette 8 : le jeu en paysage ? (28/11)
+
+**Question de l'utilisateur (28/11)** : le téléphone en paysage améliorerait-il la visibilité ? Le terrain est déjà horizontal (Muraille à gauche, monstres à droite). Coût : tout est à redessiner (canvas 760 × 360 au lieu de 360 × 760), un seul sens pour tout le jeu, deux mains au lieu d'une, pas de verrouillage possible dans un artefact ; le manifeste de la Ludothèque est en `orientation: any` (verrouillage possible par le jeu en plein écran sur Android, sinon message « tourne ton téléphone »).
+
+**[Maquette 8](https://claude.ai/artifact/4GEgrkeqHy1KKdWrw7jQft)** (`maquettes/bannis-8.html`, sources `outils/bannis-maquette/source8.html` + `fabriquer8.py`) : **A** terrain pleine largeur (bande de cartes en bas, potions et gros bouton à droite, carte flottante du dé d'action au placement), **B** trois colonnes (héros à gauche, terrain au centre, dé d'action et bouton à droite), **C** le portrait actuel en captures. Trois écrans jouables par téléphone : PLACEMENT, COMBAT (en direct), ÉQUIPER (objet à gauche, héros en grille 2 × 2). Choix de l'utilisateur : en attente.
+
+**Choix de l'utilisateur (28/11) : A (terrain pleine largeur), deux mains acceptées** (« c'est pas le premier à l'imposer »).
+
+## 24. Session 5 : le jeu en paysage (28/11)
+
+- **Canvas 760 × 360** (au lieu de 360 × 760) : `W = 760`, `H = 360` dans `jeu.js` ; `regles.js` : `W`, `ZONE` (x 74 à 740, y 130 à 292), `MUR_X = 60`, `CASES` (colonnes x 150 et 230, rangées y 150, 215, 280). Vitesses multipliées (`K` héros, `KM` monstres, 2,1) pour garder le rythme ; **force des monstres `FM` 1,5 et `FA` 1,4** réglées au simulateur : vague moyenne ≈ 5,2 sans lancers, ≈ 6,7 avec (comme en portrait).
+- **Disposition A** : barre du haut (vague, or, vitesse, pause), terrain pleine largeur, bande du bas (cartes des héros, potions, gros bouton COMBATTRE ou LANCER d'urgence), carte flottante du dé d'action en haut à droite au placement.
+- **Tous les écrans refaits en paysage** : titre (menu à droite), recrutement (3 colonnes), tuto, résultat d'un lancer (visuel à gauche, texte à droite), butin (fil d'étapes et bandeau « A FAIRE » sur deux lignes, bilan à droite, objets côte à côte, équipement en grille 2 × 2, marchand en 2 colonnes, événement avec sa légende), arbre et forge (cartes en 3 colonnes, forge à deux colonnes), fiche d'un héros (3 colonnes), pause, fin.
+- **Orientation** : sur un téléphone en portrait (`max-width: 700px`), message « Tourne ton téléphone » (`#tourne` dans `index.html`) et combat mis en pause ; au premier toucher, `screen.orientation.lock("landscape")` est essayé (accepté en appli installée, sinon plein écran puis verrouillage) ; ◀ LUDOTHEQUE déverrouille. Dans l'artefact, seul le message sert.
+- **Étiquette et jaquette** refaites (`outils/etiquettes.js`, vue 760 × 360).
+- **À voir** : essai sur le téléphone (verrouillage du sens, lisibilité des textes de 11 à 13 px, boutons aux pouces) ; le retour à la Ludothèque en portrait.
+
+## 25. Maquette 9 : le décor (28/11)
+
+**Retour de l'utilisateur (28/11)** : le paysage « rend bien » ; maintenant que l'interface a été revue, le **décor** (Muraille, sol, fond) est trop simpliste et en décalage avec le reste.
+
+**[Maquette 9](https://claude.ai/artifact/VHqJzXB1VpcPw6kRmTZMFp)** (`maquettes/bannis-9.html`, sources `outils/bannis-maquette/source9.html` + `fabriquer9.py`) : trois scènes animées avec héros, monstres et bandes d'interface par-dessus ; boutons NUIT / ORAGE / AUBE. **A** pixel art riche (ciel en bandes, lune rouge, la Gueule et ses coulées de lave, forêt morte, dalles craquelées avec os et fissures, Muraille en briques ombrées avec herse, meurtrières et bannière ; torches, lave, braises, brume animées), **B** illustration douce hors pixel (nuages flous, volcan lisse et lueur, sol à grain, grosses pierres lisses, vignette), **C** nuit bleutée plate aux couleurs de l'interface (marine et teal, grande lune, aplats, bannière turquoise, seuls le volcan, les torches et les braises restent chauds). Choix de l'utilisateur : en attente. Pas de pack d'images : tout est dessiné en code (comme les sprites sont déjà dans `bannis/img/`).
+
+## 26. Maquette 10 : le décor vu de dessus (28/11)
+
+**Retour de l'utilisateur sur la maquette 9** : « ça ne me va pas » ; la Muraille vue de profil jure avec l'orientation des personnages ; il faut voir **le dessus de la Muraille, comme l'orientation des bâtiments dans Pokémon** ; améliorer le sol et le fond.
+
+**[Maquette 10](https://claude.ai/artifact/MHwYqoTjVhfq2gyvHe1t3k)** (`maquettes/bannis-10.html`, sources `outils/bannis-maquette/source10.html` + `fabriquer10.py`) : même décor dans trois styles (A pixel art, B illustration douce avec dégradés et lueurs, C aplats bleutés aux couleurs de l'interface), tous en **vue de dessus oblique** : la Muraille montre son chemin de ronde dallé, ses créneaux (dessus et face), deux tours aux angles, un escalier vers la route et deux braseros ; le sol est en dalles de 16 px avec une **route pavée** qui serpente de l'entrée de la horde (pieux et feux de camp à droite) jusqu'à la porte, des cailloux, os, crânes, fissures et armes plantées ; la Gueule est un massif volcanique en haut à droite, avec lac de lave au cratère et **coulées de lave** qui descendent dans la plaine jusqu'à des mares ; arbres morts et rochers au nord. Animations : lave, braseros, feux de camp, braises, brume ; boutons NUIT / ORAGE / AUBE. Choix de l'utilisateur : en attente.
+
+## 27. Idée de l'utilisateur : les cercles de fortifications (28/11)
+
+**Retours sur la maquette 10** : le style **A (pixel art) est pas mal**, « on va pouvoir en faire quelque chose » ; la lave du volcan n'atteint pas le sol où les personnages se battent (décor déconnecté) ; la Muraille et ses torches sont encore trop simplistes (regarder des **assets existants**) ; le sol **pavé et terre** plaît, à continuer.
+
+**Idée (à valider)** : la troupe part de la Muraille et **repousse** les hordes. On commence **loin du volcan**, dans une zone herbeuse et boisée (le cercle extérieur des fortifications qui entourent la Gueule, « la bouche »), et à mesure que la run avance on s'en approche pour **la sceller**. Cela ne se fait pas en une run : il faut plusieurs runs et améliorer ses dés (arbre). Plusieurs **tableaux** à traverser, un par cercle de fortifications.
+
+**Pistes d'assets gratuits** (à vérifier : licence, style, crédits) : [Dark Dungeon & Castle 16x16 (Max_M42)](https://max-m42.itch.io/dark-dungeon-castle-16x16-pixel-art-asset-pack) (sols de pierre, murs, torches murales), [The Fantasy Tileset - Castles and Fortresses (Ventilatore)](https://ventilatore.itch.io/the-fantasy-tileset-castles-and-fortresses) (version gratuite : bâtiment, tours, cours, murs, accessoires). Les sprites des héros (RPG Maker MV, 32 px) devront rester proportionnés aux tuiles de 16 px.
+
+## 28. Décisions du 28/11 et maquette 11 : les cercles de fortifications
+
+**Décisions de l'utilisateur** : une **run = autant de cercles que le joueur peut traverser** (peu au début) ; **entre les runs, une amélioration achetée** (renfort ou autre) permet de **commencer plus loin** ; sans elle, on recommence au début ; **tout asset qui améliore le jeu est accepté** (à chercher et à utiliser, avec crédits).
+
+**[Maquette 11](https://claude.ai/artifact/4cdjhve8hBke2dUPTsJYXC)** (`maquettes/bannis-11.html`, sources `outils/bannis-maquette/source11.html`, `fabriquer11.py` et `atlas11.py`) : trois tableaux en pixel art, vue de dessus oblique, avec le bouton « AVANCER » qui fait défiler le décor d'un cercle au suivant (les héros marchent) : **1 la lisière** (herbe, route de terre, forêt de conifères et de feuillus, buissons, rochers, palissade de bois avec tours de guet, lampadaires et bannière, feux de camp animés à droite, volcan lointain dans la brume), **2 la ceinture de pierre** (pavés, briques et statues du pack, torches qui vacillent, volcan plus proche, première lueur), **3 la bouche** (sol brûlé, lave qui coule jusque sur le champ de bataille, grand cratère, torches bleutées). Assets : **The Fan-tasy Tileset (Free)** (Ventilatore ; non commercial, pas de redistribution : herbe, terre, arbres, buissons, rochers, feu de camp animé, lampadaire, bannière) et **Dark Dungeon & Castle 16x16** (Max_M42 : briques, torches, statues, grilles) ; palissade, tours, escalier, lave, volcan, brume et braises dessinés en code ; crédits ajoutés dans `credits/index.html`. Les packs ne sont pas dans le dépôt (seule la planche découpée est embarquée dans la maquette, base64). Kenney Tiny Dungeon (CC0) a été téléchargé et écarté : intérieur de donjon, traits épais, trop différent de nos sprites.
+
+**À décider** : la lisière est volontairement colorée (herbe, conifères) : trop claire par rapport à l'interface ? un 4e cercle (marais, cendres) ? comment la progression est affichée (carte des cercles, vague actuelle) ; prix du « renfort » qui fait commencer plus loin (éclats ou autre monnaie) ; équilibrage par cercle au simulateur.
+
+## 29. Maquette 12 : sept cercles, assets Cainos (28/11)
+Retour de l'utilisateur sur la maquette 11 : « 3 ça fait pas assez, le pack d'assets est pas super ». **Sept cercles validés** (« très bien », 28/11) : 1 la lisière (palissade de bois), 2 la forêt (palissade et socle de pierre), 3 les ruines (rempart éboulé), 4 la ceinture de pierre (rempart intact, deux tours), 5 les landes brûlées, 6 les cendres (premières veines de lave), 7 la bouche (la lave arrive sur le champ de bataille) ; difficulté croissante, le « renfort » de l'arbre fait commencer plus loin (cercle 3, 5, 6).
+**[Maquette 12](https://claude.ai/artifact/Hox8ZLjE1jMUmdwreHpHhX)** (`maquettes/bannis-12.html`, sources `outils/bannis-maquette/source12.html`, `fabriquer12.py`, `atlas12.py`) : assets **Cainos « Pixel Art Top Down - Basic »** (32×32, libre y compris commercial, dans les crédits), découpés et **recolorés en six teintes** par `atlas12.py` (vert, forêt, terre, landes, cendres, bouche) ; échelle 54 px CSS par tuile (comme les héros) ; feu, lave, volcan, palissade, brume en code ; murailles différentes par cercle. Les packs téléchargés ne sont pas dans le dépôt. À valider : ordre et noms des cercles, murailles (la pierre reste discrète), variété des cercles sombres ; puis programmer (progression, renfort dans l'arbre, équilibrage par cercle au simulateur).
+**29/11** : validée (« oui c'est bien »). Torches et feux de camp remplacés par ceux d'Idylwild (CC0, 4 images animées, `atlas12.py` produit `feux12.png`), crédits ajoutés ; reste à programmer.
+
+## 30. Cercles programmés (29/11)
+Maquette 12 **validée** par l'utilisateur (29/11, torches et feux d'Idylwild compris). Dans le jeu : `NB_VAGUES` 14, **deux vagues par cercle** (`D.CERCLES`, `R.cercleDe`), bosses aux vagues 4, 8, 12 et 14 (seigneur et dragon), paliers de monstres jusqu'à 14. Décors : `bannis/decor.js` (extrait de la maquette par `outils/bannis-maquette/decor-jeu.py`, planches `img/decor-*.png` et `feux.png`), défilement du décor et bannière « CERCLE n » au changement de cercle ; l'écran titre montre la bouche. **Renfort** : 5e carte de l'arbre (4 paliers 12 / 26 / 44 / 70 éclats) ; la nuit commence au cercle suivant (vague 3, 5, 7, 9) : `R.appliquerRenfort` rejoue les vagues sautées (expérience ×1,5, un objet équipé par vague) et ajoute 18 pièces d'or par vague sautée ; les éclats d'une nuit comptent depuis la vague de départ. Simulateur : `--renfort=N` ; départ ordinaire ≈ vague 5 (6,2 avec lancers), renfort 2 ≈ 6,7, renfort 3 ≈ 7,8, renfort 4 ≈ 9 : **au-delà de la vague 8 la courbe de force est très raide** (rien n'a jamais gagné au simulateur) ; équilibrage cercle par cercle à faire après un essai sur le téléphone. Reste : étiquette et jaquette refaites avec le nouveau décor, bosses propres à chaque cercle, victoire = sceller la bouche.
+

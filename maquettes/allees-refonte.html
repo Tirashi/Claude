@@ -1,0 +1,173 @@
+<title>Allées et Venues, refonte</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+<style>
+/* Mise en page : une même petite ville dessinée dans trois styles, chacun dans un téléphone en paysage, avec les proportions mesurées sur les captures */
+:root{
+  --bg:#ece7de; --card:#fbf8f2; --fg:#3d3128; --muted:#7c6c5c; --accent:#d4613f; --frame:#26211d; --line:#ddd3c2;
+  --f:"Outfit",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171f;--card:#1c202b;--fg:#e8ecf6;--muted:#98a2bb;--accent:#ff8d6a;--frame:#05070b;--line:#2c3242;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171f;--card:#1c202b;--fg:#e8ecf6;--muted:#98a2bb;--accent:#ff8d6a;--frame:#05070b;--line:#2c3242;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+main{max-width:820px;margin:0 auto;display:grid;gap:22px}
+h1{font-size:1.5rem;margin:0;text-wrap:balance}
+p{margin:0;line-height:1.5;color:var(--muted);max-width:68ch}
+.mesures{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mesures div{background:var(--card);border-radius:12px;padding:10px 12px;font-size:.85rem;color:var(--muted)}
+.mesures b{display:block;color:var(--fg);font-size:1.05rem;font-variant-numeric:tabular-nums}
+section{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:10px;min-width:0}
+.tete{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lettre{font-weight:700;font-size:1.3rem;color:var(--accent)}
+h2{font-size:1.05rem;margin:0}
+.tel{background:var(--frame);border-radius:24px;padding:10px 14px;max-width:100%}
+canvas{display:block;width:100%;aspect-ratio:17/8;border-radius:12px}
+</style>
+
+<main>
+  <div style="display:grid;gap:8px">
+    <h1>Refonte du rendu</h1>
+    <p>Les proportions viennent de tes captures, mesurées en largeurs de route. La même petite ville est dessinée dans trois styles à nous : le jeu garde son caractère, avec les icônes de commerce et les maisons à toit, et tout est à la bonne échelle.</p>
+  </div>
+  <div class="mesures">
+    <div><b>1 route</b>≈ 0,6 case</div>
+    <div><b>Voiture</b>0,67 × 0,33 route</div>
+    <div><b>Maison</b>≈ 1,3 route, sans terrain</div>
+    <div><b>Magasin</b>≈ 2,5 routes, lot de 2 × 3 cases</div>
+    <div><b>Rond-point</b>≈ 3,3 routes de diamètre</div>
+  </div>
+
+  <section>
+    <div class="tete"><span class="lettre">A</span><h2>Jouets en bois</h2></div>
+    <p>Sol de papier crème, routes gris clair à bordure, maisons en cubes de bois à toit, magasins en volumes avec leur icône, ombre courte et douce.</p>
+    <div class="tel"><canvas id="cA" width="1360" height="640"></canvas></div>
+  </section>
+  <section>
+    <div class="tete"><span class="lettre">B</span><h2>Papier découpé</h2></div>
+    <p>Aplats sans relief, comme des formes de papier collées : routes blanches cernées d'un trait, bâtiments plats avec une ombre décalée, tons pastel.</p>
+    <div class="tel"><canvas id="cB" width="1360" height="640"></canvas></div>
+  </section>
+  <section>
+    <div class="tete"><span class="lettre">C</span><h2>Ville la nuit</h2></div>
+    <p>Fond ardoise, routes sombres bordées de clair, toits lumineux, voitures aux phares allumés : pour le thème sombre ou un style à part.</p>
+    <div class="tel"><canvas id="cC" width="1360" height="640"></canvas></div>
+  </section>
+</main>
+
+<script>
+const RW=.6, CL=.4, CW=.2;               // route, voiture (en cases)
+const TYPES={pain:{c:["#f29a4a","#c9732a"],ic:"pain"}, livre:{c:["#5c9fd8","#3c78ad"],ic:"livre"}, fleur:{c:["#e9759a","#c4527a"],ic:"fleur"}};
+const STYLES={
+  A:{sol:"#f4ecdc",herbe:"#dfe9c6",eau:"#a9d8e6",berge:"#e9f3f3",route:"#fbfaf6",bord:"#d9cdb5",lot:"#efe6d3",lotBord:"#d9cdb5",trait:"#c8bb9f",ombre:"rgba(80,60,30,.16)",relief:true,toit:true,ile:"#9ccf7f",pont:"#b9a98a"},
+  B:{sol:"#f7f1ea",herbe:"#e6eddc",eau:"#bfe0ea",berge:"#f7f1ea",route:"#ffffff",bord:"#4b4038",lot:"#ffffff",lotBord:"#4b4038",trait:"#c9bfb4",ombre:"rgba(75,64,56,.22)",relief:false,toit:false,ile:"#a8d18e",pont:"#4b4038",traitFin:true},
+  C:{sol:"#232838",herbe:"#2a3043",eau:"#1f4f69",berge:"#2d3a52",route:"#3a4157",bord:"#6b7594",lot:"#2f3548",lotBord:"#6b7594",trait:"#6b7594",ombre:"rgba(0,0,0,.35)",relief:true,toit:true,ile:"#3f6e52",pont:"#8a93ad",nuit:true}
+};
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
+
+// la ville, en cases (17 × 8)
+const ROUTES=[
+  [[-1,4.5],[18,4.5]],
+  [[-1,2.5],[4.5,2.5]],
+  [[4.5,-1],[4.5,9]],
+  [[8.5,4.5],[8.5,9]],
+  [[8.5,-1],[8.5,4.5]],
+  [[14.5,4.5],[14.5,2.2],[15.5,1.5],[18,1.5]]
+];
+const LOTS=[{x:5,y:1,w:2,h:3,t:"pain",porte:"bas"},{x:13,y:5,w:2,h:3,t:"livre",porte:"haut"},{x:15,y:5,w:2,h:3,t:"fleur",porte:"haut"}];
+const MAISONS=[[1,3,"livre",[1.5,4.5]],[2,3,"livre",[2.5,4.5]],[1,5,"pain",[1.5,4.5]],[2,5,"fleur",[2.5,4.5]],[3,6,"pain",[4.5,6.5]],
+  [9,6,"livre",[8.5,6.5]],[9,7,"fleur",[8.5,7.5]],[7,6,"pain",[8.5,6.5]],[15,3,"pain",[14.5,3.5]],[16,3,"pain",[16.5,1.5]],[3,1,"livre",[4.5,1.5]],[1,1,"fleur",[1.5,2.5]],[2,1,"pain",[2.5,2.5]],[10,2,"fleur",[8.5,2.5]]];
+
+function icone(c,t,x,y,s,col){
+  c.save();c.translate(x,y);c.fillStyle=col;c.strokeStyle=col;c.lineCap="round";c.lineJoin="round";
+  if(t==="pain"){c.lineWidth=s*.16;c.beginPath();c.ellipse(0,0,s*.55,s*.3,-.5,0,7);c.stroke();c.beginPath();for(const d of[-.2,0,.2]){c.moveTo(d*s-s*.08,-s*.08+d*s*.4);c.lineTo(d*s+s*.08,s*.08+d*s*.4);}c.stroke();}
+  else if(t==="livre"){c.lineWidth=s*.13;c.beginPath();c.moveTo(0,-s*.3);c.quadraticCurveTo(-s*.3,-s*.42,-s*.55,-s*.3);c.lineTo(-s*.55,s*.35);c.quadraticCurveTo(-s*.3,s*.23,0,s*.35);c.quadraticCurveTo(s*.3,s*.23,s*.55,s*.35);c.lineTo(s*.55,-s*.3);c.quadraticCurveTo(s*.3,-s*.42,0,-s*.3);c.lineTo(0,s*.35);c.stroke();}
+  else{for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;c.beginPath();c.arc(Math.cos(a)*s*.3,Math.sin(a)*s*.3,s*.2,0,7);c.fill();}c.globalCompositeOperation="destination-out";c.beginPath();c.arc(0,0,s*.14,0,7);c.fill();}
+  c.restore();
+}
+
+function voiture(c,x,y,a,cs,col,S){
+  const L=CL*cs,W=CW*cs;c.save();c.translate(x,y);c.rotate(a);
+  if(S.nuit){const g=c.createRadialGradient(L*.5,0,0,L*.5,0,L*1.1);g.addColorStop(0,"rgba(255,236,170,.45)");g.addColorStop(1,"rgba(255,236,170,0)");c.fillStyle=g;c.beginPath();c.moveTo(L*.45,-W*.4);c.lineTo(L*1.6,-W*1.3);c.lineTo(L*1.6,W*1.3);c.lineTo(L*.45,W*.4);c.fill();}
+  c.fillStyle=S.ombre;rr(c,-L/2+cs*.02,-W/2+cs*.035,L,W,W*.4);c.fill();
+  c.fillStyle=col[0];rr(c,-L/2,-W/2,L,W,W*.4);c.fill();
+  if(S.traitFin){c.strokeStyle=S.bord;c.lineWidth=cs*.018;c.stroke();}
+  c.fillStyle="rgba(255,255,255,.4)";rr(c,-L*.2,-W*.3,L*.38,W*.6,W*.18);c.fill();
+  c.fillStyle="rgba(0,0,0,.25)";rr(c,L*.2,-W*.32,L*.07,W*.64,W*.05);c.fill();
+  c.restore();
+}
+
+function dessiner(id,S){
+  const cv=document.getElementById(id),c=cv.getContext("2d"),cs=cv.width/17;
+  c.fillStyle=S.sol;c.fillRect(0,0,cv.width,cv.height);
+  // herbe et rivière
+  c.fillStyle=S.herbe;c.beginPath();c.ellipse(1.2*cs,7.6*cs,3*cs,1.6*cs,.2,0,7);c.fill();c.beginPath();c.ellipse(16*cs,6.8*cs,2.2*cs,2*cs,0,0,7);c.fill();
+  c.lineCap="round";c.strokeStyle=S.berge;c.lineWidth=1.5*cs;c.beginPath();c.moveTo(11.6*cs,-cs);c.bezierCurveTo(11*cs,3*cs,12.4*cs,5*cs,11.8*cs,9*cs);c.stroke();
+  c.strokeStyle=S.eau;c.lineWidth=1.05*cs;c.stroke();
+  // lots des magasins (avec leur parking du côté de la porte)
+  for(const l of LOTS){
+    c.fillStyle=S.lot;c.strokeStyle=S.lotBord;c.lineWidth=cs*(S.traitFin?.035:.06);
+    rr(c,(l.x+.08)*cs,(l.y+.08)*cs,(l.w-.16)*cs,(l.h-.16)*cs,cs*.18);c.fill();c.stroke();
+  }
+  // routes : bord puis chaussée
+  const tracer=w=>{c.lineWidth=w*cs;c.lineJoin="round";c.lineCap="round";
+    for(const r of ROUTES){c.beginPath();r.forEach((p,i)=>i?c.lineTo(p[0]*cs,p[1]*cs):c.moveTo(p[0]*cs,p[1]*cs));c.stroke();}
+    for(const m of MAISONS){c.beginPath();c.moveTo((m[0]+.5)*cs,(m[1]+.5)*cs);c.lineTo(m[3][0]*cs,m[3][1]*cs);c.stroke();}
+    for(const l of LOTS){const x=(l.x+l.w/2)*cs,y=l.porte==="bas"?(l.y+l.h)*cs:l.y*cs;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+(l.porte==="bas"?.5:-.5)*cs);c.stroke();}
+    c.beginPath();c.arc(8.5*cs,4.5*cs,.7*cs,0,7);c.stroke();};
+  c.strokeStyle=S.bord;tracer(RW+(S.traitFin?.06:.1));
+  c.strokeStyle=S.route;tracer(RW);
+  // pont
+  c.strokeStyle=S.pont;c.lineWidth=cs*.07;for(const s of[-1,1]){c.beginPath();c.moveTo(10.8*cs,(4.5+s*.42)*cs);c.lineTo(12.6*cs,(4.5+s*.42)*cs);c.stroke();}
+  // îlot du rond-point
+  c.fillStyle=S.bord;c.beginPath();c.arc(8.5*cs,4.5*cs,(.7-RW/2)*cs,0,7);c.fill();
+  c.fillStyle=S.ile;c.beginPath();c.arc(8.5*cs,4.5*cs,(.7-RW/2-.05)*cs,0,7);c.fill();
+  // places en épi + voitures garées
+  for(const l of LOTS){
+    const bas=l.porte==="bas",yP=(bas?l.y+l.h-.5:l.y+.5)*cs,s=bas?1:-1;
+    c.strokeStyle=S.trait;c.lineWidth=cs*.035;
+    for(let i=0;i<5;i++){const x=(l.x+.3+i*.36)*cs;c.beginPath();c.moveTo(x+.1*cs,yP-.22*cs);c.lineTo(x-.1*cs,yP+.22*cs);c.stroke();}
+    [[0,"pain"],[2,"fleur"]].forEach(([i,t])=>voiture(c,(l.x+.48+i*.36)*cs,yP,s*(Math.PI/2-.45)+(bas?0:Math.PI),cs,TYPES[t].c,S));
+  }
+  // bâtiments triés de haut en bas
+  const objets=[];
+  for(const l of LOTS){const bas=l.porte==="bas";objets.push({y:l.y,f:()=>magasin(c,(l.x+l.w/2)*cs,(bas?l.y+1:l.y+2)*cs,cs,l.t,S)});}
+  for(const m of MAISONS)objets.push({y:m[1],f:()=>maison(c,(m[0]+.5)*cs,(m[1]+.5)*cs,cs,m[2],S)});
+  objets.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  // voitures qui roulent (voie de droite)
+  const v=RW/4,col=t=>TYPES[t].c;
+  [[1.2,"pain"],[6.2,"livre"],[13.6,"fleur"]].forEach(([x,t])=>voiture(c,x*cs,(4.5+v)*cs,0,cs,col(t),S));
+  [[3.3,"livre"],[10.4,"pain"],[16.2,"livre"]].forEach(([x,t])=>voiture(c,x*cs,(4.5-v)*cs,Math.PI,cs,col(t),S));
+  voiture(c,(4.5-v)*cs,2.2*cs,Math.PI/2,cs,col("fleur"),S);voiture(c,(4.5+v)*cs,6.8*cs,-Math.PI/2,cs,col("pain"),S);
+  voiture(c,(8.5+v)*cs,6.9*cs,-Math.PI/2,cs,col("livre"),S);voiture(c,(8.5-v)*cs,1.4*cs,Math.PI/2,cs,col("pain"),S);
+  for(const [a,t] of [[-.9,"livre"],[2.0,"fleur"]]){const R=(.7+v)*cs;voiture(c,8.5*cs+Math.cos(a)*R,4.5*cs+Math.sin(a)*R,a-Math.PI/2,cs,col(t),S);}
+  voiture(c,(14.5+v)*cs,3.2*cs,-Math.PI/2,cs,col("pain"),S);
+}
+
+function maison(c,x,y,cs,t,S){
+  const s=.78*cs,[c1,c2]=TYPES[t].c,h=S.relief?.16*cs:0;
+  c.fillStyle=S.ombre;rr(c,x-s/2+cs*.06,y-s/2+cs*.09,s,s,cs*.1);c.fill();
+  if(S.relief){c.fillStyle=c2;rr(c,x-s/2,y-s/2+h,s,s-h,cs*.1);c.fill();}
+  if(S.toit){
+    c.fillStyle=c1;c.beginPath();c.moveTo(x-s/2,y-s*.12);c.lineTo(x,y-s/2);c.lineTo(x+s/2,y-s*.12);c.lineTo(x+s/2,y+s/2-h);c.lineTo(x-s/2,y+s/2-h);c.closePath();c.fill();
+    c.strokeStyle=S.nuit?"rgba(255,240,190,.55)":"rgba(255,255,255,.4)";c.lineWidth=cs*.04;c.beginPath();c.moveTo(x-s/2,y-s*.12);c.lineTo(x,y-s/2);c.lineTo(x+s/2,y-s*.12);c.stroke();
+    if(S.nuit){c.fillStyle="#ffe7a3";rr(c,x-s*.12,y+s*.08,s*.24,s*.2,cs*.02);c.fill();}
+  }else{
+    c.fillStyle=c1;rr(c,x-s/2,y-s/2,s,s,cs*.12);c.fill();c.strokeStyle=S.bord;c.lineWidth=cs*.035;c.stroke();
+    c.fillStyle="#fff";c.beginPath();c.arc(x,y,s*.16,0,7);c.fill();
+  }
+}
+
+function magasin(c,x,y,cs,t,S){
+  const s=1.5*cs,[c1,c2]=TYPES[t].c,h=S.relief?.2*cs:0;
+  c.fillStyle=S.ombre;rr(c,x-s/2+cs*.08,y-s/2+cs*.12,s,s,cs*.18);c.fill();
+  if(S.relief){c.fillStyle=c2;rr(c,x-s/2,y-s/2+h,s,s-h,cs*.18);c.fill();}
+  c.fillStyle=c1;rr(c,x-s/2,y-s/2,s,s-h,cs*.18);c.fill();
+  if(S.traitFin){c.strokeStyle=S.bord;c.lineWidth=cs*.035;c.stroke();}
+  if(S.nuit){c.strokeStyle="rgba(255,240,200,.6)";c.lineWidth=cs*.04;rr(c,x-s*.38,y-s*.38,s*.76,s*.76-h,cs*.12);c.stroke();}
+  else{c.fillStyle="rgba(255,255,255,.22)";rr(c,x-s*.36,y-s*.36,s*.72,s*.72-h,cs*.12);c.fill();}
+  icone(c,t,x,y-h/2,cs*.75,"#fff");
+}
+
+function tout(){dessiner("cA",STYLES.A);dessiner("cB",STYLES.B);dessiner("cC",STYLES.C);}
+document.fonts&&document.fonts.ready.then(tout);tout();
+</script>

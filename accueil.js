@@ -14,6 +14,9 @@ const ORDRE = [
   "lignee/index.html",
   "queens/index.html",
   "demineur/index.html",
+  "allees-et-venues/index.html",
+  "nurikabe/index.html",
+  "code-secret/index.html",
   "injagility/index.html",
   "solitaire/index.html",
   "touche-coule/index.html",
@@ -51,11 +54,13 @@ const ORDRE = [
   "ecurie/index.html",
   "bannis/index.html",
   "strategie-ciel/index.html",
+  "flotte/index.html",
   "tetris/index.html",
   "snake/index.html",
   "asteroids/index.html",
   "jeu-de-la-vie/index.html",
   "pokedex/index.html",
+  "musique/index.html",
 ];
 // la cartouche de chaque jeu vient de sa fiche (une fiche absente ou fautive fait disparaître la cartouche, pas l'accueil)
 const FICHES = Ludo.fiches;
@@ -71,6 +76,12 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-04", "neuf", "musique", "Un atelier pour composer en t'amusant : touche les cases pour poser des notes, glisse pour les faire durer. Tout est dans la gamme, rien ne sonne faux. Trois morceaux sauvegardés."],
+  ["2026-11-28", "neuf", "allees-et-venues", "Nouveau : Allées et Venues (démo). Les maisons ont des besoins : trace des routes du bout du doigt pour les relier au bon commerce, sans fâcher les habitants. Trois cartes à étoiles, une carte du jour, thème clair ou sombre."],
+  ["2026-11-28", "neuf", "nurikabe", "Nouveau : Nurikabe, un puzzle d'îles qui se joue comme une carte. Pose la mer (bateaux, baleines, serpents de mer) et la terre (forêts, montagnes), pour que chaque village ait son île. Deux styles, parchemin ou atlas colorié, un thème sombre, quatre tailles et une carte du jour."],
+  ["2026-11-28", "neuf", "code-secret", "Nouveau : le Code secret, un Mastermind à gemmes. Niveau Normal : un indice sur chaque gemme ; niveau Difficile : les pastilles du vrai jeu. Un code du jour pour toute la famille, deux styles et un thème sombre."],
+  ["2026-11-27", "maj", "demineur", "Le Démineur a son thème sombre : une nuit d'été sur la prairie, avec la lune et des lucioles. Réglage Auto (suit ton téléphone), Clair ou Sombre en bas du menu."],
+  ["2026-11-26", "neuf", "flotte", "Nouveau : Armateur des étoiles (démo), un jeu où une petite flotte de mineurs et de marchands travaille toute seule dans un système. Tu achètes des vaisseaux, tu les regardes voler entre les astéroïdes, les avant-postes et le marché ; zoome pour voir les sprites en relief, touche un navire pour le suivre. Une part des gains continue quand l'appli est fermée. Sur téléphone comme sur ordinateur."],
   ["2026-11-22", "neuf", "demineur", "Nouveau : le Démineur, dans une prairie en pixel art. Trois tailles de grille, la Grande prairie sans fin (trois cœurs, des fleurs, des cerises et des œufs d'or à ramasser) et un défi du jour qui grandit du lundi au dimanche."],
   ["2026-11-21", "maj", "strategie-ciel", "La stratégie spatiale a ses colonies et sa recherche : un colon s'installe sur une planète libre, chaque colonie a ses emplacements de bâtiments (mine, labo, chantier, défense), et la recherche avance en trois domaines où l'on choisit la suite parmi trois cartes (bombardiers, destroyers, boucliers…). Nouvelle interface « liste de flotte » et icônes tactiques de loin."],
   ["2026-11-20", "neuf", "strategie-ciel", "Nouveau : une stratégie spatiale en temps réel avec pause, dans l'univers de Ciel de guerre (nom provisoire). Ton porte-vaisseaux Aurore fabrique collecteurs, chasseurs, bombardiers et destroyers ; mine le cristal de la ceinture d'astéroïdes et défends le système SOL-7 contre huit vagues de la flotte rouge. Première session, en démo."],
@@ -190,6 +201,7 @@ function art(g, jaq){
 const OBJETS = {
   dex: '<span class="dexo"><i class="lent"></i><i class="pt p1"></i><i class="pt p2"></i><i class="pt p3"></i><span class="ecr" data-ic="dex"></span><i class="bt b1"></i><i class="bt b2"></i></span>',
   calc: '<span class="calco"><span class="lcd">7+5=12</span><span class="touches">' + "<i></i><i></i><i></i><i class='o'></i>".repeat(3) + '<i></i><i></i><i class="g"></i></span></span>',
+  synth: '<span class="synth">' + '<i class="a"></i><i></i><i class="b"></i><i></i><i class="c"></i><i></i><i></i><i class="d"></i><i></i><i class="a"></i><i></i><i class="c"></i>' + '</span>',
   petri: '<span class="petri"><i class="ombre"></i><span class="verre"></span><span class="gel" data-ic="glider"></span></span>'
 };
 function objet(g, i){
@@ -593,6 +605,8 @@ function controls(v){
     if (c === "tcmode" || c === "tcai" || c === "amai" || c === "esai") box.append(chips(c === "tcmode" ? TCMODES : c === "amai" ? AMAI : c === "esai" ? ESAI : TCAI, k => st[c] === k, k => st[c] = k));
     if (c === "cclvl") box.append(chips(CCLVL.map(([k]) => [k, String(k)]), k => st.cclvl === k, k => st.cclvl = k));
     if (c === "ccop") box.append(chips(CCOP, k => st.ccop === k, k => st.ccop = k));
+    if (c === "nusize") box.append(chips([4, 5, 7, 9].map(n => [n, `${n}×${n}`]), k => st.nusize === k, k => st.nusize = k));
+    if (c === "csniv") box.append(chips([["N", "NORMAL"], ["D", "DIFFICILE"]], k => st.csniv === k, k => st.csniv = k));
     if (c === "dmsize") box.append(chips(DMSIZE, k => st.dmsize === k, k => st.dmsize = k));
     if (c === "sdk") box.append(chips(SDK, k => st.sdk === k, k => st.sdk = k));
     if (c === "pssize") box.append(chips([7, 9, 11].map(n => [n, `${n}×${n}`]), k => st.pssize === k, k => st.pssize = k));

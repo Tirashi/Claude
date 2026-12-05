@@ -5,6 +5,9 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 **Réflexion et jeux du jour**
 
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
+- [`allees-et-venues/index.html`](allees-et-venues/index.html) : **Allées et Venues** (démo), un jeu de routes où les maisons ont des besoins : relie chaque maison au bon commerce (pain, livres, fleurs…) pour garder le village heureux. Trois cartes à étoiles, une carte du jour, thème clair ou sombre.
+- [`nurikabe/index.html`](nurikabe/index.html) : **Nurikabe**, un puzzle d'îles qui se joue comme une carte : on pose la mer (bateaux, baleines, serpents de mer) et la terre (forêts, montagnes) pour que chaque village ait son île. Quatre tailles, une carte du jour, deux styles (parchemin, atlas colorié) et un thème sombre.
+- [`code-secret/index.html`](code-secret/index.html) : **Code secret**, un Mastermind à gemmes : retrouve 4 gemmes en 8 essais (niveau Normal avec un indice sur chaque gemme, niveau Difficile avec les pastilles du vrai jeu), un code du jour, deux styles et un thème sombre.
 - [`queens/index.html`](queens/index.html) : **Queens 16-Bit**, une reprise du jeu Queens de LinkedIn.
 - [`picross/index.html`](picross/index.html) : **Picross Dex**, un picross sur le thème des Pokémon (fan-game personnel, non officiel).
 - [`lignee/index.html`](lignee/index.html) : **Lignée**, un puzzle de généalogie : reconstituer un arbre grâce aux indices, en famille française ou en dynastie royale.
@@ -110,6 +113,12 @@ Un picross (nonogramme) dans un boîtier de Dex rouge façon 16 bits. Chaque gri
 - Les trois oiseaux légendaires (Artikodin, Électhor, Sulfura) sont verrouillés jusqu'à ce que 10 picross soient terminés.
 - Mewtwo apparaît une fois les trois oiseaux capturés et 40 picross terminés, et Mew (Pokémon fabuleux) une fois Mewtwo capturé. Un Pokémon déjà capturé n'est jamais reverrouillé.
 - Les nouvelles grilles sont toujours ajoutées en fin de liste, sans toucher aux anciennes, pour que les sauvegardes restent valides.
+- **Johto** s'ouvre après la capture de Mewtwo (100 Pokémon) et **Hoenn** après celle de Celebi (135 Pokémon, de n° 252 à 386), chacun dans son onglet. Les légendaires de Hoenn arrivent par étapes : Regirock, Regice et Registeel après 10 captures à Hoenn, Latias et Latios (qui rôdent dans l'herbe) après 20, Kyogre et Groudon après 30, Rayquaza une fois les deux capturés, Jirachi après 100 et Deoxys quand tous les autres sont capturés.
+- **Sinnoh** (n° 387 à 493, 107 Pokémon) s'ouvre après la capture de Deoxys. Ses légendaires arrivent par étapes : Créhelf, Créfollet et Créfadet après 10 captures à Sinnoh, Dialga et Palkia une fois les trois lacs capturés, Heatran après 30, Regigigas après 50, Giratina après Dialga et Palkia, Cresselia après 60, Darkrai après Cresselia, Phione et Manaphy après 70, Shaymin après 85 et Arceus quand tous les autres sont capturés.
+- **Pokémon chromatiques** : une rencontre sur dix environ fait surgir un Pokémon aux couleurs spéciales (« Quelque chose brille dans les hautes herbes ! »). Une fois la grille terminée, il rejoint le Dex avec ses couleurs chromatiques et une étoile ★ ; le Dex compte aussi les chromatiques.
+- **Pokédex rétro** : un onglet ouvert dès le début avec les 151 Pokémon de Kanto en trois tons, façon vieux Dex. Les noms se révèlent une fois la grille résolue. Quand les 151 sont faits, un bug apparaît : Missingno.
+- **Arène** : 32 badges, 8 par région (Kanto, Johto, Hoenn, Sinnoh). Le badge n d'une région s'ouvre quand tu as capturé n huitièmes de ses Pokémon ; chaque badge est un picross.
+- **Boutique** : un onglet toujours ouvert avec 41 objets (balls, soins, minéraux, baies…) à obtenir en résolvant leur grille, sans condition. Le Charme Chroma double la chance de rencontrer un Pokémon chromatique.
 - **Mode test** : toucher 5 fois le titre PICROSS DEX ouvre toutes les grilles du Dex (légendaires compris) et rend les indices illimités ; 5 nouveaux appuis le coupent. Les captures y comptent comme d'habitude.
 - Clic ou toucher pour remplir, clic droit ou outil CROIX pour marquer, glisser pour peindre une ligne.
 - Indices barrés quand une ligne est juste, aperçu miniature, chrono, annuler.
@@ -117,7 +126,7 @@ Un picross (nonogramme) dans un boîtier de Dex rouge façon 16 bits. Chaque gri
 - **Manette du mode ZOOM** : une croix directionnelle déplace un curseur sur la grille, A remplit et B pose une croix (un second appui efface). Garder A ou B appuyé en se déplaçant remplit ou barre toute une ligne ; garder une flèche appuyée fait défiler le curseur.
 - 3 indices par grille (chacun complète une ligne), illimités en mode test. Effacer la grille ne les rend pas.
 - Progression, records et grilles en cours sauvegardés dans le navigateur.
-- **Transférer ma sauvegarde** (en bas du Dex) : copie un code dans le presse-papiers et le colle dans un autre navigateur, par exemple pour passer du navigateur intégré de Facebook à Chrome. L'import fusionne les deux progressions et garde le meilleur temps.
+- **Changer de navigateur** : le transfert des sauvegardes se fait depuis l'accueil de la Ludothèque (bouton SAUVEGARDES) : un seul code pour tous les jeux, y compris Picross Dex (Pokémon capturés, chromatiques, grilles en cours). Les anciens codes PICROSSDEX1- sont toujours acceptés.
 
 Projet de fan à usage strictement personnel, sans lien avec Nintendo, Game Freak ou The Pokémon Company. Le pixel art a été dessiné pour ce jeu.
 
@@ -482,6 +491,19 @@ Combat aérien en 3D low poly au-dessus d'un archipel, au crépuscule, au milieu
 - **Le hangar** : 35 chasseurs en 4 familles (intercepteurs, polyvalents, lourds, furtifs), chacune avec sa vitesse, son virage, son blindage et ses missiles ; chaque appareil a en plus son profil (rapide, agile, robuste ou armé). Au départ, un appareil par famille est ouvert : la solde gagnée en jouant débloque les autres.
 - **Les classements** : meilleur score en vagues sans fin, et total des étoiles des missions.
 - Au téléphone : un joystick sous le pouce et des boutons ronds ; au PC : la souris dirige l'appareil, clic gauche pour le feu, clic droit pour les missiles. Explosions et réacteur enregistrés, musique synthétisée, secousses, épaves qui tombent en fumée, jauge d'énergie du boost. - **Les décors** : crépuscule, nuit étoilée, orage (pluie, éclairs), désert, neige ; chaque mission a le sien, et le temps change toutes les 5 vagues. La nuit et sous l'orage, les appareils allument leurs feux de position.
+
+## Armateur des étoiles
+
+Une petite flotte de mineurs et de marchands travaille toute seule dans un système, autour d'un QG (première version, démo). On achète des vaisseaux et on les regarde voler.
+
+- **La carte** : presque nue, avec des astres en petits points nommés, des routes pointillées et des orbites lentes ; zoome (boutons, molette, pincement) et les vaisseaux deviennent des sprites en relief ; touche un navire pour le suivre et voir sa fiche.
+- **Les gains** : les mineurs ramènent du minerai, les marchands vendent au marché Prime ; l'argent achète d'autres vaisseaux (×1, ×10, ×100 ou au maximum).
+- **Pirates** : de temps en temps un pirate pille un navire chargé ; achète des patrouilles pour garder tes avant-postes : elles le détruisent, te rendent le butin et touchent une prime.
+- **Son** : sons doux et discrets (achat, livraisons, pirates, ouverture de zone, Horizon) et une musique d'ambiance très douce ; Options : sons, musique et volume séparés, tout se coupe.
+- **Ingénierie** : la portée du signal ouvre quatre zones (fer, glace, cristal, iridium) avec un avant-poste chacune ; les moteurs accélèrent les navires et la soute augmente les gains.
+- **Horizon** : quand les quatre zones sont ouvertes et 2 millions de crédits gagnés, tu peux relancer le système contre des éclats, qui achètent des bonus permanents (rendement, moteurs, flotte et portée de départ, veille) ; chaque relance rend la portée un peu plus chère et les pirates un peu plus fréquents.
+- **Appli fermée** : une part des gains continue quand tu pars (25 % de base, jusqu'à 24 h) ; si la fenêtre est seulement cachée, la flotte rattrape tout.
+- **Ordinateur et téléphone** : fenêtres Flotte, Options et Console repliables, trois ambiances (nuit bleue, violette, phosphore), mode cinéma automatique après deux minutes.
 
 ## Écurie miniature
 

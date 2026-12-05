@@ -1,0 +1,227 @@
+<title>Allées et Venues · menus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap">
+<style>
+/* Maquette : deux agencements des menus (accueil + menu en partie), téléphone en paysage et PC. Couleurs du jeu (thème clair). */
+:root{--bg:#fbf3e4;--ink:#6b4a2f;--mut:#a08968;--btn:#6b4a2f;--btnfg:#fff4e0;--sheet:#fff;--line:#f0e6d3;--accent:#ef6f6c;--vert:#5a8f4a;--bleu:#4a7fb5;
+ --page:#efe6d4;--grass:#e6f0d2;--edge:#e9dfc8;--veil:#fbf3e4cc;--f:"Outfit",system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--page:#171b27;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#171b27;color-scheme:dark}
+body{background:var(--page);color:var(--ink);font:600 15px/1.4 var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.page-tete{max-width:1100px;margin:0 auto 18px}
+.page-tete h1{font:800 26px var(--f);margin:0 0 4px;color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .page-tete h1,:root:not([data-theme="light"]) .page-tete p,:root:not([data-theme="light"]) .dir>h2,:root:not([data-theme="light"]) .dir>p,:root:not([data-theme="light"]) .lab{color:#e9eefb}}
+:root[data-theme="dark"] .page-tete h1,:root[data-theme="dark"] .page-tete p,:root[data-theme="dark"] .dir>h2,:root[data-theme="dark"] .dir>p,:root[data-theme="dark"] .lab{color:#e9eefb}
+.page-tete p{margin:0;color:var(--mut);max-width:70ch}
+.dir{max-width:1100px;margin:28px auto 0}
+.dir>h2{font:800 21px var(--f);margin:0 0 2px}.dir>p{margin:0 0 12px;color:var(--mut);max-width:75ch}
+.rang{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.lab{font:800 11px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.ecran{position:relative;overflow:hidden;border-radius:14px;background:var(--bg);box-shadow:0 10px 30px #0003;color:var(--ink)}
+.tel{width:422px;height:195px;max-width:100%}
+.pc{width:560px;height:315px;max-width:100%}
+.inner{position:absolute;left:0;top:0;transform-origin:0 0}
+.tel .inner{width:844px;height:390px;transform:scale(.5)}
+.pc .inner{width:944px;height:531px;transform:scale(.593)}   /* sur PC, toute l'interface est agrandie de 45 % */
+/* fond de partie : une carte simplifiée */
+.carte{position:absolute;inset:0;background:radial-gradient(circle at 70% 40%,var(--grass) 0 180px,transparent 181px),radial-gradient(circle at 20% 80%,var(--grass) 0 140px,transparent 141px),var(--bg)}
+.route{position:absolute;background:#fff;box-shadow:0 0 0 5px var(--edge);border-radius:20px}
+.bat{position:absolute;width:62px;height:62px;border-radius:14px}
+.hud{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+.pill{background:#fff;border-radius:20px;padding:7px 14px;font:800 18px var(--f);box-shadow:0 2px 0 #6b4a2f33}
+.rond{width:46px;height:46px;border-radius:50%;background:var(--btn);color:var(--btnfg);display:grid;place-items:center;font:800 18px var(--f)}
+.hud .g{display:flex;gap:10px;align-items:center}
+.outils{position:absolute;left:14px;top:76px;display:flex;flex-direction:column;gap:16px}
+.outils i{width:50px;height:50px;border-radius:14px;background:var(--btn);transform:rotate(45deg);display:block;opacity:.85}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.voile{position:absolute;inset:0;background:var(--veil)}
+/* boutons communs */
+.b{border:0;border-radius:16px;font:800 18px var(--f);padding:15px 18px;display:flex;align-items:center;gap:12px;justify-content:center;background:var(--sheet);color:var(--ink);box-shadow:0 4px 0 #6b4a2f22}
+.b.p{background:var(--btn);color:var(--btnfg);box-shadow:0 4px 0 #6b4a2f55}
+.b.v{background:var(--vert);color:#fff}.b.bl{background:var(--bleu);color:#fff}
+.b small{display:block;font:600 13px var(--f);opacity:.85}
+.b.q{background:none;box-shadow:none;color:#c13d3d}
+.sous{font:800 12px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.bascule{display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 17px var(--f);padding:6px 2px}
+.bascule b{width:46px;height:28px;border-radius:14px;background:var(--vert);position:relative;flex:none}.bascule b::after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.bascule b.off{background:#d9cbb0}.bascule b.off::after{right:auto;left:3px}
+.puce{display:inline-flex;gap:4px;background:var(--line);border-radius:14px;padding:4px}.puce span{padding:8px 14px;border-radius:11px;font:800 15px var(--f);color:var(--mut)}.puce span.on{background:var(--btn);color:var(--btnfg)}
+.ligne-c{display:flex;align-items:center;gap:14px;background:var(--sheet);border-radius:16px;padding:12px 16px;box-shadow:0 3px 0 #6b4a2f18}
+.ligne-c .m{width:44px;height:44px;border-radius:12px;flex:none}
+.ligne-c .t{flex:1;min-width:0}.ligne-c .t b{display:block;font:800 18px var(--f)}.ligne-c .t span{font:600 13px var(--f);color:var(--mut)}
+.ligne-c.lock{opacity:.6}
+.et{color:#e6a817;font-size:16px;letter-spacing:2px}
+h3.logo{margin:0;font:800 50px/1 var(--f);letter-spacing:-.01em}
+/* ---------- A : carte posée au centre ---------- */
+.A-menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:var(--sheet);border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px #0003}
+.A-menu h4{margin:0;text-align:center;font:800 26px var(--f)}.A-menu .sous{text-align:center;margin-top:-6px}
+.A-menu hr{border:0;border-top:2px solid var(--line);margin:4px 0}
+
+.A-acc{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.15fr;gap:36px;padding:28px 40px;align-items:center}
+.pc .A-acc{padding:40px 70px;gap:50px}
+
+.A-acc .gauche{display:flex;flex-direction:column;gap:18px}
+.A-acc .gauche p{margin:0;color:var(--mut);font:600 17px var(--f)}
+.A-acc .regl{display:flex;flex-direction:column;gap:12px;background:var(--sheet);border-radius:18px;padding:14px 16px}
+.A-acc .regl .r{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 15px var(--f)}
+.A-acc .droite{display:flex;flex-direction:column;gap:10px}
+
+.retour{font:700 15px var(--f);color:var(--mut);display:flex;gap:6px;align-items:center}
+/* ---------- B : volet sur le côté ---------- */
+.B-volet{position:absolute;top:0;right:0;bottom:0;width:330px;background:var(--sheet);padding:22px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:-10px 0 30px #0002}
+
+.B-volet h4{margin:0 0 4px;font:800 24px var(--f)}
+.B-volet .b{justify-content:flex-start}
+.B-volet .bas{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.B-volet .icos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.B-volet .icos span{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--line);border-radius:14px;padding:9px 4px;font:800 12px var(--f)}
+.B-volet .icos span.off{opacity:.45}
+.B-voile{position:absolute;inset:0;background:#6b4a2f22}
+.B-acc{position:absolute;inset:0;display:flex}
+.B-acc .cote{width:330px;background:var(--sheet);padding:24px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:10px 0 30px #0002;z-index:1}
+.pc .B-acc .cote{width:360px}
+.B-acc .cote p{margin:0;color:var(--mut);font:600 15px var(--f)}
+.B-acc .fond{flex:1;position:relative}
+.B-acc .liste{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px 40px}
+.pc .B-acc .liste{padding:30px 70px}
+.B-acc .cote .regl{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.note{max-width:1100px;margin:30px auto 0;color:var(--mut);font:600 14px var(--f)}
+</style>
+
+<header class="page-tete">
+  <h1>Allées et Venues : les menus</h1>
+  <p>Deux agencements pour l'accueil et le menu ☰ en partie. Chaque direction est montrée sur un téléphone tenu à l'horizontale et sur un écran de PC.</p>
+</header>
+
+<template id="fond">
+  <div class="carte">
+    <div class="route" style="left:230px;top:120px;width:420px;height:26px"></div>
+    <div class="route" style="left:624px;top:120px;width:26px;height:200px"></div>
+    <div class="route" style="left:330px;top:120px;width:26px;height:190px"></div>
+    <div class="bat" style="left:200px;top:300px;background:#ff9f4a"></div>
+    <div class="bat" style="left:600px;top:300px;background:#5aa7e6"></div>
+    <div class="bat" style="left:480px;top:60px;background:#ff7eb6;border-radius:50%"></div>
+    <div class="bat" style="left:700px;top:180px;background:#9bb592;width:40px;height:40px"></div>
+    <div class="hud"><div class="g"><span class="pill">♥ 82</span><span class="pill">14 ☺</span></div><div class="g"><span class="pill">MAR</span><span class="rond">×1</span><span class="rond" style="background:var(--accent)">▶</span><span class="rond">☰</span></div></div>
+    <div class="outils"><i></i><i></i><i></i><i></i></div>
+  </div>
+</template>
+
+<!-- ===================== A ===================== -->
+<section class="dir">
+  <h2>A · La carte posée</h2>
+  <p>Le menu ☰ est une grande carte au centre, avec les boutons empilés et bien espacés. Les réglages forment un bloc à part, avec des interrupteurs légendés. Sur PC, tout est agrandi. L'accueil garde deux colonnes, centrées et plus aérées.</p>
+  <div class="rang">
+    <div><p class="lab">Téléphone · menu en partie</p><div class="ecran tel"><div class="inner" data-fond>
+      <div class="voile"></div>
+      <div class="A-menu" style="width:420px;flex-direction:row;flex-wrap:wrap;padding:20px 22px">
+        <div style="flex:1 1 100%;display:flex;justify-content:space-between;align-items:baseline"><h4 style="text-align:left">Pause</h4><span class="sous">Le Lac · semaine 2</span></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0">
+          <button class="b p">▶ Continuer</button>
+          <button class="b">↻ Recommencer</button>
+          <button class="b q">Quitter la partie</button>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;border-left:2px solid var(--line);padding-left:16px;min-width:0">
+          <span class="sous">Réglages</span>
+          <div class="bascule">Sons <b></b></div>
+          <div class="bascule">Musique <b></b></div>
+          <div class="bascule">Vibrations <b class="off"></b></div>
+        </div>
+      </div>
+    </div></div></div>
+    <div><p class="lab">PC · menu en partie</p><div class="ecran pc"><div class="inner" data-fond>
+      <div class="voile"></div>
+      <div class="A-menu">
+        <h4>Pause</h4><span class="sous">Le Lac · semaine 2</span>
+        <button class="b p">▶ Continuer</button>
+        <button class="b">↻ Recommencer</button>
+        <hr>
+        <div class="bascule">Sons <b></b></div>
+        <div class="bascule">Musique <b></b></div>
+        <div class="bascule">Vibrations <b class="off"></b></div>
+        <hr>
+        <button class="b q">Quitter la partie</button>
+      </div>
+    </div></div></div>
+  </div>
+  <div class="rang" style="margin-top:16px">
+    <div><p class="lab">Téléphone · accueil</p><div class="ecran tel"><div class="inner"><div class="A-acc">
+      <div class="gauche"><h3 class="logo">Allées<br>et Venues</h3><p>Relie les maisons aux commerces dont leurs habitants ont besoin.</p>
+        <div class="regl"><div class="r">Thème <span class="puce"><span class="on">Auto</span><span>Clair</span><span>Sombre</span></span></div><div class="r"><span>Sons · Musique · Vibrations</span><span class="sous">Régler ›</span></div></div>
+        <div style="display:flex;justify-content:space-between"><span class="retour">◀ Ludothèque</span><span class="retour">Comment jouer ?</span></div></div>
+      <div class="droite">
+        <div class="ligne-c"><span class="m" style="background:#bfe6ee"></span><span class="t"><b>La Rivière</b><span>Une petite rivière attend plus loin.</span></span><span class="et">★★★</span></div>
+        <div class="ligne-c lock"><span class="m" style="background:#cfe3ea"></span><span class="t"><b>Le Lac</b><span>Débloqué avec 2 ★</span></span>🔒</div>
+        <div class="ligne-c lock"><span class="m" style="background:#d6ead2"></span><span class="t"><b>Les Îles</b><span>Débloqué avec 5 ★</span></span>🔒</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="b v" style="flex-direction:column;gap:0">Carte du jour<small>Une tentative par jour</small></button><button class="b bl" style="flex-direction:column;gap:0">Carte aléatoire<small>Un nouveau village</small></button></div>
+      </div></div></div></div></div>
+    <div><p class="lab">PC · accueil</p><div class="ecran pc"><div class="inner"><div class="A-acc">
+      <div class="gauche"><h3 class="logo">Allées<br>et Venues</h3><p>Relie les maisons aux commerces dont leurs habitants ont besoin.</p>
+        <div class="regl"><div class="r">Thème <span class="puce"><span class="on">Auto</span><span>Clair</span><span>Sombre</span></span></div><div class="r"><span>Sons · Musique · Vibrations</span><span class="sous">Régler ›</span></div></div>
+        <div style="display:flex;justify-content:space-between"><span class="retour">◀ Ludothèque</span><span class="retour">Comment jouer ?</span></div></div>
+      <div class="droite">
+        <div class="ligne-c"><span class="m" style="background:#bfe6ee"></span><span class="t"><b>La Rivière</b><span>Une petite rivière attend plus loin.</span></span><span class="et">★★★</span></div>
+        <div class="ligne-c lock"><span class="m" style="background:#cfe3ea"></span><span class="t"><b>Le Lac</b><span>Débloqué avec 2 ★</span></span>🔒</div>
+        <div class="ligne-c lock"><span class="m" style="background:#d6ead2"></span><span class="t"><b>Les Îles</b><span>Débloqué avec 5 ★</span></span>🔒</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><button class="b v" style="flex-direction:column;gap:0">Carte du jour<small>Une tentative par jour</small></button><button class="b bl" style="flex-direction:column;gap:0">Carte aléatoire<small>Un nouveau village</small></button></div>
+      </div></div></div></div></div>
+  </div>
+</section>
+
+<!-- ===================== B ===================== -->
+<section class="dir">
+  <h2>B · Le volet sur le côté</h2>
+  <p>Le menu ☰ glisse depuis la droite, à côté du bouton : la carte reste visible à gauche. Les actions sont des lignes larges avec une icône. Les réglages sont trois grosses touches. « Quitter » est en bas, loin de « Continuer ». L'accueil met le titre et les réglages dans une colonne blanche à gauche, les cartes à droite sur le décor du jeu.</p>
+  <div class="rang">
+    <div><p class="lab">Téléphone · menu en partie</p><div class="ecran tel"><div class="inner" data-fond>
+      <div class="B-voile"></div>
+      <div class="B-volet">
+        <h4>Pause</h4>
+        <button class="b p">▶ Continuer</button>
+        <button class="b">↻ Recommencer</button>
+        <div class="icos"><span>🔊<br>Sons</span><span>♪<br>Musique</span><span class="off">≋<br>Vibrations</span></div>
+        <div class="bas"><button class="b q" style="justify-content:flex-start">✕ Quitter la partie</button></div>
+      </div>
+    </div></div></div>
+    <div><p class="lab">PC · menu en partie</p><div class="ecran pc"><div class="inner" data-fond>
+      <div class="B-voile"></div>
+      <div class="B-volet">
+        <h4>Pause</h4><span class="sous">Le Lac · semaine 2</span>
+        <button class="b p">▶ Continuer <span class="sous" style="margin-left:auto;color:var(--btnfg)">P</span></button>
+        <button class="b">↻ Recommencer</button>
+        <button class="b">? Comment jouer</button>
+        <span class="sous" style="margin-top:8px">Réglages</span>
+        <div class="icos"><span>🔊<br>Sons</span><span>♪<br>Musique</span><span class="off">≋<br>Vibrations</span></div>
+        <div class="bas"><button class="b q" style="justify-content:flex-start">✕ Quitter la partie <span class="sous" style="margin-left:auto">Échap</span></button></div>
+      </div>
+    </div></div></div>
+  </div>
+  <div class="rang" style="margin-top:16px">
+    <div><p class="lab">Téléphone · accueil</p><div class="ecran tel"><div class="inner"><div class="B-acc">
+      <div class="cote"><h3 class="logo" style="font-size:40px">Allées<br>et Venues</h3><p>Relie les maisons aux commerces dont leurs habitants ont besoin.</p>
+        <div class="regl"><span class="puce"><span class="on">Auto</span><span>Clair</span><span>Sombre</span></span><div class="icos" style="display:flex;gap:8px"><span class="puce"><span class="on">Sons</span><span class="on">Musique</span><span>Vibr.</span></span></div>
+        <div style="display:flex;justify-content:space-between"><span class="retour">◀ Ludothèque</span><span class="retour">Comment jouer ?</span></div></div></div>
+      <div class="fond" data-fondseul><div class="voile" style="background:#fbf3e499"></div><div class="liste">
+        <div class="ligne-c"><span class="m" style="background:#bfe6ee"></span><span class="t"><b>La Rivière</b><span>Une petite rivière attend plus loin.</span></span><span class="et">★★★</span></div>
+        <div class="ligne-c lock"><span class="m" style="background:#cfe3ea"></span><span class="t"><b>Le Lac</b><span>Débloqué avec 2 ★</span></span>🔒</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="b v" style="flex-direction:column;gap:0">Carte du jour<small>Une tentative par jour</small></button><button class="b bl" style="flex-direction:column;gap:0">Carte aléatoire<small>Un nouveau village</small></button></div>
+      </div></div></div></div></div></div>
+    <div><p class="lab">PC · accueil</p><div class="ecran pc"><div class="inner"><div class="B-acc">
+      <div class="cote"><h3 class="logo">Allées<br>et Venues</h3><p>Relie les maisons aux commerces dont leurs habitants ont besoin.</p>
+        <div class="regl"><span class="puce"><span class="on">Auto</span><span>Clair</span><span>Sombre</span></span><span class="puce"><span class="on">Sons</span><span class="on">Musique</span><span>Vibrations</span></span>
+        <div style="display:flex;justify-content:space-between"><span class="retour">◀ Ludothèque</span><span class="retour">Comment jouer ?</span></div></div></div>
+      <div class="fond" data-fondseul><div class="voile" style="background:#fbf3e499"></div><div class="liste">
+        <div class="ligne-c"><span class="m" style="background:#bfe6ee"></span><span class="t"><b>La Rivière</b><span>Une petite rivière attend plus loin.</span></span><span class="et">★★★</span></div>
+        <div class="ligne-c lock"><span class="m" style="background:#cfe3ea"></span><span class="t"><b>Le Lac</b><span>Débloqué avec 2 ★</span></span>🔒</div>
+        <div class="ligne-c lock"><span class="m" style="background:#d6ead2"></span><span class="t"><b>Les Îles</b><span>Débloqué avec 5 ★</span></span>🔒</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><button class="b v" style="flex-direction:column;gap:0">Carte du jour<small>Une tentative par jour</small></button><button class="b bl" style="flex-direction:column;gap:0">Carte aléatoire<small>Un nouveau village</small></button></div>
+      </div></div></div></div></div></div>
+  </div>
+</section>
+<p class="note">Dans les deux directions, les boutons font au moins 48 px de haut sur le téléphone et sont espacés d'au moins 10 px. La fin de semaine et la fin de partie suivront la direction choisie.</p>
+
+<script>
+const tpl = document.getElementById("fond");
+document.querySelectorAll("[data-fond]").forEach(el => el.prepend(tpl.content.cloneNode(true)));
+document.querySelectorAll("[data-fondseul]").forEach(el => { const c = tpl.content.cloneNode(true); c.querySelector(".hud").remove(); c.querySelector(".outils").remove(); el.prepend(c); });
+</script>
