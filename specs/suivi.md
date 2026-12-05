@@ -195,3 +195,6 @@ Session 5d : trois quêtes de compagnons (menu des lanternes après la fin), Cat
 
 ## La Dernière Lanterne, Hameau caché moins déroutant (05/12)
 Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sans savoir où aller. Chemin de terre tracé de l'arrivée à la sortie du sud, Isée plus près (10, 10), panneau, rappel à chaque arrivée tant qu'on n'a pas parlé à Isée, Journal et message final de la scène avec l'itinéraire du retour. Cache v133.
+
+## 05/12 — La Dernière Lanterne : embuscade des chevaliers (retour de Robin)
+- Bloqué aux Hautes-Roches : équipe à terre après le Géant de sel, puis l'embuscade des Chevaliers de cendre se relançait à chaque pas (le déclencheur couvre la zone d'arrivée). `fin_acte3` soigne maintenant l'équipe et sauvegarde (`auto`) avant le dialogue : plus de blocage, et une défaite ramène juste avant le combat. Cache v134.

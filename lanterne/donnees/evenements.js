@@ -817,6 +817,7 @@ LANTERNE.evenements = {
   fin_acte3: [
     { si: 'chevaliers_vaincus', sinon: [
       { teleporter: 'hautes_roches', x: 9, y: 3, dir: 'haut' },
+      { soigner: true }, { sauver: 'auto' },
       { dire: 'Dehors, le soleil se couche sur la neige. Les deux Chevaliers de cendre ont quitté leur poste : ils barrent le chemin.' },
       { dire: ['La flamme. Donnez-la.', 'Le Prieur s\'inquiète. Nous la porterons jusqu\'à lui.'], qui: 'chevalier' },
       { dire: 'Mais… le Père a dit qu\'elles étaient plus à l\'abri dans la lanterne.', qui: 'eloi' },
