@@ -19,7 +19,7 @@
     <div id="coeurs"></div>
     <div id="objets"></div>
     <canvas id="plan" width="60" height="60"></canvas>
-    <button id="bPause" aria-label="Pause" hidden>❚❚</button>
+    <button id="bPause" aria-label="Pause" hidden><img data-i="pause" alt=""></button>
   </div>
   <div id="scene">
     <canvas id="cv" width="480" height="432" aria-label="La salle du temple"></canvas>
@@ -76,8 +76,8 @@
     </div>
   </div>
   <div class="cmd">
-    <div class="croix" id="croix"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><span></span><button data-k="right">▶</button><span></span><button data-k="down">▼</button><span></span></div>
-    <div class="bts"><button class="bt b off" id="bB">BOOMERANG</button><button class="bt a" id="bA">EPEE</button></div>
+    <div id="stick"><img class="pad" data-i="pad" alt=""><img class="nub" id="nub" data-i="nub" alt=""></div>
+    <div class="bts"><button class="bt b" id="bB" hidden aria-label="Boomerang"><img data-i="boomerang" alt=""></button><button class="bt a" id="bA" aria-label="Epee"><img data-i="sword" alt=""></button></div>
   </div>
 </div>
 <script src="donnees.js"></script>

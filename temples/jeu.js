@@ -11,8 +11,11 @@ const $ = id => document.getElementById(id);
 const cv = $("cv"), c = cv.getContext("2d"); c.imageSmoothingEnabled = false;
 // ---------- images ----------
 const IMG = {};
+const src = n => (window.TEMPLES_IMG && window.TEMPLES_IMG[n]) || "img/" + n + ".png";
+document.querySelectorAll("img[data-i]").forEach(e => { e.src = src(e.dataset.i); });
+document.querySelectorAll(".bt").forEach(e => { e.style.backgroundImage = `url(${src("btn")})`; });
 let attente = 0;
-["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = (window.TEMPLES_IMG && window.TEMPLES_IMG[n]) || "img/" + n + ".png"; IMG[n] = i; });
+["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur", "lock_or", "key_or"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = src(n); IMG[n] = i; });
 function T(s, cx, cy, cw, ch, x, y){ c.drawImage(IMG[s], cx * 48, cy * 48, cw * 48, ch * 48, Math.round(x), Math.round(y), cw * 48, ch * 48); }
 // ---------- état ----------
 let P = null, cur = null, st = null, ens = [], hero = null, boom = null, bonus = [], coffre = null;
@@ -82,20 +85,28 @@ function entrer(id, depuis){
   hero.x = pos[0]; hero.y = pos[1]; hero.dir = pos[2]; hero.stat = true; hero.safe = [hero.x, hero.y];
   if (!st.clear){
     cur.ennemis.forEach(([p, col, lig, sc, pv]) => {
-      const e = new A(p, col * TS, lig * TS, sc || 1); e.hp = pv || 3; e.max = e.hp; e.cd = 1 + Math.random(); e.atk = false; e.boss = !!cur.boss; e.stat = false; e.cdc = 2.5 + Math.random() * 2; ens.push(e);
+      const e = new A(p, col * TS, lig * TS, sc || 1); placer(e); e.wake = 1.1; e.hp = pv || 3; e.max = e.hp; e.cd = 1 + Math.random(); e.atk = false; e.boss = !!cur.boss; e.stat = false; e.cdc = 2.5 + Math.random() * 2; ens.push(e);
     });
     if (!ens.length) st.clear = true;
   }
   if (cur.boss && !st.clear) msg("Le gardien de la Crypte !", 3); else msg(cur.nom, 2.2);
   sauver(); maj_hud();
 }
+// un ennemi ne naît ni dans le décor ni près du héros qui arrive : on cherche la case libre la plus proche de la place prévue, à plus de 190 px du héros
+function placer(e){
+  const ok = (x, y) => libre(x, y, true, 16 * e.sc) && Math.hypot(x - hero.x, y - hero.y) > (e.boss ? 150 : 190);
+  if (ok(e.x, e.y)) return;
+  let best = null, bd = 1e9;
+  for (let x = 72; x <= W - 72; x += 24) for (let y = 150; y <= H - 80; y += 24){ if (!ok(x, y)) continue; const d = Math.hypot(x - e.x, y - e.y); if (d < bd){ bd = d; best = [x, y]; } }
+  if (best){ e.x = best[0]; e.y = best[1]; }
+}
 function msg(t, d = 3){ const m = $("msg"); m.textContent = t; m.classList.add("on"); msgT = d; }
 // ---------- interface ----------
 function maj_hud(){
-  let h = ""; for (let i = 0; i < P.max; i++) h += `<img src="${IMG.coeur.src}" class="${i < P.hp ? "" : "vide"}" alt="">`;
+  let h = ""; for (let i = 0; i < P.max; i++) h += `<img src="${src("coeur")}" class="${i < P.hp ? "" : "vide"}" alt="">`;
   $("coeurs").innerHTML = h;
-  $("objets").innerHTML = (P.cles ? `<span>CLE x${P.cles}</span>` : "") + (P.grandecle ? "<span>GRANDE CLE</span>" : "") + (P.boom ? "<span>BOOMERANG</span>" : "");
-  $("bB").classList.toggle("off", !P.boom);
+  $("objets").innerHTML = (P.cles ? `<span><img src="${src("key_or")}" alt="">x${P.cles}</span>` : "") + (P.grandecle ? `<span><img src="${src("key_or")}" alt="">GRANDE</span>` : "") + (P.boom ? `<span><img src="${src("boomerang")}" alt=""></span>` : "");
+  $("bB").hidden = !P.boom;
   const p = $("plan").getContext("2d"); p.clearRect(0, 0, 60, 60);
   for (const id in TEMPLE.salles){ const s = TEMPLE.salles[id]; if (!P.vus[id]) continue; p.fillStyle = id === cur.id ? "#ffe066" : (P.salles[id] && P.salles[id].clear ? "#6a7a99" : "#3a4254"); p.fillRect(4 + s.gx * 18, 2 + s.gy * 14, 15, 11); }
 }
@@ -212,6 +223,7 @@ function maj(dt){
   for (const e of ens){
     if (e.mort){ if (e.fin) e.fade -= dt * 1.4; continue; }
     e.hurtT = Math.max(0, (e.hurtT || 0) - dt); if (e.hurtT <= 0) e.clign = false;
+    if (e.wake > 0){ e.wake -= dt; e.stat = true; continue; }
     if (e.stun > 0){ e.stun -= dt; e.stat = true; e.jouer("walk"); continue; }
     const ex = hero.x - e.x, ey = hero.y - e.y, d = Math.hypot(ex, ey) || 1;
     if (e.an === "hurt" && !e.fin) continue;
@@ -257,18 +269,30 @@ function dessinerSalle(){
     else if (t === "b") T("ms1", 6, 10, 1, 1, x, y);
     else if (t === "S") T("md3", 12, 6, 1, 1, x, y);
   } });
-  for (let i = 0; i < COLS; i++){ T("md1", 7, 2, 1, 1, i * TS, 0); T("md1", 7, 3, 1, 1, i * TS, TS); T("ms1", 4 + (i % 2), 2, 1, 1, i * TS, (ROWS - 1) * TS); }
+  for (let i = 0; i < COLS; i++){ T("md1", 12 + (i & 1), 4, 1, 2, i * TS, 0); T("ms1", 4 + (i % 2), 2, 1, 1, i * TS, (ROWS - 1) * TS); }
   for (let j = 2; j < ROWS - 1; j++){ T("ms1", 4 + (j % 2), 2, 1, 1, 0, j * TS); T("ms1", 4 + (j % 2), 2, 1, 1, (COLS - 1) * TS, j * TS); }
-  T("md1", 4, 2, 1, 1, 2 * TS, TS); T("md1", 6, 2, 1, 1, 7 * TS, TS);
-  // portes
+  T("md1", 4, 2, 1, 2, 2 * TS, 0); T("md1", 4, 2, 1, 2, 7 * TS, 0); T("md1", 7, 2, 1, 2, 1 * TS, 0); T("md1", 7, 2, 1, 2, 8 * TS, 0);
+  // portes : ouverte = la salle d'à côté se devine dans un passage sombre ; fermée = grille ; verrouillée = grille à serrure et cadenas doré qui palpite
   const N = porteEtat("N"), S = porteEtat("S"), E = porteEtat("E"), Wd = porteEtat("W");
-  const art = (cote, e) => { const t = cur.portes[cote]; if (t === "boss" || t === "exit") return e === "ouverte" ? [8, 0] : [6, 0]; if (e === "ouverte") return [2, 0]; if (e === "verrou") return [2, 2]; return [0, 0]; };
-  if (N !== "mur"){ const a = art("N", N); T("md1", a[0], a[1], 2, 2, 4 * TS, 0); }
-  if (S !== "mur"){ const a = art("S", S); T("md1", a[0], a[1] + 1, 2, 1, 4 * TS, (ROWS - 1) * TS); }
+  const sol2 = (x, y, w, h) => { for (let jj = 0; jj < h; jj++) for (let ii = 0; ii < w; ii++){ const v = hash("p" + x + "," + y + ii + jj) & 3; T("ms1", v % 2, (v >> 1) * 2, 1, 1, x + ii * TS, y + jj * TS); } };
+  const ombre = (x, y, w, h, dir) => { const g = dir === "v" ? c.createLinearGradient(0, y, 0, y + h) : c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "rgba(4,5,9,.8)"); g.addColorStop(1, "rgba(4,5,9,0)"); return g; };
+  const cadenas = (x, y, grand) => { const p = 1 + Math.sin(anim * 4) * .12; c.save(); c.translate(x, y); c.scale(p, p); c.shadowColor = "#ffcf4a"; c.shadowBlur = 14; const z = grand ? 34 : 28; c.drawImage(IMG.lock_or, -z / 2, -z / 2, z, z); c.restore(); };
+  [["N", N], ["S", S]].forEach(([cote, e]) => {
+    if (e === "mur") return; const t = cur.portes[cote], haut = cote === "N", y = haut ? 0 : (ROWS - 1) * TS, h = haut ? 2 * TS : TS, sy = haut ? 0 : 1;
+    const ligne = (a, b) => T("md1", a, b + sy, 2, haut ? 2 : 1, 4 * TS, y);
+    if (e === "ouverte"){
+      sol2(4 * TS, haut ? 0 : y, 2, haut ? 2 : 1); c.fillStyle = ombre(0, y, 0, h, "v"); if (!haut){ const g = c.createLinearGradient(0, y + h, 0, y); g.addColorStop(0, "rgba(4,5,9,.85)"); g.addColorStop(1, "rgba(4,5,9,0)"); c.fillStyle = g; } c.fillRect(4 * TS, y, 2 * TS, h);
+      if (t === "boss" || t === "exit") ligne(8, 0); else ligne(12, 0);
+    } else {
+      c.fillStyle = "#0b0c11"; c.fillRect(4 * TS, y, 2 * TS, h);
+      if (e === "fermee") ligne(6, 0); else if (t === "boss") ligne(10, 0); else ligne(2, 2);
+      if (e === "verrou") cadenas(W / 2, haut ? 58 : y + 24, t === "boss");
+    }
+  });
   [["E", E, (COLS - 1) * TS], ["W", Wd, 0]].forEach(([cote, e, x]) => {
-    if (e === "mur") return;
-    if (e === "ouverte"){ c.fillStyle = "#0a0b10"; c.fillRect(x, 3 * TS, TS, 2 * TS); }
-    else { c.fillStyle = "#0a0b10"; c.fillRect(x, 3 * TS, TS, 2 * TS); T("md1", 12, 6, 1, 2, x, 3 * TS); if (e === "verrou"){ c.fillStyle = "#ffcf4a"; c.fillRect(x + 18, 4 * TS - 6, 12, 12); } }
+    if (e === "mur") return; const t = cur.portes[cote];
+    if (e === "ouverte"){ sol2(x, 3 * TS, 1, 2); const g = c.createLinearGradient(x, 0, x + TS, 0); const sens = cote === "E"; g.addColorStop(sens ? 1 : 0, "rgba(4,5,9,.6)"); g.addColorStop(sens ? 0 : 1, "rgba(4,5,9,0)"); c.fillStyle = g; c.fillRect(x, 3 * TS, TS, 2 * TS); c.fillStyle = "#3b4150"; c.fillRect(x, 3 * TS - 3, TS, 5); c.fillRect(x, 5 * TS - 2, TS, 5); c.fillStyle = "#1a1d26"; c.fillRect(x, 3 * TS + 2, TS, 3); c.fillRect(x, 5 * TS - 5, TS, 3); }
+    else { c.fillStyle = "#0b0c11"; c.fillRect(x, 3 * TS, TS, 2 * TS); T("md1", 12, 6, 1, 2, x, 3 * TS); if (e === "verrou") cadenas(x + TS / 2, 4 * TS, t === "boss"); }
   });
   // décor
   cur.carte.forEach((r, j) => { for (let i = 0; i < 8; i++){
@@ -306,7 +330,19 @@ addEventListener("keydown", e => {
   else if (e.key === "Escape" || e.key === "p" || e.key === "P"){ if (mode === "jeu") pauser(); else if (mode === "pause") reprendre(); else if (mode === "aide") $("bRetourAide").click(); }
 });
 addEventListener("keyup", e => { const k = TOUCHES[e.key]; if (k) held.delete(k); });
-document.querySelectorAll("#croix button").forEach(b => { const d = b.dataset.k; b.addEventListener("pointerdown", e => { e.preventDefault(); held.add(d); b.classList.add("p"); }); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => { held.delete(d); b.classList.remove("p"); })); });
+// manette : le pouce glisse sur la base ronde, la pastille suit ; 8 directions, zone morte au centre
+const stick = $("stick"), nub = $("nub"); let sp = null;
+function pousser(e){
+  const r = stick.getBoundingClientRect(), R = r.width * .3; let vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(vx, vy);
+  if (d > R){ vx *= R / d; vy *= R / d; }
+  nub.style.transform = `translate(${vx}px,${vy}px)`;
+  const seuil = R * .38; ["up", "down", "left", "right"].forEach(k => held.delete(k));
+  if (vx > seuil) held.add("right"); if (vx < -seuil) held.add("left"); if (vy > seuil) held.add("down"); if (vy < -seuil) held.add("up");
+}
+function lacher(){ sp = null; nub.style.transform = ""; ["up", "down", "left", "right"].forEach(k => held.delete(k)); }
+stick.addEventListener("pointerdown", e => { e.preventDefault(); sp = e.pointerId; stick.setPointerCapture(sp); pousser(e); });
+stick.addEventListener("pointermove", e => { if (e.pointerId === sp) pousser(e); });
+["pointerup", "pointercancel"].forEach(ev => stick.addEventListener(ev, e => { if (e.pointerId === sp) lacher(); }));
 $("bA").addEventListener("pointerdown", e => { e.preventDefault(); frapper(); });
 $("bB").addEventListener("pointerdown", e => { e.preventDefault(); lancer(); });
 const nouvelle = () => commencer(nouvellePartie());
