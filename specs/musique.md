@@ -42,3 +42,9 @@ Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque chan
 - Jeu : fenêtre ±0,3 s (parfait < 0,11 s), série qui multiplie les points, étoiles à 50 / 75 / 95 % de notes touchées ; Lent (150 px/s, tempo ×0,7) / Normal ; « Voir comment » joue tout seul. Meilleures étoiles dans `musique.hero` (pas encore dans le transfert `LUDO1-`).
 - Tuiles : espace de 7 px, contour de la couleur du fond, reflet, nom de la note → deux notes identiques qui se suivent restent distinctes.
 - Reste possible : notes longues tenues, plus d'airs (ceux qui sortent de l'octave demandent une transposition), transfert des étoiles.
+
+## Retours du 05/12 : menus et Piano Hero
+- **Onglets** en haut de l'atelier (Séquenceur · Clavier · Piano Hero) : plus de boutons cachés en bas de page.
+- **Piano Hero** : écran de menu (son du piano = timbre de mélodie de l'atelier via `Musique.timbre()`, liste d'airs en cartes avec niveau, nombre de notes et étoiles, vitesse), puis écran de jeu (« ◀ Airs » pour revenir, puces de son sous les boutons).
+- **Notes tenues** : le son d'une note dure autant que sa tuile ; la tuile reste affichée et se vide par le bas pendant la durée ; les notes de 1,5 temps ou plus donnent +50 « Tenue ! » si on garde le doigt jusqu'à 80 % (relâché plus tôt : tuile atténuée, pas de bonus). Le son d'une note relâchée tôt n'est pas coupé.
+- **Effets** : rebond, éclat blanc et halo de la tuile jouée, éclats et anneau sur la ligne, ligne qui s'épaissit et lueur au fond avec la série de parfaits, confettis et bannière tous les 5 parfaits d'affilée (et à la fin avec 3 étoiles).
