@@ -336,16 +336,15 @@ addEventListener("keydown", e => {
   else if (e.key === "Escape" || e.key === "p" || e.key === "P"){ if (mode === "jeu") pauser(); else if (mode === "pause") reprendre(); else if (mode === "aide") $("bRetourAide").click(); }
 });
 addEventListener("keyup", e => { const k = TOUCHES[e.key]; if (k) held.delete(k); });
-// manette : le pouce glisse sur la base ronde, la pastille suit ; 8 directions, zone morte au centre
-const stick = $("stick"), nub = $("nub"); let sp = null;
+// croix directionnelle : le pouce reste sur la croix, la branche pressée s'éclaire ; en glissant vers un coin on appuie sur deux branches (diagonale)
+const stick = $("stick"); let sp = null;
 function pousser(e){
-  const r = stick.getBoundingClientRect(), R = r.width * .3; let vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(vx, vy);
-  if (d > R){ vx *= R / d; vy *= R / d; }
-  nub.style.transform = `translate(${vx}px,${vy}px)`;
-  const seuil = R * .38; ["up", "down", "left", "right"].forEach(k => held.delete(k));
-  if (vx > seuil) held.add("right"); if (vx < -seuil) held.add("left"); if (vy > seuil) held.add("down"); if (vy < -seuil) held.add("up");
+  const r = stick.getBoundingClientRect(); const vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2), s = r.width * .12;
+  ["up", "down", "left", "right"].forEach(k => held.delete(k));
+  if (vx > s) held.add("right"); if (vx < -s) held.add("left"); if (vy > s) held.add("down"); if (vy < -s) held.add("up");
+  ["up", "down", "left", "right"].forEach(k => $("hl-" + k).classList.toggle("on", held.has(k)));
 }
-function lacher(){ sp = null; nub.style.transform = ""; ["up", "down", "left", "right"].forEach(k => held.delete(k)); }
+function lacher(){ sp = null; ["up", "down", "left", "right"].forEach(k => { held.delete(k); $("hl-" + k).classList.remove("on"); }); }
 stick.addEventListener("pointerdown", e => { e.preventDefault(); sp = e.pointerId; stick.setPointerCapture(sp); pousser(e); });
 stick.addEventListener("pointermove", e => { if (e.pointerId === sp) pousser(e); });
 ["pointerup", "pointercancel"].forEach(ev => stick.addEventListener(ev, e => { if (e.pointerId === sp) lacher(); }));

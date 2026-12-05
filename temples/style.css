@@ -42,7 +42,8 @@ kbd{background:var(--pierre2);border:1px solid #4a5268;border-radius:4px;padding
 .cmd{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:0 4px}
 #stick{position:relative;width:140px;height:140px;touch-action:none}
 #stick .pad{width:100%;height:100%;display:block;pointer-events:none}
-#stick .nub{position:absolute;left:38px;top:38px;width:64px;height:64px;pointer-events:none}
+#stick .hl{position:absolute;width:50%;height:50%;pointer-events:none;display:none;opacity:.55}#stick .hl.on{display:block}
+#hl-up{left:25%;top:0}#hl-down{left:25%;top:50%}#hl-left{left:0;top:25%}#hl-right{left:50%;top:25%}
 .bts{display:flex;gap:10px;align-items:flex-end}
 .bt{border:0;padding:0;background:url(img/btn.png) center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center;width:84px;height:84px;touch-action:none}
 .bt[hidden]{display:none}
