@@ -198,7 +198,7 @@ function viewLib(){
   const W = Math.min(innerWidth, 560) - 28 - 12, rows = []; let row = [], used = 0;
   D.books.concat([{plus: 1, pages: [], id: '+'}]).forEach(b => { const w = (b.plus ? 40 : spineDims(b).w) + 3; if (used + w > W && row.length){ rows.push(row); row = []; used = 0; } row.push(b); used += w; });
   rows.push(row);
-  return `<div class="top"><a class="ludo-retour" href="../index.html">◀ Ludothèque</a><span class="t">Ma bibliothèque</span><button class="ib" data-new="1">+ Nouveau</button></div>
+  return `<div class="top">${window.ludoArtefact ? '' : '<a class="ludo-retour" href="../index.html">◀ Ludothèque</a>'}<span class="t">Ma bibliothèque</span><button class="ib" data-new="1">+ Nouveau</button></div>
   <div class="shelf">${rows.map(r => `<div class="row">${r.map(b => b.plus ? '<button class="spine plus" data-new="1" title="Nouveau cahier">+</button>' : spineHTML(b)).join('')}</div>`).join('')}</div>
   <div class="hint">Touche un cahier pour le sortir de l'étagère, ou « + » pour en créer un nouveau.</div>`;
 }
