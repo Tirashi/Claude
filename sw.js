@@ -9,7 +9,7 @@
    - Le cache HTTP du navigateur est contourné (préchargement en « reload », réseau en « no-cache ») :
      une page neuve ne doit jamais tourner avec un script partagé resté ancien.
    - Changer VERSION quand on ajoute ou renomme des fichiers, pour refaire le préchargement. */
-const VERSION = "ludotheque-v199";
+const VERSION = "ludotheque-v200";
 const NET_WAIT = 2500;
 let slowUntil = 0;   // réseau jugé lent : pendant 10 s, les copies en cache sont servies sans attendre
 const FONTS = "ludotheque-fonts";
@@ -31,7 +31,7 @@ const FILES = [
   "./polices/mineur.css", "./polices/silkscreen.woff2",
   "./polices/nebula.css", "./polices/michroma.woff2", "./polices/rajdhani-500.woff2", "./polices/rajdhani-600.woff2", "./polices/rajdhani-700.woff2", "./polices/share-tech-mono.woff2",
   "./lignee/index.html", "./classements/index.html", "./tetris/index.html", "./snake/index.html", "./asteroids/index.html", "./solitaire/index.html",
-  "./musique/index.html", "./musique/style.css", "./musique/app.js", "./musique/hero.js", "./musique/fiche.js", "./musique/jaquette.jpg", "./jeu-de-la-vie/index.html", "./jeu-de-la-vie/style.css", "./jeu-de-la-vie/app.js",
+  "./journal/index.html", "./journal/style.css", "./journal/app.js", "./journal/fiche.js", "./journal/jaquette.jpg", "./polices/journal.css", "./polices/journal-caveat.woff2", "./polices/journal-comic-400.woff2", "./polices/journal-comic-700.woff2", "./polices/journal-cormorant.woff2", "./polices/journal-dancing.woff2", "./polices/journal-elite.woff2", "./polices/journal-lora.woff2", "./polices/journal-outfit.woff2", "./musique/index.html", "./musique/style.css", "./musique/app.js", "./musique/hero.js", "./musique/fiche.js", "./musique/jaquette.jpg", "./jeu-de-la-vie/index.html", "./jeu-de-la-vie/style.css", "./jeu-de-la-vie/app.js",
   "./pokedex/index.html", "./pokedex/style.css", "./pokedex/donnees.js", "./pokedex/app.js", "./pokedex/fiche.js",
   "./empilage/index.html", "./lib/three.min.js", "./polices/empilage.css",
   "./odyssee/index.html", "./odyssee/regles.js", "./odyssee/sons.js",

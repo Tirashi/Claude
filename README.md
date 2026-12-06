@@ -579,3 +579,6 @@ Sur le site GitHub Pages, la Ludothèque s'installe comme une application, avec 
 - **iPhone et iPad** : un encadré explique la marche à suivre dans Safari (Partager, puis Sur l'écran d'accueil). Apple ne permet pas à une page de lancer l'installation elle-même.
 - **Hors connexion** : `sw.js` met tous les jeux en cache à la première visite. En ligne, il sert toujours la dernière version publiée.
 - Un bouton **◀ LUDOTHÈQUE**, dans les menus de chaque jeu (écran titre, pause, fin de partie), ramène à la Ludothèque.
+
+### Mon journal (atelier)
+Crée des cahiers : titre, couleur et texture de couverture (cuir, toile, rayures, pois, kraft), tampons posés dessus. Dans les pages : écris (5 polices, gras, italique, souligné, barré, couleur libre, mode expert en Markdown, zones de texte déplaçables), dessine au stylo, au surligneur ou à la gomme, change de papier (ligné, carreaux, points, parchemin…), tourne les pages. L'atelier de tampons permet de dessiner en pixel art des tampons rognés au plus près, à poser, déplacer, tourner et agrandir. Tout est rangé sur une étagère et sauvegardé sur l'appareil.
