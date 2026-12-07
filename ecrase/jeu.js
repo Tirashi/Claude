@@ -258,7 +258,7 @@ function pantoufle(x, y){
     if (e.type === "queen" && e.hp > 3){ e.hp -= 3; e.hit = .3; fx.push({k: "txt", x: e.x, y: e.y - 40, s: "Ma couronne !", age: 0, col: "#b07800"}); continue; }
     hunt.list.splice(hunt.list.indexOf(e), 1); abattre(e, SORTES[e.type]);
   }
-  hunt.splats.push({x, y, rad: Array.from({length: 11}, () => rand(55, 80)), age: 0, type: "ant"});
+  hunt.splats.push({x, y, rad: Array.from({length: 11}, () => rand(55, 80)), age: -.21, type: "ant"});   // la tache attend que la pantoufle touche la nappe
   updHud();
 }
 function abattre(e, S){
@@ -606,6 +606,7 @@ const RIM = 3.4, VOLANT = {bee: 1, butter: 1, mosq: 1};
 function teinte(t, col, ep){
   return new Proxy(t, {
     get(o, k){
+      if (k === "setLineDash") return () => {};   // le liseré reste plein
       if (k === "fill") return (...a) => { o.fillStyle = col; o.fill(...a); o.strokeStyle = col; const w = o.lineWidth; o.lineWidth = ep * 2; o.stroke(); o.lineWidth = w; };
       const v = o[k]; return typeof v === "function" ? v.bind(o) : v;
     },
@@ -799,12 +800,23 @@ function cocon(e){
   c.lineWidth = 1.5; for (let y = -10; y <= 10; y += 7){ c.beginPath(); c.moveTo(-9, y); c.quadraticCurveTo(0, y + 4, 9, y); c.stroke(); }
   c.restore();
 }
-function slipper(x, y, sc){
+function slipperForme(){ // pantoufle vue de dessus (direction « Découpage ») : semelle en forme de pied, dessus festonné, pompon
+  c.beginPath(); c.moveTo(-48, 0); c.bezierCurveTo(-50, -16, -30, -19, -10, -16); c.bezierCurveTo(12, -13, 30, -22, 44, -15);
+  c.bezierCurveTo(58, -8, 58, 10, 44, 16); c.bezierCurveTo(30, 22, 12, 13, -10, 16); c.bezierCurveTo(-30, 19, -50, 16, -48, 0); c.closePath();
+  c.fillStyle = "#c98a5a"; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  c.save(); c.setLineDash([4, 4]); c.strokeStyle = "#fff3dc"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-42, 0); c.bezierCurveTo(-43, -11, -28, -13, -10, -11); c.bezierCurveTo(12, -8, 30, -16, 42, -10); c.stroke(); c.restore();
+  c.beginPath(); c.moveTo(2, -17); for (let i = 0; i <= 6; i++){ const a = -Math.PI / 2 + i / 6 * Math.PI; c.lineTo(24 + Math.cos(a) * 28 + (i % 2 ? 2 : 0), Math.sin(a) * 17 * (i % 2 ? 1.08 : 1)); }
+  c.lineTo(2, 17); c.quadraticCurveTo(-4, 0, 2, -17); c.closePath(); c.fillStyle = "#f2a0c8"; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = "#d9709f"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(8, -10); c.quadraticCurveTo(3, 0, 8, 10); c.stroke();
+  for (const [dx, dy, r, col] of [[22, -4, 7, "#fff8e4"], [28, 4, 6.5, "#ffd2e6"], [18, 5, 6, "#fff8e4"], [24, 0, 5, "#fff"]]){ c.beginPath(); c.arc(dx, dy, r, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+}
+function slipper(x, y, sc, haut){ // haut : distance au sol (l'ombre s'éloigne et pâlit quand elle tombe de haut)
+  haut = haut || 0;
+  c.save(); c.translate(x + 6 + haut * .15, y + 8 + haut); c.scale(sc * (1 - haut / 500), sc * (1 - haut / 500)); c.rotate(-.35); c.globalAlpha = .24 * (1 - haut / 400);
+  const o = c; c = teinte(o, "#2a1a10", RIM); try { slipperForme(); } finally { c = o; } c.restore();
   c.save(); c.translate(x, y); c.scale(sc, sc); c.rotate(-.35);
-  c.beginPath(); c.ellipse(0, 0, 44, 20, 0, 0, 7); c.fillStyle = "#a9744a"; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
-  c.beginPath(); c.ellipse(10, -2, 30, 15, 0, Math.PI, 0); c.fillStyle = "#f08ac0"; c.fill(); c.stroke();
-  c.fillStyle = "#fff8e4"; for (const dx of [-8, 2, 12, 22]){ c.beginPath(); c.arc(dx, -9, 3, 0, 7); c.fill(); }
-  c.restore();
+  const o2 = c; c = teinte(o2, "#fffdf6", RIM); try { slipperForme(); } finally { c = o2; }
+  slipperForme(); c.restore();
 }
 function drawChain(e, pts){
   const S = SORTES[e.type], milli = e.type === "milli", n = pts.length, ph = e.age * e.sp * .22;
@@ -832,6 +844,7 @@ function dechire(rad, gros, jag){ // contour de papier déchiré : rayons altern
   c.closePath();
 }
 function drawSplat(s){
+  if (s.age < 0) return;
   const doux = s.type === "slime" || s.type === "brille";
   const a = doux ? Math.max(0, .5 * (1 - s.age / s.life)) : Math.max(0, Math.min(1, (s.life || 2.6) - s.age) / Math.min(1, s.life || 2.6)), k = Math.min(1, .4 + s.age / .08 * .6);
   const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a", larva: "#d3cf5a", slime: "#dfe8a8", hop: "#86c443", snail: "#c9a77a", queen: "#6a2a20", brille: "#e8f4ff"})[s.type] || "#8a4330";
@@ -860,7 +873,7 @@ function drawFx(){
       rr(-w / 2, -34, w, 62, 10); c.fillStyle = "#ffc933"; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.fillStyle = INK; c.fillText(f.s, 0, 12); c.restore();
     }
     if (f.k === "slipper"){
-      const k = f.age / .7; c.save(); if (k < .3) slipper(f.x, f.y - (1 - k / .3) * 140, 1.5 - k / .3 * .3); else { slipper(f.x, f.y, 1.2); c.globalAlpha = 1 - (k - .3) / .7; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, 80 * Math.min(1, (k - .3) / .25 + .2), 0, 7); c.stroke(); } c.restore();
+      const k = f.age / .7; c.save(); if (k < .3){ const hh = (1 - k / .3) * 140; slipper(f.x, f.y - hh, 1.5 - k / .3 * .3, hh); } else { slipper(f.x, f.y, 1.2); c.globalAlpha = 1 - (k - .3) / .7; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, 80 * Math.min(1, (k - .3) / .25 + .2), 0, 7); c.stroke(); } c.restore();
     }
     if (f.k === "txt" && f.dy === undefined){ f.dy = 0; for (const g of fx) if (g !== f && g.k === "txt" && g.dy !== undefined && Math.abs(g.x - f.x) < 70 && Math.abs(g.y + g.dy - f.y - f.dy) < 24) f.dy -= 26; }
     if (f.k === "txt"){ const k = f.age / 1.1, y0 = f.y + f.dy; c.globalAlpha = 1 - k * k; c.font = "bold 26px 'Patrick Hand', cursive"; c.textAlign = "center"; c.lineWidth = 6; c.strokeStyle = PAPER; c.lineJoin = "round"; c.strokeText(f.s, f.x, y0 - k * 34); c.fillStyle = f.col; c.fillText(f.s, f.x, y0 - k * 34); c.globalAlpha = 1; }
