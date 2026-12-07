@@ -115,8 +115,6 @@ const GARDEN=[];for(let i=0;i<12;i++)GARDEN.push({sp:null});
 const S={scene:'ferme',rain:false,night:false,nightMode:'auto',tool:'main',seedSel:'mauve',seeds:{},disc:{mauve:true,soleil:true,givre:true},fx:[],t:0,edit:false,pick:null,
   res:{bois:12,pierre:6,cuivre:0,fer:0,or:0,cristal:0,lait:0,laine:0,oeufs:0}};
 for(const k in SPDEF)S.seeds[k]=0;S.seeds.mauve=3;S.seeds.soleil=2;S.seeds.givre=2;
-const FIELD={x:48,y:272,cols:6,rows:5};
-const SLOTS=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++)SLOTS.push({x:FIELD.x+48+c*48,y:FIELD.y+48+r*48});
 /* une plante : sp, at (planté), dur, water (dernier arrosage), seedAt (graines prêtes) */
 function stageOf(p){
   if(!p||!p.sp)return -1;
@@ -125,20 +123,6 @@ function stageOf(p){
 }
 /* ---------- les sols (un par scène) ---------- */
 const GR={};
-function buildJardin(){
-  const G=mk(W,H),cx=G.getContext('2d');
-  grassFill(cx,0,H,1);
-  blob(cx,IMG.dirt,FIELD.x,FIELD.y,FIELD.cols,FIELD.rows);
-  GR.jardin=G;GR.ferme=G;
-}
-function fenceH(cx,x,y,n){for(let i=0;i<n;i++)tile(cx,IMG.fences,i===0?0:i===n-1?2:1,0,x+i*48,y);}
-function fenceV(cx,x,y,n){for(let i=0;i<n;i++)tile(cx,IMG.fences,3,1,x,y+i*48);}
-function buildEtable(){
-  const G=mk(W,H),cx=G.getContext('2d');
-  grassFill(cx,0,H,5);
-  fenceH(cx,0,600,8);fenceV(cx,0,300,6);fenceV(cx,336,300,6);
-  GR.etable=G;
-}
 function buildMaison(){
   const G=mk(W,H),cx=G.getContext('2d');
   cx.fillStyle='#efd6b0';cx.fillRect(0,0,W,240);
@@ -214,26 +198,6 @@ function drawFurn(o){const c=CAT[o.k],s=SPR[SKEY[o.k]||o.k];put(s,(o.gx+c.w/2)*4
 /* ---------- objets de scène (tri en profondeur) ---------- */
 function sceneObjs(){
   const L=[];
-  if(S.scene==='jardin'){
-    L.push([216,()=>put(SPR.lamp,250,216)]);
-    L.push([262,()=>put(SPR.apple,326,262)]);
-    L.push([400,()=>put(SPR.scare,24,400)]);
-    if(TREE.hp>0)L.push([TREE.y+168,()=>{const sx=Math.sin(TREE.shake*22)*TREE.shake*4;put(SPR.tree,TREE.x+54+sx,TREE.y+168);}]);
-    else L.push([TREE.y+150,()=>put(SPR.stump,TREE.x+54,TREE.y+168)]);
-    ROCKS.forEach(r=>{if(r.hp>0)L.push([r.y+48,()=>put(SPR.rock,r.x+24+Math.sin(r.shake*22)*r.shake*3,r.y+48)]);});
-    L.push([600,()=>put(SPR.bush,176,606)]);L.push([670,()=>put(SPR.bush,350,672)]);
-    SLOTS.forEach((s,i)=>L.push([s.y+46,()=>drawPlant(i,S.t)]));
-    for(let i=0;i<16;i++){const x=hs(i,21)%360+12,y=hs(i,22)%400+250;if(x>FIELD.x-12&&x<FIELD.x+FIELD.cols*48+12&&y>FIELD.y-12&&y<FIELD.y+FIELD.rows*48+12)continue;if(x>TREE.x-20&&y>TREE.y)continue;if(y<230&&x<230)continue;if(x<50&&y>300&&y<440)continue;if(y>690)continue;
-      const t=SPR.tuft[1];L.push([y,()=>put(t,x,y)]);}
-    [[300,600],[20,250],[100,680],[350,540],[196,246]].forEach((p,i)=>{const t=SPR.meadow[i%4];L.push([p[1],()=>put(t,p[0],p[1])]);});
-  }
-  if(S.scene==='etable'){
-    L.push([287,()=>put(SPR.barn,192,287)]);
-    L.push([318,()=>put(SPR.barrel,330,326)]);
-    L.push([330,()=>put(SPR.crate,28,330)]);
-    L.push([300,()=>put(SPR.tuft[1],350,296)]);
-    ANIM.forEach(a=>L.push([a.y,()=>drawAnimal(a)]));
-  }
   if(S.scene==='maison'){
     L.push([100,()=>put(SPR.win,150,158)]);
     L.push([100,()=>put(SPR.win,258,158)]);
@@ -248,18 +212,6 @@ function sceneObjs(){
   return L;
 }
 /* ---------- dessin ---------- */
-function drawPlant(i,t){
-  const p=GARDEN[i],st=stageOf(p);if(st<0)return;
-  const P=SPDEF[p.sp],s=SLOTS[i],cx=s.x+24,by=s.y+45;
-  if(st===0){put(SPR.seeds,cx,by);return;}
-  if(st===1){put(SPR.sprout,cx,by);return;}
-  if(st===2){put(SPR.budp,cx,by);g.fillStyle=P.bud;g.fillRect(cx-3,by-SPR.budp.height+2,6,6);return;}
-  const sw=Math.round(Math.sin(t/700+i)*1);
-  if(st===4){put(P.sieste,cx,by+2);const z=Math.floor(t/500)%4;[0,1].forEach(k=>{const q=(z+k*2)%4,zy=by-58-q*3,zx=cx+14+q;
-    g.fillStyle='#3a2a20';g.fillRect(zx-1,zy-1,14,14);g.fillStyle='#fff';g.fillRect(zx,zy,12,3);g.fillRect(zx+7,zy+3,3,3);g.fillRect(zx+4,zy+6,3,3);g.fillRect(zx,zy+9,12,3);});return;}
-  put(P.fleur,cx+sw,by);
-  if(p.seedAt&&now()>=p.seedAt){g.fillStyle='#fff3a0';g.fillRect(cx+16,by-82+Math.round(Math.sin(t/300+i)*2),5,5);}
-}
 const WALK=[0,1,2,3,4,5];
 function boySheet(kind,dir){return IMG['boy_'+kind+'_'+dir];}
 function drawPlayer(){
@@ -294,12 +246,6 @@ function update(dt){
     else{PL.moving=true;const v=170*dt;PL.x+=dx/d*Math.min(v,d);PL.y+=dy/d*Math.min(v,d);
       if(Math.abs(dx)>Math.abs(dy))PL.face=dx>0?2:1;else PL.face=dy>0?0:3;}
   }
-  if(S.scene==='etable')ANIM.forEach(a=>{
-    if(Math.random()<dt*.35){a.tx=Math.max(70,Math.min(310,a.x+(Math.random()*2-1)*90));a.ty=Math.max(350,Math.min(585,a.y+(Math.random()*2-1)*60));}
-    const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
-    if(d>2){const v=(a.k==='hen'?30:20)*dt;a.moving=true;a.x+=dx/d*Math.min(v,d);a.y+=dy/d*Math.min(v,d);
-      a.face=Math.abs(dx)>Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);}else a.moving=false;
-  });
   [TREE].concat(ROCKS,NODES).forEach(o=>{if(o.shake>0)o.shake=Math.max(0,o.shake-dt*3);});
   S.fx=S.fx.filter(f=>S.t-f.t0<f.life);
 }
@@ -308,9 +254,6 @@ function draw(){
   if(S.scene==='ferme'){g.save();g.translate(-Math.round(FE.cam.x),-Math.round(FE.cam.y));FE.draw();}
   else{
   g.drawImage(GR[S.scene],0,0);
-  if(S.scene==='jardin'){
-    SLOTS.forEach((s,i)=>{const p=GARDEN[i];if(!p.sp||now()-p.water>WET)return;tile(g,IMG.wetdirt,9,2,s.x,s.y);});
-  }
   if(S.scene==='maison'&&S.night===false){}
   const L=sceneObjs();
   L.push([PL.y,drawPlayer]);
@@ -327,13 +270,13 @@ function draw(){
       if(fx.ic&&IC[fx.ic])g.drawImage(IC[fx.ic],fx.x-g.measureText(fx.txt).width/2-14,fx.y-k*36-18,24,24);g.globalAlpha=1;}
   });
   if(S.scene==='ferme')g.restore();
-  if((S.scene==='ferme'||S.scene==='jardin'||S.scene==='etable')&&S.rain){g.fillStyle='rgba(120,130,150,.18)';g.fillRect(0,0,W,H);g.fillStyle='#a6cfee';
+  if(S.scene==='ferme'&&S.rain){g.fillStyle='rgba(120,130,150,.18)';g.fillRect(0,0,W,H);g.fillStyle='#a6cfee';
     for(let i=0;i<70;i++){const x=(hs(i,7)%420+S.t*.04)%400,y=((hs(i,9)*.8+S.t*.4*(1+hs(i,3)/1000))%800);g.fillRect(Math.round(x-y*.05),Math.round(y),2,7);}}
   if(S.night){
-    if(S.scene==='ferme'||S.scene==='jardin'||S.scene==='etable'){
+    if(S.scene==='ferme'){
       g.fillStyle='rgba(22,26,88,.5)';g.fillRect(0,0,W,H);
       g.globalCompositeOperation='lighter';
-      if(S.scene==='ferme')FE.lumieres().forEach(l=>glow(l[0],l[1],l[2],.55));else if(S.scene==='jardin')glow(250,150,120,.6);else glow(192,260,170,.4);
+      FE.lumieres().forEach(l=>glow(l[0],l[1],l[2],.55));
       g.globalCompositeOperation='source-over';
       for(let i=0;i<9;i++){const x=20+hs(i,11)%340+Math.sin(S.t/900+i)*14,y=260+hs(i,13)%400+Math.cos(S.t/1100+i*2)*10;if(Math.sin(S.t/500+i*3)>-.3){g.fillStyle='#fff3a0';g.fillRect(Math.round(x),Math.round(y),3,3);}}
     } else if(S.scene==='maison'){
@@ -395,61 +338,6 @@ function ctx(x,y,title,sub,btns){
 function say(t){const e=$('cs');if(e)e.textContent=t;}
 /* ---------- les fleurs ---------- */
 function decouvrir(sp){if(S.disc[sp])return;S.disc[sp]=true;toast('Nouvelle espèce dans l’herbier : '+SPDEF[sp].n+' !');save();}
-function openPlot(i){
-  const p=GARDEN[i],s=SLOTS[i],ax=s.x+24,ay=s.y-70,re=()=>openPlot(i);
-  if(!p.sp){
-    const own=RING.filter(k=>S.seeds[k]>0);
-    if(!own.length){ctx(ax,ay+30,'Emplacement libre','Tu n’as plus de graines : récolte-en sur une fleur épanouie.',[]);return;}
-    ctx(ax,ay+30,'Emplacement libre','Quelle graine ?',own.map(k=>({ic:'<img src="'+ICU['s_'+k]+'">',t:SPDEF[k].n.split('-')[0]+' ×'+S.seeds[k],f:()=>planter(i,k)})));return;
-  }
-  const P=SPDEF[p.sp],st=stageOf(p),t=now();
-  if(st===3)decouvrir(p.sp);
-  const prete=st===3&&p.seedAt&&t>=p.seedAt;
-  const sub=st===3?(prete?'En fleur · des graines sont prêtes':'En fleur · graines dans '+fmt(p.seedAt-t)):st===4?'Elle fait la sieste · un peu d’eau la réveille':ETAT[st][0].toUpperCase()+ETAT[st].slice(1)+' · fleurit dans '+fmt(p.at+p.dur-t);
-  const b=[{ic:'<img src="'+ICU.arrosoir+'">',t:'Arroser',f:()=>{arroser(i);say(st===4?'Elle se réveille, toute contente.':'Ça fait du bien.');}}];
-  if(st===3)b.push({ic:'<img src="'+ICU['s_'+p.sp]+'">',t:'Graines',off:!prete,f:()=>recolter(i)});
-  b.push({ic:uimg('x'),t:'Arracher',f:()=>{S.seeds[p.sp]++;GARDEN[i]={sp:null};closeCtx();buildDock();save();bulle('Graine récupérée',ax,s.y-30);}});
-  ctx(ax,ay,P.n,sub,b);
-}
-function planter(i,sp){
-  const s=SLOTS[i];
-  if(!(S.seeds[sp]>0)){bulle('Plus de graines !',s.x+24,s.y-6);return;}
-  S.seeds[sp]--;if(S.seeds[sp]<=0)choisirGraine();
-  const t=now();GARDEN[i]={sp,at:t,dur:SPDEF[sp].dur,water:t,seedAt:null};
-  GARDEN[i].seedAt=t+SPDEF[sp].dur+GRAINES;
-  S.fx.push({type:'graine',x:s.x+24,y:s.y+30,t0:S.t,life:900});
-  closeCtx();buildDock();save();bulle('Planté !',s.x+24,s.y-6);
-}
-function arroser(i){
-  const p=GARDEN[i],s=SLOTS[i],t=now();if(!p.sp)return;
-  const st=stageOf(p);
-  if(st===4){p.at=t-p.dur*.55;p.seedAt=t+GRAINES;}
-  else if(st<3&&t-(p.boost||0)>4*HR){p.at-=p.dur*.06;p.boost=t;p.seedAt=p.at+p.dur+GRAINES;}
-  p.water=t;S.fx.push({type:'eau',x:s.x+24,y:s.y+44,t0:S.t,life:1800});save();
-}
-function recolter(i){
-  const p=GARDEN[i],s=SLOTS[i],t=now();if(!(p.seedAt&&t>=p.seedAt))return;
-  const idx=RING.indexOf(p.sp);let nouv=[];
-  for(let k=0;k<2;k++){
-    let sp=p.sp;
-    if(Math.random()<.22){const c=[RING[(idx+1)%RING.length],RING[(idx+RING.length-1)%RING.length],RING[(idx+2)%RING.length],RING[(idx+RING.length-2)%RING.length]];sp=c[Math.floor(Math.random()*c.length)];}
-    S.seeds[sp]++;if(!S.disc[sp])nouv.push(sp);
-    floatTxt('+1 graine',s.x+24+(k?14:-14),s.y-10-k*14);
-  }
-  p.seedAt=t+GRAINES;nouv.forEach(decouvrir);buildDock();save();
-  openPlot(i);
-}
-function choisirGraine(){const own=RING.filter(k=>S.seeds[k]>0);if(own.length&&!own.includes(S.seedSel))S.seedSel=own[0];}
-function toucherSlot(i){
-  const s=SLOTS[i];
-  goAct(s.x+24,s.y+66,3,()=>{
-    const p=GARDEN[i];
-    if(S.tool==='arrosoir'){swing(()=>{if(p.sp){arroser(i);bulle('Ça fait du bien',s.x+24,s.y-30);}else bulle('Rien à arroser',s.x+24,s.y-30);},'water');}
-    else if(S.tool==='graines'){if(!p.sp)planter(i,S.seedSel);else openPlot(i);}
-    else if(S.tool==='hache'||S.tool==='pioche'){bulle(S.tool==='hache'?'On ne coupe pas les fleurs !':'Pas de cailloux ici',s.x+24,s.y-30);}
-    else openPlot(i);
-  });
-}
 function frapper(o,outil,opts){
   if(S.tool!==outil){bulle('Il me faut '+(outil==='hache'?'la hache':'la pioche'),PL.x,PL.y-130);return false;}
   swing(()=>{o.hp--;o.shake=1;S.fx.push({type:'eclat',x:opts.x,y:opts.y,t0:S.t,life:500,col:opts.col});
@@ -467,11 +355,12 @@ function openAnimal(a){
   if(a.prod)b.push({ic:'<img src="'+ICU[pi]+'">',t:a.prod==='lait'?'Traire':a.prod==='laine'?'Tondre':'Ramasser',off:!a.ready,f:()=>{
     const cool=ALL_ANIM[ANIM.indexOf(a)][4].cool,bonus=a.love>=4?1:0;
     a.readyAt=t+cool;if(a.prod==='lait')gain('lait',1+bonus,a.x,a.y-a.h);else if(a.prod==='laine')gain('laine',2+bonus,a.x,a.y-a.h);else gain('oeufs',1+bonus,a.x,a.y-a.h);openAnimal(a);}});
-  ctx(a.x,a.y-a.h-34,nom,sub,b);
+  const v=vue(a.x,a.y-a.h-30);ctx(v[0],v[1],nom,sub,b);
 }
-function openBarn(){
+function vue(x,y){return S.scene==='ferme'?[x-FE.cam.x,y-FE.cam.y]:[x,y];}
+function openBarn(bx,by){
   const full=N_ANIM>=ALL_ANIM.length;
-  ctx(192,60,'L’étable',N_ANIM+' bêtes sur '+ALL_ANIM.length+' places · les bêtes aimées (4 cœurs) produisent plus',[{ic:uimg('plus'),t:full?'Complète':'Accueillir',off:full,f:()=>{const c={bois:20,pierre:10};if(!canPay(c)){say('Il manque : '+costPlain(c));return;}pay(c);N_ANIM++;initAnimals(ANIM.map(a=>({love:a.love,readyAt:a.readyAt})));save();closeCtx();toast('Une nouvelle bête est arrivée : '+ALL_ANIM[N_ANIM-1][1]);}}]);
+  ctx(bx===undefined?192:bx,by===undefined?60:by,'La grange',N_ANIM+' bêtes sur '+ALL_ANIM.length+' places · elles vivent dans l’enclos ; les bêtes aimées (4 cœurs) produisent plus',[{ic:uimg('plus'),t:full?'Complète':'Accueillir',off:full,f:()=>{const c={bois:20,pierre:10};if(!canPay(c)){say('Il manque : '+costPlain(c));return;}pay(c);N_ANIM++;initAnimals(ANIM.map(a=>({love:a.love,readyAt:a.readyAt})));save();closeCtx();toast('Une nouvelle bête est arrivée : '+ALL_ANIM[N_ANIM-1][1]);}}]);
   say('Accueillir une bête : '+costPlain({bois:20,pierre:10}));
 }
 /* ---------- panneaux plein écran ---------- */
@@ -507,19 +396,6 @@ cv.addEventListener('pointerdown',e=>{
   const wasCtx=!$('ctx').classList.contains('hide');closeCtx();
   const sc=S.scene;
   if(sc==='ferme'){if(!wasCtx)FE.tap(x,y);return;}
-  if(sc==='jardin'){
-    for(let i=0;i<SLOTS.length;i++){const s=SLOTS[i];if(x>=s.x&&x<s.x+48&&y>=s.y-30&&y<s.y+48){toucherSlot(i);return;}}
-    if(TREE.hp>0&&x>TREE.x+10&&x<TREE.x+100&&y>TREE.y&&y<TREE.y+170){goAct(TREE.x+54,Math.min(690,TREE.y+178),3,()=>{frapper(TREE,'hache',{x:TREE.x+54,y:TREE.y+120,res:'bois',n:4,retour:6*HR,col:'#9a6a3a',fin:'L’arbre est tombé ! Il repoussera.'});});return;}
-    for(const rk of ROCKS){if(rk.hp>0&&x>rk.x-6&&x<rk.x+54&&y>rk.y-6&&y<rk.y+54){goAct(rk.x+24,rk.y+76,3,()=>{frapper(rk,'pioche',{x:rk.x+24,y:rk.y+20,res:'pierre',n:3,retour:4*HR,col:'#a8a8a0'});});return;}}
-    if(wasCtx)return;
-    PL.tx=Math.max(24,Math.min(360,x));PL.ty=Math.max(60,Math.min(700,y));PL.act=null;PL.moving=true;return;
-  }
-  if(sc==='etable'){
-    for(const a of ANIM){if(Math.abs(x-a.x)<a.h*.45&&y>a.y-a.h&&y<a.y+8){goAct(a.x,a.y+22,3,()=>openAnimal(a));return;}}
-    if(y>20&&y<290&&x>57&&x<327){goAct(192,330,3,openBarn);return;}
-    if(wasCtx)return;
-    PL.tx=Math.max(40,Math.min(344,x));PL.ty=Math.max(330,Math.min(690,y));PL.act=null;PL.moving=true;return;
-  }
   if(sc==='maison'){
     if(S.edit){
       if(y<240)return;
@@ -539,26 +415,23 @@ cv.addEventListener('pointerdown',e=>{
     PL.tx=Math.max(60,Math.min(324,x));PL.ty=Math.max(270,Math.min(690,y));PL.act=null;PL.moving=true;return;
   }
 });
-/* ---------- la barre : un bouton de lieu, puis les outils du lieu ---------- */
-const LIEUX=[['ferme','🌾','La ferme'],['jardin','🌸','Le jardin de fleurs'],['etable','🐄','L’étable'],['maison','🏠','La maison'],['mine','⛏️','La mine']];
+/* ---------- la barre : les outils du lieu (dans la maison et la mine : un bouton pour sortir) ---------- */
 function iconCanvas(c){const k=mk(16,16);k.getContext('2d').drawImage(c,0,0);return k;}
-function lieux(){ctx(46,690,'Aller à…','',LIEUX.map(l=>({ic:l[1],t:l[2].replace(/^(La |Le |L’)/,''),f:()=>setScene(l[0])})));}
 function buildDock(){
   const d=$('dock');d.innerHTML='';
-  const l=LIEUX.find(q=>q[0]===S.scene),b0=document.createElement('button');b0.className='db lieu';b0.textContent=l[1];b0.onclick=()=>{const o=!$('ctx').classList.contains('hide');closeCtx();if(!o)lieux();};d.appendChild(b0);
-  d.insertAdjacentHTML('beforeend','<div class="sep"></div>');
   const ferme=S.scene==='ferme';
-  const outils=ferme?[{id:'hache',img:'hache'},{id:'pioche',img:'pioche'},{id:'houe',img:'houe'},{id:'arrosoir',img:'arrosoir'},{id:'graines',img:'c_'+FE.F.cult,n:FE.F.graines[FE.F.cult]||0,seed:true},{id:'construire',img:'construire'}]
-    :[{id:'arrosoir',img:'arrosoir'},{id:'graines',img:'s_'+S.seedSel,n:S.seeds[S.seedSel],seed:true},{id:'hache',img:'hache'},{id:'pioche',img:'pioche'}];
-  if(!ferme&&(S.tool==='houe'||S.tool==='construire'))S.tool='main';
+  if(!ferme){const b0=document.createElement('button');b0.className='db lieu';b0.innerHTML='<span style="font:800 13px Nunito">◀ Sortir</span>';b0.onclick=()=>setScene('ferme');d.appendChild(b0);d.insertAdjacentHTML('beforeend','<div class="sep"></div>');}
+  const fc=FE.F.cult,fl=fc.startsWith('f:');
+  const outils=ferme?[{id:'hache',img:'hache'},{id:'pioche',img:'pioche'},{id:'houe',img:'houe'},{id:'arrosoir',img:'arrosoir'},{id:'graines',img:fl?'s_'+fc.slice(2):'c_'+fc,n:(fl?S.seeds[fc.slice(2)]:FE.F.graines[fc])||0,seed:true},{id:'construire',img:'construire'}]
+    :S.scene==='mine'?[{id:'pioche',img:'pioche'}]:[];
+  if(!ferme&&S.tool!=='pioche')S.tool='main';
   outils.forEach(s=>{
     const on=S.tool===s.id,b=document.createElement('button');b.className='db'+(on?' on':'');
     if(!IC[s.img]){const c=mk(16,16);const cu=FE.CU[s.img.slice(2)];if(cu)c.getContext('2d').drawImage(IMG.crops,cu.pk*16,cu.y,16,16,0,0,16,16);IC[s.img]=c;}
     b.appendChild(iconCanvas(IC[s.img]));
     if(s.seed){const n=document.createElement('i');n.textContent='×'+s.n;b.appendChild(n);}
     b.onclick=()=>{closeCtx();
-      if(!ferme&&s.seed&&on){const own=RING.filter(k=>S.seeds[k]>0);if(own.length>1){S.seedSel=own[(own.indexOf(S.seedSel)+1)%own.length];toast(SPDEF[S.seedSel].n+' · ×'+S.seeds[S.seedSel]);}}
-      else S.tool=on?'main':s.id;
+      S.tool=on?'main':s.id;
       buildDock();save();};
     d.appendChild(b);
   });
@@ -575,7 +448,7 @@ function buildMenu(){
   m.insertAdjacentHTML('beforeend','<hr><a href="../index.html" class="ludo-retour">'+uimg('back')+'<span>Retour à la Ludothèque</span></a>');
 }
 $('menuB').onclick=()=>{closeCtx();buildMenu();$('menu').classList.toggle('hide');};
-const POS={ferme:{x:112,y:256},jardin:{x:112,y:256},etable:{x:192,y:340},maison:{x:200,y:340},mine:{x:200,y:340}};
+const POS={ferme:{x:112,y:256},maison:{x:200,y:340},mine:{x:200,y:340}};
 function setScene(n){
   S.scene=n;if(S.edit)setEdit(false);
   PL.x=POS[n].x;PL.y=POS[n].y;PL.tx=null;PL.act=null;PL.anim=null;PL.moving=false;PL.face=0;
@@ -588,26 +461,26 @@ function horloge(){const d=new Date();$('heure').textContent=('0'+d.getHours()).
 function absence(d){
   if(!d||!d.ferme)return 'Ta ferme ! Prends la houe et touche l’herbe pour retourner la terre, puis sème tes radis et arrose-les.';
   const t=now(),from=d.seen;let fl=0,lait=0,laine=0,oeufs=0;
-  GARDEN.forEach(p=>{if(p.sp){const b=p.at+p.dur;if(b>from&&b<=t)fl++;}});
   ANIM.forEach(a=>{if(a.prod&&a.readyAt>from&&a.readyAt<=t){if(a.prod==='lait')lait++;else if(a.prod==='laine')laine++;else oeufs++;}});
   const l=[],mu=FE.absence();if(mu)l.push(mu+' récolte'+(mu>1?'s':'')+' prête'+(mu>1?'s':'')+' au potager');if(fl)l.push(fl+' floraison'+(fl>1?'s':''));if(lait)l.push('du lait');if(laine)l.push('de la laine');if(oeufs)l.push(oeufs+' œuf'+(oeufs>1?'s':''));
   return l.length?'Pendant ton absence : '+l.join(', '):'';
 }
 let FE=null;
-const FC={g,IMG,W,H,S,HR,now,mk,blobTuile,LBL,save:()=>save(),toast:t=>toast(t),bulle:(t,x,y)=>bulle(t,x,y),floatTxt:(t,x,y,ic)=>floatTxt(t,x,y,ic),gain:(r,n,x,y)=>gain(r,n,x,y),
+const FC={g,IMG,W,H,S,HR,now,mk,blobTuile,LBL,SPDEF,RING,ICU,IC,SPR,ANIM,decouvrir:sp=>decouvrir(sp),openAnimal:a=>openAnimal(a),openBarn:(x,y)=>openBarn(x,y),save:()=>save(),toast:t=>toast(t),bulle:(t,x,y)=>bulle(t,x,y),floatTxt:(t,x,y,ic)=>floatTxt(t,x,y,ic),gain:(r,n,x,y)=>gain(r,n,x,y),
   fmt:m=>fmt(m),dock:()=>buildDock(),strip:()=>FE.bande(),over:h=>over(h),canPay:c=>canPay(c),pay:c=>pay(c),costPlain:c=>costPlain(c),setScene:n=>setScene(n),
   argent:n=>{$('argent').textContent=n;},uiSrc:n=>UIcache[n]||(UIcache[n]=U(n)),
   icon:(im,sx,sy)=>{const k=im+sx+','+sy;if(ICU[k])return ICU[k];const c=mk(16,16);c.getContext('2d').drawImage(IMG[im],sx,sy,16,16,0,0,16,16);return ICU[k]=c.toDataURL();},
   eclat:(x,y,col)=>S.fx.push({type:'eclat',x,y,t0:S.t,life:500,col}),eau:(x,y)=>S.fx.push({type:'eau',x,y,t0:S.t,life:1500}),graine:(x,y)=>S.fx.push({type:'graine',x,y,t0:S.t,life:900})};
 function start(){
   $('menuB').innerHTML=uimg('gear');
-  buildSprites();FE=window.RacinesFerme(FC);buildJardin();buildEtable();buildMaison();buildMine();
-  const d=charger();FE.init(d&&d.ferme);initAnimals(d&&d.anim);choisirGraine();S.tool=d&&d.tool&&d.tool!=='graines'?d.tool:'main';
+  buildSprites();FE=window.RacinesFerme(FC);buildMaison();buildMine();
+  const d=charger();FE.init(d&&d.ferme);
+  GARDEN.forEach(p=>{if(p.sp){S.seeds[p.sp]=(S.seeds[p.sp]||0)+1;p.sp=null;}});initAnimals(d&&d.anim);S.tool=d&&d.tool&&d.tool!=='graines'?d.tool:'main';
   setScene('ferme');buildDock();buildMenu();horloge();setInterval(horloge,5000);
   const m=absence(d);if(m)toast(m);
   setInterval(save,10000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});window.addEventListener('pagehide',save);
-  const h=location.hash.slice(1);if(h&&(GR[h]||h==='ferme'))setScene(h);
+  const h=location.hash.slice(1);if(h==='maison'||h==='mine')setScene(h);
   requestAnimationFrame(loop);
 }
-window.Racines={get ferme(){return FE;},S,GARDEN,ANIM,TREE,ROCKS,NODES,ROOM,avancer(min){OFF+=min*60000;},etat(){return snapshot();},stage:stageOf,setScene,save,planter,recolter,arroser,SPDEF,RING};
+window.Racines={get ferme(){return FE;},S,GARDEN,ANIM,TREE,ROCKS,NODES,ROOM,avancer(min){OFF+=min*60000;},etat(){return snapshot();},stage:stageOf,setScene,save,SPDEF,RING};
 })();

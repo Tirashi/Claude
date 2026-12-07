@@ -33,6 +33,7 @@ const DEF={
  bord:{hp:0,bloc:1,spr:['trees',54,8,36,56]},
  /* fabriqués */
  barriere:{fab:1,bloc:1,nom:'Barrière'},
+ portail:{fab:1,bloc:0,nom:'Portail'},
  arroseur:{fab:1,bloc:1,nom:'Arroseur',zone:1},
  arroseur2:{fab:1,bloc:1,nom:'Arroseur de cuivre',zone:2},
  epouvantail:{fab:1,bloc:1,spr:['objects',0,0,16,32],nom:'Épouvantail'},
@@ -41,7 +42,7 @@ const DEF={
  lampe:{bloc:1,spr:['objects',80,32,16,32]},boite:{bloc:1,spr:['objects',48,48,16,16]},caisse:{bloc:1,spr:['objects',80,0,16,32],nom:'Caisse du marché'}
 };
 const FAB=[
- ['barriere','Barrière',{bois:1}],['allee','Allée de terre',{}],['dalles','Allée de pierre',{pierre:1}],
+ ['barriere','Barrière',{bois:1}],['portail','Portail',{bois:2}],['allee','Allée de terre',{}],['dalles','Allée de pierre',{pierre:1}],
  ['arroseur','Arroseur',{pierre:2,bois:1}],['arroseur2','Arroseur de cuivre',{cuivre:2,pierre:2}],['lanterne','Lanterne',{bois:2,pierre:1}],['epouvantail','Épouvantail',{bois:4}]
 ];
 const SOL={herbe:0,terre:1,allee:2,dalles:3};
@@ -52,7 +53,15 @@ const cam={x:0,y:0};
 const grid=v=>{const a=[];for(let y=0;y<MH;y++)a.push(Array(MW).fill(v));return a;};
 function hs(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>>13))*1274126177;return (h>>>0)%1000;}
 const BAT={maison:{x0:2,x1:5,y0:3,y1:5,porte:[3,6],scene:'maison',spr:[104,15,64,68],cx:4*TS,by:6*TS},
-  grange:{x0:9,x1:14,y0:2,y1:5,porte:[12,6],scene:'etable',spr:[11,516,90,81],cx:12*TS+8,by:6*TS}};
+  grange:{x0:9,x1:14,y0:2,y1:5,porte:[12,6],scene:'grange',spr:[11,516,90,81],cx:12*TS+8,by:6*TS},
+  mine:{x0:13,x1:15,y0:22,y1:23,porte:[14,24],scene:'mine',im:'mines',spr:[96,192,48,60],cx:14*TS+16,by:24*TS}};
+/* l'enclos des bêtes, devant la grange (barrières que le joueur peut déplacer, portail sous la porte) */
+function enclos(){for(let y=7;y<=12;y++)for(let x=10;x<=16;x++){if(obj[y][x]&&obj[y][x].k!=='bord')obj[y][x]=null;sol[y][x]=sol[y][x]===SOL.terre?0:sol[y][x];cul[y][x]=null;
+  if(y===7||y===12||x===10||x===16)obj[y][x]={k:x===12&&y===7?'portail':'barriere'};}F.enclos=1;}
+/* une allée à travers la forêt jusqu'à l'entrée de la mine */
+function route(){const r=[];for(let y=7;y<=24;y++)r.push([9,y]);for(let x=10;x<=14;x++)r.push([x,24]);
+  r.forEach(([x,y])=>{if(sol[y][x]===SOL.terre||cul[y][x])return;if(obj[y][x]&&obj[y][x].k!=='bord')obj[y][x]=null;if(!sol[y][x])sol[y][x]=SOL.allee;});F.route=1;}
+function degager(){for(const k in BAT){const b=BAT[k];for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)obj[y][x]=null;obj[b.porte[1]][b.porte[0]]=null;}}
 function inBat(x,y){for(const k in BAT){const b=BAT[k];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return b;}return null;}
 function neuve(){
   sol=grid(0);obj=grid(null);cul=grid(null);wet=grid(0);
@@ -62,12 +71,12 @@ function neuve(){
   for(let y=1;y<MH;y+=2){put('bord',0,y);put('bord',MW-1,y+1);}
   for(let x=1;x<MW-1;x+=2)put('bord',x,MH-1);
   [0,7,16].forEach(x=>put('bord',x,1));
-  put('lampe',6,5);put('boite',1,5);put('caisse',7,5);
+  put('lampe',6,5);put('boite',1,5);put('caisse',7,5);route();
   /* la nature sauvage : clairsemée près de la maison, dense plus bas */
   let n=0;
   for(let y=7;y<MH-1;y++)for(let x=1;x<MW-1;x++){
     if(sol[y][x])continue;const r=hs(x*7+3,y*13+5),dense=y>=12;
-    if(y<=9&&x>=2&&x<=8)continue;
+    if(y<=9&&x>=2&&x<=8)continue;if(y>=20&&y<=26&&x>=11)continue;
     const p=dense?r/1400:r/2800;
     if(p<.08){if(!obj[y][x-1]&&!(y>0&&obj[y-1][x]&&DEF[obj[y-1][x].k].spr&&obj[y-1][x].k==='arbre'))put(hs(x,y)%9===0?'fruitier':'arbre',x,y);}
     else if(p<.15)put('rocher',x,y);
@@ -77,6 +86,7 @@ function neuve(){
     else if(p<.42)put('herbe',x,y);
     else if(p<.45)put(hs(y,x)%2?'champi':'fleur',x,y);
   }
+  enclos();
   F.spawn=now();
 }
 /* ---------- utilitaires de grille ---------- */
@@ -88,11 +98,15 @@ function arrose(x,y){ /* couvert par un arroseur ? */
   return false;}
 const humide=(x,y,t)=>sol[y][x]===SOL.terre&&(arrose(x,y)||wet[y][x]>t);
 /* croissance : on compte le temps passé en terre humide depuis le dernier calcul */
-function pousse(x,y,t){const c=cul[y][x];if(!c)return;t=t||now();if(t<=c.t)return;
-  if(arrose(x,y))c.g+=t-c.t;else{const fin=Math.min(t,wet[y][x]);if(fin>c.t)c.g+=fin-c.t;}c.t=t;}
+const duree=c=>c.f?C.SPDEF[c.f].dur:CU[c.k].dur;
+function pousse(x,y,t){const c=cul[y][x];if(!c)return;t=t||now();if(t<=c.t)return;const avant=c.g;
+  if(arrose(x,y))c.g+=t-c.t;else{const fin=Math.min(t,wet[y][x]);if(fin>c.t)c.g+=fin-c.t;}c.t=t;
+  if(c.f&&!c.b&&c.g>=duree(c)){c.b=t-(c.g-duree(c));c.nx=c.b+GRAINES;}}
 function toutPousser(t){for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(cul[y][x])pousse(x,y,t);}
-function stade(c){const cu=CU[c.k],n=cu.st.length;if(c.g>=cu.dur)return n-1;return Math.min(n-2,Math.floor(c.g/cu.dur*(n-1)));}
-const mur=c=>c.g>=CU[c.k].dur;
+const GRAINES=12*HR;
+function stade(c){if(c.f){const k=c.g/duree(c);return k<.2?0:k<.55?1:k<1?2:3;}const cu=CU[c.k],n=cu.st.length;if(c.g>=cu.dur)return n-1;return Math.min(n-2,Math.floor(c.g/cu.dur*(n-1)));}
+const mur=c=>c.g>=duree(c);
+const nomC=c=>c.f?C.SPDEF[c.f].n:CU[c.k].n;
 /* ---------- chemin le plus court (BFS sur la grille) ---------- */
 function chemin(fx,fy,buts){
   const key=(x,y)=>y*MW+x,prev=new Map([[key(fx,fy),-1]]),q=[[fx,fy]];
@@ -127,9 +141,15 @@ function frapper(x,y,o){const d=DEF[o.k];
 function recolter(x,y){const c=cul[y][x],cu=CU[c.k],r=Math.random(),q=r<.7?0:r<.9?1:r<.98?2:3;
   cul[y][x]=null;F.sac[c.k+':'+q]=(F.sac[c.k+':'+q]||0)+1;
   C.floatTxt(cu.n+(q?' '+QUAL[q][0]+' ★':''),x*TS+16,y*TS-4);C.save();}
-function infoCulture(x,y){const c=cul[y][x],cu=CU[c.k],t=now();pousse(x,y,t);
-  const reste=cu.dur-c.g,h=humide(x,y,t);
-  C.bulle(cu.n+' · '+(mur(c)?'prête !':'encore '+C.fmt(reste)+(h?'':' · elle a soif')),...ecran(x*TS+16,y*TS-10));}
+function infoCulture(x,y){const c=cul[y][x],t=now();pousse(x,y,t);
+  const reste=duree(c)-c.g,h=humide(x,y,t);
+  if(c.f&&mur(c)){C.decouvrir(c.f);C.bulle(nomC(c)+' · graines '+(t>=c.nx?'prêtes !':'dans '+C.fmt(c.nx-t)),...ecran(x*TS+16,y*TS-30));return;}
+  C.bulle(nomC(c)+' · '+(mur(c)?'prête !':(c.f?'fleurit':'mûre')+' dans '+C.fmt(reste)+(h?'':' de terre humide · elle a soif')),...ecran(x*TS+16,y*TS-10));}
+/* une fleur épanouie donne deux graines toutes les 12 h ; une sur cinq peut devenir une espèce voisine */
+function grainesFleur(x,y){const c=cul[y][x],t=now(),R=C.RING,i=R.indexOf(c.f);
+  for(let k=0;k<2;k++){let sp=c.f;if(Math.random()<.22){const v=[R[(i+1)%R.length],R[(i+R.length-1)%R.length],R[(i+2)%R.length],R[(i+R.length-2)%R.length]];sp=v[Math.floor(Math.random()*v.length)];}
+    C.S.seeds[sp]=(C.S.seeds[sp]||0)+1;C.floatTxt('+1 graine de '+C.SPDEF[sp].n,x*TS+16,y*TS-6-k*18);C.decouvrir(sp);}
+  c.nx=t+GRAINES;C.dock();C.save();}
 function agir(x,y){
   const t=now(),o=obj[y][x],c=cul[y][x],s=sol[y][x],tool=S.tool,[sx,sy]=ecran(x*TS+16,y*TS-6);
   if(o){const d=DEF[o.k];
@@ -140,6 +160,8 @@ function agir(x,y){
     if(tool!==d.outil){C.bulle(d.nom+' : il me faut '+(d.outil==='hache'?'la hache':'la pioche'),sx,sy);return;}
     frapper(x,y,o);return;}
   if(c){
+    if(tool==='houe'){geste('hoe',()=>{if(c.f)C.S.seeds[c.f]=(C.S.seeds[c.f]||0)+1;cul[y][x]=null;C.floatTxt(c.f?'Arrachée (graine rendue)':'Arrachée',x*TS+16,y*TS);C.dock();C.save();});return;}
+    if(c.f&&mur(c)&&tool!=='arrosoir'){pousse(x,y,t);C.decouvrir(c.f);if(t>=c.nx){geste('idle',()=>grainesFleur(x,y),200);return;}infoCulture(x,y);return;}
     if(mur(c)&&tool!=='arrosoir'){geste('idle',()=>recolter(x,y),200);return;}
     if(tool==='arrosoir'){geste('water',()=>{pousse(x,y,t);wet[y][x]=now()+WET;C.eau(x*TS+16,y*TS+28);C.save();});return;}
     infoCulture(x,y);return;}
@@ -150,9 +172,10 @@ function agir(x,y){
   if(tool==='arrosoir'){if(s===SOL.terre){geste('water',()=>{wet[y][x]=now()+WET;C.eau(x*TS+16,y*TS+28);C.save();});}else C.bulle('Rien à arroser ici',sx,sy);return;}
   if(tool==='graines'){
     if(s!==SOL.terre){C.bulle('Il faut d’abord retourner la terre (la houe)',sx,sy);return;}
-    const k=F.cult;if(!(F.graines[k]>0)){C.bulle('Plus de graines : va à la caisse du marché',sx,sy);return;}
-    F.graines[k]--;cul[y][x]={k,g:0,t};C.floatTxt(CU[k].n,x*TS+16,y*TS);C.graine(x*TS+16,y*TS+20);
-    if(!(F.graines[k]>0)){const autre=CULT.find(q=>F.graines[q.k]>0);if(autre)F.cult=autre.k;}
+    const k=F.cult,fl=k.startsWith('f:'),sp=k.slice(2),stock=fl?C.S.seeds:F.graines,cle=fl?sp:k;
+    if(!(stock[cle]>0)){C.bulle(fl?'Plus de graines de cette fleur':'Plus de graines : va à la caisse du marché',sx,sy);return;}
+    stock[cle]--;cul[y][x]=fl?{f:sp,g:0,t}:{k,g:0,t};C.floatTxt(fl?C.SPDEF[sp].n:CU[k].n,x*TS+16,y*TS);C.graine(x*TS+16,y*TS+20);
+    if(!(stock[cle]>0)){const autre=CULT.find(q=>F.graines[q.k]>0);if(autre)F.cult=autre.k;else{const f=C.RING.find(q=>C.S.seeds[q]>0);if(f)F.cult='f:'+f;}}
     C.dock();C.save();return;}
   if(tool==='construire'){construire(x,y);return;}
 }
@@ -200,6 +223,7 @@ function bande(){
   if(S.tool==='graines'){
     const own=CULT.filter(c=>F.graines[c.k]>0);
     own.forEach(c=>bt(C.icon('crops',c.pk*16,c.y),c.n.split(' ')[0],'×'+F.graines[c.k],F.cult===c.k,()=>{F.cult=c.k;bande();C.dock();}));
+    C.RING.filter(k=>C.S.seeds[k]>0).forEach(k=>bt(C.ICU['s_'+k],C.SPDEF[k].n.split('-')[0],'fleur ×'+C.S.seeds[k],F.cult==='f:'+k,()=>{F.cult='f:'+k;bande();C.dock();}));
     bt(C.uiSrc('cart'),'Marché',own.length?'acheter':'plus de graines',false,()=>allerVers(7,5,marche));
   } else FAB.forEach(([k,n,c])=>bt(iconeFab(k),n,Object.keys(c).length?Object.keys(c).map(r=>c[r]+' '+C.LBL[r].toLowerCase()).join(', '):'gratuit',F.fab===k,()=>{F.fab=k;bande();}));
 }
@@ -217,7 +241,10 @@ const FC={0:[3,3],1:[3,2],2:[0,0],3:[0,3],4:[3,0],5:[3,1],6:[0,1],7:[0,2],8:[2,0
 const T=(im,c,r,x,y)=>g.drawImage(IMG[im],c*16,r*16,16,16,x,y,TS,TS);
 const spr=(im,sx,sy,w,h,cx,by)=>g.drawImage(IMG[im],sx,sy,w,h,Math.round(cx-w),Math.round(by-h*2),w*2,h*2);
 function dessinObj(o,x,y){const d=DEF[o.k],cx=x*TS+16,by=y*TS+TS,sh=o.sh>0?Math.sin(S.t/25)*o.sh*2:0;
-  if(o.k==='barriere'){const f=(a,b)=>dans(a,b)&&obj[b][a]&&obj[b][a].k==='barriere';const m=(f(x,y-1)?1:0)+(f(x+1,y)?2:0)+(f(x,y+1)?4:0)+(f(x-1,y)?8:0);T('fences',FC[m][0],FC[m][1],x*TS,y*TS);return;}
+  if(o.k==='barriere'||o.k==='portail'){const f=(a,b)=>dans(a,b)&&obj[b][a]&&(obj[b][a].k==='barriere'||obj[b][a].k==='portail');const m=(f(x,y-1)?1:0)+(f(x+1,y)?2:0)+(f(x,y+1)?4:0)+(f(x-1,y)?8:0),[fc,fr]=FC[m];
+    if(o.k==='barriere'){T('fences',fc,fr,x*TS,y*TS);return;}
+    /* portail ouvert : seulement les deux poteaux */
+    g.drawImage(IMG.fences,fc*16,fr*16,5,16,x*TS,y*TS,10,TS);g.drawImage(IMG.fences,fc*16+11,fr*16,5,16,x*TS+22,y*TS,10,TS);return;}
   if(o.k==='arroseur'||o.k==='arroseur2'){const r=o.k==='arroseur'?0:48,fr=1+Math.floor(S.t/160)%4;g.globalAlpha=.55;g.drawImage(IMG.sprink,fr*48,r,48,48,x*TS-TS,y*TS-TS,96,96);g.globalAlpha=1;g.drawImage(IMG.sprink,16,r+16,16,16,x*TS,y*TS,TS,TS);return;}
   if(o.k==='rocher'){g.drawImage(IMG.stones,(1+x%2)*16,(y%3)*16,16,16,x*TS+sh,y*TS,TS,TS);return;}
   if(o.k==='buisson'){g.drawImage(IMG.natdecor,(x%4)*16,16,16,16,x*TS+sh,y*TS,TS,TS);return;}
@@ -225,7 +252,11 @@ function dessinObj(o,x,y){const d=DEF[o.k],cx=x*TS+16,by=y*TS+TS,sh=o.sh>0?Math.
   if(o.k==='fleur'){g.drawImage(IMG.natdecor,(x%4)*16,(2+y%2)*16,16,16,x*TS,y*TS,TS,TS);return;}
   const s=d.spr;spr(s[0],s[1],s[2],s[3],s[4],cx+sh,by);}
 function hauteur(o){const s=DEF[o.k].spr;return s?s[4]*2:TS;}
-function dessinCulture(c,x,y){const cu=CU[c.k],i=stade(c);g.drawImage(IMG.crops,cu.st[i]*16,cu.y-16,16,32,x*TS,y*TS+TS-64+2,TS,64);
+const PSC=2/3,putF=(cv,cx,by)=>g.drawImage(cv,Math.round(cx-cv.width*PSC/2),Math.round(by-cv.height*PSC),cv.width*PSC,cv.height*PSC);
+function dessinFleur(c,x,y){const i=stade(c),P=C.SPDEF[c.f],cx=x*TS+16,by=y*TS+TS-2,SP=C.SPR;
+  if(i===0)putF(SP.seeds,cx,by);else if(i===1)putF(SP.sprout,cx,by);else if(i===2){putF(SP.budp,cx,by);g.fillStyle=P.bud;g.fillRect(cx-2,by-SP.budp.height*PSC+1,4,4);}
+  else{putF(P.fleur,cx+Math.round(Math.sin(S.t/700+x)*0.7),by);if(c.nx&&now()>=c.nx){g.fillStyle='#fff3a0';g.fillRect(cx+10,by-54+Math.round(Math.sin(S.t/300+x)*2),4,4);}}}
+function dessinCulture(c,x,y){if(c.f){dessinFleur(c,x,y);return;}const cu=CU[c.k],i=stade(c);g.drawImage(IMG.crops,cu.st[i]*16,cu.y-16,16,32,x*TS,y*TS+TS-64+2,TS,64);
   if(mur(c)){const by=y*TS-14+Math.sin(S.t/220+x)*2;g.fillStyle='rgba(255,251,233,.95)';g.beginPath();g.arc(x*TS+16,by,9,0,7);g.fill();g.drawImage(IMG.crops,cu.rec[0]*16,cu.y,16,16,x*TS+8,by-8,16,16);}}
 function dessinHeros(){const f=P.face,dir=f===0?'down':f===3?'up':'side',flip=f===1;let kind,fr;
   if(P.anim){kind=P.anim.kind;const n=kind==='idle'?6:7,k=(S.t-P.anim.t0)/P.anim.dur;fr=Math.min(n-1,Math.floor(k*n));}
@@ -244,12 +275,29 @@ function draw(){
   for(let y=y0;y<=Math.min(MH-1,y1+4);y++)for(let x=x0;x<=x1;x++){
     const o=obj[y][x];if(o){const plat=o.k==='barriere'||o.k==='champi'||o.k==='fleur'||o.k==='herbe';L.push([y*TS+(plat?TS-6:TS),()=>dessinObj(o,x,y)]);}
     const c=cul[y][x];if(c)L.push([y*TS+TS-2,()=>dessinCulture(c,x,y)]);}
-  for(const k in BAT){const b=BAT[k];L.push([b.by,()=>{g.drawImage(IMG.build,b.spr[0],b.spr[1],b.spr[2],b.spr[3],b.cx-b.spr[2],b.by-b.spr[3]*2,b.spr[2]*2,b.spr[3]*2);}]);}
+  for(const k in BAT){const b=BAT[k];L.push([b.by,()=>{g.drawImage(IMG[b.im||'build'],b.spr[0],b.spr[1],b.spr[2],b.spr[3],b.cx-b.spr[2],b.by-b.spr[3]*2,b.spr[2]*2,b.spr[3]*2);}]);}
+  C.ANIM.forEach(a=>{if(a.x>cam.x-80&&a.x<cam.x+W+80)L.push([a.y,()=>dessinBete(a)]);});
   L.push([P.y,dessinHeros]);
   L.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   /* case visée par l'outil en cours */
   if(P.cible&&S.t-P.cible[2]<700){g.strokeStyle='rgba(255,255,255,'+(.8-(S.t-P.cible[2])/900)+')';g.lineWidth=2;g.strokeRect(P.cible[0]*TS+1,P.cible[1]*TS+1,TS-2,TS-2);}
 }
+function dessinBete(a){const im=IMG[a.sheet],f=a.face,row=f===0?2:f===3?0:4,flip=f===1;
+  const n=a.moving?Math.floor(S.t/130+a.t*7)%10:0,r=row+(n>=6?1:0),c=n%6,x=Math.round(a.x),y=Math.round(a.y);
+  if(flip){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(im,c*64,r*64,64,64,-64,y-100,128,128);g.restore();}else g.drawImage(im,c*64,r*64,64,64,x-64,y-100,128,128);
+  if(a.ready){const by=y-a.h-4+Math.sin(S.t/300+a.t)*2,ic=C.IC[a.prod];g.fillStyle='rgba(255,251,233,.95)';g.strokeStyle='#6d3a1b';g.lineWidth=2;g.beginPath();g.arc(x,by-8,12,0,7);g.fill();g.stroke();g.drawImage(ic,x-9,by-17,18,18);}}
+/* les bêtes restent dans la zone qu'on atteint depuis l'enclos sans passer une barrière ni un portail (au plus 90 cases, sinon près de la grange) */
+let zone=[],zt=0;
+function calcZone(){const s0=[13,9],vu=new Set([s0[1]*MW+s0[0]]),q=[s0];
+  for(let i=0;i<q.length&&q.length<=90;i++){const [x,y]=q[i];[[0,1],[0,-1],[1,0],[-1,0]].forEach(([dx,dy])=>{const a=x+dx,b=y+dy,k=b*MW+a;if(!dans(a,b)||vu.has(k)||bloque(a,b)||(obj[b][a]&&obj[b][a].k==='portail')||sol[b][a]===SOL.terre)return;vu.add(k);q.push([a,b]);});}
+  if(q.length>90){zone=[];for(let y=8;y<=11;y++)for(let x=10;x<=16;x++)if(!bloque(x,y))zone.push([x,y]);}else zone=q;}
+function betes(dt){zt-=dt;if(zt<=0){zt=2;calcZone();}if(!zone.length)return;
+  C.ANIM.forEach(a=>{
+    if(!a.ici){const [x,y]=zone[Math.floor(Math.random()*zone.length)];a.x=x*TS+16;a.y=y*TS+24;a.tx=a.x;a.ty=a.y;a.h0=a.h0||a.h;a.h=a.h0*2/3;a.ici=1;}
+    const tx=Math.floor(a.x/TS),ty=Math.floor(a.y/TS);if(!zone.some(z=>z[0]===tx&&z[1]===ty)&&!a.moving){const [x,y]=zone[0];a.tx=x*TS+16;a.ty=y*TS+24;}
+    if(Math.random()<dt*.3){const [x,y]=zone[Math.floor(Math.random()*zone.length)];a.tx=x*TS+16;a.ty=y*TS+24;}
+    const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
+    if(d>2){const v=(a.k==='hen'?28:18)*dt;a.moving=true;a.x+=dx/d*Math.min(v,d);a.y+=dy/d*Math.min(v,d);a.face=Math.abs(dx)>Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);}else a.moving=false;});}
 function lumieres(){const l=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const o=obj[y][x];if(o&&(o.k==='lanterne'||o.k==='lampe'))l.push([x*TS+16-cam.x,y*TS-10-cam.y,110]);}
   l.push([BAT.maison.cx-cam.x,BAT.maison.by-50-cam.y,80]);return l;}
 /* ---------- mise à jour ---------- */
@@ -263,6 +311,7 @@ function update(dt){
     else{P.moving=false;if(P.act){const f=P.act;P.act=null;f();}}
   }
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const o=obj[y][x];if(o&&o.sh>0)o.sh=Math.max(0,o.sh-dt*3);}
+  betes(dt);
   cam.x=Math.max(0,Math.min(MW*TS-W,P.x-W/2));cam.y=Math.max(0,Math.min(MH*TS-H+64,P.y-H/2));
   rel+=dt;if(rel>20){rel=0;repousse();}
 }
@@ -277,7 +326,9 @@ function repousse(){const t=now();let n=Math.min(12,Math.floor((t-F.spawn)/HR));
 function tap(sx,sy){
   const x=sx+cam.x,y=sy+cam.y;
   /* bâtiments */
-  for(const k in BAT){const b=BAT[k];if(x>b.cx-b.spr[2]&&x<b.cx+b.spr[2]&&y>b.by-b.spr[3]*2+10&&y<b.by){allerVers(b.porte[0],b.porte[1],()=>C.setScene(b.scene),true);return;}}
+  for(const a of C.ANIM){if(Math.abs(x-a.x)<a.h*.5&&y>a.y-a.h&&y<a.y+6){const ax=Math.floor(a.x/TS),ay=Math.floor(a.y/TS);allerVers(ax,ay,()=>C.openAnimal(a));return;}}
+  for(const k in BAT){const b=BAT[k];if(x>b.cx-b.spr[2]&&x<b.cx+b.spr[2]&&y>b.by-b.spr[3]*2+10&&y<b.by){
+    allerVers(b.porte[0],b.porte[1],()=>{if(b.scene==='grange'){P.face=3;C.openBarn(b.cx-cam.x,b.by-b.spr[3]*2+20-cam.y);}else C.setScene(b.scene);},true);return;}}
   /* objets hauts (arbres, lampe…) : on vise leur dessin */
   let vise=null,best=-1;
   for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const o=obj[ty][tx];if(!o)continue;const h=hauteur(o);if(h<=TS)continue;
@@ -299,7 +350,8 @@ function charger(d){
   if(!d||!d.sol){neuve();return false;}
   sol=d.sol.map(r=>r.split('').map(Number));obj=grid(null);cul=grid(null);wet=grid(0);
   d.o.forEach(([x,y,k,hp])=>{if(DEF[k])obj[y][x]={k,hp};});d.c.forEach(([x,y,k,gg,t])=>{if(CU[k])cul[y][x]={k,g:gg,t};});d.w.forEach(([x,y,u])=>wet[y][x]=u);
-  Object.assign(F,d.F);if(d.p){P.x=d.p[0];P.y=d.p[1];}return true;}
+  Object.assign(F,d.F);if(d.p){P.x=d.p[0];P.y=d.p[1];}
+  if(!F.enclos)enclos();if(!F.route)route();degager();return true;}
 function absence(){let n=0;toutPousser();for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=cul[y][x];if(c&&mur(c))n++;}return n;}
 function entrer(){P.path=[];P.act=null;P.anim=null;const [x,y]=tuileDe();if(bloque(x,y)){P.x=4*TS+16;P.y=7*TS+26;}P.face=0;update(0);majArgent();}
 function init(d){scan();const ok=charger(d);majArgent();return ok;}
