@@ -116,3 +116,4 @@ html.clair .c.tail{border-radius:0 99px 99px 0}
   .hkeys .key .kb{bottom:30px}
   .hero-in{max-width:560px}.stage{height:min(58vh,520px)}
 }
+.hcat{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:10px 2px 0}

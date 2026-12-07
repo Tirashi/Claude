@@ -1,26 +1,28 @@
 /* Piano Hero (lot 6) : les notes tombent, on les joue sur 8 touches (do à do). Mélodies du domaine public. */
 (function(){
 "use strict";
-var NM = ["do","ré","mi","fa","sol","la","si","do"], SEMI = [0,2,4,5,7,9,11,12];
 var COLS = ["#ff7a59","#ffb703","#e6c000","#4cc9a4","#2fb7c9","#8d6bff","#c06bff","#ff6bb5"];
-// [colonne, début en temps, durée en temps]
-function suite(l, d0){ var t = 0; return l.map(function(e){ var n = [e[0], t, e[1]]; t += e[1]; return n; }); }
-// Au clair de la lune en entier (A A B A). Les notes graves de B tiennent sur les 8 colonnes : la tonique est sur « fa ».
-var AU_A = [[3,1],[3,1],[3,1],[4,1],[5,2],[4,2],[3,1],[5,1],[4,1],[4,1],[3,4]];
-var AU_B = [[4,1],[4,1],[4,1],[4,1],[1,2],[1,2],[4,1],[3,1],[2,1],[1,1],[0,4]];
-var AU_CLAIR = AU_A.concat(AU_A, AU_B, AU_A);
-// Ode à la joie en entier (A A' pont A A')
-var ODE_A = [[2,1],[2,1],[3,1],[4,1],[4,1],[3,1],[2,1],[1,1],[0,1],[0,1],[1,1],[2,1],[2,1.5],[1,.5],[1,2]];
-var ODE_A2 = [[2,1],[2,1],[3,1],[4,1],[4,1],[3,1],[2,1],[1,1],[0,1],[0,1],[1,1],[2,1],[1,1.5],[0,.5],[0,2]];
-var ODE_PONT = [[1,1],[1,1],[2,1],[0,1],[1,1],[2,.5],[3,.5],[2,1],[0,1],[1,1],[2,.5],[3,.5],[2,1],[1,1],[0,1],[1,1],[4,2]];
-var CH = {
-  clair: {n: "Au clair de la lune", bpm: 100, notes: suite(AU_CLAIR)},
-  frere: {n: "Frère Jacques", bpm: 112, notes: suite([[0,1],[1,1],[2,1],[0,1],[0,1],[1,1],[2,1],[0,1],[2,1],[3,1],[4,2],[2,1],[3,1],[4,2],[4,.5],[5,.5],[4,.5],[3,.5],[2,1],[0,1],[4,.5],[5,.5],[4,.5],[3,.5],[2,1],[0,1],[0,1],[4,1],[0,2],[0,1],[4,1],[0,2]])},
-  ode: {n: "Ode à la joie", bpm: 108, notes: suite(ODE_A.concat(ODE_A2, ODE_PONT, ODE_A, ODE_A2))},
-  maman: {n: "Ah ! vous dirai-je maman", bpm: 104, notes: suite([[0,1],[0,1],[4,1],[4,1],[5,1],[5,1],[4,2],[3,1],[3,1],[2,1],[2,1],[1,1],[1,1],[0,2],[4,1],[4,1],[3,1],[3,1],[2,1],[2,1],[1,2],[4,1],[4,1],[3,1],[3,1],[2,1],[2,1],[1,2],[0,1],[0,1],[4,1],[4,1],[5,1],[5,1],[4,2],[3,1],[3,1],[2,1],[2,1],[1,1],[1,1],[0,2]])},
-  vent: {n: "Vive le vent", bpm: 116, notes: suite([[2,1],[2,1],[2,2],[2,1],[2,1],[2,2],[2,1],[4,1],[0,1.5],[1,.5],[2,4],[3,1],[3,1],[3,1],[3,1],[3,1],[2,1],[2,1],[2,.5],[2,.5],[2,1],[1,1],[1,1],[2,1],[1,2],[4,2]])}
-};
-var ORDRE = ["clair","frere","ode","maman","vent"];
+// ---------- airs (musique/airs.js) : notes écrites « sol3:2 », placées sur 8 touches blanches consécutives ----------
+var BL = ["do","ré","mi","fa","sol","la","si"], BS = [0,2,4,5,7,9,11];
+function lireNote(tok){   // -> {s: silence, wi: n° de touche blanche, midi, d: durée en temps} ou null
+  var m = /^-(?::([\d.]+))?$/.exec(tok); if (m) return {s: true, d: m[1] ? +m[1] : 1};
+  m = /^(do|ré|re|mi|fa|sol|la|si)(#|b)?(\d)(?::([\d.]+))?$/.exec(tok); if (!m) return null;
+  var i = BL.indexOf(m[1] == "re" ? "ré" : m[1]), o = +m[3];
+  return {wi: o * 7 + i, midi: 12 * (o + 1) + BS[i] + (m[2] == "#" ? 1 : m[2] == "b" ? -1 : 0), alt: !!m[2], d: m[4] ? +m[4] : 1};
+}
+function preparer(air){   // notes = [colonne, début, durée, midi] ; base = 1re touche blanche affichée
+  var t = 0, ns = [];
+  air.notes.join(" ").split(/\s+/).filter(Boolean).forEach(function(tok){ var x = lireNote(tok); if (!x) return; if (!x.s) ns.push([x.wi, t, x.d, x.midi]); t += x.d; });
+  var lo = Math.min.apply(null, ns.map(function(n){ return n[0]; })), hi = Math.max.apply(null, ns.map(function(n){ return n[0]; }));
+  var base = lo >= 28 && hi <= 35 ? 28 : lo;   // do4 à do5 quand l'air y tient, sinon à partir de sa note la plus grave
+  ns.forEach(function(n){ n[0] -= base; });
+  return {id: air.id, n: air.n, cat: air.cat || "Autres", bpm: air.bpm, notes: ns, base: base};
+}
+var CH = {}, ORDRE = [];
+(window.MusiqueAirs || []).forEach(function(a){ CH[a.id] = preparer(a); ORDRE.push(a.id); });
+var base = 28;   // touches de l'air choisi
+function nomCol(l){ return BL[(base + l) % 7]; }
+function midiCol(l){ var w = base + l; return 12 * (Math.floor(w / 7) + 1) + BS[w % 7]; }
 function $(id){ return document.getElementById(id); }
 var el = {hero: $("hero"), cv: $("hcv"), keys: $("hkeys"), liste: $("hliste"), sc: $("hsc"), co: $("hco"), st: $("hst"), fb: $("hfb"), end: $("hend"), endt: $("hendt"), go: $("hgo"), demo: $("hdemo"),
   menu: $("hmenu"), jeu: $("hjeu"), titre: $("htitre"), x: $("hx")};
@@ -38,13 +40,16 @@ function puces(box, liste, actif, choisir){ box.innerHTML = "";
 function majMenus(){
   [$("hson"), $("hson2")].forEach(function(b){ puces(b, SONS.map(function(s){ return [s[0], "🎹 " + s[1]]; }), function(){ return window.Musique.timbre(); }, function(v){ window.Musique.timbre(v); window.Musique.note(4, .4); }); });
   puces($("hvit"), [["lent","🐢 Lent"],["normal","🐇 Normal"]], function(){ return lent ? "lent" : "normal"; }, function(v){ lent = v == "lent"; });
-  el.liste.innerHTML = "";
-  ORDRE.forEach(function(k){ var c = CH[k], b = document.createElement("button"); b.type = "button"; b.className = "carte";
+  el.liste.innerHTML = ""; var cats = [];
+  ORDRE.forEach(function(k){ if (cats.indexOf(CH[k].cat) < 0) cats.push(CH[k].cat); });
+  cats.forEach(function(ca){ var h = document.createElement("div"); h.className = "hcat"; h.textContent = ca; el.liste.appendChild(h);
+  ORDRE.filter(function(k){ return CH[k].cat == ca; }).forEach(function(k){ var c = CH[k], b = document.createElement("button"); b.type = "button"; b.className = "carte";
     var n = c.notes.length, niv = n <= 32 ? "Facile" : n <= 45 ? "Moyen" : "Long";
     b.innerHTML = '<span class="ico">🎵</span><span class="tt">' + c.n + '<small>' + niv + ' · ' + n + ' notes</small></span><span class="et">' + etoiles(rec[k] || 0) + '</span>';
-    b.addEventListener("click", function(){ cur = k; versJeu(); }); el.liste.appendChild(b); }); }
+    b.addEventListener("click", function(){ cur = k; versJeu(); }); el.liste.appendChild(b); }); }); }
 function versMenu(){ arreter(); el.jeu.hidden = true; el.menu.hidden = false; el.titre.textContent = "Piano Hero"; el.x.textContent = "◀ Atelier"; majMenus(); }
-function versJeu(){ arreter(); el.menu.hidden = true; el.jeu.hidden = false; el.end.hidden = true; el.titre.textContent = CH[cur].n; el.x.textContent = "◀ Airs"; majMenus(); dessiner(-2, 0); }
+function nommerTouches(){ base = CH[cur].base; [].forEach.call(el.keys.children, function(b, i){ b.firstChild.nodeValue = nomCol(i); }); }
+function versJeu(){ nommerTouches(); arreter(); el.menu.hidden = true; el.jeu.hidden = false; el.end.hidden = true; el.titre.textContent = CH[cur].n; el.x.textContent = "◀ Airs"; majMenus(); dessiner(-2, 0); }
 function ouvrir(){ el.hero.hidden = false; document.body.style.overflow = "hidden"; versMenu(); }
 function fermer(){ arreter(); el.hero.hidden = true; document.body.style.overflow = ""; }
 
@@ -53,7 +58,7 @@ var CODES = ["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK"];
 function lib(c){ return window.Musique.lib ? window.Musique.lib(c) : c.replace("Key", ""); }
 window.addEventListener("musique-etiquettes", function(){ [].forEach.call(el.keys.children, function(b, i){ var k = b.querySelector(".kb"); if (k) k.textContent = lib(CODES[i]); }); });
 for (var i = 0; i < 8; i++) (function(i){
-  var b = document.createElement("button"); b.className = "key"; b.type = "button"; b.textContent = NM[i]; b.style.setProperty("--k", COLS[i]);
+  var b = document.createElement("button"); b.className = "key"; b.type = "button"; b.appendChild(document.createTextNode(nomCol(i))); b.style.setProperty("--k", COLS[i]);
   var kb = document.createElement("small"); kb.className = "kb"; kb.textContent = lib(CODES[i]); b.appendChild(kb);
   b.addEventListener("pointerdown", function(e){ e.preventDefault(); b.classList.add("p"); appui(i); });
   ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ b.addEventListener(ev, function(){ b.classList.remove("p"); relache(i); }); });
@@ -66,7 +71,7 @@ function maj(){ el.sc.textContent = run ? run.pts : 0; el.co.textContent = run ?
 function lancer(auto){
   arreter(); var ch = CH[cur], k = (lent ? .7 : 1) * ch.bpm / 60;   // temps par seconde
   run = {auto: !!auto, t0: performance.now(), lead: 2.2, pts: 0, combo: 0, parfaits: 0, touches: 0, total: ch.notes.length, fin: 0, bas: {},
-    notes: ch.notes.map(function(n){ return {l: n[0], t: n[1] / k, d: n[2] / k, long: n[2] >= 1.5, etat: 0, tenue: true, paye: false, flash: 0}; })};
+    notes: ch.notes.map(function(n){ return {l: n[0], m: n[3], t: n[1] / k, d: n[2] / k, long: n[2] >= 1.5, etat: 0, tenue: true, paye: false, flash: 0}; })};
   var last = run.notes[run.notes.length - 1]; run.fin = last.t + last.d + 1;
   parts = []; banniere = null; dernier = performance.now();
   el.end.hidden = true; el.go.textContent = "■ Arrêter"; maj(); boucle(); }
@@ -84,24 +89,25 @@ function fete(serie){
   banniere = {txt: serie >= 20 ? "SÉRIE LÉGENDAIRE !" : serie >= 10 ? "SUPER SÉRIE ×" + serie : "SÉRIE ×" + serie, t: performance.now()}; }
 
 function appui(l){
-  window.Musique.note(SEMI[l], .45);
-  if (!run || run.auto) return;
+  if (!run || run.auto){ window.Musique.note(midiCol(l) - 60, .45); return; }
   var t = temps(), meilleur = null, mg = .3;
   run.notes.forEach(function(n){ if (n.l != l || n.etat) return; var e = Math.abs(n.t - t); if (e < mg){ mg = e; meilleur = n; } });
-  if (!meilleur){ run.combo = 0; run.parfaits = 0; afficher("Raté", false); maj(); return; }
+  if (!meilleur){ window.Musique.note(midiCol(l) - 60, .45); run.combo = 0; run.parfaits = 0; afficher("Raté", false); maj(); return; }
   var par = mg < .11;
   meilleur.etat = par ? 2 : 1; meilleur.flash = performance.now(); run.bas[l] = meilleur; run.touches++; run.combo++;
   run.parfaits = par ? run.parfaits + 1 : 0;
   run.pts += Math.round((par ? 100 : 60) * (1 + Math.min(run.combo, 20) / 20));
-  window.Musique.note(SEMI[l], Math.max(meilleur.d, .3));   // la note dure autant que la tuile
+  meilleur.coupe = window.Musique.note(meilleur.m - 60, Math.max(meilleur.d, .3));   // un seul son, qui dure autant que la tuile
   eclats(l, par ? 14 : 6, COLS[l], par); afficher(par ? "Parfait !" : "Bien", true);
   if (par && run.parfaits >= 5 && run.parfaits % 5 == 0) fete(run.parfaits);
   maj(); }
-function relache(l){ if (!run || run.auto) return; var n = run.bas[l]; if (n && !n.paye && temps() < n.t + n.d * .8) n.tenue = false; run.bas[l] = null; }
+function relache(l){ if (!run || run.auto) return; var n = run.bas[l], t = temps();
+  if (n && t < n.t + n.d - .05 && n.coupe) n.coupe();   // lâcher la touche arrête le son
+  if (n && !n.paye && t < n.t + n.d * .8) n.tenue = false; run.bas[l] = null; }
 
 function boucle(){ if (!run) return; var t = temps();
   run.notes.forEach(function(n){
-    if (run.auto && !n.etat && t >= n.t){ n.etat = 2; n.flash = performance.now(); window.Musique.note(SEMI[n.l], Math.max(n.d, .3)); eclats(n.l, 8, COLS[n.l], false);
+    if (run.auto && !n.etat && t >= n.t){ n.etat = 2; n.flash = performance.now(); window.Musique.note(n.m - 60, Math.max(n.d, .3)); eclats(n.l, 8, COLS[n.l], false);
       var b = el.keys.children[n.l]; b.classList.add("p"); setTimeout(function(){ b.classList.remove("p"); }, Math.min(n.d * 1000, 400)); }
     else if (!run.auto && !n.etat && t > n.t + .3){ n.etat = -1; run.combo = 0; run.parfaits = 0; afficher("Raté", false); maj(); }
     if (!run.auto && n.etat > 0 && n.long && !n.paye && t >= n.t + n.d){ n.paye = true; if (n.tenue){ run.pts += 50; afficher("Tenue ! +50", true); maj(); } } });
@@ -123,7 +129,7 @@ function tuile(x, y0, ww, h, l, bg, lum){
   if (lum > 0){ cx.fillStyle = "rgba(255,255,255," + (.7 * lum) + ")"; cx.beginPath(); cx.roundRect ? cx.roundRect(x, y0, ww, h, 9) : cx.rect(x, y0, ww, h); cx.fill(); }
   cx.fillStyle = "rgba(255,255,255,.45)"; cx.beginPath(); cx.roundRect ? cx.roundRect(x + 4, y0 + 3, ww - 8, 5, 3) : cx.rect(x + 4, y0 + 3, ww - 8, 5); cx.fill();
   cx.fillStyle = "rgba(0,0,0,.3)"; cx.fillRect(x + 3, y0 + h - 4, ww - 6, 3);
-  cx.fillStyle = "#fff"; cx.font = "700 12px sans-serif"; cx.textAlign = "center"; cx.fillText(NM[l], x + ww / 2, y0 + h - 9); }
+  cx.fillStyle = "#fff"; cx.font = "700 12px sans-serif"; cx.textAlign = "center"; cx.fillText(nomCol(l), x + ww / 2, y0 + h - 9); }
 function dessiner(t, anime){
   var dpr = window.devicePixelRatio || 1, W = el.cv.clientWidth, H = el.cv.clientHeight, now = performance.now(), dt = Math.min(.05, (now - dernier) / 1000); dernier = now;
   if (!W) return;
@@ -165,6 +171,12 @@ function dessiner(t, anime){
 el.x.addEventListener("click", function(){ if (!el.jeu.hidden) versMenu(); else fermer(); });
 el.go.addEventListener("click", function(){ if (run) arreter(); else lancer(false); });
 el.demo.addEventListener("click", function(){ lancer(true); });
+var pauseA = 0;
+document.addEventListener("visibilitychange", function(){
+  if (!run) return;
+  if (document.hidden){ pauseA = performance.now(); cancelAnimationFrame(raf); }
+  else if (pauseA){ run.t0 += performance.now() - pauseA + 1500; pauseA = 0; dernier = performance.now(); boucle(); }   // on reprend 1,5 s avant l'endroit quitté
+});
 var presse = {};
 document.addEventListener("keydown", function(e){
   if (el.hero.hidden || e.ctrlKey || e.metaKey || e.altKey) return;

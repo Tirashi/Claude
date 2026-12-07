@@ -64,7 +64,7 @@ function voix(ctx, dest, t, def, amb, dur, tim){
     var d0 = Math.max(dur, .1);
     if (tim.m == "piano"){ var dec = Math.min(d0, 1.2) + .1; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.3, t + .005); g.gain.exponentialRampToValueAtTime(.04, t + dec); g.gain.exponentialRampToValueAtTime(.0005, t + dec + .2); fn = t + dec + .25; }
     else { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2, t + .04); g.gain.setValueAtTime(.17, Math.max(t + .05, t + d0 - .06)); g.gain.exponentialRampToValueAtTime(.001, t + d0 + .12); fn = t + d0 + .15; }
-    a1.start(t); a2.start(t); a1.stop(fn); a2.stop(fn); return;
+    a1.start(t); a2.start(t); a1.stop(fn); a2.stop(fn); return g;
   }
   if (def.type == "d"){
     if (def.id == 0){ var o = ctx.createOscillator(); o.connect(g); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
@@ -78,7 +78,7 @@ function voix(ctx, dest, t, def, amb, dur, tim){
   var fin = t + Math.max(dur, .1);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .01);
   g.gain.setValueAtTime(v * .85, Math.max(t + .02, fin - .06)); g.gain.exponentialRampToValueAtTime(.001, fin + .06);
-  o2.start(t); o2.stop(fin + .08);
+  o2.start(t); o2.stop(fin + .08); return g;
 }
 function plage(m){ return boucle ? [page * PAS_PAGE, page * PAS_PAGE + PAS_PAGE] : [0, m.pages * PAS_PAGE]; }   // les pas joués : tout le morceau, ou la page à l'écran
 function pasSec(m){ return 60 / m.bpm / 2; }   // un pas = une croche
@@ -87,6 +87,7 @@ function pasSec(m){ return 60 / m.bpm / 2; }   // un pas = une croche
 var pasT = 0, boucle = false, jouer = false, pasLu = 0, tProch = 0, file = [], tmr = 0, raf = 0, page = 0, pasVu = -1;
 function planifier(){
   var m = song(), sec = pasSec(m);
+  if (tProch < ac.currentTime - .05) tProch = ac.currentTime + .02;   // retard (appli en arrière-plan) : on saute les notes perdues au lieu de les jouer d'un coup
   while (tProch < ac.currentTime + .12){
     var pl = plage(m); if (pasLu < pl[0] || pasLu >= pl[1]) pasLu = pl[0];
     for (var r = 0; r < NB; r++){ var L = m.rangs[r][pasLu]; if (L > 0 && !m.mute[DEFS[r].type]) voix(ac, sortie, tProch, DEFS[r], m.amb, L * sec, m.tim); }
@@ -382,6 +383,10 @@ el.json.onclick = function(){
   telecharge(new Blob([JSON.stringify(o)], {type: "application/json"}), "morceau-" + (banque.cur + 1) + ".musique.json"); toast("Morceau enregistré pour les jeux");
 };
 
-window.Musique = {lib: lib, timbre: function(v){ var m = song(); if (v && v != m.tim.m){ m.tim.m = v; sauver(); majVue(); } return m.tim.m; }, note: function(x, dur){ var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim); }, AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
+window.Musique = {lib: lib, timbre: function(v){ var m = song(); if (v && v != m.tim.m){ m.tim.m = v; sauver(); majVue(); } return m.tim.m; }, note: function(x, dur){   // joue une note ; renvoie de quoi l'arrêter plus tôt
+    var m = song(); ctxAudio(); var g = voix(ac, sortie, ac.currentTime + .01, {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim);
+    return function(){ if (!g) return; var t = ac.currentTime, p = g.gain;
+      if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
+      p.setTargetAtTime(0, t, .03); g = null; }; }, AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
 bati(); bSlots(); barres(); majVue(); majHisto();
 })();

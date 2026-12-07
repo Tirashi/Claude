@@ -63,3 +63,12 @@ Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque chan
 - **Piano Hero** : A S D F G H J K = do à do (positions physiques de la rangée du milieu ; les lettres affichées sur les touches suivent la disposition du clavier quand le navigateur la donne, AZERTY compris), Espace = jouer / arrêter, Échap = retour. Lettres visibles seulement avec une souris (`hover:hover` et `pointer:fine`).
 - **Clavier de l'atelier** : mêmes lettres pour les touches blanches, W E T Y U pour les noires ; l'enregistrement marche aussi. Espace lance et arrête la lecture du séquenceur.
 - PC : Piano Hero plus large (560 px) et zone de jeu plus haute.
+
+## Feuille de route du 07/12 (analyse, tout est retenu par l'utilisateur)
+1. ✅ **Corrections** (07/12) : un seul son par appui dans Piano Hero (il y en avait deux) ; partie mise en pause quand l'appli passe en arrière-plan (reprise 1,5 s avant) ; plus de rafale de notes dans le séquenceur au retour (le programmateur saute le retard) ; lâcher la touche coupe le son d'une note tenue (`Musique.note()` renvoie une fonction d'arrêt).
+2. ✅ **Lot D** (07/12) : airs dans `musique/airs.js` (`window.MusiqueAirs`, notes écrites « sol3:2 », « - » = silence, catégorie) ; chaque air est posé sur 8 touches blanches consécutives (do4–do5 s'il y tient, sinon à partir de sa note la plus grave), les touches portent les vrais noms ; Au clair de la lune revient dans sa vraie tonalité (sol3 à mi4), l'Ode retrouve son sol grave ; liste groupée par catégorie ; contrôle des airs dans `outils/verifications.js` (8 decies).
+3. **Maquette du grand clavier en paysage** (2 octaves, touches noires, portrait gardé avec bouton d'octave).
+4. **Lot A** : mode Entraînement (l'air attend la bonne note, boucle d'un passage), accompagnement batterie + basse, paroles sur les tuiles, réglage du décalage (casque Bluetooth), records par air et vitesse dans le volet de l'accueil, étoiles dans le transfert `LUDO1-`.
+5. **Lot B** : « Jouer mon morceau » (un morceau du séquenceur devient un air), air du jour (une tentative classée).
+6. **Airs** : les 24 propositions par lots (Comptines, Chansons du monde, Noël, Classiques).
+7. **Lot C** : noms des morceaux et plus d'emplacements, 10 rangées de mélodie en option, enchaînement des pages (couplet / refrain), partage par code texte, volume par piste.
