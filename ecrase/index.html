@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Écrase !</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#d8b886">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ludothèque">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Menu -->
+  <section class="ecran on" id="menu">
+    <div class="titre"><h1>Écrase !</h1><p>Éclate, écrase… mais pas les abeilles.</p></div>
+    <button class="gros" data-go="wrap"><canvas class="ico" width="120" height="120" data-ico="wrap"></canvas><span><b>Papier bulle</b><i id="r-wrap"></i></span></button>
+    <button class="gros" data-go="soap"><canvas class="ico" width="120" height="120" data-ico="soap"></canvas><span><b>Bulles de savon</b><i id="r-soap"></i></span></button>
+    <button class="gros" data-go="niveaux"><canvas class="ico" width="120" height="120" data-ico="hunt"></canvas><span><b>Chasse aux bestioles</b><i id="r-hunt"></i></span></button>
+    <div class="liens"><button class="petit" id="b-son">Son : oui</button><a href="../index.html" class="ludo-retour">◀ Ludothèque</a></div>
+  </section>
+
+  <!-- Niveaux de la chasse -->
+  <section class="ecran" id="niveaux">
+    <div class="titre"><h1>Chasse</h1><p>Six niveaux, trois étoiles chacun.</p></div>
+    <div id="liste"></div>
+    <div class="liens"><button class="petit" data-go="menu">◀ Menu</button></div>
+  </section>
+
+  <!-- Jeu -->
+  <section class="ecran" id="jeu">
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div class="hud"><div class="pill" id="pScore"></div><div class="pill" id="pMid"></div><div class="pill" id="pRight"></div></div>
+      <div class="cible" id="pCible"></div>
+      <div class="bas"><button class="petit" id="b-pause">II Pause</button></div>
+      <div class="ov" id="ov"><div class="card"><h2 id="ovT"></h2><p id="ovP"></p><div class="etoiles" id="ovE"></div><div class="btns" id="ovB"></div></div></div>
+    </div>
+  </section>
+
+</div>
+<script src="jeu.js"></script>
+</body>
+</html>
