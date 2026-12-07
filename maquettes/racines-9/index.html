@@ -43,11 +43,11 @@ canvas#sc{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixel
   <div id="seeds" class="pn hide"></div>
   <div id="dock" class="pn"></div>
 </div>
-<div id="note" class="pn"><b>Maquette 9 :</b> l’interface vient du pack (horloge jour / nuit, panneaux et emplacements d’inventaire en terre cuite) ; la terre retournée prend l’intérieur du pack (bloc sans ronds) et dessine son contour orange tout seul, pour que toutes les formes (1, 2, 3 cases de large…) restent cohérentes ; la grange est une ruine <b>à rénover</b> (touche-la : 6 bois + 4 pierre), les bâtiments du pack sont tous prêts à l’emploi, et les murs et toits <b>modulaires</b> permettront d’en générer d’autres. Même jeu qu’avant : hache, pioche, houe, graines, arrosoir, arroseur. Pas d’énergie.</div>
+<div id="note" class="pn"><b>Maquette 9 :</b> l’interface vient du pack (horloge jour / nuit, panneaux et emplacements d’inventaire en terre cuite) ; la terre retournée utilise enfin la feuille comme prévu : c’est une <b>autotuile de 47 tuiles</b>, chaque case choisit la sienne selon ses 8 voisins ; la houe a son animation ; la grange est une ruine <b>à rénover</b> (touche-la : 6 bois + 4 pierre), les bâtiments du pack sont tous prêts à l’emploi, et les murs et toits <b>modulaires</b> permettront d’en générer d’autres. Même jeu qu’avant : hache, pioche, houe, graines, arrosoir, arroseur. Pas d’énergie.</div>
 <img id="gal" src="img/premade.png" alt="bâtiments du pack">
 <script>
 const IMG={};let pend=0;
-['crops','dirt','wetdirt','grass','trees','fruit','build','items','stones','natdecor','forage','objects','fences','sprink','decor','clock','blocks','slot','premade','boy_idle_down','boy_chop_down','boy_mine_down','boy_water_down'].forEach(n=>{pend++;const i=new Image();i.onload=()=>{if(!--pend)go();};i.src='img/'+n+'.png';IMG[n]=i;});
+['crops','dirt','wetdirt','grass','trees','fruit','build','items','stones','natdecor','forage','objects','fences','sprink','decor','clock','blocks','slot','premade','boy_idle_down','boy_chop_down','boy_mine_down','boy_water_down','boy_hoe_down'].forEach(n=>{pend++;const i=new Image();i.onload=()=>{if(!--pend)go();};i.src='img/'+n+'.png';IMG[n]=i;});
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 const TW=12,TH=24,sc=document.getElementById('sc'),g=sc.getContext('2d');
 const hs=(x,y)=>{let h=(x*73856093)^(y*19349663);h=(h^(h>>>13))*1274126177;return (h>>>0)%1000;};
@@ -92,41 +92,14 @@ const DEF={
 };
 function rectOf(o){const d=DEF[o.k];const cx=o.tx*16+8,by=o.ty*16+16;return [cx-d.w/2-1,by-d.h-1,d.w+2,d.h+2];}
 /* ---- terre retournée : raccord des tuiles du pack ---- */
-function tile(x,y){const t=(a,b)=>b>=0&&b<TH&&a>=0&&a<TW&&till[b][a];
-  const n=t(x,y-1),s=t(x,y+1),w=t(x-1,y),e=t(x+1,y);
-  if(!n&&!s&&!w&&!e)return[0,3];
-  if(!w&&!e)return[0,!n?0:!s?2:1];
-  if(!n&&!s)return[!w?1:!e?3:2,3];
-  return[!w?8:!e?11:9,!n?0:!s?3:2];}
-/* ---- terre retournée : intérieur du pack (tuile propre du bloc de droite) + contour calculé, pour toutes les formes ---- */
-const TC=mk(192,384),TCg=TC.getContext('2d');let tillKey='',PAT={},FR={};
-function patterns(){
-  ['dirt','wetdirt'].forEach(n=>{const c=mk(16,16);c.getContext('2d').drawImage(IMG[n],9*16,2*16,16,16,0,0,16,16);PAT[n]=c.getContext('2d').getImageData(0,0,16,16).data;
-    /* couleurs du contour : les plus fréquentes à 1, 2 et 3 pixels du vide, dans le bloc de droite */
-    const sh=mk(64,64),x=sh.getContext('2d');x.drawImage(IMG[n],128,0,64,64,0,0,64,64);const d=x.getImageData(0,0,64,64).data,W=64,dist=new Int8Array(W*W).fill(9),q=[];
-    for(let i=0;i<W*W;i++)if(d[i*4+3]<20){dist[i]=0;q.push(i);}
-    for(let h=0;h<q.length;h++){const p=q[h],px=p%W,py=(p/W)|0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=W||ny>=W)return;const k=ny*W+nx;if(dist[k]===9){dist[k]=dist[p]+1;q.push(k);}});}
-    const cnt=[{},{},{},{}];for(let i=0;i<W*W;i++){const k=dist[i];if(k>=1&&k<=3){const c=d[i*4]+','+d[i*4+1]+','+d[i*4+2];cnt[k][c]=(cnt[k][c]||0)+1;}}
-    const top=(k,i)=>Object.entries(cnt[k]).sort((a,b)=>b[1]-a[1])[i][0].split(',').map(Number);FR[n]=[top(1,0),top(2,1),top(3,0),top(2,0)];});
-}
-const KER=[];for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const r=Math.hypot(dx,dy);if(r>0&&r<=3.2)KER.push([dx,dy,r]);}KER.sort((a,b)=>a[2]-b[2]);
-function drawTill(now){
-  let key='';for(let y=0;y<TH;y++)for(let x=0;x<TW;x++)key+=till[y][x]?(wet[y][x]>now?2:1):0;
-  if(key!==tillKey){tillKey=key;
-    const W=192,H=384,img=TCg.createImageData(W,H),o=img.data;
-    const jx=py=>(hs(3,py>>2)%3)-1,jy=px=>(hs(px>>2,5)%3)-1;
-    const tl=(px,py)=>{px+=jx(py);py+=jy(px);const x=px>>4,y=py>>4;return px>=0&&py>=0&&x<TW&&y<TH&&till[y][x];};
-    for(let py=0;py<H;py++)for(let px=0;px<W;px++){
-      if(!tl(px,py))continue;
-      let d=4;for(const [dx,dy,r] of KER){if(!tl(px+dx,py+dy)){d=Math.max(1,Math.round(r));break;}}
-      const n=hs(px,py)%100,w=wet[py>>4][px>>4]>now,nm=w?'wetdirt':'dirt';let c;
-      if(d===1&&n<10)continue;
-      if(d>=4||(d===3&&n<40))c=PAT[nm].slice(((py&15)*16+(px&15))*4,((py&15)*16+(px&15))*4+3);
-      else c=d===1?FR[nm][0]:d===2?(n<45?FR[nm][3]:FR[nm][1]):FR[nm][n<50?1:2];
-      const i=(py*W+px)*4;o[i]=c[0];o[i+1]=c[1];o[i+2]=c[2];o[i+3]=255;}
-    TCg.putImageData(img,0,0);}
-  g.drawImage(TC,0,0);
-}
+/* La feuille tilled_dirt est une autotuile « blob » de 47 tuiles (12 × 4, la case 10,1 est vide) :
+   chaque tuile correspond à une combinaison des 8 voisins (un coin ne compte que si ses deux côtés sont là).
+   Table relevée pixel par pixel dans la feuille (ordre N, NE, E, SE, S, SW, W, NW). */
+const BLOB={'00000000':[0,3],'00000010':[3,3],'00001000':[0,0],'00001010':[3,0],'00001110':[11,0],'00100000':[1,3],'00100010':[2,3],'00101000':[1,0],'00101010':[2,0],'00101110':[6,0],'00111000':[8,0],'00111010':[5,0],'00111110':[10,0],'10000000':[0,2],'10000010':[3,2],'10000011':[11,3],'10001000':[0,1],'10001010':[3,1],'10001011':[7,2],'10001110':[7,1],'10001111':[11,2],'10100000':[1,2],'10100010':[2,2],'10100011':[6,3],'10101000':[1,1],'10101010':[2,1],'10101011':[4,0],'10101110':[4,3],'10101111':[11,1],'10111000':[4,1],'10111010':[7,3],'10111011':[10,2],'10111110':[9,0],'10111111':[6,1],'11100000':[8,3],'11100010':[5,3],'11100011':[9,3],'11101000':[4,2],'11101010':[7,0],'11101011':[10,3],'11101110':[9,1],'11101111':[6,2],'11111000':[8,1],'11111010':[8,2],'11111011':[5,2],'11111110':[5,1],'11111111':[9,2]};
+function tile(x,y){const t=(a,b)=>b>=0&&b<TH&&a>=0&&a<TW&&!!till[b][a];
+  const N=t(x,y-1),E=t(x+1,y),S=t(x,y+1),W=t(x-1,y);
+  const NE=N&&E&&t(x+1,y-1),SE=S&&E&&t(x+1,y+1),SW=S&&W&&t(x-1,y+1),NW=N&&W&&t(x-1,y-1);
+  return BLOB[[N,NE,E,SE,S,SW,W,NW].map(v=>v?1:0).join('')];}
 /* ---- dessin ---- */
 const OUT=document.getElementById('toast');
 function toast(t){OUT.textContent=t;OUT.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>OUT.style.opacity=0,2200);}
@@ -135,7 +108,7 @@ function stageOf(c){const cr=CROPS[c.k],n=cr.st.length,i=Math.min(n-1,Math.floor
 function draw(now){
   const t=now/1000;
   for(let r=0;r<TH;r++)for(let c=0;c<TW;c++){const k=hs(c,r)%10,cl=c>=CLEAR.x0&&c<=CLEAR.x1&&r>=CLEAR.y0&&r<=CLEAR.y1;T('grass',cl||k<6?3:k<8?4:5,0,c*16,r*16);}
-  drawTill(now);
+  for(let r=0;r<TH;r++)for(let c=0;c<TW;c++)if(till[r][c]){const [a,b]=tile(c,r);T(wet[r][c]>now?'wetdirt':'dirt',a,b,c*16,r*16);}
   /* maison */
   put('premade',104,15,64,68,46,8*16);
   if(!barn)g.filter='grayscale(.85) brightness(.7) sepia(.35)';put('premade',11,516,90,81,142,8*16);g.filter='none';
@@ -149,7 +122,7 @@ function draw(now){
       if(i===cr.st.length-1)L.push([y*16+30,()=>{g.fillStyle='rgba(255,247,200,.9)';g.beginPath();g.arc(x*16+8,y*16-4+Math.sin(now/200)*1.5,3.2,0,7);g.fill();}]);}
     if(spr[y][x])L.push([y*16+15,()=>{g.globalAlpha=.45;g.drawImage(IMG.sprink,48,0,48,48,x*16-16,y*16-16,48,48);g.globalAlpha=1;g.drawImage(IMG.sprink,16,16,16,16,x*16,y*16,16,16);}]);
   }
-  L.push([hero.ty*16+16+1,()=>{const k=hero.anim?hero.kind:'idle',sh={chop:'boy_chop_down',mine:'boy_mine_down',water:'boy_water_down',idle:'boy_idle_down'}[k],n=k==='idle'?6:7;let f=0;if(hero.anim){f=Math.min(n-1,Math.floor((now-hero.anim)/60));if(now-hero.anim>480)hero.anim=null;}else f=Math.floor(now/180)%n;g.drawImage(IMG[sh],f*64,0,64,64,hero.tx*16+8-32,hero.ty*16+16-52,64,64);}]);
+  L.push([hero.ty*16+16+1,()=>{const k=hero.anim?hero.kind:'idle',sh={chop:'boy_chop_down',mine:'boy_mine_down',water:'boy_water_down',hoe:'boy_hoe_down',idle:'boy_idle_down'}[k],n=k==='idle'?6:7;let f=0;if(hero.anim){f=Math.min(n-1,Math.floor((now-hero.anim)/60));if(now-hero.anim>480)hero.anim=null;}else f=Math.floor(now/180)%n;g.drawImage(IMG[sh],f*64,0,64,64,hero.tx*16+8-32,hero.ty*16+16-52,64,64);}]);
   L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
   FX.forEach(f=>{const a=(now-f.t0)/1200;if(a>1)return;g.globalAlpha=1-a*a;g.fillStyle='#fff';g.font='bold 7px Nunito, sans-serif';g.textAlign='center';g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.7)';if(f.ic){g.drawImage(IMG.crops,f.ic[0]*16,f.ic[1]-16,16,32,f.x-8,f.y-28-a*14,16,32);}g.strokeText(f.txt,f.x,f.y-a*16);g.fillText(f.txt,f.x,f.y-a*16);g.globalAlpha=1;});
   while(FX.length&&now-FX[0].t0>1200)FX.shift();
@@ -186,7 +159,7 @@ function act(tx,ty,now){
     return;
   }
   /* terrain nu */
-  if(tool==='houe'){hero.anim=now;hero.kind='mine';
+  if(tool==='houe'){hero.anim=now;hero.kind='hoe';
     if(OBJ.some(o=>!o.gone&&o.hp>0&&DEF[o.k].hit&&o.tx===tx&&o.ty===ty)){toast('Il faut d’abord dégager');return;}
     if(crop[ty][tx]||spr[ty][tx]){toast('Quelque chose pousse déjà ici');return;}
     till[ty][tx]=till[ty][tx]?0:1;wet[ty][tx]=0;return;}
@@ -209,29 +182,14 @@ function dock(){const d=document.getElementById('dock');d.innerHTML='';
     b.appendChild(c);b.append(nm);b.onclick=()=>{tool=id;document.getElementById('seeds').classList.toggle('hide',id!=='graines');dock();};d.appendChild(b);});}
 function seeds(){const el=document.getElementById('seeds');el.innerHTML='';CROPS.forEach((cr,i)=>{const d=document.createElement('div');if(i===seed)d.className='on';const c=mk(16,16);c.getContext('2d').drawImage(IMG.crops,cr.pk*16,cr.y,16,16,0,0,16,16);d.appendChild(c);d.append(cr.n.split(' ')[0]);d.onclick=()=>{seed=i;seeds();dock();};el.appendChild(d);});}
 sc.addEventListener('pointerdown',e=>{const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*192,y=(e.clientY-r.top)/r.height*384;act(Math.floor(x/16),Math.floor(y/16),performance.now());});
-function sansTrous(img){
-  /* bloc de droite de la feuille de terre (colonnes 8 à 11) : le plein, sans ronds ; une case vide et deux taches restent à reboucher avec la terre 16 px plus à gauche */
-  const k=mk(img.width,img.height),x=k.getContext('2d');x.drawImage(img,0,0);
-  const d=x.getImageData(0,0,k.width,k.height),a=d.data,w=k.width,h=k.height,seen=new Uint8Array(w*h);
-  for(let s=0;s<w*h;s++){
-    if(seen[s]||a[s*4+3]>20||(s%w)<128)continue;
-    const comp=[s];seen[s]=1;let edge=false;
-    for(let i=0;i<comp.length;i++){const p=comp[i],px=p%w,py=(p/w)|0;
-      if(px===0||py===0||px===w-1||py===h-1)edge=true;
-      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)return;const q=ny*w+nx;if(!seen[q]&&a[q*4+3]<=20){seen[q]=1;comp.push(q);}});}
-    if(edge||comp.length>320)continue;
-    comp.forEach(p=>{let q=p-16;if(a[q*4+3]<=20||comp.includes(q))q=p+16;if(a[q*4+3]>20){a[p*4]=a[q*4];a[p*4+1]=a[q*4+1];a[p*4+2]=a[q*4+2];a[p*4+3]=255;}});
-  }
-  x.putImageData(d,0,0);return k;
-}
 function ui(){
   const crop=(im,x,y,w,h)=>{const c=mk(w,h);c.getContext('2d').drawImage(IMG[im],x,y,w,h,0,0,w,h);return c.toDataURL();};
   const r=document.documentElement.style;
   r.setProperty('--pnu','url('+crop('blocks',16,64,48,48)+')');r.setProperty('--slot','url('+crop('slot',30,30,20,20)+')');r.setProperty('--slotsel','url('+crop('slot',77,29,22,22)+')');
   document.querySelector('#clock canvas').getContext('2d').drawImage(IMG.clock,22,22,88,34,0,0,88,34);
 }
-function go(){patterns();IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
-window.M8={FR,RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
+function go(){ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
+window.M8={RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
 </script>
 </body>
 </html>
