@@ -149,3 +149,4 @@ html:not(.clair) .hkeys .key.noire.p{background:var(--k)}
 .hkeys .key.attendu{animation:attend .6s infinite alternate}
 @keyframes attend{from{background:var(--pad)}to{background:var(--k);color:#000}}
 .hero.grand #hjeu>.top{flex-wrap:wrap;justify-content:flex-end}
+.carte.jour{background:linear-gradient(135deg,var(--on),var(--btn));box-shadow:inset 0 0 0 2px var(--onring)}

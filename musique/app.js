@@ -334,6 +334,7 @@ el.pk.addEventListener("pointerup", lacher); el.pk.addEventListener("pointercanc
 function reglages(v){ el.voile.hidden = !v; }
 el.regl.onclick = function(){ reglages(true); }; el.fermer.onclick = function(){ reglages(false); };
 el.voile.addEventListener("click", function(e){ if (e.target == el.voile) reglages(false); else if (e.target.closest("#modeles .btn, #hasard")) reglages(false); });
+document.getElementById("phmoi").onclick = function(){ reglages(false); if (!window.MusiqueHero || !window.MusiqueHero.jouerMorceau(banque.cur)) toast("Pose d'abord des notes de mélodie (les 6 rangées du haut)."); };
 function onglet(o){ if (o == "hero"){ if (window.MusiqueHero) window.MusiqueHero.ouvrir(); return; }
   el.clavier.hidden = o != "clav"; if (o == "clav") bati_clavier();
   [].forEach.call(document.querySelectorAll("#onglets button"), function(b){ b.classList.toggle("on", b.dataset.o == o); }); }
