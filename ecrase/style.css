@@ -48,3 +48,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .btns{display:flex;flex-direction:column;gap:2.5cqw}
 .btns button{background:var(--jaune);border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);font-size:6cqw;padding:2.4cqw 6cqw}
 .btns button.sec{background:var(--paper)}
+.liens{flex-wrap:wrap}
+.niv small{font-size:15px;opacity:.7;line-height:1}
+.pill.urgent{color:#b01818}
+.card p i{font-size:.85em;opacity:.8}
+#menu .liens{gap:8px}#menu .liens .petit,#menu .liens a{font-size:17px;padding:7px 10px}
