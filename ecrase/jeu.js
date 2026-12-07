@@ -87,6 +87,7 @@ const clouds = [{x: 50, y: 140, s: 1}, {x: 250, y: 260, s: 1.3}, {x: 120, y: 400
 
 /* ---------- écrans ---------- */
 function montrer(id){
+  if (running && id !== "jeu") save();
   document.querySelectorAll(".ecran").forEach(e => e.classList.toggle("on", e.id === id));
   running = id === "jeu"; if (running){ resize(); last = performance.now(); }
   if (id === "menu") majMenu(); if (id === "niveaux") majNiveaux();
@@ -249,11 +250,11 @@ function updateHunt(dt){
   const h = hunt; for (const s of h.splats) s.age += dt; h.splats = h.splats.filter(s => s.age < (s.life || 2.6));
   if (h.state !== "play"){ for (const e of h.list) stepBug(e, dt * .4); return; }
   h.age += dt; h.time -= dt;
-  if (h.time <= 0){ h.time = 0; fin(!h.lv.quota); return; }
+  if (h.time <= 0){ h.time = 0; h.cause = "temps"; fin(!h.lv.quota); return; }
   h.spawn -= dt; if (h.spawn <= 0){ spawnBug(); h.spawn = rand(h.lv.pas[1], h.lv.pas[0]) * Math.max(.55, 1 - h.age / 100); }
   for (const e of h.list) stepBug(e, dt);
   h.list = h.list.filter(e => { if (e.age > 2.5 && (e.x < -80 || e.x > W + 80 || e.y < -80 || e.y > H + 80)){ if (e.carry) e.carry.lost = true; return false; } return true; });
-  if (h.cibles.length && integrite() <= 0) fin(false);
+  if (h.cibles.length && integrite() <= 0){ h.cause = "cibles"; fin(false); }
 }
 function fin(win){
   if (hunt.state !== "play") return;
@@ -308,7 +309,7 @@ function stepBug(e, dt){
     if (e.cocoon <= 0){ e.type = "butter"; delete e.trail; e.sp = SORTES.butter.sp(); e.hp = 1; e.a = rand(0, 6.28); e.age = 0; fx.push({k: "txt", x: e.x, y: e.y - 18, s: "Surprise !", age: 0, col: "#c0307a"}); }
     return;
   }
-  if (e.flip > 0){ e.flip -= dt; e.eating = null; return; }
+  if (e.flip > 0){ e.flip -= dt; e.eating = null; if (e.flip <= 0 && e.type === "scar"){ e.hp = 2; fx.push({k: "txt", x: e.x, y: e.y - 16, s: "Il se relève !", age: 0, col: INK}); } return; }
   if (e.eating){
     if (e.eating.hp <= 0){ e.eating = null; } else {
       e.bite += dt; if (e.bite > 1.6){ e.bite = 0; e.eating.hp--; sBite(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "miam", age: .5, col: INK});
@@ -373,7 +374,7 @@ function overlay(){
     btn("Menu", () => montrer(mode === "hunt" ? "niveaux" : "menu"), true);
   } else if (mode === "hunt" && hunt.state !== "play"){
     const win = hunt.state === "win";
-    $("ovT").textContent = win ? "Bravo !" : (hunt.lives <= 0 ? "Aïe, trop de piqûres !" : "Le pique-nique est gâché…");
+    $("ovT").textContent = win ? "Bravo !" : hunt.lives <= 0 ? "Aïe, plus de cœurs !" : hunt.cause === "temps" ? "Temps écoulé !" : `${hunt.lv.nomCible === "Salades" ? "Le potager est dévoré…" : "Le pique-nique est gâché…"}`;
     $("ovP").textContent = win ? `${hunt.score} écrasé${hunt.score > 1 ? "s" : ""}` : "Réessaie !";
     $("ovE").textContent = win ? "★".repeat(hunt.stars) + "☆".repeat(3 - hunt.stars) : "";
     if (win && niveau < LV.length - 1) btn("Niveau suivant", () => lancer("hunt", niveau + 1));
@@ -642,11 +643,18 @@ function icones(){
 }
 
 /* ---------- lancement ---------- */
+// d) pause automatique et sauvegarde quand on quitte l'appli (appel, notification…)
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return; save();
+  if (running && mode === "hunt" && hunt.state === "play" && !hunt.attente && !paused){ paused = true; overlay(); }
+});
+addEventListener("pagehide", save);
+
 icones(); montrer("menu"); requestAnimationFrame(frame);
 
 // Pour les tests et les étiquettes (outils/etiquettes.js)
 window.Ecrase = {
-  lancer, jouer(){ if (hunt) hunt.attente = false; overlay(); }, etat: () => ({mode, wrap, soap, hunt, D}), LV,
+  lancer, montrer, jouer(){ if (hunt) hunt.attente = false; overlay(); }, etat: () => ({mode, wrap, soap, hunt, D}), LV,
   avancer(s){ const n = Math.round(s / .05); for (let i = 0; i < n; i++) if (!paused) update(.05); render(); },
   taper(x, y){ tap(x, y, true); }, fin, reset(){ D = DEF(); save(); }
 };
