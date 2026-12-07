@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 06/12 : Mon journal
+Maquette 3 (packs itch.io) : le pixel pour le décor est refusé, textures dessinées retenues, mode expert gardé. Programmé dans `journal/` : étagère (tranches ajustées), couverture, pages (papiers, polices, mise en forme, Markdown, texte déplaçable, dessin vectoriel), atelier de tampons rognés, pose / rotation / taille, page qui tourne ; fiche, objet d'étagère, icône, jaquette, polices dans `polices/`, crédits, `sw.js` v200. Voir [`specs/journal.md`](journal.md).
+
 ## 28/11 : Nurikabe et Code secret
 *Fin de journée (28/11)* : idées de jeux de société, de cartes et de tactique rangées dans `IDEES.md` (Onitama, Duel de cités, Star Realms, Conquête hexagonale à programmer…) ; couleurs du Code secret revues (rouge, jaune, vert, bleu, violet, blanc nacré, plus faciles à distinguer ; le turquoise et l'orange sont partis). Choisis le 28/11 dans une liste de jeux de réflexion et de stratégie : maquette [quatre jeux](https://claude.ai/artifact/C42vKAzCfwk77Rb1LanWb2) (Nurikabe, Code secret, Hnefatafl, Conquête), retours : Hnefatafl abandonné (« pas fun »), Conquête validée (à programmer), Code secret en deux niveaux, Nurikabe en carte illustrée ([maquette](https://claude.ai/artifact/Ezd5CSNbvSxKKkkDKsQ96z), pack LPC refusé puis Cartography Pack de Kenney). Programmés le 28/11 : `nurikabe/` (banque de 184 grilles à solution unique, 4 tailles, défi du jour, deux styles × trois thèmes) et `code-secret/` (deux niveaux, code du jour, deux styles × trois thèmes) ; accueil (fiches, icônes `isle` et `gem`, journal), classements (`SYNC` 32), transfert `LUDO1-`, `sw.js` v137, tests (`outils/logique.js`, `fumee.js`), étiquettes. Reste : essai sur le téléphone, artefacts à créer (accord de l'utilisateur), Conquête hexagonale. Cahiers des charges : [nurikabe](nurikabe.md), [code secret](code-secret.md).
 
@@ -271,3 +274,9 @@ Incrémental de flotte spatiale inspiré de *Desk Space* (Steam) : analyse du je
 - 04/12 : tremblement confirmé disparu sur le téléphone (v190).
 - 04/12 : raccords en diagonale (v189) validés sur le téléphone.
 - 04/12 (v191) : Allées et Venues, les commerces ne changent plus de type en cours de partie (`reconvertir` retiré) : un nouveau type sans place attend qu'il y en ait.
+
+## La Dernière Lanterne, Hameau caché moins déroutant (05/12)
+Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sans savoir où aller. Chemin de terre tracé de l'arrivée à la sortie du sud, Isée plus près (10, 10), panneau, rappel à chaque arrivée tant qu'on n'a pas parlé à Isée, Journal et message final de la scène avec l'itinéraire du retour. Cache v133.
+
+## 05/12 — La Dernière Lanterne : embuscade des chevaliers (retour de Robin)
+- Bloqué aux Hautes-Roches : équipe à terre après le Géant de sel, puis l'embuscade des Chevaliers de cendre se relançait à chaque pas (le déclencheur couvre la zone d'arrivée). `fin_acte3` soigne maintenant l'équipe et sauvegarde (`auto`) avant le dialogue : plus de blocage, et une défaite ramène juste avant le combat. Cache v134.

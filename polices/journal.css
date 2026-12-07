@@ -1,0 +1,10 @@
+/* Polices de Mon journal, hébergées dans le dépôt (sous-ensembles latins de Google Fonts, SIL Open Font License 1.1) :
+   Comic Neue, Dancing Script, Lora, Special Elite, Caveat, Cormorant Garamond (titres des tranches), Outfit (interface). */
+@font-face { font-family: 'Comic Neue'; font-weight: 400; font-display: swap; src: url(journal-comic-400.woff2) format('woff2'); }
+@font-face { font-family: 'Comic Neue'; font-weight: 700; font-display: swap; src: url(journal-comic-700.woff2) format('woff2'); }
+@font-face { font-family: 'Dancing Script'; font-weight: 400 700; font-display: swap; src: url(journal-dancing.woff2) format('woff2'); }
+@font-face { font-family: 'Lora'; font-weight: 400 700; font-display: swap; src: url(journal-lora.woff2) format('woff2'); }
+@font-face { font-family: 'Special Elite'; font-weight: 400; font-display: swap; src: url(journal-elite.woff2) format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 400 700; font-display: swap; src: url(journal-caveat.woff2) format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 300 700; font-display: swap; src: url(journal-cormorant.woff2) format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 100 900; font-display: swap; src: url(journal-outfit.woff2) format('woff2'); }

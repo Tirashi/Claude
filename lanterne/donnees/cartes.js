@@ -694,23 +694,24 @@ LANTERNE.cartes = {
       'Y,,,,,,,,,,,,,,,,,,Y',
       'Y,$,,,,,,,,,,,,,,$,Y',
       'Y,,,,,$,,,,,,,$,,,,Y',
-      'Y,,,,,,,,,,,,,,,,,,Y',
-      'Y,?,,,,$,,,,,$,,,?,Y',
-      'Y,,,,,,,,,,,,,,,,,,Y',
-      'Y,,$,,,,,,,,,,,,$,,Y',
-      'Y,,,,,,,,,,,,,,,,,,Y',
-      'YY,,,,,,,,,,,,,,,,YY',
-      'YYY,,,,,,,,,,,,,YYYY',
-      'YYYYYYYYY,YYYYYYYYYY'
+      'Y,,,,,,,,:,,,,,,,,,Y',
+      'Y,?,,,,$,:,,,$,,,?,Y',
+      'Y,,,,,,,,:,,,,,,,,,Y',
+      'Y,,$,,,,,:,,,,,,$,,Y',
+      'Y,,,,,,,,:,,,,,,,,,Y',
+      'YY,,,,,,,:,,,,,,,,YY',
+      'YYY,,,,,,:,,,,,,YYYY',
+      'YYYYYYYYY:YYYYYYYYYY'
     ],
     objets: [
+      { type: 'panneau', x: 10, y: 13, texte: ['Le sentier du marais est au bas du hameau, sur ce chemin.', 'Isée attend au centre, près du sentier.'] },
       { type: 'deco', x: 10, y: 3, bloque: true, tuile: 'statue_tiennot', evenement: 'statue_tiennot' },
       { type: 'lanterne', x: 15, y: 13 },
       { type: 'lanterne_oubliee', id: 'hameau', x: 3, y: 1, evenement: 'lanterne_oubliee_hameau' },
       { type: 'coffre', id: 'hameau_plume', x: 18, y: 1, contenu: { objet: 'plume', n: 1 } }
     ],
     pnj: [
-      { id: 'isee_hameau', perso: 'isee', x: 9, y: 7, evenement: 'isee_hameau' },
+      { id: 'isee_hameau', perso: 'isee', x: 10, y: 10, evenement: 'isee_hameau' },
       { id: 'dormeur', perso: 'dormeur', x: 2, y: 12, evenement: 'dormeur' }
     ],
     sorties: [{ x: 9, y: 15, vers: 'marais_cloches', a: [2, 20], dir: 'bas' }]
