@@ -1,0 +1,46 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#3b2a1f;--paper:#fff8e4;--kraft:#d8b886;--jaune:#ffc933}
+html,body{margin:0;height:100%;background:var(--kraft);color:var(--ink);font-family:'Patrick Hand',cursive;overscroll-behavior:none;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{height:100dvh;display:flex;justify-content:center}
+.ecran{display:none;width:100%;max-width:480px;height:100%;flex-direction:column;align-items:stretch;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+.ecran.on{display:flex}
+#jeu.on{padding:0;align-items:center;justify-content:center;max-width:none;overflow:hidden;background:#2a2018}
+.titre{text-align:center;margin:6px 0 4px}
+.titre h1{margin:0;font-size:58px;line-height:1;transform:rotate(-2deg);text-shadow:3px 3px 0 var(--jaune)}
+.titre p{margin:8px 0 0;font-size:21px}
+.gros{display:flex;align-items:center;gap:16px;background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:10px 14px;text-align:left;font-size:26px}
+.gros:nth-of-type(odd){transform:rotate(-.6deg)}.gros:nth-of-type(even){transform:rotate(.6deg)}
+.gros:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.gros .ico{width:64px;height:64px;flex:none}
+.gros span{display:flex;flex-direction:column}
+.gros i{font-style:normal;font-size:19px;opacity:.75}
+.liens{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:10px}
+.liens a,.petit{background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;box-shadow:2.5px 2.5px 0 var(--ink);padding:8px 14px;font-size:20px;color:var(--ink);text-decoration:none}
+#liste{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.niv{background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:10px;text-align:center;font-size:19px;min-height:120px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.niv b{font-size:34px;line-height:1}
+.niv.ferme{opacity:.45;box-shadow:none}
+.niv .st{font-size:24px;color:#e0a000;letter-spacing:2px;-webkit-text-stroke:.6px var(--ink)}
+
+#stage{position:relative;width:min(100vw,calc(100dvh*.5625));aspect-ratio:9/16;container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:3cqw;right:3cqw;top:calc(3cqw + env(safe-area-inset-top));display:flex;gap:2cqw;align-items:center;justify-content:space-between;pointer-events:none}
+.pill{display:flex;align-items:center;gap:1.6cqw;padding:1.8cqw 3.4cqw;min-height:9cqw;background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;box-shadow:2.5px 2.5px 0 var(--ink);font-size:5.2cqw;white-space:nowrap}
+.pill:nth-child(odd){transform:rotate(-1.2deg)}.pill:nth-child(even){transform:rotate(1deg)}
+.pill svg{width:6.4cqw;height:6cqw}
+.cible{position:absolute;left:50%;top:calc(17cqw + env(safe-area-inset-top));transform:translateX(-50%);background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;padding:.8cqw 3cqw;font-size:4.6cqw;display:none;pointer-events:none;white-space:nowrap;overflow:hidden;box-shadow:2.5px 2.5px 0 var(--ink)}
+.cible.on{display:block}
+.cible i{position:absolute;left:0;top:0;bottom:0;background:rgba(120,190,80,.45);z-index:0}
+.cible span{position:relative;z-index:1}
+.bas{position:absolute;left:3cqw;right:3cqw;bottom:calc(3cqw + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.bas .petit{font-size:5cqw}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.32);padding:8cqw}
+.ov.show{display:flex}
+.card{width:100%;padding:6cqw 5cqw;text-align:center;background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:5px 5px 0 var(--ink);transform:rotate(-.8deg)}
+.card h2{margin:0 0 2.5cqw;font-size:8cqw}
+.card p{margin:0 0 4cqw;font-size:5.4cqw;line-height:1.25}
+.etoiles{font-size:11cqw;color:#e0a000;-webkit-text-stroke:1px var(--ink);letter-spacing:1cqw;margin-bottom:3cqw;min-height:1em}
+.btns{display:flex;flex-direction:column;gap:2.5cqw}
+.btns button{background:var(--jaune);border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);font-size:6cqw;padding:2.4cqw 6cqw}
+.btns button.sec{background:var(--paper)}

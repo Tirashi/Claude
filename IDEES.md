@@ -107,6 +107,8 @@ Demande : moins incrémental ou rogue-lite ; Anno sur Nintendo DS, mais **une se
 
 ## 🟡 Armateur des étoiles (ex-« Flotte du bureau », idée de l'utilisateur du 25/11, nom choisi le 27/11, inspirée de *Desk Space: Idle Spacefleet clicker* sur Steam) : jeu en cours dans `flotte/` (session 1 faite le 26/11), cahier des charges [`specs/flotte-du-bureau.md`](specs/flotte-du-bureau.md)
 
+## Écrase ! (idée de l'utilisateur du 07/12) : jeu où l'on écrase des choses ; mode détente (papier bulle, bulles de savon) et mode chasse (fourmis à écraser, abeilles et coccinelles à épargner) ; [maquette jouable](https://claude.ai/artifact/MEsbhgWQwxegmqfwF9T8K9) en trois directions (A doux, B 16 bits, C papier découpé), source `maquettes/ecrase.html` ; **direction C choisie le 07/12, jeu programmé dans `ecrase/`** (v202) ; idées ensuite : classements, défi du jour, autres bestioles et niveaux
+
 ## Idées de jeux dans l'espace (à choisir)
 1. ✅ **Lune-Rover** (réalisé le 16/10 avec 30 niveaux ; 30 de plus possibles plus tard) (puzzle de programmation) — programmer à l'avance un petit robot (avancer, tourner, sauter, ramasser) pour récolter des cristaux sur la Lune ; 60 niveaux, boucles et conditions progressives, 3 étoiles pour le programme le plus court. *Rapide à faire.*
 2. **Orbite** — ✅ réalisé (30 niveaux). (arcade / physique) — lancer des sondes dont la trajectoire est courbée par la gravité des planètes pour atteindre une cible ; trous noirs, astéroïdes, portails ; 3 essais par niveau.
