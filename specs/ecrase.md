@@ -18,6 +18,10 @@ Niveau 10 « Les larves » (cuisine, gâteau) et larves dans les mix des niveaux
 4. **Défi du jour** (60 s, bestioles et cibles tirées d'après la date, une tentative classée) et 5. **Chasse sans fin** (classement, nouvelles bestioles toutes les 20 s).
 6. **Bestiaire** (13 fiches, silhouettes tant qu'on n'a pas rencontré la bestiole).
 
+## Graphismes (07/12)
+Fait sans maquette (corrections) : décor sur tout l'écran (plus de bandes noires), textes flottants empilés, bestiole aplatie avant sa tache, gâteau aux parts croquées.
+[Maquette des graphismes](https://claude.ai/artifact/MZMuDdinCcA383xqqCSiJF) (`maquettes/ecrase-graphismes.html`, faite avec les vrais dessins du jeu) : A « Découpage » (liseré blanc et ombre décalée, taches en papier déchiré, vichy bleu doux, plastique froissé), B « Aquarelle » (ombre douce, taches peintes qui bavent, lin à rayures, bulles irisées), C « Autocollants » (bord blanc fin et reflet, taches au feutre qui coulent, vichy menthe, bulles cernées) ; **en attente du choix de l'utilisateur**.
+
 ## Principes pour que ça reste drôle (décidés le 07/12)
 1. **Une règle nouvelle par niveau**, jamais plus ; chaque bestiole s'explique par son dessin et sa façon de bouger, le texte d'aide tient en une phrase.
 2. **Prévenir avant de punir** : tout danger est annoncé (ombre au sol, point d'exclamation, bulle de texte). Cases de toucher généreuses. Pas de spirale de défaite : un cœur revient après une série de 12 écrasés d'affilée.
