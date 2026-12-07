@@ -93,7 +93,9 @@ function sansTrous(img){
     const mask=new Set();
     comp.forEach(p=>{const px=p%w,py=(p/w)|0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const nx=px+dx,ny=py+dy;if(nx>=0&&ny>=0&&nx<w&&ny<h&&dx*dx+dy*dy<=20)mask.add(ny*w+nx);}});
     const copie=[];
+    const holeSet=new Set(comp);
     mask.forEach(p=>{const px=p%w,py=(p/w)|0;let src=-1;
+      if(!holeSet.has(p)){let bord=false;for(let dy=-3;dy<=3&&!bord;dy++)for(let dx=-3;dx<=3;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const q=ny*w+nx;if(a[q*4+3]<=20&&!holeSet.has(q)){bord=true;break;}}if(bord)return;}
       for(const dx of [-12,12,-16,16,-20,20]){const nx=px+dx;if(nx<0||nx>=w)continue;const q=py*w+nx;if(!mask.has(q)&&a[q*4+3]>200){src=q;break;}}
       if(src>=0)copie.push([p,a[src*4],a[src*4+1],a[src*4+2]]);});
     copie.forEach(([p,r,g,b])=>{a[p*4]=r;a[p*4+1]=g;a[p*4+2]=b;a[p*4+3]=255;});
@@ -145,7 +147,6 @@ function buildFerme(){
   const G=mk(W,H),cx=G.getContext('2d');
   grassFill(cx,0,H,1);
   blob(cx,IMG.dirt,FIELD.x,FIELD.y,FIELD.cols,FIELD.rows);
-  cx.strokeStyle='#6e3a1c';cx.lineWidth=4;cx.strokeRect(FIELD.x+2,FIELD.y+2,FIELD.cols*48-4,FIELD.rows*48-4);cx.strokeStyle='rgba(255,220,150,.35)';cx.lineWidth=2;cx.strokeRect(FIELD.x+5,FIELD.y+5,FIELD.cols*48-10,FIELD.rows*48-10);
   SLOTS.forEach(s=>{cx.fillStyle='rgba(90,40,20,.22)';cx.fillRect(s.x+1,s.y+1,46,2);cx.fillRect(s.x+1,s.y+45,46,2);cx.fillRect(s.x+1,s.y+1,2,46);cx.fillRect(s.x+45,s.y+1,2,46);});
   GR.ferme=G;
 }
