@@ -8,6 +8,9 @@ Chasse en 6 niveaux : fourmi (1 coup, vole les miettes), chenille (2 coups, mang
 ## Lot 1 fait (07/12, v203, sans maquette sur décision de l'utilisateur : « on corrigera directement »)
 Niveaux 7 (scarabée), 8 (cafard), 9 (moustique) sur un décor de **cuisine** (carrelage) ; séries « SPLOTCH ×5 » (tampon tous les 5), **pantoufle** à 8 d'affilée (une par niveau, prochain tap : cercle de 80 px, épargne les bestioles à protéger), cœur rendu à 12 ; chenille qui a mangé 3 fois → cocon 3 s (écrasable) → papillon. Reste : sauterelle, escargot, reine (jardin), à essayer et équilibrer sur le téléphone.
 
+## Larves (07/12, v204, demande de l'utilisateur)
+Niveau 10 « Les larves » (cuisine, gâteau) et larves dans les mix des niveaux 3 et 6 : lentes, gloutonnes (mangent gâteau et salades), laissent une **traînée de bave** ; à l'écrasement : très grosse flaque jaune-verdâtre qui reste 6 s, 9 gouttes de jus projetées, bruit mouillé grave, cri « Beurk ! / Berk ! / Dégoûtant ! / Splouitch ! ». Les niveaux du jardin (sauterelle, escargot, reine) deviennent 11 à 13.
+
 ## Principes pour que ça reste drôle (décidés le 07/12)
 1. **Une règle nouvelle par niveau**, jamais plus ; chaque bestiole s'explique par son dessin et sa façon de bouger, le texte d'aide tient en une phrase.
 2. **Prévenir avant de punir** : tout danger est annoncé (ombre au sol, point d'exclamation, bulle de texte). Cases de toucher généreuses. Pas de spirale de défaite : un cœur revient après une série de 12 écrasés d'affilée.

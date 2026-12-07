@@ -1,4 +1,4 @@
-/* Écrase ! — papier bulle, bulles de savon, chasse aux bestioles (6 niveaux). Direction « papier découpé ».
+/* Écrase ! — papier bulle, bulles de savon, chasse aux bestioles (10 niveaux). Direction « papier découpé ».
    Un seul fichier, scripts classiques. Sauvegarde : localStorage "ecrase.v1". Objet de test : window.Ecrase. */
 (() => {
 "use strict";
@@ -33,6 +33,7 @@ const sSoap = () => { noise(.06, 5200, .8, .6); tone(900 + rand(0, 300), 380, .1
 const sSplat = () => { noise(.14, 320, .7, 1.6); tone(140, 60, .14, "triangle", .3); vib(15); };
 const sHit = () => { noise(.08, 500, .8, 1); tone(200, 120, .08, "triangle", .2); vib(10); };
 const sBee = () => { tone(240, 110, .35, "sawtooth", .16); vib([30, 40, 30]); };
+const sSplotch = () => { noise(.28, 160, .5, 2.2); tone(260, 55, .26, "sine", .45); setTimeout(() => { noise(.12, 700, .8, 1); tone(120, 40, .18, "triangle", .3); }, 90); vib([30, 20, 50]); };
 const sBite = () => noise(.05, 900, 1.5, .5);
 const sWin = () => { tone(520, 780, .18, "triangle", .2); setTimeout(() => tone(780, 1040, .25, "triangle", .2), 160); };
 const sLose = () => { tone(300, 120, .45, "sawtooth", .12); };
@@ -45,20 +46,22 @@ const LV = [
    aide: "Écrase 15 fourmis. Épargne les abeilles et les coccinelles !"},
   {n: "Les miettes", t: 45, cibles: {crumb: 5}, nomCible: "Miettes", mix: {ant: 8, bee: 1.5, lady: 1}, pas: [1.7, 1.1],
    aide: "Les fourmis emportent les miettes ! Écrase-les avant qu'elles sortent."},
-  {n: "Le gâteau", t: 50, cibles: {cake: 1}, nomCible: "Gâteau", mix: {ant: 8, bee: 1.2, lady: .8}, pas: [1.5, 1.0],
+  {n: "Le gâteau", t: 50, cibles: {cake: 1}, nomCible: "Gâteau", mix: {ant: 7, larva: 1.5, bee: 1.2, lady: .8}, pas: [1.5, 1.0],
    aide: "Les fourmis grignotent le gâteau. Ne les laisse pas faire !"},
   {n: "Le mille-pattes", t: 50, cibles: {crumb: 4}, nomCible: "Miettes", mix: {ant: 4.5, milli: 3, bee: 1.5, lady: 1}, pas: [1.8, 1.2],
    aide: "Le mille-pattes est costaud : trois coups sur n'importe quel anneau."},
   {n: "Le potager", t: 55, cibles: {lettuce: 3}, nomCible: "Salades", mix: {cat: 6, ant: 1, butter: 2, bee: 1}, pas: [1.6, 1.1],
    aide: "Les chenilles dévorent les salades (deux coups). Attention : une chenille bien nourrie devient un papillon !"},
-  {n: "Le grand pique-nique", t: 70, cibles: {cake: 1, crumb: 3}, nomCible: "Pique-nique", mix: {ant: 3.5, cat: 1.5, milli: 1.5, bee: 1.5, lady: 1, butter: 1}, pas: [1.2, .8],
+  {n: "Le grand pique-nique", t: 70, cibles: {cake: 1, crumb: 3}, nomCible: "Pique-nique", mix: {ant: 3.5, cat: 1.5, milli: 1.5, larva: 1.5, bee: 1.5, lady: 1, butter: 1}, pas: [1.2, .8],
    aide: "Tout le monde est invité. Protège le gâteau et les miettes !"},
   {n: "Le scarabée", t: 50, cibles: {cake: 1}, nomCible: "Gâteau", deco: "cuisine", mix: {scar: 4, ant: 4, bee: 1, lady: 1}, pas: [1.7, 1.1],
    aide: "Le scarabée est blindé : un coup le retourne sur le dos, un second l'achève. Vite !"},
   {n: "Le cafard", t: 50, cibles: {crumb: 5}, nomCible: "Miettes", deco: "cuisine", mix: {roach: 5, ant: 3, bee: 1, lady: 1}, pas: [1.8, 1.2],
    aide: "Le cafard file comme l'éclair, mais il s'arrête net de temps en temps. Tape à ce moment-là !"},
   {n: "Le moustique", t: 50, cibles: {}, deco: "cuisine", mix: {mosq: 5, ant: 2, bee: 1.5, lady: 1}, pas: [2.0, 1.4],
-   aide: "Le moustique se pose pour piquer. Dès qu'un « ! » apparaît, écrase-le avant qu'il pique !"}
+   aide: "Le moustique se pose pour piquer. Dès qu'un « ! » apparaît, écrase-le avant qu'il pique !"},
+  {n: "Les larves", t: 50, cibles: {cake: 1}, nomCible: "Gâteau", deco: "cuisine", mix: {larva: 6, ant: 2, bee: 1, lady: 1}, pas: [1.6, 1.0],
+   aide: "Les larves sont lentes mais gloutonnes. Écrase-les… et prépare-toi aux éclaboussures !"}
 ];
 const SORTES = {
   ant:    {hp: 1, eats: ["crumb", "cake"], sp: () => rand(55, 85), R: 26, pts: 1, nom: "fourmi"},
@@ -69,6 +72,7 @@ const SORTES = {
   butter: {sp: () => rand(55, 75), R: 30, bad: "Pas le papillon !"},
   scar:   {hp: 2, eats: ["crumb", "cake"], sp: () => rand(32, 44), R: 26, pts: 2, nom: "scarabée"},
   roach:  {hp: 1, eats: ["crumb", "cake"], sp: () => rand(130, 160), R: 28, pts: 2, nom: "cafard"},
+  larva:  {hp: 1, eats: ["cake", "lettuce"], sp: () => rand(24, 34), R: 26, pts: 1, nom: "larve"},
   mosq:   {hp: 1, sp: () => rand(75, 95), R: 32, pts: 2, nom: "moustique"}
 };
 
@@ -199,8 +203,12 @@ function pantoufle(x, y){
   updHud();
 }
 function abattre(e, S){
-  hunt.score += hunt.lv.quota ? (e.type === "ant" ? 1 : 0) : 1; hunt.combo++; D.bestes++; sSplat();
+  hunt.score += hunt.lv.quota ? (e.type === "ant" ? 1 : 0) : 1; hunt.combo++; D.bestes++; if (e.type === "larva") sSplotch(); else sSplat();
   segs(e).forEach((p, i) => { if (i % 2 === 0) hunt.splats.push(splat(p[0], p[1], e.type)); });
+  if (e.type === "larva"){ // dégoûtant : grosse flaque, jus projeté, cri de dégoût
+    for (let i = 0; i < 9; i++){ const an = rand(0, 6.28), d = rand(22, 60); hunt.splats.push({x: e.x + Math.cos(an) * d, y: e.y + Math.sin(an) * d, rad: Array.from({length: 7}, () => rand(2.5, 6)), age: 0, type: "larva", life: 6}); }
+    shake = Math.max(shake, .22); fx.push({k: "txt", x: e.x, y: e.y - 34, s: ["Beurk !", "Berk !", "Dégoûtant !", "Splouitch !"][Math.random() * 4 | 0], age: 0, col: "#6a8a1a"});
+  }
   if (e.carry){ e.carry.carried = null; e.carry.x = Math.max(30, Math.min(330, e.x)); e.carry.y = Math.max(150, Math.min(520, e.y)); e.carry = null; }
   fx.push({k: "txt", x: e.x, y: e.y - 14, s: "+" + S.pts + (hunt.combo > 2 ? " x" + hunt.combo : ""), age: 0, col: INK});
   const cb = hunt.combo;
@@ -209,7 +217,7 @@ function abattre(e, S){
   if (cb === 12 && hunt.lives < 3){ hunt.lives++; fx.push({k: "txt", x: 180, y: 300, s: "Un cœur revient !", age: 0, col: "#d02a2a"}); }
   if (hunt.lv.quota && hunt.score >= hunt.lv.quota) fin(true);
 }
-function splat(x, y, type){ const rad = []; for (let i = 0; i < 9; i++) rad.push((type === "milli" || type === "bee" ? 13 : 11) * rand(.6, 1.4)); return {x, y, rad, age: 0, type}; }
+function splat(x, y, type){ const rad = []; for (let i = 0; i < 9; i++) rad.push((type === "larva" ? 21 : type === "milli" || type === "bee" ? 13 : 11) * rand(.6, 1.4)); return {x, y, rad, age: 0, type, life: type === "larva" ? 6 : 2.6}; }
 
 /* ---------- boucle ---------- */
 let last = performance.now();
@@ -237,7 +245,7 @@ function update(dt){
   updHud();
 }
 function updateHunt(dt){
-  const h = hunt; for (const s of h.splats) s.age += dt; h.splats = h.splats.filter(s => s.age < 2.6);
+  const h = hunt; for (const s of h.splats) s.age += dt; h.splats = h.splats.filter(s => s.age < (s.life || 2.6));
   if (h.state !== "play"){ for (const e of h.list) stepBug(e, dt * .4); return; }
   h.age += dt; h.time -= dt;
   if (h.time <= 0){ h.time = 0; fin(!h.lv.quota); return; }
@@ -293,6 +301,7 @@ function stepMosq(e, dt){
 function stepBug(e, dt){
   const S = SORTES[e.type]; if (e.type === "mosq"){ stepMosq(e, dt); return; }
   e.age += dt; if (e.hit > 0) e.hit -= dt;
+  if (e.type === "larva" && hunt.state === "play"){ e.sl = (e.sl || 0) - dt; if (e.sl <= 0 && !e.eating){ e.sl = .4; hunt.splats.push({x: e.x - Math.cos(e.a) * 12, y: e.y - Math.sin(e.a) * 12, rad: [5, 6, 5, 6, 5, 6, 5, 6, 5], age: 0, type: "slime", life: 2.4}); } }
   if (e.cocoon > 0){
     e.cocoon -= dt;
     if (e.cocoon <= 0){ e.type = "butter"; delete e.trail; e.sp = SORTES.butter.sp(); e.hp = 1; e.a = rand(0, 6.28); e.age = 0; fx.push({k: "txt", x: e.x, y: e.y - 18, s: "Surprise !", age: 0, col: "#c0307a"}); }
@@ -463,7 +472,7 @@ function drawBug(e){
   if (!chain){
     c.fillStyle = "rgba(0,0,0,.16)"; const vol = e.type === "bee" || e.type === "butter" || e.type === "mosq"; c.beginPath(); c.ellipse(vol ? 6 + e.x : 3 + e.x, vol ? 15 + e.y : 6 + e.y, vol ? 13 : 16, vol ? 7 : 8, e.a, 0, 7); c.fill();
     c.translate(e.x, e.y); c.rotate(e.a); c.lineCap = "round"; c.lineJoin = "round";
-    if (e.type === "ant") ant(e); else if (e.type === "bee") bee(e); else if (e.type === "lady") lady(e); else if (e.type === "scar") scar(e);
+    if (e.type === "ant") ant(e); else if (e.type === "bee") bee(e); else if (e.type === "lady") lady(e); else if (e.type === "scar") scar(e); else if (e.type === "larva") larva(e);
     else if (e.type === "roach") roach(e); else if (e.type === "mosq") mosq(e); else butter(e);
   } else if (e.cocoon > 0) cocon(e); else drawChain(e, chain);
   c.restore();
@@ -504,6 +513,13 @@ function butter(e){
   }
   c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-10, 0); c.lineTo(9, 0); c.stroke();
   c.lineWidth = 1.6; c.beginPath(); c.moveTo(9, 0); c.lineTo(15, -6); c.moveTo(9, 0); c.lineTo(15, 6); c.stroke();
+}
+function larva(e){
+  const t = e.age * 5, xs = [-14, -5, 4, 13];
+  xs.forEach((x, i) => { const r = 8.5 - Math.abs(i - 1.4) * .9 + Math.sin(t - i * 1.0) * 1.8; c.beginPath(); c.ellipse(x, Math.sin(t - i) * .8, r + 1, r, 0, 0, 7); c.fillStyle = e.hit > 0 ? "#fff" : i % 2 ? "#efe6c2" : "#f6efd2"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.3; c.stroke(); });
+  c.fillStyle = "rgba(255,255,255,.8)"; c.beginPath(); c.ellipse(-3, -5, 7, 2, 0, 0, 7); c.fill();
+  c.beginPath(); c.arc(19, 0, 4.5, 0, 7); c.fillStyle = "#b99a55"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+  c.fillStyle = INK; c.beginPath(); c.arc(21, -1.8, 1.2, 0, 7); c.arc(21, 1.8, 1.2, 0, 7); c.fill();
 }
 function scar(e){
   const fl = e.flip > 0, w = fl ? Math.sin(e.age * 22) : Math.sin(e.age * e.sp * .2); c.strokeStyle = INK; c.lineWidth = 2.5;
@@ -568,11 +584,13 @@ function drawChain(e, pts){
   }
 }
 function drawSplat(s){
-  const a = Math.max(0, 1 - s.age / 2.6), k = Math.min(1, .4 + s.age / .08 * .6);
-  const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a"})[s.type] || "#8a4330";
+  const a = s.type === "slime" ? Math.max(0, .5 * (1 - s.age / s.life)) : Math.max(0, Math.min(1, (s.life || 2.6) - s.age) / Math.min(1, s.life || 2.6)), k = Math.min(1, .4 + s.age / .08 * .6);
+  const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a", larva: "#d3cf5a", slime: "#dfe8a8"})[s.type] || "#8a4330";
   c.save(); c.translate(s.x, s.y); c.scale(k, k); c.globalAlpha = a; c.fillStyle = col; c.beginPath();
   s.rad.forEach((r, i) => { const ang = i / s.rad.length * 6.283, px = Math.cos(ang) * r * 1.2, py = Math.sin(ang) * r; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fill();
-  c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.restore(); c.globalAlpha = 1;
+  if (s.type !== "slime"){ c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+  if (s.type === "larva" && s.rad.length > 8){ c.fillStyle = "#a6ab3c"; c.beginPath(); c.arc(-2, 1, s.rad[0] * .55, 0, 7); c.fill(); c.fillStyle = "#7d6a2a"; c.beginPath(); c.arc(s.rad[2] * .5, -s.rad[1] * .4, 3, 0, 7); c.arc(-s.rad[3] * .6, s.rad[4] * .3, 2.2, 0, 7); c.fill(); }
+  c.restore(); c.globalAlpha = 1;
 }
 function drawFx(){
   for (const f of fx){
@@ -597,7 +615,7 @@ function render(){
   if (mode === "soap") drawSoap();
   if (mode === "hunt"){
     hunt.splats.forEach(drawSplat); hunt.cibles.forEach(drawCible);
-    const ord = {milli: 0, cat: 0, scar: 1, roach: 1, ant: 1, lady: 1, butter: 2, bee: 3, mosq: 3};
+    const ord = {larva: 0, milli: 0, cat: 0, scar: 1, roach: 1, ant: 1, lady: 1, butter: 2, bee: 3, mosq: 3};
     hunt.list.slice().sort((a, b) => ord[a.type] - ord[b.type]).forEach(drawBug);
   }
   drawFx();
