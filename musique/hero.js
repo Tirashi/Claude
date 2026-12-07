@@ -48,9 +48,13 @@ function versJeu(){ arreter(); el.menu.hidden = true; el.jeu.hidden = false; el.
 function ouvrir(){ el.hero.hidden = false; document.body.style.overflow = "hidden"; versMenu(); }
 function fermer(){ arreter(); el.hero.hidden = true; document.body.style.overflow = ""; }
 
-// ---------- touches ----------
+// ---------- touches (souris, doigt, clavier d'ordinateur : A S D F G H J K) ----------
+var CODES = ["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK"];
+function lib(c){ return window.Musique.lib ? window.Musique.lib(c) : c.replace("Key", ""); }
+window.addEventListener("musique-etiquettes", function(){ [].forEach.call(el.keys.children, function(b, i){ var k = b.querySelector(".kb"); if (k) k.textContent = lib(CODES[i]); }); });
 for (var i = 0; i < 8; i++) (function(i){
   var b = document.createElement("button"); b.className = "key"; b.type = "button"; b.textContent = NM[i]; b.style.setProperty("--k", COLS[i]);
+  var kb = document.createElement("small"); kb.className = "kb"; kb.textContent = lib(CODES[i]); b.appendChild(kb);
   b.addEventListener("pointerdown", function(e){ e.preventDefault(); b.classList.add("p"); appui(i); });
   ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ b.addEventListener(ev, function(){ b.classList.remove("p"); relache(i); }); });
   el.keys.appendChild(b); })(i);
@@ -161,6 +165,15 @@ function dessiner(t, anime){
 el.x.addEventListener("click", function(){ if (!el.jeu.hidden) versMenu(); else fermer(); });
 el.go.addEventListener("click", function(){ if (run) arreter(); else lancer(false); });
 el.demo.addEventListener("click", function(){ lancer(true); });
+var presse = {};
+document.addEventListener("keydown", function(e){
+  if (el.hero.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code == "Escape"){ e.preventDefault(); el.x.click(); return; }
+  if (el.jeu.hidden) return;
+  if (e.code == "Space"){ e.preventDefault(); if (!e.repeat) el.go.click(); return; }
+  var l = CODES.indexOf(e.code); if (l < 0 || e.repeat || presse[e.code]) return;
+  e.preventDefault(); presse[e.code] = 1; var b = el.keys.children[l]; b.classList.add("p"); appui(l); });
+document.addEventListener("keyup", function(e){ var l = CODES.indexOf(e.code); if (l < 0 || !presse[e.code]) return; delete presse[e.code]; el.keys.children[l].classList.remove("p"); relache(l); });
 window.addEventListener("resize", function(){ if (!el.hero.hidden && !run && !el.jeu.hidden) dessiner(-2, 0); });
 window.MusiqueHero = {CH: CH, ORDRE: ORDRE, ouvrir: ouvrir};
 })();

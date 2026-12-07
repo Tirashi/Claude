@@ -58,3 +58,8 @@ Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque chan
 - **Ode à la joie** : forme complète A A' pont A A' (77 notes) ; la dernière note du pont (sol grave) est jouée un octave plus haut.
 - Frère Jacques, Ah ! vous dirai-je maman et le refrain de Vive le vent étaient déjà complets (les couplets de Vive le vent, trop graves, ne sont pas faits).
 - Niveaux affichés : Facile ≤ 32 notes, Moyen ≤ 45, Long au-delà.
+
+## Clavier d'ordinateur (07/12, retour : « pas facile à la souris »)
+- **Piano Hero** : A S D F G H J K = do à do (positions physiques de la rangée du milieu ; les lettres affichées sur les touches suivent la disposition du clavier quand le navigateur la donne, AZERTY compris), Espace = jouer / arrêter, Échap = retour. Lettres visibles seulement avec une souris (`hover:hover` et `pointer:fine`).
+- **Clavier de l'atelier** : mêmes lettres pour les touches blanches, W E T Y U pour les noires ; l'enregistrement marche aussi. Espace lance et arrête la lecture du séquenceur.
+- PC : Piano Hero plus large (560 px) et zone de jeu plus haute.

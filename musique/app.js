@@ -270,11 +270,33 @@ el.copier.onclick = function(){   // la page à l'écran est recopiée sur la su
 var BLANCHES = [0, 2, 4, 5, 7, 9, 11, 12], NOIRES = [1, 3, 6, 8, 10], NOMS = ["do","do♯","ré","ré♯","mi","fa","fa♯","sol","sol♯","la","la♯","si","do"];
 var gamme = true, enreg = false, tenues = {}, clavCle = "";
 function degDe(m, x){ var sc = AMBIANCES[m.amb]; if (x == 12) return 5; var i = sc.indexOf(x); return i; }   // degré de la touche dans la gamme (-1 : hors gamme)
+// clavier d'ordinateur : rangée du milieu = touches blanches, rangée du dessus = touches noires (positions physiques)
+var CODES = {KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12}, etiq = {};
+function codeDe(x){ for (var c in CODES) if (CODES[c] == x) return c; return null; }
+function lib(c){ return etiq[c] || c.replace("Key", ""); }
+if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(function(mp){
+  Object.keys(CODES).forEach(function(c){ var v = mp.get(c); if (v) etiq[c] = v.toUpperCase(); });
+  if (!el.clavier.hidden) bati_clavier(); window.dispatchEvent(new Event("musique-etiquettes")); }).catch(function(){});
+window.Musique_lib = lib;
+var enBas = {};
+function touchePc(e, bas){
+  var heroOuvert = !document.getElementById("hero").hidden; if (heroOuvert || e.ctrlKey || e.metaKey || e.altKey) return;
+  var t = e.target, tag = t && t.tagName; if (tag == "INPUT" && t.type != "range" || tag == "TEXTAREA") return;
+  if (e.code == "Space" && !el.voile.hidden == false && tag != "BUTTON"){ if (bas && !e.repeat){ e.preventDefault(); el.jouer.click(); } return; }
+  if (el.clavier.hidden || !(e.code in CODES)) return;
+  var x = CODES[e.code], b = el.pk.querySelector('[data-x="' + x + '"]'); if (!b) return;
+  e.preventDefault();
+  if (bas){ if (e.repeat || enBas[e.code]) return; enBas[e.code] = 1; b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, cancelable: true, pointerId: 1000 + x})); }
+  else { if (!enBas[e.code]) return; delete enBas[e.code]; b.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, cancelable: true, pointerId: 1000 + x})); }
+}
+document.addEventListener("keydown", function(e){ touchePc(e, true); });
+document.addEventListener("keyup", function(e){ touchePc(e, false); });
 function bati_clavier(){
   var m = song(); el.pk.innerHTML = ""; clavCle = m.amb + "|" + gamme;
   function touche(x, cl, gauche, large){
     var b = document.createElement("button"); b.type = "button"; b.className = cl; b.style.left = gauche + "%"; b.style.width = large + "%"; b.dataset.x = x;
     if (cl == "w") b.textContent = NOMS[x];
+    var cd = codeDe(x); if (cd){ var k = document.createElement("small"); k.className = "kb"; k.textContent = lib(cd); b.appendChild(k); }
     if (degDe(m, x) < 0 && gamme) b.classList.add("off");
     el.pk.appendChild(b);
   }
@@ -298,7 +320,7 @@ el.pk.addEventListener("pointerdown", function(ev){
     if (d < 0){ toast("Cette note n'est pas dans la gamme : jouée mais pas posée"); return; }
     var r = 5 - d, s = pasCourant(m); tronquer(m, r, s); m.rangs[r][s] = 1; tenues[ev.pointerId] = {r: r, s: s, t: ac.currentTime}; majVue(); sauver();
   }
-  b.setPointerCapture && b.setPointerCapture(ev.pointerId);
+  try { b.setPointerCapture(ev.pointerId); } catch (e) {}   // pas de capture pour les touches du clavier d'ordinateur
 });
 function lacher(ev){
   var b = ev.target.closest && ev.target.closest("button"); if (b) b.classList.remove("p");
@@ -360,6 +382,6 @@ el.json.onclick = function(){
   telecharge(new Blob([JSON.stringify(o)], {type: "application/json"}), "morceau-" + (banque.cur + 1) + ".musique.json"); toast("Morceau enregistré pour les jeux");
 };
 
-window.Musique = {timbre: function(v){ var m = song(); if (v && v != m.tim.m){ m.tim.m = v; sauver(); majVue(); } return m.tim.m; }, note: function(x, dur){ var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim); }, AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
+window.Musique = {lib: lib, timbre: function(v){ var m = song(); if (v && v != m.tim.m){ m.tim.m = v; sauver(); majVue(); } return m.tim.m; }, note: function(x, dur){ var m = song(); ctxAudio(); voix(ac, sortie, ac.currentTime + .01, {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim); }, AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
 bati(); bSlots(); barres(); majVue(); majHisto();
 })();
