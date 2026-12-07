@@ -257,3 +257,16 @@ Maquette 9 réorganisée le 07/12 : allée de terre du pack, potager clôturé d
 3. **Grange à rénover** (bois + pierre) qui accueille les animaux de M1 ; ensuite d'autres ruines.
 4. **Terrain qui s'agrandit** (la vue défile, zones à débloquer), puis décor posable et générateur de bâtiments modulaires.
 Reprise de la sauvegarde de M1 (fleurs, herbier, animaux, ressources).
+
+## Ferme à aménager (07/12, demande de l'utilisateur)
+Retour sur le plan M2 : « je préférerais que le joueur puisse aménager comme il veut » ; il défriche et retourne la terre où il veut, coupe du bois et casse des pierres pour **fabriquer** barrières, allées, etc. ; le héros ne se téléporte plus : **toucher pour marcher** (choix de l'utilisateur parmi toucher / joystick / les deux). Temps réel gardé : les cultures rapides rapportent peu, les lentes beaucoup ; l'arrosage compte.
+
+Fait dans `racines/ferme.js` (chargé avant `jeu.js`, qui lui passe ses outils) :
+- **Carte** 18 × 30 tuiles de 32 px (sprites du pack ×2, comme la maquette 9), la caméra suit le héros. Maison (porte → la maison), grange (porte → l'étable), lampe, boîte aux lettres, **caisse du marché**, allée de terre ; lisière d'arbres non coupables ; nature sauvage clairsemée près de la maison, dense plus bas.
+- **Déplacement** : toucher une case → chemin le plus court (BFS 4 directions, obstacles contournés), le héros s'arrête sur une case voisine, se tourne et agit avec l'outil choisi. Arbres et objets hauts : on peut toucher leur dessin.
+- **Outils** : hache (arbre 4 coups → 4 bois puis souche 2 coups → 2 bois ; branches 3 bois ; buisson 1 bois), pioche (rocher → 2 pierre), houe (herbe ↔ terre retournée), arrosoir, graines, **construire**. Mauvaises herbes, champignons, fleurs sauvages : à la main (12 % de chance d'une graine dans une herbe).
+- **Cultures** : les 19 du pack, de 30 min (radis, graine 4, vend 10) à 36 h (pastèque, graine 80, vend 540). Elles **ne poussent que si la terre est humide** : un arrosage tient 6 h, un arroseur arrose sans fin (croix, ou 3 × 3 pour celui en cuivre). Le temps humide est compté même jeu fermé. Qualités à la récolte : normale 70 %, argent 20 % (×1,25), or 8 % (×1,5), violette 2 % (×2). La récolte va dans le sac, on vend à la caisse du marché, où l'on achète les graines (départ : 20 pièces, 6 radis, 2 navets).
+- **Fabriquer** (outil construire, bande du bas) : barrière 1 bois (se raccorde selon ses 4 voisins), allée de terre gratuite, allée de pierre 1 pierre (autotile 47 tuiles), arroseur 2 pierre + 1 bois, arroseur de cuivre 2 cuivre + 2 pierre, lanterne 2 bois + 1 pierre (éclaire la nuit), épouvantail 4 bois. Retoucher un objet posé avec l'outil le reprend et rembourse.
+- **Repousse** : une herbe, des branches, un caillou ou un champignon par heure réelle sur l'herbe libre (au plus 40 débris).
+- Le jardin de fleurs de M1 (12 emplacements, croisements, herbier) devient le lieu **Jardin** ; la barre a un bouton de lieu (ferme, jardin, étable, maison, mine) puis les outils du lieu. Pièces affichées dans la pastille du haut.
+- Pas encore : interface du pack (on garde Verre pour l'instant), grange à rénover, extension du terrain, plantation d'arbres, saisons.
