@@ -280,3 +280,7 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 
 ## 05/12 — La Dernière Lanterne : embuscade des chevaliers (retour de Robin)
 - Bloqué aux Hautes-Roches : équipe à terre après le Géant de sel, puis l'embuscade des Chevaliers de cendre se relançait à chaque pas (le déclencheur couvre la zone d'arrivée). `fin_acte3` soigne maintenant l'équipe et sauvegarde (`auto`) avant le dialogue : plus de blocage, et une défaite ramène juste avant le combat. Cache v134.
+
+## 07/12 — Brainstorm d'un jeu pour ordinateur, maquette « Avant l'hiver »
+- Brainstorm : jeu exclusivement PC, très soigné, un peu de gestion, 10-30 min. L'utilisateur retient colonie en sursis, escouade tactique et usine ; fusion colonie + usine choisie, le reste gardé dans `IDEES.md`.
+- Maquette 1 jouable (`maquettes/avant-l-hiver.html`, [artefact](https://claude.ai/artifact/HZW1x5dWoCXmTLYRUketxf)) : 50 lingots en 12 jours, tapis au glisser, chauffage au bois, colons, blizzard, plans à choisir ; trois directions (diorama 3D, plan d'ingénieur, carte illustrée). Testée avec Playwright (ligne de charbon tracée, lingots livrés, plan proposé à 10). Détails : [cdc](../specs/avant-l-hiver.md).
