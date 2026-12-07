@@ -57,3 +57,13 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .niv.spec{background:var(--jaune);min-height:84px}
 .niv.spec b{font-size:24px}
 .niv .st2{font-size:17px;font-weight:bold}
+.haut{justify-content:space-between}
+#bestiaire .titre h1{font-size:46px}
+#fiches{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}
+.bete{background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:6px 8px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:17px}
+.bete:nth-child(odd){transform:rotate(-.6deg)}.bete:nth-child(even){transform:rotate(.6deg)}
+.bete canvas{width:96px;height:96px}
+.bete b{font-size:23px;line-height:1}
+.bete i{font-size:15px;opacity:.75;line-height:1.15}
+.bete.gentille{background:#eaf6dc}
+.bete.inconnue{opacity:.6}

@@ -8,7 +8,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const KEY = "ecrase.v1";
 
 /* ---------- sauvegarde ---------- */
-const DEF = () => ({niv: {}, rec: {}, bulles: 0, savon: 0, bestes: 0, feuille: 0, son: true, vib: true});
+const DEF = () => ({niv: {}, rec: {}, tues: {}, vus: {}, bulles: 0, savon: 0, bestes: 0, feuille: 0, son: true, vib: true});
 let D = (() => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") return Object.assign(DEF(), d); } catch (e) {} return DEF(); })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 
@@ -99,15 +99,15 @@ const SORTES = {
   ant:    {hp: 1, eats: ["crumb", "cake"], sp: () => rand(55, 85), R: 26, pts: 1, nom: "fourmi"},
   cat:    {hp: 2, eats: ["lettuce", "cake"], sp: () => rand(28, 38), R: 22, pts: 2, chain: 5, nom: "chenille"},
   milli:  {hp: 3, eats: [], sp: () => rand(62, 78), R: 20, pts: 3, chain: 9, nom: "mille-pattes"},
-  bee:    {sp: () => rand(85, 125), R: 32, bad: "Pas les abeilles !"},
-  lady:   {sp: () => rand(32, 48), R: 26, bad: "Pas la coccinelle !"},
-  butter: {sp: () => rand(55, 75), R: 30, bad: "Pas le papillon !"},
+  bee:    {sp: () => rand(85, 125), R: 32, bad: "Pas les abeilles !", nom: "abeille"},
+  lady:   {sp: () => rand(32, 48), R: 26, bad: "Pas la coccinelle !", nom: "coccinelle"},
+  butter: {sp: () => rand(55, 75), R: 30, bad: "Pas le papillon !", nom: "papillon"},
   scar:   {hp: 2, eats: ["crumb", "cake"], sp: () => rand(32, 44), R: 26, pts: 2, nom: "scarabée"},
   roach:  {hp: 1, eats: ["crumb", "cake"], sp: () => rand(130, 160), R: 28, pts: 2, nom: "cafard"},
   larva:  {hp: 1, eats: ["cake", "lettuce"], sp: () => rand(24, 34), R: 26, pts: 1, nom: "larve"},
   mosq:   {hp: 1, sp: () => rand(75, 95), R: 32, pts: 2, nom: "moustique"},
   hop:    {hp: 1, eats: ["lettuce", "cake"], sp: () => 0, R: 30, pts: 2, nom: "sauterelle"},
-  snail:  {sp: () => rand(12, 17), R: 30, bad: "Pas l'escargot !"},
+  snail:  {sp: () => rand(12, 17), R: 30, bad: "Pas l'escargot !", nom: "escargot"},
   queen:  {hp: 8, eats: ["cake"], sp: () => rand(24, 28), R: 42, pts: 10, nom: "reine"}
 };
 
@@ -125,7 +125,7 @@ function montrer(id){
   if (running && id !== "jeu") save();
   document.querySelectorAll(".ecran").forEach(e => e.classList.toggle("on", e.id === id));
   running = id === "jeu"; if (running){ resize(); last = performance.now(); }
-  if (id === "menu") majMenu(); if (id === "niveaux") majNiveaux();
+  if (id === "menu") majMenu(); if (id === "niveaux") majNiveaux(); if (id === "bestiaire") majBestiaire();
 }
 const etoilesTotal = () => Object.values(D.niv).reduce((a, b) => a + b, 0);
 function majMenu(){
@@ -236,7 +236,7 @@ function tapHunt(x, y){
     if (!segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < R)) continue;
     if (e.type === "queen" && e.bouclier > 0){ fx.push({k: "txt", x: e.x, y: e.y - 40, s: "Ting !", age: 0, col: INK}); tone(1400, 1300, .08, "square", .06); updHud(); return; }
     if (S.bad){
-      hunt.list.splice(i, 1); hunt.splats.push(splat(e.x, e.y, e.type)); perdreCoeur(e.x, e.y, S.bad);
+      hunt.list.splice(i, 1); hunt.splats.push(splat(e.x, e.y, e.type)); D.tues[e.type] = (D.tues[e.type] || 0) + 1; perdreCoeur(e.x, e.y, S.bad);
     } else if (e.type === "scar" && e.hp === 2){
       e.hp = 1; e.flip = 2.4; e.eating = null; sHit(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "Houps !", age: 0, col: INK});
     } else {
@@ -263,6 +263,7 @@ function pantoufle(x, y){
 }
 function abattre(e, S){
   hunt.score += hunt.lv.quota ? (e.type === "ant" ? 1 : 0) : 1; hunt.combo++; hunt.best = Math.max(hunt.best || 0, hunt.combo); D.bestes++;
+  const tk = e.cocoon > 0 ? "cat" : e.type; D.tues[tk] = (D.tues[tk] || 0) + 1;
   const gain = S.pts * (hunt.combo >= 10 ? 3 : hunt.combo >= 5 ? 2 : 1); hunt.pts += gain; if (e.type === "larva") sSplotch(); else sSplat();
   segs(e).forEach((p, i) => { if (i % 2 === 0) hunt.splats.push(splat(p[0], p[1], e.type)); });
   if (e.type === "larva"){ // dégoûtant : grosse flaque, jus projeté, cri de dégoût
@@ -370,7 +371,7 @@ function spawnBug(force){
   else if (side === 2){ x = rand(40, 320); y = -m; a = Math.PI / 2 + rand(-.5, .5); } else { x = rand(40, 320); y = H + m; a = -Math.PI / 2 + rand(-.5, .5); }
   const S = SORTES[type], e = {type, x, y, a, sp: S.sp() + (type === "ant" ? hunt.age * .5 : 0), ph: rand(0, 6), age: 0, hp: S.hp || 1, hit: 0, carry: null, flee: false, eating: null, bite: 0, meals: 0, flip: 0, cocoon: 0, pause: 0, t3: rand(.6, 1.5)};
   if (S.chain){ e.trail = []; for (let i = 0; i < S.chain * 3 + 3; i++) e.trail.push([x - Math.cos(a) * 3.5 * (i + 1), y - Math.sin(a) * 3.5 * (i + 1)]); }
-  hunt.list.push(e);
+  hunt.list.push(e); D.vus[type] = 1;
 }
 const vivante = g => g.k === "crumb" ? !g.lost && !g.carried : g.hp > 0;
 function cibleDe(e){
@@ -826,6 +827,35 @@ function icones(){
       if (k === "hunt"){ c.save(); c.translate(45, 48); c.scale(1.8, 1.8); c.rotate(-.5); ant({age: 0, sp: 0, hit: 0, carry: null}); c.restore(); }
     });
   });
+}
+
+/* ---------- bestiaire ---------- */
+const BESTIAIRE = [["ant", "Toujours en file indienne, jamais sans une miette."], ["cat", "Trois repas et pouf : un papillon !"], ["milli", "Cent pattes, trois coups, zéro manières."],
+  ["larva", "Beurk. Juste beurk."], ["scar", "Blindé, mais il déteste être sur le dos."], ["roach", "Il fait la statue. Très mal."], ["mosq", "Il attend que tu regardes ailleurs."],
+  ["hop", "Saute d'abord, réfléchit jamais."], ["queen", "Sa Majesté exige le gâteau entier."],
+  ["bee", "Elle fait le miel : on ne touche pas !"], ["lady", "Un porte-bonheur à pois."], ["butter", "Joli, fragile… et ancienne chenille."], ["snail", "Lent, brillant et très gentil."]];
+function dessinBete(cvb, type, connu){
+  const x = cvb.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cvb.width, cvb.height); x.setTransform(cvb.width / 100, 0, 0, cvb.width / 100, 0, 0);
+  const e = {type, x: 0, y: 0, a: 0, sp: 40, age: .3, hit: 0, carry: null, ph: 0, hp: 2, flip: 0, st: "sol", z: 0, j: 0, t: 1, cocoon: 0, pause: 0};
+  avec(x, () => {
+    c.lineCap = "round"; c.lineJoin = "round";
+    if (SORTES[type].chain){ const n = SORTES[type].chain, sc = type === "milli" ? .95 : 1.15; e.trail = []; for (let i = 0; i < n * 3 + 3; i++) e.trail.push([-3.5 * (i + 1), 0]);
+      c.translate(50 + n * 3 * 3.5 * sc / 2 + 6 * sc, 52); c.scale(sc, sc); drawChain(e, segs(e)); }
+    else { c.translate(type === "hop" ? 46 : 50, 52); const k = type === "queen" ? 1.15 : type === "hop" ? 1.7 : 2.1; c.scale(k, k);
+      if (type === "hop") hopDraw(e); else ({ant, bee, lady, butter, scar, roach, larva, mosq, snail, queen})[type](e); }
+    if (!connu){ c.setTransform(cvb.width / 100, 0, 0, cvb.width / 100, 0, 0); c.globalCompositeOperation = "source-atop"; c.fillStyle = "#5a4636"; c.fillRect(0, 0, 100, 100); c.globalCompositeOperation = "source-over"; }
+  });
+}
+function majBestiaire(){
+  const l = $("fiches"); l.innerHTML = ""; let vus = 0;
+  for (const [type, phrase] of BESTIAIRE){
+    const n = D.tues[type] || 0, connu = n > 0 || !!D.vus[type], S = SORTES[type]; if (connu) vus++;
+    const d = document.createElement("div"); d.className = "bete" + (S.bad ? " gentille" : "") + (connu ? "" : " inconnue");
+    d.innerHTML = `<canvas width="180" height="180"></canvas><b>${connu ? S.nom[0].toUpperCase() + S.nom.slice(1) : "???"}</b>`
+      + `<span>${!connu ? "Pas encore rencontré" : S.bad ? (n ? `Écrasé par erreur : ${n}` : "Jamais touché, bravo !") : `Écrasés : ${n}`}</span>` + (connu ? `<i>${phrase}</i>` : "");
+    l.appendChild(d); dessinBete(d.querySelector("canvas"), type, connu);
+  }
+  $("bestCompte").textContent = `${vus} / ${BESTIAIRE.length} bestioles rencontrées · ${D.bestes} écrasées en tout`;
 }
 
 /* ---------- lancement ---------- */
