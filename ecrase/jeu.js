@@ -63,7 +63,13 @@ const LV = [
   {n: "Le moustique", t: 50, cibles: {}, deco: "cuisine", mix: {mosq: 5, ant: 2, bee: 1.5, lady: 1}, pas: [2.0, 1.4],
    aide: "Le moustique se pose pour piquer. Dès qu'un « ! » apparaît, écrase-le avant qu'il pique !"},
   {n: "Les larves", t: 50, cibles: {cake: 1}, nomCible: "Gâteau", deco: "cuisine", mix: {larva: 6, ant: 2, bee: 1, lady: 1}, pas: [1.6, 1.0],
-   aide: "Les larves sont lentes mais gloutonnes. Écrase-les… et prépare-toi aux éclaboussures !"}
+   aide: "Les larves sont lentes mais gloutonnes. Écrase-les… et prépare-toi aux éclaboussures !"},
+  {n: "La sauterelle", t: 55, cibles: {lettuce: 3}, nomCible: "Salades", deco: "jardin", mix: {hop: 5, ant: 2, bee: 1.2, lady: 1}, pas: [2.0, 1.4],
+   aide: "La sauterelle bondit vers les salades. Son ombre montre où elle va atterrir : tape-la dès qu'elle se pose !"},
+  {n: "L'escargot", t: 55, cibles: {lettuce: 3}, nomCible: "Salades", deco: "nuit", mix: {cat: 4.5, snail: 2, hop: 1.5, butter: 1, lady: .8}, pas: [1.7, 1.2],
+   aide: "La nuit au potager. L'escargot est un ami : laisse-le passer, même devant les salades !"},
+  {n: "La reine des fourmis", t: 75, cibles: {cake: 1, crumb: 3}, nomCible: "Pique-nique", deco: "jardin", boss: true, mix: {ant: 6, larva: 1, bee: 1.2, lady: 1}, pas: [1.7, 1.2],
+   aide: "La reine arrive avec son escorte ! Huit coups pour l'écraser (elle se protège un instant après chaque coup), et protège le gâteau."}
 ];
 const SORTES = {
   ant:    {hp: 1, eats: ["crumb", "cake"], sp: () => rand(55, 85), R: 26, pts: 1, nom: "fourmi"},
@@ -75,7 +81,10 @@ const SORTES = {
   scar:   {hp: 2, eats: ["crumb", "cake"], sp: () => rand(32, 44), R: 26, pts: 2, nom: "scarabée"},
   roach:  {hp: 1, eats: ["crumb", "cake"], sp: () => rand(130, 160), R: 28, pts: 2, nom: "cafard"},
   larva:  {hp: 1, eats: ["cake", "lettuce"], sp: () => rand(24, 34), R: 26, pts: 1, nom: "larve"},
-  mosq:   {hp: 1, sp: () => rand(75, 95), R: 32, pts: 2, nom: "moustique"}
+  mosq:   {hp: 1, sp: () => rand(75, 95), R: 32, pts: 2, nom: "moustique"},
+  hop:    {hp: 1, eats: ["lettuce", "cake"], sp: () => 0, R: 30, pts: 2, nom: "sauterelle"},
+  snail:  {sp: () => rand(12, 17), R: 30, bad: "Pas l'escargot !"},
+  queen:  {hp: 8, eats: ["cake"], sp: () => rand(24, 28), R: 42, pts: 10, nom: "reine"}
 };
 
 /* ---------- état ---------- */
@@ -193,16 +202,18 @@ function tapHunt(x, y){
   if (hunt.pantoufle){ pantoufle(x, y); return; }
   for (let i = hunt.list.length - 1; i >= 0; i--){
     const e = hunt.list[i], S = SORTES[e.type];
-    if (e.type === "mosq" && e.st !== "sit") continue;
+    if ((e.type === "mosq" && e.st !== "sit") || (e.type === "hop" && e.st !== "sol")) continue;
     const R = S.R * (S.chain && !(e.cocoon > 0) ? .7 : 1);
     if (!segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < R)) continue;
+    if (e.type === "queen" && e.bouclier > 0){ fx.push({k: "txt", x: e.x, y: e.y - 40, s: "Ting !", age: 0, col: INK}); tone(1400, 1300, .08, "square", .06); updHud(); return; }
     if (S.bad){
       hunt.list.splice(i, 1); hunt.splats.push(splat(e.x, e.y, e.type)); perdreCoeur(e.x, e.y, S.bad);
     } else if (e.type === "scar" && e.hp === 2){
       e.hp = 1; e.flip = 2.4; e.eating = null; sHit(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "Houps !", age: 0, col: INK});
     } else {
       e.hp--; e.hit = .25;
-      if (e.hp > 0){ sHit(); e.sp *= 1.25; fx.push({k: "txt", x: e.x, y: e.y - 14, s: e.hp === 1 && S.hp === 3 ? "Encore !" : "Aïe !", age: 0, col: INK}); }
+      if (e.hp > 0 && e.type === "queen"){ sHit(); fx.push({k: "txt", x: e.x, y: e.y - 40, s: ["À l'aide !", "Gardes !", "Insolent !"][e.hp % 3], age: 0, col: "#b07800"}); escorte(e, 1); e.bouclier = 1; }
+      else if (e.hp > 0){ sHit(); e.sp *= 1.25; fx.push({k: "txt", x: e.x, y: e.y - 14, s: e.hp === 1 && S.hp === 3 ? "Encore !" : "Aïe !", age: 0, col: INK}); }
       else { hunt.list.splice(i, 1); abattre(e, S); }
     }
     updHud(); return;
@@ -213,8 +224,11 @@ function pantoufle(x, y){
   hunt.pantoufle = false; hunt.pantoufleUsed = true; shake = .35; noise(.25, 200, .6, 2); tone(110, 50, .25, "triangle", .35); vib([20, 30, 40]);
   fx.push({k: "slipper", x, y, age: 0});
   const touche = [];
-  for (const e of hunt.list){ const S = SORTES[e.type]; if (S.bad || (e.type === "mosq" && e.st !== "sit")) continue; if (segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < 80)) touche.push(e); }
-  for (const e of touche){ hunt.list.splice(hunt.list.indexOf(e), 1); abattre(e, SORTES[e.type]); }
+  for (const e of hunt.list){ const S = SORTES[e.type]; if (S.bad || (e.type === "mosq" && e.st !== "sit") || (e.type === "hop" && e.st !== "sol")) continue; if (segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < 80)) touche.push(e); }
+  for (const e of touche){
+    if (e.type === "queen" && e.hp > 3){ e.hp -= 3; e.hit = .3; fx.push({k: "txt", x: e.x, y: e.y - 40, s: "Ma couronne !", age: 0, col: "#b07800"}); continue; }
+    hunt.list.splice(hunt.list.indexOf(e), 1); abattre(e, SORTES[e.type]);
+  }
   hunt.splats.push({x, y, rad: Array.from({length: 11}, () => rand(55, 80)), age: 0, type: "ant"});
   updHud();
 }
@@ -231,7 +245,15 @@ function abattre(e, S){
   if (cb % 5 === 0) fx.push({k: "stamp", s: "SPLOTCH ×" + cb, age: 0});
   if (cb === 8 && !hunt.pantoufleUsed){ hunt.pantoufle = true; fx.push({k: "stamp", s: "PANTOUFLE !", age: 0}); }
   if (cb === 12 && hunt.lives < 3){ hunt.lives++; fx.push({k: "txt", x: 180, y: 300, s: "Un cœur revient !", age: 0, col: "#d02a2a"}); }
+  if (e.type === "queen"){
+    shake = .5; fx.push({k: "stamp", s: "VIVE LE ROI !", age: 0});
+    for (let i = 0; i < 3; i++){ const an = i * 2.1 + rand(0, 1); hunt.cibles.push({k: "crumb", x: Math.max(40, Math.min(320, e.x + Math.cos(an) * 40)), y: Math.max(160, Math.min(500, e.y + Math.sin(an) * 40)), hp: 1, max: 1, carried: null, lost: false, bonus: true}); }
+    fin(true);
+  }
   if (hunt.lv.quota && hunt.score >= hunt.lv.quota) fin(true);
+}
+function escorte(q, n){ // fourmis qui sortent de derrière la reine
+  for (let i = 0; i < n; i++){ spawnBug("ant"); const f = hunt.list[hunt.list.length - 1]; f.x = q.x - Math.cos(q.a) * 30 + rand(-14, 14); f.y = q.y - Math.sin(q.a) * 30 + rand(-14, 14); f.a = q.a + rand(-.8, .8); }
 }
 function splat(x, y, type){ const rad = []; for (let i = 0; i < 9; i++) rad.push((type === "larva" ? 21 : type === "milli" || type === "bee" ? 13 : 11) * rand(.6, 1.4)); return {x, y, rad, age: 0, type, life: type === "larva" ? 6 : 2.6}; }
 
@@ -264,7 +286,13 @@ function updateHunt(dt){
   const h = hunt; for (const s of h.splats) s.age += dt; h.splats = h.splats.filter(s => s.age < (s.life || 2.6));
   if (h.state !== "play"){ for (const e of h.list) stepBug(e, dt * .4); return; }
   h.age += dt; h.time -= dt;
-  if (h.time <= 0){ h.time = 0; h.cause = "temps"; fin(!h.lv.quota); return; }
+  const reine = h.list.find(e => e.type === "queen");
+  if (h.time <= 0){ h.time = 0; h.cause = reine ? "reine" : "temps"; fin(!h.lv.quota && !reine); return; }
+  if (h.lv.boss && !h.reineVenue && h.age > 2){
+    h.reineVenue = true; spawnBug("queen"); const q = h.list[h.list.length - 1]; q.x = 180; q.y = -20; q.a = Math.PI / 2; q.age = 0; h.escorte = 3; escorte(q, 2);
+    fx.push({k: "stamp", s: "LA REINE !", age: 0});
+  }
+  if (reine && (h.escorte -= dt) <= 0){ h.escorte = 5; escorte(reine, 2); }
   h.spawn -= dt; if (h.spawn <= 0){ spawnBug(); h.spawn = rand(h.lv.pas[1], h.lv.pas[0]) * Math.max(.55, 1 - h.age / 100); }
   for (const e of h.list) stepBug(e, dt);
   h.list = h.list.filter(e => { if (e.age > 2.5 && (e.x < -80 || e.x > W + 80 || e.y < -80 || e.y > H + 80)){ if (e.carry) e.carry.lost = true; return false; } return true; });
@@ -280,9 +308,10 @@ function fin(win){
 }
 
 /* ---------- bestioles ---------- */
-function spawnBug(){
+function spawnBug(force){
   const mix = hunt.lv.mix; let tot = 0; for (const k in mix) tot += mix[k];
   let r = Math.random() * tot, type = "ant"; for (const k in mix){ r -= mix[k]; if (r <= 0){ type = k; break; } }
+  if (force) type = force;
   const side = Math.random() * 4 | 0, m = 34; let x, y, a;
   if (side === 0){ x = -m; y = rand(100, 540); a = rand(-.5, .5); } else if (side === 1){ x = W + m; y = rand(100, 540); a = Math.PI + rand(-.5, .5); }
   else if (side === 2){ x = rand(40, 320); y = -m; a = Math.PI / 2 + rand(-.5, .5); } else { x = rand(40, 320); y = H + m; a = -Math.PI / 2 + rand(-.5, .5); }
@@ -315,8 +344,25 @@ function stepMosq(e, dt){
     }
   } else { e.x += Math.cos(e.a) * e.sp * 1.5 * dt; e.y += Math.sin(e.a) * e.sp * 1.5 * dt; }
 }
+function stepHop(e, dt){ // sauterelle : posée (touchable), puis saut annoncé par son ombre
+  e.age += dt; if (e.hit > 0) e.hit -= dt;
+  const sauter = (tx, ty) => { e.st = "air"; e.sx = e.x; e.sy = e.y; e.tx = tx; e.ty = ty; e.j = 0; e.jd = .55 + Math.hypot(tx - e.x, ty - e.y) / 700; e.a = Math.atan2(ty - e.y, tx - e.x); e.eating = null; };
+  if (!e.st){ const g = cibleDe(e); g ? sauter(g.x + rand(-40, 40), g.y + rand(-40, 40)) : sauter(rand(60, 300), rand(170, 500)); e.sauts = 0; }
+  if (e.st === "air"){
+    e.j += dt / e.jd; const k = Math.min(1, e.j); e.x = e.sx + (e.tx - e.sx) * k; e.y = e.sy + (e.ty - e.sy) * k; e.z = Math.sin(k * Math.PI) * 70;
+    if (k >= 1){ e.st = "sol"; e.z = 0; e.t = rand(1.5, 2.3); e.bite = 0; e.sauts++; const g = cibleDe(e); if (g && Math.hypot(g.x - e.x, g.y - e.y) < 48) e.eating = g; }
+  } else if (e.st === "sol"){
+    e.t -= dt;
+    if (e.eating && vivante(e.eating) && hunt.state === "play"){ e.bite += dt; if (e.bite > 1.4){ e.bite = 0; e.eating.hp--; sBite(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "crac", age: .5, col: INK}); } }
+    if (e.t <= 0){
+      if (e.sauts >= 6) sauter(e.x < W / 2 ? -140 : W + 140, e.y + rand(-80, 80));
+      else { const g = cibleDe(e); g ? sauter(g.x + rand(-30, 30), g.y + rand(-30, 30)) : sauter(rand(60, 300), rand(170, 500)); }
+    }
+  }
+}
 function stepBug(e, dt){
-  const S = SORTES[e.type]; if (e.type === "mosq"){ stepMosq(e, dt); return; }
+  const S = SORTES[e.type]; if (e.type === "mosq"){ stepMosq(e, dt); return; } if (e.type === "hop"){ stepHop(e, dt); return; }
+  if (e.type === "snail" && hunt.state === "play"){ e.sl = (e.sl || 0) - dt; if (e.sl <= 0){ e.sl = .5; hunt.splats.push({x: e.x - Math.cos(e.a) * 16, y: e.y - Math.sin(e.a) * 16, rad: [6, 7, 6, 7, 6, 7, 6, 7, 6], age: 0, type: "brille", life: 4}); } }
   e.age += dt; if (e.hit > 0) e.hit -= dt;
   if (e.type === "larva" && hunt.state === "play"){ e.sl = (e.sl || 0) - dt; if (e.sl <= 0 && !e.eating){ e.sl = .4; hunt.splats.push({x: e.x - Math.cos(e.a) * 12, y: e.y - Math.sin(e.a) * 12, rad: [5, 6, 5, 6, 5, 6, 5, 6, 5], age: 0, type: "slime", life: 2.4}); } }
   if (e.cocoon > 0){
@@ -353,6 +399,8 @@ function stepBug(e, dt){
       const dl = [e.x, W - e.x, e.y, H - e.y], m = dl.indexOf(Math.min(...dl)); e.a = [Math.PI, 0, -Math.PI / 2, Math.PI / 2][m];
     } else if (tg.k !== "crumb" && d < (tg.k === "cake" ? 36 : 32)){ e.eating = tg; e.bite = .6; }
   }
+  if (e.bouclier > 0) e.bouclier -= dt;
+  if (e.type === "queen" && e.age > 4 && (e.x < 40 || e.x > 320 || e.y < 140 || e.y > 540)){ const d = Math.atan2(330 - e.y, 180 - e.x) - e.a; e.a += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 3 * dt); } // la reine reste sur la nappe
   if (e.carry){ e.carry.x = e.x + Math.cos(e.a) * 6; e.carry.y = e.y + Math.sin(e.a) * 6; }
   if (e.type === "milli"){ for (const g of hunt.cibles) if (g.k === "crumb" && vivante(g) && Math.hypot(g.x - e.x, g.y - e.y) < 18){ g.lost = true; fx.push({k: "txt", x: g.x, y: g.y - 10, s: "écrasée", age: .4, col: "#d02a2a"}); } }
 }
@@ -392,7 +440,7 @@ function overlay(){
     btn("Menu", () => montrer(mode === "hunt" ? "niveaux" : "menu"), true);
   } else if (mode === "hunt" && hunt.state !== "play"){
     const win = hunt.state === "win";
-    $("ovT").textContent = win ? "Bravo !" : hunt.lives <= 0 ? "Aïe, plus de cœurs !" : hunt.cause === "temps" ? "Temps écoulé !" : `${hunt.lv.nomCible === "Salades" ? "Le potager est dévoré…" : "Le pique-nique est gâché…"}`;
+    $("ovT").textContent = win ? "Bravo !" : hunt.lives <= 0 ? "Aïe, plus de cœurs !" : hunt.cause === "temps" ? "Temps écoulé !" : hunt.cause === "reine" ? "La reine s'est échappée…" : `${hunt.lv.nomCible === "Salades" ? "Le potager est dévoré…" : "Le pique-nique est gâché…"}`;
     const pct = Math.round(integrite() * 100), lignes = [];
     lignes.push(`${hunt.score} écrasé${hunt.score > 1 ? "s" : ""}` + (hunt.best > 2 ? ` · série ×${hunt.best}` : ""));
     if (hunt.cibles.length) lignes.push(`${hunt.lv.nomCible} sauvé${hunt.lv.nomCible.endsWith("s") ? "es" : ""} à ${pct} %`);
@@ -428,6 +476,14 @@ function drawBG(){
     c.fillStyle = "#e9f1f4"; c.fillRect(0, 0, W, H); c.fillStyle = "#cfe0e8";
     for (let j = 0; j < 11; j++) for (let i = 0; i < 6; i++) if ((i + j) % 2) c.fillRect(i * 60, j * 60, 60, 60);
     c.strokeStyle = "#a9c0cc"; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= W; x += 60){ c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 0; y <= H; y += 60){ c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+  } else if (mode === "hunt" && (hunt.lv.deco === "jardin" || hunt.lv.deco === "nuit")){
+    const nuit = hunt.lv.deco === "nuit"; c.fillStyle = nuit ? "#2e4a3c" : "#a6d77e"; c.fillRect(0, 0, W, H);
+    c.strokeStyle = nuit ? "#3f6450" : "#7fbb58"; c.lineWidth = 2.5; c.lineCap = "round";
+    for (const d of deco){ for (let k = 0; k < 3; k++){ const x = (d.x + k * 120) % W, y = (d.y + k * 213) % H; c.beginPath(); c.moveTo(x - 4, y - 7); c.lineTo(x, y + 3); c.lineTo(x + 5, y - 8); c.stroke(); } }
+    for (const d of deco) if (d.k < .25){ c.save(); c.translate((d.x * 1.7) % W, (d.y * 1.3) % H); c.fillStyle = nuit ? "#8fa3b0" : "#fff"; c.strokeStyle = INK; c.lineWidth = 1.5;
+      for (let i = 0; i < 5; i++){ c.beginPath(); c.arc(Math.cos(i * 1.257) * 5, Math.sin(i * 1.257) * 5, 3.6, 0, 7); c.fill(); c.stroke(); } c.fillStyle = "#ffc933"; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); c.stroke(); c.restore(); }
+    if (nuit) for (let i = 0; i < 9; i++){ const x = (i * 97 + Math.sin(T * .7 + i) * 30 + 400) % W, y = 120 + (i * 151) % 440 + Math.cos(T * .9 + i * 2) * 20, a = .45 + .45 * Math.sin(T * 3 + i * 1.7);
+      c.fillStyle = `rgba(255,240,120,${a * .35})`; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.fillStyle = `rgba(255,246,170,${a})`; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
   } else if (mode === "hunt"){
     c.fillStyle = "#fff4ee"; c.fillRect(0, 0, W, H); c.fillStyle = "rgba(224,80,80,.5)";
     for (let x = 0; x < W; x += 60) c.fillRect(x, 0, 30, H); for (let y = 0; y < H; y += 60) c.fillRect(0, y, W, 30);
@@ -496,18 +552,57 @@ function drawCible(g){
 function drawBug(e){
   const S = SORTES[e.type]; c.save();
   const chain = e.trail ? segs(e) : null;
+  if (e.type === "hop"){ hopDraw(e); c.restore(); return; }
   if (!chain){
     c.fillStyle = "rgba(0,0,0,.16)"; const vol = e.type === "bee" || e.type === "butter" || e.type === "mosq"; c.beginPath(); c.ellipse(vol ? 6 + e.x : 3 + e.x, vol ? 15 + e.y : 6 + e.y, vol ? 13 : 16, vol ? 7 : 8, e.a, 0, 7); c.fill();
     c.translate(e.x, e.y); c.rotate(e.a); c.lineCap = "round"; c.lineJoin = "round";
     if (e.type === "ant") ant(e); else if (e.type === "bee") bee(e); else if (e.type === "lady") lady(e); else if (e.type === "scar") scar(e); else if (e.type === "larva") larva(e);
-    else if (e.type === "roach") roach(e); else if (e.type === "mosq") mosq(e); else butter(e);
+    else if (e.type === "roach") roach(e); else if (e.type === "mosq") mosq(e); else if (e.type === "snail") snail(e); else if (e.type === "queen") queen(e); else butter(e);
   } else if (e.cocoon > 0) cocon(e); else drawChain(e, chain);
   c.restore();
+  if (e.type === "queen"){ // points de vie de la reine
+    const w = 64, x0 = e.x - w / 2, y0 = e.y - 56; c.save(); rr(x0, y0, w, 10, 4); c.fillStyle = PAPER; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+    rr(x0 + 2, y0 + 2, (w - 4) * e.hp / 8, 6, 3); c.fillStyle = "#e0443a"; c.fill(); c.restore();
+  }
   if (e.type === "mosq" && e.st === "sit"){ // alerte « ! » qui clignote
     const k = Math.sin(e.age * 18) > 0 ? 1 : .55; c.save(); c.translate(e.x, e.y - 30); c.scale(k, k);
     c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fillStyle = "#e0443a"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
     c.fillStyle = "#fff"; c.font = "bold 20px 'Patrick Hand', cursive"; c.textAlign = "center"; c.fillText("!", 0, 7); c.restore();
   }
+}
+function hopDraw(e){ // sauterelle : ombre à l'atterrissage pendant le saut
+  const z = e.z || 0, air = e.st === "air";
+  if (air){
+    const k = Math.min(1, e.j); c.save(); c.translate(e.tx, e.ty); c.setLineDash([5, 5]); c.lineDashOffset = -T * 30; c.strokeStyle = "rgba(59,42,31,.7)"; c.lineWidth = 2.5;
+    c.beginPath(); c.ellipse(0, 0, 22 - k * 6, 12 - k * 3, 0, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = `rgba(0,0,0,${.08 + k * .14})`; c.beginPath(); c.ellipse(0, 0, 16 * (.5 + k * .5), 8 * (.5 + k * .5), 0, 0, 7); c.fill(); c.restore();
+  } else { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(e.x + 3, e.y + 6, 18, 8, e.a, 0, 7); c.fill(); }
+  c.translate(e.x, e.y - z); const sc = 1 + z / 160; c.scale(sc, sc); c.rotate(e.a); c.lineCap = "round"; c.lineJoin = "round";
+  const col = e.hit > 0 ? "#b6e07a" : "#86c443"; c.strokeStyle = INK;
+  for (const sd of [-1, 1]){ // grandes pattes arrière, repliées au sol, tendues en l'air
+    c.lineWidth = 4; c.beginPath(); c.moveTo(-2, sd * 4);
+    if (air){ c.lineTo(-16, sd * 12); c.lineTo(-30, sd * 14); } else { c.lineTo(-10, sd * 14); c.lineTo(-22, sd * 7); }
+    c.stroke(); c.lineWidth = 2.2; c.beginPath(); c.moveTo(6, sd * 3); c.lineTo(9, sd * 10); c.lineTo(13, sd * 12); c.stroke();
+  }
+  body(-6, 0, 15, 6.5, col); c.strokeStyle = "#5f9a2e"; c.lineWidth = 1.5; for (const x of [-14, -9, -4]){ c.beginPath(); c.moveTo(x, -5); c.lineTo(x, 5); c.stroke(); }
+  body(10, 0, 6.5, 6, col); c.fillStyle = INK; c.beginPath(); c.arc(12, -3.5, 1.7, 0, 7); c.arc(12, 3.5, 1.7, 0, 7); c.fill();
+  c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(15, -2); c.quadraticCurveTo(26, -6, 30, -16); c.moveTo(15, 2); c.quadraticCurveTo(26, 6, 30, 16); c.stroke();
+}
+function snail(e){
+  const ph = Math.sin(e.age * 3) * 1.5;
+  c.fillStyle = "#d9c3a0"; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.ellipse(2 + ph * .3, 0, 20 + ph, 7, 0, 0, 7); c.fill(); c.stroke();
+  c.lineWidth = 2; for (const sd of [-1, 1]){ c.beginPath(); c.moveTo(18, sd * 3); c.lineTo(26, sd * 8); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(26, sd * 8, 2.4, 0, 7); c.fill(); }
+  body(-3, 0, 13, 12, "#e0a04a"); c.strokeStyle = "#8a5320"; c.lineWidth = 2; c.beginPath();
+  for (let i = 0; i < 26; i++){ const an = i * .45, rd = 1 + i * .38; const x = -3 + Math.cos(an) * rd, y = Math.sin(an) * rd * .95; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 2.5; c.beginPath(); c.arc(-3, 0, 9, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+}
+function queen(e){
+  if (e.bouclier > 0){ c.beginPath(); c.arc(0, 0, 40, 0, 7); c.fillStyle = `rgba(255,220,90,${.18 + .12 * Math.sin(T * 20)})`; c.fill(); c.strokeStyle = "#e0a000"; c.lineWidth = 2.5; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]); }
+  c.save(); c.scale(1.75, 1.75);
+  c.fillStyle = "rgba(255,255,255,.55)"; c.strokeStyle = INK; c.lineWidth = 1.2; for (const sd of [-1, 1]){ c.beginPath(); c.ellipse(-8, sd * 9, 9, 4, sd * .4, 0, 7); c.fill(); c.stroke(); }
+  ant({...e, hit: e.hit, carry: null, sp: e.sp * 1.4});
+  c.restore();
+  c.fillStyle = "#ffc933"; c.strokeStyle = INK; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath(); // couronne
+  c.moveTo(10, -9); c.lineTo(22, -9); c.lineTo(22, 9); c.lineTo(10, 9); c.lineTo(14, 4.5); c.lineTo(10, 0); c.lineTo(14, -4.5); c.closePath(); c.fill(); c.stroke();
 }
 function ant(e){
   const ph = e.age * e.sp * .17; c.strokeStyle = INK; c.lineWidth = 2.5;
@@ -611,11 +706,11 @@ function drawChain(e, pts){
   }
 }
 function drawSplat(s){
-  const a = s.type === "slime" ? Math.max(0, .5 * (1 - s.age / s.life)) : Math.max(0, Math.min(1, (s.life || 2.6) - s.age) / Math.min(1, s.life || 2.6)), k = Math.min(1, .4 + s.age / .08 * .6);
-  const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a", larva: "#d3cf5a", slime: "#dfe8a8"})[s.type] || "#8a4330";
+  const a = s.type === "slime" || s.type === "brille" ? Math.max(0, .5 * (1 - s.age / s.life)) : Math.max(0, Math.min(1, (s.life || 2.6) - s.age) / Math.min(1, s.life || 2.6)), k = Math.min(1, .4 + s.age / .08 * .6);
+  const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a", larva: "#d3cf5a", slime: "#dfe8a8", hop: "#86c443", snail: "#c9a77a", queen: "#6a2a20", brille: "#e8f4ff"})[s.type] || "#8a4330";
   c.save(); c.translate(s.x, s.y); c.scale(k, k); c.globalAlpha = a; c.fillStyle = col; c.beginPath();
   s.rad.forEach((r, i) => { const ang = i / s.rad.length * 6.283, px = Math.cos(ang) * r * 1.2, py = Math.sin(ang) * r; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fill();
-  if (s.type !== "slime"){ c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+  if (s.type !== "slime" && s.type !== "brille"){ c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
   if (s.type === "larva" && s.rad.length > 8){ c.fillStyle = "#a6ab3c"; c.beginPath(); c.arc(-2, 1, s.rad[0] * .55, 0, 7); c.fill(); c.fillStyle = "#7d6a2a"; c.beginPath(); c.arc(s.rad[2] * .5, -s.rad[1] * .4, 3, 0, 7); c.arc(-s.rad[3] * .6, s.rad[4] * .3, 2.2, 0, 7); c.fill(); }
   c.restore(); c.globalAlpha = 1;
 }
@@ -642,8 +737,8 @@ function render(){
   if (mode === "soap") drawSoap();
   if (mode === "hunt"){
     hunt.splats.forEach(drawSplat); hunt.cibles.forEach(drawCible);
-    const ord = {larva: 0, milli: 0, cat: 0, scar: 1, roach: 1, ant: 1, lady: 1, butter: 2, bee: 3, mosq: 3};
-    hunt.list.slice().sort((a, b) => ord[a.type] - ord[b.type]).forEach(drawBug);
+    const ord = {snail: 0, queen: 1, hop: 2, larva: 0, milli: 0, cat: 0, scar: 1, roach: 1, ant: 1, lady: 1, butter: 2, bee: 3, mosq: 3};
+    hunt.list.slice().sort((a, b) => (a.st === "air" ? 4 : ord[a.type] ?? 1) - (b.st === "air" ? 4 : ord[b.type] ?? 1)).forEach(drawBug);
   }
   drawFx();
   if (mode === "hunt" && hunt.pantoufle){ const p = 1 + Math.sin(T * 8) * .08; slipper(52, 596, .75 * p); c.font = "bold 22px 'Patrick Hand', cursive"; c.textAlign = "left"; c.lineWidth = 5; c.strokeStyle = PAPER; c.lineJoin = "round"; c.strokeText("Tape !", 88, 604); c.fillStyle = INK; c.fillText("Tape !", 88, 604); }
