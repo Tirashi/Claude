@@ -1,7 +1,8 @@
 /* Airs de Piano Hero (domaine public ou traditionnels), à part du jeu pour pouvoir en ajouter beaucoup.
    Chaque air : id, n (titre), cat (Comptines, Chansons du monde, Noël, Classiques), bpm, notes = liste de phrases.
    Une note s'écrit « nom+octave:durée » (durée en temps, 1 si absente) : do4 = do du milieu du piano ;
-   dièse « fa#4 », bémol « sib4 » ; « - » = silence (« -:2 »). Vérifiés par outils/verifications.js. */
+   dièse « fa#4 », bémol « sib4 » ; « - » = silence (« -:2 »). Vérifiés par outils/verifications.js.
+   La difficulté (Facile 1 à Expert 4) est calculée par hero.js ; « niv: 3 » la force si le calcul se trompe. */
 window.MusiqueAirs = [
   {id: "clair", n: "Au clair de la lune", cat: "Comptines", bpm: 100, notes: [
     "do4 do4 do4 ré4 mi4:2 ré4:2 do4 mi4 ré4 ré4 do4:4",

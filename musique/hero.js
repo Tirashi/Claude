@@ -18,9 +18,13 @@ function preparer(air){   // notes = [touche blanche, début, durée, midi] ; lo
     if (!x.s){ ns.push([x.wi, t, x.d, x.midi]); var d = x.midi - midiBlanche(x.wi);   // une touche noire demande aussi sa voisine
       lo = Math.min(lo, x.wi + (d < 0 ? -1 : 0)); hi = Math.max(hi, x.wi + (d > 0 ? 1 : 0)); }
     t += x.d; });
-  return {id: air.id, n: air.n, cat: air.cat || "Autres", bpm: air.bpm, notes: ns, lo: lo, hi: hi,
-    alt: ns.some(function(n){ return n[3] != midiBlanche(n[0]); })};
+  var alt = ns.some(function(n){ return n[3] != midiBlanche(n[0]); }), vite = ns.filter(function(n){ return n[2] < 1; }).length / ns.length;
+  // difficulté : notes par seconde, part de notes rapides, touches noires, plus de 8 touches blanches, longueur (« niv » dans airs.js pour forcer)
+  var pts = ns.length / (t * 60 / air.bpm) * 2 + vite * 2 + (alt ? 1.5 : 0) + (hi - lo >= 8 ? 1.5 : 0) + (ns.length > 60 ? 1 : 0);
+  var niv = air.niv || (pts < 3.5 ? 1 : pts < 6 ? 2 : pts < 10 ? 3 : 4);
+  return {id: air.id, n: air.n, cat: air.cat || "Autres", bpm: air.bpm, notes: ns, lo: lo, hi: hi, alt: alt, niv: niv, pts: pts};
 }
+var NIVEAUX = ["", "Facile", "Moyen", "Difficile", "Expert"];
 var CH = {}, ORDRE = [];
 (window.MusiqueAirs || []).forEach(function(a){ CH[a.id] = preparer(a); ORDRE.push(a.id); });
 // ---------- disposition : 8 touches blanches (portrait) ou 15 (paysage), touches noires si besoin ----------
@@ -29,22 +33,20 @@ var CODES8 = ["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK"], NOIRES8 
 var CODES15 = ["KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM","KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI"],
     NOIRES15 = ["KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8"];
 function fenetres(c, nb){   // premières touches blanches possibles (plusieurs si l'air ne tient pas : bouton d'octave)
-  if (c.hi - c.lo < nb){
-    if (nb == 8) return [c.lo >= 28 && c.hi <= 35 ? 28 : c.lo];   // do4 à do5 quand l'air y tient
-    var d = 7 * Math.floor(c.lo / 7); return [c.lo >= 28 && c.hi <= 42 ? 28 : c.hi <= d + 14 ? d : c.lo]; }   // à partir d'un do si possible
+  var span = c.hi - c.lo + 1; if (span <= nb) return [c.lo - Math.floor((nb - span) / 2)];   // juste les touches de l'air (5 au moins)
   var f = []; for (var b = c.lo; b + nb - 1 < c.hi; b += 7) f.push(b); f.push(c.hi - nb + 1); return f; }
 function fenDe(f, nb, w){ for (var i = 0; i < f.length; i++) if (w >= f[i] && w <= f[i] + nb - 1) return i; return 0; }   // fenêtre qui montre la touche w
 function disposer(){
   var c = CH[cur], pays = innerWidth > innerHeight && innerWidth >= 560, doigt = matchMedia("(pointer:coarse)").matches;
-  var grand = pays && (doigt || c.hi - c.lo >= 8), nb = grand ? 15 : 8, f = fenetres(c, nb), i = lay.grand == grand && lay.id == cur ? Math.min(lay.i, f.length - 1) : fenDe(f, nb, c.notes[0][0]);
+  var span = c.hi - c.lo + 1, grand = pays && (doigt || span > 8), nb = Math.max(5, grand ? span : Math.min(span, 8)), f = fenetres(c, nb), i = lay.grand == grand && lay.id == cur ? Math.min(lay.i, f.length - 1) : fenDe(f, nb, c.notes[0][0]);
   lay = {grand: grand, nb: nb, fen: f, i: i, base: f[i], id: cur};
   el.hero.classList.toggle("grand", grand); batirTouches(); }
 function batirTouches(){
-  var nb = lay.nb, noires = lay.grand || CH[cur].alt, bl = [], no = [];
-  for (var i = 0; i < nb; i++){ var w = lay.base + i, m = midiBlanche(w), c = COLS[lay.grand ? w % 7 : i];
-    bl.push({m: m, x: i / nb, w: 1 / nb, noir: false, c: c, court: BL[w % 7], nom: BL[w % 7] + (lay.grand && w % 7 == 0 ? Math.floor(w / 7) : ""), code: (lay.grand ? CODES15 : CODES8)[i]});
+  var nb = lay.nb, noires = CH[cur].alt, deux = nb > 8, bl = [], no = [];   // touches noires seulement si l'air en a
+  for (var i = 0; i < nb; i++){ var w = lay.base + i, m = midiBlanche(w), c = COLS[deux ? w % 7 : i];
+    bl.push({m: m, x: i / nb, w: 1 / nb, noir: false, c: c, court: BL[w % 7], nom: BL[w % 7] + (deux && w % 7 == 0 ? Math.floor(w / 7) : ""), code: (deux ? CODES15 : CODES8)[i]});
     if (noires && i < nb - 1 && w % 7 != 2 && w % 7 != 6)
-      no.push({m: m + 1, x: (i + .7) / nb, w: .6 / nb, noir: true, c: c, court: BL[w % 7] + "♯", nom: "", code: (lay.grand ? NOIRES15 : NOIRES8)[i]}); }
+      no.push({m: m + 1, x: (i + .7) / nb, w: .6 / nb, noir: true, c: c, court: BL[w % 7] + "♯", nom: "", code: (deux ? NOIRES15 : NOIRES8)[i]}); }
   touches = bl.concat(no); parMidi = {}; codeK = {}; el.keys.innerHTML = "";
   el.keys.classList.toggle("noires", noires);
   touches.forEach(function(tc, k){ parMidi[tc.m] = k; codeK[tc.code] = k;
@@ -60,6 +62,7 @@ function majOct(alerte){ if (el.oct.hidden) return; el.oct.textContent = lay.i <
 function $(id){ return document.getElementById(id); }
 var el = {hero: $("hero"), cv: $("hcv"), keys: $("hkeys"), liste: $("hliste"), sc: $("hsc"), co: $("hco"), st: $("hst"), fb: $("hfb"), end: $("hend"), endt: $("hendt"), go: $("hgo"), demo: $("hdemo"),
   menu: $("hmenu"), jeu: $("hjeu"), titre: $("htitre"), x: $("hx"), oct: $("hoct")};
+var tri = "niv"; try { tri = localStorage.getItem("musique.hero.tri") || "niv"; } catch(e){}
 var cx = el.cv.getContext("2d"), cur = "clair", lent = true, run = null, raf = 0, rec = {}, parts = [], banniere = null, dernier = 0;
 try { rec = JSON.parse(localStorage.getItem("musique.hero") || "{}") || {}; } catch(e){ rec = {}; }
 function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
@@ -74,12 +77,15 @@ function puces(box, liste, actif, choisir){ box.innerHTML = "";
 function majMenus(){
   [$("hson"), $("hson2")].forEach(function(b){ puces(b, SONS.map(function(s){ return [s[0], "🎹 " + s[1]]; }), function(){ return window.Musique.timbre(); }, function(v){ window.Musique.timbre(v); window.Musique.note(4, .4); }); });
   puces($("hvit"), [["lent","🐢 Lent"],["normal","🐇 Normal"]], function(){ return lent ? "lent" : "normal"; }, function(v){ lent = v == "lent"; });
-  el.liste.innerHTML = ""; var cats = [];
-  ORDRE.forEach(function(k){ if (cats.indexOf(CH[k].cat) < 0) cats.push(CH[k].cat); });
-  cats.forEach(function(ca){ var h = document.createElement("div"); h.className = "hcat"; h.textContent = ca; el.liste.appendChild(h);
-  ORDRE.filter(function(k){ return CH[k].cat == ca; }).forEach(function(k){ var c = CH[k], b = document.createElement("button"); b.type = "button"; b.className = "carte";
-    var n = c.notes.length, niv = n <= 32 ? "Facile" : n <= 45 ? "Moyen" : "Long";
-    b.innerHTML = '<span class="ico">🎵</span><span class="tt">' + c.n + '<small>' + niv + ' · ' + n + ' notes</small></span><span class="et">' + etoiles(rec[k] || 0) + '</span>';
+  puces($("htri"), [["niv","Par difficulté"],["cat","Par thème"]], function(){ return tri; }, function(v){ tri = v; try { localStorage.setItem("musique.hero.tri", v); } catch(e){} });
+  el.liste.innerHTML = ""; var cle = function(k){ return tri == "niv" ? CH[k].niv : CH[k].cat; }, groupes = [];
+  var ordre = ORDRE.slice().sort(function(a, b){ return CH[a].pts - CH[b].pts; });   // du plus simple au plus dur
+  ordre.forEach(function(k){ if (groupes.indexOf(cle(k)) < 0) groupes.push(cle(k)); });
+  if (tri == "niv") groupes.sort(); else groupes = ORDRE.map(function(k){ return CH[k].cat; }).filter(function(c, i, l){ return l.indexOf(c) == i; });
+  groupes.forEach(function(g){ var h = document.createElement("div"); h.className = "hcat"; h.textContent = tri == "niv" ? NIVEAUX[g] + " " + "●●●●".slice(0, g) + "○○○○".slice(0, 4 - g) : g; el.liste.appendChild(h);
+  ordre.filter(function(k){ return cle(k) == g; }).forEach(function(k){ var c = CH[k], b = document.createElement("button"); b.type = "button"; b.className = "carte";
+    var info = (tri == "niv" ? c.cat : NIVEAUX[c.niv]) + " · " + c.notes.length + " notes" + (c.hi - c.lo >= 8 ? " · 2 octaves" : "") + (c.alt ? " · touches noires" : "");
+    b.innerHTML = '<span class="ico">🎵</span><span class="tt">' + c.n + '<small>' + info + '</small></span><span class="et">' + etoiles(rec[k] || 0) + '</span>';
     b.addEventListener("click", function(){ cur = k; versJeu(); }); el.liste.appendChild(b); }); }); }
 function versMenu(){ arreter(); el.hero.classList.remove("grand"); el.jeu.hidden = true; el.menu.hidden = false; el.titre.textContent = "Piano Hero"; el.x.textContent = "◀ Atelier"; majMenus(); }
 function versJeu(){ arreter(); el.menu.hidden = true; el.jeu.hidden = false; disposer(); el.menu.hidden = true; el.jeu.hidden = false; el.end.hidden = true; el.titre.textContent = CH[cur].n; el.x.textContent = "◀ Airs"; majMenus(); dessiner(-2, 0); }
