@@ -1,0 +1,24 @@
+# Mon journal (atelier)
+
+Demande du 05/12 : un outil pour dessiner et écrire. Cahiers avec titre, couleur et texture de couverture, pages à ajouter, bibliothèque où on range ses journaux. Pour des enfants de 7 à 10 ans : simple et accessible.
+
+## Décisions (utilisateur)
+- Maquettes 1 à 3 (`maquettes/mon-journal*.html`) ; **06/12** : le pixel pour le décor n'est pas retenu, on part sur des **textures dessinées** (direction A « Carnet relié », étagère aux tranches) ; mode expert Markdown validé.
+- Texte **déplaçable et de haut en bas** ; modèles de papier ; sauvegarde **sur l'appareil**.
+- **Tampons en pixel art** (16×16 / 32×32) à poser sur couvertures et pages : rognés au plus près à l'enregistrement (manipulation facile), **rotation** à la pose, titres des tranches bien ajustés.
+- Packs itch.io testés (Pixel Paper Pack, Paper Themed GUI Pack) : non gardés (pixel refusé), rien dans le dépôt.
+
+## Fichiers
+`journal/index.html`, `style.css`, `app.js` (tout le jeu, un IIFE), `fiche.js` (accueil, objet « journal », transfert), `jaquette.jpg` ; polices dans `polices/journal*.woff2` + `journal.css`.
+
+## Données (`journal.v1`, un seul objet, sauvegardé 0,5 s après chaque changement)
+`{v, books:[{id,t,c,x,items,pages,mod,last}], stamps:[{id,w,h,pal,d}], custom:[couleurs]}`. Page : `{paper,font,fs,html,md,expert,items,strokes}`. Tampon : `d` = un caractère base 36 par pixel (`.` = vide) ; les tampons de base (`b-…`) sont générés dans le code. Traits vectoriels (page logique 360 × 520, mise à l'échelle de l'écran). Fusion `LUDO1-` : un cahier du code remplace celui de l'appareil s'il est plus récent (`mod`), les absents sont ajoutés.
+
+## Pièges
+- Titres des tranches : mesurés au canvas avec Cormorant (`fitSpine`), taille réduite puis points de suspension ; l'étagère est refaite quand les polices sont chargées.
+- Objets posés : `%` du support, `.it.st` en `content-box` (zone de prise de 6 px autour du tampon rogné) ; sélection = barre en bas (⟲ ⟳ − + 🗑) et poignée ↻ (tourne et agrandit, par pas de 15°).
+- Mise en forme du texte : `execCommand` sur la sélection (boutons qui ne volent pas le focus : `pointerdown` annulé). Le Markdown perd la couleur du texte.
+- localStorage ≈ 5 Mo partagés avec les autres jeux : message si l'écriture échoue.
+
+## À faire
+Essai sur le téléphone ; thème clair ; copie d'un cahier ; export image d'une page ; artefact (à demander).

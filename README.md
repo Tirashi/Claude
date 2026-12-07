@@ -4,6 +4,7 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 
 **Réflexion et jeux du jour**
 
+- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes et moustiques en dix niveaux, en protégeant miettes, gâteau et salades — mais pas les abeilles.
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
 - [`allees-et-venues/index.html`](allees-et-venues/index.html) : **Allées et Venues** (démo), un jeu de routes où les maisons ont des besoins : relie chaque maison au bon commerce (pain, livres, fleurs…) pour garder le village heureux. Trois cartes à étoiles, une carte du jour, thème clair ou sombre.
 - [`racines/index.html`](racines/index.html) : **Racines** (démo), une ferme qui pousse en vrai temps : défriche, retourne la terre où tu veux, sème légumes et fleurs, arrose, reviens plus tard ; vends au marché, fabrique barrières et allées, soigne tes bêtes dans l'enclos ; les graines de fleurs changent parfois d'espèce et remplissent l'herbier ; maison à aménager, mine.
@@ -580,3 +581,6 @@ Sur le site GitHub Pages, la Ludothèque s'installe comme une application, avec 
 - **iPhone et iPad** : un encadré explique la marche à suivre dans Safari (Partager, puis Sur l'écran d'accueil). Apple ne permet pas à une page de lancer l'installation elle-même.
 - **Hors connexion** : `sw.js` met tous les jeux en cache à la première visite. En ligne, il sert toujours la dernière version publiée.
 - Un bouton **◀ LUDOTHÈQUE**, dans les menus de chaque jeu (écran titre, pause, fin de partie), ramène à la Ludothèque.
+
+### Mon journal (atelier)
+Crée des cahiers : titre, couleur et texture de couverture (cuir, toile, rayures, pois, kraft), tampons posés dessus. Dans les pages : écris (5 polices, gras, italique, souligné, barré, couleur libre, mode expert en Markdown, zones de texte déplaçables), dessine au stylo, au surligneur ou à la gomme, change de papier (ligné, carreaux, points, parchemin…), tourne les pages. L'atelier de tampons permet de dessiner en pixel art des tampons rognés au plus près, à poser, déplacer, tourner et agrandir. Tout est rangé sur une étagère et sauvegardé sur l'appareil.

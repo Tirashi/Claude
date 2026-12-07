@@ -14,6 +14,8 @@ Un jeu sans lien ci-dessous : demander le lien à l'utilisateur avant d'en crée
 
 | Jeu | Lien |
 |---|---|
+| Écrase ! (`ecrase/`, créé le 07/12 ; police Google) | https://claude.ai/artifact/ViJNxWuBYFnkTAHxobK1G3 |
+| Mon journal (`journal/`, créé le 06/12 ; polices Google à la place de celles du dépôt) | https://claude.ai/artifact/6zCzYksSvyB7RWtLQkYsfd |
 | Accueil de la Ludothèque (`index.html`) | https://claude.ai/artifact/2ThkvtRxf5y61K7bJWiAX7 |
 | Amiral ! | https://claude.ai/artifact/XqUmx4zyyEARcrVjDHZE7v |
 | Le Club d'agility | https://claude.ai/artifact/BT1R6L5DFd18w9A3XYghuc |

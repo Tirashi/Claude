@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon journal — maquette 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:wght@500;700&family=Outfit:wght@400;600&family=Patrick+Hand&display=swap">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#1d1b22;color:#eee;font-family:Outfit,system-ui,sans-serif;padding:10px 10px 40px}
+.tabs{display:flex;gap:6px;max-width:400px;margin:0 auto 8px}
+.tabs button{flex:1;padding:9px 4px;border:0;border-radius:10px;background:#3a3744;color:#ccc;font:600 13px Outfit;cursor:pointer}
+.tabs button.on{background:#fff;color:#000}
+.note{max-width:400px;margin:0 auto 10px;font-size:13px;color:#b9b5c6;line-height:1.35;min-height:52px}
+.phone{max-width:400px;height:690px;margin:0 auto;border-radius:24px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:8px;padding:12px 14px;flex:none}
+.top .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;cursor:pointer;font:inherit;color:inherit;background:none;padding:6px 10px}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+
+/* ===== Couvertures (communes) ===== */
+.book{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;border:0;padding:0;color:#fff}
+.book .sp{position:absolute;left:0;top:0;bottom:0;width:13%;background:linear-gradient(90deg,#0006,#0001 70%,#fff2 88%,#0002)}
+.book .lbl{position:relative;text-align:center;padding:8px 10px;max-width:78%;line-height:1.1;word-break:break-word}
+.book .strap{position:absolute;right:9%;top:-2px;bottom:-2px;width:7%;background:#0000002e;box-shadow:inset 0 0 0 1px #fff2}
+.book .tape{position:absolute;top:-6px;left:50%;width:44%;height:18px;transform:translateX(-50%) rotate(-3deg);background:#ffe58acc;box-shadow:0 1px 2px #0003}
+
+/* ===== Direction A : Carnet relié ===== */
+.A{background:#2a1d17 radial-gradient(ellipse at 50% 0,#4a3225,#2a1d17 70%);color:#f3e6d3;font-family:'Cormorant Garamond',serif}
+.A .top{font-size:22px;font-weight:700}
+.A .ib{font-size:15px;font-family:Outfit;border-radius:8px;background:#ffffff14}
+.A .shelf{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:10px 14px;gap:0;overflow:auto}
+.A .row{display:flex;align-items:flex-end;gap:4px;padding:0 6px;min-height:186px;border-bottom:14px solid #6b4426;box-shadow:0 8px 8px -4px #0008;margin-bottom:22px;position:relative}
+.A .row:after{content:"";position:absolute;left:-14px;right:-14px;bottom:-14px;height:6px;background:linear-gradient(#a8743f,#6b4426)}
+.A .spine{width:38px;border-radius:3px 3px 0 0;writing-mode:vertical-rl;font-weight:700;font-size:17px;letter-spacing:.03em;box-shadow:inset -4px 0 6px #0004,inset 2px 0 3px #fff3}
+.A .spine .lbl{padding:10px 0;max-width:none}
+.A .spine .sp,.A .spine .strap{display:none}
+.A .spine.plus{background:none!important;border:2px dashed #f3e6d366;box-shadow:none;color:#f3e6d3aa;font:700 26px Outfit;writing-mode:horizontal-tb;height:120px}
+.A .hint{font:13px Outfit;color:#f3e6d388;padding:0 14px 14px}
+.A .book .lbl{font-weight:700;font-size:22px;background:#f6ecd6;color:#3a2a1c;border:2px solid #c9a96a;box-shadow:inset 0 0 0 3px #f6ecd6,inset 0 0 0 4px #c9a96a;border-radius:3px}
+.A .paper{background:#fbf3df;color:#2b2540;background-image:linear-gradient(90deg,transparent 52px,#e0746a 52px 54px,transparent 54px),repeating-linear-gradient(transparent 0 31px,#9db6d6 31px 32px);background-position:0 0,0 12px}
+.A .txt{font-family:Caveat,cursive;font-size:25px;line-height:32px;padding:6px 14px 0 62px}
+.A .bar{background:#3a291f}
+.A .bar .on{background:#f3e6d3;color:#2a1d17}
+.A .tbtn{background:#ffffff14;color:#f3e6d3}
+.A .go{background:#c9a96a;color:#2a1d17}
+.A .panel{background:#3a291f}
+.A .sw.on,.A .tx.on{outline-color:#f3e6d3}
+
+/* ===== Direction B : Clair et épuré ===== */
+.B{background:#f4f5f8;color:#1c2030;font-family:Outfit,sans-serif}
+.B .top{font-size:20px;font-weight:600}
+.B .ib{background:#fff;border-radius:99px;box-shadow:0 1px 3px #0002;font-size:14px;font-weight:600}
+.B .grid{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;padding:6px 18px 20px;align-content:start}
+.B .cell{display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.B .cell .book{aspect-ratio:3/4;border-radius:6px 14px 14px 6px;box-shadow:0 10px 18px -8px #0006,0 2px 4px #0003}
+.B .cell small{font-size:12px;color:#7b8096;text-align:center}
+.B .cell.plus .book{background:#fff!important;border:2px dashed #b8bccb;color:#8a8fa5;font-size:34px;box-shadow:none}
+.B .book .lbl{font-weight:600;font-size:18px;text-shadow:0 1px 2px #0004}
+.B .paper{background:#fff;color:#1c2030;background-image:radial-gradient(#cfd3df 1.2px,transparent 1.4px);background-size:22px 22px;background-position:8px 8px}
+.B .txt{font-family:Outfit;font-size:17px;line-height:22px;padding:8px 18px}
+.B .bar{background:#fff;box-shadow:0 -2px 10px #0001}
+.B .bar .on{background:#1c2030;color:#fff}
+.B .tbtn{background:#eceef4;color:#1c2030}
+.B .go{background:#3d5afe;color:#fff}
+.B .panel{background:#fff}
+.B .sw.on,.B .tx.on{outline-color:#1c2030}
+
+/* ===== Direction C : Cahier de bricolage ===== */
+.C{background:#e9d8b6;background-image:repeating-linear-gradient(45deg,#0000000a 0 2px,transparent 2px 6px);color:#3b2b1e;font-family:'Patrick Hand',cursive}
+.C .top{font-size:26px}
+.C .ib{background:#fffbe8;border:2px solid #3b2b1e;border-radius:10px;font-size:16px;box-shadow:2px 2px 0 #3b2b1e}
+.C .desk{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:26px 10px;padding:14px 22px 20px;align-content:start}
+.C .desk .cell{display:flex}
+.C .desk .cell:nth-child(odd){transform:rotate(-3deg)}
+.C .desk .cell:nth-child(even){transform:rotate(2.5deg) translateY(10px)}
+.C .desk .book{flex:1;aspect-ratio:3/4;border-radius:4px 10px 10px 4px;box-shadow:3px 4px 0 #3b2b1e55,0 0 0 2px #3b2b1e}
+.C .desk .cell.plus .book{background:#fffbe8!important;border:3px dashed #3b2b1e;color:#3b2b1e;font-size:40px;box-shadow:none}
+.C .book .lbl{font-size:21px;background:#fffbe8;color:#3b2b1e;border-radius:3px;transform:rotate(-2deg);box-shadow:1px 2px 0 #0003;margin-top:6px}
+.C .paper{background:#fffbea;color:#3b2b1e;background-image:radial-gradient(#b9a98a 1.4px,transparent 1.6px);background-size:20px 20px;background-position:10px 10px}
+.C .txt{font-family:'Patrick Hand';font-size:23px;line-height:30px;padding:16px 18px 0}
+.C .bar{background:#fffbe8;border-top:3px solid #3b2b1e}
+.C .bar .on{background:#3b2b1e;color:#fffbe8}
+.C .tbtn{background:#ffe58a;color:#3b2b1e;border:2px solid #3b2b1e}
+.C .go{background:#ff7a59;color:#fff;border:2px solid #3b2b1e}
+.C .panel{background:#fffbe8;border:2px solid #3b2b1e}
+.C .sw.on,.C .tx.on{outline-color:#3b2b1e}
+.C .sticker{position:absolute;right:16px;bottom:12px;font-size:40px;transform:rotate(12deg);pointer-events:none;filter:drop-shadow(1px 2px 0 #0003)}
+.C .washi{position:absolute;left:-16px;top:12px;width:90px;height:22px;transform:rotate(-35deg);background:repeating-linear-gradient(90deg,#ff9fb5cc 0 8px,#ffe58acc 8px 16px);box-shadow:0 1px 2px #0003;pointer-events:none}
+
+/* ===== Page (commune) ===== */
+.sheetwrap{flex:1;min-height:0;padding:0 12px;position:relative;display:flex;flex-direction:column}
+.paper{flex:1;min-height:0;position:relative;border-radius:6px;overflow:hidden;box-shadow:0 4px 14px #0004}
+.txt{position:absolute;inset:0;outline:none;white-space:pre-wrap;overflow:hidden;z-index:1}
+.paper canvas{position:absolute;inset:0;z-index:2;width:100%;height:100%}
+.pg{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;font-size:14px;flex:none}
+.pg button{border:0;font:inherit;color:inherit;background:#ffffff22;border-radius:99px;width:34px;height:30px;cursor:pointer}
+.bar{flex:none;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.tools{display:flex;gap:6px}
+.tools button{flex:1;border:0;border-radius:10px;padding:9px 2px;font:600 13px Outfit;cursor:pointer;background:#ffffff14;color:inherit}
+.C .tools button{font-family:'Patrick Hand';font-size:17px;border:2px solid #3b2b1e;background:#fff}
+.B .tools button{background:#eceef4}
+.cols{display:flex;gap:8px;align-items:center;justify-content:center}
+.sw{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;outline:3px solid transparent;outline-offset:2px;padding:0}
+.sw.on{outline-color:currentColor}
+
+/* ===== Éditeur de couverture ===== */
+.edit{flex:1;overflow:auto;padding:4px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.edit .big{width:190px;aspect-ratio:3/4;flex:none;margin-top:6px}
+.A .edit .big{border-radius:3px 12px 12px 3px;box-shadow:0 14px 24px -6px #000a}
+.B .edit .big{border-radius:6px 14px 14px 6px;box-shadow:0 14px 22px -8px #0006}
+.C .edit .big{border-radius:4px 10px 10px 4px;box-shadow:4px 5px 0 #3b2b1e55,0 0 0 2px #3b2b1e;transform:rotate(-2deg)}
+.big .lbl{font-size:25px}
+.panel{width:100%;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;font-family:Outfit}
+.C .panel label{font-family:'Patrick Hand';font-size:15px}
+.panel input{width:100%;font:600 18px Outfit;padding:10px 12px;border-radius:10px;border:2px solid #8884;background:#fff;color:#111}
+.C .panel input{font-family:'Patrick Hand';font-size:22px;border-color:#3b2b1e}
+.swrow{display:flex;gap:8px;flex-wrap:wrap}
+.txrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tx{border:0;border-radius:10px;height:46px;cursor:pointer;outline:3px solid transparent;outline-offset:2px;color:#fff;font:600 12px Outfit;text-shadow:0 1px 2px #000a;display:flex;align-items:flex-end;justify-content:center;padding:0 0 4px}
+.tbtn{border-radius:99px;padding:11px 18px;font:600 15px Outfit;cursor:pointer;border:0}
+.go{border-radius:99px;padding:13px 20px;font:600 16px Outfit;cursor:pointer;border:0;width:100%}
+.C .go,.C .tbtn{font-family:'Patrick Hand';font-size:20px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#000d;color:#fff;font:13px Outfit;padding:8px 14px;border-radius:99px;opacity:0;transition:.3s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1}
+</style></head><body>
+<div class="tabs" id="dirs"></div>
+<div class="tabs" id="scrs"></div>
+<div class="note" id="note"></div>
+<div class="phone" id="phone"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const COLORS=['#8b3a2f','#c2703a','#d9a441','#4f7a4a','#2f6f73','#2f4f8f','#6a4a8c','#b5476b','#3b3b45','#e8e0cf'];
+const TEXS=[['uni','Uni'],['cuir','Cuir'],['toile','Toile'],['rayures','Rayures'],['pois','Pois'],['kraft','Kraft']];
+const noise=(f,o)=>"url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27"+f+"%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "+o+" 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E')";
+function cover(c,t){
+  const L={uni:'',
+   cuir:`${noise(.9,.8)},radial-gradient(circle at 30% 20%,#fff3,transparent 60%),`,
+   toile:`repeating-linear-gradient(45deg,#ffffff18 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#00000018 0 1px,transparent 1px 3px),`,
+   rayures:`repeating-linear-gradient(90deg,#ffffff2e 0 9px,transparent 9px 18px),`,
+   pois:`radial-gradient(#ffffff66 2.2px,transparent 2.6px) 0 0/16px 16px,`,
+   kraft:`${noise('.03 .4',.55)},${noise(.8,.3)},`}[t];
+  return `background:${L}${c};background-blend-mode:normal`;
+}
+const state={dir:'A',scr:'lib',cur:0,mode:'pen',pc:'#2b2540',
+ books:[{t:'Mon journal',c:COLORS[0],x:'cuir',pages:[{text:"Aujourd'hui, grande balade au bord de la rivière. Le ciel était tout bleu !",img:null}]},
+  {t:'Recettes',c:COLORS[3],x:'toile',pages:[{text:'',img:null}]},
+  {t:'Voyages',c:COLORS[5],x:'rayures',pages:[{text:'',img:null}]},
+  {t:'Idées',c:COLORS[2],x:'kraft',pages:[{text:'',img:null}]},
+  {t:'Secrets',c:COLORS[6],x:'pois',pages:[{text:'',img:null}]}],
+ draft:{t:'Nouveau cahier',c:COLORS[7],x:'cuir'},editing:null,pg:0};
+const NOTES={
+ A:"A · Carnet relié — bibliothèque en bois chaud, cahiers qui se rangent debout sur l'étagère, vraie ambiance de papeterie. Papier ligné à l'ancienne, écriture manuscrite.",
+ B:"B · Clair et épuré — application moderne : couvertures en grille comme dans une librairie, papier blanc à points, interface discrète, très lisible.",
+ C:"C · Cahier de bricolage — style scrapbook : couvertures posées en vrac sur un bureau, étiquettes, adhésif, autocollants. Plus joyeux et enfantin."};
+function esc(s){return s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function bookEl(b,i,cls=''){return `<button class="book ${cls}" data-open="${i}" style="${cover(b.c,b.x)}"><span class="sp"></span><span class="strap"></span>${state.dir==='C'?'<span class="tape"></span>':''}<span class="lbl">${esc(b.t)}</span></button>`}
+function saveAll(){document.querySelectorAll('.paper canvas').forEach(cv=>{const b=state.books[state.cur];if(b&&b.pages[state.pg])b.pages[state.pg].img=cv.toDataURL();});const tx=$('.txt');if(tx&&state.books[state.cur].pages[state.pg])state.books[state.cur].pages[state.pg].text=tx.innerText}
+function toast(m){const t=$('.toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)}
+
+function render(){
+  if(state.scr==='page')saveAll();
+  $('#dirs').innerHTML=['A','B','C'].map(d=>`<button class="${d===state.dir?'on':''}" data-dir="${d}">Direction ${d}</button>`).join('');
+  $('#scrs').innerHTML=[['lib','Bibliothèque'],['edit','Couverture'],['page','Page']].map(([k,l])=>`<button class="${k===state.scr?'on':''}" data-scr="${k}">${l}</button>`).join('');
+  $('#note').textContent=NOTES[state.dir];
+  const ph=$('#phone');ph.className='phone '+state.dir;
+  ph.innerHTML=({lib:viewLib,edit:viewEdit,page:viewPage})[state.scr]()+'<div class="toast"></div>';
+  if(state.scr==='page')setupPage();
+}
+function viewLib(){
+  const B=state.books,d=state.dir;let body;
+  if(d==='A'){
+    const heights=[170,150,176,142,160,156,148],per=6;let rows='';
+    for(let r=0;r*per<=B.length;r++){
+      const chunk=B.slice(r*per,r*per+per);
+      rows+=`<div class="row">${chunk.map((b,j)=>`<button class="book spine" data-open="${r*per+j}" style="height:${heights[(r*per+j)%7]}px;${cover(b.c,b.x)}"><span class="lbl">${esc(b.t)}</span></button>`).join('')}${r*per+per>B.length&&chunk.length<per?`<button class="book spine plus" data-new="1">+</button>`:''}</div>`;
+    }
+    body=`<div class="shelf">${rows}</div><div class="hint">Touche un cahier pour l'ouvrir, ou « + » pour en créer un nouveau.</div>`;
+  }else if(d==='B'){
+    body=`<div class="grid">${B.map((b,i)=>`<div class="cell">${bookEl(b,i)}<small>${b.pages.length} page${b.pages.length>1?'s':''}</small></div>`).join('')}<div class="cell plus"><button class="book" data-new="1">+</button><small>Nouveau cahier</small></div></div>`;
+  }else{
+    body=`<div class="desk">${B.map((b,i)=>`<div class="cell">${bookEl(b,i)}</div>`).join('')}<div class="cell plus"><button class="book" data-new="1">+</button></div></div>`;
+  }
+  return `<div class="top"><span class="t">${d==='C'?'📚 Ma bibliothèque':'Ma bibliothèque'}</span><button class="ib" data-new="1">+ Nouveau</button></div><div class="scr">${body}</div>`;
+}
+function viewEdit(){
+  const e=state.draft;
+  return `<div class="top"><button class="ib" data-scr="lib">‹ Retour</button><span class="t" style="text-align:center">${state.editing!=null?'Modifier la couverture':'Nouveau cahier'}</span></div>
+  <div class="edit">
+   <div class="book big" id="prev" style="${cover(e.c,e.x)}"><span class="sp"></span><span class="strap"></span>${state.dir==='C'?'<span class="tape"></span>':''}<span class="lbl">${esc(e.t||'…')}</span></div>
+   <div class="panel"><label>Titre</label><input id="ttl" value="${esc(e.t)}" maxlength="24">
+    <label>Couleur</label><div class="swrow">${COLORS.map(c=>`<button class="sw ${c===e.c?'on':''}" data-col="${c}" style="background:${c}"></button>`).join('')}</div>
+    <label>Texture</label><div class="txrow">${TEXS.map(([k,l])=>`<button class="tx ${k===e.x?'on':''}" data-tex="${k}" style="${cover(e.c,k)}">${l}</button>`).join('')}</div></div>
+   <button class="go" data-ranger="1">${state.editing!=null?'Enregistrer':'Ranger dans la bibliothèque'}</button>
+  </div>`;
+}
+function viewPage(){
+  const b=state.books[state.cur],d=state.dir,n=b.pages.length;
+  const ink=d==='A'?['#2b2540','#c0392b','#2c6bb0','#2f7d4a','#111']:['#1c2030','#e0475b','#3d5afe','#1f9d6b','#f2a900'];
+  const cols=(d==='C'?['#3b2b1e','#ff5c7a','#2f80ed','#27ae60','#ffb300']:ink);
+  state.pc=state.pc&&cols.includes(state.pc)?state.pc:cols[0];
+  return `<div class="top"><button class="ib" data-scr="lib">‹</button><span class="t" style="font-size:${d==='C'?24:19}px;font-weight:600">${esc(b.t)}</span><button class="ib" data-cover="1">🎨 Couverture</button></div>
+  <div class="sheetwrap"><div class="paper"><div class="txt" contenteditable="true" spellcheck="false">${esc(b.pages[state.pg].text)}</div></div>${d==='C'?'<div class="washi"></div><div class="sticker">🌻</div>':''}</div>
+  <div class="pg"><button data-pg="-1">‹</button><span>Page ${state.pg+1} / ${n}</span><button data-pg="1">›</button><button data-add="1" title="Ajouter une page" style="width:auto;padding:0 12px">+ page</button></div>
+  <div class="bar"><div class="tools">${[['write','⌨ Écrire'],['pen','✏ Stylo'],['marker','🖍 Surligneur'],['eraser','⌫ Gomme']].map(([k,l])=>`<button class="${k===state.mode?'on':''}" data-mode="${k}">${l}</button>`).join('')}</div>
+   <div class="cols">${cols.map(c=>`<button class="sw ${c===state.pc?'on':''}" data-pc="${c}" style="background:${c};color:${d==='B'?'#1c2030':d==='A'?'#f3e6d3':'#3b2b1e'}"></button>`).join('')}</div></div>`;
+}
+function setupPage(){
+  const paper=$('.paper'),b=state.books[state.cur],pg=b.pages[state.pg];
+  const cv=document.createElement('canvas');paper.appendChild(cv);
+  const r=paper.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=r.width*dpr;cv.height=r.height*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineCap=g.lineJoin='round';
+  const mode=()=>state.mode;
+  cv.style.pointerEvents=state.mode==='write'?'none':'auto';cv.style.touchAction='none';
+  const draw0=()=>{ // petit dessin d'exemple sur la première page
+    g.strokeStyle='#f2a900';g.lineWidth=3;g.beginPath();g.arc(r.width-70,r.height-110,24,0,7);g.stroke();
+    for(let a=0;a<12;a++){const t=a*Math.PI/6;g.beginPath();g.moveTo(r.width-70+Math.cos(t)*32,r.height-110+Math.sin(t)*32);g.lineTo(r.width-70+Math.cos(t)*44,r.height-110+Math.sin(t)*44);g.stroke();}
+    g.strokeStyle='#2f7d4a';g.beginPath();g.moveTo(20,r.height-30);g.bezierCurveTo(80,r.height-70,140,r.height-10,220,r.height-45);g.stroke();
+  };
+  if(pg.img){const im=new Image();im.onload=()=>g.drawImage(im,0,0,r.width,r.height);im.src=pg.img}
+  else if(state.cur===0&&state.pg===0)draw0();
+  let down=false,last;
+  const pos=e=>{const q=cv.getBoundingClientRect();return[e.clientX-q.left,e.clientY-q.top]};
+  cv.onpointerdown=e=>{down=true;last=pos(e);cv.setPointerCapture(e.pointerId);dot(last)};
+  function style(){const m=state.mode;g.globalCompositeOperation=m==='eraser'?'destination-out':'source-over';g.globalAlpha=m==='marker'?.35:1;g.strokeStyle=g.fillStyle=state.pc;g.lineWidth=m==='marker'?16:m==='eraser'?24:3}
+  function dot(p){style();g.beginPath();g.arc(p[0],p[1],g.lineWidth/2,0,7);g.fill()}
+  cv.onpointermove=e=>{if(!down)return;const p=pos(e);style();g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();last=p};
+  cv.onpointerup=cv.onpointercancel=()=>{down=false};
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(D.dir){state.dir=D.dir;render();return}
+  if(D.scr){if(D.scr==='edit'&&state.scr!=='edit'){state.editing=null;state.draft={t:'Nouveau cahier',c:COLORS[7],x:'cuir'}}if(D.scr==='page'&&!state.books[state.cur])state.cur=0;state.scr=D.scr;render();return}
+  if(D.open!=null){state.cur=+D.open;state.pg=0;state.scr='page';render();return}
+  if(D.new){state.editing=null;state.draft={t:'Nouveau cahier',c:COLORS[(state.books.length*3+1)%10],x:'cuir'};state.scr='edit';render();return}
+  if(D.cover){saveAll();const b=state.books[state.cur];state.editing=state.cur;state.draft={t:b.t,c:b.c,x:b.x};state.scr='edit';render();return}
+  if(D.col){state.draft.c=D.col;keepTitle();render();return}
+  if(D.tex){state.draft.x=D.tex;keepTitle();render();return}
+  if(D.ranger){keepTitle();const d=state.draft;if(state.editing!=null){Object.assign(state.books[state.editing],{t:d.t||'Sans titre',c:d.c,x:d.x});toast('Couverture enregistrée')}else{state.books.push({t:d.t||'Sans titre',c:d.c,x:d.x,pages:[{text:'',img:null}]});toast('Cahier rangé dans la bibliothèque')}state.scr='lib';render();return}
+  if(D.mode){state.mode=D.mode;saveAll();render();return}
+  if(D.pc){state.pc=D.pc;if(state.mode==='write'||state.mode==='eraser')state.mode='pen';saveAll();render();return}
+  if(D.pg){saveAll();const n=state.books[state.cur].pages.length;state.pg=Math.max(0,Math.min(n-1,state.pg+ +D.pg));render();return}
+  if(D.add){saveAll();const b=state.books[state.cur];b.pages.push({text:'',img:null});state.pg=b.pages.length-1;render();toast('Page ajoutée');return}
+});
+function keepTitle(){const i=$('#ttl');if(i)state.draft.t=i.value}
+document.addEventListener('input',e=>{if(e.target.id==='ttl'){state.draft.t=e.target.value;const l=$('#prev .lbl');if(l)l.textContent=e.target.value||'…'}});
+render();
+</script></body></html>

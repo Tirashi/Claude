@@ -11,7 +11,7 @@
                                                   // famille "16" | "32" | "rep" | "3d", étiquette et texte, teinte du plastique, classements,
                                                   // description, étiquettes, boutons en plus [[texte, page]], démo ;
                                                   // disquette: true = une disquette au lieu de la cartouche (jeu qui se joue aussi sur PC) ; img: "<dossier>/etiquette.jpg" = étiquette de la disquette faite avec les images du jeu (jaq : jaquette en hauteur, pour la boîte du volet) ;
-                                                  // atelier: true + objet: "dex"|"calc"|"petri" = un outil, posé en objet sur l'étagère ATELIERS
+                                                  // atelier: true + objet: "dex"|"calc"|"petri"|"synth" = un outil, posé en objet sur l'étagère ATELIERS
      meta: {added, updated, genres},              // sortie et mise à jour visible (AAAA-MM-JJ : NEUF ou MAJ 3 jours), genres des filtres
      nom: "Nebula",                               // nom dans les phrases du gardien (sinon carte.n)
      enCours: () => "SECTEUR 2" | null,           // partie qui attend d'être reprise

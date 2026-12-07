@@ -600,7 +600,8 @@ LANTERNE.evenements = {
         'Ils ne bougent pas. Ils ne respirent pas. On dirait qu\'ils écoutent.'] },
       { dire: 'Ce sont… des statues ?', qui: 'eloi' },
       { dire: 'Non. Ils dorment.', qui: 'isee' }
-    ] }
+    ] },
+    { si: 'isee_conseil', sinon: [{ dire: '(Isée t\'attend un peu plus haut, sur le chemin : parle-lui avec A. Le sentier du marais, pour repartir, est tout en bas du hameau.)' }] }
   ],
   isee_hameau: [
     { si: 'isee_conseil',
@@ -617,7 +618,7 @@ LANTERNE.evenements = {
         { dire: 'Et la fin de l\'histoire, elle est où ?', qui: 'maud' },
         { dire: 'Sur les murs. Il reste deux fresques.', qui: 'isee' },
         { drapeau: 'isee_conseil' }, { sauver: 'auto' },
-        { dire: '(Retourne à l\'abbaye de Saint-Cendre avec la Flamme bleue. Le sentier du marais est à l\'entrée du hameau.)' }
+        { dire: '(Retourne à l\'abbaye de Saint-Cendre avec la Flamme bleue. Pour sortir du hameau, redescends le chemin jusqu\'au sentier du marais, en bas de l\'écran, puis traverse le marais, Port-Gris et la route des marais jusqu\'à Clairfond.)' }
       ] }
   ],
   statue_tiennot: [
@@ -816,6 +817,7 @@ LANTERNE.evenements = {
   fin_acte3: [
     { si: 'chevaliers_vaincus', sinon: [
       { teleporter: 'hautes_roches', x: 9, y: 3, dir: 'haut' },
+      { soigner: true }, { sauver: 'auto' },
       { dire: 'Dehors, le soleil se couche sur la neige. Les deux Chevaliers de cendre ont quitté leur poste : ils barrent le chemin.' },
       { dire: ['La flamme. Donnez-la.', 'Le Prieur s\'inquiète. Nous la porterons jusqu\'à lui.'], qui: 'chevalier' },
       { dire: 'Mais… le Père a dit qu\'elles étaient plus à l\'abri dans la lanterne.', qui: 'eloi' },

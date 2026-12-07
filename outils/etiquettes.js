@@ -1,7 +1,7 @@
 // Étiquettes des jeux (règle de l'utilisateur du 22/11, maquette maquettes/etiquettes-jeux.html, direction C « photo brillante ») :
 // joue un peu chaque jeu dans Chromium, capture une scène et en tire <dossier>/etiquette.jpg (cartouche, en largeur)
 // et <dossier>/jaquette.jpg (boîte du volet, en hauteur). Le titre n'est pas dans l'image : l'accueil le pose par-dessus.
-// Lancer un serveur à la racine (python3 -m http.server 8765), puis : node outils/etiquettes.js [dossier…] [--brut <rép>]
+// Lancer un serveur à la racine (python3 -m http.server 8765) — ou BASE=file:///<racine>/ pour lire les fichiers sans serveur —, puis : node outils/etiquettes.js [dossier…] [--brut <rép>]
 //   --brut <rép> : enregistre seulement la capture plein écran de chaque jeu (pour choisir les cadrages).
 // Chaque jeu : a = actions (["clic", texte] · ["xy", [x, y]] · ["touche", touche] · ["tenir", [touche, ms]] · ["texte", lettres] · ["js", code] · ["attente", ms]), vue = [largeur, hauteur]
 // (390 × 760 par défaut), net = agrandir sans lisser (pixel art), e et j = cadres [x, y, largeur, hauteur] en pixels CSS de la vue pour l'étiquette et la jaquette.
@@ -22,6 +22,7 @@ const JEUX = {
   'capitaine-du-port': {a: [["xy", [84, 362]], ["attente", 3000]], e: [0, 200, 390, 273], j: [60, 150, 270, 356]},
   'ciel-de-guerre': {a: [["xy", [195, 371]], ["attente", 6000]], e: [0, 200, 390, 273], j: [60, 150, 270, 356]},
   club: {a: [], e: [10, 150, 370, 170], j: [100, 120, 190, 250]},
+  ecrase: {a: [["js", "Ecrase.lancer('hunt', 5); Ecrase.jouer(); Ecrase.avancer(9)"], ["attente", 300]], e: [0, 170, 390, 273], j: [60, 150, 270, 356]},
   demineur: {a: [["js", "Demineur.nouvelleGrille({taille: 'moyen'}); Demineur.taper(9 * 12 + 6); const {F} = Demineur.etat(); F.cases.forEach((c, i) => { const y = (i / 12) | 0; if (!c.m && !c.n && y > 4 && y < 15) Demineur.taper(i); }); const ouv = i => F.cases[i] && F.cases[i].o; F.cases.forEach((c, i) => { const x = i % 12; if (c.m && [-13, -12, -11, -1, 1, 11, 12, 13].some(d => Math.abs((i + d) % 12 - x) <= 1 && ouv(i + d))) Demineur.marquer(i); })"], ["attente", 800]], e: [0, 200, 390, 273], j: [60, 150, 270, 356]},
   'doggy-saga': {a: [["clic", "Jouer"], ["attente", 1500], ["clic", "C'est parti"], ["attente", 2000]], e: [10, 230, 370, 259], j: [40, 210, 300, 395]},
   'dragon-simulator': {a: [], e: [0, 30, 390, 273], j: [60, 10, 270, 356]},
@@ -39,6 +40,7 @@ const JEUX = {
   nebula: {a: [], e: [0, 240, 390, 273], j: [60, 200, 270, 356]},
   nurikabe: {a: [["js", "document.getElementById('b-ok').click()"], ["js", "Nurikabe.nouvelle({n: 7, idx: 3}); const F = Nurikabe.etat(); for (let i = 0; i < F.S.length; i++) if (!F.clues[i] && i % 4 !== 1){ Nurikabe.taper(i); if (F.sol[i] !== 1) Nurikabe.taper(i); }"], ["attente", 900]], e: [20, 135, 350, 245], j: [14, 55, 362, 477]},
   'code-secret': {a: [["js", "document.getElementById('b-ok').click()"], ["js", "CodeSecret.nouvelle({niv: 'N', secret: [0, 1, 2, 3]}); [[0, 0, 2, 5], [1, 0, 2, 3], [3, 1, 2, 4]].forEach(g => { g.forEach(v => CodeSecret.poser(v)); CodeSecret.valider(); }); [0, 1, 2].forEach(v => CodeSecret.poser(v));"], ["attente", 500]], e: [14, 62, 362, 253], j: [14, 62, 362, 477]},
+  musique: {a: [["js", "const R = Array.from({length: 11}, () => Array(32).fill(0)); const m = (r, s, l) => { R[r][s] = l; }; m(2,0,2); m(1,2,1); m(0,3,2); m(2,5,1); m(3,6,2); m(4,4,2); m(5,0,3); m(1,5,1); m(7,0,3); m(7,4,3); m(6,3,1); m(6,7,1); [0,4,6].forEach(s => m(10,s,1)); [2,6].forEach(s => m(9,s,1)); [0,1,3,4,5,7].forEach(s => m(8,s,1)); localStorage.setItem('musique.v1', JSON.stringify({cur: 0, songs: [{v: 1, bpm: 104, amb: 'Joyeux', pages: 1, rangs: R}, null, null]})); location.reload()"], ["attente", 1200], ["js", "document.querySelectorAll('.lab').forEach(e => e.style.visibility = 'hidden')"]], e: [14, 112, 362, 255], j: [52, 100, 338, 445]},
   odyssee: {a: [["clic", "JOUER"], ["attente", 3000]], e: [0, 150, 390, 273], j: [60, 120, 270, 356]},
   orbite: {a: [], e: [40, 150, 310, 217], j: [70, 100, 250, 330]},
   picross: {a: [["js", "(async () => { const s = await (await fetch('jeu.js')).text(), i = s.indexOf('const PAL = ') + 12, PAL = eval('(' + s.slice(i, s.indexOf('};', i) + 1) + ')'); const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99;background:#e8f0d8;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px;align-content:start'; PUZZLES.filter(q => !q.legend).slice(0, 24).forEach(q => { const c = document.createElement('canvas'), H = q.art.length, W = q.art[0].length; c.width = W; c.height = H; const x = c.getContext('2d'); q.art.forEach((l, r) => [...l].forEach((ch, k) => { if (PAL[ch]){ x.fillStyle = PAL[ch]; x.fillRect(k, r, 1, 1); } })); c.style.cssText = 'width:100%;image-rendering:pixelated;background:#fff;border:3px solid #1a2a1a;border-radius:6px;padding:4px'; d.append(c); }); document.body.append(d); })()"], ["attente", 800]], net: true, e: [0, 0, 390, 273], j: [0, 0, 390, 513]},
@@ -97,7 +99,7 @@ async function decoupe(atelier, png, r, [w, h], net){
     const [vw, vh] = c.vue || [390, 760];
     const p = await b.newPage({viewport: {width: vw, height: vh}, deviceScaleFactor: 2});
     try {
-      await p.goto(`http://localhost:8765/${n}/index.html`, {timeout: 20000}); await p.waitForTimeout(2500);
+      await p.goto(`${process.env.BASE || 'http://localhost:8765/'}${n}/index.html`, {timeout: 20000}); await p.waitForTimeout(2500);
       await joue(p, c.a || []);
       const png = await p.screenshot();
       if (brut){ fs.mkdirSync(brut, {recursive: true}); fs.writeFileSync(path.join(brut, n + ".png"), png); }

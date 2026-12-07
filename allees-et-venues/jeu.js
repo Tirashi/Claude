@@ -10,7 +10,7 @@ const CAR_SPEED = 2.6;     // cases par seconde
 const SERVICE = 2;         // secondes passées dans un commerce
 const DEMI_M = .425;
 // parking en épi (repère du commerce, +ly vers la porte) : places espacées de .6 case, la voiture entre de biais depuis le bord
-const BAIE_PAS = .34, BAIE = [-.04, 1.0], APPROCHE = [.22, 1.42];
+const BAIE_PAS = .3, BAIE = [0, 1.0], APPROCHE = [.22, 1.42];
 const baieX = (b, n) => (n - (b.cap - 1) / 2) * BAIE_PAS;
 const angPorte = b => Math.atan2(-b.dx, b.dy);
 // repère du commerce -> carte : (lx, ly) en cases, +ly tourné vers la porte
@@ -84,7 +84,8 @@ let S = null;            // partie en cours
 let outil = "route";
 let aideVue = lire("allees.aide", false);
 let cs = 40, ox = 0, oy = 0, dpr = 1, TH = null;
-const cv = $("cv"), ctx = cv.getContext("2d");
+const cv = $("cv");
+let ctx = cv.getContext("2d");   // let : la surface des routes se dessine parfois sur un calque (surfaceRoutes)
 
 /* ---------- thèmes ---------- */
 const THEMES = {
@@ -375,13 +376,6 @@ function agrandirCommerce(type){
   const c = l[0]; c.cap++; c.baies.push(null); c.ne = S.t; nuage(c.x, c.y); Fx.apparition();
   toast(TYPES[type].n + " : le commerce s'agrandit (" + c.cap + " places)"); return true;
 }
-// un nouveau type de commerce sans place : un commerce en double et inoccupé se reconvertit
-function reconvertir(type){
-  const l = S.commerces.filter(c => !c.zone && c.charge === 0 && c.enService === 0 && S.commerces.filter(d => d.type === c.type).length >= 2).sort((a, b) => a.servis - b.servis);
-  if (!l.length) return false;
-  const c = l[0], avant = c.type; c.type = type; c.servis = 0; c.ne = S.t; nuage(c.x, c.y); Fx.apparition();
-  toast(TYPES[avant].n + " devient " + TYPES[type].n.toLowerCase() + " : plus de place pour un nouveau commerce"); return true;
-}
 // une maison de plus quand il n'y a plus de place : une maison existante a un nouveau besoin (4 au plus)
 function densifier(){
   const types = S.debloques.filter(t => S.commerces.some(c => c.type === t));
@@ -650,8 +644,15 @@ function gererFiles(){
 /* ---------- trafic : les voitures ralentissent à plusieurs sur la même case, la route rougit, les trajets contournent ---------- */
 // vitesse voulue : pleine vitesse en ligne droite, on freine avant un virage et à l'arrivée
 // position et cap d'une voiture au rendu : dans un virage elle suit un arc (courbe de Bézier) et le sprite tourne progressivement
-const LR = .4, VOIE = LR / 4, VOITURE = .27, ANNEAU = .42;   // proportions (03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
+const LR = .4, VOIE = LR / 4, VOITURE = .3, ANNEAU = .42;   // proportions (03/12) : largeur des routes, voie de droite, longueur d'une voiture, anneau dessiné du rond-point
 const RAYON_ROND = .38, VIT_ANNEAU = CAR_SPEED * .55;   // rayon de l'anneau, vitesse sur l'anneau (cases par seconde, mesurée sur le dessin)
+// courbe de Bézier cubique de P0 (cap T0) à P3 (cap T3) : position et tangente en s
+function cubique(P0, T0, P3, T3, s){
+  const h = Math.hypot(P3[0] - P0[0], P3[1] - P0[1]) / 3, P1 = [P0[0] + T0[0] * h, P0[1] + T0[1] * h], P2 = [P3[0] - T3[0] * h, P3[1] - T3[1] * h], u = 1 - s;
+  const f = i => u * u * u * P0[i] + 3 * u * u * s * P1[i] + 3 * u * s * s * P2[i] + s * s * s * P3[i];
+  const d = i => 3 * u * u * (P1[i] - P0[i]) + 6 * u * s * (P2[i] - P1[i]) + 3 * s * s * (P3[i] - P2[i]);
+  return [[f(0), f(1)], [d(0), d(1)]];
+}
 function poseVoiture(v){
   const ch = v.chemin; let x = v.x, y = v.y, ang = v.angAff !== undefined ? v.angAff : (v.ang || 0);
   if ((v.phase === "aller" || v.phase === "retour") && ch && v.i + 1 < ch.length){
@@ -676,9 +677,15 @@ function poseVoiture(v){
     if (coin && coin.rond){   // rond-point : arc de l'anneau, dans le sens inverse des aiguilles d'une montre (on roule à droite)
       const th0 = Math.atan2(-coin.din[1], -coin.din[0]), th1 = Math.atan2(coin.dout[1], coin.dout[0]);
       let dl = ((th1 - th0) % (2 * Math.PI) - 2 * Math.PI) % (2 * Math.PI); if (dl > -.05) dl = -2 * Math.PI;
-      const th = th0 + dl * coin.t, R = RAYON_ROND;
-      x = coin.C[0] + R * Math.cos(th); y = coin.C[1] + R * Math.sin(th); ang = Math.atan2(-Math.cos(th), Math.sin(th));
-      return {x, y, ang, rond: {C: coin.C, th, th0, fin: th0 + dl, arc: -dl * R}};   // sur l'anneau : angle actuel, d'entrée et de sortie
+      const th = th0 + dl * coin.t, R = RAYON_ROND, C = coin.C, Rv = R - .02;   // on roule au milieu de l'anneau : les voies des branches restent à l'extérieur du cercle, l'entrée et la sortie se raccordent en douceur
+      // dessin (voie comprise) : l'anneau, raccordé aux branches par deux courbes douces (même position et même cap des deux côtés)
+      const Q = t => [C[0] + Rv * Math.cos(t), C[1] + Rv * Math.sin(t)], T = t => [Math.sin(t), -Math.cos(t)], nR = d => [-d[1] * VOIE, d[0] * VOIE];
+      const ad = -dl, ae = Math.min(.9, ad * .3), te = ae / ad;
+      let P, D;
+      if (coin.t < te){ const di = coin.din, n = nR(di), S0 = [C[0] - di[0] * r + n[0], C[1] - di[1] * r + n[1]], t1 = th0 - ae; [P, D] = cubique(S0, di, Q(t1), T(t1), coin.t / te); }
+      else if (coin.t > 1 - te){ const d2 = coin.dout, n = nR(d2), E1 = [C[0] + d2[0] * r + n[0], C[1] + d2[1] * r + n[1]], t0 = th0 + dl + ae; [P, D] = cubique(Q(t0), T(t0), E1, d2, (coin.t - (1 - te)) / te); }
+      else { P = Q(th); D = T(th); }
+      return {x: P[0], y: P[1], ang: Math.atan2(D[1], D[0]), voie: true, rond: {C, th, th0, fin: th0 + dl, arc: -dl * R}};   // sur l'anneau : angle actuel, d'entrée et de sortie
     } else
     if (coin){
       const {C, din: di, dout: dOut, t} = coin, A = [C[0] - di[0] * r, C[1] - di[1] * r], B = [C[0] + dOut[0] * r, C[1] + dOut[1] * r], u = 1 - t;
@@ -704,7 +711,7 @@ function vitesseCible(v){
   if (v.cede) cible = Math.min(cible, CAR_SPEED * Math.max(0, Math.min(1, (d - .45) / .7)));   // on s'arrête avant le carrefour
   return cible;
 }
-const GAP_MIN = .4;   // voitures longues de 0,27 case
+const GAP_MIN = .42;   // voitures longues de 0,3 case
 // distance à la voiture qui roule juste devant, dans la même voie (9 s'il n'y en a pas) ; bloquée trop longtemps, on ne la regarde plus (évite les nœuds)
 function voitureDevant(v, dt){
   if (surViaduc(v)){ v.attSuit = 0; return 9; }
@@ -831,10 +838,17 @@ function entrerBaie(v){
   const P1 = [Bl[0] + ux * .3, Bl[1] + uy * .3], cote = b.pl > P1[0] ? -1 : 1;   // en reculant, l'arrière part du côté opposé à la sortie
   const R = [P1[0] + cote * .32, P1[1]];
   v.wpE = E;
-  v.entree = {p0: E, p1: L(Bl[0] + ux * .42, Bl[1] + uy * .42), p2: L(Bl[0], Bl[1]), rev: false};
+  // raccords sans à-coup : on part de la voie de droite (là où la voiture est dessinée) dans son cap, et on y revient dans le cap du retour
+  const ch = v.chemin, n = ch.length, Q = ch[Math.max(0, n - 2)], hl = Math.hypot(E[0] - Q[0], E[1] - Q[1]) || 1, h = [(E[0] - Q[0]) / hl, (E[1] - Q[1]) / hl];
+  const Ein = [E[0] - h[1] * VOIE, E[1] + h[0] * VOIE], Eout = [E[0] + h[1] * VOIE, E[1] - h[0] * VOIE];   // à l'aller et au retour, la voie de droite
+  const milieu = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const c1 = [Ein[0] + h[0] * .22, Ein[1] + h[1] * .22], c2 = L(Bl[0] + ux * .42, Bl[1] + uy * .42), M1 = milieu(c1, c2);
+  v.entree = [{p0: Ein, p1: c1, p2: M1, rev: false}, {p0: M1, p1: c2, p2: L(Bl[0], Bl[1]), rev: false}];
+  const c3 = L(R[0] - cote * .3, R[1]), c4 = [Eout[0] + h[0] * .22, Eout[1] + h[1] * .22], M2 = milieu(c3, c4);
   v.sortieL = [{p0: L(Bl[0], Bl[1]), p1: L(P1[0], P1[1]), p2: L(R[0], R[1]), rev: true},      // marche arrière en braquant
-               {p0: L(R[0], R[1]), p1: L(R[0] - cote * .3, R[1]), p2: E, rev: false}];          // puis en avant vers la sortie
-  v.legs = [v.entree]; v.li = 0; v.lt = 0; v.phase = "gare"; v.vit = 0;
+               {p0: L(R[0], R[1]), p1: c3, p2: M2, rev: false}, {p0: M2, p1: c4, p2: Eout, rev: false}];   // puis en avant vers la sortie
+  v.x = Ein[0]; v.y = Ein[1]; v.ang = v.angAff = Math.atan2(h[1], h[0]);
+  v.legs = v.entree; v.li = 0; v.lt = 0; v.phase = "gare"; v.vit = 0;
 }
 // manœuvres dans le parking : on suit des courbes ; le cap suit la tangente (inversée en marche arrière), on ne glisse jamais de côté
 const bez = (g, t) => { const u = 1 - t; return [u * u * g.p0[0] + 2 * u * t * g.p1[0] + t * t * g.p2[0], u * u * g.p0[1] + 2 * u * t * g.p1[1] + t * t * g.p2[1]]; };
@@ -857,7 +871,7 @@ function servi(v){
   S.contents++; S.bonheur = Math.min(100, S.bonheur + 1.5); v.besoin.alerte = false;
   const m = v.maison; if (m){ fxAjouter({k: "plus", x: m.x, y: m.y, dur: 1.1}); etincelles(m.x, m.y, TYPES[v.type].c[0], 8); Fx.servi(); }
 }
-const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2) || (!S.commerces.some(c => c.type === t) && reconvertir(t));
+const placerTypeSilencieux = t => ajouterCommerce(t, 3) || ajouterCommerce(t, 2);   // un commerce ne change jamais de type en cours de partie : le nouveau attend qu'il y ait de la place
 const plafondMaisons = () => 4 + 3 * S.semaine;   // 7 maisons la première semaine, 3 de plus chaque semaine
 function nouveauJour(){
   S.nJour++;
@@ -872,7 +886,7 @@ function nouveauJour(){
 // pose un commerce du type demandé : si la carte est pleine, on assouplit l'espacement ; sinon il sera posé dès qu'il y aura de la place
 function placerType(type){
   const b = ajouterCommerce(type, 3) || ajouterCommerce(type, 2);
-  if (!b && (S.commerces.some(c => c.type === type) ? agrandirCommerce(type) : reconvertir(type))) return;
+  if (!b && S.commerces.some(c => c.type === type) && agrandirCommerce(type)) return;
   if (!b && S.commerces.some(c => c.type === type)){ S.routes += 10; toast("Plus de place : 10 routes de plus à la place"); return; }
   if (!b){ S.enAttente.push(type); toast("Un commerce arrive dès qu'il y a de la place"); }
   return b;
@@ -1090,20 +1104,43 @@ function boutsViaduc(v){
   if (ra){ ax += ux * c; ay += uy * c; } if (rb){ bx -= ux * c; by -= uy * c; }
   return [ax, ay, bx, by, ra, rb];
 }
-function ligneViaduc(v, dx, dy){ const [ax, ay, bx, by] = boutsViaduc(v); ctx.beginPath(); ctx.moveTo(ax + dx, ay + dy); ctx.lineTo(bx + dx, by + dy); ctx.stroke(); }
+// autoroutes : un tablier en partie transparent (on voit la carte dessous), opaque aux deux bouts où il descend en rampe et s'élargit jusqu'à la largeur de la route
+let calque = null;
 function dessinerViaducs(k){
+  if (!S.viaducs.length) return;
+  if (!calque) calque = document.createElement("canvas");
+  if (calque.width !== cv.width || calque.height !== cv.height){ calque.width = cv.width; calque.height = cv.height; }
+  const c = calque.getContext("2d"), lr = cs * LR, rampe = cs * .8, dt = cs * .22, db = cs * .3;
   ctx.lineCap = "round";
   for (const v of S.viaducs){
-    const [ax, ay, bx, by, ra, rb] = boutsViaduc(v);
-    ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = cs * .2; ligneViaduc(v, 3 * k, 5 * k);
+    const [ax, ay, bx, by, ra, rb] = boutsViaduc(v), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux;
+    // ombre portée et piles, sur la carte (seulement la partie en l'air)
+    const f = Math.min(.45, rampe / L), sx = ax + (bx - ax) * f, sy = ay + (by - ay) * f, tx = bx - (bx - ax) * f, ty = by - (by - ay) * f;
+    ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = cs * .2; ctx.beginPath(); ctx.moveTo(sx + 3 * k, sy + 5 * k); ctx.lineTo(tx + 3 * k, ty + 5 * k); ctx.stroke();
     const n = Math.max(1, Math.round(v.len)); ctx.fillStyle = "rgba(0,0,0,.16)";
-    for (let i = 1; i < n; i++){ const t = i / n; ctx.beginPath(); ctx.arc(ax + (bx - ax) * t + 3 * k, ay + (by - ay) * t + 5 * k, 2.2 * k, 0, 7); ctx.fill(); }
-    ctx.globalAlpha = .82;
-    ctx.strokeStyle = TH.ring; ctx.lineWidth = cs * .3; ligneViaduc(v, 0, 0);
-    ctx.strokeStyle = TH.road; ctx.lineWidth = cs * .22; ligneViaduc(v, 0, 0);
-    ctx.strokeStyle = TH.zone; ctx.lineWidth = 1.3 * k; ctx.setLineDash([6 * k, 6 * k]); ligneViaduc(v, 0, 0); ctx.setLineDash([]);
-    [[v.a, ra], [v.b, rb]].forEach(([p, r]) => { if (r) return; ctx.fillStyle = TH.ring; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .18, 0, 7); ctx.fill(); ctx.fillStyle = TH.road; ctx.beginPath(); ctx.arc(cx(p[0]), cy(p[1]), cs * .12, 0, 7); ctx.fill(); });
-    ctx.globalAlpha = 1;
+    for (let i = 1; i < n; i++){ const t = i / n; if (t < f || t > 1 - f) continue; ctx.beginPath(); ctx.arc(ax + (bx - ax) * t + 3 * k, ay + (by - ay) * t + 5 * k, 2.2 * k, 0, 7); ctx.fill(); }
+    // le tablier dessiné à part, puis posé avec une transparence qui croît vers le milieu
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, calque.width, calque.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineCap = "round";
+    const bout = (px, py, sgn, rondPt) => {   // rampe : trapèze de la largeur de la route au bout, de la largeur du tablier plus loin
+      const qx = px + ux * sgn * rampe, qy = py + uy * sgn * rampe, w0 = rondPt ? db : lr + 7 * k;
+      c.beginPath(); c.moveTo(px + nx * w0 / 2, py + ny * w0 / 2); c.lineTo(qx + nx * db / 2, qy + ny * db / 2); c.lineTo(qx - nx * db / 2, qy - ny * db / 2); c.lineTo(px - nx * w0 / 2, py - ny * w0 / 2); c.closePath(); c.fill();
+    };
+    const trace = (w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); };
+    // bord : couleur des routes sur les rampes, bord plus foncé de l'autoroute sur la partie en l'air
+    c.strokeStyle = TH.ring; c.lineWidth = db; c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke();
+    c.fillStyle = TH.edge; bout(ax, ay, 1, ra); bout(bx, by, -1, rb);
+    if (!ra){ c.beginPath(); c.arc(ax, ay, (lr + 7 * k) / 2, 0, 7); c.fill(); } if (!rb){ c.beginPath(); c.arc(bx, by, (lr + 7 * k) / 2, 0, 7); c.fill(); }
+    trace(dt, TH.road); c.fillStyle = TH.road;
+    const bout2 = (px, py, sgn, rondPt) => { const qx = px + ux * sgn * rampe, qy = py + uy * sgn * rampe, w0 = (rondPt ? db : lr) - (db - dt);
+      c.beginPath(); c.moveTo(px + nx * w0 / 2, py + ny * w0 / 2); c.lineTo(qx + nx * dt / 2, qy + ny * dt / 2); c.lineTo(qx - nx * dt / 2, qy - ny * dt / 2); c.lineTo(px - nx * w0 / 2, py - ny * w0 / 2); c.closePath(); c.fill(); };
+    bout2(ax, ay, 1, ra); bout2(bx, by, -1, rb);
+    if (!ra){ c.beginPath(); c.arc(ax, ay, lr / 2, 0, 7); c.fill(); } if (!rb){ c.beginPath(); c.arc(bx, by, lr / 2, 0, 7); c.fill(); }
+    c.strokeStyle = TH.zone; c.lineWidth = 1.3 * k; c.setLineDash([6 * k, 6 * k]); c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke(); c.setLineDash([]);
+    // masque : opaque sur les rampes, transparent au milieu
+    const g = c.createLinearGradient(ax, ay, bx, by), f2 = Math.min(.5, f + .12);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(f, "rgba(0,0,0,1)"); g.addColorStop(f2, "rgba(0,0,0,.6)"); g.addColorStop(1 - f2, "rgba(0,0,0,.6)"); g.addColorStop(1 - f, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,1)");
+    c.globalCompositeOperation = "destination-in"; c.fillStyle = g; c.fillRect(-1e4, -1e4, 2e4, 2e4); c.globalCompositeOperation = "source-over";
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(calque, 0, 0); ctx.restore();
   }
 }
 // pendant le tracé d'une autoroute : la ligne qui suit le doigt, verte si on peut la poser
@@ -1116,6 +1153,54 @@ function apercuAutoroute(k){
   if (ok){ ctx.beginPath(); ctx.arc(cx(b[0]), cy(b[1]), cs * .3, 0, 7); ctx.stroke(); }
 }
 function pop(b){ const a = Math.min(1, (S.t - b.ne) / .45); return a >= 1 ? 1 : 1 + Math.sin(a * Math.PI) * .18 - (1 - a) * (1 - a); }
+// surface des routes adoucie : le liseré et la voie claire sont dessinés chacun sur un calque, puis flou + seuil (filtre SVG fabriqué ici) ;
+// tous les raccords (diagonales, entrées des terrains, croisements) deviennent des courbes sans cran, quoi qu'il arrive.
+// Les calques sont gardés tant que rien ne change (cle), et couvrent l'écran plus une marge : un déplacement de la carte ne refait rien.
+// garde la partie d'un polygone où (P - C)·n <= lim (découpe de Sutherland-Hodgman par un demi-plan)
+function couperPoly(poly, nx, ny, Cx, Cy, lim){
+  const f = P => (P[0] - Cx) * nx + (P[1] - Cy) * ny - lim, out = [];
+  for (let i = 0; i < poly.length; i++){
+    const A = poly[i], B = poly[(i + 1) % poly.length], fa = f(A), fb = f(B);
+    if (fa <= 0) out.push(A);
+    if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)){ const t = fa / (fa - fb); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+  }
+  return out;
+}
+const surf = {cle: "", vu: "", t: 0, cout: 0, ox: 0, oy: 0, ok: null, brut: null, l: null, v: null};
+function filtreGoo(nom, sd, pente){
+  const id = "goo-" + nom + "-" + sd + "-" + pente; if (document.getElementById(id)) return id;
+  let svg = document.getElementById("goo-defs");
+  if (!svg){ svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "goo-defs"; svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.style.position = "absolute"; document.body.appendChild(svg); }
+  const f = document.createElementNS("http://www.w3.org/2000/svg", "filter"); f.id = id; f.setAttribute("x", "-5%"); f.setAttribute("y", "-5%"); f.setAttribute("width", "110%"); f.setAttribute("height", "110%"); f.setAttribute("color-interpolation-filters", "sRGB");
+  f.innerHTML = '<feGaussianBlur stdDeviation="' + sd + '"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + pente + ' ' + (-.5 * pente + .5) + '"/>';
+  svg.appendChild(f); return id;
+}
+function surfaceRoutes(cle, lisere, voie){
+  if (surf.ok === null){ try { const t = document.createElement("canvas").getContext("2d"); t.filter = "blur(1px)"; surf.ok = t.filter === "blur(1px)"; } catch (e){ surf.ok = false; } }
+  if (!surf.ok){ lisere(); voie(); return; }
+  const M = 120, Wc = cv.width + Math.round(2 * M * dpr), Hc = cv.height + Math.round(2 * M * dpr), now = performance.now();
+  if (!surf.brut){ surf.brut = document.createElement("canvas"); surf.l = document.createElement("canvas"); surf.v = document.createElement("canvas"); }
+  const perime = cle !== surf.cle || Math.abs(ox - surf.ox) > M * .9 || Math.abs(oy - surf.oy) > M * .9 || surf.l.width !== Wc || surf.l.height !== Hc;
+  if (perime){
+    // le flou coûte cher : pendant qu'on trace, zoome, déplace la carte ou qu'un bâtiment apparaît, dessin direct ; on adoucit une fois l'image posée (150 ms)
+    const vu = cle + "|" + Math.round(ox / M) + "," + Math.round(oy / M) + "|" + Wc + "x" + Hc;
+    if (vu !== surf.vu){ surf.vu = vu; surf.t = now; }
+    // appareil rapide (adoucissement en moins de 25 ms) : tout de suite ; sinon on attend que l'image soit posée (et que le doigt soit levé)
+    if (surf.cout > 25 && (now - surf.t < 150 || doigt)){ lisere(); voie(); return; }
+    for (const c of [surf.brut, surf.l, surf.v]) if (c.width !== Wc || c.height !== Hc){ c.width = Wc; c.height = Hc; }
+    const b = surf.brut.getContext("2d"), garde = ctx, sd = Math.max(1, Math.round(cs * dpr * .07 * 2) / 2);
+    for (const [nom, fn, s] of [["l", lisere, sd * 1.25], ["v", voie, sd]]){
+      b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, Wc, Hc); b.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr);
+      ctx = b; try { fn(); } finally { ctx = garde; }
+      const o = surf[nom].getContext("2d"); o.clearRect(0, 0, Wc, Hc); o.filter = "url(#" + filtreGoo(nom, s, 10) + ")"; o.drawImage(surf.brut, 0, 0); o.filter = "none";
+    }
+    surf.cle = cle; surf.ox = ox; surf.oy = oy;
+    const c = performance.now() - now; surf.cout = surf.cout ? surf.cout * .7 + c * .3 : c;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const X = Math.round((ox - surf.ox - M) * dpr), Y = Math.round((oy - surf.oy - M) * dpr);
+  ctx.drawImage(surf.l, X, Y); ctx.drawImage(surf.v, X, Y); ctx.restore();
+}
 function dessiner(){
   if (!S){ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = TH.ground; ctx.fillRect(0, 0, cv.width, cv.height); return; }
   const k = cs / 40;
@@ -1204,6 +1289,26 @@ function dessiner(){
     }
     const rayons = [cr, cr, cr, cr], rT = {}, ext = [], hw = lr / 2, i0 = idx(b.px, b.py);
     const bras = (ux, uy) => dans(b.px + ux, b.py + uy) && S.route[idx(b.px + ux, b.py + uy)] && liee(i0, kDir(ux, uy));
+    // commerce dont la route part seulement en diagonale de la case de la porte : un raccord d'un seul tenant, le terrain prolongé
+    // jusqu'aux deux bords de la route en biais (les bords de la route filent droit jusqu'au terrain, sans marche ni creux)
+    if (b.k === "commerce"){
+      const diags = [[1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([ux, uy]) => bras(ux, uy));
+      if (diags.length === 1 && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ux, uy]) => (ux !== dx || uy !== dy) && bras(ux, uy))){
+        const [ux, uy] = diags[0].map(v => v / Math.SQRT2), px = -dy, py = dx, D = cs / 2 + 3 * k;
+        const vs = (px ? [X0 - Cx, X1 - Cx].map(v => v * px) : [Y0 - Cy, Y1 - Cy].map(v => v * py)).sort((a, c) => a - c);
+        const Q = (sA, v) => [Cx + dx * sA + px * v, Cy + dy * sA + py * v];
+        // un bout de route droit jusqu'au milieu de la case de la porte, puis le virage à 45° ; du côté opposé au virage, si le bord du terrain est proche,
+        // le bout de route s'élargit jusqu'à lui : le bord du terrain descend tout droit et devient le bord de la route
+        const lat = Math.sign(diags[0][0] * px + diags[0][1] * py), vO = lat > 0 ? (-vs[0] - hw < RF + cr ? vs[0] : -hw) : (vs[1] - hw < RF + cr ? vs[1] : hw), vI = lat > 0 ? hw : -hw;
+        // un seul contour : bord du terrain (ou du bout droit) jusqu'à sa rencontre avec le bord de la route en biais, puis ce bord, sans marche ni creux
+        const nA = [-uy, ux], nB = [uy, -ux], nO = (nA[0] * px + nA[1] * py) * vO > 0 ? nA : nB, nI = nO === nA ? nB : nA;
+        const coupe = (n, v) => Q((hw - v * (n[0] * px + n[1] * py)) / (n[0] * dx + n[1] * dy), v);   // le côté v = cte rencontre le bord de la route (n·(P - C) = hw)
+        const F = n => [Cx + ux * cs * .5 + n[0] * hw, Cy + uy * cs * .5 + n[1] * hw];
+        const poly = [Q(D + cr + 2, vO), coupe(nO, vO), F(nO), F(nI), coupe(nI, vI), Q(D + cr + 2, vI)];
+        for (const sg of [1, -1]) rT[(-dy * sg) + "," + (dx * sg)] = {rT: 0, rN: RF};
+        return {dx, dy, E0x, E0y, rayons, rT, ext, raccord: [poly]};
+      }
+    }
     const coin = (sx, sy) => sy < 0 ? (sx < 0 ? 0 : 1) : (sx > 0 ? 2 : 3);
     const D = b.k === "commerce" ? cs / 2 + 3 * k : cs - t;   // du bord du terrain au milieu de la case devant la porte
     for (const sgn of [1, -1]){
@@ -1214,13 +1319,17 @@ function dessiner(){
         const versP = bras(px, py), droit = bras(-dx, -dy), n1 = dans(b.px - dx, b.py - dy) ? idx(b.px - dx, b.py - dy) : -1;
         // la route file tout droit puis tourne de l'autre côté à la case suivante : le terrain va jusqu'à ce virage (bords alignés)
         const virage = droit && n1 >= 0 && liee(n1, kDir(-px, -py)) && !liee(n1, kDir(-dx, -dy)) && !liee(n1, kDir(px, py)) && !S.bat[n1];
-        const U = versP ? D - hw : virage ? D + cs + hw : D + hw, demi = Math.max(0, (L - hw) / 2);
+        // seule une diagonale part de la porte : le terrain s'arrête au milieu de la case de la porte, la route en biais part de là
+        // ou la route file tout droit puis repart en diagonale au-dessus du terrain : pas de marche en S, le terrain s'arrête aussi au milieu de la case
+        const diag = (!versP && !droit && !bras(px, py) && [[-dx + px, -dy + py], [-dx - px, -dy - py]].some(([ux, uy]) => bras(ux, uy)))
+          || (droit && n1 >= 0 && !virage && liee(n1, kDir(-dx + px, -dy + py)));
+        const U = versP ? D - hw : virage ? D + cs + hw : diag ? D : D + hw, demi = Math.max(0, (L - hw) / 2);
         const P = (u, v) => [E0x - dx * u + px * v, E0y - dy * u + py * v], A = P(-cr, 0), B = P(U, L);
         const x0 = Math.min(A[0], B[0]), y0 = Math.min(A[1], B[1]), rx = [0, 0, 0, 0];
         // coin extérieur arrondi ; si la route repart tout droit, le coin et l'arc vers la route se partagent la marche
-        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = droit && !virage ? Math.min(cr, demi) : cr;
+        if (!versP) rx[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = droit && !virage && !diag ? Math.min(cr, demi) : cr;
         ext.push({x: x0, y: y0, w: Math.abs(A[0] - B[0]), h: Math.abs(A[1] - B[1]), r: rx,
-          conge: versP ? [...P(U, L), px, py, dx, dy] : droit && !virage ? [...P(D + hw, hw), -dx, -dy, px, py] : null, rc: versP ? null : demi});
+          conge: versP ? [...P(U, L), px, py, dx, dy] : droit && !virage && !diag ? [...P(D + hw, hw), -dx, -dy, px, py] : null, rc: versP ? null : demi});
         if (virage){   // la case du virage : une bande le long de la route, du bord de la case jusqu'au coin arrondi (le coin du virage ne dépasse pas)
           const A2 = P(D + cs - hw, -cs / 2), B2 = P(U, L), r2 = [0, 0, 0, 0]; r2[coin(px !== 0 ? px : -dx, py !== 0 ? py : -dy)] = cr;
           ext.push({x: Math.min(A2[0], B2[0]), y: Math.min(A2[1], B2[1]), w: Math.abs(A2[0] - B2[0]), h: Math.abs(A2[1] - B2[1]), r: r2, conge: null, rc: null});
@@ -1247,7 +1356,7 @@ function dessiner(){
       for (const [kk, [dx, dy]] of DIRS.entries()){
         const nx = x + dx, ny = y + dy; if (!dans(nx, ny)) continue;
         const nb = S.bat[idx(nx, ny)];
-        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (nb.k === "commerce" ? .6 : 1 - DEMI_M + .1); arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true, ent: entree(nb)}); } }
+        if (nb){ if (kk < 4 && nb.px === x && nb.py === y){ const l = cs * (nb.k === "commerce" ? .6 : 1 - DEMI_M + .1); const ent = entree(nb); if (!(ent && ent.raccord)) arms.push({kk, dx, dy, ex: X + dx * l, ey: Y + dy * l, p: eauC, porte: true, ent}); } }
         else if (S.route[idx(nx, ny)] && liee(i0, kk)){
           const p = eauC || !!S.eau[idx(nx, ny)];
           if (kk < 4) arms.push({kk, dx, dy, ex: X + dx * cs * .5, ey: Y + dy * cs * .5, p});
@@ -1275,6 +1384,12 @@ function dessiner(){
         const nd = dans(x + a.dx + b.dx, y + a.dy + b.dy) && S.bat[idx(x + a.dx + b.dx, y + a.dy + b.dy)], rDiag = nd ? ecartTerrain(nd) / 2 : RF;
         conges.push([X + (a.dx + b.dx) * h, Y + (a.dy + b.dy) * h, a.dx, a.dy, b.dx, b.dy, Math.min(rNPorte(a, b), rNPorte(b, a), rDiag)]);
       }
+      // une route droite qui part en diagonale (angle de 135°) : le coin intérieur est arrondi aussi, pas de cran
+      if (!rond) for (const a of arms) for (const b of arms){
+        if (a.diag || !b.diag || !ok(a) || !ok(b) || a.dx * b.dx + a.dy * b.dy !== -1) continue;
+        const bx = b.dx / Math.SQRT2, by = b.dy / Math.SQRT2, mx = a.dx + bx, my = a.dy + by, ml = Math.hypot(mx, my), e = h / Math.sin(Math.PI * 3 / 8) / ml;
+        conges.push([X + mx * e, Y + my * e, a.dx, a.dy, bx, by, RF * 3]);
+      }
     }
     ctx.stroke();
     if (conges.length){ ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); for (const c of conges) conge(c[0], c[1], c[2], c[3], c[4], c[5], c[6] - (h - lr / 2)); ctx.fill(); }
@@ -1293,25 +1408,32 @@ function dessiner(){
   const tracerPortes = () => { ctx.beginPath(); for (const [a0, b0, a1, b1] of portes){ ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); } ctx.stroke(); };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const lr = cs * LR;   // routes larges : deux voies où les voitures se croisent
-  ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
-  ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
   ctx.globalAlpha = .55; ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerPortes(); ctx.globalAlpha = 1;
-  // les terrains des bâtiments (parking des commerces, petit terrain des maisons), au-dessus du liseré des routes
-  // même liseré clair que les routes : le terrain et la route qui y entre se fondent l'un dans l'autre
-  ctx.fillStyle = TH.road; ctx.strokeStyle = TH.edge; ctx.lineWidth = 7 * k;
+  // les terrains des bâtiments (parking des commerces, petit terrain des maisons) : même liseré que les routes, le terrain et la route qui y entre se fondent
   const plotRect = (r, sc, rayons) => { const x0 = cx(r.x0) - cs / 2, y0 = cy(r.y0) - cs / 2, w = (r.x1 - r.x0 + 1) * cs, h = (r.y1 - r.y0 + 1) * cs, m = 3 * k, gx = x0 + w / 2, gy = y0 + h / 2;
     rr(ctx, gx - (w / 2 - m) * sc, gy - (h / 2 - m) * sc, (w - 2 * m) * sc, (h - 2 * m) * sc, rayons || 12 * k); };
-  for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); ctx.stroke(); ctx.fill(); }
-  for (const b of S.commerces){ if (b.zone) continue; const en = entree(b);
-    if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); ctx.stroke(); }
-    plotRect(b.r, pop(b), en && en.rayons); ctx.stroke(); ctx.fill();
-    if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); ctx.fill(); }
-  }
-  for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)], en = entree(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, en ? en.rayons : 8 * k); ctx.stroke(); ctx.fill(); }
-  ctx.fillStyle = TH.edge; congesTerrains(3.5 * k);
-  ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
-  ctx.fillStyle = TH.road; congesTerrains(0);
-  ctx.globalAlpha = .55; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
+  const terrains = trait => { const f = () => { if (trait) ctx.stroke(); ctx.fill(); };
+    for (const z of S.zones){ const ra = z.a.r, rb = z.b ? z.b.r : z.slot.r; plotRect({x0: Math.min(ra.x0, rb.x0), y0: Math.min(ra.y0, rb.y0), x1: Math.max(ra.x1, rb.x1), y1: Math.max(ra.y1, rb.y1)}, 1); f(); }
+    for (const b of S.commerces){ if (b.zone) continue; const en = entree(b);
+      if (en) for (const x of en.ext){ rr(ctx, x.x, x.y, x.w, x.h, x.r); f(); }
+      if (en && en.raccord) en.raccord.forEach((pl, j) => { if (pl.length < 3) return; ctx.beginPath(); pl.forEach(([X, Y], i) => i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y)); ctx.closePath(); f(); });
+      plotRect(b.r, pop(b), en && en.rayons); f(); }
+    for (const m of S.maisons){ const x = cx(m.x), y = cy(m.y), sc = pop(m) * TAILLE_M[Math.min(4, m.besoins.length)], en = entree(m); rr(ctx, x - 17 * k * sc, y - 17 * k * sc, 34 * k * sc, 34 * k * sc, en ? en.rayons : 8 * k); f(); }
+  };
+  // deux passes : tout le liseré (routes, ponts, terrains), puis toute la voie claire
+  const lisere = () => { ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = lr + 7 * k; tracerSegs(false);
+    ctx.strokeStyle = TH.pont; ctx.lineWidth = lr + 9 * k; tracerSegs(true);   // un pont : la route garde son tracé, avec un contour sombre
+    ctx.fillStyle = ctx.strokeStyle = TH.edge; ctx.lineWidth = 7 * k; terrains(true); congesTerrains(3.5 * k); };
+  const voie = () => { ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.fillStyle = TH.road; terrains(false);
+    ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerSegs();
+    ctx.fillStyle = TH.road; congesTerrains(0); };
+  let cle = cs.toFixed(2) + "|" + dpr + "|" + cv.width + "x" + cv.height + "|" + TH.road + TH.edge + TH.pont + "|" + S.zones.map(z => z.b ? 2 : 1).join("");
+  { let hh = 0; for (let i = 0; i < S.route.length; i++) hh = (Math.imul(hh, 31) + S.route[i] + S.lien[i] * 3 + S.equip[i] * 1031) | 0; cle += "|" + hh; }
+  for (const b of S.maisons.concat(S.commerces)) cle += "|" + b.x + "," + b.y + "," + b.px + "," + b.py + "," + Math.round(pop(b) * 200) + "," + (b.besoins ? b.besoins.length : 0) + "," + (b.r ? b.r.x0 + "," + b.r.y0 + "," + b.r.x1 + "," + b.r.y1 : "");
+  surfaceRoutes(cle, lisere, voie);
+  ctx.globalAlpha = .55; ctx.fillStyle = ctx.strokeStyle = TH.road; ctx.lineWidth = lr; tracerPortes(); ctx.globalAlpha = 1;
   // trafic : un tronçon chargé passe à l'orange, puis au rouge
   const idr = (x, y) => S.route[idx(x, y)] ? S.chaud[idx(x, y)] : 0;
   for (const [col, lo, hi] of [["#ffb347", 1.7, 2.6], ["#ef6f6c", 2.6, 99]]){
@@ -1327,9 +1449,10 @@ function dessiner(){
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
     // parking en épi : traits de séparation inclinés, du côté de la porte
     ctx.save(); ctx.translate(x, y); ctx.rotate(th);
-    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.6 * k; ctx.lineCap = "round"; ctx.beginPath();
-    for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + .07) * cs, 1.17 * cs); ctx.lineTo((s - .07) * cs, .83 * cs); }
-    ctx.stroke();
+    ctx.strokeStyle = TH.edge; ctx.lineWidth = 1.1 * k; ctx.lineCap = "round"; ctx.globalAlpha = .7; ctx.beginPath();
+    { const ax = APPROCHE[0] - BAIE[0], ay = APPROCHE[1] - BAIE[1], al = Math.hypot(ax, ay), hx = ax / al * .17, hy = ay / al * .17;   // dans l'axe des voitures garées, un peu plus longs qu'elles
+      for (let n = 0; n <= b.cap; n++){ const s = (n - b.cap / 2) * BAIE_PAS; ctx.moveTo((s + hx) * cs, (BAIE[1] + hy) * cs); ctx.lineTo((s - hx) * cs, (BAIE[1] - hy) * cs); } }
+    ctx.stroke(); ctx.globalAlpha = 1;
     // le bâtiment (2 × 2) : un volume plus petit que son terrain, gardé dans le terrain
     rr(ctx, -cs + 3 * k, -1.5 * cs + 3 * k, 2 * cs - 6 * k, 2 * cs - 3 * k, 12 * k); ctx.clip();
     ctx.rotate(-th); ctx.translate(-x, -y);
@@ -1384,13 +1507,17 @@ function dessiner(){
   // voitures : petites, sur la voie de droite (routes à double sens), sans liseré blanc
   dessinerEquip(k);
   const dessinerV = v => {
-    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * VOIE : 0;
+    const pal = TYPES[v.type].c, po = poseVoiture(v), ang = po.ang, voie = !po.voie && (v.phase === "aller" || v.phase === "retour" || v.phase === "file") ? cs * VOIE : 0;
     const x = cx(po.x) - Math.sin(ang) * voie, y = cy(po.y) + Math.cos(ang) * voie, sc = cs * VOITURE / 22;
+    // le dessin tourne au plus à 7 rad/s : pas de coup de volant brusque à l'entrée d'un rond-point (la position, elle, est déjà continue)
+    { const t = performance.now(), dtv = v.tV ? Math.min(.1, (t - v.tV) / 1000) : 1; v.tV = t;
+      if (v.angV === undefined || dtv >= 1) v.angV = ang; else { const da = (ang - v.angV + 3 * Math.PI) % (2 * Math.PI) - Math.PI; v.angV += Math.max(-7 * dtv, Math.min(7 * dtv, da)); } }
+    const angS = v.angV;
     // ombre portée toujours vers le bas de l'écran, quel que soit le cap (elle ne tourne pas autour de la voiture en manœuvre)
-    ctx.save(); ctx.translate(x + .6 * sc, y + 1.8 * sc); ctx.rotate(ang); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x + .6 * sc, y + 1.8 * sc); ctx.rotate(angS); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     ctx.fillStyle = "rgba(0,0,0,.18)"; rr(ctx, -11, -6, 22, 12, 5); ctx.fill(); ctx.restore();
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angS); ctx.scale(sc, sc);
     if (v.phase === "retour") ctx.globalAlpha = .8;
     // petite gélule : caisse aux coins ronds, toit clair, pare-brise et lunette en traits fins
     ctx.fillStyle = pal[0]; rr(ctx, -11, -6, 22, 12, 5); ctx.fill();
@@ -1677,7 +1804,7 @@ requestAnimationFrame(boucle);
 if (location.hash === "#jour") setTimeout(() => { if (!$("b-jour").disabled) demarrer("jour"); }, 0);
 
 /* ---------- objet de test ---------- */
-window.Allees = {
+window.Allees = { surf, dessiner,
   etat: () => S, demarrer, etape, poser, effacer, tracer, chercher, envoyer, finSemaine, choisirOutil, nouvellePartie,
   relier(x0, y0, x1, y1){ return tracer(x0, y0, x1, y1, poser, true); },
   // relie chaque maison à un commerce de son premier besoin (chemin en L) : démo et étiquettes
