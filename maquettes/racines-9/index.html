@@ -210,7 +210,7 @@ function ui(){
   r.setProperty('--pnu','url('+crop('blocks',16,64,48,48)+')');r.setProperty('--slot','url('+crop('slot',30,30,20,20)+')');r.setProperty('--slotsel','url('+crop('slot',77,29,22,22)+')');
   document.querySelector('#clock canvas').getContext('2d').drawImage(IMG.clock,22,22,88,34,0,0,88,34);
 }
-function go(){ui();IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
+function go(){ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
 window.M8={RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
 </script>
 </body>

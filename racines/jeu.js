@@ -103,7 +103,7 @@ function sansTrous(img){
   x.putImageData(d,0,0);return k;
 }
 function buildSprites(){
-  IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);
+
   def('house','build',104,15,64,68);def('barn','build',11,516,90,81);
   def('tree','trees',54,8,36,56);def('stump','trees',100,40,23,24);def('apple','fruit',70,24,36,56);def('blossom','fruit',166,24,36,56);
   def('lamp','objects',80,32,16,32);def('mail','objects',48,48,16,16);def('scare','objects',0,0,16,32);def('barrel','objects',96,16,16,16);def('crate','objects',80,0,16,32);def('chest','objects',32,80,16,16);def('anvil','objects',32,16,16,16);
