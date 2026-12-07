@@ -48,7 +48,7 @@ function silhouette(src){const k=mk(src.width,src.height),x=k.getContext('2d');x
 /* cadre de terre : coins, bords et milieu (blocs 4 × 4 de la feuille) */
 function blob(x,sheet,px,py,cols,rows){
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    const tr=r===0?0:r===rows-1?3:1+(r%2),tc=c===0?4:c===cols-1?7:5+(c%2);
+    const tr=r===0?0:r===rows-1?3:2,tc=c===0?8:c===cols-1?11:9;
     tile(x,sheet,tc,tr,px+c*48,py+r*48);
   }
 }
@@ -79,23 +79,23 @@ const ETAT=['une graine en terre','une jeune pousse','un bouton prêt à s’ouv
 /* anneau des teintes : une graine peut muter vers une espèce voisine */
 const RING=Object.keys(SPDEF).sort((a,b)=>SPDEF[a].t.h-SPDEF[b].t.h);
 /* la feuille de terre a des trous (ronds de semis) : on les rebouche avec la couleur voisine */
-function sansTrous(img,creux){
+function sansTrous(img){
+  /* bloc de droite de la feuille de terre (colonnes 8 à 11) : le plein, sans ronds ; une case vide et deux taches restent à reboucher avec la terre 16 px plus à gauche */
   const k=mk(img.width,img.height),x=k.getContext('2d');x.drawImage(img,0,0);
   const d=x.getImageData(0,0,k.width,k.height),a=d.data,w=k.width,h=k.height,seen=new Uint8Array(w*h);
   for(let s=0;s<w*h;s++){
-    if(seen[s]||a[s*4+3]>20)continue;
+    if(seen[s]||a[s*4+3]>20||(s%w)<128)continue;
     const comp=[s];seen[s]=1;let edge=false;
     for(let i=0;i<comp.length;i++){const p=comp[i],px=p%w,py=(p/w)|0;
       if(px===0||py===0||px===w-1||py===h-1)edge=true;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)return;const q=ny*w+nx;if(!seen[q]&&a[q*4+3]<=20){seen[q]=1;comp.push(q);}});}
     if(edge||comp.length>320)continue;
-    /* le trou devient un petit creux de terre sombre, avec son anneau clair d'origine */
-    comp.forEach(p=>{a[p*4]=creux[0];a[p*4+1]=creux[1];a[p*4+2]=creux[2];a[p*4+3]=255;});
+    comp.forEach(p=>{let q=p-16;if(a[q*4+3]<=20||comp.includes(q))q=p+16;if(a[q*4+3]>20){a[p*4]=a[q*4];a[p*4+1]=a[q*4+1];a[p*4+2]=a[q*4+2];a[p*4+3]=255;}});
   }
   x.putImageData(d,0,0);return k;
 }
 function buildSprites(){
-  IMG.dirt=sansTrous(IMG.dirt,[132,62,38]);IMG.wetdirt=sansTrous(IMG.wetdirt,[62,26,22]);
+  IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);
 
   def('house','build',104,15,64,68);def('barn','build',11,516,90,81);
   def('tree','trees',54,8,36,56);def('stump','trees',100,40,23,24);def('apple','fruit',70,24,36,56);def('blossom','fruit',166,24,36,56);
@@ -319,7 +319,7 @@ function glow(x,y,r,a){const gl=g.createRadialGradient(x,y,4,x,y,r);gl.addColorS
 function draw(){
   g.drawImage(GR[S.scene],0,0);
   if(S.scene==='ferme'){
-    SLOTS.forEach((s,i)=>{const p=GARDEN[i];if(!p.sp||now()-p.water>WET)return;{const C=1+(i%4),R=1+((i/4)|0);tile(g,IMG.wetdirt,5+(C%2),1+(R%2),s.x,s.y);}});
+    SLOTS.forEach((s,i)=>{const p=GARDEN[i];if(!p.sp||now()-p.water>WET)return;{const C=1+(i%4),R=1+((i/4)|0);tile(g,IMG.wetdirt,9,2,s.x,s.y);}});
   }
   if(S.scene==='maison'&&S.night===false){}
   const L=sceneObjs();
