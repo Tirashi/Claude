@@ -16,6 +16,7 @@ const ORDRE = [
   "demineur/index.html",
   "ecrase/index.html",
   "allees-et-venues/index.html",
+  "racines/index.html",
   "nurikabe/index.html",
   "code-secret/index.html",
   "injagility/index.html",
@@ -80,7 +81,9 @@ const META = {};   // rempli par les fiches (meta)
 const NEWS = [
   ["2026-12-07", "maj", "ecrase", "Écrase ! a trois nouveaux niveaux en cuisine : le scarabée qui se retourne, le cafard qui s'arrête net et le moustique qui se pose pour piquer, et des larves bien dégoûtantes (attention aux éclaboussures !). Séries SPLOTCH, pantoufle géante après 8 écrasés d'affilée, et attention aux chenilles qui deviennent papillons !"],
   ["2026-12-07", "neuf", "ecrase", "Nouveau : Écrase ! Éclate du papier bulle et des bulles de savon en détente, ou pars à la chasse aux fourmis, chenilles et mille-pattes en protégeant les miettes, le gâteau et les salades. Six niveaux à trois étoiles, et surtout pas les abeilles !"],
+  ["2026-12-07", "maj", "racines", "Racines devient une vraie ferme : défriche à la hache et à la pioche, retourne la terre où tu veux et sème légumes et fleurs, qui ne poussent que si tu les arroses. Vends ta récolte au marché, fabrique barrières, allées et arroseurs, et soigne tes bêtes dans l'enclos. Le héros marche là où tu touches."],
   ["2026-12-06", "neuf", "journal", "Nouvel atelier : Mon journal. Crée des cahiers (titre, couleur, texture de couverture), écris et dessine sur les pages (modèles de papier, polices, mode expert en Markdown), fabrique des tampons en pixel art à poser et à faire pivoter, et range tout sur ton étagère."],
+  ["2026-12-05", "neuf", "racines", "Nouveau : Racines (démo). Un jardin zen qui pousse en vrai temps : plante, arrose, reviens plus tard ; les graines changent parfois d'espèce et remplissent l'herbier. Étable, maison à aménager et mine."],
   ["2026-12-04", "neuf", "musique", "Un atelier pour composer en t'amusant : touche les cases pour poser des notes, glisse pour les faire durer. Tout est dans la gamme, rien ne sonne faux. Trois morceaux sauvegardés."],
   ["2026-11-28", "neuf", "allees-et-venues", "Nouveau : Allées et Venues (démo). Les maisons ont des besoins : trace des routes du bout du doigt pour les relier au bon commerce, sans fâcher les habitants. Trois cartes à étoiles, une carte du jour, thème clair ou sombre."],
   ["2026-11-28", "neuf", "nurikabe", "Nouveau : Nurikabe, un puzzle d'îles qui se joue comme une carte. Pose la mer (bateaux, baleines, serpents de mer) et la terre (forêts, montagnes), pour que chaque village ait son île. Deux styles, parchemin ou atlas colorié, un thème sombre, quatre tailles et une carte du jour."],
