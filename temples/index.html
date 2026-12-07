@@ -46,7 +46,7 @@
       <h2>COMMENT JOUER</h2>
       <div class="aide">
         <div class="bloc"><h3>COMMANDES</h3>
-          <p><b>Téléphone</b> : la croix déplace le héros, le bouton rouge donne un coup d'épée, le bleu lance le boomerang.</p>
+          <p><b>Téléphone</b> : pose le pouce gauche n'importe où dans la zone de gauche et glisse : la croix se place sous ton pouce et te suit. Touche n'importe où dans la zone de droite pour frapper (le héros se tourne vers le monstre proche) ; le bouton du boomerang apparaît en haut à droite quand tu l'as.</p>
           <p><b>Clavier</b> : flèches ou ZQSD, <kbd>Espace</kbd> épée, <kbd>X</kbd> boomerang, <kbd>Échap</kbd> pause.</p></div>
         <div class="bloc"><h3>DANS LA CRYPTE</h3>
           <p>Vide une salle pour ouvrir ses portes et faire apparaître son coffre.</p>
@@ -76,9 +76,9 @@
       </div>
     </div>
   </div>
-  <div class="cmd">
-    <div id="stick"><img class="pad" data-i="dpad" alt=""><img class="hl" id="hl-up" data-i="dp_north" alt=""><img class="hl" id="hl-down" data-i="dp_south" alt=""><img class="hl" id="hl-left" data-i="dp_west" alt=""><img class="hl" id="hl-right" data-i="dp_east" alt=""></div>
-    <div class="bts"><button class="bt b" id="bB" hidden aria-label="Boomerang"><img data-i="boomerang" alt=""></button><button class="bt a" id="bA" aria-label="Epee"><img data-i="sword" alt=""></button></div>
+  <div class="cmd" id="cmd">
+    <div class="zone" id="zg"><div id="stick"><img class="pad" data-i="dpad" alt=""><img class="hl" id="hl-up" data-i="dp_north" alt=""><img class="hl" id="hl-down" data-i="dp_south" alt=""><img class="hl" id="hl-left" data-i="dp_west" alt=""><img class="hl" id="hl-right" data-i="dp_east" alt=""></div><span class="zlib">POSE LE POUCE ICI ET GLISSE</span></div>
+    <div class="zone" id="zd"><div id="bAhint"><img data-i="sword" alt=""></div><button class="bt" id="bB" hidden aria-label="Boomerang"><img data-i="boomerang" alt=""></button><span class="zlib">TOUCHE N'IMPORTE OU POUR FRAPPER</span></div>
   </div>
 </div>
 <script src="donnees.js"></script>

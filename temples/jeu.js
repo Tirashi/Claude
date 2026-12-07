@@ -13,7 +13,10 @@ const cv = $("cv"), c = cv.getContext("2d"); c.imageSmoothingEnabled = false;
 const IMG = {};
 const src = n => (window.TEMPLES_IMG && window.TEMPLES_IMG[n]) || "img/" + n + ".png";
 document.querySelectorAll("img[data-i]").forEach(e => { e.src = src(e.dataset.i); });
-document.querySelectorAll(".bt").forEach(e => { e.style.backgroundImage = `url(${src("btn")})`; });
+document.querySelectorAll(".bt, #bAhint").forEach(e => { e.style.backgroundImage = `url(${src("btn")})`; });
+function ajuster(){ const z = $("cmd"); z.style.height = "0px"; const h = Math.max(190, innerHeight - z.getBoundingClientRect().top - 14); z.style.height = h + "px"; }
+addEventListener("resize", ajuster); addEventListener("orientationchange", ajuster); addEventListener("load", ajuster); setTimeout(ajuster, 300);
+const vib = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e){} };
 let attente = 0;
 ["hero", "zombie", "squelette", "orc", "md1", "md3", "ms1", "boomerang", "coeur", "portes", "cle", "cle_or"].forEach(n => { attente++; const i = new Image(); i.onload = () => { if (!--attente) pret(); }; i.src = src(n); IMG[n] = i; });
 function T(s, cx, cy, cw, ch, x, y){ c.drawImage(IMG[s], cx * 48, cy * 48, cw * 48, ch * 48, Math.round(x), Math.round(y), cw * 48, ch * 48); }
@@ -140,7 +143,14 @@ function aide(de){ retourAide = de; ecran("eAide"); }
 function fin(titreTxt, texte, rejouer){ mode = "fin"; $("fTitre").textContent = titreTxt; $("fTexte").textContent = texte; $("fStats").innerHTML = stats(P); $("bRejouer").textContent = rejouer ? "REESSAYER" : "REJOUER LA CRYPTE"; ecran("eFin"); }
 function commencer(p){ P = p; mode = "jeu"; hero = new A("hero", W / 2, H - 52); hero.dir = "up"; hero.safe = [hero.x, hero.y]; held.clear(); hurtI = 0; coffre = null; entrer(P.salle, P.arr || "S"); ecran(null); maj_hud(); }
 // ---------- actions ----------
-function frapper(){ if (mode !== "jeu" || hero.atk || hero.thr > 0) return; hero.atk = true; hero.hit = false; hero.atkT = 0; hero.jouer("slash", true, .045); }
+function frapper(){
+  if (mode !== "jeu" || hero.thr > 0) return;
+  if (hero.atk){ hero.buf = .25; return; }
+  // aide à la visée : on se tourne vers le monstre le plus proche à portée d'épée
+  let b = null, bd = 78; ens.forEach(e => { if (e.mort) return; const d = Math.hypot(e.x - hero.x, e.y - hero.y); if (d < bd){ bd = d; b = e; } });
+  if (b) hero.dir = dirDe(b.x - hero.x, b.y - hero.y);
+  hero.atk = true; hero.hit = false; hero.atkT = 0; hero.jouer("slash", true, .045); vib(8);
+}
 function lancer(){
   if (mode !== "jeu" || !P.boom || boom || hero.atk) return;
   const [vx, vy] = VEC[hero.dir]; hero.thr = .22; hero.jouer("thrust", true, .03);
@@ -170,13 +180,14 @@ function ouvrirCoffre(){
   coffre = {t: 0, o}; sauver(); maj_hud();
 }
 function perdre(){ mode = "mort"; P.morts = (P.morts || 0) + 1; hero.jouer("hurt", true); setTimeout(() => { if (mode === "mort"){ const s = lire(); if (s){ s.morts = P.morts; s.t = P.t; try { localStorage.setItem(CLE, JSON.stringify(s)); } catch (e){} } fin("TOMBE…", "Tu reprends à l'entrée de la salle, cœurs refaits.", true); } }, 900); }
-function toucher(n){ if (hurtI > 0) return; P.hp -= n; hurtI = 1; shake = .14; maj_hud(); if (P.hp <= 0){ P.hp = 0; maj_hud(); perdre(); } }
+function toucher(n){ if (hurtI > 0) return; vib(40); P.hp -= n; hurtI = 1; shake = .14; maj_hud(); if (P.hp <= 0){ P.hp = 0; maj_hud(); perdre(); } }
 // ---------- boucle ----------
 function dirDe(dx, dy){ return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); }
 function bouger(o, dx, dy, ennemi, demi){ if (libre(o.x + dx, o.y, ennemi, demi)) o.x += dx; if (libre(o.x, o.y + dy, ennemi, demi)) o.y += dy; }
 function maj(dt){
   anim += dt; flashT = Math.max(0, flashT - dt);
   if (msgT > 0){ msgT -= dt; if (msgT <= 0) $("msg").classList.remove("on"); }
+  if (hero.buf > 0) hero.buf -= dt;
   hurtI = Math.max(0, hurtI - dt); shake = Math.max(0, shake - dt); if (mode === "jeu") P.t = (P.t || 0) + dt;
   hero.t += dt; ens.forEach(e => e.t += dt); if (coffre) coffre.t += dt;
   if (mode === "mort") return;
@@ -190,7 +201,7 @@ function maj(dt){
       casser(hero.x + vx * 30, hero.y - 8 + vy * 30, 40);
       if (cur.carte.some(r => r.includes("L"))) cur.carte.forEach((r, i) => { const j = r.indexOf("L"); if (j >= 0 && !P.pont && Math.hypot((j + 1.5) * TS - hero.x - vx * 20, (i + 2.5) * TS - hero.y - vy * 20) < 56) baisserPont(); });
     }
-    if (hero.atkT > .3){ hero.atk = false; hero.jouer("walk", true); hero.stat = true; }
+    if (hero.atkT > .3){ hero.atk = false; hero.jouer("walk", true); hero.stat = true; if (hero.buf > 0){ hero.buf = 0; frapper(); } }
   } else if (!hero.thr && (dx || dy)){
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     bouger(hero, dx * 92 * dt, dy * 92 * dt, false, 11); hero.dir = dirDe(dx, dy); hero.stat = false; if (hero.an !== "walk") hero.jouer("walk", true);
@@ -343,20 +354,23 @@ addEventListener("keydown", e => {
   else if (e.key === "Escape" || e.key === "p" || e.key === "P"){ if (mode === "jeu") pauser(); else if (mode === "pause") reprendre(); else if (mode === "aide") $("bRetourAide").click(); }
 });
 addEventListener("keyup", e => { const k = TOUCHES[e.key]; if (k) held.delete(k); });
-// croix directionnelle : le pouce reste sur la croix, la branche pressée s'éclaire ; en glissant vers un coin on appuie sur deux branches (diagonale)
-const stick = $("stick"); let sp = null;
+// commandes tactiles : toute la zone de gauche est une croix flottante (elle se pose sous le pouce), toute la zone de droite frappe
+const zg = $("zg"), zd = $("zd"), stick = $("stick"); let sp = null, org = null;
+const BR = ["up", "down", "left", "right"];
+function poserCroix(){ const r = zg.getBoundingClientRect(); stick.style.left = (org.x - r.left - 70) + "px"; stick.style.top = (org.y - r.top - 70) + "px"; }
 function pousser(e){
-  const r = stick.getBoundingClientRect(); const vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2), s = r.width * .12;
-  ["up", "down", "left", "right"].forEach(k => held.delete(k));
-  if (vx > s) held.add("right"); if (vx < -s) held.add("left"); if (vy > s) held.add("down"); if (vy < -s) held.add("up");
-  ["up", "down", "left", "right"].forEach(k => $("hl-" + k).classList.toggle("on", held.has(k)));
+  let vx = e.clientX - org.x, vy = e.clientY - org.y; const d = Math.hypot(vx, vy);
+  if (d > 56){ org.x += vx / d * (d - 56); org.y += vy / d * (d - 56); vx = e.clientX - org.x; vy = e.clientY - org.y; poserCroix(); }   // la croix suit le pouce qui s'éloigne
+  BR.forEach(k => held.delete(k));
+  if (vx > 14) held.add("right"); if (vx < -14) held.add("left"); if (vy > 14) held.add("down"); if (vy < -14) held.add("up");
+  BR.forEach(k => $("hl-" + k).classList.toggle("on", held.has(k)));
 }
-function lacher(){ sp = null; ["up", "down", "left", "right"].forEach(k => { held.delete(k); $("hl-" + k).classList.remove("on"); }); }
-stick.addEventListener("pointerdown", e => { e.preventDefault(); sp = e.pointerId; stick.setPointerCapture(sp); pousser(e); });
-stick.addEventListener("pointermove", e => { if (e.pointerId === sp) pousser(e); });
-["pointerup", "pointercancel"].forEach(ev => stick.addEventListener(ev, e => { if (e.pointerId === sp) lacher(); }));
-$("bA").addEventListener("pointerdown", e => { e.preventDefault(); frapper(); });
-$("bB").addEventListener("pointerdown", e => { e.preventDefault(); lancer(); });
+function lacher(){ sp = null; org = null; stick.classList.remove("act"); stick.style.left = stick.style.top = ""; BR.forEach(k => { held.delete(k); $("hl-" + k).classList.remove("on"); }); }
+zg.addEventListener("pointerdown", e => { e.preventDefault(); if (sp !== null) return; sp = e.pointerId; zg.setPointerCapture(sp); org = {x: e.clientX, y: e.clientY}; poserCroix(); stick.classList.add("act"); pousser(e); });
+zg.addEventListener("pointermove", e => { if (e.pointerId === sp) pousser(e); });
+["pointerup", "pointercancel"].forEach(ev => zg.addEventListener(ev, e => { if (e.pointerId === sp) lacher(); }));
+zd.addEventListener("pointerdown", e => { e.preventDefault(); frapper(); zd.classList.add("act"); setTimeout(() => zd.classList.remove("act"), 110); });
+$("bB").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); lancer(); });
 const nouvelle = () => commencer(nouvellePartie());
 $("bNouvelle").onclick = () => { if (lire()){ mode = "confirm"; ecran("eConfirm"); } else nouvelle(); };
 $("bOui").onclick = nouvelle;
