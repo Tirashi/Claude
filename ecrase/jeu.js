@@ -50,9 +50,15 @@ const LV = [
   {n: "Le mille-pattes", t: 50, cibles: {crumb: 4}, nomCible: "Miettes", mix: {ant: 4.5, milli: 3, bee: 1.5, lady: 1}, pas: [1.8, 1.2],
    aide: "Le mille-pattes est costaud : trois coups sur n'importe quel anneau."},
   {n: "Le potager", t: 55, cibles: {lettuce: 3}, nomCible: "Salades", mix: {cat: 6, ant: 1, butter: 2, bee: 1}, pas: [1.6, 1.1],
-   aide: "Les chenilles dévorent les salades (deux coups chacune). Épargne les papillons !"},
+   aide: "Les chenilles dévorent les salades (deux coups). Attention : une chenille bien nourrie devient un papillon !"},
   {n: "Le grand pique-nique", t: 70, cibles: {cake: 1, crumb: 3}, nomCible: "Pique-nique", mix: {ant: 3.5, cat: 1.5, milli: 1.5, bee: 1.5, lady: 1, butter: 1}, pas: [1.2, .8],
-   aide: "Tout le monde est invité. Protège le gâteau et les miettes !"}
+   aide: "Tout le monde est invité. Protège le gâteau et les miettes !"},
+  {n: "Le scarabée", t: 50, cibles: {cake: 1}, nomCible: "Gâteau", deco: "cuisine", mix: {scar: 4, ant: 4, bee: 1, lady: 1}, pas: [1.7, 1.1],
+   aide: "Le scarabée est blindé : un coup le retourne sur le dos, un second l'achève. Vite !"},
+  {n: "Le cafard", t: 50, cibles: {crumb: 5}, nomCible: "Miettes", deco: "cuisine", mix: {roach: 5, ant: 3, bee: 1, lady: 1}, pas: [1.8, 1.2],
+   aide: "Le cafard file comme l'éclair, mais il s'arrête net de temps en temps. Tape à ce moment-là !"},
+  {n: "Le moustique", t: 50, cibles: {}, deco: "cuisine", mix: {mosq: 5, ant: 2, bee: 1.5, lady: 1}, pas: [2.0, 1.4],
+   aide: "Le moustique se pose pour piquer. Dès qu'un « ! » apparaît, écrase-le avant qu'il pique !"}
 ];
 const SORTES = {
   ant:    {hp: 1, eats: ["crumb", "cake"], sp: () => rand(55, 85), R: 26, pts: 1, nom: "fourmi"},
@@ -60,7 +66,10 @@ const SORTES = {
   milli:  {hp: 3, eats: [], sp: () => rand(62, 78), R: 20, pts: 3, chain: 9, nom: "mille-pattes"},
   bee:    {sp: () => rand(85, 125), R: 32, bad: "Pas les abeilles !"},
   lady:   {sp: () => rand(32, 48), R: 26, bad: "Pas la coccinelle !"},
-  butter: {sp: () => rand(55, 75), R: 30, bad: "Pas le papillon !"}
+  butter: {sp: () => rand(55, 75), R: 30, bad: "Pas le papillon !"},
+  scar:   {hp: 2, eats: ["crumb", "cake"], sp: () => rand(32, 44), R: 26, pts: 2, nom: "scarabée"},
+  roach:  {hp: 1, eats: ["crumb", "cake"], sp: () => rand(130, 160), R: 28, pts: 2, nom: "cafard"},
+  mosq:   {hp: 1, sp: () => rand(75, 95), R: 32, pts: 2, nom: "moustique"}
 };
 
 /* ---------- état ---------- */
@@ -153,17 +162,24 @@ function tap(x, y, first){
   if (mode === "hunt" && hunt.state === "play" && first) tapHunt(x, y);
 }
 function segs(e){ // positions des anneaux d'une bestiole à corps long
-  const n = SORTES[e.type].chain; if (!n) return [[e.x, e.y]];
+  const n = SORTES[e.type].chain; if (!n || e.cocoon > 0) return [[e.x, e.y]];
   const r = []; for (let i = 0; i < n; i++){ const p = i === 0 ? [e.x, e.y] : e.trail[Math.min(i * 3, e.trail.length - 1)]; r.push(p); } return r;
 }
+function perdreCoeur(x, y, txt){
+  hunt.lives--; hunt.combo = 0; sBee(); shake = .4; flash = .5; fx.push({k: "txt", x, y: y - 14, s: txt, age: 0, col: "#d02a2a"});
+  if (hunt.lives <= 0) fin(false);
+}
 function tapHunt(x, y){
+  if (hunt.pantoufle){ pantoufle(x, y); return; }
   for (let i = hunt.list.length - 1; i >= 0; i--){
     const e = hunt.list[i], S = SORTES[e.type];
-    if (!segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < S.R * (S.chain ? .7 : 1))) continue;
+    if (e.type === "mosq" && e.st !== "sit") continue;
+    const R = S.R * (S.chain && !(e.cocoon > 0) ? .7 : 1);
+    if (!segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < R)) continue;
     if (S.bad){
-      hunt.list.splice(i, 1); hunt.lives--; hunt.combo = 0; sBee(); shake = .4; flash = .5;
-      hunt.splats.push(splat(e.x, e.y, e.type)); fx.push({k: "txt", x: e.x, y: e.y - 14, s: S.bad, age: 0, col: "#d02a2a"});
-      if (hunt.lives <= 0) fin(false);
+      hunt.list.splice(i, 1); hunt.splats.push(splat(e.x, e.y, e.type)); perdreCoeur(e.x, e.y, S.bad);
+    } else if (e.type === "scar" && e.hp === 2){
+      e.hp = 1; e.flip = 2.4; e.eating = null; sHit(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "Houps !", age: 0, col: INK});
     } else {
       e.hp--; e.hit = .25;
       if (e.hp > 0){ sHit(); e.sp *= 1.25; fx.push({k: "txt", x: e.x, y: e.y - 14, s: e.hp === 1 && S.hp === 3 ? "Encore !" : "Aïe !", age: 0, col: INK}); }
@@ -173,11 +189,24 @@ function tapHunt(x, y){
   }
   fx.push({k: "ring", x, y, age: 0});
 }
+function pantoufle(x, y){
+  hunt.pantoufle = false; hunt.pantoufleUsed = true; shake = .35; noise(.25, 200, .6, 2); tone(110, 50, .25, "triangle", .35); vib([20, 30, 40]);
+  fx.push({k: "slipper", x, y, age: 0});
+  const touche = [];
+  for (const e of hunt.list){ const S = SORTES[e.type]; if (S.bad || (e.type === "mosq" && e.st !== "sit")) continue; if (segs(e).some(p => Math.hypot(p[0] - x, p[1] - y) < 80)) touche.push(e); }
+  for (const e of touche){ hunt.list.splice(hunt.list.indexOf(e), 1); abattre(e, SORTES[e.type]); }
+  hunt.splats.push({x, y, rad: Array.from({length: 11}, () => rand(55, 80)), age: 0, type: "ant"});
+  updHud();
+}
 function abattre(e, S){
   hunt.score += hunt.lv.quota ? (e.type === "ant" ? 1 : 0) : 1; hunt.combo++; D.bestes++; sSplat();
   segs(e).forEach((p, i) => { if (i % 2 === 0) hunt.splats.push(splat(p[0], p[1], e.type)); });
   if (e.carry){ e.carry.carried = null; e.carry.x = Math.max(30, Math.min(330, e.x)); e.carry.y = Math.max(150, Math.min(520, e.y)); e.carry = null; }
   fx.push({k: "txt", x: e.x, y: e.y - 14, s: "+" + S.pts + (hunt.combo > 2 ? " x" + hunt.combo : ""), age: 0, col: INK});
+  const cb = hunt.combo;
+  if (cb % 5 === 0) fx.push({k: "stamp", s: "SPLOTCH ×" + cb, age: 0});
+  if (cb === 8 && !hunt.pantoufleUsed){ hunt.pantoufle = true; fx.push({k: "stamp", s: "PANTOUFLE !", age: 0}); }
+  if (cb === 12 && hunt.lives < 3){ hunt.lives++; fx.push({k: "txt", x: 180, y: 300, s: "Un cœur revient !", age: 0, col: "#d02a2a"}); }
   if (hunt.lv.quota && hunt.score >= hunt.lv.quota) fin(true);
 }
 function splat(x, y, type){ const rad = []; for (let i = 0; i < 9; i++) rad.push((type === "milli" || type === "bee" ? 13 : 11) * rand(.6, 1.4)); return {x, y, rad, age: 0, type}; }
@@ -192,7 +221,7 @@ function frame(now){
 function update(dt){
   if (mode === "hunt" && hunt.attente) return;
   T += dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
-  for (const f of fx) f.age += dt; fx = fx.filter(f => f.age < (f.k === "txt" ? 1.1 : f.k === "msg" ? 2 : .5));
+  for (const f of fx) f.age += dt; fx = fx.filter(f => f.age < ({txt: 1.1, msg: 2, stamp: 1.1, slipper: .7})[f.k] ?? .5);
   if (mode === "wrap"){
     if (!wrap.list.some(b => !b.p)){
       if (!wrap.done){ const d = T - wrap.t0, rec = !D.feuille || d * 1000 < D.feuille; if (rec) D.feuille = Math.round(d * 1000); wrap.msg = `${d.toFixed(1)} s` + (rec ? " · record !" : ""); save(); sWin(); }
@@ -232,7 +261,7 @@ function spawnBug(){
   const side = Math.random() * 4 | 0, m = 34; let x, y, a;
   if (side === 0){ x = -m; y = rand(100, 540); a = rand(-.5, .5); } else if (side === 1){ x = W + m; y = rand(100, 540); a = Math.PI + rand(-.5, .5); }
   else if (side === 2){ x = rand(40, 320); y = -m; a = Math.PI / 2 + rand(-.5, .5); } else { x = rand(40, 320); y = H + m; a = -Math.PI / 2 + rand(-.5, .5); }
-  const S = SORTES[type], e = {type, x, y, a, sp: S.sp() + (type === "ant" ? hunt.age * .5 : 0), ph: rand(0, 6), age: 0, hp: S.hp || 1, hit: 0, carry: null, flee: false, eating: null, bite: 0};
+  const S = SORTES[type], e = {type, x, y, a, sp: S.sp() + (type === "ant" ? hunt.age * .5 : 0), ph: rand(0, 6), age: 0, hp: S.hp || 1, hit: 0, carry: null, flee: false, eating: null, bite: 0, meals: 0, flip: 0, cocoon: 0, pause: 0, t3: rand(.6, 1.5)};
   if (S.chain){ e.trail = []; for (let i = 0; i < S.chain * 3 + 3; i++) e.trail.push([x - Math.cos(a) * 3.5 * (i + 1), y - Math.sin(a) * 3.5 * (i + 1)]); }
   hunt.list.push(e);
 }
@@ -242,18 +271,49 @@ function cibleDe(e){
   for (const g of hunt.cibles){ if (!eats.includes(g.k) || !vivante(g)) continue; const d = Math.hypot(g.x - e.x, g.y - e.y); if (d < bd){ bd = d; best = g; } }
   return best;
 }
+function stepMosq(e, dt){
+  e.age += dt; if (e.hit > 0) e.hit -= dt;
+  if (!e.st){ e.st = "air"; e.t = rand(2, 3.5); }
+  const dedans = e.x > 30 && e.x < 330 && e.y > 110 && e.y < 530;
+  if (e.st === "air"){
+    e.a += Math.sin(e.age * 3 + e.ph) * 1.8 * dt; e.x += Math.cos(e.a) * e.sp * dt; e.y += Math.sin(e.a) * e.sp * dt;
+    e.t -= dt; if (e.t <= 0 && dedans){ e.st = "land"; e.tx = rand(60, 300); e.ty = rand(170, 500); }
+  } else if (e.st === "land"){
+    let d = Math.atan2(e.ty - e.y, e.tx - e.x) - e.a; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a += Math.max(-5 * dt, Math.min(5 * dt, d));
+    e.x += Math.cos(e.a) * e.sp * 1.1 * dt; e.y += Math.sin(e.a) * e.sp * 1.1 * dt;
+    if (Math.hypot(e.tx - e.x, e.ty - e.y) < 10){ e.st = "sit"; e.t = 1.8; }
+  } else if (e.st === "sit"){
+    e.t -= dt;
+    if (e.t <= 0){
+      if (hunt.state === "play") perdreCoeur(e.x, e.y, "Aïe, piqué !");
+      const dl = [e.x, W - e.x, e.y, H - e.y], m = dl.indexOf(Math.min(...dl)); e.a = [Math.PI, 0, -Math.PI / 2, Math.PI / 2][m]; e.st = "leave";
+    }
+  } else { e.x += Math.cos(e.a) * e.sp * 1.5 * dt; e.y += Math.sin(e.a) * e.sp * 1.5 * dt; }
+}
 function stepBug(e, dt){
-  const S = SORTES[e.type]; e.age += dt; if (e.hit > 0) e.hit -= dt;
+  const S = SORTES[e.type]; if (e.type === "mosq"){ stepMosq(e, dt); return; }
+  e.age += dt; if (e.hit > 0) e.hit -= dt;
+  if (e.cocoon > 0){
+    e.cocoon -= dt;
+    if (e.cocoon <= 0){ e.type = "butter"; delete e.trail; e.sp = SORTES.butter.sp(); e.hp = 1; e.a = rand(0, 6.28); e.age = 0; fx.push({k: "txt", x: e.x, y: e.y - 18, s: "Surprise !", age: 0, col: "#c0307a"}); }
+    return;
+  }
+  if (e.flip > 0){ e.flip -= dt; e.eating = null; return; }
   if (e.eating){
     if (e.eating.hp <= 0){ e.eating = null; } else {
-      e.bite += dt; if (e.bite > 1.6){ e.bite = 0; e.eating.hp--; sBite(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "miam", age: .5, col: INK}); }
+      e.bite += dt; if (e.bite > 1.6){ e.bite = 0; e.eating.hp--; sBite(); fx.push({k: "txt", x: e.x, y: e.y - 16, s: "miam", age: .5, col: INK});
+        if (e.type === "cat" && ++e.meals >= 3){ e.cocoon = 3; e.eating = null; fx.push({k: "txt", x: e.x, y: e.y - 30, s: "Il se cocoone…", age: 0, col: "#c0307a"}); } }
       return;
     }
+  }
+  if (e.type === "roach"){
+    if (e.pause > 0){ e.pause -= dt; return; }
+    e.t3 -= dt; if (e.t3 <= 0){ e.pause = .45; e.t3 = rand(1.2, 1.8); return; }
   }
   let want = null, tg = null;
   if (!e.carry && !e.flee && S.eats){ tg = cibleDe(e); if (tg) want = Math.atan2(tg.y - e.y, tg.x - e.x); }
   if (want !== null){
-    let d = want - e.a; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = 2.6 * dt; e.a += Math.max(-tr, Math.min(tr, d)); e.a += Math.sin(e.age * 4 + e.ph) * .5 * dt;
+    let d = want - e.a; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = (e.type === "roach" ? 5 : 2.6) * dt; e.a += Math.max(-tr, Math.min(tr, d)); e.a += Math.sin(e.age * 4 + e.ph) * .5 * dt;
   } else if (!e.flee){
     const f = e.type === "bee" ? 2.2 : e.type === "butter" ? 4 : 3, am = e.type === "bee" ? 1.7 : e.type === "butter" ? 2.4 : e.type === "milli" ? .5 : .9;
     e.a += Math.sin(e.age * f + e.ph) * am * dt;
@@ -329,7 +389,11 @@ function drawBG(){
     c.fillStyle = "#86d6cc"; c.fillRect(0, 0, W, H); c.strokeStyle = INK; c.lineWidth = 2.5;
     for (const k of clouds){ const x = (k.x + T * 6 * k.s) % (W + 160) - 80; c.fillStyle = PAPER; c.beginPath(); for (const [dx, dy, r] of [[0, 0, 24], [26, 6, 18], [-24, 8, 16]]){ c.moveTo(x + (dx + r) * k.s, k.y + dy * k.s); c.arc(x + dx * k.s, k.y + dy * k.s, r * k.s, 0, 7); } c.fill(); c.stroke(); }
   }
-  if (mode === "hunt"){
+  if (mode === "hunt" && hunt.lv.deco === "cuisine"){
+    c.fillStyle = "#e9f1f4"; c.fillRect(0, 0, W, H); c.fillStyle = "#cfe0e8";
+    for (let j = 0; j < 11; j++) for (let i = 0; i < 6; i++) if ((i + j) % 2) c.fillRect(i * 60, j * 60, 60, 60);
+    c.strokeStyle = "#a9c0cc"; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= W; x += 60){ c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 0; y <= H; y += 60){ c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+  } else if (mode === "hunt"){
     c.fillStyle = "#fff4ee"; c.fillRect(0, 0, W, H); c.fillStyle = "rgba(224,80,80,.5)";
     for (let x = 0; x < W; x += 60) c.fillRect(x, 0, 30, H); for (let y = 0; y < H; y += 60) c.fillRect(0, y, W, 30);
   }
@@ -397,11 +461,17 @@ function drawBug(e){
   const S = SORTES[e.type]; c.save();
   const chain = e.trail ? segs(e) : null;
   if (!chain){
-    c.fillStyle = "rgba(0,0,0,.16)"; const vol = e.type === "bee" || e.type === "butter"; c.beginPath(); c.ellipse(vol ? 6 + e.x : 3 + e.x, vol ? 15 + e.y : 6 + e.y, vol ? 13 : 16, vol ? 7 : 8, e.a, 0, 7); c.fill();
+    c.fillStyle = "rgba(0,0,0,.16)"; const vol = e.type === "bee" || e.type === "butter" || e.type === "mosq"; c.beginPath(); c.ellipse(vol ? 6 + e.x : 3 + e.x, vol ? 15 + e.y : 6 + e.y, vol ? 13 : 16, vol ? 7 : 8, e.a, 0, 7); c.fill();
     c.translate(e.x, e.y); c.rotate(e.a); c.lineCap = "round"; c.lineJoin = "round";
-    if (e.type === "ant") ant(e); else if (e.type === "bee") bee(e); else if (e.type === "lady") lady(e); else butter(e);
-  } else drawChain(e, chain);
+    if (e.type === "ant") ant(e); else if (e.type === "bee") bee(e); else if (e.type === "lady") lady(e); else if (e.type === "scar") scar(e);
+    else if (e.type === "roach") roach(e); else if (e.type === "mosq") mosq(e); else butter(e);
+  } else if (e.cocoon > 0) cocon(e); else drawChain(e, chain);
   c.restore();
+  if (e.type === "mosq" && e.st === "sit"){ // alerte « ! » qui clignote
+    const k = Math.sin(e.age * 18) > 0 ? 1 : .55; c.save(); c.translate(e.x, e.y - 30); c.scale(k, k);
+    c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fillStyle = "#e0443a"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = "#fff"; c.font = "bold 20px 'Patrick Hand', cursive"; c.textAlign = "center"; c.fillText("!", 0, 7); c.restore();
+  }
 }
 function ant(e){
   const ph = e.age * e.sp * .17; c.strokeStyle = INK; c.lineWidth = 2.5;
@@ -435,6 +505,49 @@ function butter(e){
   c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-10, 0); c.lineTo(9, 0); c.stroke();
   c.lineWidth = 1.6; c.beginPath(); c.moveTo(9, 0); c.lineTo(15, -6); c.moveTo(9, 0); c.lineTo(15, 6); c.stroke();
 }
+function scar(e){
+  const fl = e.flip > 0, w = fl ? Math.sin(e.age * 22) : Math.sin(e.age * e.sp * .2); c.strokeStyle = INK; c.lineWidth = 2.5;
+  if (fl) c.rotate(Math.sin(e.age * 16) * .18);
+  for (let i = 0; i < 3; i++){ const bx = -5 + i * 6; for (const sd of [-1, 1]){ c.beginPath(); c.moveTo(bx, sd * 6); if (fl) c.lineTo(bx + w * 3 * sd, sd * 16); else c.lineTo(bx + w * 2 * (i % 2 ? 1 : -1), sd * 15); c.stroke(); } }
+  if (fl){ body(0, 0, 14, 11, "#e8d9b0"); c.lineWidth = 1.6; for (let x = -8; x <= 8; x += 5){ c.beginPath(); c.moveTo(x, -7); c.lineTo(x, 7); c.stroke(); } body(13, 0, 5, 4.5, INK); }
+  else {
+    body(0, 0, 14, 11, e.hit > 0 ? "#7aa88a" : "#3f6b4f"); c.lineWidth = 1.8; c.beginPath(); c.moveTo(-14, 0); c.lineTo(11, 0); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(-3, -5, 6, 2.5, 0, 0, 7); c.fill();
+    body(14, 0, 5.5, 5, INK); c.lineWidth = 2.2; c.beginPath(); c.moveTo(18, -2); c.lineTo(25, -6); c.moveTo(18, 2); c.lineTo(25, 6); c.stroke();
+  }
+}
+function roach(e){
+  const ph = e.age * 28 * (e.pause > 0 ? 0 : 1); c.strokeStyle = INK; c.lineWidth = 2.2;
+  for (let i = 0; i < 3; i++){ const bx = -6 + i * 7, sw = Math.sin(ph + i * 2) * 4; for (const sd of [-1, 1]){ c.beginPath(); c.moveTo(bx, sd * 5); c.lineTo(bx + sw, sd * 12); c.lineTo(bx + sw * 1.5, sd * 17); c.stroke(); } }
+  c.lineWidth = 1.8; c.beginPath(); c.moveTo(14, -2); c.quadraticCurveTo(24, -10 + Math.sin(e.age * 9) * 3, 30, -8); c.moveTo(14, 2); c.quadraticCurveTo(24, 10 - Math.sin(e.age * 9) * 3, 30, 8); c.stroke();
+  body(0, 0, 15, 8.5, e.hit > 0 ? "#d9a05a" : "#a86a2b"); body(14, 0, 5.5, 5, "#6e4217");
+  c.strokeStyle = "rgba(59,42,31,.55)"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-14, 0); c.lineTo(8, 0); c.stroke();
+  c.fillStyle = "rgba(255,230,170,.55)"; c.beginPath(); c.ellipse(-2, -4, 7, 2, 0, 0, 7); c.fill();
+}
+function mosq(e){
+  const air = e.st !== "sit", fl = Math.sin(e.age * 60); c.strokeStyle = INK; c.lineWidth = 1.8;
+  if (air) c.translate(0, -7);
+  for (let i = 0; i < 3; i++){ const bx = -4 + i * 4; for (const sd of [-1, 1]){ c.beginPath(); c.moveTo(bx, sd * 2); c.lineTo(bx + (air ? -5 : 1), sd * (air ? 10 : 12)); c.lineTo(bx + (air ? -8 : 4), sd * (air ? 16 : 17)); c.stroke(); } }
+  c.fillStyle = "rgba(255,255,255,.7)"; if (air || fl > 0) for (const sd of [-1, 1]){ c.beginPath(); c.ellipse(-2, sd * (7 + Math.abs(fl) * (air ? 3 : 0)), 12, 3 + Math.abs(fl) * 2, sd * .25, 0, 7); c.fill(); c.lineWidth = 1.4; c.stroke(); }
+  body(-3, 0, 12, 3.8, e.hit > 0 ? "#cfcfd8" : "#8a8a96"); body(10, 0, 4.5, 4, "#6a6a76");
+  c.strokeStyle = INK; c.lineWidth = 1.8; c.beginPath(); c.moveTo(14, 0); c.lineTo(24, 0); c.stroke();
+  if (e.st === "sit"){ c.fillStyle = "#c0392b"; c.beginPath(); c.ellipse(-8, 0, 5, 3, 0, 0, 7); c.fill(); }
+}
+function cocon(e){
+  const w = Math.sin(e.age * 8) * .12; c.save(); c.translate(e.x, e.y); c.rotate(w);
+  c.fillStyle = "rgba(0,0,0,.14)"; c.beginPath(); c.ellipse(4, 20, 12, 5, 0, 0, 7); c.fill();
+  c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -16); c.stroke();
+  c.beginPath(); c.ellipse(0, 0, 11, 18, 0, 0, 7); c.fillStyle = "#d8c9a4"; c.fill(); c.lineWidth = 2.5; c.stroke();
+  c.lineWidth = 1.5; for (let y = -10; y <= 10; y += 7){ c.beginPath(); c.moveTo(-9, y); c.quadraticCurveTo(0, y + 4, 9, y); c.stroke(); }
+  c.restore();
+}
+function slipper(x, y, sc){
+  c.save(); c.translate(x, y); c.scale(sc, sc); c.rotate(-.35);
+  c.beginPath(); c.ellipse(0, 0, 44, 20, 0, 0, 7); c.fillStyle = "#a9744a"; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.ellipse(10, -2, 30, 15, 0, Math.PI, 0); c.fillStyle = "#f08ac0"; c.fill(); c.stroke();
+  c.fillStyle = "#fff8e4"; for (const dx of [-8, 2, 12, 22]){ c.beginPath(); c.arc(dx, -9, 3, 0, 7); c.fill(); }
+  c.restore();
+}
 function drawChain(e, pts){
   const S = SORTES[e.type], milli = e.type === "milli", n = pts.length, ph = e.age * e.sp * .22;
   for (let i = n - 1; i >= 0; i--){
@@ -456,7 +569,7 @@ function drawChain(e, pts){
 }
 function drawSplat(s){
   const a = Math.max(0, 1 - s.age / 2.6), k = Math.min(1, .4 + s.age / .08 * .6);
-  const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0"})[s.type] || "#8a4330";
+  const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a"})[s.type] || "#8a4330";
   c.save(); c.translate(s.x, s.y); c.scale(k, k); c.globalAlpha = a; c.fillStyle = col; c.beginPath();
   s.rad.forEach((r, i) => { const ang = i / s.rad.length * 6.283, px = Math.cos(ang) * r * 1.2, py = Math.sin(ang) * r; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fill();
   c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.restore(); c.globalAlpha = 1;
@@ -465,6 +578,14 @@ function drawFx(){
   for (const f of fx){
     if (f.k === "burst") drawBurst(f);
     if (f.k === "ring"){ const k = f.age / .3; if (k < 1){ c.globalAlpha = 1 - k; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(f.x, f.y, 8 + k * 16, 0, 7); c.stroke(); c.globalAlpha = 1; } }
+    if (f.k === "stamp"){
+      const k = f.age / 1.1, sc = k < .15 ? 1.6 - k / .15 * .6 : 1; c.save(); c.globalAlpha = k > .75 ? 1 - (k - .75) / .25 : 1; c.translate(W / 2, 300); c.rotate(-.12); c.scale(sc, sc);
+      c.font = "bold 44px 'Patrick Hand', cursive"; c.textAlign = "center"; const w = c.measureText(f.s).width + 36;
+      rr(-w / 2, -34, w, 62, 10); c.fillStyle = "#ffc933"; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.fillStyle = INK; c.fillText(f.s, 0, 12); c.restore();
+    }
+    if (f.k === "slipper"){
+      const k = f.age / .7; c.save(); if (k < .3) slipper(f.x, f.y - (1 - k / .3) * 140, 1.5 - k / .3 * .3); else { slipper(f.x, f.y, 1.2); c.globalAlpha = 1 - (k - .3) / .7; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, 80 * Math.min(1, (k - .3) / .25 + .2), 0, 7); c.stroke(); } c.restore();
+    }
     if (f.k === "txt"){ const k = f.age / 1.1; c.globalAlpha = 1 - k * k; c.font = "bold 26px 'Patrick Hand', cursive"; c.textAlign = "center"; c.lineWidth = 6; c.strokeStyle = PAPER; c.lineJoin = "round"; c.strokeText(f.s, f.x, f.y - k * 34); c.fillStyle = f.col; c.fillText(f.s, f.x, f.y - k * 34); c.globalAlpha = 1; }
   }
 }
@@ -476,10 +597,11 @@ function render(){
   if (mode === "soap") drawSoap();
   if (mode === "hunt"){
     hunt.splats.forEach(drawSplat); hunt.cibles.forEach(drawCible);
-    const ord = {milli: 0, cat: 0, ant: 1, lady: 1, butter: 2, bee: 3};
+    const ord = {milli: 0, cat: 0, scar: 1, roach: 1, ant: 1, lady: 1, butter: 2, bee: 3, mosq: 3};
     hunt.list.slice().sort((a, b) => ord[a.type] - ord[b.type]).forEach(drawBug);
   }
   drawFx();
+  if (mode === "hunt" && hunt.pantoufle){ const p = 1 + Math.sin(T * 8) * .08; slipper(52, 596, .75 * p); c.font = "bold 22px 'Patrick Hand', cursive"; c.textAlign = "left"; c.lineWidth = 5; c.strokeStyle = PAPER; c.lineJoin = "round"; c.strokeText("Tape !", 88, 604); c.fillStyle = INK; c.fillText("Tape !", 88, 604); }
   if (flash > 0){ c.fillStyle = `rgba(255,50,50,${flash * .5})`; c.fillRect(-20, -20, W + 40, H + 40); }
 }
 function resize(){

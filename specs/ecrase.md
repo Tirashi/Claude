@@ -5,6 +5,9 @@ Jeu dans `ecrase/` (direction C « papier découpé », maquette [validée](http
 ## Faits (07/12)
 Chasse en 6 niveaux : fourmi (1 coup, vole les miettes), chenille (2 coups, mange les salades), mille-pattes (3 coups, piétine les miettes) ; à épargner : abeille, coccinelle, papillon (−1 cœur). Cibles : miettes, gâteau, salades.
 
+## Lot 1 fait (07/12, v203, sans maquette sur décision de l'utilisateur : « on corrigera directement »)
+Niveaux 7 (scarabée), 8 (cafard), 9 (moustique) sur un décor de **cuisine** (carrelage) ; séries « SPLOTCH ×5 » (tampon tous les 5), **pantoufle** à 8 d'affilée (une par niveau, prochain tap : cercle de 80 px, épargne les bestioles à protéger), cœur rendu à 12 ; chenille qui a mangé 3 fois → cocon 3 s (écrasable) → papillon. Reste : sauterelle, escargot, reine (jardin), à essayer et équilibrer sur le téléphone.
+
 ## Principes pour que ça reste drôle (décidés le 07/12)
 1. **Une règle nouvelle par niveau**, jamais plus ; chaque bestiole s'explique par son dessin et sa façon de bouger, le texte d'aide tient en une phrase.
 2. **Prévenir avant de punir** : tout danger est annoncé (ombre au sol, point d'exclamation, bulle de texte). Cases de toucher généreuses. Pas de spirale de défaite : un cœur revient après une série de 12 écrasés d'affilée.
