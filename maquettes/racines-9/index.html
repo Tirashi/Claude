@@ -43,7 +43,7 @@ canvas#sc{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixel
   <div id="seeds" class="pn hide"></div>
   <div id="dock" class="pn"></div>
 </div>
-<div id="note" class="pn"><b>Maquette 9 :</b> l’interface vient du pack (horloge jour / nuit, panneaux et emplacements d’inventaire en terre cuite) ; la terre n’a plus de ronds verts (ce sont les trous de la feuille de terre, rebouchés) ; la grange est une ruine <b>à rénover</b> (touche-la : 6 bois + 4 pierre), les bâtiments du pack sont tous prêts à l’emploi, et les murs et toits <b>modulaires</b> permettront d’en générer d’autres. Même jeu qu’avant : hache, pioche, houe, graines, arrosoir, arroseur. Pas d’énergie.</div>
+<div id="note" class="pn"><b>Maquette 9 :</b> l’interface vient du pack (horloge jour / nuit, panneaux et emplacements d’inventaire en terre cuite) ; les ronds de la terre (les emplacements de plante du pack) sont devenus de petits creux de terre sombre au lieu de laisser voir l’herbe ; la grange est une ruine <b>à rénover</b> (touche-la : 6 bois + 4 pierre), les bâtiments du pack sont tous prêts à l’emploi, et les murs et toits <b>modulaires</b> permettront d’en générer d’autres. Même jeu qu’avant : hache, pioche, houe, graines, arrosoir, arroseur. Pas d’énergie.</div>
 <img id="gal" src="img/premade.png" alt="bâtiments du pack">
 <script>
 const IMG={};let pend=0;
@@ -180,7 +180,7 @@ function dock(){const d=document.getElementById('dock');d.innerHTML='';
     b.appendChild(c);b.append(nm);b.onclick=()=>{tool=id;document.getElementById('seeds').classList.toggle('hide',id!=='graines');dock();};d.appendChild(b);});}
 function seeds(){const el=document.getElementById('seeds');el.innerHTML='';CROPS.forEach((cr,i)=>{const d=document.createElement('div');if(i===seed)d.className='on';const c=mk(16,16);c.getContext('2d').drawImage(IMG.crops,cr.pk*16,cr.y,16,16,0,0,16,16);d.appendChild(c);d.append(cr.n.split(' ')[0]);d.onclick=()=>{seed=i;seeds();dock();};el.appendChild(d);});}
 sc.addEventListener('pointerdown',e=>{const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*192,y=(e.clientY-r.top)/r.height*384;act(Math.floor(x/16),Math.floor(y/16),performance.now());});
-function sansTrous(img){
+function sansTrous(img,creux){
   const k=mk(img.width,img.height),x=k.getContext('2d');x.drawImage(img,0,0);
   const d=x.getImageData(0,0,k.width,k.height),a=d.data,w=k.width,h=k.height,seen=new Uint8Array(w*h);
   for(let s=0;s<w*h;s++){
@@ -190,27 +190,18 @@ function sansTrous(img){
       if(px===0||py===0||px===w-1||py===h-1)edge=true;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)return;const q=ny*w+nx;if(!seen[q]&&a[q*4+3]<=20){seen[q]=1;comp.push(q);}});}
     if(edge||comp.length>320)continue;
-    /* trou + halo clair autour : remplacés par la terre de la même rangée, 12 px plus loin */
-    const mask=new Set();
-    comp.forEach(p=>{const px=p%w,py=(p/w)|0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const nx=px+dx,ny=py+dy;if(nx>=0&&ny>=0&&nx<w&&ny<h&&dx*dx+dy*dy<=20)mask.add(ny*w+nx);}});
-    const copie=[];
-    const holeSet=new Set(comp);
-    mask.forEach(p=>{const px=p%w,py=(p/w)|0;let src=-1;
-      if(!holeSet.has(p)){let bord=false;for(let dy=-3;dy<=3&&!bord;dy++)for(let dx=-3;dx<=3;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const q=ny*w+nx;if(a[q*4+3]<=20&&!holeSet.has(q)){bord=true;break;}}if(bord)return;}
-      for(const dx of [-12,12,-16,16,-20,20]){const nx=px+dx;if(nx<0||nx>=w)continue;const q=py*w+nx;if(!mask.has(q)&&a[q*4+3]>200){src=q;break;}}
-      if(src>=0)copie.push([p,a[src*4],a[src*4+1],a[src*4+2]]);});
-    copie.forEach(([p,r,g,b])=>{a[p*4]=r;a[p*4+1]=g;a[p*4+2]=b;a[p*4+3]=255;});
+    /* le trou devient un petit creux de terre sombre, avec son anneau clair d'origine */
+    comp.forEach(p=>{a[p*4]=creux[0];a[p*4+1]=creux[1];a[p*4+2]=creux[2];a[p*4+3]=255;});
   }
   x.putImageData(d,0,0);return k;
 }
-
 function ui(){
   const crop=(im,x,y,w,h)=>{const c=mk(w,h);c.getContext('2d').drawImage(IMG[im],x,y,w,h,0,0,w,h);return c.toDataURL();};
   const r=document.documentElement.style;
   r.setProperty('--pnu','url('+crop('blocks',16,64,48,48)+')');r.setProperty('--slot','url('+crop('slot',30,30,20,20)+')');r.setProperty('--slotsel','url('+crop('slot',77,29,22,22)+')');
   document.querySelector('#clock canvas').getContext('2d').drawImage(IMG.clock,22,22,88,34,0,0,88,34);
 }
-function go(){ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
+function go(){IMG.dirt=sansTrous(IMG.dirt,[132,62,38]);IMG.wetdirt=sansTrous(IMG.wetdirt,[62,26,22]);ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
 window.M8={RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
 </script>
 </body>

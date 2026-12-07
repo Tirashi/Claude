@@ -79,7 +79,7 @@ const ETAT=['une graine en terre','une jeune pousse','un bouton prêt à s’ouv
 /* anneau des teintes : une graine peut muter vers une espèce voisine */
 const RING=Object.keys(SPDEF).sort((a,b)=>SPDEF[a].t.h-SPDEF[b].t.h);
 /* la feuille de terre a des trous (ronds de semis) : on les rebouche avec la couleur voisine */
-function sansTrous(img){
+function sansTrous(img,creux){
   const k=mk(img.width,img.height),x=k.getContext('2d');x.drawImage(img,0,0);
   const d=x.getImageData(0,0,k.width,k.height),a=d.data,w=k.width,h=k.height,seen=new Uint8Array(w*h);
   for(let s=0;s<w*h;s++){
@@ -89,20 +89,13 @@ function sansTrous(img){
       if(px===0||py===0||px===w-1||py===h-1)edge=true;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)return;const q=ny*w+nx;if(!seen[q]&&a[q*4+3]<=20){seen[q]=1;comp.push(q);}});}
     if(edge||comp.length>320)continue;
-    /* trou + halo clair autour : remplacés par la terre de la même rangée, 12 px plus loin */
-    const mask=new Set();
-    comp.forEach(p=>{const px=p%w,py=(p/w)|0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const nx=px+dx,ny=py+dy;if(nx>=0&&ny>=0&&nx<w&&ny<h&&dx*dx+dy*dy<=20)mask.add(ny*w+nx);}});
-    const copie=[];
-    const holeSet=new Set(comp);
-    mask.forEach(p=>{const px=p%w,py=(p/w)|0;let src=-1;
-      if(!holeSet.has(p)){let bord=false;for(let dy=-3;dy<=3&&!bord;dy++)for(let dx=-3;dx<=3;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const q=ny*w+nx;if(a[q*4+3]<=20&&!holeSet.has(q)){bord=true;break;}}if(bord)return;}
-      for(const dx of [-12,12,-16,16,-20,20]){const nx=px+dx;if(nx<0||nx>=w)continue;const q=py*w+nx;if(!mask.has(q)&&a[q*4+3]>200){src=q;break;}}
-      if(src>=0)copie.push([p,a[src*4],a[src*4+1],a[src*4+2]]);});
-    copie.forEach(([p,r,g,b])=>{a[p*4]=r;a[p*4+1]=g;a[p*4+2]=b;a[p*4+3]=255;});
+    /* le trou devient un petit creux de terre sombre, avec son anneau clair d'origine */
+    comp.forEach(p=>{a[p*4]=creux[0];a[p*4+1]=creux[1];a[p*4+2]=creux[2];a[p*4+3]=255;});
   }
   x.putImageData(d,0,0);return k;
 }
 function buildSprites(){
+  IMG.dirt=sansTrous(IMG.dirt,[132,62,38]);IMG.wetdirt=sansTrous(IMG.wetdirt,[62,26,22]);
 
   def('house','build',104,15,64,68);def('barn','build',11,516,90,81);
   def('tree','trees',54,8,36,56);def('stump','trees',100,40,23,24);def('apple','fruit',70,24,36,56);def('blossom','fruit',166,24,36,56);
