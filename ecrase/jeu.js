@@ -159,9 +159,10 @@ function tap(x, y, first){
     let hit = false;
     for (let i = soap.list.length - 1; i >= 0; i--){
       const b = soap.list[i];
+      if (b.souffle && b.age < .9) continue;   // une bulle qu'on vient de souffler ne s'éclate pas toute seule
       if (Math.hypot(b.x - x, b.y - y) < b.r + 6){ fx.push({k: "burst", x: b.x, y: b.y, r: b.r, h: b.h, age: 0, dr: Array.from({length: 9}, () => rand(.7, 1.3))}); soap.list.splice(i, 1); soap.pops++; D.savon++; sSoap(); hit = true; if (first) break; }
     }
-    if (!hit && first) for (let k = 0; k < 3; k++) addSoap(x + rand(-12, 12), y + rand(-10, 10), rand(8, 18));
+    if (!hit && first) for (let k = 0; k < 3; k++){ addSoap(x + rand(-12, 12), y + rand(-10, 10), rand(8, 18)); soap.list[soap.list.length - 1].souffle = true; }
   }
   if (mode === "hunt" && hunt.state === "play" && first) tapHunt(x, y);
 }
@@ -427,7 +428,7 @@ function drawWrap(){
 }
 function drawSoap(){
   for (const b of soap.list){
-    const {x, y, r, h} = b;
+    const {x, y, h} = b, r = b.souffle ? b.r * Math.min(1, .3 + b.age / .6) : b.r;   // la bulle soufflée gonfle
     c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = `hsla(${h},85%,88%,.5)`; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
     c.beginPath(); c.arc(x, y, r * .66, Math.PI * 1.05, Math.PI * 1.45); c.strokeStyle = "#fff"; c.lineWidth = 3.5; c.lineCap = "round"; c.stroke();
   }
