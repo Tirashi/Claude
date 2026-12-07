@@ -43,7 +43,7 @@ canvas#sc{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixel
   <div id="seeds" class="pn hide"></div>
   <div id="dock" class="pn"></div>
 </div>
-<div id="note" class="pn"><b>Maquette 9 :</b> l’interface vient du pack (horloge jour / nuit, panneaux et emplacements d’inventaire en terre cuite) ; la terre utilise le bloc du pack <b>sans ronds</b> (colonnes 8 à 11 de la feuille, repéré par l’utilisateur) ; la grange est une ruine <b>à rénover</b> (touche-la : 6 bois + 4 pierre), les bâtiments du pack sont tous prêts à l’emploi, et les murs et toits <b>modulaires</b> permettront d’en générer d’autres. Même jeu qu’avant : hache, pioche, houe, graines, arrosoir, arroseur. Pas d’énergie.</div>
+<div id="note" class="pn"><b>Maquette 9 :</b> l’interface vient du pack (horloge jour / nuit, panneaux et emplacements d’inventaire en terre cuite) ; la terre retournée prend l’intérieur du pack (bloc sans ronds) et dessine son contour orange tout seul, pour que toutes les formes (1, 2, 3 cases de large…) restent cohérentes ; la grange est une ruine <b>à rénover</b> (touche-la : 6 bois + 4 pierre), les bâtiments du pack sont tous prêts à l’emploi, et les murs et toits <b>modulaires</b> permettront d’en générer d’autres. Même jeu qu’avant : hache, pioche, houe, graines, arrosoir, arroseur. Pas d’énergie.</div>
 <img id="gal" src="img/premade.png" alt="bâtiments du pack">
 <script>
 const IMG={};let pend=0;
@@ -98,6 +98,35 @@ function tile(x,y){const t=(a,b)=>b>=0&&b<TH&&a>=0&&a<TW&&till[b][a];
   if(!w&&!e)return[0,!n?0:!s?2:1];
   if(!n&&!s)return[!w?1:!e?3:2,3];
   return[!w?8:!e?11:9,!n?0:!s?3:2];}
+/* ---- terre retournée : intérieur du pack (tuile propre du bloc de droite) + contour calculé, pour toutes les formes ---- */
+const TC=mk(192,384),TCg=TC.getContext('2d');let tillKey='',PAT={},FR={};
+function patterns(){
+  ['dirt','wetdirt'].forEach(n=>{const c=mk(16,16);c.getContext('2d').drawImage(IMG[n],9*16,2*16,16,16,0,0,16,16);PAT[n]=c.getContext('2d').getImageData(0,0,16,16).data;
+    /* couleurs du contour : les plus fréquentes à 1, 2 et 3 pixels du vide, dans le bloc de droite */
+    const sh=mk(64,64),x=sh.getContext('2d');x.drawImage(IMG[n],128,0,64,64,0,0,64,64);const d=x.getImageData(0,0,64,64).data,W=64,dist=new Int8Array(W*W).fill(9),q=[];
+    for(let i=0;i<W*W;i++)if(d[i*4+3]<20){dist[i]=0;q.push(i);}
+    for(let h=0;h<q.length;h++){const p=q[h],px=p%W,py=(p/W)|0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=W||ny>=W)return;const k=ny*W+nx;if(dist[k]===9){dist[k]=dist[p]+1;q.push(k);}});}
+    const cnt=[{},{},{},{}];for(let i=0;i<W*W;i++){const k=dist[i];if(k>=1&&k<=3){const c=d[i*4]+','+d[i*4+1]+','+d[i*4+2];cnt[k][c]=(cnt[k][c]||0)+1;}}
+    const top=(k,i)=>Object.entries(cnt[k]).sort((a,b)=>b[1]-a[1])[i][0].split(',').map(Number);FR[n]=[top(1,0),top(2,1),top(3,0),top(2,0)];});
+}
+const KER=[];for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const r=Math.hypot(dx,dy);if(r>0&&r<=3.2)KER.push([dx,dy,r]);}KER.sort((a,b)=>a[2]-b[2]);
+function drawTill(now){
+  let key='';for(let y=0;y<TH;y++)for(let x=0;x<TW;x++)key+=till[y][x]?(wet[y][x]>now?2:1):0;
+  if(key!==tillKey){tillKey=key;
+    const W=192,H=384,img=TCg.createImageData(W,H),o=img.data;
+    const jx=py=>(hs(3,py>>2)%3)-1,jy=px=>(hs(px>>2,5)%3)-1;
+    const tl=(px,py)=>{px+=jx(py);py+=jy(px);const x=px>>4,y=py>>4;return px>=0&&py>=0&&x<TW&&y<TH&&till[y][x];};
+    for(let py=0;py<H;py++)for(let px=0;px<W;px++){
+      if(!tl(px,py))continue;
+      let d=4;for(const [dx,dy,r] of KER){if(!tl(px+dx,py+dy)){d=Math.max(1,Math.round(r));break;}}
+      const n=hs(px,py)%100,w=wet[py>>4][px>>4]>now,nm=w?'wetdirt':'dirt';let c;
+      if(d===1&&n<10)continue;
+      if(d>=4||(d===3&&n<40))c=PAT[nm].slice(((py&15)*16+(px&15))*4,((py&15)*16+(px&15))*4+3);
+      else c=d===1?FR[nm][0]:d===2?(n<45?FR[nm][3]:FR[nm][1]):FR[nm][n<50?1:2];
+      const i=(py*W+px)*4;o[i]=c[0];o[i+1]=c[1];o[i+2]=c[2];o[i+3]=255;}
+    TCg.putImageData(img,0,0);}
+  g.drawImage(TC,0,0);
+}
 /* ---- dessin ---- */
 const OUT=document.getElementById('toast');
 function toast(t){OUT.textContent=t;OUT.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>OUT.style.opacity=0,2200);}
@@ -106,7 +135,7 @@ function stageOf(c){const cr=CROPS[c.k],n=cr.st.length,i=Math.min(n-1,Math.floor
 function draw(now){
   const t=now/1000;
   for(let r=0;r<TH;r++)for(let c=0;c<TW;c++){const k=hs(c,r)%10,cl=c>=CLEAR.x0&&c<=CLEAR.x1&&r>=CLEAR.y0&&r<=CLEAR.y1;T('grass',cl||k<6?3:k<8?4:5,0,c*16,r*16);}
-  for(let r=0;r<TH;r++)for(let c=0;c<TW;c++)if(till[r][c]){const [a,b]=tile(c,r);T(wet[r][c]>now?'wetdirt':'dirt',a,b,c*16,r*16);}
+  drawTill(now);
   /* maison */
   put('premade',104,15,64,68,46,8*16);
   if(!barn)g.filter='grayscale(.85) brightness(.7) sepia(.35)';put('premade',11,516,90,81,142,8*16);g.filter='none';
@@ -201,8 +230,8 @@ function ui(){
   r.setProperty('--pnu','url('+crop('blocks',16,64,48,48)+')');r.setProperty('--slot','url('+crop('slot',30,30,20,20)+')');r.setProperty('--slotsel','url('+crop('slot',77,29,22,22)+')');
   document.querySelector('#clock canvas').getContext('2d').drawImage(IMG.clock,22,22,88,34,0,0,88,34);
 }
-function go(){IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
-window.M8={RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
+function go(){patterns();IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);ui();scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
+window.M8={FR,RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
 </script>
 </body>
 </html>
