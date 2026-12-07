@@ -137,3 +137,15 @@ html.clair .c.tail{border-radius:0 99px 99px 0}
 .hcat{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:10px 2px 0}
 html:not(.clair) .hkeys .key.noire{background:#06050b;box-shadow:inset 0 -5px 0 var(--k),inset 0 0 0 1px #ffffff1f,0 2px 4px #0008}
 html:not(.clair) .hkeys .key.noire.p{background:var(--k)}
+/* Partition, mode Entraînement (lot A) */
+.prow{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
+.pnum{font-size:11px;color:var(--faint);font-weight:700;width:14px;padding-top:9px;flex:none}
+.pnotes{display:flex;flex-wrap:wrap;gap:4px}
+.pnote{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 4px 4px;border-radius:8px;background:var(--btn);box-shadow:inset 0 -3px 0 var(--k),inset 0 0 0 1px var(--btnline);font-weight:700;font-size:13px;line-height:1.1}
+.pnote sub{font-size:8px;opacity:.6;vertical-align:baseline}
+.pnote small{font-weight:500;font-size:10px;color:var(--dim);margin-top:2px}
+.pnote.sil{background:none;box-shadow:inset 0 0 0 1px var(--padline);color:var(--faint)}
+#hpass{padding:8px 10px;font:inherit;font-weight:600}
+.hkeys .key.attendu{animation:attend .6s infinite alternate}
+@keyframes attend{from{background:var(--pad)}to{background:var(--k);color:#000}}
+.hero.grand #hjeu>.top{flex-wrap:wrap;justify-content:flex-end}

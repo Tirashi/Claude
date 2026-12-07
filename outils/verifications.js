@@ -210,6 +210,11 @@ catch (e) { bad('Politique : simulateur\n' + (e.stdout || '') + (e.stderr || '')
         if (d && (w % 7 === (d > 0 ? 2 : 3) || w % 7 === (d > 0 ? 6 : 0))) bad(`${o} : « ${t} » n'est pas une touche noire (mi#, si#, dob, fab)`);
         wis.push(w); if (d) wis.push(w + d); }
     });
+    if (a.paroles) {
+      if (a.paroles.length !== a.notes.length) bad(`${o} : ${a.paroles.length} lignes de paroles pour ${a.notes.length} phrases`);
+      else a.notes.forEach((p, i) => { const nn = p.split(/\s+/).filter(t => t && t[0] !== '-').length, ns = a.paroles[i].split(/\s+/).filter(Boolean).length;
+        if (nn !== ns) bad(`${o} : phrase ${i + 1}, ${ns} syllabes pour ${nn} notes`); });
+    }
     if (wis.length && Math.max(...wis) - Math.min(...wis) > 14) bad(`${o} : l'air s'étend sur ${Math.max(...wis) - Math.min(...wis) + 1} touches blanches (15 au plus)`);
   }
   if (fail === avant) ok(`Atelier de musique : ${airs.length} airs de Piano Hero lisibles et sur 2 octaves au plus`);

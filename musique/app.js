@@ -387,6 +387,10 @@ window.Musique = {lib: lib, timbre: function(v){ var m = song(); if (v && v != m
     var m = song(); ctxAudio(); var g = voix(ac, sortie, ac.currentTime + .01, {type: "m", midi: 60 + x}, m.amb, dur || .4, m.tim);
     return function(){ if (!g) return; var t = ac.currentTime, p = g.gain;
       if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); }
-      p.setTargetAtTime(0, t, .03); g = null; }; }, AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
+      p.setTargetAtTime(0, t, .03); g = null; }; }, acc: function(sorte, midi, dur, dt){   // accompagnement de Piano Hero : "k" grosse caisse, "s" caisse claire, "h" charley, "b" basse (midi) ; dt = dans combien de secondes
+    var m = song(); ctxAudio(); if (!ac._acc){ ac._acc = ac.createGain(); ac._acc.gain.value = .5; ac._acc.connect(sortie); }
+    var def = sorte == "b" ? {type: "b", midi: midi} : {type: "d", id: sorte == "k" ? 0 : sorte == "s" ? 1 : 2};
+    voix(ac, ac._acc, ac.currentTime + .01 + Math.max(0, dt || 0), def, m.amb, dur || .3, m.tim); },
+  AMBIANCES: AMBIANCES, DEFS: DEFS, song: song, banque: function(){ return banque; }};   // pour les tests
 bati(); bSlots(); barres(); majVue(); majHisto();
 })();
