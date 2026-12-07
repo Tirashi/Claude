@@ -280,3 +280,6 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 
 ## 05/12 — La Dernière Lanterne : embuscade des chevaliers (retour de Robin)
 - Bloqué aux Hautes-Roches : équipe à terre après le Géant de sel, puis l'embuscade des Chevaliers de cendre se relançait à chaque pas (le déclencheur couvre la zone d'arrivée). `fin_acte3` soigne maintenant l'équipe et sauvegarde (`auto`) avant le dialogue : plus de blocage, et une défaite ramène juste avant le combat. Cache v134.
+
+## 07/12 — Écrase ! : revue et six lots
+Revue du code proposée puis acceptée en entier : 1 corrections (savon jamais enregistré, message de fin, scarabée, pause en quittant), 2 petites améliorations (écran de fin, records, vibreur, barre de temps, bulles spéciales), 3 niveaux du jardin (sauterelle, escargot, reine), 4-5 défi du jour et chasse sans fin classés (`ecrase daily:<date>`, `sansfin`, SYNC 33), 6 bestiaire ; v207. Prochaine étape : tour des graphismes.

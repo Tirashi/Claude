@@ -27,6 +27,7 @@ Ludo.fiche({
       if (o.sansfin > (m.sansfin || 0) && o.sansfin < 1e6){ m.sansfin = Math.round(o.sansfin); n++; }
       m.jour = m.jour || {}; for (const [k, v] of Object.entries(o.jour || {})) if (/^\d{8}$/.test(k) && v >= 0 && v < 1e5 && !(k in m.jour)){ m.jour[k] = Math.round(v); n++; }
       if (/^\d{8}$/.test(o.jourFait) && !(m.jourFait >= o.jourFait)) m.jourFait = o.jourFait;
+      for (const t of ["tues", "vus"]){ m[t] = m[t] || {}; for (const [k, v] of Object.entries(o[t] || {})) if (/^[a-z]{2,8}$/.test(k) && v > (m[t][k] || 0) && v < 1e6){ m[t][k] = Math.round(v); n++; } }
       for (const k of ["bulles", "savon", "bestes"]) if (o[k] > (m[k] || 0)){ m[k] = Math.round(o[k]); n++; }
       if (o.feuille > 0 && (!m.feuille || o.feuille < m.feuille)){ m.feuille = Math.round(o.feuille); n++; }
       if (n){ writeKey("ecrase.v1", m); done.push("Écrase ! : progression"); }

@@ -11,6 +11,13 @@ Niveaux 7 (scarabée), 8 (cafard), 9 (moustique) sur un décor de **cuisine** (c
 ## Larves (07/12, v204, demande de l'utilisateur)
 Niveau 10 « Les larves » (cuisine, gâteau) et larves dans les mix des niveaux 3 et 6 : lentes, gloutonnes (mangent gâteau et salades), laissent une **traînée de bave** ; à l'écrasement : très grosse flaque jaune-verdâtre qui reste 6 s, 9 gouttes de jus projetées, bruit mouillé grave, cri « Beurk ! / Berk ! / Dégoûtant ! / Splouitch ! ». Les niveaux du jardin (sauterelle, escargot, reine) deviennent 11 à 13.
 
+## Lots du 07/12 (revue du code, toutes les propositions acceptées)
+1. **Corrections** : compteurs enregistrés en quittant (le savon ne l'était jamais), message de fin selon la raison, scarabée qui se relève remet sa carapace, pause automatique quand on quitte l'appli.
+2. **Petites améliorations** : écran de fin détaillé (série, part sauvée, record, ce qui manque pour l'étoile suivante), record par niveau, vibreur réglable à part, barre de temps rouge à 5 s, bulle de savon géante qui se divise et bulle dorée (+10), grosse bulle au son grave sur chaque feuille.
+3. **Jardin** : 11 La sauterelle, 12 L'escargot (la nuit), 13 La reine des fourmis (8 coups, bouclier, escorte, miettes bonus).
+4. **Défi du jour** (60 s, bestioles et cibles tirées d'après la date, une tentative classée) et 5. **Chasse sans fin** (classement, nouvelles bestioles toutes les 20 s).
+6. **Bestiaire** (13 fiches, silhouettes tant qu'on n'a pas rencontré la bestiole).
+
 ## Principes pour que ça reste drôle (décidés le 07/12)
 1. **Une règle nouvelle par niveau**, jamais plus ; chaque bestiole s'explique par son dessin et sa façon de bouger, le texte d'aide tient en une phrase.
 2. **Prévenir avant de punir** : tout danger est annoncé (ombre au sol, point d'exclamation, bulle de texte). Cases de toucher généreuses. Pas de spirale de défaite : un cœur revient après une série de 12 écrasés d'affilée.

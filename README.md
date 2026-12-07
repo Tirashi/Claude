@@ -4,7 +4,7 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 
 **Réflexion et jeux du jour**
 
-- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes et moustiques en dix niveaux, en protégeant miettes, gâteau et salades — mais pas les abeilles.
+- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes, moustiques, sauterelles et la reine des fourmis en treize niveaux à étoiles, en protégeant miettes, gâteau et salades — mais pas les abeilles ni les escargots. Défi du jour classé, chasse sans fin et bestiaire.
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
 - [`allees-et-venues/index.html`](allees-et-venues/index.html) : **Allées et Venues** (démo), un jeu de routes où les maisons ont des besoins : relie chaque maison au bon commerce (pain, livres, fleurs…) pour garder le village heureux. Trois cartes à étoiles, une carte du jour, thème clair ou sombre.
 - [`nurikabe/index.html`](nurikabe/index.html) : **Nurikabe**, un puzzle d'îles qui se joue comme une carte : on pose la mer (bateaux, baleines, serpents de mer) et la terre (forêts, montagnes) pour que chaque village ait son île. Quatre tailles, une carte du jour, deux styles (parchemin, atlas colorié) et un thème sombre.
