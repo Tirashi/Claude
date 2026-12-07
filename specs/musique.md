@@ -52,3 +52,9 @@ Détails du lot 1 : photos du morceau (notes, pages, ambiance) avant chaque chan
 ## Séquenceur allégé (05/12)
 - Écran principal : en-tête (↶ ↷ ⚙), onglets, morceaux et pistes, pages, grille, ambiance, barre ▶ Jouer + tempo **collée en bas** (sticky). Tout tient sur un écran de téléphone sans défiler.
 - **⚙ Réglages** (feuille qui monte du bas, `#voile` / `.feuille`) : Pour démarrer (modèles), Accompagnement, Sons, Enregistrer le morceau (fichier audio, pour un jeu), Outils (Surprends-moi, Tout effacer), Thème. Elle se ferme seule après un modèle ou Surprends-moi, reste ouverte pour les sons et l'accompagnement (on entend le changement).
+
+## Airs en entier (07/12)
+- **Au clair de la lune** : les quatre phrases (A A B A, 44 notes). Les notes graves de la 3e phrase (« Ma chandelle est morte ») ne tiennent pas dans l'octave do–do ; tout l'air est donc posé avec sa tonique sur la colonne « fa » (les intervalles restent justes, l'air n'utilise pas le 4e degré).
+- **Ode à la joie** : forme complète A A' pont A A' (77 notes) ; la dernière note du pont (sol grave) est jouée un octave plus haut.
+- Frère Jacques, Ah ! vous dirai-je maman et le refrain de Vive le vent étaient déjà complets (les couplets de Vive le vent, trop graves, ne sont pas faits).
+- Niveaux affichés : Facile ≤ 32 notes, Moyen ≤ 45, Long au-delà.
