@@ -178,7 +178,31 @@ function dock(){const d=document.getElementById('dock');d.innerHTML='';
     b.appendChild(c);b.append(nm);b.onclick=()=>{tool=id;document.getElementById('seeds').classList.toggle('hide',id!=='graines');dock();};d.appendChild(b);});}
 function seeds(){const el=document.getElementById('seeds');el.innerHTML='';CROPS.forEach((cr,i)=>{const d=document.createElement('div');if(i===seed)d.className='on';const c=mk(16,16);c.getContext('2d').drawImage(IMG.crops,cr.pk*16,cr.y,16,16,0,0,16,16);d.appendChild(c);d.append(cr.n.split(' ')[0]);d.onclick=()=>{seed=i;seeds();dock();};el.appendChild(d);});}
 sc.addEventListener('pointerdown',e=>{const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*192,y=(e.clientY-r.top)/r.height*384;act(Math.floor(x/16),Math.floor(y/16),performance.now());});
-function go(){scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
+function sansTrous(img){
+  const k=mk(img.width,img.height),x=k.getContext('2d');x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,k.width,k.height),a=d.data,w=k.width,h=k.height,seen=new Uint8Array(w*h);
+  for(let s=0;s<w*h;s++){
+    if(seen[s]||a[s*4+3]>20)continue;
+    const comp=[s];seen[s]=1;let edge=false;
+    for(let i=0;i<comp.length;i++){const p=comp[i],px=p%w,py=(p/w)|0;
+      if(px===0||py===0||px===w-1||py===h-1)edge=true;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)return;const q=ny*w+nx;if(!seen[q]&&a[q*4+3]<=20){seen[q]=1;comp.push(q);}});}
+    if(edge||comp.length>320)continue;
+    /* trou + halo clair autour : remplacés par la terre de la même rangée, 12 px plus loin */
+    const mask=new Set();
+    comp.forEach(p=>{const px=p%w,py=(p/w)|0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const nx=px+dx,ny=py+dy;if(nx>=0&&ny>=0&&nx<w&&ny<h&&dx*dx+dy*dy<=20)mask.add(ny*w+nx);}});
+    const copie=[];
+    const holeSet=new Set(comp);
+    mask.forEach(p=>{const px=p%w,py=(p/w)|0;let src=-1;
+      if(!holeSet.has(p)){let bord=false;for(let dy=-3;dy<=3&&!bord;dy++)for(let dx=-3;dx<=3;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const q=ny*w+nx;if(a[q*4+3]<=20&&!holeSet.has(q)){bord=true;break;}}if(bord)return;}
+      for(const dx of [-12,12,-16,16,-20,20]){const nx=px+dx;if(nx<0||nx>=w)continue;const q=py*w+nx;if(!mask.has(q)&&a[q*4+3]>200){src=q;break;}}
+      if(src>=0)copie.push([p,a[src*4],a[src*4+1],a[src*4+2]]);});
+    copie.forEach(([p,r,g,b])=>{a[p*4]=r;a[p*4+1]=g;a[p*4+2]=b;a[p*4+3]=255;});
+  }
+  x.putImageData(d,0,0);return k;
+}
+
+function go(){IMG.dirt=sansTrous(IMG.dirt);IMG.wetdirt=sansTrous(IMG.wetdirt);scan();wild();res();prog();dock();seeds();requestAnimationFrame(loop);}
 window.M8={RES,OBJ,till,crop,act,setTool:t=>{tool=t;dock();},CROPS};
 </script>
 </body>
