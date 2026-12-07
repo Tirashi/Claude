@@ -283,3 +283,4 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 
 ## 07/12 — Écrase ! : revue et six lots
 Revue du code proposée puis acceptée en entier : 1 corrections (savon jamais enregistré, message de fin, scarabée, pause en quittant), 2 petites améliorations (écran de fin, records, vibreur, barre de temps, bulles spéciales), 3 niveaux du jardin (sauterelle, escargot, reine), 4-5 défi du jour et chasse sans fin classés (`ecrase daily:<date>`, `sansfin`, SYNC 33), 6 bestiaire ; v207. Prochaine étape : tour des graphismes.
+Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau croqué ; maquette A/B/C, **A « Découpage »** choisie et appliquée ; leçon : trois calques par bestiole et par image = ~25 ms (abandonné), le liseré redessiné par un Proxy du contexte + une ombre commune à demi-résolution ≈ 3 ms.

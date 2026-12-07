@@ -950,6 +950,6 @@ if (location.hash === "#jour" || location.hash === "#sansfin") lancer("hunt", lo
 window.Ecrase = {
   lancer, montrer, lvJour, jouer(){ if (hunt) hunt.attente = false; overlay(); }, etat: () => ({mode, wrap, soap, hunt, D}), LV,
   avancer(s){ const n = Math.round(s / .05); for (let i = 0; i < n; i++) if (!paused) update(.05); render(); },
-  taper(x, y){ tap(x, y, true); }, decoupe(v){ DECOUPE = v; }, fin, reset(){ D = DEF(); save(); }
+  taper(x, y){ tap(x, y, true); }, decoupe(v){ DECOUPE = v; }, viderFx(){ fx = []; }, fin, reset(){ D = DEF(); save(); }
 };
 })();
