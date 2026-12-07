@@ -532,7 +532,9 @@ function body(x, y, rx, ry, col, ol){ c.beginPath(); c.ellipse(x, y, rx, ry, 0, 
 function drawBG(){
   if (mode === "wrap"){
     c.fillStyle = "#d8b886"; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); c.fillStyle = "rgba(120,80,40,.14)"; for (const d of deco) for (let oy = Math.floor(Y0 / H) * H; oy < Y1; oy += H) c.fillRect(d.x, d.y + oy, 6 + d.r * 14, 1.5);
-    rr(10, 82, 340, 506, 10); c.fillStyle = "rgba(255,255,255,.4)"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+    c.save(); c.shadowColor = "rgba(0,0,0,.18)"; c.shadowOffsetY = 4; c.shadowBlur = 8; rr(10, 82, 340, 506, 10); c.fillStyle = "rgba(235,246,255,.42)"; c.fill(); c.restore();   // feuille de plastique
+    c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 2; rr(10, 82, 340, 506, 10); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.5; c.beginPath(); for (const [a, b, d, e] of [[26, 136, 166, 206], [196, 326, 326, 256], [56, 466, 246, 556], [116, 296, 156, 416]]){ c.moveTo(a, b); c.quadraticCurveTo((a + d) / 2 + 20, (b + e) / 2 - 15, d, e); } c.stroke();
     c.fillStyle = "rgba(255,224,120,.85)";
     for (const [x, y, r] of [[18, 86, -.7], [342, 86, .7], [18, 584, .7], [342, 584, -.7]]){ c.save(); c.translate(x, y); c.rotate(r); c.fillRect(-22, -8, 44, 16); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(-22, -8, 44, 16); c.restore(); }
   }
@@ -554,20 +556,25 @@ function drawBG(){
     if (nuit) for (let i = 0; i < 9; i++){ const x = (i * 97 + Math.sin(T * .7 + i) * 30 + 400) % W, y = 120 + (i * 151) % 440 + Math.cos(T * .9 + i * 2) * 20, a = .45 + .45 * Math.sin(T * 3 + i * 1.7);
       c.fillStyle = `rgba(255,240,120,${a * .35})`; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.fillStyle = `rgba(255,246,170,${a})`; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
   } else if (mode === "hunt"){
-    c.fillStyle = "#fff4ee"; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); c.fillStyle = "rgba(224,80,80,.5)";
-    for (let x = Math.floor(X0 / 60) * 60; x < X1; x += 60) c.fillRect(x, Y0, 30, Y1 - Y0); for (let y = Math.floor(Y0 / 60) * 60; y < Y1; y += 60) c.fillRect(X0, y, X1 - X0, 30);
+    c.fillStyle = "#fbf6ea"; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); c.fillStyle = "rgba(110,160,215,.28)";   // vichy bleu doux (direction A)
+    for (let x = Math.floor(X0 / 48) * 48; x < X1; x += 48) c.fillRect(x, Y0, 24, Y1 - Y0); for (let y = Math.floor(Y0 / 48) * 48; y < Y1; y += 48) c.fillRect(X0, y, X1 - X0, 24);
+    c.strokeStyle = "rgba(80,110,150,.07)"; c.lineWidth = 1; c.beginPath(); for (let y = Math.floor(Y0 / 3) * 3; y < Y1; y += 3){ c.moveTo(X0, y); c.lineTo(X1, y); } c.stroke();
   }
 }
 function drawWrap(){
   for (const b of wrap.list){
-    const age = b.p ? T - b.p : 0;
-    if (!b.p){
-      c.beginPath(); c.arc(b.x + 2, b.y + 2.5, b.r, 0, 7); c.fillStyle = "rgba(0,0,0,.15)"; c.fill();
-      c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.fillStyle = b.gros ? "rgba(160,215,255,.95)" : "rgba(200,235,255,.9)"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
-      c.beginPath(); c.arc(b.x, b.y, b.r * .62, Math.PI * 1.1, Math.PI * 1.5); c.strokeStyle = "#fff"; c.lineWidth = 3.5; c.lineCap = "round"; c.stroke();
-    } else {
-      c.beginPath(); c.arc(b.x, b.y, b.r * .9, 0, 7); c.fillStyle = "#cdb088"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.setLineDash([4, 4]); c.stroke(); c.setLineDash([]);
-      if (age < .18){ const k = age / .18; c.beginPath(); c.arc(b.x, b.y, b.r * (1 + k * .7), 0, 7); c.strokeStyle = `rgba(59,42,31,${1 - k})`; c.lineWidth = 3 * (1 - k) + 1; c.stroke(); }
+    const age = b.p ? T - b.p : 0, r = b.r;
+    if (!b.p){ // bulle de plastique : reflet, bord bleuté, petit éclat blanc
+      c.fillStyle = "rgba(0,0,0,.10)"; c.beginPath(); c.arc(b.x + 2, b.y + 3, r, 0, 7); c.fill();
+      const g = c.createRadialGradient(b.x - 7, b.y - 8, 2, b.x, b.y, r); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.45, b.gros ? "rgba(200,228,255,.6)" : "rgba(220,240,255,.45)"); g.addColorStop(1, b.gros ? "rgba(140,190,240,.7)" : "rgba(170,205,235,.55)");
+      c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, r, 0, 7); c.fill(); c.strokeStyle = b.gros ? "rgba(90,140,200,.85)" : "rgba(120,160,200,.7)"; c.lineWidth = b.gros ? 2 : 1.5; c.stroke();
+      c.strokeStyle = "#fff"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.arc(b.x, b.y, r * .66, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+    } else { // bulle éclatée : plastique aplati et froissé
+      let sd = (b.x * 31 + b.y * 17) | 0; const rq = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+      c.beginPath(); for (let i = 0; i <= 12; i++){ const a = i / 12 * 6.283, k = r * (i % 2 ? .62 + rq() * .2 : .92 + rq() * .12); const px = b.x + Math.cos(a) * k, py = b.y + Math.sin(a) * k; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath();
+      c.fillStyle = "rgba(230,240,250,.35)"; c.fill(); c.strokeStyle = "rgba(140,170,200,.8)"; c.lineWidth = 1.3; c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i < 4; i++){ const a = rq() * 6.283, l = r * (.35 + rq() * .4); c.moveTo(b.x, b.y); c.lineTo(b.x + Math.cos(a) * l, b.y + Math.sin(a) * l); } c.stroke();
+      if (age < .18){ const k = age / .18; c.beginPath(); c.arc(b.x, b.y, r * (1 + k * .7), 0, 7); c.strokeStyle = `rgba(90,130,180,${1 - k})`; c.lineWidth = 3 * (1 - k) + 1; c.stroke(); }
     }
   }
   if (wrap.done > 0){
@@ -589,6 +596,38 @@ function drawBurst(f){
   c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r * (1 + k * .45), 0, 7); c.stroke(); c.fillStyle = PAPER;
   for (let i = 0; i < 9; i++){ const a = i * .7 + .2, d = r * (.9 + k * 1.5) * f.dr[i]; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 3.2 * (1 - k) + 1, 0, 7); c.fill(); c.stroke(); }
   c.globalAlpha = 1;
+}
+
+/* — bestioles en « découpage » (direction A, 07/12) : liseré de papier blanc et ombre décalée.
+   Le liseré = la bestiole redessinée d'une seule couleur avec des traits épaissis (pinceau « teinte ») ;
+   les ombres de toutes les bestioles vont sur un calque à demi-résolution posé une seule fois. — */
+let STICK = false, DECOUPE = true;
+const RIM = 3.4, VOLANT = {bee: 1, butter: 1, mosq: 1};
+function teinte(t, col, ep){
+  return new Proxy(t, {
+    get(o, k){
+      if (k === "fill") return (...a) => { o.fillStyle = col; o.fill(...a); o.strokeStyle = col; const w = o.lineWidth; o.lineWidth = ep * 2; o.stroke(); o.lineWidth = w; };
+      const v = o[k]; return typeof v === "function" ? v.bind(o) : v;
+    },
+    set(o, k, v){
+      if (k === "fillStyle" || k === "strokeStyle") o[k] = col; else if (k === "lineWidth") o.lineWidth = v + ep * 2;
+      else if (k === "globalAlpha") o.globalAlpha = 1; else if (k === "lineCap" || k === "lineJoin") o[k] = "round"; else o[k] = v; return true;
+    }
+  });
+}
+const omb = document.createElement("canvas"), sxO = omb.getContext("2d");
+function dessinTeinte(ctx, col, e){ ctx.save(); ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = RIM * 2 + 2; ctx.globalAlpha = 1; STICK = true; try { avec(teinte(ctx, col, RIM), () => drawBug(e)); } finally { STICK = false; ctx.restore(); } }
+function bestiolesDecoupees(list){
+  if (!DECOUPE){ list.forEach(drawBug); return; }
+  for (const e of list) if (e.type === "hop" && e.st === "air") hopMarque(e);
+  const w = Math.ceil(cv.width / 2), h = Math.ceil(cv.height / 2); if (omb.width !== w || omb.height !== h){ omb.width = w; omb.height = h; }
+  const m = c.getTransform(); sxO.setTransform(1, 0, 0, 1, 0, 0); sxO.clearRect(0, 0, w, h); sxO.setTransform(m.a / 2, m.b / 2, m.c / 2, m.d / 2, m.e / 2, m.f / 2);
+  for (const e of list){
+    const z = e.type === "hop" ? (e.z || 0) : 0, vol = VOLANT[e.type] && !(e.type === "mosq" && e.st === "sit");
+    sxO.save(); sxO.translate(vol ? 9 : 4 + z * .25, vol ? 15 : 5 + z * .45); dessinTeinte(sxO, "#2a1a10", e); sxO.restore();
+  }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = .24; c.drawImage(omb, 0, 0, w, h, 0, 0, w * 2, h * 2); c.restore();
+  for (const e of list){ dessinTeinte(c, "#fffdf6", e); STICK = true; try { drawBug(e); } finally { STICK = false; } }
 }
 
 /* — cibles à protéger — */
@@ -628,7 +667,7 @@ function drawBug(e){
   const chain = e.trail ? segs(e) : null;
   if (e.type === "hop"){ hopDraw(e); c.restore(); return; }
   if (!chain){
-    c.fillStyle = "rgba(0,0,0,.16)"; const vol = e.type === "bee" || e.type === "butter" || e.type === "mosq"; c.beginPath(); c.ellipse(vol ? 6 + e.x : 3 + e.x, vol ? 15 + e.y : 6 + e.y, vol ? 13 : 16, vol ? 7 : 8, e.a, 0, 7); c.fill();
+    const vol = e.type === "bee" || e.type === "butter" || e.type === "mosq"; if (!STICK){ c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(vol ? 6 + e.x : 3 + e.x, vol ? 15 + e.y : 6 + e.y, vol ? 13 : 16, vol ? 7 : 8, e.a, 0, 7); c.fill(); }
     c.translate(e.x, e.y); c.rotate(e.a); c.lineCap = "round"; c.lineJoin = "round";
     if (e.type === "ant") ant(e); else if (e.type === "bee") bee(e); else if (e.type === "lady") lady(e); else if (e.type === "scar") scar(e); else if (e.type === "larva") larva(e);
     else if (e.type === "roach") roach(e); else if (e.type === "mosq") mosq(e); else if (e.type === "snail") snail(e); else if (e.type === "queen") queen(e); else butter(e);
@@ -646,10 +685,17 @@ function drawBug(e){
 }
 function hopDraw(e){ // sauterelle : ombre à l'atterrissage pendant le saut
   const z = e.z || 0, air = e.st === "air";
-  if (air){
+  if (STICK){} else if (air) hopMarque(e);
+  else { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(e.x + 3, e.y + 6, 18, 8, e.a, 0, 7); c.fill(); }
+  hopCorps(e, z, air);
+}
+function hopMarque(e){
+  {
     const k = Math.min(1, e.j); c.save(); c.translate(e.tx, e.ty); c.setLineDash([5, 5]); c.lineDashOffset = -T * 30; c.strokeStyle = "rgba(59,42,31,.7)"; c.lineWidth = 2.5;
     c.beginPath(); c.ellipse(0, 0, 22 - k * 6, 12 - k * 3, 0, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = `rgba(0,0,0,${.08 + k * .14})`; c.beginPath(); c.ellipse(0, 0, 16 * (.5 + k * .5), 8 * (.5 + k * .5), 0, 0, 7); c.fill(); c.restore();
-  } else { c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(e.x + 3, e.y + 6, 18, 8, e.a, 0, 7); c.fill(); }
+  }
+}
+function hopCorps(e, z, air){
   c.translate(e.x, e.y - z); const sc = 1 + z / 160; c.scale(sc, sc); c.rotate(e.a); c.lineCap = "round"; c.lineJoin = "round";
   const col = e.hit > 0 ? "#b6e07a" : "#86c443"; c.strokeStyle = INK;
   for (const sd of [-1, 1]){ // grandes pattes arrière, repliées au sol, tendues en l'air
@@ -747,7 +793,7 @@ function mosq(e){
 }
 function cocon(e){
   const w = Math.sin(e.age * 8) * .12; c.save(); c.translate(e.x, e.y); c.rotate(w);
-  c.fillStyle = "rgba(0,0,0,.14)"; c.beginPath(); c.ellipse(4, 20, 12, 5, 0, 0, 7); c.fill();
+  if (!STICK){ c.fillStyle = "rgba(0,0,0,.14)"; c.beginPath(); c.ellipse(4, 20, 12, 5, 0, 0, 7); c.fill(); }
   c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -30); c.lineTo(0, -16); c.stroke();
   c.beginPath(); c.ellipse(0, 0, 11, 18, 0, 0, 7); c.fillStyle = "#d8c9a4"; c.fill(); c.lineWidth = 2.5; c.stroke();
   c.lineWidth = 1.5; for (let y = -10; y <= 10; y += 7){ c.beginPath(); c.moveTo(-9, y); c.quadraticCurveTo(0, y + 4, 9, y); c.stroke(); }
@@ -765,7 +811,7 @@ function drawChain(e, pts){
   for (let i = n - 1; i >= 0; i--){
     const p = pts[i], q = pts[Math.max(0, i - 1)], a = i === 0 ? e.a : Math.atan2(q[1] - p[1], q[0] - p[0]), nx = -Math.sin(a), ny = Math.cos(a);
     const wob = milli ? 0 : Math.sin(e.age * 6 - i * .9) * 2.2, x = p[0] + nx * wob, y = p[1] + ny * wob;
-    c.fillStyle = "rgba(0,0,0,.14)"; c.beginPath(); c.arc(x + 3, y + 5, milli ? 7 : 8, 0, 7); c.fill();
+    if (!STICK){ c.fillStyle = "rgba(0,0,0,.14)"; c.beginPath(); c.arc(x + 3, y + 5, milli ? 7 : 8, 0, 7); c.fill(); }
     if (milli){
       c.strokeStyle = INK; c.lineWidth = 2.2; c.lineCap = "round";
       for (const sd of [-1, 1]){ const sw = Math.sin(ph + i * .8 + (sd > 0 ? 1.6 : 0)) * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + nx * sd * 13 + Math.cos(a) * sw, y + ny * sd * 13 + Math.sin(a) * sw); c.stroke(); }
@@ -779,13 +825,28 @@ function drawChain(e, pts){
     }
   }
 }
+const FONCE = {ant: "#5e2a1e", cat: "#4f8a22", milli: "#9a5414", bee: "#9b7710", lady: "#8e1f1f", butter: "#a8467a", scar: "#24402e", roach: "#6e4216", mosq: "#6e1414", larva: "#8f9a2a", hop: "#4f8a22", snail: "#8a6a40", queen: "#3a1410"};
+function dechire(rad, gros, jag){ // contour de papier déchiré : rayons alternés, un peu dentelés
+  c.beginPath(); const n = rad.length * 2;
+  for (let i = 0; i <= n; i++){ const a = i / n * 6.283, r = rad[(i >> 1) % rad.length] * (i % 2 ? jag : 1) + gros; const px = Math.cos(a) * r * 1.15, py = Math.sin(a) * r; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+  c.closePath();
+}
 function drawSplat(s){
-  const a = s.type === "slime" || s.type === "brille" ? Math.max(0, .5 * (1 - s.age / s.life)) : Math.max(0, Math.min(1, (s.life || 2.6) - s.age) / Math.min(1, s.life || 2.6)), k = Math.min(1, .4 + s.age / .08 * .6);
+  const doux = s.type === "slime" || s.type === "brille";
+  const a = doux ? Math.max(0, .5 * (1 - s.age / s.life)) : Math.max(0, Math.min(1, (s.life || 2.6) - s.age) / Math.min(1, s.life || 2.6)), k = Math.min(1, .4 + s.age / .08 * .6);
   const col = ({ant: "#8a4330", cat: "#7cc23f", milli: "#d9822b", bee: "#e8b923", lady: "#d83a3a", butter: "#e07ab0", scar: "#3f6b4f", roach: "#a86a2b", mosq: "#b02a2a", larva: "#d3cf5a", slime: "#dfe8a8", hop: "#86c443", snail: "#c9a77a", queen: "#6a2a20", brille: "#e8f4ff"})[s.type] || "#8a4330";
-  c.save(); c.translate(s.x, s.y); c.scale(k, k); c.globalAlpha = a; c.fillStyle = col; c.beginPath();
-  s.rad.forEach((r, i) => { const ang = i / s.rad.length * 6.283, px = Math.cos(ang) * r * 1.2, py = Math.sin(ang) * r; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fill();
-  if (s.type !== "slime" && s.type !== "brille"){ c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
-  if (s.type === "larva" && s.rad.length > 8){ c.fillStyle = "#a6ab3c"; c.beginPath(); c.arc(-2, 1, s.rad[0] * .55, 0, 7); c.fill(); c.fillStyle = "#7d6a2a"; c.beginPath(); c.arc(s.rad[2] * .5, -s.rad[1] * .4, 3, 0, 7); c.arc(-s.rad[3] * .6, s.rad[4] * .3, 2.2, 0, 7); c.fill(); }
+  c.save(); c.translate(s.x, s.y); c.globalAlpha = a;
+  if (doux){ c.scale(k, k); c.fillStyle = col; dechire(s.rad, 0, .9); c.fill(); c.restore(); c.globalAlpha = 1; return; }
+  if (!s.conf){ const big = s.rad[0] > 30 ? 2.2 : s.type === "larva" && s.rad.length > 8 ? 1.6 : s.rad.length < 9 ? 0 : 1; s.conf = Array.from({length: Math.round(6 * big)}, () => ({a: rand(0, 6.28), d: rand(1.5, 2.6), r: rand(0, 6.28)})); s.R = s.rad.reduce((x, y) => x + y, 0) / s.rad.length; }
+  // confettis de papier qui volent puis se posent
+  const t = Math.min(1, s.age / .25), e = 1 - (1 - t) * (1 - t);
+  for (const f of s.conf){ c.save(); c.translate(Math.cos(f.a) * s.R * f.d * e, Math.sin(f.a) * s.R * f.d * e * .9); c.rotate(f.r + t * 3); c.fillStyle = "#fffdf6"; c.fillRect(-4.5, -3.5, 9, 7); c.fillStyle = col; c.fillRect(-3, -2, 6, 4); c.restore(); }
+  c.scale(k, k);
+  c.fillStyle = "rgba(42,26,16,.22)"; c.save(); c.translate(3.5, 4.5); dechire(s.rad, 3.5, .76); c.fill(); c.restore();
+  c.fillStyle = "#fffdf6"; dechire(s.rad, 3.5, .76); c.fill();
+  c.fillStyle = col; dechire(s.rad, 0, .74); c.fill();
+  if (s.rad.length > 7){ c.fillStyle = FONCE[s.type] || "#5e2a1e"; c.save(); c.scale(.5, .5); c.translate(3, 2); dechire(s.rad, 0, .7); c.fill(); c.restore(); }
+  if (s.type === "larva" && s.rad.length > 8){ c.fillStyle = "#e9eeb0"; c.beginPath(); c.ellipse(-s.R * .4, -s.R * .3, s.R * .4, s.R * .22, .4, 0, 7); c.fill(); }
   c.restore(); c.globalAlpha = 1;
 }
 function drawFx(){
@@ -805,10 +866,10 @@ function drawFx(){
     if (f.k === "txt"){ const k = f.age / 1.1, y0 = f.y + f.dy; c.globalAlpha = 1 - k * k; c.font = "bold 26px 'Patrick Hand', cursive"; c.textAlign = "center"; c.lineWidth = 6; c.strokeStyle = PAPER; c.lineJoin = "round"; c.strokeText(f.s, f.x, y0 - k * 34); c.fillStyle = f.col; c.fillText(f.s, f.x, y0 - k * 34); c.globalAlpha = 1; }
   }
 }
-let X0 = 0, Y0 = 0, X1 = W, Y1 = H;   // bords visibles en unités du jeu (le décor remplit tout l'écran)
+let X0 = 0, Y0 = 0, X1 = W, Y1 = H, ECH = 2;   // bords visibles en unités du jeu (le décor remplit tout l'écran)
 function render(){
   const s = Math.min(cv.width / W, cv.height / H), ox = (cv.width - W * s) / 2, oy = (cv.height - H * s) / 2;
-  X0 = -ox / s; Y0 = -oy / s; X1 = W - X0; Y1 = H - Y0;
+  X0 = -ox / s; Y0 = -oy / s; ECH = Math.min(2, s); X1 = W - X0; Y1 = H - Y0;
   c = ctxMain; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(s, 0, 0, s, ox, oy);
   if (shake > 0) c.translate(rand(-5, 5) * shake * 2, rand(-5, 5) * shake * 2);
   drawBG();
@@ -817,7 +878,7 @@ function render(){
   if (mode === "hunt"){
     hunt.splats.forEach(drawSplat); hunt.cibles.forEach(drawCible);
     const ord = {snail: 0, queen: 1, hop: 2, larva: 0, milli: 0, cat: 0, scar: 1, roach: 1, ant: 1, lady: 1, butter: 2, bee: 3, mosq: 3};
-    hunt.list.slice().sort((a, b) => (a.st === "air" ? 4 : ord[a.type] ?? 1) - (b.st === "air" ? 4 : ord[b.type] ?? 1)).forEach(drawBug);
+    bestiolesDecoupees(hunt.list.slice().sort((a, b) => (a.st === "air" ? 4 : ord[a.type] ?? 1) - (b.st === "air" ? 4 : ord[b.type] ?? 1)));
   }
   drawFx();
   if (mode === "hunt" && hunt.pantoufle){ const p = 1 + Math.sin(T * 8) * .08; slipper(52, 596, .75 * p); c.font = "bold 22px 'Patrick Hand', cursive"; c.textAlign = "left"; c.lineWidth = 5; c.strokeStyle = PAPER; c.lineJoin = "round"; c.strokeText("Tape !", 88, 604); c.fillStyle = INK; c.fillText("Tape !", 88, 604); }
@@ -849,12 +910,16 @@ const BESTIAIRE = [["ant", "Toujours en file indienne, jamais sans une miette."]
 function dessinBete(cvb, type, connu){
   const x = cvb.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cvb.width, cvb.height); x.setTransform(cvb.width / 100, 0, 0, cvb.width / 100, 0, 0);
   const e = {type, x: 0, y: 0, a: 0, sp: 40, age: .3, hit: 0, carry: null, ph: 0, hp: 2, flip: 0, st: "sol", z: 0, j: 0, t: 1, cocoon: 0, pause: 0};
-  avec(x, () => {
+  const peint = () => {
     c.lineCap = "round"; c.lineJoin = "round";
     if (SORTES[type].chain){ const n = SORTES[type].chain, sc = type === "milli" ? .95 : 1.15; e.trail = []; for (let i = 0; i < n * 3 + 3; i++) e.trail.push([-3.5 * (i + 1), 0]);
       c.translate(50 + n * 3 * 3.5 * sc / 2 + 6 * sc, 52); c.scale(sc, sc); drawChain(e, segs(e)); }
     else { c.translate(type === "hop" ? 46 : 50, 52); const k = type === "queen" ? 1.15 : type === "hop" ? 1.7 : 2.1; c.scale(k, k);
       if (type === "hop") hopDraw(e); else ({ant, bee, lady, butter, scar, roach, larva, mosq, snail, queen})[type](e); }
+  };
+  avec(x, () => {
+    STICK = true; c.save(); c.lineWidth = RIM * 2 + 2; const o = c; c = teinte(o, "#fffdf6", RIM); try { peint(); } finally { c = o; c.restore(); }
+    c.save(); try { peint(); } finally { c.restore(); STICK = false; }
     if (!connu){ c.setTransform(cvb.width / 100, 0, 0, cvb.width / 100, 0, 0); c.globalCompositeOperation = "source-atop"; c.fillStyle = "#5a4636"; c.fillRect(0, 0, 100, 100); c.globalCompositeOperation = "source-over"; }
   });
 }
@@ -885,6 +950,6 @@ if (location.hash === "#jour" || location.hash === "#sansfin") lancer("hunt", lo
 window.Ecrase = {
   lancer, montrer, lvJour, jouer(){ if (hunt) hunt.attente = false; overlay(); }, etat: () => ({mode, wrap, soap, hunt, D}), LV,
   avancer(s){ const n = Math.round(s / .05); for (let i = 0; i < n; i++) if (!paused) update(.05); render(); },
-  taper(x, y){ tap(x, y, true); }, fin, reset(){ D = DEF(); save(); }
+  taper(x, y){ tap(x, y, true); }, decoupe(v){ DECOUPE = v; }, fin, reset(){ D = DEF(); save(); }
 };
 })();
