@@ -71,6 +71,30 @@ const LV = [
   {n: "La reine des fourmis", t: 75, cibles: {cake: 1, crumb: 3}, nomCible: "Pique-nique", deco: "jardin", boss: true, mix: {ant: 6, larva: 1, bee: 1.2, lady: 1}, pas: [1.7, 1.2],
    aide: "La reine arrive avec son escorte ! Huit coups pour l'écraser (elle se protège un instant après chaque coup), et protège le gâteau."}
 ];
+/* — défi du jour (mêmes bestioles et mêmes cibles pour toute la famille) et chasse sans fin — */
+const jourKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const NOMJ = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const PLUR = {ant: "fourmis", cat: "chenilles", milli: "mille-pattes", scar: "scarabées", roach: "cafards", larva: "larves", mosq: "moustiques", hop: "sauterelles", bee: "abeilles", lady: "coccinelles", butter: "papillons", snail: "escargots"};
+const liste = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
+function lvJour(k){
+  let g = (Math.imul(k ^ 0x5bd1e995, 2654435761) >>> 0) % 2147483646 + 1; const r = () => (g = g * 16807 % 2147483647) / 2147483647, pick = a => a.splice(r() * a.length | 0, 1)[0];
+  for (let i = 0; i < 5; i++) r();
+  const cib = [{cake: 1}, {crumb: 5}, {lettuce: 3}, {cake: 1, crumb: 3}][r() * 4 | 0], decos = [undefined, "cuisine", "jardin", "nuit"];
+  const pool = ["cat", "milli", "scar", "roach", "larva", "mosq", "hop"], nuis = ["ant"];
+  if (cib.lettuce){ pool.splice(pool.indexOf("cat"), 1); pool.splice(pool.indexOf("hop"), 1); nuis.push(r() < .5 ? "cat" : "hop"); }
+  while (nuis.length < 3) nuis.push(pick(pool));
+  const gentils = ["bee", "lady", "butter", "snail"], gen = [pick(gentils), pick(gentils)];
+  const mix = {}; nuis.forEach((t, i) => mix[t] = i ? 3 : 4); gen.forEach(t => mix[t] = 1.2);
+  const nomCible = cib.lettuce ? "Salades" : cib.cake && cib.crumb ? "Pique-nique" : cib.cake ? "Gâteau" : "Miettes";
+  const d = new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100, 12);
+  return {n: "Défi du " + NOMJ[d.getDay()], t: 60, cibles: cib, nomCible, deco: cib.lettuce ? (r() < .5 ? "jardin" : "nuit") : decos[r() * 4 | 0], mix, pas: [1.5, 1.0], special: "jour", jour: k,
+    aide: `Aujourd'hui : ${liste(nuis.map(t => PLUR[t]))}. Épargne ${liste(gen.map(t => PLUR[t]))}. Un maximum de points en 60 s !`};
+}
+const SANSFIN = {n: "Chasse sans fin", t: 0, cibles: {cake: 1, crumb: 3}, nomCible: "Pique-nique", mix: {ant: 1}, pas: [1.5, 1], special: "sansfin",
+  aide: "Tiens le plus longtemps possible : de nouvelles bestioles arrivent toutes les 20 secondes, et la reine passe de temps en temps. Le gâteau se répare doucement."};
+const ARRIVEES = [[0, {ant: 5, bee: 1.2}], [20, {lady: 1, larva: 2}], [40, {roach: 2, cat: 1.5}], [60, {scar: 2, milli: 1.5}], [80, {mosq: 2, butter: .8}], [100, {hop: 2, snail: 1}]];
+const mixSansFin = age => { const m = {}; for (const [t, x] of ARRIVEES) if (age >= t) Object.assign(m, x); return m; };
+
 const SORTES = {
   ant:    {hp: 1, eats: ["crumb", "cake"], sp: () => rand(55, 85), R: 26, pts: 1, nom: "fourmi"},
   cat:    {hp: 2, eats: ["lettuce", "cake"], sp: () => rand(28, 38), R: 22, pts: 2, chain: 5, nom: "chenille"},
@@ -112,6 +136,10 @@ function majMenu(){
   $("b-vib").textContent = "Vibreur : " + (D.vib ? "oui" : "non");
 }
 function majNiveaux(){
+  const k = jourKey(), fait = D.jourFait === k, sc = (D.jour || {})[k], sp = $("speciaux");
+  sp.innerHTML = `<button class="niv spec" data-n="jour"><b>Défi du jour</b><span>${NOMJ[new Date().getDay()]}</span><span class="st2">${fait ? (sc != null ? sc + " pts" : "joué") : "à jouer !"}</span></button>`
+    + `<button class="niv spec" data-n="sansfin"><b>Sans fin</b><span>Tiens bon !</span><span class="st2">${D.sansfin ? "Record " + D.sansfin : "jamais joué"}</span></button>`;
+  sp.querySelectorAll("button").forEach(b => b.onclick = () => lancer("hunt", b.dataset.n));
   const l = $("liste"); l.innerHTML = "";
   LV.forEach((v, i) => {
     const ok = i === 0 || (D.niv[i] || 0) > 0, s = D.niv[i + 1] || 0;
@@ -129,7 +157,7 @@ $("b-son").onclick = () => { D.son = !D.son; save(); majMenu(); audio(); };
 $("b-vib").onclick = () => { D.vib = !D.vib; save(); majMenu(); vib(30); };
 
 function lancer(m, n){
-  mode = m; niveau = n || 0; paused = false; fx = []; shake = flash = 0;
+  mode = m; niveau = n ?? 0; paused = false; fx = []; shake = flash = 0;
   if (m === "wrap") initWrap(); if (m === "soap") initSoap(); if (m === "hunt") initHunt(niveau);
   hudKey = ""; montrer("jeu"); updHud(); overlay();
 }
@@ -149,11 +177,12 @@ function addSoap(x, y, r){
 }
 
 function initHunt(n){
-  const lv = LV[n]; hunt = {n, lv, state: "play", list: [], splats: [], cibles: [], score: 0, lives: 3, time: lv.t, spawn: .4, age: 0, combo: 0, stars: 0, attente: true};
+  const lv = n === "jour" ? lvJour(jourKey()) : n === "sansfin" ? {...SANSFIN} : LV[n];
+  hunt = {n, lv, state: "play", list: [], splats: [], cibles: [], score: 0, pts: 0, lives: 3, time: lv.t, spawn: .4, age: 0, combo: 0, stars: 0, attente: true};
   const pos = [], libre = (x, y, d) => pos.every(p => Math.hypot(p[0] - x, p[1] - y) > d);
   const place = (k, nb, dmin, filtre) => { for (let i = 0; i < nb; i++){ let x, y, tries = 0; do { x = rand(50, 310); y = rand(170, 470); tries++; } while (tries < 80 && (!libre(x, y, dmin) || (filtre && !filtre(x, y)))); pos.push([x, y]); hunt.cibles.push({k, x, y, hp: k === "cake" ? 12 : k === "lettuce" ? 6 : 1, max: k === "cake" ? 12 : k === "lettuce" ? 6 : 1, carried: null, lost: false}); } };
   const C = lv.cibles;
-  if (C.cake){ pos.push([180, 320]); hunt.cibles.push({k: "cake", x: 180, y: 320, hp: 12, max: 12}); }
+  if (C.cake){ const hp = lv.special === "sansfin" ? 20 : 12; pos.push([180, 320]); hunt.cibles.push({k: "cake", x: 180, y: 320, hp, max: hp}); }
   if (C.lettuce){ [[70, 300], [180, 400], [290, 300]].forEach(([x, y]) => { pos.push([x, y]); hunt.cibles.push({k: "lettuce", x, y, hp: 6, max: 6}); }); }
   if (C.crumb) place("crumb", C.crumb, 60, C.cake ? (x, y) => Math.hypot(x - 180, y - 320) > 90 : null);
 }
@@ -233,22 +262,24 @@ function pantoufle(x, y){
   updHud();
 }
 function abattre(e, S){
-  hunt.score += hunt.lv.quota ? (e.type === "ant" ? 1 : 0) : 1; hunt.combo++; hunt.best = Math.max(hunt.best || 0, hunt.combo); D.bestes++; if (e.type === "larva") sSplotch(); else sSplat();
+  hunt.score += hunt.lv.quota ? (e.type === "ant" ? 1 : 0) : 1; hunt.combo++; hunt.best = Math.max(hunt.best || 0, hunt.combo); D.bestes++;
+  const gain = S.pts * (hunt.combo >= 10 ? 3 : hunt.combo >= 5 ? 2 : 1); hunt.pts += gain; if (e.type === "larva") sSplotch(); else sSplat();
   segs(e).forEach((p, i) => { if (i % 2 === 0) hunt.splats.push(splat(p[0], p[1], e.type)); });
   if (e.type === "larva"){ // dégoûtant : grosse flaque, jus projeté, cri de dégoût
     for (let i = 0; i < 9; i++){ const an = rand(0, 6.28), d = rand(22, 60); hunt.splats.push({x: e.x + Math.cos(an) * d, y: e.y + Math.sin(an) * d, rad: Array.from({length: 7}, () => rand(2.5, 6)), age: 0, type: "larva", life: 6}); }
     shake = Math.max(shake, .22); fx.push({k: "txt", x: e.x, y: e.y - 34, s: ["Beurk !", "Berk !", "Dégoûtant !", "Splouitch !"][Math.random() * 4 | 0], age: 0, col: "#6a8a1a"});
   }
   if (e.carry){ e.carry.carried = null; e.carry.x = Math.max(30, Math.min(330, e.x)); e.carry.y = Math.max(150, Math.min(520, e.y)); e.carry = null; }
-  fx.push({k: "txt", x: e.x, y: e.y - 14, s: "+" + S.pts + (hunt.combo > 2 ? " x" + hunt.combo : ""), age: 0, col: INK});
+  fx.push({k: "txt", x: e.x, y: e.y - 14, s: "+" + gain + (hunt.combo > 2 ? " · série " + hunt.combo : ""), age: 0, col: INK});
   const cb = hunt.combo;
   if (cb % 5 === 0) fx.push({k: "stamp", s: "SPLOTCH ×" + cb, age: 0});
-  if (cb === 8 && !hunt.pantoufleUsed){ hunt.pantoufle = true; fx.push({k: "stamp", s: "PANTOUFLE !", age: 0}); }
-  if (cb === 12 && hunt.lives < 3){ hunt.lives++; fx.push({k: "txt", x: 180, y: 300, s: "Un cœur revient !", age: 0, col: "#d02a2a"}); }
+  if (hunt.lv.special && cb % 8 === 0) hunt.pantoufleUsed = false;   // une pantoufle à chaque série de 8
+  if (cb % 8 === 0 && !hunt.pantoufleUsed && !hunt.pantoufle){ hunt.pantoufle = true; fx.push({k: "stamp", s: "PANTOUFLE !", age: 0}); }
+  if ((cb === 12 || (hunt.lv.special && cb % 12 === 0)) && hunt.lives < 3){ hunt.lives++; fx.push({k: "txt", x: 180, y: 300, s: "Un cœur revient !", age: 0, col: "#d02a2a"}); }
   if (e.type === "queen"){
     shake = .5; fx.push({k: "stamp", s: "VIVE LE ROI !", age: 0});
     for (let i = 0; i < 3; i++){ const an = i * 2.1 + rand(0, 1); hunt.cibles.push({k: "crumb", x: Math.max(40, Math.min(320, e.x + Math.cos(an) * 40)), y: Math.max(160, Math.min(500, e.y + Math.sin(an) * 40)), hp: 1, max: 1, carried: null, lost: false, bonus: true}); }
-    fin(true);
+    if (hunt.lv.boss) fin(true);
   }
   if (hunt.lv.quota && hunt.score >= hunt.lv.quota) fin(true);
 }
@@ -285,27 +316,49 @@ function update(dt){
 function updateHunt(dt){
   const h = hunt; for (const s of h.splats) s.age += dt; h.splats = h.splats.filter(s => s.age < (s.life || 2.6));
   if (h.state !== "play"){ for (const e of h.list) stepBug(e, dt * .4); return; }
-  h.age += dt; h.time -= dt;
+  h.age += dt; h.time += h.lv.special === "sansfin" ? dt : -dt;
+  if (h.lv.special === "sansfin"){
+    h.lv.mix = mixSansFin(h.age); const cake = h.cibles.find(g => g.k === "cake");
+    if ((h.repare = (h.repare || 0) + dt) > 8){ h.repare = 0; if (cake.hp > 0 && cake.hp < cake.max){ cake.hp++; fx.push({k: "txt", x: cake.x, y: cake.y - 40, s: "+1 gâteau", age: 0, col: "#3a8a2a"}); } }
+    const perdue = h.cibles.find(g => g.k === "crumb" && g.lost);
+    if (perdue && (h.miette = (h.miette || 0) + dt) > 6){ h.miette = 0; perdue.lost = false; perdue.carried = null; perdue.x = rand(50, 310); perdue.y = rand(170, 470); if (Math.hypot(perdue.x - 180, perdue.y - 320) < 80) perdue.y = 200; }
+    if (h.age > (h.prochaineReine || 90) && !h.list.some(e => e.type === "queen")){ h.prochaineReine = h.age + 90; spawnBug("queen"); const q = h.list[h.list.length - 1]; q.x = 180; q.y = -20; q.a = Math.PI / 2; escorte(q, 2); fx.push({k: "stamp", s: "LA REINE !", age: 0}); }
+    if (cake.hp <= 0){ h.cause = "cibles"; fin(false); return; }
+  }
   const reine = h.list.find(e => e.type === "queen");
-  if (h.time <= 0){ h.time = 0; h.cause = reine ? "reine" : "temps"; fin(!h.lv.quota && !reine); return; }
+  if (h.lv.special !== "sansfin" && h.time <= 0){ h.time = 0; h.cause = reine ? "reine" : "temps"; fin(!h.lv.quota && !reine); return; }
   if (h.lv.boss && !h.reineVenue && h.age > 2){
     h.reineVenue = true; spawnBug("queen"); const q = h.list[h.list.length - 1]; q.x = 180; q.y = -20; q.a = Math.PI / 2; q.age = 0; h.escorte = 3; escorte(q, 2);
     fx.push({k: "stamp", s: "LA REINE !", age: 0});
   }
   if (reine && (h.escorte -= dt) <= 0){ h.escorte = 5; escorte(reine, 2); }
-  h.spawn -= dt; if (h.spawn <= 0){ spawnBug(); h.spawn = rand(h.lv.pas[1], h.lv.pas[0]) * Math.max(.55, 1 - h.age / 100); }
+  h.spawn -= dt; if (h.spawn <= 0){ spawnBug(); h.spawn = h.lv.special === "sansfin" ? rand(.8, 1.3) * Math.max(.32, 1.2 - h.age / 160) : rand(h.lv.pas[1], h.lv.pas[0]) * Math.max(.55, 1 - h.age / 100); }
   for (const e of h.list) stepBug(e, dt);
   h.list = h.list.filter(e => { if (e.age > 2.5 && (e.x < -80 || e.x > W + 80 || e.y < -80 || e.y > H + 80)){ if (e.carry) e.carry.lost = true; return false; } return true; });
-  if (h.cibles.length && integrite() <= 0){ h.cause = "cibles"; fin(false); }
+  if (h.lv.special !== "sansfin" && h.cibles.length && integrite() <= 0){ h.cause = "cibles"; fin(false); }
 }
 function fin(win){
   if (hunt.state !== "play") return;
   hunt.state = win ? "win" : "lose"; const ig = integrite();
+  if (hunt.lv.special){ finSpeciale(win, ig); return; }
   hunt.stars = win ? 1 + (hunt.lives >= 2 ? 1 : 0) + (hunt.lives === 3 && ig >= .7 ? 1 : 0) : 0;
   if (win && hunt.stars > (D.niv[hunt.n + 1] || 0)) D.niv[hunt.n + 1] = hunt.stars;
   hunt.record = win && hunt.score > (D.rec[hunt.n + 1] || 0); if (hunt.record) D.rec[hunt.n + 1] = hunt.score;
   save(); win ? sWin() : sLose(); overlay();
 }
+
+function finSpeciale(win, ig){
+  const h = hunt, sp = h.lv.special;
+  h.bonus = sp === "jour" && win ? h.lives * 10 + Math.round(ig * 30) : 0; h.total = h.pts + h.bonus;
+  if (sp === "jour" && h.officiel){ D.jour = D.jour || {}; D.jour[h.lv.jour] = h.total; envoyer("daily:" + h.lv.jour, h.total); }
+  if (sp === "sansfin"){ h.record = h.total > (D.sansfin || 0); if (h.record){ D.sansfin = h.total; D.sansfinT = Math.round(h.age); envoyer("sansfin", h.total); } }
+  save(); win ? sWin() : sLose(); overlay();
+}
+function envoyer(board, v){
+  h0 = hunt; if (!window.LudoScores) return; const e = () => $("rang");
+  Promise.resolve(LudoScores.submit("ecrase", board, v, false)).then(r => { if (hunt === h0 && e()) e().textContent = r ? "Classement : " + LudoScores.rankText(r) : ""; }).catch(() => {});
+}
+let h0 = null;
 
 /* ---------- bestioles ---------- */
 function spawnBug(force){
@@ -416,13 +469,13 @@ function updHud(){
   if (mode === "wrap"){ a = `Bulles <b>${wrap.pops}</b>`; r = `Feuille <b>${wrap.sheet}</b>`; }
   if (mode === "soap"){ a = `Bulles <b>${soap.pops}</b>`; r = "Souffle !"; }
   if (mode === "hunt"){
-    const lv = hunt.lv; a = lv.quota ? `Fourmis <b>${hunt.score}/${lv.quota}</b>` : `Écrasés <b>${hunt.score}</b>`;
-    m = `<b>${Math.ceil(hunt.time)}</b> s`; for (let i = 0; i < 3; i++) r += heart(i < hunt.lives);
+    const lv = hunt.lv; a = lv.quota ? `Fourmis <b>${hunt.score}/${lv.quota}</b>` : lv.special ? `Points <b>${hunt.pts}</b>` : `Écrasés <b>${hunt.score}</b>`;
+    m = lv.special === "sansfin" ? `<b>${Math.floor(hunt.time / 60)}:${String(Math.floor(hunt.time % 60)).padStart(2, "0")}</b>` : `<b>${Math.ceil(hunt.time)}</b> s`; for (let i = 0; i < 3; i++) r += heart(i < hunt.lives);
     if (hunt.cibles.length){ pct = Math.round(integrite() * 100); cible = `${lv.nomCible} ${pct} %`; }
   }
-  const tp = mode === "hunt" ? Math.round(hunt.time / hunt.lv.t * 100) : 0, urg = mode === "hunt" && hunt.time <= 5;
+  const chrono = mode === "hunt" && hunt.lv.special !== "sansfin", tp = chrono ? Math.round(hunt.time / hunt.lv.t * 100) : 0, urg = chrono && hunt.time <= 5;
   const key = [a, m, r, cible, pct, tp, urg].join("|"); if (key === hudKey) return; hudKey = key;
-  $("pMid").style.background = mode === "hunt" ? `linear-gradient(90deg, ${urg ? "#ff9a8a" : "#ffe08a"} ${tp}%, var(--paper) ${tp}%)` : "";
+  $("pMid").style.background = chrono ? `linear-gradient(90deg, ${urg ? "#ff9a8a" : "#ffe08a"} ${tp}%, var(--paper) ${tp}%)` : "";
   $("pMid").classList.toggle("urgent", urg);
   $("pScore").innerHTML = a; $("pMid").innerHTML = m; $("pMid").style.visibility = m ? "visible" : "hidden"; $("pRight").innerHTML = r;
   const ce = $("pCible"); ce.classList.toggle("on", !!cible); ce.innerHTML = cible ? `<i style="width:${pct}%"></i><span>${cible}</span>` : "";
@@ -432,12 +485,25 @@ function overlay(){
   const btn = (t, f, sec) => { const b = document.createElement("button"); b.textContent = t; if (sec) b.className = "sec"; b.onclick = f; B.appendChild(b); };
   let show = true;
   if (mode === "hunt" && hunt.attente){
-    $("ovT").textContent = `${niveau + 1}. ${hunt.lv.n}`; $("ovP").textContent = hunt.lv.aide; btn("Jouer", () => { hunt.attente = false; overlay(); }); btn("Niveaux", () => montrer("niveaux"), true);
+    const lv = hunt.lv, dejaJoue = lv.special === "jour" && D.jourFait === lv.jour;
+    $("ovT").textContent = lv.special ? lv.n : `${niveau + 1}. ${lv.n}`;
+    $("ovP").innerHTML = lv.aide + (lv.special === "jour" ? `<br><i>${dejaJoue ? "Déjà joué aujourd'hui : partie hors classement." : "Une seule tentative classée par jour : elle compte dès que tu touches « Jouer »."}</i>` : lv.special === "sansfin" && D.sansfin ? `<br><i>Record : ${D.sansfin} points.</i>` : "");
+    btn("Jouer", () => { if (lv.special === "jour" && !dejaJoue){ D.jourFait = lv.jour; hunt.officiel = true; save(); } hunt.attente = false; overlay(); }); btn("Niveaux", () => montrer("niveaux"), true);
   } else if (paused){
     $("ovT").textContent = "Pause"; $("ovP").textContent = "";
     btn("Reprendre", () => { paused = false; overlay(); });
     if (mode === "hunt") btn("Recommencer", () => lancer("hunt", niveau), true);
     btn("Menu", () => montrer(mode === "hunt" ? "niveaux" : "menu"), true);
+  } else if (mode === "hunt" && hunt.state !== "play" && hunt.lv.special){
+    const h = hunt, sp = h.lv.special, l = [`${h.pts} points · ${h.score} écrasé${h.score > 1 ? "s" : ""}` + (h.best > 2 ? ` · série ×${h.best}` : "")];
+    $("ovT").textContent = sp === "jour" ? (h.state === "win" ? "Défi terminé !" : "Défi perdu…") : "Partie finie !";
+    if (h.bonus) l.push(`Bonus : ${h.lives} cœur${h.lives > 1 ? "s" : ""} et ${Math.round(integrite() * 100)} % sauvé, +${h.bonus}`);
+    if (sp === "sansfin") l.push(`Tenu ${Math.floor(h.age / 60)} min ${String(Math.floor(h.age % 60)).padStart(2, "0")} s` + (h.record ? " · <b>nouveau record !</b>" : ` · record ${D.sansfin}`));
+    if (sp === "jour") l.push(h.officiel ? "Ton score du jour est enregistré." : "Hors classement.");
+    $("ovP").innerHTML = l.join("<br>") + '<br><small id="rang"></small>';
+    $("ovE").textContent = `${h.total}`;
+    btn(sp === "jour" ? "Rejouer (hors classement)" : "Rejouer", () => lancer("hunt", niveau), sp !== "jour");
+    btn("Niveaux", () => montrer("niveaux"), true);
   } else if (mode === "hunt" && hunt.state !== "play"){
     const win = hunt.state === "win";
     $("ovT").textContent = win ? "Bravo !" : hunt.lives <= 0 ? "Aïe, plus de cœurs !" : hunt.cause === "temps" ? "Temps écoulé !" : hunt.cause === "reine" ? "La reine s'est échappée…" : `${hunt.lv.nomCible === "Salades" ? "Le potager est dévoré…" : "Le pique-nique est gâché…"}`;
@@ -449,7 +515,7 @@ function overlay(){
     if (!win) lignes.push("Réessaie !");
     $("ovP").innerHTML = lignes.join("<br>");
     $("ovE").textContent = win ? "★".repeat(hunt.stars) + "☆".repeat(3 - hunt.stars) : "";
-    if (win && niveau < LV.length - 1) btn("Niveau suivant", () => lancer("hunt", niveau + 1));
+    if (win && typeof niveau === "number" && niveau < LV.length - 1) btn("Niveau suivant", () => lancer("hunt", niveau + 1));
     btn(win ? "Rejouer" : "Réessayer", () => lancer("hunt", niveau), win);
     btn("Niveaux", () => montrer("niveaux"), true);
   } else show = false;
@@ -770,11 +836,12 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("pagehide", save);
 
-icones(); montrer("menu"); requestAnimationFrame(frame);
+icones(); montrer("menu");
+if (location.hash === "#jour" || location.hash === "#sansfin") lancer("hunt", location.hash.slice(1)); requestAnimationFrame(frame);
 
 // Pour les tests et les étiquettes (outils/etiquettes.js)
 window.Ecrase = {
-  lancer, montrer, jouer(){ if (hunt) hunt.attente = false; overlay(); }, etat: () => ({mode, wrap, soap, hunt, D}), LV,
+  lancer, montrer, lvJour, jouer(){ if (hunt) hunt.attente = false; overlay(); }, etat: () => ({mode, wrap, soap, hunt, D}), LV,
   avancer(s){ const n = Math.round(s / .05); for (let i = 0; i < n; i++) if (!paused) update(.05); render(); },
   taper(x, y){ tap(x, y, true); }, fin, reset(){ D = DEF(); save(); }
 };

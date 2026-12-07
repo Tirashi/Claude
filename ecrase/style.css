@@ -53,3 +53,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .pill.urgent{color:#b01818}
 .card p i{font-size:.85em;opacity:.8}
 #menu .liens{gap:8px}#menu .liens .petit,#menu .liens a{font-size:17px;padding:7px 10px}
+#speciaux{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}
+.niv.spec{background:var(--jaune);min-height:84px}
+.niv.spec b{font-size:24px}
+.niv .st2{font-size:17px;font-weight:bold}

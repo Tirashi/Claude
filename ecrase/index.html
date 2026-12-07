@@ -32,6 +32,7 @@
   <section class="ecran" id="niveaux">
     <div class="haut"><button class="petit" data-go="menu">◀ Menu</button></div>
     <div class="titre"><h1>Chasse</h1><p>Treize niveaux, trois étoiles chacun.</p></div>
+    <div id="speciaux"></div>
     <div id="liste"></div>
   </section>
 
@@ -47,6 +48,17 @@
   </section>
 
 </div>
+<script src="../ludo-scores.js"></script>
 <script src="jeu.js"></script>
+<script>
+/* Ludothèque : mode hors connexion. Pas de bouton « ◀ MENU » ajouté par-dessus le jeu :
+   le retour à la Ludothèque est dans le menu du jeu. */
+(function () {
+  try {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+      navigator.serviceWorker.register("../sw.js").catch(function () {});
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
