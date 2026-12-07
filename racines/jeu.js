@@ -147,7 +147,6 @@ function buildFerme(){
   const G=mk(W,H),cx=G.getContext('2d');
   grassFill(cx,0,H,1);
   blob(cx,IMG.dirt,FIELD.x,FIELD.y,FIELD.cols,FIELD.rows);
-  SLOTS.forEach(s=>{cx.fillStyle='rgba(90,40,20,.22)';cx.fillRect(s.x+1,s.y+1,46,2);cx.fillRect(s.x+1,s.y+45,46,2);cx.fillRect(s.x+1,s.y+1,2,46);cx.fillRect(s.x+45,s.y+1,2,46);});
   GR.ferme=G;
 }
 function fenceH(cx,x,y,n){for(let i=0;i<n;i++)tile(cx,IMG.fences,i===0?0:i===n-1?2:1,0,x+i*48,y);}
@@ -327,7 +326,7 @@ function glow(x,y,r,a){const gl=g.createRadialGradient(x,y,4,x,y,r);gl.addColorS
 function draw(){
   g.drawImage(GR[S.scene],0,0);
   if(S.scene==='ferme'){
-    SLOTS.forEach((s,i)=>{const p=GARDEN[i];if(!p.sp||now()-p.water>WET)return;tile(g,IMG.wetdirt,5+(i%2),1+((i>>1)%2),s.x,s.y);g.fillStyle='rgba(60,20,10,.2)';g.fillRect(s.x+1,s.y+1,46,2);g.fillRect(s.x+1,s.y+45,46,2);g.fillRect(s.x+1,s.y+1,2,46);g.fillRect(s.x+45,s.y+1,2,46);});
+    SLOTS.forEach((s,i)=>{const p=GARDEN[i];if(!p.sp||now()-p.water>WET)return;{const C=1+(i%4),R=1+((i/4)|0);tile(g,IMG.wetdirt,5+(C%2),1+(R%2),s.x,s.y);}});
   }
   if(S.scene==='maison'&&S.night===false){}
   const L=sceneObjs();
