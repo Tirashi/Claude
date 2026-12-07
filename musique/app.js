@@ -274,9 +274,9 @@ function degDe(m, x){ var sc = AMBIANCES[m.amb]; if (x == 12) return 5; var i = 
 // clavier d'ordinateur : rangée du milieu = touches blanches, rangée du dessus = touches noires (positions physiques)
 var CODES = {KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12}, etiq = {};
 function codeDe(x){ for (var c in CODES) if (CODES[c] == x) return c; return null; }
-function lib(c){ return etiq[c] || c.replace("Key", ""); }
+function lib(c){ return etiq[c] || c.replace(/^(Key|Digit)/, ""); }
 if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(function(mp){
-  Object.keys(CODES).forEach(function(c){ var v = mp.get(c); if (v) etiq[c] = v.toUpperCase(); });
+  mp.forEach(function(v, c){ if (v) etiq[c] = v.toUpperCase(); });
   if (!el.clavier.hidden) bati_clavier(); window.dispatchEvent(new Event("musique-etiquettes")); }).catch(function(){});
 window.Musique_lib = lib;
 var enBas = {};

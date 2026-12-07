@@ -15,7 +15,7 @@
    8 nonies. Dragon Simulator : règles et économie (outils/dragon-simulateur.js) ;
    8 nonies ter. Terres franches : règles et équilibrage de l'ère 1 (outils/terres-simulateur.js) ;
    8 nonies quater. Politique : moteur de règles (outils/politique-tests.js) ;
-   8 decies. Atelier de musique : airs de Piano Hero (notes lisibles, 8 touches au plus) ;
+   8 decies. Atelier de musique : airs de Piano Hero (notes lisibles, 15 touches blanches au plus) ;
    9. classements : chaque record envoyé par un jeu (LudoScores.submit) a son tableau dans le volet de
       l'accueil (RANKS, accueil.js), est repris en rejoignant (registerExisting) et son jeu sert à vérifier les pseudos.
    Code de sortie 1 si quelque chose ne va pas. */
@@ -205,12 +205,14 @@ catch (e) { bad('Politique : simulateur\n' + (e.stdout || '') + (e.stderr || '')
       const m = /^(?:-|(do|ré|re|mi|fa|sol|la|si)(#|b)?(\d))(?::(\d+(?:\.\d+)?))?$/.exec(t);
       if (!m) return bad(`${o} : note illisible « ${t} »`);
       if (m[4] !== undefined && !(+m[4] > 0)) bad(`${o} : durée nulle « ${t} »`);
-      if (m[2]) bad(`${o} : « ${t} » : pas encore de touches noires (dièses, bémols) dans Piano Hero`);
-      if (m[1]) wis.push(+m[3] * 7 + ['do','ré','mi','fa','sol','la','si'].indexOf(m[1] === 're' ? 'ré' : m[1]));
+      if (m[1]) { const w = +m[3] * 7 + ['do','ré','mi','fa','sol','la','si'].indexOf(m[1] === 're' ? 'ré' : m[1]);
+        const d = m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0;   // une touche noire demande aussi la blanche voisine
+        if (d && (w % 7 === (d > 0 ? 2 : 3) || w % 7 === (d > 0 ? 6 : 0))) bad(`${o} : « ${t} » n'est pas une touche noire (mi#, si#, dob, fab)`);
+        wis.push(w); if (d) wis.push(w + d); }
     });
-    if (wis.length && Math.max(...wis) - Math.min(...wis) > 7) bad(`${o} : l'air s'étend sur ${Math.max(...wis) - Math.min(...wis) + 1} touches blanches (8 au plus)`);
+    if (wis.length && Math.max(...wis) - Math.min(...wis) > 14) bad(`${o} : l'air s'étend sur ${Math.max(...wis) - Math.min(...wis) + 1} touches blanches (15 au plus)`);
   }
-  if (fail === avant) ok(`Atelier de musique : ${airs.length} airs de Piano Hero lisibles et sur 8 touches`);
+  if (fail === avant) ok(`Atelier de musique : ${airs.length} airs de Piano Hero lisibles et sur 2 octaves au plus`);
 }
 
 // 9. classements : jeu + début du nom du tableau (« best », « daily »…), lus dans le code

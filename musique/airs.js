@@ -23,6 +23,11 @@ window.MusiqueAirs = [
     "do4 do4 sol4 sol4 la4 la4 sol4:2 fa4 fa4 mi4 mi4 ré4 ré4 do4:2",
     "sol4 sol4 fa4 fa4 mi4 mi4 ré4:2 sol4 sol4 fa4 fa4 mi4 mi4 ré4:2",
     "do4 do4 sol4 sol4 la4 la4 sol4:2 fa4 fa4 mi4 mi4 ré4 ré4 do4:2"]},
+  {id: "elise", n: "La Lettre à Élise", cat: "Classiques", bpm: 100, notes: [
+    "mi5:0.5 ré#5:0.5 mi5:0.5 ré#5:0.5 mi5:0.5 si4:0.5 ré5:0.5 do5:0.5",
+    "la4 -:0.5 do4:0.5 mi4:0.5 la4:0.5 si4 -:0.5 mi4:0.5 sol#4:0.5 si4:0.5",
+    "do5 -:0.5 mi4:0.5 mi5:0.5 ré#5:0.5 mi5:0.5 ré#5:0.5 mi5:0.5 si4:0.5 ré5:0.5 do5:0.5",
+    "la4 -:0.5 do4:0.5 mi4:0.5 la4:0.5 si4 -:0.5 mi4:0.5 do5:0.5 si4:0.5 la4:2"]},
   {id: "vent", n: "Vive le vent", cat: "Noël", bpm: 116, notes: [
     "mi4 mi4 mi4:2 mi4 mi4 mi4:2 mi4 sol4 do4:1.5 ré4:0.5 mi4:4",
     "fa4 fa4 fa4 fa4 fa4 mi4 mi4 mi4:0.5 mi4:0.5 mi4 ré4 ré4 mi4 ré4:2 sol4:2"]}
