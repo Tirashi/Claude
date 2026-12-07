@@ -5,10 +5,18 @@ var NM = ["do","ré","mi","fa","sol","la","si","do"], SEMI = [0,2,4,5,7,9,11,12]
 var COLS = ["#ff7a59","#ffb703","#e6c000","#4cc9a4","#2fb7c9","#8d6bff","#c06bff","#ff6bb5"];
 // [colonne, début en temps, durée en temps]
 function suite(l, d0){ var t = 0; return l.map(function(e){ var n = [e[0], t, e[1]]; t += e[1]; return n; }); }
+// Au clair de la lune en entier (A A B A). Les notes graves de B tiennent sur les 8 colonnes : la tonique est sur « fa ».
+var AU_A = [[3,1],[3,1],[3,1],[4,1],[5,2],[4,2],[3,1],[5,1],[4,1],[4,1],[3,4]];
+var AU_B = [[4,1],[4,1],[4,1],[4,1],[1,2],[1,2],[4,1],[3,1],[2,1],[1,1],[0,4]];
+var AU_CLAIR = AU_A.concat(AU_A, AU_B, AU_A);
+// Ode à la joie en entier (A A' pont A A')
+var ODE_A = [[2,1],[2,1],[3,1],[4,1],[4,1],[3,1],[2,1],[1,1],[0,1],[0,1],[1,1],[2,1],[2,1.5],[1,.5],[1,2]];
+var ODE_A2 = [[2,1],[2,1],[3,1],[4,1],[4,1],[3,1],[2,1],[1,1],[0,1],[0,1],[1,1],[2,1],[1,1.5],[0,.5],[0,2]];
+var ODE_PONT = [[1,1],[1,1],[2,1],[0,1],[1,1],[2,.5],[3,.5],[2,1],[0,1],[1,1],[2,.5],[3,.5],[2,1],[1,1],[0,1],[1,1],[4,2]];
 var CH = {
-  clair: {n: "Au clair de la lune", bpm: 100, notes: suite([[0,1],[0,1],[0,1],[1,1],[2,2],[1,2],[0,1],[2,1],[1,1],[1,1],[0,4]])},
+  clair: {n: "Au clair de la lune", bpm: 100, notes: suite(AU_CLAIR)},
   frere: {n: "Frère Jacques", bpm: 112, notes: suite([[0,1],[1,1],[2,1],[0,1],[0,1],[1,1],[2,1],[0,1],[2,1],[3,1],[4,2],[2,1],[3,1],[4,2],[4,.5],[5,.5],[4,.5],[3,.5],[2,1],[0,1],[4,.5],[5,.5],[4,.5],[3,.5],[2,1],[0,1],[0,1],[4,1],[0,2],[0,1],[4,1],[0,2]])},
-  ode: {n: "Ode à la joie", bpm: 108, notes: suite([[2,1],[2,1],[3,1],[4,1],[4,1],[3,1],[2,1],[1,1],[0,1],[0,1],[1,1],[2,1],[2,1.5],[1,.5],[1,2],[2,1],[2,1],[3,1],[4,1],[4,1],[3,1],[2,1],[1,1],[0,1],[0,1],[1,1],[2,1],[1,1.5],[0,.5],[0,2]])},
+  ode: {n: "Ode à la joie", bpm: 108, notes: suite(ODE_A.concat(ODE_A2, ODE_PONT, ODE_A, ODE_A2))},
   maman: {n: "Ah ! vous dirai-je maman", bpm: 104, notes: suite([[0,1],[0,1],[4,1],[4,1],[5,1],[5,1],[4,2],[3,1],[3,1],[2,1],[2,1],[1,1],[1,1],[0,2],[4,1],[4,1],[3,1],[3,1],[2,1],[2,1],[1,2],[4,1],[4,1],[3,1],[3,1],[2,1],[2,1],[1,2],[0,1],[0,1],[4,1],[4,1],[5,1],[5,1],[4,2],[3,1],[3,1],[2,1],[2,1],[1,1],[1,1],[0,2]])},
   vent: {n: "Vive le vent", bpm: 116, notes: suite([[2,1],[2,1],[2,2],[2,1],[2,1],[2,2],[2,1],[4,1],[0,1.5],[1,.5],[2,4],[3,1],[3,1],[3,1],[3,1],[3,1],[2,1],[2,1],[2,.5],[2,.5],[2,1],[1,1],[1,1],[2,1],[1,2],[4,2]])}
 };
@@ -32,7 +40,7 @@ function majMenus(){
   puces($("hvit"), [["lent","🐢 Lent"],["normal","🐇 Normal"]], function(){ return lent ? "lent" : "normal"; }, function(v){ lent = v == "lent"; });
   el.liste.innerHTML = "";
   ORDRE.forEach(function(k){ var c = CH[k], b = document.createElement("button"); b.type = "button"; b.className = "carte";
-    var n = c.notes.length, niv = n <= 14 ? "Facile" : n <= 34 ? "Moyen" : "Plus long";
+    var n = c.notes.length, niv = n <= 32 ? "Facile" : n <= 45 ? "Moyen" : "Long";
     b.innerHTML = '<span class="ico">🎵</span><span class="tt">' + c.n + '<small>' + niv + ' · ' + n + ' notes</small></span><span class="et">' + etoiles(rec[k] || 0) + '</span>';
     b.addEventListener("click", function(){ cur = k; versJeu(); }); el.liste.appendChild(b); }); }
 function versMenu(){ arreter(); el.jeu.hidden = true; el.menu.hidden = false; el.titre.textContent = "Piano Hero"; el.x.textContent = "◀ Atelier"; majMenus(); }
