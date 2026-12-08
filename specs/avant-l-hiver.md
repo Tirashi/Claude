@@ -39,3 +39,13 @@ L'utilisateur rouvre la question « 3D seulement » : quitte à prendre de beaux
 - **C · Harning Cartoon 3D Factory Free** (3D GLB à contours, gratuit, complet 5 $) : la version gratuite n'a que tapis, minerai, lingot, caisses, palette, plot, panneau ; machines, arbres et rochers faits dans le code avec un rendu toon à contours. Pièges : la boîte des tapis déborde de la partie visible (agrandis ×1,47), virages tournés de π et 3π/2.
 - Autres packs regardés : Elthen *2D Pixel Art Factory Automation* (20 $), Sierra *Automation Tileset* (gratuit mais en vue de dessus), Kenney Conveyor Kit (kenney.nl bloqué par le proxy).
 - À choisir par l'utilisateur.
+
+## Maquette 4 « faite main, soignée » (08/12)
+Retour de l'utilisateur sur la maquette 3 : trouver plusieurs packs bon marché qui vont ensemble sera très difficile, et un jeu fignolé demande bien plus que quelques packs. Il demande une dernière maquette faite main, très soignée : tapis avec de vrais virages, ressources lisibles, entrées des usines bien visibles et bien intégrées.
+[Artefact](https://claude.ai/artifact/N89NvMAHrCFWPgf7cR13Lg) — `node outils/avant-l-hiver/fabriquer-4.js` assemble la partie de la maquette 2 (`source.html`) et le nouveau rendu 3D (`r3d-4.js`) dans `maquettes/avant-l-hiver-4.html` (aucun asset).
+- **Tapis** : forme calculée d'après les voisins (droit, virage à gauche ou à droite en quart de cercle de rayon 0,5), bande en caoutchouc dont les chevrons défilent dans le sens du trajet, rebords sombres à lèvre jaune, pieds, tambour au début d'une ligne, butée jaune et noire au bout. Les ressources suivent la courbe.
+- **Ressources** : même forme partout (gisement, tapis, pastille) : minerai de fer rouillé à éclats clairs, charbon noir brillant, bûches à bouts clairs, lingots dorés trapézoïdaux.
+- **Bouches** : entrées vert-bleu, sortie orange ; cadre, ouverture sombre, seuil au niveau du tapis, flèche, parvis fléché au sol tant que rien n'est branché ; un tapis branché lève le volet et allume le voyant (vert si la machine tourne, ambre sinon). La fonderie et la charbonnière prennent par les trois côtés autres que la sortie ; le comptoir montre un quai là où un tapis arrive.
+- **Aides** : avec l'outil tapis, des anneaux au sol montrent où brancher ; une pastille au-dessus des machines montre ce qu'elles prennent (avec leur réserve) et donnent, en rouge ce qui manque, « sans colon » si personne n'y travaille.
+- Rendu ACES, ombres en 4096. Pour les essais, `window.AH` donne accès à la partie (S, place, step, cam).
+- À juger par l'utilisateur : si ce niveau de finition fait main suffit, ou si le projet passe en pause.
