@@ -49,5 +49,107 @@ window.MusiqueAirs = [
   // refrain de « Jingle Bells » (Pierpont, 1857), rythme d'après une notation ABC trouvée en ligne ; paroles françaises récentes, pas reprises
   {id: "vent", n: "Vive le vent", cat: "Noël", bpm: 116, notes: [
     "mi4 mi4 mi4:2 mi4 mi4 mi4:2 mi4 sol4 do4:1.5 ré4:0.5 mi4:4",
-    "fa4 fa4 fa4:1.5 fa4:0.5 fa4 mi4 mi4 mi4:0.5 mi4:0.5 mi4 ré4 ré4 mi4 ré4:2 sol4:2"]}
+    "fa4 fa4 fa4:1.5 fa4:0.5 fa4 mi4 mi4 mi4:0.5 mi4:0.5 mi4 ré4 ré4 mi4 ré4:2 sol4:2"]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de sol en do
+  {id: "meunier", n: "Meunier, tu dors", cat: "Comptines", bpm: 112, mes: 3, anacrouse: 1, notes: [
+    "mi4 mi4:2 sol4 do4:2 si3:0.5 do4:0.5 ré4:2 do4:0.5 ré4:0.5 mi4 do4",
+    "mi4 mi4:2 sol4 do4:2 si3:0.5 do4:0.5 ré4:2 do4:0.5 ré4:0.5 do4:2 -"], paroles: [
+    "Meu- nier, tu dors, ton mou- lin va trop vi- te,",
+    "Meu- nier, tu dors, ton mou- lin va trop fort."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de fa en do
+  {id: "choux", n: "Savez-vous planter les choux", cat: "Comptines", bpm: 120, mes: 3, anacrouse: 1.5, notes: [
+    "do4 mi4:0.5 sol4 do5:0.5 sol4 mi4:0.5 do4:1.5",
+    "si3 do4:0.5 ré4 ré4:0.5 do4 ré4:0.5 mi4 do4:0.5",
+    "do4 mi4:0.5 sol4 do5:0.5 sol4 mi4:0.5 do4:1.5",
+    "si3 do4:0.5 ré4 fa4:0.5 mi4 ré4:0.5 do4 -:0.5"], paroles: [
+    "Sa- vez- vous plan- ter les choux,",
+    "À la mo- de, à la mo- de,",
+    "Sa- vez- vous plan- ter les choux,",
+    "À la mo- de de chez nous?"]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de sol en do ; refrain, couplet, refrain (D.C.)
+  {id: "avignon", n: "Sur le pont d'Avignon", cat: "Comptines", bpm: 92, mes: 2, notes: [
+    "do4:0.5 do4:0.5 do4 ré4:0.5 ré4:0.5 ré4 mi4:0.75 fa4:0.25 sol4:0.5 do4:0.5 si3:0.75 do4:0.25 ré4:0.5 sol3:0.5",
+    "do4:0.5 do4:0.5 do4 ré4:0.5 ré4:0.5 ré4 mi4:0.75 fa4:0.25 sol4:0.5 do4:0.5 ré4:0.5 si3:0.5 do4:0.5 -:0.5",
+    "do4:0.75 do4:0.25 do4:0.5 do4:0.5 ré4 do4:0.5 -:0.5",
+    "do4:0.75 do4:0.25 do4:0.5 do4:0.5 ré4 do4:0.5 -:0.5",
+    "do4:0.5 do4:0.5 do4 ré4:0.5 ré4:0.5 ré4 mi4:0.75 fa4:0.25 sol4:0.5 do4:0.5 si3:0.75 do4:0.25 ré4:0.5 sol3:0.5",
+    "do4:0.5 do4:0.5 do4 ré4:0.5 ré4:0.5 ré4 mi4:0.75 fa4:0.25 sol4:0.5 do4:0.5 ré4:0.5 si3:0.5 do4:0.5 -:0.5"], paroles: [
+    "Sur le pont d'A- vi- gnon, l'on y pas- se, l'on y dan- se,",
+    "Sur le pont d'A- vi- gnon, l'on y dan- se tout en rond.",
+    "Les mes- sieurs font comm' ça,",
+    "Les da- mes font comm' ça.",
+    "Sur le pont d'A- vi- gnon, l'on y pas- se, l'on y dan- se,",
+    "Sur le pont d'A- vi- gnon, l'on y dan- se tout en rond."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de si bémol en do
+  {id: "cadet", n: "Cadet Rousselle", cat: "Comptines", bpm: 116, mes: 3, anacrouse: 1.5, notes: [
+    "sol3:0.5 la3:0.5 si3:0.5 do4 do4:0.5 do4 mi4:0.5 do4:1.5",
+    "ré4:0.5 ré4:0.5 ré4:0.5 ré4 do4:0.5 si3 la3:0.5 sol3:1.5",
+    "sol3:0.5 la3:0.5 si3:0.5 do4 do4:0.5 do4 mi4:0.5 do4:1.5",
+    "ré4:0.5 ré4:0.5 ré4:0.5 ré4 do4:0.5 si3 la3:0.5 sol3 -:0.5",
+    "ré4:0.5 ré4:0.5 ré4:0.5 ré4 mi4:0.5 fa4 mi4:0.5 mi4 ré4:0.5",
+    "ré4:0.5 ré4:0.5 ré4:0.5 ré4 mi4:0.5 fa4 mi4:0.5 mi4 ré4:0.5",
+    "do4:1.5 do4:1.5 do4:0.5 si3:0.5 la3:0.5 sol3:1.5",
+    "do4:0.5 si3:0.5 do4:0.5 ré4 ré4:0.5 do4 si3:0.5 do4 -:0.5"], paroles: [
+    "Ca- det Rous- selle a trois mai- sons,",
+    "Ca- det Rous- selle a trois mai- sons,",
+    "Qui n'ont ni pou- tres, ni che- vrons,",
+    "Qui n'ont ni pou- tres, ni che- vrons:",
+    "C'est pour lo- ger les hi- ron- del- les;",
+    "Que di- rez- vous d'Ca- det Rous- sel- le?",
+    "Ah! Ah! Ah! mais, vrai- ment,",
+    "Ca- det Rous- selle est bon en- fant!"]},
+  // source : partition de l'article « Il était un petit navire » de Wikipédia (fr), transposé de sol en do
+  {id: "navire", n: "Il était un petit navire", cat: "Comptines", bpm: 96, mes: 3, anacrouse: 1.5, notes: [
+    "mi4:0.5 mi4:0.5 mi4:0.5 sol3 mi4 fa4:0.5 mi4:0.5 mi4 ré4:0.5",
+    "ré4:0.5 ré4:0.5 ré4:0.5 sol3 ré4 mi4:0.5 ré4:0.5 ré4 do4:0.5",
+    "mi4:0.5 mi4:0.5 mi4:0.5 mi4 mi4 mi4:0.5 sol4:0.5 fa4:0.5 mi4:0.5 ré4:0.5",
+    "ré4:0.5 ré4:0.5 ré4:0.5 ré4 ré4 ré4:0.5 fa4:0.5 mi4:0.5 ré4:0.5 do4:0.5",
+    "sol3:0.5 do4:0.5 mi4:0.5 sol4:2 mi4 sol4 mi4 sol4",
+    "fa4:0.75 mi4:0.25 ré4:2 ré4:0.5 mi4:0.5 fa4:0.5 sol4:0.5 la4 sol4 la4 sol4 mi4:3",
+    "mi4 sol4 mi4 sol4 fa4:0.75 mi4:0.25 ré4:2 ré4:0.5 mi4:0.5 fa4:0.5 sol4:0.5 la4 sol4 la4 sol4 do4:2"], paroles: [
+    "Il é- tait un pe- tit na- vi- re,",
+    "Il é- tait un pe- tit na- vi- re,",
+    "Qui n'a- vait ja- ja- ja- mais na- vi- gué,",
+    "Qui n'a- vait ja- ja- ja- mais na- vi- gué.",
+    "O- hé, o- hé! O- hé, o- hé,",
+    "ma- te- lot, ma- te- lot na- vi- gue sur les flots.",
+    "O- hé, o- hé, ma- te- lot, ma- te- lot na- vi- gue sur les flots."]},
+  // source : partition de l'article « Une souris verte (chanson) » de Wikipédia (fr), transposé de sol en do
+  {id: "souris", n: "Une souris verte", cat: "Comptines", bpm: 96, mes: 2, notes: [
+    "do4:0.5 do4:0.5 do4:0.5 ré4:0.5 do4 sol3 do4:0.5 do4:0.5 do4:0.5 ré4:0.5 do4 sol3",
+    "fa4:0.5 mi4:0.5 ré4:0.5 mi4:0.5 fa4:0.5 mi4:0.5 ré4 fa4:0.5 mi4:0.5 ré4:0.5 mi4:0.5 fa4:0.5 mi4:0.5 ré4",
+    "do4:0.5 do4:0.5 do4:0.5 ré4:0.5 do4 sol3 do4:0.5 do4:0.5 do4:0.5 ré4:0.5 do4 sol3",
+    "do4:0.5 do4:0.5 do4:0.5 do4:0.5 ré4 do4:0.5 do4:0.5 ré4:0.5 do4:0.5 ré4:0.5 sol4:0.5 do4 sol4 do4",
+    "do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 ré4 do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 ré4",
+    "do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 ré4 do4:0.5 do4:0.5 do4:0.5 do4:0.5 ré4:0.5 sol4:0.5 do4 -"], paroles: [
+    "U- ne sou- ris ver- te qui cou- rait dans l'her- be,",
+    "Je l'at- tra- pe par la queue, je la montre à ces mes- sieurs.",
+    "Ces mes- sieurs me di- sent: trem- pez- la dans l'hui- le,",
+    "Trem- pez- la dans l'eau, ça fe- ra un es- car- got tout chaud.",
+    "Je la mets dans un ti- roir, elle me dit qu'il fait trop noir,",
+    "Je la mets dans mon cha- peau, elle me dit qu'il fait trop chaud."]},
+  // source : partition de l'article « Alouette (song) » de Wikipédia (en), transposé de sol en do ; refrain, couplet, refrain (D.C.)
+  {id: "alouette", n: "Alouette", cat: "Comptines", bpm: 112, notes: [
+    "do4:1.5 ré4:0.5 mi4 mi4 ré4:0.5 do4:0.5 ré4:0.5 mi4:0.5 do4 sol3",
+    "do4:1.5 ré4:0.5 mi4 mi4 ré4:0.5 do4:0.5 ré4:0.5 mi4:0.5 do4:2",
+    "do4:0.5 do4:0.5 do4:0.5 do4:0.5 do4:0.5 mi4:0.5 sol4 sol4:0.5 la4:0.5 sol4:0.5 fa4:0.5 mi4:0.5 ré4:0.5 do4",
+    "sol4:0.5 sol4:0.5 sol4 sol3:0.5 sol3:0.5 sol3 sol4:0.5 sol4:0.5 sol4 sol3:0.5 sol3:0.5 sol3 sol4 fa4 mi4 ré4",
+    "do4:1.5 ré4:0.5 mi4 mi4 ré4:0.5 do4:0.5 ré4:0.5 mi4:0.5 do4 sol3",
+    "do4:1.5 ré4:0.5 mi4 mi4 ré4:0.5 do4:0.5 ré4:0.5 mi4:0.5 do4:2"], paroles: [
+    "A- lou- et- te, gen- tille a- lou- et- te,",
+    "A- lou- et- te, je te plu- me- rai.",
+    "Je te plu- me- rai la tête, je te plu- me- rai la tête,",
+    "Et la tête, et la tête, A- lou- ette, a- lou- ette, Ah! ah! ah! ah!",
+    "A- lou- et- te, gen- tille a- lou- et- te,",
+    "A- lou- et- te, je te plu- me- rai."]},
+  // source : partition de l'article « Row, Row, Row Your Boat » de Wikipédia (en)
+  {id: "row", n: "Row, row, row your boat", cat: "Comptines", bpm: 120, mes: 3, notes: [
+    "do4:1.5 do4:1.5 do4 ré4:0.5 mi4:1.5",
+    "mi4 ré4:0.5 mi4 fa4:0.5 sol4:3",
+    "do5:0.5 do5:0.5 do5:0.5 sol4:0.5 sol4:0.5 sol4:0.5 mi4:0.5 mi4:0.5 mi4:0.5 do4:0.5 do4:0.5 do4:0.5",
+    "sol4 fa4:0.5 mi4 ré4:0.5 do4:3"], paroles: [
+    "Row, row, row your boat",
+    "gent- ly down the stream;",
+    "mer- ri- ly, mer- ri- ly, mer- ri- ly, mer- ri- ly,",
+    "life is but a dream!"]}
 ];
