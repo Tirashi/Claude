@@ -49,3 +49,16 @@ Retour de l'utilisateur sur la maquette 3 : trouver plusieurs packs bon marché 
 - **Aides** : avec l'outil tapis, des anneaux au sol montrent où brancher ; une pastille au-dessus des machines montre ce qu'elles prennent (avec leur réserve) et donnent, en rouge ce qui manque, « sans colon » si personne n'y travaille.
 - Rendu ACES, ombres en 4096. Pour les essais, `window.AH` donne accès à la partie (S, place, step, cam).
 - À juger par l'utilisateur : si ce niveau de finition fait main suffit, ou si le projet passe en pause.
+
+## Retour sur la maquette 4 et brainstorm « façon Captain of Industry » (08/12)
+Retour : la 3D est **très prometteuse** ; la vue plan dessine mal les virages (à corriger : mêmes formes que la 3D). L'utilisateur propose d'aller vers *Captain of Industry* avec cette DA, des bâtiments un peu plus réalistes, de l'énergie, un port, un village à satisfaire sans personnages qui se promènent, des stocks tampons, des débits par minute, et une grande carte plutôt que des niveaux.
+
+**Tri proposé (à valider)**
+- Gardé, cœur du jeu : une **grande carte** qui dure ; **débits par minute** partout (machine, tapis, bilan par ressource) ; **stocks tampons** dont le tas grossit ; **port** (on remplit la cale, un navire part à heure fixe vers le continent, les contrats remplacent les 50 lingots) ; **village** de bâtiments (maisons, puis services) qui consomme des ressources et donne des bras ; **énergie** simple ; bâtiments un peu plus réalistes dans la même DA.
+- Écarté : colons qui marchent (les bras sont un nombre, la vie se voit aux cheminées et aux fenêtres allumées) ; les niveaux séparés (des scénarios plus tard, peut-être).
+- L'hiver reste l'identité : chaque année finit par un hiver (rivière gelée, roue à aube arrêtée, chauffage qui double, tapis plus lents) ; on le prépare.
+- Session de 10-30 min et grande carte : sauvegarde, et une **année ≈ une séance**.
+
+**Idées ajoutées** : énergie par poteaux (roue à aube puis machine à vapeur au charbon ; manque d'énergie = tout ralentit au prorata) ; bonheur par paliers (chauffage et nourriture, puis biens, puis services : école → plans, dispensaire, taverne) ; vues spéciales (plan, énergie, débits, bonheur, chaleur) ; aide aux ratios (« 1,5 foreuse par fonderie ») ; graphiques ; contrats de la Couronne au port (argent, plans, nouveaux colons) ; chaînes en 3 étages (bois → planches ; fer + charbon → lingots → outils ; argile → briques ; blé → farine → pain ; laine → vêtements).
+
+**À trancher** : décor (île ou côte du Nord avec un col) ; énergie dès le début ou plus tard ; longues distances (tapis seuls, ou chariots / wagonnets plus tard).
