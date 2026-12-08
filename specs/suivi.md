@@ -284,3 +284,6 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 ## 07/12 — Brainstorm d'un jeu pour ordinateur, maquette « Avant l'hiver »
 - Brainstorm : jeu exclusivement PC, très soigné, un peu de gestion, 10-30 min. L'utilisateur retient colonie en sursis, escouade tactique et usine ; fusion colonie + usine choisie, le reste gardé dans `IDEES.md`.
 - Maquette 1 jouable (`maquettes/avant-l-hiver.html`, [artefact](https://claude.ai/artifact/HZW1x5dWoCXmTLYRUketxf)) : 50 lingots en 12 jours, tapis au glisser, chauffage au bois, colons, blizzard, plans à choisir ; trois directions (diorama 3D, plan d'ingénieur, carte illustrée). Testée avec Playwright (ligne de charbon tracée, lingots livrés, plan proposé à 10). Détails : [cdc](../specs/avant-l-hiver.md).
+
+## 08/12 — Avant l'hiver : maquette 2
+- 3D retenue (plan gardé comme vue spéciale). Maquette 2 ([artefact](https://claude.ai/artifact/9yC3Xwjk5nXuKyuBpm9Ec3)) : 3D faite main plus détaillée contre modèles KayKit (CC0, repris de Bannières), colons qui vont à leur poste, vue plan avec sélection, copier, coller, tourner et cadences. Outil `outils/avant-l-hiver/fabriquer.js`. Testée avec Playwright (ligne de charbon, copier-coller d'une foreuse et de ses tapis, lingots livrés).
