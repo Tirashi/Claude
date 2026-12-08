@@ -85,20 +85,23 @@
     <div class="top"><button class="btn" id="hx" type="button">◀ Atelier</button><h1 id="htitre">Piano Hero</h1></div>
     <div id="hmenu">
       <div class="hsec">Son du piano</div><div class="chips" id="hson"></div>
-      <div class="hsec">Choisis un air</div><div class="hliste" id="hliste"></div>
-      <div class="hsec">Vitesse</div><div class="chips" id="hvit"></div>
+      <div class="hsec">Mode et vitesse</div><div class="chips" id="hmode"></div><div class="chips" id="hvit"></div><div class="chips" id="hopts"></div>
+      <div class="hsec">Choisis un air</div><div class="chips" id="htri"></div><div class="hliste" id="hliste"></div>
+      <div class="hsec">Réglages</div><div class="chips" id="hregl"></div>
     </div>
     <div id="hjeu" hidden>
       <div class="hud"><div><small>Score</small><b id="hsc">0</b></div><div><small>Série</small><b id="hco">0</b></div><div><small>Étoiles</small><b id="hst">☆☆☆</b></div></div>
       <div class="stage"><canvas id="hcv"></canvas><div class="fb" id="hfb"></div></div>
       <div class="hkeys" id="hkeys"></div>
-      <div class="top" style="margin:10px 0 6px"><button class="btn go" id="hgo" type="button">▶ Jouer</button><button class="btn" id="hdemo" type="button">👀 Voir comment</button></div>
+      <div class="top" style="margin:10px 0 6px"><button class="btn go" id="hgo" type="button">▶ Jouer</button><button class="btn" id="hdemo" type="button">👀 Voir comment</button><button class="btn" id="hpart" type="button">📜 Partition</button><select class="btn" id="hpass" hidden></select><button class="btn" id="hoct" type="button" hidden>▲ Plus aigu</button></div>
       <div class="chips" id="hson2"></div>
       <div class="hend" id="hend" hidden><div id="hendt"></div></div>
     </div>
   </div>
+  <div class="voile" id="hpv" hidden><div class="feuille"><div class="top"><b id="hpt">Partition</b><button class="btn" id="hpf" type="button">✕ Fermer</button></div><div id="hpc"></div></div></div>
 </section>
 <script src="app.js"></script>
+<script src="airs.js"></script>
 <script src="hero.js"></script>
 </body>
 </html>
