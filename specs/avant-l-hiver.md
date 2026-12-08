@@ -30,3 +30,12 @@ Différence avec les maquettes d'usine d'octobre (`IDEES.md`, « La petite usine
 - Dans les deux : rendu sRGB, colons qui marchent jusqu'à leur machine (les autres attendent au comptoir).
 - **Vue plan** (Tab) : sélection au glisser, Ctrl+C / Ctrl+V, R tourne le morceau copié, Suppr démolit la sélection, cadences au-dessus des machines.
 - À choisir : A ou B (ou mélange), et si la vue plan va dans le bon sens.
+
+## Retour sur la 3D seule (08/12) et maquette 3
+L'utilisateur rouvre la question « 3D seulement » : quitte à prendre de beaux assets, comparer ses packs. [Artefact](https://claude.ai/artifact/HGLz8aCUQv62JgLDFVsaXK) — fabriquée par `node outils/avant-l-hiver/fabriquer-3.js <dossier des packs>` à partir de `outils/avant-l-hiver/source-3.html` vers `maquettes/avant-l-hiver-3.html` (2,4 Mo, images et modèles en base64). Les packs ne sont pas dans le dépôt : les retélécharger avec `.claude/skills/packs-itch/itch.py` (les `.rar` de Blood_seller s'ouvrent avec `libarchive-c`, entrée par entrée).
+- Même petite usine animée dans les trois styles : trois foreuses, deux lignes de tapis (fer, charbon) vers un four, sortie des lingots vers le dépôt, forêt, rochers, lampadaires ; bouton **Hiver** (sol enneigé, neige sur les objets, flocons) ; glisser, molette, A / E pour tourner en 3D.
+- **A · Gearworks FREE** (dotplays, isométrique HD 2:1, gratuit, LITE 7,99 $) : le plus propre ; sol à transitions, tapis animés et virages, machines arrêt / marche, fumée. Rien pour la colonie (maisons, colons, scierie).
+- **B · Blood_seller AUTOVOLT** (pixel art isométrique, tuile 48 × 24 agrandie ×8/3, CC0 sans revente) : ambiance sombre façon Factorio, foreuses et fours animés ; pas de sol, d'arbres ni de virages isométriques (le pack de tapis v1 est en vue de dessus) ; échelles différentes d'un pack à l'autre (labo chimique énorme, montré dans la fiche).
+- **C · Harning Cartoon 3D Factory Free** (3D GLB à contours, gratuit, complet 5 $) : la version gratuite n'a que tapis, minerai, lingot, caisses, palette, plot, panneau ; machines, arbres et rochers faits dans le code avec un rendu toon à contours. Pièges : la boîte des tapis déborde de la partie visible (agrandis ×1,47), virages tournés de π et 3π/2.
+- Autres packs regardés : Elthen *2D Pixel Art Factory Automation* (20 $), Sierra *Automation Tileset* (gratuit mais en vue de dessus), Kenney Conveyor Kit (kenney.nl bloqué par le proxy).
+- À choisir par l'utilisateur.

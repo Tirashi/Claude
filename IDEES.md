@@ -24,7 +24,7 @@ Ici, seulement des idées courtes (un titre et quelques lignes). Dès qu'une id�
 
 ## 🟡 Jeu pour ordinateur, très soigné (brainstorm du 07/12)
 Demande : exclusivement PC, peaufiné à fond, un peu de gestion, parties de 10 à 30 min, graphismes gratuits pour commencer. Pistes proposées :
-- 🟡 **Colonie en sursis + usine** (fusion retenue) : chantier **Avant l'hiver** (nom provisoire), [cdc](specs/avant-l-hiver.md), [maquette 1](https://claude.ai/artifact/HZW1x5dWoCXmTLYRUketxf) (07/12).
+- 🟡 **Colonie en sursis + usine** (fusion retenue) : chantier **Avant l'hiver** (nom provisoire), [cdc](specs/avant-l-hiver.md), [maquette 1](https://claude.ai/artifact/HZW1x5dWoCXmTLYRUketxf) (07/12), [maquette 2](https://claude.ai/artifact/9yC3Xwjk5nXuKyuBpm9Ec3) et [maquette 3 des packs](https://claude.ai/artifact/HGLz8aCUQv62JgLDFVsaXK) (08/12).
 - **Escouade** (plaît à l'utilisateur, gardée pour plus tard) : tactique façon Into the Breach, petites cartes 8 × 8, attaques ennemies annoncées, aperçu au survol ; entre les missions, gestion de l'escouade (réparations, recrues, équipement, zone à sauver) ; campagne de 5-6 missions (~30 min).
 - **Cabotage** : marchand sur la mer en rogue-lite, on pilote son bateau (vent, houle, orages), achat-revente entre îles, cale, équipage, vivres, événements ; une saison de ~20 min.
 - **Le Bistrot** : cuisine en rush façon PlateUp! (service à la souris, aménagement de la cuisine entre les journées, améliorations au choix) ; ~15 journées.
