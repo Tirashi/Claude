@@ -394,18 +394,6 @@ function R3D(){
       return{anim(dt,t){const p=b.inv.poisson/MCAP,c=b.inv.charbon/MCAP;heaps.forEach((h,i)=>{const f=clamp(c*3-i);h.visible=f>0;h.scale.set(.6+f*.5,.3+f*.9,.6+f*.5);h.position.y=B+(.3+f*.9)*.4});cr.forEach((m,i)=>m.visible=i<Math.ceil(p*6));
         fk.position.set(-1.6+Math.sin(t*.35)*1.1,B,-.36);fk.rotation.y=Math.cos(t*.35)>0?0:Math.PI}}},
     // chaufferie de quartier : soute à charbon, chaudière en brique, cheminée, conduites de vapeur vers le quartier (côté −z)
-    heat(g,b){slab(g,4,4,M.concD);const B=.16;
-      [[-1.3,.5,.12,1.2],[-.7,.5,.12,1.2],[-1.0,-.08,.72,.12],[-1.0,1.08,.72,.12]].forEach(([x,z,w,d])=>box(w,.8,d,x,B,z,M.concL,g));
-      const heap=add(new T.ConeGeometry(.32,.5,8),mat('#25282d',{roughness:.9,flatShading:true}),-1.0,B+.25,.5,g);obox([-1.0,B+.7,.5],[-.6,B+1.9,.3],.3,.12,M.steelD,g);
-      tbox(2.4,2.6,2.7,.6,B,.45,M.brick,g,2);box(2.55,.18,2.85,.6,B+2.6,.45,M.concD,g);
-      const wm=new T.MeshStandardMaterial({color:C('#2a2620'),emissive:C('#ffc56a'),emissiveIntensity:0,roughness:.4});
-      [[.1,-.93],[1.1,-.93]].forEach(([x,z])=>{box(.7,.9,.06,x,B+1.2,z,wm,g);box(.8,.08,.12,x,B+1.12,z-.02,M.concL,g)});[0,.9].forEach(z=>box(.06,.9,.7,1.82,B+1.2,z,wm,g));
-      box(.06,1.9,.9,1.82,B,1.35,M.door,g);box(.4,.1,1.0,1.98,B,1.35,M.concL,g);
-      const tk=add(new T.CylinderGeometry(.35,.35,1.6,14),M.tank,.6,B+3.15,.9,g);tk.rotation.z=Math.PI/2;[0,1.2].forEach(x=>box(.12,.35,.5,x,B+2.78,.9,M.steelD,g));cyl(.06,.4,.95,B+3.45,.9,M.red,g,8);
-      cyl(.34,6.4,-1.35,B,-1.35,M.brick,g,16,.8);cyl(.3,.3,-1.35,B+5.4,-1.35,M.concL,g,16);cyl(.29,.15,-1.35,B+6.4,-1.35,M.dark,g,16);pipe([[-.6,B+2.0,-.6],[-1.15,B+2.0,-1.15]],.16,M.steelD,g);
-      [[.2,M.pipeR],[.85,M.white]].forEach(([x,m])=>{pipe([[x,B+1.9,-.95],[x,B+1.9,-1.97]],.13,m,g);cyl(.19,.06,x,B+1.84,-1.92,M.steelD,g,12).rotation.x=Math.PI/2});
-      box(1.3,.1,.2,.52,B+1.65,-1.5,M.steelD,g);box(.1,1.65,.1,-.05,B,-1.5,M.steelD,g);box(.1,1.65,.1,1.1,B,-1.5,M.steelD,g);
-      return{anim(dt,t){const on=b.work;wm.emissiveIntensity=on?.9+.2*Math.sin(t*3+b.id):0;const c=(b.inv.charbon||0)/MCAP;heap.visible=c>0;heap.scale.set(.6+c,.4+c*1.2,.6+c*2.2)},em:[{p:[-1.35,B+6.6,-1.35],rate:1.2,s0:.6,s1:3,vy:1.5,life:5,dark:.2}]}},
     // marché aux vivres : long hangar en tôle blanche rouillée au pied, toit à deux pans, appentis à l'avant, quai à palettes derrière
     food(g,b){slab(g,6,4,M.concL);const B=.16;
       if(!TX.rouille)TX.rouille=canvasTex(128,128,(x,w,h)=>{let r=7;const R=()=>(r=(r*9301+49297)%233280)/233280;x.fillStyle='#ebe9e2';x.fillRect(0,0,w,h);

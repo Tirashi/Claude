@@ -302,4 +302,4 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 - Avant l'hiver (09/12) : tréfilerie et assembleuse en machines à nu, stockage en hangar, conteneurs réduits, enseignes retirées ; galerie et maquette 8 republiées.
 - Avant l'hiver (09/12) : foreuse, centrale et petits locaux corrigés ; magasin du village en dépôt de 8 × 5 à trois trappes ; galerie et maquette 8 republiées.
 - Avant l'hiver (09/12) : façades des immeubles dessinées à la taille du mur (plus de fenêtres coupées) ; galerie et maquette 8 republiées.
-- Avant l'hiver (09/12) : chaufferie de quartier et marché aux vivres (à la place du magasin ; la cantine vitrée remplacée par un hangar façon Captain of Industry) dessinées dans la galerie, à valider avant de changer la règle de la maquette 8.
+- Avant l'hiver (09/12) : marché aux vivres à la place du magasin (hangar façon Captain of Industry, reçoit poisson et charbon ; chaufferie et cantine abandonnées) ; revue de tous les modèles dans `specs/avant-l-hiver-revue.md` dessinées dans la galerie, à valider avant de changer la règle de la maquette 8.

@@ -6,12 +6,12 @@ const CX=40,CY=40;
 const ENT=[
   {k:'drill'},{k:'saw'},{k:'smelter'},{k:'wire'},{k:'press'},{k:'asm'},{k:'fishery'},{k:'gen'},{k:'pole'},
   {k:'stock',nom:'Aire de stockage (vrac)',res:'charbon'},{k:'stock',nom:'Aire de stockage (palettes)',res:'plaque'},
-  {k:'heat'},{k:'food'},{k:'market',nom:'Magasin du village (ancien)'},{k:'house'},{k:'depot'},{k:'port'},
+  {k:'food'},{k:'market',nom:'Magasin du village (ancien)'},{k:'house'},{k:'depot'},{k:'port'},
   {id:'tapis',nom:'Tapis, fusionneur, séparateur',desc:'Une boucle de tapis avec ses virages ; un séparateur envoie une partie des marchandises par une bretelle, qu\'un fusionneur ramène dans la boucle. En bas, une ligne sans issue : bouchée, elle s\'arrête (bande plus sombre).'},
-  {id:'quartier',nom:'Quartier d\'habitation',desc:'Une zone d\'habitation pleine : rues, lampadaires, arbres et immeubles ouvriers poussent tout seuls autour de la chaufferie et de le marché aux vivres.'},
+  {id:'quartier',nom:'Quartier d\'habitation',desc:'Une zone d\'habitation pleine : rues, lampadaires, arbres et immeubles ouvriers poussent tout seuls autour du marché aux vivres.'},
   {id:'gamme',nom:'Toute la gamme',desc:'Tous les bâtiments côte à côte, pour comparer leurs tailles. Le personnage mesure 1,80 m.'},
 ];
-const HT={drill:8,saw:4,fishery:4,smelter:8.5,wire:5,press:7,asm:5.5,gen:15.5,stock:4,market:4,heat:7,food:4.5,pole:8.5,house:11,depot:7,port:9.5};
+const HT={drill:8,saw:4,fishery:4,smelter:8.5,wire:5,press:7,asm:5.5,gen:15.5,stock:4,market:4,food:4.5,pole:8.5,house:11,depot:7,port:9.5};
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
 let cur=0,R3,on=true,tour=true,ech=false,lastTouch=0,frame={tx:CX,tz:CY,dist:30};
 
@@ -33,9 +33,9 @@ function montrer(i){cur=(i+ENT.length)%ENT.length;const e=ENT[cur];vider();fiche
     B(x0+3,y0-1,3,null);B(x0+3,y0-2,0,null);for(let x=x0+4;x<x0+8;x++)B(x,y0-2,0,null);B(x0+8,y0-2,1,null);B(x0+8,y0-1,1,null);
     for(let x=x0+1;x<x0+9;x++)B(x,y1+3,0,'lingot');
     cadre(x0,y0-2,x1+1,y1+4,1)}
-  else if(e.id==='quartier'){const x0=CX-12,y0=CY-9,x1=x0+24,y1=y0+15,z=placeZone(x0,y0,x1,y1,true);poser('heat',x0+3,y1+1);poser('food',x0+9,y1+1);
+  else if(e.id==='quartier'){const x0=CX-12,y0=CY-9,x1=x0+24,y1=y0+15,z=placeZone(x0,y0,x1,y1,true);poser('food',x0+6,y1+1);
     if(z)while(growZone(z,true));cadre(x0,y0,x1+1,y1+5,8)}
-  else if(e.id==='gamme'){const L=['pole','drill','saw','fishery','smelter','wire','press','asm','gen','stock','heat','food','house','depot'];let x=CX-40;
+  else if(e.id==='gamme'){const L=['pole','drill','saw','fishery','smelter','wire','press','asm','gen','stock','food','house','depot'];let x=CX-40;
     for(const k of L){const[fw,fh]=dims(k,0),b=poser(k,x,CY-(fh>>1));if(k==='stock'){b.res='lingot';b.n=120}if(k==='market'){}x+=fw+3}
     cadre(CX-40,CY-6,x,CY+6,13);frame.dist*=.8;recadrer()}
   S.ver++;document.querySelectorAll('#chips button').forEach((b,j)=>b.classList.toggle('on',j===cur));
@@ -84,7 +84,7 @@ function boot(){newGame();vider();S.paused=false;S.colons=999;S.tech={cuivre:tru
   montrer(0);let last=performance.now();
   (function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     step(dt);S.time=SEASON*.3;S.snow=0;S.pw.r=1;
-    for(const b of S.b){b.staff=true;b.cov=true;if(isMach(b)||b.k==='heat'||b.k==='food')b.work=on;if(b.k==='heat')b.inv.charbon=150;if(b.k==='food')b.inv.poisson=150;if(b.k==='stock'&&ENT[cur].res){b.res=ENT[cur].res;b.n=150}if(b.k==='market'){b.inv.poisson=150;b.inv.charbon=150}}
+    for(const b of S.b){b.staff=true;b.cov=true;if(isMach(b)||b.k==='food')b.work=on;if(b.k==='food'){b.inv.poisson=150;b.inv.charbon=150}if(b.k==='stock'&&ENT[cur].res){b.res=ENT[cur].res;b.n=150}if(b.k==='market'){b.inv.poisson=150;b.inv.charbon=150}}
     if(tour&&now-lastTouch>2500)R3.cam.yaw+=dt*.18;
     decale();R3.draw(dt,now/1000);requestAnimationFrame(loop)})(last)}
 boot();
