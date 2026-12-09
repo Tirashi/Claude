@@ -393,6 +393,31 @@ function R3D(){
       lamp(g,-3.7,2.2,3.4);
       return{anim(dt,t){const p=b.inv.poisson/MCAP,c=b.inv.charbon/MCAP;heaps.forEach((h,i)=>{const f=clamp(c*3-i);h.visible=f>0;h.scale.set(.6+f*.5,.3+f*.9,.6+f*.5);h.position.y=B+(.3+f*.9)*.4});cr.forEach((m,i)=>m.visible=i<Math.ceil(p*6));
         fk.position.set(-1.6+Math.sin(t*.35)*1.1,B,-.36);fk.rotation.y=Math.cos(t*.35)>0?0:Math.PI}}},
+    // chaufferie de quartier : soute à charbon, chaudière en brique, cheminée, conduites de vapeur vers le quartier (côté −z)
+    heat(g,b){slab(g,4,4,M.concD);const B=.16;
+      [[-1.3,.5,.12,1.2],[-.7,.5,.12,1.2],[-1.0,-.08,.72,.12],[-1.0,1.08,.72,.12]].forEach(([x,z,w,d])=>box(w,.8,d,x,B,z,M.concL,g));
+      const heap=add(new T.ConeGeometry(.32,.5,8),mat('#25282d',{roughness:.9,flatShading:true}),-1.0,B+.25,.5,g);obox([-1.0,B+.7,.5],[-.6,B+1.9,.3],.3,.12,M.steelD,g);
+      tbox(2.4,2.6,2.7,.6,B,.45,M.brick,g,2);box(2.55,.18,2.85,.6,B+2.6,.45,M.concD,g);
+      const wm=new T.MeshStandardMaterial({color:C('#2a2620'),emissive:C('#ffc56a'),emissiveIntensity:0,roughness:.4});
+      [[.1,-.93],[1.1,-.93]].forEach(([x,z])=>{box(.7,.9,.06,x,B+1.2,z,wm,g);box(.8,.08,.12,x,B+1.12,z-.02,M.concL,g)});[0,.9].forEach(z=>box(.06,.9,.7,1.82,B+1.2,z,wm,g));
+      box(.06,1.9,.9,1.82,B,1.35,M.door,g);box(.4,.1,1.0,1.98,B,1.35,M.concL,g);
+      const tk=add(new T.CylinderGeometry(.35,.35,1.6,14),M.tank,.6,B+3.15,.9,g);tk.rotation.z=Math.PI/2;[0,1.2].forEach(x=>box(.12,.35,.5,x,B+2.78,.9,M.steelD,g));cyl(.06,.4,.95,B+3.45,.9,M.red,g,8);
+      cyl(.34,6.4,-1.35,B,-1.35,M.brick,g,16,.8);cyl(.3,.3,-1.35,B+5.4,-1.35,M.concL,g,16);cyl(.29,.15,-1.35,B+6.4,-1.35,M.dark,g,16);pipe([[-.6,B+2.0,-.6],[-1.15,B+2.0,-1.15]],.16,M.steelD,g);
+      [[.2,M.pipeR],[.85,M.white]].forEach(([x,m])=>{pipe([[x,B+1.9,-.95],[x,B+1.9,-1.97]],.13,m,g);cyl(.19,.06,x,B+1.84,-1.92,M.steelD,g,12).rotation.x=Math.PI/2});
+      box(1.3,.1,.2,.52,B+1.65,-1.5,M.steelD,g);box(.1,1.65,.1,-.05,B,-1.5,M.steelD,g);box(.1,1.65,.1,1.1,B,-1.5,M.steelD,g);
+      return{anim(dt,t){const on=b.work;wm.emissiveIntensity=on?.9+.2*Math.sin(t*3+b.id):0;const c=(b.inv.charbon||0)/MCAP;heap.visible=c>0;heap.scale.set(.6+c,.4+c*1.2,.6+c*2.2)},em:[{p:[-1.35,B+6.6,-1.35],rate:1.2,s0:.6,s1:3,vy:1.5,life:5,dark:.2}]}},
+    // cantine : salle vitrée tournée vers le quartier (côté −z), chambre froide à l'arrière, palettes de caisses de poisson
+    canteen(g,b){slab(g,5,4,M.concL);const B=.16;
+      const wm=new T.MeshStandardMaterial({color:C('#a9cbd8'),emissive:C('#ffd58a'),emissiveIntensity:0,roughness:.1,metalness:.2,transparent:true,opacity:.38,depthWrite:false});box(3.9,.04,1.5,.3,B+2.36,-1.1,mat('#fff3d6',{emissive:C('#ffe2a8'),emissiveIntensity:.6}),g);
+      box(4.2,.15,1.7,.3,B,-1.1,M.concD,g);box(4.0,2.3,.06,.3,B+.15,-1.92,wm,g);[-1.8,2.4].forEach(x=>box(.06,2.3,1.6,x,B+.15,-1.1,wm,g));
+      for(let i=0;i<=5;i++)box(.08,2.3,.1,-1.7+i*.8,B+.15,-1.93,M.steelD,g);box(4.6,.2,2.1,.3,B+2.45,-1.1,M.roof,g);box(4.6,.06,2.1,.3,B+2.4,-1.1,M.steelD,g);
+      for(let i=0;i<3;i++){box(.9,.06,.6,-1.0+i*1.3,B+.85,-1.1,M.woodL,g);box(.08,.7,.08,-1.0+i*1.3,B+.15,-1.1,M.steelD,g);[-.45,.45].forEach(o=>box(.9,.05,.2,-1.0+i*1.3,B+.55,-1.1+o,M.wood,g))}
+      box(1.4,2.3,.06,1.6,B+.15,-.27,M.cladL,g);cyl(.12,1.2,1.9,B+2.65,-.6,M.steelD,g,8);
+      tbox(2.4,2.6,2.1,-.6,B,.85,M.cladL,g,2);box(2.5,.14,2.2,-.6,B+2.6,.85,M.steel,g);for(let i=0;i<4;i++)box(.04,2.5,2.12,-1.7+i*.75,B+.05,.85,M.white,g);
+      box(.06,1.6,.9,-1.82,B,.5,M.dark,g);for(let i=0;i<5;i++)box(.07,1.5,.16,-1.84,B+.05,.15+i*.18,mat('#c9d4d8',{transparent:true,opacity:.7}),g);
+      const fans=[-1.2,0].map(x=>{box(.9,.5,.8,x,B+2.74,.95,M.white,g);return cyl(.3,.04,x,B+3.24,.95,M.dark,g,14)});
+      const cr=[];for(let i=0;i<4;i++){const x=1.15+(i%2)*.85,z=.45+Math.floor(i/2)*.95;box(.75,.1,.7,x,B,z,M.woodL,g);const c=new T.Group();c.position.set(x,B+.1,z);g.add(c);for(let l=0;l<2;l++)crate(c,0,l*.32,0,.65,.3,.6,(i+l)%2?M.blue:M.white);cr.push(c)}
+      return{anim(dt,t){const on=b.work;wm.emissiveIntensity=on?.12:0;if(on)fans.forEach(f=>f.rotation.y+=dt*8);const p=(b.inv.poisson||0)/MCAP;cr.forEach((m,i)=>m.visible=i<Math.ceil(p*4))},em:[{p:[1.9,B+3.9,-.6],rate:.3,s0:.4,s1:1.4,vy:1,life:2.5}]}},
     house(g,b){const cols=['#a05a44','#c9b896','#9d9b96','#b07a5a','#d2c7b0'],fl=2+(b.id%2),hgt=fl*3;slab(g,6,5,mat('#70746f',{roughness:.95,map:TX.conc}));
       const col=cols[b.id%5],fz=facade(4.2,fl,col,false),fx=facade(5.4,fl,col,false),ff=facade(5.4,fl,col,true),top=mat(col,{roughness:.9});add(BX,[fz,fz,top,top,ff,fx],0,.1+hgt/2,0,g).scale.set(5.4,hgt,4.2);box(5.65,.5,4.45,0,hgt+.1,0,M.concD,g);box(4.8,.12,3.6,0,hgt+.5,0,M.dark,g);
       
