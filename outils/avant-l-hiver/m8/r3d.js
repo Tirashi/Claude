@@ -406,18 +406,23 @@ function R3D(){
       [[.2,M.pipeR],[.85,M.white]].forEach(([x,m])=>{pipe([[x,B+1.9,-.95],[x,B+1.9,-1.97]],.13,m,g);cyl(.19,.06,x,B+1.84,-1.92,M.steelD,g,12).rotation.x=Math.PI/2});
       box(1.3,.1,.2,.52,B+1.65,-1.5,M.steelD,g);box(.1,1.65,.1,-.05,B,-1.5,M.steelD,g);box(.1,1.65,.1,1.1,B,-1.5,M.steelD,g);
       return{anim(dt,t){const on=b.work;wm.emissiveIntensity=on?.9+.2*Math.sin(t*3+b.id):0;const c=(b.inv.charbon||0)/MCAP;heap.visible=c>0;heap.scale.set(.6+c,.4+c*1.2,.6+c*2.2)},em:[{p:[-1.35,B+6.6,-1.35],rate:1.2,s0:.6,s1:3,vy:1.5,life:5,dark:.2}]}},
-    // cantine : salle vitrée tournée vers le quartier (côté −z), chambre froide à l'arrière, palettes de caisses de poisson
-    canteen(g,b){slab(g,5,4,M.concL);const B=.16;
-      const wm=new T.MeshStandardMaterial({color:C('#a9cbd8'),emissive:C('#ffd58a'),emissiveIntensity:0,roughness:.1,metalness:.2,transparent:true,opacity:.38,depthWrite:false});box(3.9,.04,1.5,.3,B+2.36,-1.1,mat('#fff3d6',{emissive:C('#ffe2a8'),emissiveIntensity:.6}),g);
-      box(4.2,.15,1.7,.3,B,-1.1,M.concD,g);box(4.0,2.3,.06,.3,B+.15,-1.92,wm,g);[-1.8,2.4].forEach(x=>box(.06,2.3,1.6,x,B+.15,-1.1,wm,g));
-      for(let i=0;i<=5;i++)box(.08,2.3,.1,-1.7+i*.8,B+.15,-1.93,M.steelD,g);box(4.6,.2,2.1,.3,B+2.45,-1.1,M.roof,g);box(4.6,.06,2.1,.3,B+2.4,-1.1,M.steelD,g);
-      for(let i=0;i<3;i++){box(.9,.06,.6,-1.0+i*1.3,B+.85,-1.1,M.woodL,g);box(.08,.7,.08,-1.0+i*1.3,B+.15,-1.1,M.steelD,g);[-.45,.45].forEach(o=>box(.9,.05,.2,-1.0+i*1.3,B+.55,-1.1+o,M.wood,g))}
-      box(1.4,2.3,.06,1.6,B+.15,-.27,M.cladL,g);cyl(.12,1.2,1.9,B+2.65,-.6,M.steelD,g,8);
-      tbox(2.4,2.6,2.1,-.6,B,.85,M.cladL,g,2);box(2.5,.14,2.2,-.6,B+2.6,.85,M.steel,g);for(let i=0;i<4;i++)box(.04,2.5,2.12,-1.7+i*.75,B+.05,.85,M.white,g);
-      box(.06,1.6,.9,-1.82,B,.5,M.dark,g);for(let i=0;i<5;i++)box(.07,1.5,.16,-1.84,B+.05,.15+i*.18,mat('#c9d4d8',{transparent:true,opacity:.7}),g);
-      const fans=[-1.2,0].map(x=>{box(.9,.5,.8,x,B+2.74,.95,M.white,g);return cyl(.3,.04,x,B+3.24,.95,M.dark,g,14)});
-      const cr=[];for(let i=0;i<4;i++){const x=1.15+(i%2)*.85,z=.45+Math.floor(i/2)*.95;box(.75,.1,.7,x,B,z,M.woodL,g);const c=new T.Group();c.position.set(x,B+.1,z);g.add(c);for(let l=0;l<2;l++)crate(c,0,l*.32,0,.65,.3,.6,(i+l)%2?M.blue:M.white);cr.push(c)}
-      return{anim(dt,t){const on=b.work;wm.emissiveIntensity=on?.12:0;if(on)fans.forEach(f=>f.rotation.y+=dt*8);const p=(b.inv.poisson||0)/MCAP;cr.forEach((m,i)=>m.visible=i<Math.ceil(p*4))},em:[{p:[1.9,B+3.9,-.6],rate:.3,s0:.4,s1:1.4,vy:1,life:2.5}]}},
+    // marché aux vivres : long hangar en tôle blanche rouillée au pied, toit à deux pans, appentis à l'avant, quai à palettes derrière
+    food(g,b){slab(g,6,4,M.concL);const B=.16;
+      if(!TX.rouille)TX.rouille=canvasTex(128,128,(x,w,h)=>{let r=7;const R=()=>(r=(r*9301+49297)%233280)/233280;x.fillStyle='#ebe9e2';x.fillRect(0,0,w,h);
+        for(let i=0;i<w;i+=8){x.fillStyle='#f6f5f0';x.fillRect(i,0,3,h);x.fillStyle='#c9c7c0';x.fillRect(i+3,0,1,h)}
+        const gr=x.createLinearGradient(0,h*.72,0,h);gr.addColorStop(0,'rgba(140,82,40,0)');gr.addColorStop(1,'rgba(120,64,30,.8)');x.fillStyle=gr;x.fillRect(0,h*.72,w,h*.28);
+        for(let i=0;i<26;i++){const sx=R()*w,l=10+R()*45;x.fillStyle='rgba(130,72,34,'+(.25+R()*.4)+')';x.fillRect(sx,h-l,1+R()*2,l)}
+        for(let i=0;i<10;i++){const sx=R()*w,l=6+R()*22;x.fillStyle='rgba(125,80,45,'+(.2+R()*.3)+')';x.fillRect(sx,0,1+R()*2,l)}});
+      const MW=mat('#ffffff',{map:TX.rouille,roughness:.75,metalness:.15}),MG=mat('#e4e2da',{roughness:.75});
+      tbox(3.9,2.3,3.0,-.25,B,0,MW,g,2.3);roof2(g,-2.2,1.7,-1.5,1.5,B+2.3,B+3.3);gable(g,-2.2,-1.5,1.5,B+2.3,B+3.3,MG);gable(g,1.7,-1.5,1.5,B+2.3,B+3.3,MG);
+      const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(1.1,0);sh.lineTo(1.1,1.85);sh.lineTo(0,2.25);sh.closePath();const ag=new T.ExtrudeGeometry(sh,{depth:2.4,bevelEnabled:false});ag.translate(1.7,B,-1.3);add(ag,M.cladL,0,0,0,g);
+      obox([1.62,B+2.32,-.1],[2.98,B+1.82,-.1],2.62,.08,M.roof,g);
+      box(.06,1.6,1.1,-2.23,B,.5,M.door,g);box(.3,.1,1.2,-2.38,B,.5,M.concD,g);
+      box(.55,1.15,.06,.6,B,1.52,mat('#3d5468',{roughness:.6}),g);box(.75,.08,.35,.6,B,1.68,M.concD,g);box(.06,1.1,.6,2.82,B,.3,mat('#3d5468',{roughness:.6}),g);
+      winX(g,-1.2,B+1.3,1.52,1.6,.5);winX(g,-.6,B+1.3,-1.52,2.2,.5);vent(g,-1.4,B+3.2,0);vent(g,0,B+3.2,0);
+      cyl(.11,1.5,1.25,B+2.6,-.75,M.steelD,g,10);cyl(.17,.08,1.25,B+4.1,-.75,M.dark,g,10);acUnit(g,2.25,B+0,-1.62);
+      const cr=[];[[-2.6,-1.25],[-2.6,-.45]].forEach(([x,z])=>{box(.6,.1,.7,x,B,z,M.woodL,g);for(let l=0;l<2;l++){cr.push(crate(g,x,B+.1+l*.32,z,.5,.3,.6,l%2?M.blue:M.white))}});
+      return{anim(dt,t){const p=(b.inv.poisson||0)/MCAP;cr.forEach((m,i)=>m.visible=i<Math.ceil(p*4))},em:[{p:[1.25,B+4.2,-.75],rate:.3,s0:.3,s1:1.2,vy:1,life:2.5}]}},
     house(g,b){const cols=['#a05a44','#c9b896','#9d9b96','#b07a5a','#d2c7b0'],fl=2+(b.id%2),hgt=fl*3;slab(g,6,5,mat('#70746f',{roughness:.95,map:TX.conc}));
       const col=cols[b.id%5],fz=facade(4.2,fl,col,false),fx=facade(5.4,fl,col,false),ff=facade(5.4,fl,col,true),top=mat(col,{roughness:.9});add(BX,[fz,fz,top,top,ff,fx],0,.1+hgt/2,0,g).scale.set(5.4,hgt,4.2);box(5.65,.5,4.45,0,hgt+.1,0,M.concD,g);box(4.8,.12,3.6,0,hgt+.5,0,M.dark,g);
       
