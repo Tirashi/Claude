@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 09/12 : Mon journal, lot 1
+Annuler / refaire pour tout, tailles et pointes (stylo, crayon, feutre), sommaire en vignettes, date du jour, page en image (PNG), tourner la page en glissant ; lots 2 (maquette) et 3 notés dans [`journal.md`](journal.md) ; cache v203.
+
 ## 09/12 : Mon journal, revue
 Bug de la page ajoutée qui recopiait le texte corrigé (`DOMPG`), revue du code et retouches visuelles (détail dans [`journal.md`](journal.md) § Revue du 09/12) ; cache v201.
 

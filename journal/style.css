@@ -92,8 +92,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes flF{0%{transform:perspective(1500px) rotateY(0)}100%{transform:perspective(1500px) rotateY(-178deg)}}
 @keyframes flB{0%{transform:perspective(1500px) rotateY(0)}100%{transform:perspective(1500px) rotateY(178deg)}}
 @keyframes shade{0%{opacity:0}60%{opacity:1}100%{opacity:1}}
-.pg{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:14px;flex:none;flex-wrap:wrap}
-.pg button{border:0;background:#ffffff22;border-radius:99px;min-width:34px;height:32px;padding:0 10px}
+.pg{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;font-size:14px;flex:none;flex-wrap:wrap}
+.pg button{border:0;background:#ffffff22;border-radius:99px;min-width:36px;height:34px;padding:0 10px;font-size:15px}
 .bar{flex:none;padding:6px 10px 12px;display:flex;flex-direction:column;gap:6px;background:#3a291f}
 .tools{display:flex;gap:6px}
 .tools button{flex:1;border:0;border-radius:12px;padding:6px 2px 5px;font:600 11.5px Outfit;background:#ffffff14;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
@@ -135,3 +135,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sheetbox{overflow:visible;isolation:isolate}
 .sheetbox .sheet{border-radius:5px;box-shadow:inset 14px 0 14px -10px #0004}
 .sheetbox .edge{position:absolute;right:-4px;top:3px;bottom:-4px;width:100%;z-index:-1;border-radius:5px;background:#e9dfc8;box-shadow:2px 2px 0 #d8ccb1,4px 4px 6px #0005;pointer-events:none}
+
+/* ===== lot 1 (09/12) : tailles et pointes, annuler / refaire, sommaire, bords de page ===== */
+.pg button:disabled{opacity:.3}
+.pg button.on{background:#f3e6d3;color:#2a1d17}
+.pg .pgn{font:500 14px Outfit;background:#ffffff14}
+.sub .tip{flex:none;border:0;border-radius:99px;padding:0 11px;height:32px;font:600 13px Outfit;background:#ffffff1c}
+.sub .tip.on,.sz.on{background:#f3e6d3;color:#2a1d17}
+.sz{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#ffffff1c;display:flex;align-items:center;justify-content:center;padding:0}
+.sz i{background:currentColor;border-radius:50%;display:block}
+.sep{flex:none;width:1px;height:24px;background:#ffffff33;margin:0 2px}
+.swz{position:absolute;top:0;bottom:0;width:26px;z-index:5;touch-action:none}
+.swz.l{left:-13px}.swz.r{right:-13px}
+.sheet .cst{z-index:3}
+.toc{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px;padding:6px 16px 24px;align-content:start}
+.th{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:6px;font:500 12px Outfit;color:#f3e6d3cc;min-width:0}
+.th .wrap{position:relative;width:100%;aspect-ratio:360/520;border-radius:4px;overflow:hidden;box-shadow:0 3px 8px #0007}
+.th.on .wrap{outline:3px solid #c9a96a;outline-offset:2px}
+.th .sheet{pointer-events:none;transform:scale(var(--k,.3))}
+.th .ctb{font-family:var(--pf);font-size:var(--fs);white-space:pre-wrap;padding:16px 6px 2px;max-width:80%}
+.th.plus .wrap{border:2px dashed #f3e6d366;box-shadow:none;display:flex;align-items:center;justify-content:center;font:700 32px Outfit;color:#f3e6d3aa}
