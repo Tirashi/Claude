@@ -1,10 +1,10 @@
-/* Racines : fiche de l'accueil (voir accueil-outils.js). Prototype M1 du 05/12 : jardin zen en temps réel, démo, pas de classement. */
+/* Racines : fiche de l'accueil (voir accueil-outils.js). Ferme à aménager en temps réel (07/12), démo, pas de classement. */
 Ludo.fiche({
   k: "racines/index.html",
   carte: {n: "RACINES", img: "racines/etiquette.jpg", jaq: "racines/jaquette.jpg", s: "RACINES", ic: "racines", fam: "32", lb: "linear-gradient(#e9f3d8, #bcd89a)", lt: "#3b5a2a", sh: "#8fb870", demo: true,
-    d: "Un petit jardin qui pousse en vrai temps : plante, arrose, reviens plus tard. Les graines changent parfois d'espèce, l'herbier se remplit. Une étable, une maison à aménager et une mine complètent la ferme.",
-    tags: ["JARDIN", "TEMPS REEL", "COZY"], more: []},
-  meta: {added: "2026-12-05", updated: "2026-12-05", genres: ["GESTION", "COZY"]},
+    d: "Une ferme qui pousse en vrai temps : défriche, retourne la terre où tu veux, sème légumes et fleurs et arrose-les, puis reviens plus tard. Vends ta récolte au marché, fabrique barrières, allées et arroseurs, soigne tes bêtes dans l'enclos. Les fleurs remplissent l'herbier.",
+    tags: ["FERME", "TEMPS REEL", "COZY"], more: []},
+  meta: {added: "2026-12-05", updated: "2026-12-07", genres: ["GESTION", "COZY"]},
   nom: "Racines",
   duJour: () => false,
   records: () => { const s = rk("racines.save", null); if (!s || !s.disc) return [];
