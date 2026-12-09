@@ -13,6 +13,14 @@ const PAPERS = [['uni','Uni'],['ligne','Ligné'],['marge','Marge'],['carreaux','
 const PAL = ['#1b1b1f','#ffffff','#e0475b','#8b3a2f','#f2a900','#ffe58a','#4f7a4a','#9fd36b','#2f6f73','#3d5afe','#6a4a8c','#ff8fb1','#c2703a','#e8c9a0','#8a8fa5','#3b2b1e'];
 const INKS = ['#2b2540','#c0392b','#2c6bb0','#2f7d4a','#111111'];
 const FONTS = [['comic','Comic',"'Comic Sans MS','Comic Neue',cursive"],['script','Script',"'Dancing Script',cursive"],['classique','Classique',"Lora,Georgia,serif"],['machine','Machine',"'Special Elite',monospace"],['main','Écriture',"Caveat,cursive"]];
+const SAFE = /^(B|I|U|S|STRIKE|EM|STRONG|DIV|P|BR|SPAN|FONT|H1|H2|H3|UL|OL|LI|BLOCKQUOTE)$/;
+function clean(html){   // ne garde que la mise en forme : pas de script, pas d'attribut on…, pas de lien
+  const t = document.createElement('template'); t.innerHTML = html || '';
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) return; if (c.nodeType !== 1 || !SAFE.test(c.tagName)){ if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|MATH|IMG|LINK|META)$/.test(c.tagName)){ walk(c); c.replaceWith(...c.childNodes); } else c.remove(); return; }
+    [...c.attributes].forEach(a => { if (!/^(style|color)$/.test(a.name) || /url|expression/i.test(a.value)) c.removeAttribute(a.name); }); walk(c); });
+  walk(t.content); return t.innerHTML;
+}
+const lineH = pg => /ligne|marge/.test(pg.paper) ? 28 * Math.ceil(pg.fs * 1.05 / 28) + 'px' : '1.25';
 const fontCSS = k => (FONTS.find(f => f[0] === k) || FONTS[0])[2];
 
 /* ---------- sauvegarde ---------- */
@@ -24,16 +32,17 @@ function load(){
   return d;
 }
 let saveT = 0;
-function save(now){ clearTimeout(saveT); const go = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){ toast("Plus de place sur cet appareil : supprime un cahier ou des dessins."); } };
+function save(now){ clearTimeout(saveT); const go = () => { try { const j = JSON.stringify(D); localStorage.setItem(KEY, j); if (j.length > 3.5e6 && !save.warned){ save.warned = true; toast('Le journal devient lourd : pense à supprimer de vieux dessins.'); } } catch(e){ toast("Plus de place sur cet appareil : supprime un cahier ou des dessins."); } };
   if (now) go(); else saveT = setTimeout(go, 500); }
 function touch(b){ if (b) b.mod = Date.now(); save(); }
-function flush(){ const b = cur(); if (!b || S.scr !== 'page') return; const pg = b.pages[S.pg]; if (!pg) return;
+let DOMPG = null;   // la page dont le texte est à l'écran (S.pg peut déjà viser la page suivante quand on tourne)
+function flush(){ const pg = DOMPG; if (!pg || S.scr !== 'page') return;
   const ta = $('.mdta'); if (ta) pg.md = ta.value; const tx = $('.txt:not(.mdv)'); if (tx && !pg.expert) pg.html = tx.innerHTML; }
 addEventListener('pagehide', () => { flush(); save(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden){ flush(); save(true); } });
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function newPage(paper = 'ligne', like){ return {paper, font: like ? like.font : 'comic', fs: like ? like.fs : 22, html: '', md: '', expert: false, items: [], strokes: []}; }
+function newPage(paper = 'ligne', like){ return {paper, d: Date.now(), font: like ? like.font : 'comic', fs: like ? like.fs : 22, html: '', md: '', expert: false, items: [], strokes: []}; }
 function newBook(t, c, x){ return {id: uid(), t, c, x, items: [], pages: [newPage('ligne')], mod: Date.now()}; }
 const cur = () => D.books.find(b => b.id === S.b);
 D = load();
@@ -94,7 +103,6 @@ function stampURL(id){
   unpack(s).forEach((v, k) => { if (v){ x.fillStyle = v; x.fillRect(k % s.w, (k / s.w) | 0, 1, 1); } });
   return urlCache[id] = c.toDataURL();
 }
-const aspect = id => { const s = stampOf(id); return s ? s.h / s.w : 1; };
 const defaultSize = id => { const s = stampOf(id); return s ? Math.max(8, Math.min(40, s.w * 2.4)) : 20; };   // largeur en % du support
 
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -186,6 +194,7 @@ function fitSpine(title, w, h){
   let t = title; if (len(t, fs) > avail){ while (t.length > 1 && len(t + '…', fs) > avail) t = t.slice(0, -1); t = t.trimEnd() + '…'; }
   return {t, fs, len: Math.min(avail, Math.ceil(len(t, fs)) + 18)};
 }
+const lblFs = t => { const n = (t || '').length, w = Math.max(...(t || 'x').split(/\s+/).map(m => m.length)); return Math.round(clamp(Math.min(30 - Math.max(0, n - 10) * .45, 200 / Math.max(w, 1)), 16, 30)); };
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 function spineDims(b){ return {w: Math.round(clamp(34 + b.pages.length * 2.2, 36, 64)), h: 148 + (hash(b.id) % 5) * 9}; }
 function spineHTML(b){
@@ -197,15 +206,15 @@ function spineHTML(b){
 function viewLib(){
   const W = Math.min(innerWidth, 560) - 28 - 12, rows = []; let row = [], used = 0;
   D.books.concat([{plus: 1, pages: [], id: '+'}]).forEach(b => { const w = (b.plus ? 40 : spineDims(b).w) + 3; if (used + w > W && row.length){ rows.push(row); row = []; used = 0; } row.push(b); used += w; });
-  rows.push(row);
+  rows.push(row); while (rows.length < 3) rows.push([]);
   return `<div class="top">${window.ludoArtefact ? '' : '<a class="ludo-retour" href="../index.html">◀ Ludothèque</a>'}<span class="t">Ma bibliothèque</span><button class="ib" data-new="1">+ Nouveau</button></div>
-  <div class="shelf">${rows.map(r => `<div class="row">${r.map(b => b.plus ? '<button class="spine plus" data-new="1" title="Nouveau cahier">+</button>' : spineHTML(b)).join('')}</div>`).join('')}</div>
+  <div class="shelf">${rows.map((r, i) => `<div class="row">${r.length ? '' : i === rows.length - 1 ? '<span class="deco">🪴</span>' : ''}${r.map(b => b.plus ? '<button class="spine plus" data-new="1" title="Nouveau cahier">+</button>' : spineHTML(b)).join('')}</div>`).join('')}</div>
   <div class="hint">Touche un cahier pour le sortir de l'étagère, ou « + » pour en créer un nouveau.</div>`;
 }
 function viewCover(){
   const b = cur();
   return `<div class="top"><button class="ib" data-go="lib">‹ Étagère</button><span class="t" style="text-align:center">${esc(b.t)}</span></div>
-  <div class="cover-screen"><button class="book cv" data-read="1" style="border:0;padding:0;${cover(b.c, b.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl">${esc(b.t)}</span>${staticItems(b.items)}</button>
+  <div class="cover-screen"><button class="book cv" data-read="1" style="border:0;padding:0;${cover(b.c, b.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl" style="font-size:${lblFs(b.t)}px">${esc(b.t)}</span>${staticItems(b.items)}</button>
   <div class="acts"><button class="btn go" data-read="1">Ouvrir le journal (${b.pages.length} page${b.pages.length > 1 ? 's' : ''})</button><button class="btn" data-editcover="1">🎨 Modifier la couverture</button><button class="btn danger" data-delbook="1">Supprimer ce cahier</button></div></div>`;
 }
 const swatch = (c, att, on) => `<button class="sw ${on ? 'on' : ''}" ${att}="${c}" style="background:${c}"></button>`;
@@ -213,7 +222,7 @@ const trayHTML = () => `<div class="strip" style="max-width:none;justify-content
 function viewEdit(){
   const e = S.draft;
   return `<div class="top"><button class="ib" data-go="${S.editing ? 'cover' : 'lib'}">‹ Retour</button><span class="t" style="text-align:center">${S.editing ? 'Modifier la couverture' : 'Nouveau cahier'}</span></div>
-  <div class="edit"><div class="stage2" style="position:relative;display:flex;justify-content:center;width:100%"><div class="book cv" id="prev" style="${cover(e.c, e.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl" id="plbl">${esc(e.t || '…')}</span><div class="items"></div></div></div>
+  <div class="edit"><div class="stage2" style="position:relative;display:flex;justify-content:center;width:100%"><div class="book cv" id="prev" style="${cover(e.c, e.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl" id="plbl" style="font-size:${lblFs(e.t)}px">${esc(e.t || '…')}</span><div class="items"></div></div></div>
    <div class="panel"><label class="l">Titre</label><input type="text" id="ttl" value="${esc(e.t)}" maxlength="30" autocomplete="off">
     <label class="l">Couleur</label><div class="swrow">${COLORS.concat(D.custom).map(c => swatch(c, 'data-col', c === e.c)).join('')}<label class="cp" title="Choisir une couleur"><input type="color" id="cpcov" value="${e.c}"></label></div>
     <label class="l">Texture</label><div class="txrow">${TEXS.map(([k, l]) => `<button class="tx ${k === e.x ? 'on' : ''}" data-tex="${k}" style="${cover(e.c, k)}">${l}</button>`).join('')}</div>
@@ -232,18 +241,19 @@ function viewPage(){
   else if (write) sub = pg.expert ? `<div class="sub fmt"><button data-fs="-1">A−</button><button data-fs="1">A+</button><button data-subfont="1">Aa</button><button data-mdview="1" style="width:auto;padding:0 12px">${S.mdview ? '✎ Source' : '👁 Aperçu'}</button><button data-expert="1" class="on" title="Quitter le mode expert">&lt;/&gt;</button></div><div class="mdhelp"># Titre &nbsp; **gras** &nbsp; *italique* &nbsp; __souligné__ &nbsp; ~~barré~~ &nbsp; - liste &nbsp; &gt; citation</div>` : fmt + colRow('data-tc', 'cpkt');
   else if (S.mode === 'eraser') sub = '<div class="sub" style="font-size:13px;opacity:.7;min-height:38px">La gomme efface le dessin.</div>';
   else sub = colRow('data-pc', 'cpk');
-  const txtEl = pg.expert ? (S.mdview ? `<div class="txt mdv">${mdToHtml(pg.md)}</div>` : `<textarea class="mdta" spellcheck="false">${esc(pg.md)}</textarea>`) : `<div class="txt ${pg.paper}" contenteditable="true" spellcheck="false">${pg.html}</div>`;
+  const txtEl = pg.expert ? (S.mdview ? `<div class="txt mdv">${mdToHtml(pg.md)}</div>` : `<textarea class="mdta" spellcheck="false">${esc(pg.md)}</textarea>`) : `<div class="txt ${pg.paper}" contenteditable="true" spellcheck="false">${clean(pg.html)}</div>`;
   return `<div class="top"><button class="ib" data-go="cover">‹</button><span class="t">${esc(b.t)}</span><button class="ib" data-editcover="1">🎨</button></div>
-  <div class="stage"><div class="sheetbox"><div class="sheet ${write || stampM ? 'nodraw' : 'drawing'}" style="${paperCSS(pg.paper)};--pf:${fontCSS(pg.font)};--fs:${pg.fs}px">${txtEl}<div class="items"></div></div></div></div>
+  <div class="stage"><div class="sheetbox"><div class="sheet ${write || stampM ? 'nodraw' : 'drawing'}${stampM ? ' stampm' : ''}" style="${paperCSS(pg.paper)};--pf:${fontCSS(pg.font)};--fs:${pg.fs}px;--lh:${lineH(pg)}">${txtEl}<div class="items"></div><div class="folio">${pg.d ? new Date(pg.d).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + ' · ' : ''}${S.pg + 1}</div></div><div class="edge"></div></div></div>
   <div class="pg"><button data-pg="-1" title="Page précédente">‹</button><span>Page ${S.pg + 1} / ${n}</span><button data-pg="1" title="Page suivante">›</button><button data-add="1">+ page</button><button data-subpaper="1">📄 Papier</button>${write || stampM ? '' : '<button data-undo="1" title="Annuler le dernier trait">↶</button>'}</div>
-  <div class="bar"><div class="tools">${[['write', '⌨ Écrire'], ['pen', '✏ Stylo'], ['marker', '🖍 Surl.'], ['eraser', '⌫ Gomme'], ['stamp', '🔖 Tampon']].map(([k, l]) => `<button class="${k === S.mode && !S.sub ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>${sub}</div>`;
+  <div class="bar"><div class="tools">${[['write', '⌨', 'Écrire'], ['pen', '✏️', 'Stylo'], ['marker', '🖍️', 'Surligner'], ['eraser', '🧽', 'Gomme'], ['stamp', '🔖', 'Tampons']].map(([k, i, l]) => `<button class="${k === S.mode && !S.sub ? 'on' : ''}" data-mode="${k}"><span class="ic">${i}${k === 'pen' || k === 'marker' ? `<i class="dot" style="background:${esc(S.pc)}"></i>` : ''}</span>${l}</button>`).join('')}</div>${sub}</div>`;
 }
 function fit(){
   const st = $('.stage'), box = $('.sheetbox'); if (!st || !box) return;
   const s = Math.min((st.clientWidth - 24) / PW, (st.clientHeight - 8) / PH); S.scale = s;
   box.style.width = PW * s + 'px'; box.style.height = PH * s + 'px'; $('.sheet').style.transform = `scale(${s})`;
 }
-addEventListener('resize', () => { if (S.scr === 'page') fit(); });
+let rzT = 0, rzW = innerWidth;
+addEventListener('resize', () => { if (S.scr === 'page') fit(); else if (S.scr === 'lib' && innerWidth !== rzW){ clearTimeout(rzT); rzT = setTimeout(() => { rzW = innerWidth; render(); }, 150); } });
 
 /* ---------- dessin à main levée (traits vectoriels : petits à sauvegarder, nets à toutes les tailles) ---------- */
 let CV = null;
@@ -262,11 +272,11 @@ function setupCanvas(){
   const g = cv.getContext('2d'); g.scale(k, k); CV = {cv, g}; replay();
   let st = null;
   const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * PW * 10) / 10, Math.round((e.clientY - r.top) / r.height * PH * 10) / 10]; };
-  cv.onpointerdown = e => { if (e.button) return; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e), m = S.mode === 'marker' ? 'm' : S.mode === 'eraser' ? 'e' : 'p';
+  cv.onpointerdown = e => { if (e.button || !e.isPrimary || st) return; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e), m = S.mode === 'marker' ? 'm' : S.mode === 'eraser' ? 'e' : 'p';
     st = {m, c: m === 'e' ? '#000' : S.pc, w: m === 'm' ? 16 : m === 'e' ? 24 : 3, p: [x, y]}; drawStroke(g, st); };
-  cv.onpointermove = e => { if (!st) return; const [x, y] = pos(e), n = st.p.length; if (Math.hypot(x - st.p[n - 2], y - st.p[n - 1]) < 1.5) return;
+  cv.onpointermove = e => { if (!st || !e.isPrimary) return; const [x, y] = pos(e), n = st.p.length; if (Math.hypot(x - st.p[n - 2], y - st.p[n - 1]) < 1.5) return;
     st.p.push(x, y); const seg = {m: st.m, c: st.c, w: st.w, p: st.p.slice(-4)}; if (seg.p.length === 4) drawStroke(g, seg); };
-  cv.onpointerup = cv.onpointercancel = () => { if (!st) return; pg.strokes.push(st); const wasM = st.m === 'm'; st = null; if (wasM) replay(); touch(cur()); };
+  cv.onpointerup = cv.onpointercancel = e => { if (!st || !e.isPrimary) return; pg.strokes.push(st); const wasM = st.m === 'm'; st = null; if (wasM) replay(); touch(cur()); };
 }
 
 /* ---------- atelier de tampons ---------- */
@@ -287,8 +297,8 @@ function setupEd(){
   const e = S.ed, cv = $('#sed'), x = cv.getContext('2d');
   const paint = () => { const c = 640 / e.n; x.clearRect(0, 0, 640, 640);
     for (let j = 0; j < e.n; j++) for (let i = 0; i < e.n; i++){ x.fillStyle = (i + j) % 2 ? '#e9e9ef' : '#fff'; x.fillRect(i * c, j * c, c, c); const v = e.g[j * e.n + i]; if (v){ x.fillStyle = v; x.fillRect(i * c, j * c, c, c); } }
-    x.strokeStyle = '#0000001c'; x.lineWidth = 1; x.beginPath(); for (let k = 0; k <= e.n; k++){ x.moveTo(k * c, 0); x.lineTo(k * c, 640); x.moveTo(0, k * c); x.lineTo(640, k * c); } x.stroke();
-    const p = packStamp(e.n, e.g), pv = $('#pv'); if (p){ const c2 = document.createElement('canvas'); c2.width = p.w; c2.height = p.h; const y = c2.getContext('2d'); unpack(p).forEach((v, k) => { if (v){ y.fillStyle = v; y.fillRect(k % p.w, (k / p.w) | 0, 1, 1); } }); pv.src = c2.toDataURL(); pv.style.width = Math.min(64, p.w * 3) + 'px'; pv.style.height = Math.min(64, p.h * 3) * (p.h / p.w > 1 ? 1 : 1) + 'px'; pv.style.height = 'auto'; pv.hidden = false; } else pv.hidden = true; };
+    [[1, '#0000001c', 1], [4, '#00000033', 1], [e.n / 2, '#3d5afe66', 2]].forEach(([q, col, lw]) => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); for (let k = 0; k <= e.n; k += q){ x.moveTo(k * c, 0); x.lineTo(k * c, 640); x.moveTo(0, k * c); x.lineTo(640, k * c); } x.stroke(); });
+    const p = packStamp(e.n, e.g), pv = $('#pv'); if (p){ const c2 = document.createElement('canvas'); c2.width = p.w; c2.height = p.h; const y = c2.getContext('2d'); unpack(p).forEach((v, k) => { if (v){ y.fillStyle = v; y.fillRect(k % p.w, (k / p.w) | 0, 1, 1); } }); pv.src = c2.toDataURL(); pv.style.width = Math.min(64, p.w * 3) + 'px'; pv.style.height = 'auto'; pv.hidden = false; } else pv.hidden = true; };
   const set = (i, j) => { if (i < 0 || j < 0 || i >= e.n || j >= e.n) return; const v = e.tool === 'eraser' ? '' : e.col; e.g[j * e.n + i] = v; if (e.sym) e.g[j * e.n + (e.n - 1 - i)] = v; };
   const fill = (i, j) => { const t = e.g[j * e.n + i]; if (t === e.col) return; const st = [[i, j]]; while (st.length){ const [a, b] = st.pop(); if (a < 0 || b < 0 || a >= e.n || b >= e.n || e.g[b * e.n + a] !== t) continue; e.g[b * e.n + a] = e.col; st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); } };
   const cell = ev => { const q = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - q.left) / q.width * e.n), Math.floor((ev.clientY - q.top) / q.height * e.n)]; };
@@ -305,12 +315,13 @@ const pageCfg = () => ({bar: () => $('.stage'), change: () => touch(cur())});
 const coverCfg = () => ({bar: () => $('.edit .stage2'), change: () => {}});
 function snapshot(){
   const box = $('.sheetbox'); if (!box) return null; const c = box.cloneNode(true), cv = box.querySelector('canvas'), cc = c.querySelector('canvas');
-  if (cc){ const im = document.createElement('img'); im.src = cv.toDataURL(); im.style.cssText = `position:absolute;inset:0;width:${PW}px;height:${PH}px;z-index:2`; cc.replaceWith(im); }
+  if (cc){ cc.width = cv.width; cc.height = cv.height; cc.getContext('2d').drawImage(cv, 0, 0); }
   c.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable')); c.querySelectorAll('.selbar,.rot,.hd').forEach(e => e.remove());
   return {el: c, left: box.offsetLeft, top: box.offsetTop};
 }
 function render(flip){
   flush(); const snap = flip ? snapshot() : null; SEL = null;
+  DOMPG = S.scr === 'page' ? cur().pages[S.pg] : null;
   $('#app').innerHTML = VIEWS[S.scr]();
   if (S.scr === 'page'){ fit(); setupCanvas(); mountItems($('.sheet .items'), cur().pages[S.pg].items, pageCfg()); }
   else if (S.scr === 'edit') mountItems($('#prev .items'), S.draft.items, coverCfg());
@@ -322,7 +333,13 @@ function putStamp(id){   // pose un tampon sur la page ou la couverture en cours
   const page = S.scr === 'page', items = page ? cur().pages[S.pg].items : S.draft.items, layer = page ? $('.sheet .items') : $('#prev .items'), cfg = page ? pageCfg() : coverCfg();
   addStamp(items, id); mountItems(layer, items, cfg); const el = layer.lastChild; select(el, items[items.length - 1], items, cfg); cfg.change();
 }
-const go = scr => { S.scr = scr; S.sub = null; render(); };
+const go = scr => { S.scr = scr; S.sub = null; render(); arm(); };
+/* bouton « retour » du téléphone : on remonte d'un écran au lieu de quitter le journal */
+let armed = false;
+function arm(){ if (S.scr !== 'lib' && !armed){ history.pushState({journal: 1}, ''); armed = true; } }
+addEventListener('popstate', () => { armed = false; if (!$('#modal').hidden){ $('#modal').hidden = true; arm(); return; }
+  const up = {page: 'cover', cover: 'lib', edit: S.editing ? 'cover' : 'lib'}[S.scr];
+  if (S.scr === 'stamp'){ S.pending = null; S.stampDone = null; go(S.from || 'lib'); } else if (up){ keepTitle(); go(up); } else history.back(); });
 function keepTitle(){ const i = $('#ttl'); if (i) S.draft.t = i.value; }
 function addCustom(v){ if (!PAL.includes(v) && !COLORS.includes(v) && !INKS.includes(v) && !D.custom.includes(v)){ D.custom.unshift(v); D.custom = D.custom.slice(0, 4); save(); } }
 
@@ -376,13 +393,14 @@ document.addEventListener('click', e => {
     save(true); S.pending = S.from && S.from !== 'lib' ? S.stampDone : null; S.stampDone = null; go(S.from || 'lib'); return; }
   if (d.eddel){ ask('Supprimer ce tampon de ta collection ? (Les tampons déjà posés disparaîtront.)', 'Supprimer', () => { D.stamps = D.stamps.filter(s => s.id !== ed.id); D.books.forEach(bk => { bk.items = bk.items.filter(i => i.sid !== ed.id); bk.pages.forEach(p => p.items = p.items.filter(i => i.sid !== ed.id)); }); save(true); newEd(16); render(); }, true); return; }
 });
+document.addEventListener('paste', e => { if (!e.target.closest || !e.target.closest('.txt,.tbe')) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
 document.addEventListener('pointerdown', e => { if (e.target.closest('[data-fmt],[data-tc],[data-fs]')) e.preventDefault(); });
 let TSEL = null;
 document.addEventListener('selectionchange', () => { const q = getSelection(), t = $('.txt'); if (t && q.rangeCount && t.contains(q.anchorNode)) TSEL = q.getRangeAt(0).cloneRange(); });
 function fmtSave(){ flush(); touch(cur()); }
 document.addEventListener('input', e => {
   const id = e.target.id, v = e.target.value;
-  if (id === 'ttl'){ S.draft.t = v; const l = $('#plbl'); if (l) l.textContent = v || '…'; }
+  if (id === 'ttl'){ S.draft.t = v; const l = $('#plbl'); if (l){ l.textContent = v || '…'; l.style.fontSize = lblFs(v) + 'px'; } }
   else if (id === 'cpk') S.pc = v;
   else if (id === 'cpkt'){ const tx = $('.txt'); if (tx){ tx.focus(); if (TSEL){ const q = getSelection(); q.removeAllRanges(); q.addRange(TSEL); } document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, v); fmtSave(); } }
   else if (id === 'cped') S.ed.col = v;

@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 09/12 : Mon journal, revue
+Bug de la page ajoutée qui recopiait le texte corrigé (`DOMPG`), revue du code et retouches visuelles (détail dans [`journal.md`](journal.md) § Revue du 09/12) ; cache v201.
+
 ## 06/12 : Mon journal
 Maquette 3 (packs itch.io) : le pixel pour le décor est refusé, textures dessinées retenues, mode expert gardé. Programmé dans `journal/` : étagère (tranches ajustées), couverture, pages (papiers, polices, mise en forme, Markdown, texte déplaçable, dessin vectoriel), atelier de tampons rognés, pose / rotation / taille, page qui tourne ; fiche, objet d'étagère, icône, jaquette, polices dans `polices/`, crédits, `sw.js` v200. Voir [`specs/journal.md`](journal.md).
 

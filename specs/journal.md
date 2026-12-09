@@ -20,5 +20,13 @@ Demande du 05/12 : un outil pour dessiner et écrire. Cahiers avec titre, couleu
 - Mise en forme du texte : `execCommand` sur la sélection (boutons qui ne volent pas le focus : `pointerdown` annulé). Le Markdown perd la couleur du texte.
 - localStorage ≈ 5 Mo partagés avec les autres jeux : message si l'écriture échoue.
 
+## Revue du 09/12
+- **Bug corrigé** : ajouter une page (ou tourner la page) recopiait le texte de la page quittée dans la nouvelle. `render()` appelait `flush()` après que `S.pg` avait déjà changé ; `flush()` écrit maintenant dans `DOMPG`, la page réellement affichée.
+- Texte des pages nettoyé à l'affichage (`clean()` : seulement la mise en forme, pas de script ni d'attribut `on…`, utile pour les sauvegardes importées par `LUDO1-`) ; collage en texte brut.
+- Marge de gauche de 62 px seulement sur le papier « Marge » ; hauteur de ligne calée sur les lignes (28 px, ou 56 si la police est grande).
+- Dessin à un seul doigt (`isPrimary`) ; le texte ne s'ouvre plus en mode tampon ; page qui tourne copiée par `drawImage`.
+- Bouton retour du téléphone : remonte d'un écran (`history.pushState` / `popstate`) ; étagère redessinée si l'écran change de largeur ; message quand la sauvegarde dépasse 3,5 Mo.
+- Visuel : bibliothèque en meuble (fond en planches, montants, au moins 3 étagères, une plante), page de cahier (ombre de reliure, tranche des pages, date et numéro de page), outils avec icône au-dessus du nom et pastille de la couleur, étiquette de couverture à la taille du titre, grille de l'atelier marquée tous les 4 carreaux et au milieu.
+
 ## À faire
-Essai sur le téléphone ; thème clair ; copie d'un cahier ; export image d'une page ; artefact (à demander).
+Essai sur le téléphone ; thème clair ; copie d'un cahier ; export image d'une page ; 
