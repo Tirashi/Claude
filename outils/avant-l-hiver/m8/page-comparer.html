@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avant l'hiver — comparaison des directions</title>
+<meta name="claude:search" content="Avant l'hiver, maquette de comparaison : la même petite usine et son quartier rendus tels quels, sur la côte du Nord polie (couleurs ternies, salissure, lumière d'automne) et sur une lune glacée avant la longue nuit (régolithe, givre, géante gazeuse, modules habitables).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Comparaison : la scène plein écran, trois onglets de style et trois vues en bas. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:14px/1.4 Outfit,system-ui,sans-serif;color:#eef1f3;background:#0b0f14;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  --pn:rgba(20,26,32,.88);--ln:rgba(255,255,255,.13);--mu:#a3b0ba;--ac:#f2b431}
+#ciel{position:fixed;inset:0;background:linear-gradient(#6f9fd0,#b9d2e6 55%,#dce7ee)}
+body.s-A #ciel{background:linear-gradient(#86a9cc,#c9d8e2 50%,#e6dfcd)}
+body.s-B #ciel{background:radial-gradient(120% 70% at 30% 100%,#1c2740,#0a0f1c 55%,#04060b)}
+#etoiles{position:absolute;inset:0;width:100%;height:100%;display:none}
+#planete{position:absolute;display:none;width:62vmin;height:62vmin;right:-12vmin;top:4vmin;border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,rgba(255,240,220,.28),transparent 45%),repeating-linear-gradient(-18deg,#c8a47a 0 5%,#b0855e 5% 8%,#dcc6a2 8% 13%,#a06e4c 13% 15%,#cdb08a 15% 21%);
+  box-shadow:inset -9vmin -5vmin 12vmin rgba(4,6,12,.92),0 0 8vmin rgba(255,200,150,.12)}
+#planete:after{content:"";position:absolute;left:-22%;top:41%;width:144%;height:18%;border-radius:50%;border:1.2vmin solid rgba(220,205,180,.35);transform:rotate(-18deg)}
+body.s-B #etoiles,body.s-B #planete{display:block}
+#scene{position:fixed;inset:0;touch-action:none}
+#scene canvas{position:absolute;inset:0;display:block}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px;pointer-events:none}
+#top b{font-weight:800;letter-spacing:.02em;background:var(--pn);border:1px solid var(--ln);padding:6px 10px;font-size:13px}
+#bTour{position:fixed;right:10px;top:calc(48px + env(safe-area-inset-top));font:600 12px Outfit,sans-serif;color:#eef1f3;background:var(--pn);border:1px solid var(--ln);padding:7px 10px}
+#bTour.on{border-color:var(--ac);color:var(--ac)}
+#bas{position:fixed;left:0;right:0;bottom:0;padding:0 0 env(safe-area-inset-bottom);background:var(--pn);border-top:1px solid var(--ln);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#styles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 10px 0}
+#styles button{font:800 13px Outfit,sans-serif;color:#eef1f3;background:transparent;border:1px solid var(--ln);padding:9px 4px}
+#styles button small{display:block;font-weight:600;font-size:11px;color:var(--mu)}
+#styles button.on{background:var(--ac);color:#1a1d20;border-color:var(--ac)}#styles button.on small{color:#3a3320}
+#ligne{display:flex;align-items:center;gap:6px;padding:8px 10px 0}
+#vues{display:flex;gap:6px;flex:1}
+#vues button,#plie{font:600 12px Outfit,sans-serif;color:#eef1f3;background:transparent;border:1px solid var(--ln);padding:6px 10px}
+#vues button.on{border-color:var(--ac);color:var(--ac)}
+#fd{margin:0;padding:8px 12px 12px;color:#d6dde2;font-size:13px}
+body.plie #fd{display:none}
+@media (min-width:800px){#bas{max-width:560px;margin:0 0 12px 12px;border:1px solid var(--ln)}}
+</style></head><body>
+<div id="ciel"><canvas id="etoiles"></canvas></div>
+<div id="scene"></div>
+<div id="top"><b>AVANT L'HIVER · QUELLE DIRECTION ?</b></div>
+<button id="bTour" class="on">⟳ Rotation</button>
+<div id="bas">
+  <div id="styles"><button data-s="av">Avant<small>maquette 8</small></button><button data-s="A">A · La côte<small>polie</small></button><button data-s="B">B · La lune<small>glacée</small></button></div>
+  <div id="ligne"><div id="vues"><button class="on">Ensemble</button><button>Usine</button><button>Quartier</button></div><button id="plie">texte</button></div>
+  <p id="fd"></p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*__JS__*/
+</script>
+</body></html>

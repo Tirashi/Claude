@@ -584,7 +584,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 
 const GAL=typeof GALERIE!=='undefined'&&!!GALERIE;// galerie des modèles : sans la carte
 function R3D(){
-  const T=THREE;
+  const T=THREE,HK=window.R3HOOK||null;// HK : crochets de style (maquette de comparaison), absent ailleurs
   const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setClearColor(0,0);ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
   const el=ren.domElement;$('#scene').appendChild(el);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,1,1600);
@@ -592,7 +592,7 @@ function R3D(){
   const C=h=>new T.Color(h).convertSRGBToLinear();
   const hemi=new T.HemisphereLight(0xd4e6ff,0x6a5a40,.95);scene.add(hemi);
   const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(GAL?2048:4096,GAL?2048:4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.03;sun.shadow.camera.near=10;sun.shadow.camera.far=500;scene.add(sun,sun.target);
-  const world=new T.Group();scene.add(world);
+  const world=new T.Group();scene.add(world);if(HK&&HK.init)HK.init({T,scene,hemi,sun,ren,C});
   function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
   const TX={
     clad:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#d9d9d9';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle='#efefef';x.fillRect(i,0,3,h);x.fillStyle='#b0b0b0';x.fillRect(i+3,0,1,h)}for(let k=0;k<26;k++){x.fillStyle='rgba(60,50,40,.05)';x.fillRect(Math.random()*w,Math.random()*h*.5,2+Math.random()*5,h)}}),
@@ -615,7 +615,8 @@ function R3D(){
     trapO:new T.MeshStandardMaterial({color:C('#e8742a'),emissive:C('#e8742a'),emissiveIntensity:.35,roughness:.5}),trapI:new T.MeshStandardMaterial({color:C('#27b59b'),emissive:C('#27b59b'),emissiveIntensity:.35,roughness:.5}),
     beltS:new T.MeshStandardMaterial({map:TX.beltS,roughness:.85}),asph:mat('#4a4c4e',{roughness:.95,map:TX.conc}),brick:mat('#8c4a36',{roughness:.85,map:TX.rust}),
     door:mat('#9ba3a8',{map:TX.roof,roughness:.5,metalness:.4}),hot:new T.MeshStandardMaterial({color:C('#3a1000'),emissive:C('#ff6a1a'),emissiveIntensity:2.2})};
-  const add=(g,m,x,y,z,par=world,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;par.add(o);return o};
+  const add=(g,m,x,y,z,par=world,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;par.add(o);if(HK&&HK.mesh)HK.mesh(o);return o};
+  if(HK&&HK.mats)HK.mats(M,{mat,C,TX});
   const BX=new T.BoxGeometry(1,1,1),CY={},SPH=new T.SphereGeometry(1,16,12);
   const cylG=(k,seg)=>{const key=k+'_'+seg;return CY[key]||(CY[key]=new T.CylinderGeometry(k,1,1,seg))};
   function box(w,h,d,x,y,z,m,par){const o=add(BX,m,x,y+h/2,z,par);o.scale.set(w,h,d);return o}
@@ -716,11 +717,11 @@ function R3D(){
   /* ---- modèles des bâtiments (repère local : centre de l'empreinte, avant vers +x) ---- */
   const ORECOL={fer:'#9c4c2a',charbon:'#26292e',cuivre:'#b8743e'};
   const RESCOL={bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
-  function slab(g,w,h,m=M.conc){const s=tbox(w-.12,.16,h-.12,0,0,0,m,g,4);s.castShadow=false;return s}
+  function slab(g,w,h,m=M.conc){if(HK&&HK.slab)m=HK.slab(m,M,mat);const s=tbox(w-.12,.16,h-.12,0,0,0,m,g,4);s.castShadow=false;return s}
   // trappe : un petit sas au bord de l'empreinte, ouverture sombre et cadre orange (sortie) ou vert d'eau (entrée)
   function trap(g,k,s,i,out){const[lx,lz]=portLocal(k,s,i,-.34),t=new T.Group();t.position.set(lx,0,lz);t.rotation.y=-s*Math.PI/2;g.add(t);const cm=out?M.trapO:M.trapI;
     box(.6,1.02,1.04,-.02,.1,0,M.steelD,t);box(.05,.62,.74,.3,.22,0,M.dark,t);box(.1,.14,1.08,.3,.98,0,cm,t);[-.46,.46].forEach(z=>box(.1,.88,.1,.3,.1,z,cm,t));
-    box(.36,.05,.8,.46,.13,0,M.steel,t);if(out){const a=add(new T.ConeGeometry(.16,.3,3),cm,.32,1.32,0,t);a.rotation.z=-Math.PI/2}}
+    box(.36,.05,.8,.46,.13,0,M.steel,t);if(out){const a=add(new T.ConeGeometry(.16,.3,3),cm,.32,1.32,0,t);a.rotation.z=-Math.PI/2}if(HK&&HK.trap)HK.trap(t,out)}
   function sawRoof(par,x0,z0,w,d,y,n,hh=1.2){const tw=w/n,s=new T.Shape();s.moveTo(0,0);s.lineTo(tw,0);s.lineTo(tw,hh);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});
     for(let i=0;i<n;i++){add(g,M.roof,x0+i*tw,y,z0,par);box(.06,hh*.8,d*.98,x0+(i+1)*tw-.04,y+.05,z0+d/2,M.glass,par)}}
   const flatArrow=(()=>{const s=new T.Shape();s.moveTo(-.3,-.12);s.lineTo(.02,-.12);s.lineTo(.02,-.26);s.lineTo(.32,0);s.lineTo(.02,.26);s.lineTo(.02,.12);s.lineTo(-.3,.12);s.closePath();const g=new T.ShapeGeometry(s);g.rotateX(-Math.PI/2);return g})();
@@ -1007,6 +1008,7 @@ function R3D(){
       lamp(g,9.9,-1.8,8.5);lamp(g,-6.1,2.1,8.5);
       return{}},
   };
+  if(HK&&HK.models)HK.models(MODEL,{T,M,mat,C,add,box,tbox,cyl,obox,beam,pipe,slab,glow,lamp,rail,ladder,crate,winX,vent,acUnit,SPH,MCAP});
   function ctn(par,x,y,z,m){const c=new T.Group();c.position.set(x,y,z);par.add(c);tbox(4,1.6,1.6,0,0,0,m,c,1);for(let i=-1.8;i<=1.81;i+=.3)box(.04,1.52,1.63,i,.04,0,m,c);box(.05,1.45,1.45,2.0,.07,0,M.steelD,c);return c}
   function roof2r(par){obox([-2.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par);obox([-.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par)}
   function roof2z(par,x0,x1,z0,z1,y0,y1){const xc=(x0+x1)/2,zc=(z0+z1)/2,w=x1-x0+.3;obox([xc,y0,z0-.15],[xc,y1,zc],w,.08,M.roof,par);obox([xc,y0,z1+.15],[xc,y1,zc],w,.08,M.roof,par)}
@@ -1205,7 +1207,7 @@ function R3D(){
     const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size;if(lk!==linkKey){linkKey=lk;buildWires()}
     updCam();
     snowM.opacity=S.snow*.9;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
-    hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';
+    hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});
     wn.offset.set(t*.012,t*.02);TX.belt.offset.x=-S.bphase;
     // marchandises sur les tapis, fusionneurs et séparateurs
     const n={};for(const k in IT)n[k]=0;
@@ -1268,7 +1270,7 @@ function R3D(){
     if(S.sel&&S.b.includes(S.sel)){const b=S.sel,bx=bxOf(b);selBox.visible=true;if(bx){bx.getSize(selBox.scale).addScalar(.3);bx.getCenter(selBox.position)}else{const h=isNode(b)?1:5;selBox.scale.set(b.fw+.25,h,b.fh+.25);selBox.position.set(b.x+b.fw/2,h/2,b.y+b.fh/2)}}else selBox.visible=false;
     if(tutoI){tutoI.visible=tutoL.visible=S.tuto;const k=Math.min(1.9,cam.dist*.016);tutoL.scale.set(k*7.5,k,1);tutoL.position.y=2+k}tutoM.opacity=.55+.35*Math.sin(t*4);
     ren.render(scene,camera)}
-  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR}}
+  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}
 
