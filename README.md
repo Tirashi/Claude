@@ -4,7 +4,7 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 
 **Réflexion et jeux du jour**
 
-- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes et moustiques en dix niveaux, en protégeant miettes, gâteau et salades — mais pas les abeilles.
+- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes, moustiques, sauterelles et la reine des fourmis en treize niveaux à étoiles, en protégeant miettes, gâteau et salades — mais pas les abeilles ni les escargots. Défi du jour classé, chasse sans fin et bestiaire.
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
 - [`allees-et-venues/index.html`](allees-et-venues/index.html) : **Allées et Venues** (démo), un jeu de routes où les maisons ont des besoins : relie chaque maison au bon commerce (pain, livres, fleurs…) pour garder le village heureux. Trois cartes à étoiles, une carte du jour, thème clair ou sombre.
 - [`racines/index.html`](racines/index.html) : **Racines** (démo), une ferme qui pousse en vrai temps : défriche, retourne la terre où tu veux, sème légumes et fleurs, arrose, reviens plus tard ; vends au marché, fabrique barrières et allées, soigne tes bêtes dans l'enclos ; les graines de fleurs changent parfois d'espèce et remplissent l'herbier ; maison à aménager, mine.
