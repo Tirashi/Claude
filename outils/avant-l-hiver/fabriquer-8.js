@@ -1,7 +1,7 @@
 // Fabrique maquettes/avant-l-hiver-8.html à partir des morceaux de m8/ (page, simulation, vue plan, 3D, interface).
 // Usage : node outils/avant-l-hiver/fabriquer-8.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'m8');
-const js=['sim.js','plan.js','r3d.js','ui.js'].map(f=>fs.readFileSync(path.join(ici,f),'utf8')).join('\n');
+const js=['sim.js','plan.js','r3d.js','style.js','ui.js'].map(f=>fs.readFileSync(path.join(ici,f),'utf8')).join('\n');
 const page=fs.readFileSync(path.join(ici,'page.html'),'utf8');
 if(!page.includes('/*__JS__*/'))throw new Error('repère /*__JS__*/ introuvable');
 const out=page.replace('/*__JS__*/',()=>js);

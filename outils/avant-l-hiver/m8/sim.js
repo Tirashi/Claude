@@ -25,11 +25,10 @@ const K={
   gen:{nom:'Centrale au charbon',court:'Centrale',w:6,h:6,cost:{bois:10,lingot:10},colon:1,inp:{charbon:1},in:[[2,3]],desc:'Brûle du charbon (6 / min à pleine charge) et donne 20 kW. Alimente les machines à 9 cases autour.'},
   pole:{nom:'Pylône',w:1,h:1,cost:{bois:2},desc:'Prolonge le réseau : il se relie à un pylône ou une centrale à moins de 16 cases, et alimente les machines à 9 cases autour.'},
   stock:{nom:'Aire de stockage',court:'Stockage',w:5,h:4,cost:{bois:6,lingot:2},in:[[2,2]],out:[[0,2]],desc:'Un tampon sur une ligne : garde jusqu\'à 200 ressources d\'une seule sorte (tas pour le vrac, palettes pour le reste) et les rend au rythme de l\'aval. Ne compte pas dans les stocks.'},
-  zone:{nom:'Zone d\'habitation',court:'Habitat',w:1,h:1,cost:{},desc:'Glisser pour tracer un quartier (8 × 7 cases au moins). Rues, lampadaires et immeubles y poussent tout seuls, tant que son magasin est approvisionné et que l\'entrepôt a du bois et des lingots.'},
-  market:{nom:'Magasin du village',court:'Magasin',w:8,h:5,cost:{bois:14,lingot:4},in:[[2,2],[0,2],[1,4]],desc:'Un dépôt de distribution à coller contre une zone d\'habitation (la halle du côté du quartier). Trois trappes. Il reçoit le poisson (nourriture) et le charbon (chauffage) des habitants, 200 de chaque au plus.'},
-  food:{nom:'Marché aux vivres',court:'Marché',w:6,h:4,cost:{bois:8,lingot:4},in:[[2,2]],desc:'À coller contre une zone d\'habitation : un hangar où le quartier vient chercher ses vivres. Il reçoit le poisson et le charbon (pour le chauffage) par sa trappe arrière.'},
-  house:{nom:'Immeuble ouvrier',court:'Immeuble',w:6,h:5,cost:{bois:12,lingot:4},desc:'Loge 8 ouvriers. Il pousse tout seul dans une zone d\'habitation ; ses habitants mangent et se chauffent au magasin du village.'},
-  depot:{nom:'Entrepôt central',w:8,h:8,in:[[0,2],[0,5],[1,2],[1,5],[2,2],[2,5],[3,2],[3,5]],desc:'Huit trappes, deux par côté. Son stock sert à construire (et à faire grandir le village). Il ne nourrit pas les habitants : c\'est le rôle du magasin.'},
+  zone:{nom:'Zone d\'habitation',court:'Habitat',w:1,h:1,cost:{},desc:'Glisser pour tracer un quartier (8 × 7 cases au moins). Rues, lampadaires et immeubles y poussent tout seuls, tant que son marché est approvisionné et que l\'entrepôt a du bois et des lingots.'},
+  market:{nom:'Marché aux vivres',court:'Marché',w:6,h:4,cost:{bois:8,lingot:4},in:[[2,2],[0,2]],desc:'Un long hangar à coller contre une zone d\'habitation : le quartier y vient chercher ses vivres. Il reçoit le poisson et le charbon (pour le chauffage) par ses deux trappes, aux deux bouts.'},
+  house:{nom:'Immeuble ouvrier',court:'Immeuble',w:6,h:5,cost:{bois:12,lingot:4},desc:'Loge 8 ouvriers. Il pousse tout seul dans une zone d\'habitation ; ses habitants mangent et se chauffent au marché aux vivres.'},
+  depot:{nom:'Entrepôt central',w:8,h:8,in:[[0,2],[0,5],[1,2],[1,5],[2,2],[2,5],[3,2],[3,5]],desc:'Huit trappes, deux par côté. Son stock sert à construire (et à faire grandir le village). Il ne nourrit pas les habitants : c\'est le rôle du marché.'},
   port:{nom:'Terminal du port',w:22,h:5,in:[[3,2],[3,6],[3,10],[3,14],[3,18],[2,2],[0,2]],desc:'Sept trappes. Il ne prend que ce que demande la livraison en cours et le charge sur le navire. Livraison complète : le navire part et la Couronne envoie un pack de technologie.'},
 };
 const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
@@ -42,7 +41,7 @@ const LIVRAISONS=[
   {need:{plaque:120,moteur:40,fil:200},pack:null,titre:'Suite',d:'Les livraisons continuent et grossissent.'},
 ];
 const PORTN=['Quai, un chargeur et un caboteur','Deuxième chargeur, hangar et cargo','Réservoirs, troisième chargeur et vraquier','Portique, conteneurs et grand porte-conteneurs'];
-let TUTO=[];// chemin conseillé : le charbon de la 2e foreuse jusqu'au magasin du village
+let TUTO=[];// chemin conseillé : le charbon de la 2e foreuse jusqu'au marché aux vivres
 let S,seed;
 const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 function hash(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)}
@@ -191,7 +190,7 @@ function removeZone(z){for(const l of z.lots)if(l.b){const b=S.b.find(q=>q.id===
   for(let y=z.y;y<z.y+z.h;y++)for(let x=z.x;x<z.x+z.w;x++){const c=cell(x,y);c.zone=null;c.road=false}
   S.zones.splice(S.zones.indexOf(z),1);S.zver++;S.ver++;sfx('rm')}
 const zoneAt=(x,y)=>{const c=cell(x,y);return c&&c.zone?S.zones.find(z=>z.id===c.zone):null};
-// le magasin d'une zone : un magasin collé à son bord
+// le marché d'une zone : un marché collé à son bord
 function marketOf(z){return S.b.find(m=>m.k==='market'&&Math.max(z.x-(m.x+m.fw),0,m.x-(z.x+z.w))===0&&Math.max(z.y-(m.y+m.fh),0,m.y-(z.y+z.h))===0)||null}
 const zoneOfMarket=m=>S.zones.find(z=>marketOf(z)===m)||null;
 const housesOf=z=>S.b.filter(b=>b.k==='house'&&b.zone===z.id);
@@ -245,7 +244,7 @@ function accept(t,it,m){
   if(t.k==='depot'){S.st[it]+=1;fx(t,it);return true}
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
-    if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au magasin du village : les habitants auront chaud cet hiver.','ok')}return true}
+    if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
   if(t.k==='stock'){if(t.res&&t.res!==it||t.n>=SCAP)return false;t.res=it;t.n++;cnt(t.ra,it);return true}
   if(t.k==='smelter'){if(it!=='fer'&&it!=='cuivre')return false;if(it==='cuivre'&&!S.tech.cuivre)return false;if(t.ore&&t.ore!==it){if((t.inv[t.ore]||0)>0||t.out.length)return false;t.inv={}}t.ore=it}
   const inp=recipe(t).inp;if(!inp||!inp[it])return false;const cap=Math.max(4,inp[it]*4);if((t.inv[it]||0)>=cap)return false;
@@ -292,12 +291,12 @@ function village(dt,s){let n=0,nf=0,nh=0,po=0,ch=0;const use={poisson:0,charbon:
   S.sat={food:n?nf/n:1,heat:n?nh/n:1};
   const tgt=.5*S.sat.food+.5*S.sat.heat;S.happy+=(tgt-S.happy)*Math.min(1,dt*.08);
   S.colons=Math.round(n*8*(S.happy>=.75?1:S.happy>=.45?.75:.5));
-  // un nouvel immeuble toutes les 12 s, si une zone a de la place, un magasin garni, un village content et l'entrepôt de quoi bâtir
+  // un nouvel immeuble toutes les 12 s, si une zone a de la place, un marché garni, un village content et l'entrepôt de quoi bâtir
   S.grow+=dt;if(S.grow<GROW)return;S.grow=0;let why=null;
   const zs=S.zones.filter(z=>z.lots.some(l=>!l.b));
   if(!S.zones.length)why='aucune zone d\'habitation';else if(!zs.length)why='toutes les zones sont pleines';
   else{const z=zs.find(z=>{const m=marketOf(z);return m&&m.inv.poisson>=5&&m.inv.charbon>=5});
-    if(!zs.some(z=>marketOf(z)))why='aucune zone n\'a de magasin collé à son bord';else if(!z)why='le magasin manque de poisson ou de charbon';
+    if(!zs.some(z=>marketOf(z)))why='aucune zone n\'a de marché collé à son bord';else if(!z)why='le marché manque de poisson ou de charbon';
     else if(S.happy<.6)why='le village est mécontent';else if(!afford('house'))why='l\'entrepôt manque de '+Object.entries(K.house.cost).filter(([r,q])=>S.st[r]<q).map(([r])=>rn(r)).join(' et ')+' ('+costTxt('house')+')';
     else{growZone(z);toast('Un nouvel immeuble au village : 8 ouvriers de plus.','ok');sfx('pose')}}
   S.growWhy=why}
@@ -307,7 +306,7 @@ function step(dt){
   if(S.paused)return;
   S.time+=dt;S.snow=snowAt(S.time);
   const si=Math.floor(S.time/SEASON),s=si%4;S.year=Math.floor(si/4);S.season=s;
-  if(si!==S.seasonLast){if(S.seasonLast>=0)toast(s===3?'L\'hiver : la glace ralentit la pêche, le village brûle trois fois plus de charbon.':s===2?'L\'automne : il faut du charbon au magasin du village avant l\'hiver.':SAISONS[s]+(s===0?' : la neige fond.':'.'),s>=2?'warn':'ok');S.seasonLast=si}
+  if(si!==S.seasonLast){if(S.seasonLast>=0)toast(s===3?'L\'hiver : la glace ralentit la pêche, le village brûle trois fois plus de charbon.':s===2?'L\'automne : il faut du charbon au marché aux vivres avant l\'hiver.':SAISONS[s]+(s===0?' : la neige fond.':'.'),s>=2?'warn':'ok');S.seasonLast=si}
   shipStep(dt);village(dt,s);
   let free=S.colons;for(const b of S.b)if(needsColon(b)){b.staff=free>0;if(free>0)free--}S.busy=S.colons-free;
   power();

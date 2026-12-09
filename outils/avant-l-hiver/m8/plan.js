@@ -1,7 +1,7 @@
 /* ---------- vue plan (plan d'ingénieur) sur la grille fine : copier-coller ---------- */
 function txt(c,s,x,y,size,col,font,align='center'){c.save();c.translate(x,y);c.scale(.01,.01);c.font=size*100+'px '+font;c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(s,0,0);c.restore()}
 const PF='Architects Daughter',PL='rgba(234,242,255,.92)',PY='#ffd15c',PT='#7fe6d2',PO='#ffab5c';
-const LBL={drill:'FOREUSE',saw:'FORESTIÈRE',smelter:'FONDERIE',wire:'TRÉFILERIE',press:'PRESSE',asm:'ASSEMBLEUSE',fishery:'PÊCHERIE',gen:'CENTRALE',stock:'STOCKAGE',market:'MAGASIN',house:'IMMEUBLE',depot:'ENTREPÔT',port:'PORT',pole:'',merge:'',split:''};
+const LBL={drill:'FOREUSE',saw:'FORESTIÈRE',smelter:'FONDERIE',wire:'TRÉFILERIE',press:'PRESSE',asm:'ASSEMBLEUSE',fishery:'PÊCHERIE',gen:'CENTRALE',stock:'STOCKAGE',market:'MARCHÉ',house:'IMMEUBLE',depot:'ENTREPÔT',port:'PORT',pole:'',merge:'',split:''};
 const PI_='#5fe8cf';
 function planBelt(c,b,ghost){const sh=ghost?{rel:0,start:0,end:0}:beltShape(b),din=(b.d+sh.rel)%4,cx=b.x+.5,cy=b.y+.5;
   c.lineCap='butt';c.strokeStyle='#0f3560';c.lineWidth=.62;c.beginPath();c.moveTo(cx-D[din][0]*.5,cy-D[din][1]*.5);c.lineTo(cx,cy);c.lineTo(cx+D[b.d][0]*.5,cy+D[b.d][1]*.5);c.stroke();

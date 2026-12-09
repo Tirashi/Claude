@@ -41,7 +41,7 @@ function updHud(){
   const V=S.vil,E=r=>`<div title="${RN[r]} à l'entrepôt central">${RC[r]}<b>${Math.floor(S.st[r])}</b></div>`;
   const tient=V.use.charbon?V.charbon/V.use.charbon:99,tp=V.use.poisson?V.poisson/V.use.poisson:99;
   $('#res').innerHTML=`<i>Entrepôt<small>construire</small></i>`+['bois','lingot','lcuivre','plaque','fil','moteur'].map(E).join('')+
-    `<i>Village<small>magasins</small></i><div class="${V.poisson<1&&V.n?'bad':''}">Poisson<b>${Math.floor(V.poisson)}</b>${V.n?'tient '+dureeMin(tp):'—'}</div><div class="${V.charbon<1&&V.n?'bad':''}">Charbon<b>${Math.floor(V.charbon)}</b>${V.n?(s>=2&&tient<6?'<em class="w">tient '+dureeMin(tient)+'</em>':'tient '+dureeMin(tient)):'—'}</div>`+
+    `<i>Village<small>marchés</small></i><div class="${V.poisson<1&&V.n?'bad':''}">Poisson<b>${Math.floor(V.poisson)}</b>${V.n?'tient '+dureeMin(tp):'—'}</div><div class="${V.charbon<1&&V.n?'bad':''}">Charbon<b>${Math.floor(V.charbon)}</b>${V.n?(s>=2&&tient<6?'<em class="w">tient '+dureeMin(tient)+'</em>':'tient '+dureeMin(tient)):'—'}</div>`+
     `<div class="${S.happy<.6?'bad':''}">Bonheur<b>${Math.round(S.happy*100)} %</b>${V.n} immeubles</div><div class="${S.busy>=S.colons?'bad':''}">Ouvriers<b>${S.busy} / ${S.colons}</b>au travail</div><div class="${S.pw.r<1?'bad':''}">Électricité<b>${S.pw.dem} / ${S.pw.sup}</b>${S.pw.r<1?'manque : '+Math.round(S.pw.r*100)+' %':'kW'}</div><div class="${S.growWhy&&S.zones.length?'warn':''}" title="${S.growWhy?'Le village ne grandit pas : '+S.growWhy:'Le village grandit'}">Croissance<b>${S.growWhy?'arrêt':'+1 / '+GROW+' s'}</b>${S.growWhy?'survole':'immeubles'}</div>`;
   $('#spd').querySelectorAll('button').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('on',i===0?S.paused:i===4?!muted:!S.paused&&S.speed===(i===3?4:i))});
   updTools();updInsp();updBilan();updViewBtns()}
@@ -51,7 +51,7 @@ function updBilan(){if($('#bilan').hidden)return;const rows=RES.map(r=>{const p=
   const stk=r=>r==='poisson'||r==='charbon'?Math.floor(V[r])+'<small> mag.</small>':Math.floor(S.st[r]);
   const html=`<h3 title="Glisser pour déplacer">Bilan par minute <small>sur la dernière minute · glisser pour déplacer</small></h3><table><tr><th>Ressource</th><th>Produit</th><th>Consommé</th><th>Port</th><th>Net</th><th>Stock</th></tr>`+
     rows.map(o=>`<tr><td>${icoHTML(o.r)}${RC[o.r]}</td><td>${f(o.p)}</td><td>${f(o.c)}</td><td>${f(o.e)}</td><td class="${o.n<-.05?'neg':o.n>.05?'pos':''}">${Math.abs(o.n)<.05?'0':(o.n>0?'+':'−')+f(Math.abs(o.n))}</td><td>${stk(o.r)}</td></tr>`).join('')+
-    `</table><div class="pw"><span>Électricité</span><span><b>${S.pw.dem} kW</b> demandés · <b>${S.pw.sup} kW</b> produits</span></div><p class="nb">Stock : l'entrepôt central, sauf poisson et charbon (magasins du village). Les aires de stockage ne comptent pas : ce sont des tampons sur les lignes.</p>`;
+    `</table><div class="pw"><span>Électricité</span><span><b>${S.pw.dem} kW</b> demandés · <b>${S.pw.sup} kW</b> produits</span></div><p class="nb">Stock : l'entrepôt central, sauf poisson et charbon (marchés du village). Les aires de stockage ne comptent pas : ce sont des tampons sur les lignes.</p>`;
   if(html!==bilKey){bilKey=html;$('#bilan').innerHTML=html;fillIcons($('#bilan'));hookBilan()}}
 // la fenêtre du bilan se déplace par son titre
 function hookBilan(){const h=$('#bilan h3');if(!h)return;h.onpointerdown=e=>{e.preventDefault();const r=$('#bilan').getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;
@@ -62,13 +62,13 @@ const TERR={herbe:'Prairie',foret:'Forêt',fer:'Gisement de fer',charbon:'Giseme
 const TD={herbe:'presque tout.',foret:'rien : la forestière se pose au bord.',fer:'foreuse ou tapis.',charbon:'foreuse ou tapis.',cuivre:'foreuse (pack Cuivre) ou tapis.',roche:'rien.',mer:'rien : les pêcheries se posent au bord.',greve:'rien (trop en pente), mais une pêcherie peut la toucher.',sable:'tout, et la pêcherie au bord de l\'eau.',mont:'rien.',col:'rien tant que le col est fermé.',quai:'rien : il est réservé au port.'};
 const RECETTE={smelter:'1 minerai → 1 lingot',wire:'1 lingot de cuivre → 2 fils',press:'3 lingots de fer → 2 plaques',asm:'1 plaque + 4 fils → 1 moteur'};
 function zoneHtml(z,L){const m=marketOf(z),hs=housesOf(z).length;let h=`<h2>Quartier d'habitation</h2><p>${z.w} × ${z.h} cases · ${hs} immeuble${hs>1?'s':''} sur ${z.lots.length} lots · ${hs*8} ouvriers logés.</p>`;
-  h+=L('Magasin du village',m?'collé au quartier':'aucun',m?'ok':'bad');if(m)h+=L('Poisson au magasin',Math.floor(m.inv.poisson),m.inv.poisson>0?'ok':'bad')+L('Charbon au magasin',Math.floor(m.inv.charbon),m.inv.charbon>0?'ok':'bad');
+  h+=L('Marché aux vivres',m?'collé au quartier':'aucun',m?'ok':'bad');if(m)h+=L('Poisson au marché',Math.floor(m.inv.poisson),m.inv.poisson>0?'ok':'bad')+L('Charbon au marché',Math.floor(m.inv.charbon),m.inv.charbon>0?'ok':'bad');
   h+=`<div class="st ${S.growWhy?'bad':'ok'}">${hs>=z.lots.length?'Quartier plein : trace une autre zone':S.growWhy?'Ne grandit pas : '+S.growWhy:'Un immeuble de plus toutes les '+GROW+' s'}</div>`;
   return h+`<p class="small">Démolir (X) sur une rue vide efface le quartier et ses immeubles (prix rendu).</p>`}
 function updInsp(){
   const hv=S.hover,b=S.sel||(!S.tool?S.hovB:null);let h='';const L=(a,v,c='')=>`<div class="l"><span>${a}</span><b class="${c}">${v}</b></div>`;
   if(b){h=`<h2>${K[b.k].nom}</h2><p>${K[b.k].desc}</p>`;
-    if(b.k==='depot')h+=RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le poisson et le charbon des habitants vont au <b>magasin du village</b>, pas ici.</div>`;
+    if(b.k==='depot')h+=RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le poisson et le charbon des habitants vont au <b>marché aux vivres</b>, pas ici.</div>`;
     else if(b.k==='port'){h+=L('Niveau',S.tier+' / 4')+`<p>${PORTN[S.tier-1]}.</p>`;const Lv=LIVRAISONS[S.liv];if(Lv)h+=Object.entries(Lv.need).map(([r,n])=>L(RN[r]+' à bord',Math.floor(S.hold[r]||0)+' / '+n,(S.hold[r]||0)>=n?'ok':'')).join('');
       h+=`<div class="tip">Le port ne prend que ce que demande la livraison en cours : le reste attend sur les tapis. Un <b>séparateur</b> en amont envoie le surplus ailleurs (à l'entrepôt, par exemple).</div>`}
     else if(b.k==='belt')h+=L('Transporte',b.item?rn(b.item):'rien')+L('Débit maximum',Math.round(BELT*60*(winter()?.85:1))+' / min')+(b.stuck?`<div class="st bad">Bouché : la suite ne prend plus rien</div>`:'');
@@ -97,13 +97,13 @@ function updInsp(){
       h+=`<div class="st ${c}">${s}</div>`;if(tip)h+=`<div class="tip">${tip}</div>`;if(b.P&&b.P.ins.length)h+=`<p class="small">Entrée : la trappe vert d'eau · sortie : la trappe orange.</p>`}
     if(b.k!=='depot'&&b.k!=='port'&&b.k!=='pole')h+=`<p class="small">Suppr pour démolir (rend tout le prix)${b.k!=='belt'&&b.k!=='house'?' · R pour tourner':''}.</p>`}
   else if(hv){const g=cell(hv.x,hv.y),z=zoneAt(hv.x,hv.y);
-    if(S.tool==='zone'){const r=S.zprev;h=`<h2>${K.zone.nom}</h2><p>${K.zone.desc}</p>`+(r?L('Taille',(r.x1-r.x0+1)+' × '+(r.y1-r.y0+1))+`<div class="st ${r.ok?'ok':'bad'}">${r.ok?'Possible ici':'Impossible : '+zoneWhy(r.x0,r.y0,r.x1,r.y1)}</div>`:'')+`<div class="tip">Puis pose un <b>magasin du village</b> (M) collé à son bord, et amène-lui du poisson et du charbon.</div>`}
+    if(S.tool==='zone'){const r=S.zprev;h=`<h2>${K.zone.nom}</h2><p>${K.zone.desc}</p>`+(r?L('Taille',(r.x1-r.x0+1)+' × '+(r.y1-r.y0+1))+`<div class="st ${r.ok?'ok':'bad'}">${r.ok?'Possible ici':'Impossible : '+zoneWhy(r.x0,r.y0,r.x1,r.y1)}</div>`:'')+`<div class="tip">Puis pose un <b>marché aux vivres</b> (M) collé à son bord, et amène-lui du poisson et du charbon.</div>`}
     else if(S.tool&&S.tool!=='rm'){const k=S.tool,a=anchor(k,hv,S.rot),w=why(k,a.x,a.y,S.rot),[fw,fh]=dims(k,S.rot);h=`<h2>${K[k].nom}</h2><p>${K[k].desc}</p>${!isNode({k})?L('Empreinte',fw+' × '+fh+' cases'):''}${RECETTE[k]?L('Recette',RECETTE[k]):''}${L('Prix',costTxt(k),afford(k)?'':'bad')}${kwOf({k})?L('Électricité',kwOf({k})+' kW'):''}<div class="st ${w?'bad':'ok'}">${w?'Impossible ici : '+w:'Possible ici'}</div>`;
       if(K[k].in||K[k].out)h+=`<p class="small">${K[k].in?'Flèches <b style="color:#2ee0bd">vert d\'eau</b> : où les tapis entrent. ':''}${K[k].out?'Flèche <b style="color:#ff8a2a">orange</b> : où sort la production. ':''}R pour tourner.</p>`;
       if(k==='market'){const near=S.zones.some(z=>Math.max(z.x-(a.x+fw),0,a.x-(z.x+z.w))===0&&Math.max(z.y-(a.y+fh),0,a.y-(z.y+z.h))===0);h+=`<div class="st ${near?'ok':'bad'}">${near?'Collé à un quartier':'Pas collé à un quartier : il ne servira à rien'}</div>`}}
     else if(z)h=zoneHtml(z,L);
     else h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il s\'ouvre avec la livraison n° 2 (pack Usinage). On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
-  else h=`<h2>La colonie de la côte</h2><p>Un navire attend au <b>port</b> ce que demande la livraison en cours. Pas de date limite : on charge au fur et à mesure, et chaque livraison complète fait grandir le port et débloque un <b>pack de technologie</b>.</p><p>L'<b>entrepôt central</b> garde ce qui sert à construire. Les habitants, eux, mangent et se chauffent au <b>magasin du village</b>, collé à leur quartier : prévois du charbon pour l'hiver.</p><p>Les machines tirent leur courant d'une <b>centrale au charbon</b>, par des pylônes.</p>`;
+  else h=`<h2>La colonie de la côte</h2><p>Un navire attend au <b>port</b> ce que demande la livraison en cours. Pas de date limite : on charge au fur et à mesure, et chaque livraison complète fait grandir le port et débloque un <b>pack de technologie</b>.</p><p>L'<b>entrepôt central</b> garde ce qui sert à construire. Les habitants, eux, mangent et se chauffent au <b>marché aux vivres</b>, collé à leur quartier : prévois du charbon pour l'hiver.</p><p>Les machines tirent leur courant d'une <b>centrale au charbon</b>, par des pylônes.</p>`;
   $('#insp').innerHTML=h}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true;S.modal=null}
@@ -115,9 +115,9 @@ function openPack(L){S.paused=true;S.modal='pack';const nx=LIVRAISONS[S.liv];
   sfx('plan');$('#cont').onclick=()=>{closeModal();S.paused=false;buildTools()}}
 function intro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette 8</h2><p>À l'échelle et dans la direction artistique de la maquette 7 : une case vaut à peu près un mètre, les machines prennent plusieurs cases et les tapis sont fins, sur pilotis.</p>
   <p><b>Les recettes</b>, comme dans les grands jeux d'usine : plus c'est élaboré, plus il en faut. Fonderie : 1 minerai → 1 lingot. Tréfilerie : 1 lingot de cuivre → 2 fils. Presse : 3 lingots → 2 plaques. Assembleuse : 1 plaque + 4 fils → 1 moteur. Le charbon chauffe le village et fait tourner la centrale. Chaque machine a ses <b>trappes</b> : vertes pour entrer, orange pour sortir (R pour tourner).</p>
-  <p><b>Le village</b> : trace une <b>zone d'habitation</b> (H) ; rues et immeubles y poussent tout seuls si son <b>magasin</b> (M), collé au quartier, a du poisson et du charbon, et si l'entrepôt a de quoi bâtir. <b>Les livraisons</b> n'ont pas de date limite et débloquent des packs.</p>
+  <p><b>Le village</b> : trace une <b>zone d'habitation</b> (H) ; rues et immeubles y poussent tout seuls si son <b>marché</b> (M), collé au quartier, a du poisson et du charbon, et si l'entrepôt a de quoi bâtir. <b>Les livraisons</b> n'ont pas de date limite et débloquent des packs.</p>
   <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ; <b>vue plan</b> et copier-coller : Tab.</p>
-  <p>Pour commencer : touche <b>1</b>, puis trace des tapis le long des chevrons jaunes pour amener le charbon de la deuxième foreuse au magasin du village.</p>
+  <p>Pour commencer : touche <b>1</b>, puis trace des tapis le long des chevrons jaunes pour amener le charbon de la deuxième foreuse au marché aux vivres.</p>
   <div class="acts"><button class="on" id="go">Commencer</button></div>`);$('#go').onclick=()=>{audioInit();closeModal();S.paused=false}}
 
 /* ---------- copier-coller (vue plan) ---------- */
@@ -187,7 +187,7 @@ addEventListener('pointerup',e=>{if(!drag)return;
   if(drag.cam&&!drag.moved&&drag.btn===2){if(S.tool||S.paste){S.tool=null;S.paste=false;S.bprev=S.zprev=null;updClip()}else{S.sel=null;S.selR=null;updClip()}}
   if(drag.pan3&&!drag.moved){S.sel=drag.hit}
   if(drag.belt&&S.bprev){layBelts(S.bprev);S.bprev=null}
-  if(drag.zone&&S.zprev){const r=S.zprev;if(r.x0===r.x1&&r.y0===r.y1)toast('Glisse pour tracer le quartier (9 × 7 cases au moins).','warn');else{const w=zoneWhy(r.x0,r.y0,r.x1,r.y1);if(w){toast('Impossible : '+w+'.','warn');sfx('non')}else{placeZone(r.x0,r.y0,r.x1,r.y1);toast('Quartier tracé. Colle-lui un magasin du village (M) et approvisionne-le en poisson et en charbon.','ok')}}S.zprev=null}
+  if(drag.zone&&S.zprev){const r=S.zprev;if(r.x0===r.x1&&r.y0===r.y1)toast('Glisse pour tracer le quartier (9 × 7 cases au moins).','warn');else{const w=zoneWhy(r.x0,r.y0,r.x1,r.y1);if(w){toast('Impossible : '+w+'.','warn');sfx('non')}else{placeZone(r.x0,r.y0,r.x1,r.y1);toast('Quartier tracé. Colle-lui un marché aux vivres (M) et approvisionne-le en poisson et en charbon.','ok')}}S.zprev=null}
   if(drag.sel&&S.selR){const n=selList().length;if(n)toast(n+' pièces sélectionnées : Ctrl+C pour copier, Suppr pour démolir.')}
   drag=null});
 sc.addEventListener('wheel',e=>{e.preventDefault();if(S.view==='p')R2.pc.z=clamp(R2.pc.z*Math.exp(-e.deltaY*.0012),.4,5);else R3.cam.dist=clamp(R3.cam.dist*Math.exp(e.deltaY*.0012),25,240)},{passive:false});
