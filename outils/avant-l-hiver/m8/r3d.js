@@ -39,7 +39,6 @@ function R3D(){
     beltS:null,belt:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#23262a';x.fillRect(0,0,w,h);x.fillStyle='#2e3237';for(let i=0;i<w;i+=8)x.fillRect(i,0,3,h);x.strokeStyle='rgba(230,180,70,.45)';x.lineWidth=5;x.beginPath();x.moveTo(22,14);x.lineTo(42,32);x.lineTo(22,50);x.stroke()}),
   };
   TX.beltS=TX.belt.clone();TX.beltS.needsUpdate=true;
-  const winMap=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#d6d2ca';x.fillRect(0,0,w,h);for(let f=0;f<4;f++)for(let i=0;i<4;i++){const px=i*64+14,py=f*64+16;x.fillStyle='#8f8b84';x.fillRect(px-3,py-3,42,34);x.fillStyle='#27323c';x.fillRect(px,py,36,28);x.fillStyle='#4a5a68';x.fillRect(px,py,36,6)}x.fillStyle='rgba(0,0,0,.12)';for(let f=0;f<4;f++)x.fillRect(0,f*64+60,w,4)});
   const MC={};function mat(c,o={}){const k=c+JSON.stringify(o,(k,v)=>v&&v.isTexture?v.uuid:v);return MC[k]||(MC[k]=new T.MeshStandardMaterial(Object.assign({color:C(c),roughness:.75,metalness:0},o)))}
   const M={conc:mat('#b6b4ad',{roughness:.92,map:TX.conc}),concL:mat('#d4d1c8',{roughness:.9,map:TX.conc}),concD:mat('#8e8c86',{roughness:.92,map:TX.conc}),
     steel:mat('#a3aab0',{roughness:.42,metalness:.6}),steelD:mat('#4d535a',{roughness:.55,metalness:.5}),dark:mat('#2a2e33',{roughness:.7}),railL:mat('#c8cbc9',{roughness:.5,metalness:.4}),
@@ -180,6 +179,21 @@ function R3D(){
   const SIGN={};const signM=t=>SIGN[t]||(SIGN[t]=new T.MeshStandardMaterial({map:signT(t),roughness:.6}));
   const DSM={};const dsm=(c,o={})=>{const k=c+JSON.stringify(o);return DSM[k]||(DSM[k]=Object.assign(mat(c,o).clone(),{side:T.DoubleSide}))};
   const netM=new T.MeshStandardMaterial({map:canvasTex(64,64,(x,w,h)=>{x.strokeStyle='rgba(60,75,65,.95)';x.lineWidth=2;for(let i=0;i<=w;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}}),transparent:true,alphaTest:.3,side:T.DoubleSide,roughness:1});
+  // façade d'immeuble dessinée à la taille exacte du mur : fenêtres entières, centrées, loin des angles ; la porte au rez-de-chaussée de l'avant
+  const FAC={};function facade(w,fl,col,door){const k=w+'/'+fl+col+door;if(FAC[k])return FAC[k];const P=48,H=fl*3;
+    const t=canvasTex(Math.round(w*P),H*P,(x,cw,ch)=>{const m=v=>v*P,Y=v=>ch-m(v);x.fillStyle=col;x.fillRect(0,0,cw,ch);
+      for(let i=0;i<260;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.05})`;x.fillRect(Math.random()*cw,Math.random()*ch,2+Math.random()*6,2+Math.random()*6)}
+      x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,Y(.9),cw,m(.9));x.fillStyle='rgba(255,255,255,.25)';x.fillRect(0,Y(.92),cw,m(.06));
+      for(let f=1;f<fl;f++){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(0,Y(f*3)-m(.06),cw,m(.12))}
+      x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,0,m(.12),ch);x.fillRect(cw-m(.12),0,m(.12),ch);
+      const n=Math.max(1,Math.floor((w-.6)/1.75)),sp=(w-.6)/n,ww=1.05,wh=1.4;
+      for(let f=0;f<fl;f++)for(let i=0;i<n;i++){const cx=.3+sp*(i+.5);if(door&&f===0&&Math.abs(cx-w/2)<1.3)continue;const x0=m(cx-ww/2),y0=Y(f*3+1.0+wh);
+        x.fillStyle='#e8e4da';x.fillRect(x0-m(.07),y0-m(.07),m(ww+.14),m(wh+.14));
+        const gr=x.createLinearGradient(0,y0,0,y0+m(wh));gr.addColorStop(0,'#5b7184');gr.addColorStop(1,'#22303b');x.fillStyle=gr;x.fillRect(x0,y0,m(ww),m(wh));
+        x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.moveTo(x0+m(.15),y0+m(wh));x.lineTo(x0+m(.55),y0);x.lineTo(x0+m(.75),y0);x.lineTo(x0+m(.35),y0+m(wh));x.fill();
+        x.fillStyle='#e8e4da';x.fillRect(x0+m(ww/2-.03),y0,m(.06),m(wh));x.fillRect(x0,y0+m(.45),m(ww),m(.05));
+        x.fillStyle='#bfb9ad';x.fillRect(x0-m(.15),y0+m(wh+.07),m(ww+.3),m(.1))}});
+    return FAC[k]=new T.MeshStandardMaterial({map:t,roughness:.85})}
   const MODEL={
     // foreuse : derrick sur socle, palan qui descend pendant le forage, moteur à part, goulotte vers la trappe
     drill(g,b){slab(g,4,4);const res=b.res||'fer',cx=-.35,cz=-.35,B=.16,P0=B+.45,lb=1.15,lt=.32,yt=7.2,sAt=y=>lb-(lb-lt)*(y-P0)/(yt-P0),C4=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -380,12 +394,12 @@ function R3D(){
       return{anim(dt,t){const p=b.inv.poisson/MCAP,c=b.inv.charbon/MCAP;heaps.forEach((h,i)=>{const f=clamp(c*3-i);h.visible=f>0;h.scale.set(.6+f*.5,.3+f*.9,.6+f*.5);h.position.y=B+(.3+f*.9)*.4});cr.forEach((m,i)=>m.visible=i<Math.ceil(p*6));
         fk.position.set(-1.6+Math.sin(t*.35)*1.1,B,-.36);fk.rotation.y=Math.cos(t*.35)>0?0:Math.PI}}},
     house(g,b){const cols=['#a05a44','#c9b896','#9d9b96','#b07a5a','#d2c7b0'],fl=2+(b.id%2),hgt=fl*3;slab(g,6,5,mat('#70746f',{roughness:.95,map:TX.conc}));
-      const m=new T.MeshStandardMaterial({color:C(cols[b.id%5]),map:winMap,roughness:.8});tbox(5.4,hgt,4.2,0,.1,0,m,g,12);box(5.65,.5,4.45,0,hgt+.1,0,M.concD,g);box(4.8,.12,3.6,0,hgt+.5,0,M.dark,g);
+      const col=cols[b.id%5],fz=facade(4.2,fl,col,false),fx=facade(5.4,fl,col,false),ff=facade(5.4,fl,col,true),top=mat(col,{roughness:.9});add(BX,[fz,fz,top,top,ff,fx],0,.1+hgt/2,0,g).scale.set(5.4,hgt,4.2);box(5.65,.5,4.45,0,hgt+.1,0,M.concD,g);box(4.8,.12,3.6,0,hgt+.5,0,M.dark,g);
       
       [[1.2,-.8],[1.9,-.8],[1.2,-.2],[1.9,-.2]].forEach(([x,z])=>box(.08,.7,.08,x,hgt+.6,z,M.steelD,g));cyl(.45,.9,1.55,hgt+1.3,-.5,M.wood,g,14);
       cyl(.025,1.8,-2.1,hgt+.6,1.3,M.steelD,g,4);box(.6,.03,.03,-2.1,hgt+2.1,1.3,M.steelD,g);
       [-2.68,2.68].forEach(x=>cyl(.06,hgt,x,.1,2.08,M.steelD,g,6));
-      box(1.4,2.2,.15,0,.1,2.15,M.dark,g);box(1.8,.12,.8,0,2.4,2.4,M.concD,g);
+      box(1.6,2.35,.1,0,.1,2.12,mat('#e8e4da',{roughness:.7}),g);box(1.3,2.1,.12,0,.1,2.13,M.glass,g);box(.05,2.1,.13,0,.1,2.14,M.steelD,g);box(1.9,.12,.8,0,2.45,2.45,M.concD,g);box(1.9,.1,.4,0,.1,2.4,M.concL,g);
       return{em:[{p:[1.55,hgt+2.3,-.5],rate:.5,s0:.4,s1:1.6,vy:1,life:3.5,heat:1}]}},
     // entrepôt central : grand hangar à deux pans, quais de chargement, cour avec palettes et chariot élévateur
     depot(g,b){slab(g,8,8,mat('#8f8e88',{roughness:.95,map:TX.conc}));const B=.16;
