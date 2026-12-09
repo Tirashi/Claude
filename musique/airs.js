@@ -151,5 +151,87 @@ window.MusiqueAirs = [
     "Row, row, row your boat",
     "gent- ly down the stream;",
     "mer- ri- ly, mer- ri- ly, mer- ri- ly, mer- ri- ly,",
-    "life is but a dream!"]}
+    "life is but a dream!"]},
+  // source : partition de l'article « London Bridge Is Falling Down » de Wikipédia (en), transposé de fa en do, reprise dépliée
+  {id: "london", n: "London Bridge", cat: "Chansons du monde", bpm: 102, mes: 2, notes: [
+    "sol4:0.75 la4:0.25 sol4:0.5 fa4:0.5 mi4:0.5 fa4:0.5 sol4",
+    "ré4:0.5 mi4:0.5 fa4 mi4:0.5 fa4:0.5 sol4",
+    "sol4:0.75 la4:0.25 sol4:0.5 fa4:0.5 mi4:0.5 fa4:0.5 sol4",
+    "ré4 sol4 mi4:0.5 do4:1.5"], paroles: [
+    "Lon- don Bridge is fall- ing down,",
+    "fall- ing down, fall- ing down,",
+    "Lon- don Bridge is fall- ing down,",
+    "my fair la- dy."]},
+  // source : partition de l'article « Auld Lang Syne » de Wikipédia (en), transposé de fa en do ; « ~ » = note liée sur la même syllabe
+  {id: "auld", n: "Auld Lang Syne", cat: "Chansons du monde", bpm: 92, anacrouse: 1, notes: [
+    "sol3 do4:1.5 do4:0.5 do4 mi4 ré4:1.5 do4:0.5 ré4 mi4 do4:1.5 do4:0.5 mi4 sol4 la4:3",
+    "la4 sol4:1.5 mi4:0.5 mi4 do4 ré4:1.5 do4:0.5 ré4 mi4 do4:1.5 la3:0.5 la3 sol3 do4:3",
+    "la4 sol4:1.5 mi4:0.5 mi4 do4 ré4:1.5 do4:0.5 ré4 la4 sol4:1.5 mi4:0.5 mi4 sol4 la4:3",
+    "la4 sol4:1.5 mi4:0.5 mi4 do4 ré4:1.5 do4:0.5 ré4 mi4 do4:1.5 la3:0.5 la3 sol3 do4:3"], paroles: [
+    "Should auld ac- quain- tance be for- got, and ne- ver brought to mind?",
+    "Should auld ac- quain- tance be for- got, and auld ~ lang ~ syne?",
+    "For auld ~ lang ~ syne, my jo, for auld ~ lang ~ syne,",
+    "we'll tak' a cup o' kind- ness yet, for auld ~ lang ~ syne."]},
+  // source : partition (ABC) de l'article « When the Saints Go Marching In » de Wikipédia (fr)
+  {id: "saints", n: "When the saints go marching in", cat: "Chansons du monde", bpm: 120, mes: 2, anacrouse: 1.5, notes: [
+    "do4:0.5 mi4:0.5 fa4:0.5 sol4:2 -:0.5 do4:0.5 mi4:0.5 fa4:0.5 sol4:2 -:0.5",
+    "do4:0.5 mi4:0.5 fa4:0.5 sol4 mi4 do4 mi4 ré4:2 -:0.5",
+    "mi4:0.5 mi4:0.5 ré4:0.5 do4:2 mi4 sol4 sol4 fa4:1.5 -:1",
+    "mi4:0.5 fa4:0.5 sol4 mi4 do4 ré4 do4:2"], paroles: [
+    "Oh when the saints go march- ing in,",
+    "oh when the saints go march- ing in,",
+    "I want to be in that num- ber,",
+    "when the saints go march- ing in."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de sol en do ; « ~ » = note liée sur la même syllabe
+  {id: "tabac", n: "J'ai du bon tabac", cat: "Comptines", bpm: 110, anacrouse: 2, notes: [
+    "do4:0.5 ré4:0.5 mi4:0.5 do4:0.5 ré4 ré4:0.5 mi4:0.5 fa4 fa4 mi4 mi4",
+    "do4:0.5 ré4:0.5 mi4:0.5 do4:0.5 ré4 ré4:0.5 mi4:0.5 fa4 sol4 do4:2",
+    "sol4 sol4:0.5 fa4:0.5 mi4 ré4:0.5 mi4:0.5 fa4 sol4 ré4:2",
+    "sol4 sol4:0.5 fa4:0.5 mi4 ré4:0.5 mi4:0.5 fa4 sol4 ré4:2",
+    "do4:0.5 ré4:0.5 mi4:0.5 do4:0.5 ré4 ré4:0.5 mi4:0.5 fa4 fa4 mi4 mi4",
+    "do4:0.5 ré4:0.5 mi4:0.5 do4:0.5 ré4 ré4:0.5 mi4:0.5 fa4 sol4 do4:2"], paroles: [
+    "J'ai du bon ta- bac dans ma ta- ba- tiè- re,",
+    "J'ai du bon ta- bac, tu n'en au- ras pas.",
+    "J'en ai du fin et ~ du ra- pé,",
+    "Ce n'est pas pour ton ~ vi- lain nez.",
+    "J'ai du bon ta- bac dans ma ta- ba- tiè- re,",
+    "J'ai du bon ta- bac, tu n'en au- ras pas."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de la en do
+  {id: "bergere", n: "Il était une bergère", cat: "Comptines", bpm: 110, mes: 3, anacrouse: 0.5, notes: [
+    "sol3:0.5 do4 ré4:0.5 mi4 ré4:0.5 do4:1.5 do4 sol3:0.5 la3 la3:0.5 sol3:0.5 sol3:0.5 sol3:0.5 la3 la3:0.5 sol3",
+    "sol3:0.5 do4 ré4:0.5 mi4 ré4:0.5 do4:1.5 do4 sol4:0.5 mi4 do4:0.5 ré4 sol3:0.5 do4 do4:0.5 do4",
+    "sol4:0.5 mi4 do4:0.5 ré4 sol3:0.5 do4:2 -:0.5"], paroles: [
+    "Il é- tait un' ber- gè- re, et ron ron ron, pe- tit pa- ta- pon,",
+    "Il é- tait un' ber- gè- re qui gar- dait ses mou- tons, ron ron,",
+    "Qui gar- dait ses mou- tons."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de si bémol en do
+  {id: "furet", n: "Il court, il court, le furet", cat: "Comptines", bpm: 116, mes: 2, anacrouse: 1.5, notes: [
+    "sol3:0.5 do4:0.5 ré4:0.5 mi4 ré4:0.5 ré4:0.5 la3 do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4:0.5",
+    "sol3:0.5 do4:0.5 ré4:0.5 mi4 ré4:0.5 ré4:0.5 la3 do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4",
+    "do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4 do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4:0.5 do4:0.5",
+    "do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4 do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4:0.5",
+    "sol3:0.5 do4:0.5 ré4:0.5 mi4 ré4:0.5 ré4:0.5 la3 do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4:0.5",
+    "sol3:0.5 do4:0.5 ré4:0.5 mi4 ré4:0.5 ré4:0.5 la3 do4:0.5 si3:0.5 la3:0.5 sol3:0.5 la3:0.5 si3:0.5 do4 -"], paroles: [
+    "Il court, il court, le fu- ret, le fu- ret du bois, mes dam's,",
+    "Il court, il court, le fu- ret, le fu- ret du bois jo- li.",
+    "Il a pas- sé par i- ci, le fu- ret du bois, mes da- mes,",
+    "Il a pas- sé par i- ci, le fu- ret du bois jo- li!",
+    "Il court, il court, le fu- ret, le fu- ret du bois, mes dam's,",
+    "Il court, il court, le fu- ret, le fu- ret du bois jo- li."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource), transposé de sol en do
+  {id: "ainsi", n: "Ainsi font, font, font", cat: "Comptines", bpm: 104, mes: 2, anacrouse: 1, notes: [
+    "do4:0.5 mi4:0.5 sol4 la4 sol4 do4:0.5 do4:0.5 ré4:0.5 fa4:0.5 mi4:0.5 ré4:0.5 mi4:0.5 do4:0.5",
+    "do4:0.5 mi4:0.5 sol4 la4 sol4 do4:0.5 do4:0.5 ré4:0.5 fa4:0.5 mi4:0.5 ré4:0.5 do4 -"], paroles: [
+    "Ain- si font, font, font les pe- ti- tes ma- rion- net- tes,",
+    "Ain- si font, font, font, trois p'tits tours et puis s'en vont."]},
+  // source : J.-B. Weckerlin, Chansons et rondes enfantines, 1870 (Wikisource) (la mesure change en cours d'air) ; « ~ » = note liée sur la même syllabe
+  {id: "poule", n: "Une poule sur un mur", cat: "Comptines", bpm: 104, mes: 2, anacrouse: 1, notes: [
+    "do4:0.5 do4:0.5 do4 sol3 la3:0.5 la3:0.5 sol3",
+    "do4:0.5 do4:0.5 do4 sol3 la3:0.5 la3:0.5 sol3",
+    "do4:0.5 ré4:0.5 mi4 ré4:0.5 ré4:0.5 sol3",
+    "do4:0.5 si3:0.25 do4:0.25 la3:0.5 ré4:0.5 do4:0.5 si3:0.5 do4"], paroles: [
+    "U- ne pou- le sur un mur",
+    "qui pi- co- tait du pain dur,",
+    "Pi- co- ti, pi- co- ta,",
+    "Lèv' la ~ queue et puis s'en va."]}
 ];
