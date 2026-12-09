@@ -65,6 +65,24 @@ Retour : la 3D est **très prometteuse** ; la vue plan dessine mal les virages (
 
 **Décisions de l'utilisateur (08/12)** : **côte du Nord avec un col** qui ouvre une deuxième région ; énergie **simple dès le début** (générateur au charbon) ; longues distances plus tard (**train ou camions**).
 
+## Maquette 7 « ambiance industrielle » (09/12)
+Retours sur la maquette 6 : le low poly « pas très fun » (abandonné) ; rythme des livraisons « pas mal pour commencer », à ajuster en développement ; pas fan des bateaux ; **grille trop grosse**. L'utilisateur a montré cinq images (*Captain of Industry* et un concept art d'aciérie) : se rapprocher au maximum de cette DA et de son ambiance industrielle moderne, sans refaire le jeu ; pas besoin d'engins de chantier.
+
+Ce qu'on en a retenu : vue haute en perspective ; grille fine (un bâtiment couvre des dizaines de cases, un tapis est un ruban fin sur pilotis) ; grandes dalles de béton ; tuyauterie sur portiques ; silos ronds ouverts sur leur minerai ; tours de refroidissement et vapeur ; rails ; lignes incandescentes ; falaises en strates ; mer sombre et écume ; vraie ville d'immeubles ; un monde qui continue au-delà de l'usine.
+
+[Maquette 7](https://claude.ai/artifact/UC9ogG5R7pyAomYDF9RETE) (`maquettes/avant-l-hiver-7.html`, fichier unique) : **diorama 3D fait main**, non jouable, pour juger la DA :
+- relief continu (montagnes au nord, forêts à l'ouest, côte au sud et à l'est), falaises en strates, mine à ciel ouvert en gradins ;
+- silos ouverts, concasseur, galeries couvertes, haut fourneau avec ses cowpers, wagons-torpilles, fours à arc, laminoir à toit en dents de scie, tapis de brames incandescentes ;
+- centrale (salle des turbines, chaudière, deux cheminées, deux tours de refroidissement), postes électriques, lignes haute tension ;
+- tuyauterie sur portique, train de minerai qui roule, stocks à ciel ouvert avec une empileuse ;
+- terminal : quai, deux chargeurs de navire, réservoirs, sphères de gaz, et un **vraquier** plus réaliste (cales ouvertes, grues de bord, château à l'arrière) ;
+- ville de 11 immeubles, arbres le long des routes, lampadaires ;
+- **trois lumières** à comparer : jour, fin de journée, nuit (fenêtres, projecteurs, fonte, feux des cheminées) ;
+- **grille fine** à la touche G (1 case ≈ 1 m : tapis 1 case, four à arc 6 × 6, haut fourneau 18 × 16), avec une empreinte sous la souris (touches 1 à 5) ;
+- visite automatique.
+
+Questions : la DA et l'échelle ; la lumière préférée ; ce qui manque pour l'ambiance ; puis refaire une maquette jouable à cette échelle.
+
 ## Maquette 6 « deux directions » (09/12)
 Retours sur la maquette 5 (08/12) : grande carte « pas mal » mais il faut plus grand, plus de ressources et de recettes ; lisibilité bonne ; port et bateau trop simples (les faire grandir avec les objectifs) ; pas de temps limite pour les livraisons, on livre au fur et à mesure comme dans *Satisfactory*, et une livraison finie débloque un pack de technologie ; essayer un style **plus moderne et industriel** (pas de voilier à côté des usines) et, en parallèle, un style **low poly** comme la maquette d'Amiral !.
 
