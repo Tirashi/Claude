@@ -83,6 +83,8 @@ Ce qu'on en a retenu : vue haute en perspective ; grille fine (un bâtiment couv
 
 Questions : la DA et l'échelle ; la lumière préférée ; ce qui manque pour l'ambiance ; puis refaire une maquette jouable à cette échelle.
 
+**Retour du 09/12 : DA et échelle validées** (« bien plus dans le style que je cherche »), **lumière de jour** retenue, rien ne manque à l'ambiance pour l'instant. Prochaine étape : maquette 8 jouable à cette échelle.
+
 ## Maquette 6 « deux directions » (09/12)
 Retours sur la maquette 5 (08/12) : grande carte « pas mal » mais il faut plus grand, plus de ressources et de recettes ; lisibilité bonne ; port et bateau trop simples (les faire grandir avec les objectifs) ; pas de temps limite pour les livraisons, on livre au fur et à mesure comme dans *Satisfactory*, et une livraison finie débloque un pack de technologie ; essayer un style **plus moderne et industriel** (pas de voilier à côté des usines) et, en parallèle, un style **low poly** comme la maquette d'Amiral !.
 
