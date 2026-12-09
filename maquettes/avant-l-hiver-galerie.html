@@ -665,16 +665,25 @@ function R3D(){
         const f=on?(Math.sin(t*.9+b.id)*.5+.5):0;skip.position.set(s0[0]+(s1[0]-s0[0])*f,s0[1]+(s1[1]-s0[1])*f+.1,0)},
         em:[{p:[-1.85,B+7.7,1.85],rate:.7,s0:.6,s1:3,vy:1.5,life:4.5,dark:.3},{p:[-.5,B+7.3,fz+.2],rate:.25,s0:.4,s1:1.6,vy:1,life:3}]}},
     // tréfilerie : atelier à sheds, banc d'étirage dehors avec ses cabestans, bobines de fil
-    wire(g,b){slab(g,5,5);const B=.16;tbox(3.5,2.8,2.8,0,B,-1.0,M.cladL,g,3);sawRoof(g,-1.75,-2.4,3.5,2.8,B+2.8,3,.9);
-      box(1.2,1.9,.08,-.75,B,.42,M.door,g);winX(g,.85,B+1.55,.42,1.5,.5);cyl(.15,1.4,1.2,B+2.8,-2.0,M.steelD,g,8);pipe([[-1.8,B,-1.9],[-1.8,B+3.2,-1.9]],.08,M.pipeY,g);
-      box(2.7,.7,.6,-.1,B,1.05,M.steelD,g);box(2.8,.08,.7,-.1,B+.7,1.05,M.green,g);
-      const caps=[-1.1,-.4,.3].map(x=>cyl(.24,.3,x,B+.78,1.05,M.steel,g,16));obox([-1.5,B+.95,1.05],[1.45,B+.95,1.05],.02,.02,M.copper,g);
-      const spG=new T.CylinderGeometry(.42,.42,.46,18);spG.rotateX(Math.PI/2);const sp=add(spG,M.copper,1.75,B+.6,1.6,g);[-.25,.25].forEach(o=>{const e=add(new T.CylinderGeometry(.5,.5,.05,18),M.dark,1.75,B+.6,1.6+o,g);e.rotation.x=Math.PI/2});box(.7,.14,.7,1.75,B,1.6,M.steelD,g);
-      box(1.0,.12,.85,-1.75,B,1.85,M.woodL,g);for(let i=0;i<3;i++){const c=add(new T.TorusGeometry(.32,.12,8,18),M.copper,-1.75,B+.25+i*.22,1.85,g);c.rotation.x=Math.PI/2}
-      box(1.0,.12,.85,0,B,2.05,M.woodL,g);[-.25,.25].forEach(x=>{const s=add(spG,M.copper,x,B+.5,2.05,g);s.scale.setScalar(.7)});
-      barrel(g,-1.85,B,.85,M.yellow);
-      return{anim(dt){if(b.work){caps.forEach(c=>c.rotation.y+=dt*5);sp.rotation.z+=dt*3}}}},
-    // presse : grande presse hydraulique devant son atelier, centrale hydraulique, pile de plaques
+    // tréfilerie : une machine à nu (façon Satisfactory) : trémie, carter, cabestans qui tournent, bobine de sortie
+    wire(g,b){slab(g,5,5);const B=.16;
+      box(3.6,.25,2.6,-.1,B,0,M.steelD,g);[-1.6,1.4].forEach(x=>[-1.1,1.1].forEach(z=>box(.3,.12,.3,x,B,z,M.dark,g)));
+      tbox(2.9,1.2,1.9,-.25,B+.25,0,M.cladB,g,2);box(3.0,.1,2.0,-.25,B+1.45,0,M.steelD,g);[-1.2,-.25,.7].forEach(x=>box(.06,.9,2.0,x,B+.4,0,M.dark,g));
+      const strip=box(2.7,.08,.02,-.25,B+1.15,.96,M.trapI,g);for(let i=0;i<4;i++)box(.5,.06,.02,-1.4+i*.65,B+.55,.96,M.dark,g);
+      // trémie d'entrée au-dessus de la trappe
+      const hp=add(new T.CylinderGeometry(.55,.25,.7,4),M.yellow,-1.45,B+1.9,0,g);hp.rotation.y=Math.PI/4;box(.5,.35,.5,-1.45,B+1.45,0,M.yellow,g);
+      // cabestans sur le pont, fil de cuivre
+      const caps=[-.75,-.1,.55].map(x=>{cyl(.08,.18,x,B+1.55,0,M.steelD,g,8);return cyl(.3,.22,x,B+1.68,0,M.steel,g,18)});[-.75,-.1,.55].forEach(x=>cyl(.31,.05,x,B+1.78,0,M.copper,g,18));
+      obox([-1.2,B+1.82,0],[1.35,B+1.0,0],.02,.02,M.copper,g);
+      // bobine de sortie dans son cadre, au bord de la trappe
+      [-.55,.55].forEach(z=>box(.12,1.5,.12,1.55,B+.25,z,M.yellow,g));box(.12,.12,1.22,1.55,B+1.75,0,M.yellow,g);
+      const spG=new T.CylinderGeometry(.5,.5,.6,18);spG.rotateX(Math.PI/2);const sp=add(spG,M.copper,1.55,B+.95,0,g);[-.32,.32].forEach(o=>{const e=add(new T.CylinderGeometry(.58,.58,.05,18),M.dark,1.55,B+.95,o,g);e.rotation.x=Math.PI/2});
+      // réservoir de lubrifiant et pupitre
+      const tk=add(new T.CylinderGeometry(.38,.38,1.8,16),M.tank,-.3,B+.55,-1.75,g);tk.rotation.z=Math.PI/2;[-1,.4].forEach(x=>box(.12,.35,.6,x,B,-1.75,M.steelD,g));pipe([[-.3,B+.95,-1.4],[-.3,B+.95,-.95]],.06,M.pipeY,g);
+      box(.12,1.1,.12,-.6,B,1.75,M.steelD,g);const scr=box(.55,.4,.08,-.6,B+1.1,1.75,M.glass,g);scr.rotation.x=-.4;
+      box(1.0,.12,.85,-1.75,B,1.8,M.woodL,g);for(let i=0;i<3;i++){const c=add(new T.TorusGeometry(.3,.11,8,18),M.copper,-1.75,B+.24+i*.2,1.8,g);c.rotation.x=Math.PI/2}
+      box(1.0,.12,.85,1.0,B,1.85,M.woodL,g);[.75,1.25].forEach(x=>{const s=add(spG,M.copper,x,B+.42,1.85,g);s.scale.setScalar(.6)});
+      return{anim(dt,t){const on=b.work;strip.material=on?M.trapI:M.dark;if(on){caps.forEach(c=>c.rotation.y+=dt*5);sp.rotation.z+=dt*3}}}},
     press(g,b){slab(g,6,5);const B=.16;tbox(2.15,4,4.8,-1.175,B,0,M.cladB,g,3);box(2.3,.25,4.95,-1.175,B+4,0,M.roof,g);box(.06,2.4,1.6,-.08,B,0,M.dark,g);
       vent(g,-1.6,B+4.25,-1.5);vent(g,-1.6,B+4.25,1.5);winZ(g,-.08,B+2.8,-1.5,1.4,.6);winZ(g,-.08,B+2.8,1.5,1.4,.6);
       box(1.9,.7,1.5,1.0,B,0,M.steelD,g);box(1.0,.1,.9,1.0,B+.7,0,M.dark,g);for(let i=0;i<3;i++)box(.2,.71,1.52,.2+i*.8,B,0,M.yellow,g);
@@ -688,22 +697,31 @@ function R3D(){
       tbox(.9,.6,.8,2.4,B,-1.8,M.rust,g,1);for(let i=0;i<5;i++){const s=box(.3,.05,.2,2.2+(i%3)*.2,B+.6,-1.9+i*.1,M.steel,g);s.rotation.y=i}
       return{anim(dt,t){const y=b.work?B+.82+Math.pow(Math.abs(Math.sin(t*1.6+b.id)),.6)*1.7:B+2.5;ram.position.y=y;const top=B+4.6;rods.forEach(r=>{r.scale.y=top-y-.7;r.position.y=(top+y+.7)/2})}}},
     // assembleuse : halle à sheds, robot qui pose les pièces sur le convoyeur, établi et bouteilles de gaz
-    asm(g,b){slab(g,6,6);const B=.16;tbox(3.15,3.2,5.4,-.675,B,0,M.cladG,g,3);sawRoof(g,-2.25,-2.7,3.15,5.4,B+3.2,4,1.0);
-      box(.06,2.0,1.3,.93,B,.5,M.dark,g);winZ(g,.93,B+2.3,-1.7,1.6,.5);winZ(g,.93,B+2.3,1.9,1.2,.5);cyl(.18,1.6,-2.0,B+3.2,2.3,M.steelD,g,8);
-      obox([.95,B+.62,.5],[2.34,B+.62,.5],.7,.1,M.steelD,g);[1.2,2.1].forEach(x=>box(.08,.6,.6,x,B,.5,M.steelD,g));
+    // assembleuse : une cellule de montage ouverte (façon Satisfactory) : quatre piliers, capot technique, deux robots autour d'un établi
+    asm(g,b){slab(g,6,6);const B=.16;
+      box(4.6,.2,5.0,-.05,B,0,M.steelD,g);for(let i=-2;i<=2;i++)box(4.6,.01,.05,-.05,B+.2,i*1.0,M.yellow,g);
+      [[-2.0,-2.1],[-2.0,2.1],[1.95,-2.1],[1.95,2.1]].forEach(([x,z])=>{box(.26,2.9,.26,x,B+.2,z,M.cladB,g);box(.32,.2,.32,x,B+.2,z,M.dark,g)});
+      [-2.1,2.1].forEach(z=>box(4.2,.3,.26,-.03,B+3.1,z,M.cladB,g));[-2.0,1.95].forEach(x=>box(.26,.3,4.4,x,B+3.1,0,M.cladB,g));[-.7,.65].forEach(x=>box(.14,.18,4.2,x,B+3.16,0,M.steelD,g));
+      const rl=new T.Group();g.add(rl);box(.3,.2,4.2,0,B+2.94,0,M.yellow,rl);box(.4,.3,.4,0,B+2.64,0,M.steelD,rl);
+      tbox(1.0,1.1,4.4,-1.6,B+3.4,0,M.cladB,g,2);box(1.1,.08,4.5,-1.6,B+4.5,0,M.steelD,g);vent(g,-1.6,B+4.58,-1.2);acUnit(g,-1.6,B+4.58,.9);
+      const strip=box(.02,.08,4.2,-1.09,B+4.1,0,M.trapI,g);[-1.2,0,1.2].forEach(z=>box(.02,.5,.8,-1.09,B+3.5,z,M.dark,g));
+      const bea=glow(g,1.95,B+3.75,2.1,.8,0xffa020);box(.2,.2,.2,1.95,B+3.4,2.1,M.orange,g);
+      // amenées depuis les deux trappes d'entrée, établi, sortie vers la trappe
+      [-1,1].forEach(s=>{obox([-2.3,B+.6,s*1.5],[-.75,B+.6,s*.55],.45,.1,M.steelD,g);obox([-2.3,B+.66,s*1.5],[-.75,B+.66,s*.55],.36,.02,M.belt,g)});
+      box(1.4,.6,1.3,0,B+.2,0,M.dark,g);box(1.5,.06,1.4,0,B+.8,0,M.steel,g);
+      const mt=new T.Group();mt.position.set(0,B+.86,.0);g.add(mt);const mc=add(new T.CylinderGeometry(.22,.22,.5,14),M.blue,0,.25,0,mt);mc.rotation.z=Math.PI/2;box(.36,.1,.4,0,0,0,M.dark,mt);
+      obox([.75,B+.62,.5],[2.34,B+.62,.5],.6,.1,M.steelD,g);obox([.75,B+.68,.5],[2.34,B+.68,.5],.5,.02,M.belt,g);
       const mot=[0,1].map(()=>{const m=new T.Group();g.add(m);const c=add(new T.CylinderGeometry(.16,.16,.36,12),M.blue,0,.18,0,m);c.rotation.z=Math.PI/2;box(.26,.08,.3,0,0,0,M.dark,m);return m});
-      box(1.2,.75,.7,1.75,B,-1.7,M.steelD,g);crate(g,1.45,B+.75,-1.7,.4,.3,.4,M.blue);crate(g,2.0,B+.75,-1.7,.4,.25,.4);
-      [-2.5,-2.2].forEach(z=>[2.7,2.45].forEach(x=>{cyl(.11,.85,x,B,z,M.green,g,8);cyl(.06,.1,x,B+.85,z,M.dark,g,6)}));
-      crate(g,1.6,B,2.4,.8,.6,.7);crate(g,2.5,B,2.4,.7,.5,.7,M.blue);crate(g,2.05,B+.6,2.4,.7,.45,.6);box(2.4,.7,.1,-.675,B+2.35,2.76,signM('ATELIER'),g);acUnit(g,-2.65,B,0);[-2.0,.4].forEach(x=>pipe([[x,B,-2.78],[x,B+2.9,-2.78]],.07,M.pipeY,g));pipe([[-2.3,B+2.6,-2.78],[.6,B+2.6,-2.78]],.05,M.pipeB,g);for(let i=0;i<3;i++)box(.5,.35,.08,-1.8+i*.7,B+1.2,2.74,M.steelD,g);
-      // robot : socle, épaule tournante, bras, avant-bras, pince
-      const px=1.75,pz=-.45;cyl(.3,.5,px,B,pz,M.dark,g,14);const arm=new T.Group();arm.position.set(px,B+.5,pz);g.add(arm);cyl(.26,.3,0,0,0,M.yellow,arm,14);
-      box(.24,1.25,.24,0,.3,0,M.yellow,arm);add(SPH,M.steelD,0,1.6,0,arm).scale.setScalar(.17);obox([0,1.6,0],[.95,1.6,0],.18,.18,M.yellow,arm);box(.12,.3,.12,.95,1.3,0,M.steelD,arm);const grip=box(.22,.1,.22,.95,1.2,0,M.dark,arm);
-      const spark=glow(g,0,0,0,.8,0xbfe4ff);spark.visible=false;
-      return{anim(dt,t){const on=b.work,ph=on?(t*.35+b.id)%1:.5;const phi=Math.PI/2*Math.cos(ph*Math.PI*2);arm.rotation.y=-phi;
-        mot.forEach((m,i)=>{const f=on?((t*.18+i*.5)%1):i*.5;m.position.set(.95+f*1.35,B+.67,.5)});
-        const atC=Math.cos(ph*Math.PI*2)>.92;spark.visible=on&&atC&&Math.sin(t*40)>0;if(spark.visible)spark.position.set(px+.95*Math.cos(phi),B+1.6,pz+.95*Math.sin(phi))},
-        em:[{p:[-2.0,B+4.9,2.3],rate:.4,s0:.4,s1:1.6,vy:1,life:3}]}},
-    // centrale au charbon : trémie, bande inclinée, chaufferie, salle des machines, cheminée, tour de refroidissement, transformateurs
+      // robots : socle, colonne, avant-bras vers l'établi, pince
+      const arms=[[-.2,-1.4],[-.2,1.4]].map(([px,pz])=>{cyl(.3,.4,px,B+.2,pz,M.dark,g,14);const a=new T.Group();a.position.set(px,B+.6,pz);g.add(a);cyl(.25,.3,0,0,0,M.orange,a,14);
+        box(.26,.95,.26,0,.3,0,M.orange,a);add(SPH,M.steelD,0,1.3,0,a).scale.setScalar(.19);obox([0,1.3,0],[1.15,1.3,0],.2,.2,M.orange,a);box(.12,.3,.12,1.15,.95,0,M.steelD,a);box(.26,.1,.26,1.15,.86,0,M.dark,a);
+        return{a,f:Math.atan2(-pz,-px)}});
+      const spark=glow(g,0,B+1.3,0,.9,0xbfe4ff);
+      box(.9,.7,.6,1.4,B+.2,-1.8,M.rust,g);crate(g,1.4,B+.9,-1.8,.5,.3,.4,M.blue);[[-1.6,-2.4]].forEach(([x,z])=>{});
+      return{anim(dt,t){const on=b.work;strip.material=on?M.trapI:M.dark;bea.visible=on;if(on)bea.material.opacity=.3+.5*(Math.sin(t*6)>0);
+        rl.position.x=on?Math.sin(t*.5+b.id)*1.2:0;arms.forEach((r,i)=>{const w=on?Math.sin(t*1.7+i*2+b.id)*.35:0;r.a.rotation.y=-(r.f+w)});spark.visible=on&&Math.sin(t*37)>.2;
+        mot.forEach((m,i)=>{const f=on?((t*.18+i*.5)%1):i*.5;m.position.set(.85+f*1.4,B+.69,.5)})},
+        em:[{p:[-1.6,B+4.9,-1.2],rate:.3,s0:.4,s1:1.4,vy:1,life:2.5}]}},
     gen(g,b){slab(g,6,6,M.concD);const B=.16;
       tbox(1.0,1.5,1.1,-1.7,B,.5,M.rust,g,1);add(new T.ConeGeometry(.42,.35,8),mat('#25282d',{roughness:.9,flatShading:true}),-1.7,B+1.67,.5,g);
       obox([-1.7,B+1.8,.5],[-1.05,B+5.0,.3],.5,.3,M.cladL,g);
@@ -723,19 +741,22 @@ function R3D(){
     merge(g,b){nodeBox(g,M.trapI);[[-.3,0,0],[0,-.3,1],[0,.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapI,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2});const a=add(flatArrow,M.yellow,.28,BH+.02,0,g,false);a.scale.setScalar(.7)},
     split(g,b){nodeBox(g,M.trapO);const a0=add(flatArrow,M.yellow,-.28,BH+.02,0,g,false);a0.scale.setScalar(.7);[[.3,0,0],[0,.3,1],[0,-.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapO,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2})},
     // aire de stockage : murets, portique roulant avec benne preneuse, tas ou palettes
-    stock(g,b){slab(g,5,4,M.concL);const B=.16;[-1.78,1.78].forEach(z=>tbox(3.8,1.3,.26,-.1,B,z,M.concD,g,2));
-      [[-2.15,-1.9],[-2.15,1.9],[1.95,-1.9],[1.95,1.9]].forEach(([x,z])=>box(.2,3.6,.2,x,B,z,M.yellow,g));[-1.9,1.9].forEach(z=>box(4.3,.26,.26,-.1,B+3.6,z,M.yellow,g));
-      const gan=new T.Group();g.add(gan);box(.3,.3,4.0,0,B+3.6,0,M.yellow,gan);const tro=new T.Group();gan.add(tro);box(.45,.3,.5,0,B+3.3,0,M.steelD,tro);const cab=box(.03,.6,.03,0,B+2.7,0,M.dark,tro);const grab=add(new T.ConeGeometry(.3,.4,6),M.dark,0,B+2.55,0,tro);grab.rotation.x=Math.PI;
-      const heap=add(new T.ConeGeometry(1.45,1.5,14),mat('#888',{roughness:.95,flatShading:true}),0,0,0,g);heap.scale.set(1.15,1,.95);
-      const pal=[];for(let i=0;i<12;i++){const x=-1.38+(i%4)*.92,z=-1+Math.floor(i/4)*1;const p=new T.Group();p.position.set(x,B,z);g.add(p);box(.82,.12,.8,0,0,0,M.woodL,p);const c=box(.72,.5,.68,0,.12,0,M.steel,p);p.userData.c=c;pal.push(p)}
-      return{anim(dt,t){const f=b.n/SCAP,r=b.res;gan.position.x=Math.sin(t*.4+b.id)*1.5;tro.position.z=Math.sin(t*.27+b.id)*1.1;const vr=r&&VRAC.includes(r);heap.visible=!!vr&&f>0;pal.forEach((p,i)=>p.visible=!!r&&!vr&&i<Math.ceil(f*12));
-        if(r){const c=RESCOL[r]||'#999';if(heap.userData.c!==c){heap.userData.c=c;const m=mat(c,{roughness:.9,flatShading:true});heap.material=m;grab.material=vr?m:M.dark;pal.forEach(p=>p.userData.c.material=r==='poisson'?M.blue:r==='bois'?M.wood:mat(c,{roughness:.4,metalness:.5}))}}
-        if(heap.visible){const k=Math.cbrt(f);heap.scale.set(1.15*k,k,.95*k);heap.position.y=B+.75*k}}}},
-    // magasin du village : boutique à auvent, enseigne, soute à charbon, caisses de poisson
+    // aire de stockage : un hangar ouvert sur le devant ; dedans, un tas (vrac) ou des palettes ; jauge de remplissage sur le poteau
+    stock(g,b){slab(g,5,4,M.concL);const B=.16;
+      tbox(3.5,2.4,.1,0,B,-1.8,M.cladG,g,2);[-1.75,1.75].forEach(x=>{tbox(.1,2.4,3.6,x,B,0,M.cladG,g,2);box(.12,.9,.9,x,B,.5,M.dark,g)});
+      [-1.75,0,1.75].forEach(x=>box(.16,2.4,.16,x,B,1.78,M.steelD,g));box(3.66,.2,.16,0,B+2.3,1.78,M.steelD,g);
+      roof2(g,-1.75,1.75,-1.85,1.85,B+2.45,B+3.15);gable(g,-1.75,-1.85,1.85,B+2.45,B+3.15,M.cladG);gable(g,1.75,-1.85,1.85,B+2.45,B+3.15,M.cladG);
+      box(3.4,.02,.1,0,B+.01,1.45,M.yellow,g);lamp(g,-1.1,1.6,2.1);
+      box(.16,1.9,.1,1.62,B+.2,1.9,M.dark,g);const gauge=box(.1,1.8,.06,1.62,B+.25,1.94,M.trapO,g);
+      const heap=add(new T.ConeGeometry(1.25,1.3,14),mat('#888',{roughness:.95,flatShading:true}),0,0,-.3,g);heap.scale.set(1.2,1,1);
+      const pal=[];for(let i=0;i<16;i++){const x=-1.1+(i%4)*.73,z=i%8<4?-1.2:-.35,y=B+(i>=8?.66:0);const p=new T.Group();p.position.set(x,y,z);g.add(p);box(.66,.1,.7,0,0,0,M.woodL,p);const c=box(.58,.54,.62,0,.1,0,M.steel,p);p.userData.c=c;pal.push(p)}
+      return{anim(dt,t){const f=b.n/SCAP,r=b.res;gauge.scale.y=Math.max(.001,f);gauge.position.y=B+.25+.9*f;const vr=r&&VRAC.includes(r);heap.visible=!!vr&&f>0;pal.forEach((p,i)=>p.visible=!!r&&!vr&&i<Math.ceil(f*16));
+        if(r){const c=RESCOL[r]||'#999';if(heap.userData.c!==c){heap.userData.c=c;heap.material=mat(c,{roughness:.9,flatShading:true});pal.forEach(p=>p.userData.c.material=r==='poisson'?M.blue:r==='bois'?M.wood:mat(c,{roughness:.4,metalness:.5}))}}
+        if(heap.visible){const k=Math.cbrt(f);heap.scale.set(1.2*k,k,k);heap.position.y=B+.65*k}}}},
     market(g,b){slab(g,6,4,M.concL);const B=.16;tbox(2.8,2.6,2.4,-.8,B,0,mat('#c9b38f',{map:TX.clad,roughness:.7}),g,3);box(3.0,.25,2.6,-.8,B+2.6,0,M.roof,g);
       winX(g,-1.7,B+.6,1.23,.8,1.1);box(.8,1.9,.06,-.75,B,1.23,M.dark,g);winX(g,.15,B+.6,1.23,.7,1.1);
       for(let i=0;i<5;i++)obox([-2.0+i*.56,B+2.35,1.22],[-2.0+i*.56,B+2.0,1.72],.56,.04,i%2?M.white:M.red,g);
-      box(2.2,.6,.1,-.8,B+2.85,.2,signM('MAGASIN'),g);[-1.6,0].forEach(x=>box(.08,.4,.08,x,B+2.85,.25,M.steelD,g));acUnit(g,-1.6,B+2.85,-.7);
+      acUnit(g,-1.6,B+2.85,-.7);
       [[1.55,-1.18,1.3,.1],[1.55,-.1,1.3,.1],[2.18,-.64,.1,1.1],[.92,-.64,.1,1.1]].forEach(([x,z,w,d])=>box(w,.8,d,x,B,z,M.concD,g));
       const ch=add(new T.ConeGeometry(.5,.6,9),mat('#25282d',{roughness:.9,flatShading:true}),1.55,B+.3,-.64,g);
       const cr=[];for(let i=0;i<6;i++)cr.push(crate(g,1.05+(i%3)*.5,B+Math.floor(i/3)*.34,.62,.45,.32,.42,i%2?M.blue:M.white));
@@ -770,11 +791,11 @@ function R3D(){
       const L=d.length();tbox(L,1.2,1.2,L/2,-.6,0,M.cladL,gal,2);box(L,.12,1.4,L/2,.6,0,M.roof,gal);
       [[-2.6,.2],[-1,1.6]].forEach(([x,z])=>box(.3,8.6,.3,x,.1,z,M.steelD,g));
       tbox(2.8,3.6,3.3,1.1,B,.15,M.cladL,g,3);sawRoof(g,-.3,-1.5,2.8,3.3,B+3.6,2,.8);box(1.4,2.4,.08,1.1,B,1.84,M.door,g);
-      ctn(g,6.2,B,.35,M.red);ctn(g,6.3,B+2.42,.35,M.blue);
+      ctn(g,5.4,B,-.6,M.red);ctn(g,5.4,B,1.25,M.green);ctn(g,5.5,B+1.62,-.6,M.blue);crate(g,8.6,B,.3,1.0,.8,.9);crate(g,8.6,B+.8,.3,.8,.5,.7,M.blue);
       lamp(g,9.9,-1.8,8.5);lamp(g,-6.1,2.1,8.5);
       return{}},
   };
-  function ctn(par,x,y,z,m){const c=new T.Group();c.position.set(x,y,z);par.add(c);tbox(6,2.4,2.4,0,0,0,m,c,1);for(let i=-2.8;i<=2.81;i+=.4)box(.05,2.3,2.44,i,.05,0,m,c);box(.06,2.2,2.2,3.0,.1,0,M.steelD,c);return c}
+  function ctn(par,x,y,z,m){const c=new T.Group();c.position.set(x,y,z);par.add(c);tbox(4,1.6,1.6,0,0,0,m,c,1);for(let i=-1.8;i<=1.81;i+=.3)box(.04,1.52,1.63,i,.04,0,m,c);box(.05,1.45,1.45,2.0,.07,0,M.steelD,c);return c}
   function roof2r(par){obox([-2.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par);obox([-.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par)}
   function roof2z(par,x0,x1,z0,z1,y0,y1){const xc=(x0+x1)/2,zc=(z0+z1)/2,w=x1-x0+.3;obox([xc,y0,z0-.15],[xc,y1,zc],w,.08,M.roof,par);obox([xc,y0,z1+.15],[xc,y1,zc],w,.08,M.roof,par)}
   function nodeBox(g,cm){box(.96,BH-.12,.96,0,0,0,M.steelD,g);box(.98,.1,.98,0,BH-.12,0,cm,g);box(.8,.04,.8,0,BH-.04,0,M.dark,g)}
