@@ -300,3 +300,4 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 - Avant l'hiver : [galerie des modèles 3D](https://claude.ai/artifact/B1NTVENwPiup96BCUvFXj1) (09/12) à côté de la maquette 8, pour juger les bâtiments sur le téléphone (un modèle à la fois, rotation au doigt, échelle).
 - Avant l'hiver (09/12) : modèles 3D refaits (plus de pièces qui se traversent, plus de détails), galerie et maquette 8 republiées.
 - Avant l'hiver (09/12) : tréfilerie et assembleuse en machines à nu, stockage en hangar, conteneurs réduits, enseignes retirées ; galerie et maquette 8 republiées.
+- Avant l'hiver (09/12) : foreuse, centrale et petits locaux corrigés ; magasin du village en dépôt de 8 × 5 à trois trappes ; galerie et maquette 8 republiées.
