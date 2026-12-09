@@ -233,5 +233,93 @@ window.MusiqueAirs = [
     "U- ne pou- le sur un mur",
     "qui pi- co- tait du pain dur,",
     "Pi- co- ti, pi- co- ta,",
-    "Lèv' la ~ queue et puis s'en va."]}
+    "Lèv' la ~ queue et puis s'en va."]},
+  // source : partition de l'article « Il est né le divin enfant » de Wikipédia (fr), transposé de fa en do (1re note lue do grave, coquille de la source) ; refrain, couplet, refrain
+  {id: "divin", n: "Il est né le divin enfant", cat: "Noël", bpm: 116, notes: [
+    "sol3 do4 do4 mi4:0.5 do4:0.5 sol3 do4 do4:2",
+    "do4 do4:0.5 ré4:0.5 mi4 fa4:0.5 mi4:0.5 ré4 do4 ré4 ré4",
+    "sol3 do4 do4 mi4:0.5 do4:0.5 sol3 do4 do4:2",
+    "do4 ré4 mi4 fa4:0.5 mi4:0.5 ré4 sol4 do4:2",
+    "mi4 fa4 sol4 fa4:0.5 mi4:0.5 fa4 la4 sol4:2",
+    "mi4 fa4 sol4 la4:0.5 sol4:0.5 fa4 mi4 mi4 ré4",
+    "mi4 fa4 sol4 fa4:0.5 mi4:0.5 fa4 la4 sol4:2",
+    "mi4 fa4 sol4 la4:0.5 sol4:0.5 fa4 mi4 ré4:2",
+    "sol3 do4 do4 mi4:0.5 do4:0.5 sol3 do4 do4:2",
+    "do4 do4:0.5 ré4:0.5 mi4 fa4:0.5 mi4:0.5 ré4 do4 ré4 ré4",
+    "sol3 do4 do4 mi4:0.5 do4:0.5 sol3 do4 do4:2",
+    "do4 ré4 mi4 fa4:0.5 mi4:0.5 ré4 sol4 do4:2"], paroles: [
+    "Il est né le di- vin en- fant,",
+    "Jou- ez haut- bois, ré- son- nez mu- set- tes!",
+    "Il est né le di- vin en- fant,",
+    "Chan- tons tous son a- vè- ne- ment!",
+    "De- puis plus de qua- tre mille ans,",
+    "Nous le pro- met- taient les pro- phè- tes,",
+    "De- puis plus de qua- tre mille ans,",
+    "Nous at- ten- dions cet heu- reux temps.",
+    "Il est né le di- vin en- fant,",
+    "Jou- ez haut- bois, ré- son- nez mu- set- tes!",
+    "Il est né le di- vin en- fant,",
+    "Chan- tons tous son a- vè- ne- ment!"]},
+  // source : partition « Contemporary » de l'article « Silent Night » de Wikipédia (en), paroles anglaises de J. F. Young (1859) ; « ~ » = note liée sur la même syllabe
+  {id: "silent", n: "Douce nuit (Silent Night)", cat: "Noël", bpm: 72, mes: 3, notes: [
+    "sol4:0.75 la4:0.25 sol4:0.5 mi4:1.5 sol4:0.75 la4:0.25 sol4:0.5 mi4:1.5",
+    "ré5 ré5:0.5 si4:1.5 do5 do5:0.5 sol4:1.5",
+    "la4 la4:0.5 do5:0.75 si4:0.25 la4:0.5 sol4:0.75 la4:0.25 sol4:0.5 mi4:1.5",
+    "la4 la4:0.5 do5:0.75 si4:0.25 la4:0.5 sol4:0.75 la4:0.25 sol4:0.5 mi4:1.5",
+    "ré5 ré5:0.5 fa5:0.75 ré5:0.25 si4:0.5 do5:1.5 mi5 -:0.5",
+    "do5:0.75 sol4:0.25 mi4:0.5 sol4:0.75 fa4:0.25 ré4:0.5 do4:2.5 -:0.5"], paroles: [
+    "Si- ~ lent night, ho- ~ ly night,",
+    "All is calm, all is bright,",
+    "Round yon vir- gin mo- ther and child ~",
+    "Ho- ly in- fant, so ten- der and mild,",
+    "Sleep in hea- ven- ly peace ~",
+    "Sleep ~ in hea- ven- ly peace!"]},
+  // source : partition de l'article « O Tannenbaum » de Wikipédia (en), transposé de sol en do ; paroles françaises de L. Delcasso (1856), citées par l'article « Mon beau sapin » (fr)
+  {id: "sapin", n: "Mon beau sapin", cat: "Noël", bpm: 96, mes: 3, anacrouse: 0.5, notes: [
+    "sol3:0.5 do4:0.75 do4:0.25 do4 ré4 mi4:0.75 mi4:0.25 mi4:1.5",
+    "mi4:0.5 ré4:0.5 mi4:0.5 fa4 si3 ré4 do4 -:0.5",
+    "sol4:0.5 sol4:0.5 mi4:0.5 la4:1.5 sol4:0.5 sol4:0.5 fa4:0.5 fa4:1.5",
+    "fa4:0.5 fa4:0.5 ré4:0.5 sol4:1.5 fa4:0.5 fa4:0.5 mi4:0.5 mi4 -:0.5",
+    "sol3:0.5 do4:0.75 do4:0.25 do4 ré4 mi4:0.75 mi4:0.25 mi4:1.5",
+    "mi4:0.5 ré4:0.5 mi4:0.5 fa4 si3 ré4 do4 -:0.5"], paroles: [
+    "Mon beau sa- pin, roi des fo- rêts,",
+    "Que j'ai- me ta ver- du- re!",
+    "Quand par l'hi- ver, bois et gué- rets",
+    "Sont dé- pouil- lés de leurs at- traits,",
+    "Mon beau sa- pin, roi des fo- rêts,",
+    "Tu gar- des ta pa- ru- re."]},
+  // source : Mutopia Project, Notenbüchlein d'Anna Magdalena Bach, Menuet BWV Anh. 114 (Petzold), voix du haut, 1re partie, transposé de sol en do
+  {id: "menuet", n: "Menuet en sol", cat: "Classiques", bpm: 100, mes: 3, notes: [
+    "sol4 do4:0.5 ré4:0.5 mi4:0.5 fa4:0.5 sol4 do4 do4 la4 fa4:0.5 sol4:0.5 la4:0.5 si4:0.5 do5 do4 do4",
+    "fa4 sol4:0.5 fa4:0.5 mi4:0.5 ré4:0.5 mi4 fa4:0.5 mi4:0.5 ré4:0.5 do4:0.5 si3 do4:0.5 ré4:0.5 mi4:0.5 do4:0.5 ré4:3",
+    "sol4 do4:0.5 ré4:0.5 mi4:0.5 fa4:0.5 sol4 do4 do4 la4 fa4:0.5 sol4:0.5 la4:0.5 si4:0.5 do5 do4 do4",
+    "fa4 sol4:0.5 fa4:0.5 mi4:0.5 ré4:0.5 mi4 fa4:0.5 mi4:0.5 ré4:0.5 do4:0.5 ré4 mi4:0.5 ré4:0.5 do4:0.5 si3:0.5 do4:3"]},
+  // source : partition de l'article « Pachelbel's Canon » de Wikipédia (en), 1er violon (mesures 3 à 10), transposé de ré en do
+  {id: "canon", n: "Canon de Pachelbel", cat: "Classiques", bpm: 72, notes: [
+    "mi5 r\u00e95 do5 si4 la4 sol4 la4 si4",
+    "do5 si4 la4 sol4 fa4 mi4 fa4 r\u00e94",
+    "do4:0.5 mi4:0.5 sol4:0.5 fa4:0.5 mi4:0.5 do4:0.5 mi4:0.5 r\u00e94:0.5 do4:0.5 la3:0.5 do4:0.5 sol4:0.5 fa4:0.5 la4:0.5 sol4:0.5 fa4:0.5",
+    "mi4:0.5 do4:0.5 r\u00e94:0.5 si4:0.5 do5:0.5 mi5:0.5 sol5:0.5 sol4:0.5 la4:0.5 fa4:0.5 sol4:0.5 mi4:0.5 do4:0.5 do5:0.5 do5:0.75 si4:0.25"]},
+  // source : Mutopia Project, Mozart, sonate KV 331, Rondo alla turca, main droite (note du haut des accords), thème A et sa reprise ; une octave plus bas, le trille final noté en une note
+  {id: "turque", n: "Marche turque", cat: "Classiques", bpm: 72, mes: 2, anacrouse: 1, ton: "la", mineur: true, notes: [
+    "si3:0.25 la3:0.25 sol#3:0.25 la3:0.25 do4:0.5 -:0.5 r\u00e94:0.25 do4:0.25 si3:0.25 do4:0.25 mi4:0.5 -:0.5 fa4:0.25 mi4:0.25 r\u00e9#4:0.25 mi4:0.25 si4:0.25 la4:0.25 sol#4:0.25 la4:0.25 si4:0.25 la4:0.25 sol#4:0.25 la4:0.25",
+    "do5 la4:0.5 do5:0.5 si4:0.5 la4:0.5 sol4:0.5 la4:0.5 si4:0.5 la4:0.5 sol4:0.5 la4:0.5 si4:0.5 la4:0.5 sol4:0.5 fa#4:0.5 mi4",
+    "si3:0.25 la3:0.25 sol#3:0.25 la3:0.25 do4:0.5 -:0.5 r\u00e94:0.25 do4:0.25 si3:0.25 do4:0.25 mi4:0.5 -:0.5 fa4:0.25 mi4:0.25 r\u00e9#4:0.25 mi4:0.25 si4:0.25 la4:0.25 sol#4:0.25 la4:0.25 si4:0.25 la4:0.25 sol#4:0.25 la4:0.25",
+    "do5:0.5 -:0.5 la4:0.5 si4:0.5 do5:0.5 si4:0.5 la4:0.5 sol#4:0.5 la4:0.5 mi4:0.5 fa4:0.5 r\u00e94:0.5 do4 si3 la3"]},
+  // source : Mutopia Project, Rouget de Lisle, « La Marseillaise », version de 1792 (en do) : 1er couplet et refrain ; « ~ » = note liée sur la même syllabe
+  {id: "marseillaise", n: "La Marseillaise", cat: "Classiques", bpm: 104, anacrouse: 1.25, notes: [
+    "sol3:0.25 mi3:0.75 sol3:0.25 do4 do4 ré4 ré4 sol4:1.5 fa4:0.5 mi4:0.5 -:0.25 do4:0.25 mi4:0.75 do4:0.25 la3 fa4:2 ré4:0.75 si3:0.25 do4:2 -",
+    "do4:0.75 ré4:0.25 mi4 mi4 mi4 fa4:0.75 mi4:0.25 mi4 ré4:0.5 -:0.5 - ré4:0.75 mi4:0.25 fa4 fa4 fa4 sol4:0.75 fa4:0.25 mi4:2 -",
+    "sol4:0.75 sol4:0.25 sol4 mi4:0.75 do4:0.25 sol4 mi4:0.75 do4:0.25 sol3:2 -:0.5 -:0.25",
+    "sol3:0.25 sol3:0.75 sol3:0.25 si3:1.5 ré4:0.5 fa4:1.5 ré4:0.5 ré4:0.5 do4:0.5 do4:0.5 -:0.5 - lab3 sol3 do4:0.75 do4:0.25 do4 si3:0.75 do4:0.25 ré4:2 -",
+    "ré4 mib4:1.5 mib4:0.5 mib4:0.5 mib4:0.5 fa4:0.5 sol4:0.5 ré4:2 - mib4:0.5 ré4:0.5 do4 do4 mib4 ré4:0.75 do4:0.25 do4 si3:0.5 -:0.5 - -:0.5 -:0.25",
+    "sol4:0.25 sol4:2.5 mi4:0.5 do4:0.75 do4:0.25 ré4:2 - -:0.5 -:0.25 sol4:0.25 sol4:2.5 mi4:0.5 do4:0.75 do4:0.25 ré4:2 -",
+    "sol3 do4:2 - do4 mi4:2 -:2 fa4:2 sol4 la4 si3:2 - -:0.5 -:0.25 la4:0.25 sol4:2.5 mi4:0.5 fa4:0.5 ré4:0.5 do4:2"], paroles: [
+    "Al- lons, en- fants de la pa- tri- ~ e! Le jour de gloire est ar- ri- vé.",
+    "Con- tre nous de la ty- ran- ni- e l'é- ten- dard san- glant est le- vé,",
+    "L'é- ten- dard ~ san- glant est le- vé.",
+    "En- ten- dez- vous dans les cam- pa- ~ gnes mu- gir ces fé- ro- ces sol- dats?",
+    "Ils vien- nent jus- que dans vos bras é- gor- ger vos fils, vos com- pa- gnes!",
+    "Aux ar- mes, ci- to- yens! For- mez vos ba- tail- lons!",
+    "Mar- chez, mar- chez! Qu'un sang im- pur a- breu- ve nos sil- lons!"]}
 ];
