@@ -141,3 +141,7 @@ Questions à juger : quelle direction (ou un mélange) ; la taille de la carte ;
 - **Entrepôt tampon** (1 case, 40 d'une seule sorte) dont le remplissage se voit ; menuiserie, pêcherie, école (plan), maisons plus réalistes (soubassement, colombages, fenêtres allumées l'automne et l'hiver, fumée quand elles sont chauffées) ; plus de colons qui marchent.
 - **Vue plan** : les tapis suivent les mêmes quarts de cercle que la 3D (forme commune `beltShape` / `beltPts`), ressources posées sur la courbe, entrées et sortie marquées, débits au-dessus des machines.
 - Essais (Playwright) : sans rien faire, le contrat du printemps passe, ceux de l'été et de l'automne ratent faute de planches, et le charbon manque à la fin de l'hiver (bonheur à 60 %) : la pression voulue.
+
+
+### Galerie des modèles 3D (09/12)
+[galerie des modèles 3D](https://claude.ai/artifact/B1NTVENwPiup96BCUvFXj1) (`maquettes/avant-l-hiver-galerie.html`, fabriquée par `outils/avant-l-hiver/fabriquer-galerie.js` avec `m8/sim.js`, `m8/r3d.js` et `m8/galerie.js`) : les vrais modèles de la maquette 8, un bâtiment à la fois sur un sol nu (la carte est cachée quand `GALERIE` est vrai), qu'on fait tourner au doigt et qu'on zoome en pinçant ; fiche (empreinte, coût, électricité, trappes), boutons En marche, Rotation, Échelle (grille d'un mètre et personnage de 1,80 m), Recadrer ; entrées spéciales : tapis avec fusionneur et séparateur, quartier d'habitation, toute la gamme côte à côte. Pour juger les modèles sur le téléphone.
