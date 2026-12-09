@@ -20,7 +20,16 @@ function clean(html){   // ne garde que la mise en forme : pas de script, pas d'
     [...c.attributes].forEach(a => { if (!/^(style|color)$/.test(a.name) || /url|expression/i.test(a.value)) c.removeAttribute(a.name); }); walk(c); });
   walk(t.content); return t.innerHTML;
 }
-const lineH = pg => /ligne|marge/.test(pg.paper) ? 28 * Math.ceil(pg.fs * 1.05 / 28) + 'px' : '1.25';
+/* papiers à lignes : période des lignes et position d'une ligne (en px de la page), pour poser le texte dessus */
+const RULE = {ligne: [28, 13], marge: [28, 13], carreaux: [24, 23]};
+const lineH = pg => { const r = RULE[pg.paper]; return r ? r[0] * Math.ceil(pg.fs * 1.05 / r[0]) + 'px' : '1.25'; };
+function alignLines(){   // décale le texte pour que le pied des lettres touche les lignes du papier
+  const tx = $('.sheet .txt[contenteditable]'), pg = DOMPG; if (!tx || !pg || !RULE[pg.paper]) return;
+  const [P, L] = RULE[pg.paper], pr = document.createElement('div');
+  pr.className = tx.className; pr.style.cssText = 'padding-top:0;visibility:hidden'; pr.innerHTML = 'x<span style="display:inline-block;width:0;height:0"></span>';
+  tx.parentNode.appendChild(pr); const b = pr.lastChild.offsetTop; pr.remove();
+  let pad = ((L - 1 - b) % P + P) % P; if (pad < 4) pad += P; tx.style.paddingTop = pad + 'px';
+}
 const fontCSS = k => (FONTS.find(f => f[0] === k) || FONTS[0])[2];
 
 /* ---------- sauvegarde ---------- */
@@ -323,7 +332,7 @@ function render(flip){
   flush(); const snap = flip ? snapshot() : null; SEL = null;
   DOMPG = S.scr === 'page' ? cur().pages[S.pg] : null;
   $('#app').innerHTML = VIEWS[S.scr]();
-  if (S.scr === 'page'){ fit(); setupCanvas(); mountItems($('.sheet .items'), cur().pages[S.pg].items, pageCfg()); }
+  if (S.scr === 'page'){ fit(); alignLines(); setupCanvas(); mountItems($('.sheet .items'), cur().pages[S.pg].items, pageCfg()); }
   else if (S.scr === 'edit') mountItems($('#prev .items'), S.draft.items, coverCfg());
   else if (S.scr === 'stamp') setupEd();
   if (S.pending){ const id = S.pending; S.pending = null; putStamp(id); }
@@ -411,6 +420,7 @@ document.addEventListener('change', e => { const id = e.target.id, v = e.target.
   if (['cpk', 'cpkt', 'cped', 'cpcov'].includes(id)){ addCustom(v); if (id === 'cpk') S.pc = v; if (id === 'cped' && S.ed.tool === 'eraser') S.ed.tool = 'pen'; if (id === 'cpcov'){ keepTitle(); S.draft.c = v; } render(); } });
 
 render();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.scr === 'lib') render(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.scr === 'lib') render(); else alignLines(); });
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => alignLines());
 window.Journal = {D: () => D, S, render};
 })();

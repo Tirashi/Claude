@@ -27,6 +27,7 @@ Demande du 05/12 : un outil pour dessiner et écrire. Cahiers avec titre, couleu
 - Dessin à un seul doigt (`isPrimary`) ; le texte ne s'ouvre plus en mode tampon ; page qui tourne copiée par `drawImage`.
 - Bouton retour du téléphone : remonte d'un écran (`history.pushState` / `popstate`) ; étagère redessinée si l'écran change de largeur ; message quand la sauvegarde dépasse 3,5 Mo.
 - Visuel : bibliothèque en meuble (fond en planches, montants, au moins 3 étagères, une plante), page de cahier (ombre de reliure, tranche des pages, date et numéro de page), outils avec icône au-dessus du nom et pastille de la couleur, étiquette de couverture à la taille du titre, grille de l'atelier marquée tous les 4 carreaux et au milieu.
+- **Texte posé sur les lignes** (09/12, demande de l'utilisateur) : sur Ligné, Marge et Carreaux, `alignLines()` mesure la ligne de base de la police (un `span` vide en `inline-block`) et règle le haut du texte pour que le pied des lettres touche la ligne ; hauteur de ligne = un multiple de l'écart des lignes (`RULE` : 28 px, ou 24 pour les carreaux) ; remesuré quand les polices finissent de charger.
 
 ## À faire
 Essai sur le téléphone ; thème clair ; copie d'un cahier ; export image d'une page ; 

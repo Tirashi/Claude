@@ -63,7 +63,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sheetbox{position:relative;flex:none;box-shadow:0 4px 14px #0006;border-radius:5px;overflow:hidden;perspective:none}
 .sheet{width:360px;height:520px;transform-origin:0 0;position:absolute;left:0;top:0;color:#2b2540;overflow:hidden}
 .sheet .txt{position:absolute;inset:0;outline:none;white-space:pre-wrap;overflow:hidden;z-index:1;padding:8px 18px 0 18px;font-family:var(--pf);font-size:var(--fs);line-height:1.25;word-break:break-word}
-.sheet .txt.marge,.sheet .txt.ligne{line-height:var(--lh);padding-top:6px}
+.sheet .txt.marge,.sheet .txt.ligne,.sheet .txt.carreaux{line-height:var(--lh);padding-top:6px}
+.sheet .txt.marge *,.sheet .txt.ligne *,.sheet .txt.carreaux *{margin-top:0;margin-bottom:0;line-height:var(--lh)}
 .sheet .txt.marge{padding-left:62px}
 .sheet.stampm .txt{pointer-events:none}
 .sheet .tb{font-family:var(--pf);font-size:var(--fs)}
