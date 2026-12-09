@@ -52,7 +52,7 @@ function R3D(){
     glass:new T.MeshStandardMaterial({color:C('#1e2b36'),roughness:.15,metalness:.6}),
     trapO:new T.MeshStandardMaterial({color:C('#e8742a'),emissive:C('#e8742a'),emissiveIntensity:.35,roughness:.5}),trapI:new T.MeshStandardMaterial({color:C('#27b59b'),emissive:C('#27b59b'),emissiveIntensity:.35,roughness:.5}),
     beltS:new T.MeshStandardMaterial({map:TX.beltS,roughness:.85}),asph:mat('#4a4c4e',{roughness:.95,map:TX.conc}),brick:mat('#8c4a36',{roughness:.85,map:TX.rust}),
-    hot:new T.MeshStandardMaterial({color:C('#3a1000'),emissive:C('#ff6a1a'),emissiveIntensity:2.2})};
+    door:mat('#9ba3a8',{map:TX.roof,roughness:.5,metalness:.4}),hot:new T.MeshStandardMaterial({color:C('#3a1000'),emissive:C('#ff6a1a'),emissiveIntensity:2.2})};
   const add=(g,m,x,y,z,par=world,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;par.add(o);return o};
   const BX=new T.BoxGeometry(1,1,1),CY={},SPH=new T.SphereGeometry(1,16,12);
   const cylG=(k,seg)=>{const key=k+'_'+seg;return CY[key]||(CY[key]=new T.CylinderGeometry(k,1,1,seg))};
@@ -162,97 +162,232 @@ function R3D(){
   function sawRoof(par,x0,z0,w,d,y,n,hh=1.2){const tw=w/n,s=new T.Shape();s.moveTo(0,0);s.lineTo(tw,0);s.lineTo(tw,hh);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});
     for(let i=0;i<n;i++){add(g,M.roof,x0+i*tw,y,z0,par);box(.06,hh*.8,d*.98,x0+(i+1)*tw-.04,y+.05,z0+d/2,M.glass,par)}}
   const flatArrow=(()=>{const s=new T.Shape();s.moveTo(-.3,-.12);s.lineTo(.02,-.12);s.lineTo(.02,-.26);s.lineTo(.32,0);s.lineTo(.02,.26);s.lineTo(.02,.12);s.lineTo(-.3,.12);s.closePath();const g=new T.ShapeGeometry(s);g.rotateX(-Math.PI/2);return g})();
+  // petites pièces : poutre orientée, garde-corps, échelle, fûts, caisses, fenêtres, pignon
+  function obox(a,b,w,h,m,par){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz),o=add(BX,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,par);o.scale.set(L,h,w);o.rotation.set(0,-Math.atan2(dz,dx),Math.atan2(dy,Math.hypot(dx,dz)),'YZX');return o}
+  function rail(par,x0,z0,x1,z1,y,m=M.yellow){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/1.1));for(let i=0;i<=n;i++){const f=i/n;box(.05,1,.05,x0+(x1-x0)*f,y,z0+(z1-z0)*f,m,par)}[.5,1].forEach(h=>obox([x0,y+h,z0],[x1,y+h,z1],.05,.05,m,par))}
+  function ladder(par,x,z,y0,y1,ry=0){const l=new T.Group();l.position.set(x,0,z);l.rotation.y=ry;par.add(l);[-.2,.2].forEach(o=>box(.05,y1-y0,.05,0,y0,o,M.steel,l));for(let y=y0+.3;y<y1;y+=.3)box(.04,.04,.4,0,y,0,M.steel,l);return l}
+  function barrel(par,x,y,z,m=M.blue){cyl(.24,.78,x,y,z,m,par,14);[.18,.56].forEach(h=>cyl(.25,.04,x,y+h,z,M.dark,par,14))}
+  function crate(par,x,y,z,w,h,d,m=M.woodL){const c=new T.Group();c.position.set(x,y,z);par.add(c);box(w,h,d,0,0,0,m,c);box(w+.02,.06,d+.02,0,h*.5,0,M.wood,c);return c}
+  function winX(par,x,y,z,w,h){box(w,h,.06,x,y,z,M.glass,par);for(let i=0;i<=Math.round(w/.9);i++)box(.05,h,.08,x-w/2+i*w/Math.round(w/.9),y,z,M.steelD,par)}
+  function winZ(par,x,y,z,d,h){box(.06,h,d,x,y,z,M.glass,par);for(let i=0;i<=Math.round(d/.9);i++)box(.08,h,.05,x,y,z-d/2+i*d/Math.round(d/.9),M.steelD,par)}
+  function vent(par,x,y,z){box(.7,.3,.7,x,y,z,M.steel,par);cyl(.26,.14,x,y+.3,z,M.steelD,par,12)}
+  function acUnit(par,x,y,z){box(1,.55,.6,x,y,z,M.white,par);cyl(.2,.03,x-.22,y+.55,z,M.dark,par,12);cyl(.2,.03,x+.22,y+.55,z,M.dark,par,12)}
+  function lamp(par,x,z,h=3.2,y=.1){cyl(.06,h,x,y,z,M.steelD,par,6);box(.5,.1,.18,x+.2,y+h,z,M.steelD,par);box(.36,.04,.14,x+.25,y+h-.03,z,M.white,par)}
+  function gable(par,x,z0,z1,y0,y1,m,th=.12){const s=new T.Shape();s.moveTo(z0,y0);s.lineTo(z1,y0);s.lineTo((z0+z1)/2,y1);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:th,bevelEnabled:false});g.rotateY(-Math.PI/2);return add(g,m,x+th/2,0,0,par)}
+  // toit à deux pans : faîte le long de x (au-dessus de z = zc), de x0 à x1
+  function roof2(par,x0,x1,z0,z1,y0,y1,m=M.roof){const zc=(z0+z1)/2,w=x1-x0+.2,xc=(x0+x1)/2;obox([xc,y0,z0-.15],[xc,y1,zc],w,.1,m,par);obox([xc,y0,z1+.15],[xc,y1,zc],w,.1,m,par);box(w,.12,.22,xc,y1-.04,zc,M.steelD,par)}
+  const signT=txt=>canvasTex(256,64,(x,w,h)=>{x.fillStyle='#2e5a45';x.fillRect(0,0,w,h);x.strokeStyle='#e9e8e3';x.lineWidth=4;x.strokeRect(4,4,w-8,h-8);x.fillStyle='#f3f1ea';x.font='800 34px Outfit,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2+2)});
+  const SIGN={};const signM=t=>SIGN[t]||(SIGN[t]=new T.MeshStandardMaterial({map:signT(t),roughness:.6}));
+  const DSM={};const dsm=(c,o={})=>{const k=c+JSON.stringify(o);return DSM[k]||(DSM[k]=Object.assign(mat(c,o).clone(),{side:T.DoubleSide}))};
+  const netM=new T.MeshStandardMaterial({map:canvasTex(64,64,(x,w,h)=>{x.strokeStyle='rgba(60,75,65,.95)';x.lineWidth=2;for(let i=0;i<=w;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}}),transparent:true,alphaTest:.3,side:T.DoubleSide,roughness:1});
   const MODEL={
-    drill(g,b){slab(g,4,4);const res=b.res||'fer';
-      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,c])=>beam([a*1.35,.15,c*1.35],[a*.32,6.3,c*.32],.11,M.yellow,g,6));
-      for(const y of[2.2,4.2])[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]].forEach(([a,c,e,f])=>{const s=1.35-(1.35-.32)*y/6.3;beam([a*s,y,c*s],[e*s,y,f*s],.05,M.yellow,g,5)});
-      box(1.3,.2,1.3,0,6.1,0,M.yellow,g);box(.8,.7,.9,0,6.3,0,M.steelD,g);const wh=new T.Group();wh.position.set(0,6.65,0);g.add(wh);[-.52,.52].forEach(z=>{add(new T.TorusGeometry(.42,.07,6,18),M.steel,0,0,z,wh);[0,1,2].forEach(i=>{const sp=box(.05,.8,.05,0,-.4,z,M.steel,wh);sp.rotation.z=i*Math.PI/3})});const rod=cyl(.16,6,0,.2,0,M.dark,g,8);
-      tbox(1.6,1.6,1.4,-1.1,.16,-1.1,M.cladG,g,2);box(1.7,.12,1.5,-1.1,1.76,-1.1,M.roof,g);
-      add(new T.ConeGeometry(.6,.7,10),mat(ORECOL[res],{roughness:.95}),.9,.5,1.1,g);
-      return{anim(dt,t){if(b.work){wh.rotation.z+=dt*3;rod.rotation.y+=dt*6}},em:[{p:[0,.6,0],rate:.5,s0:.6,s1:2.6,vy:.8,life:2.6,dust:1}]}},
-    saw(g,b){slab(g,4,4,M.concD);[[-1.7,-1.6],[.3,-1.6],[-1.7,1.6],[.3,1.6]].forEach(([x,z])=>box(.18,2.6,.18,x,.1,z,M.steelD,g));box(2.4,.14,3.7,-.7,2.7,0,M.roof,g);
-      const lg=new T.CylinderGeometry(.22,.22,3,8);lg.rotateX(Math.PI/2);for(let i=0;i<9;i++)add(lg,i%3?M.wood:M.brown,-1.4+(i%3)*.46,.36+Math.floor(i/3)*.4,0,g);
-      box(1.2,.8,1.2,1.1,.1,-1.2,M.yellow,g);const jib=new T.Group();jib.position.set(1.1,1.4,-1.2);g.add(jib);box(.24,1.6,.24,0,0,0,M.yellow,jib);box(2.4,.18,.18,.9,1.5,0,M.yellow,jib);box(.05,.9,.05,1.9,.6,0,M.dark,jib);
-      const lg2=new T.CylinderGeometry(.2,.2,2.4,8);lg2.rotateZ(Math.PI/2);for(let i=0;i<3;i++)add(lg2,M.woodL,.6,.32+i*.32,1.3-i*.1,g);
-      return{anim(dt,t){if(b.work)jib.rotation.y=Math.sin(t*.7+b.id)*1.2}}},
-    fishery(g,b){slab(g,4,4,M.concL);tbox(2.6,2.4,2.2,-.6,.1,-.7,M.cladB,g,2);box(2.9,.18,2.5,-.6,2.5,-.7,M.white,g);cyl(.22,1.4,-1.5,2.5,-1.3,M.steelD,g,8);
-      for(let i=0;i<4;i++)box(.55,.4,.45,-.5+(i%2)*.6,.1,.9+Math.floor(i/2)*.5,i%3?M.white:M.blue,g);
-      [[-1.75,.4]].forEach(([x,z])=>{box(.08,1.4,.08,x,.1,z,M.wood,g);box(.08,1.4,.08,x,.1,z+1.3,M.wood,g)});box(.04,.9,1.25,-1.75,.6,1.05,mat('#4a5a50',{roughness:1}),g);
-      // barques : elles vont pêcher au large et reviennent, tant que la pêcherie travaille
+    // foreuse : derrick sur socle, palan qui descend pendant le forage, moteur à part, goulotte vers la trappe
+    drill(g,b){slab(g,4,4);const res=b.res||'fer',cx=-.35,cz=-.35,B=.16,P0=B+.45,lb=1.15,lt=.32,yt=7.2,sAt=y=>lb-(lb-lt)*(y-P0)/(yt-P0),C4=[[-1,-1],[1,-1],[1,1],[-1,1]];
+      tbox(2.7,.45,2.7,cx,B,cz,M.concD,g,2);
+      C4.forEach(([a,c])=>beam([cx+a*lb,P0,cz+c*lb],[cx+a*lt,yt,cz+c*lt],.1,M.yellow,g,6));
+      const L=[P0+.3,2.5,4.4,6.0];L.forEach((y,li)=>{const s=sAt(y);C4.forEach(([a,c],i)=>{const[e,f]=C4[(i+1)%4];beam([cx+a*s,y,cz+c*s],[cx+e*s,y,cz+f*s],.045,M.yellow,g,5);
+        if(li<3){const y2=L[li+1],s2=sAt(y2),fl=(i+li)%2;beam(fl?[cx+a*s,y,cz+c*s]:[cx+e*s,y,cz+f*s],fl?[cx+e*s2,y2,cz+f*s2]:[cx+a*s2,y2,cz+c*s2],.035,M.yellow,g,4)}})});
+      // plancher de travail (troué au centre pour la tige) et son garde-corps
+      const pw=sAt(2.5)+.45,ph=.32;[[0,-(pw+ph)/2,2*pw,pw-ph],[0,(pw+ph)/2,2*pw,pw-ph],[-(pw+ph)/2,0,pw-ph,2*ph],[(pw+ph)/2,0,pw-ph,2*ph]].forEach(([x,z,w,d])=>box(w,.08,d,cx+x,2.5,cz+z,M.steelD,g));
+      rail(g,cx-pw,cz-pw,cx+pw,cz-pw,2.58);rail(g,cx-pw,cz+pw,cx+pw,cz+pw,2.58);rail(g,cx-pw,cz-pw,cx-pw,cz+pw,2.58);rail(g,cx+pw,cz+.15,cx+pw,cz+pw,2.58);
+      ladder(g,cx+pw+.08,cz-.25,B,2.58);
+      // tête du derrick : moufle fixe, poulies
+      box(1.0,.35,1.0,cx,yt,cz,M.yellow,g);box(.5,.5,.7,cx,yt+.35,cz,M.steelD,g);const wh=add(new T.TorusGeometry(.32,.06,6,18),M.steel,cx,yt+.62,cz,g);
+      const bea=glow(g,cx,yt+1.0,cz,.7,0xff3020);
+      // table de rotation, tige, moufle mobile et câbles
+      cyl(.5,.22,cx,P0,cz,M.steelD,g,16);cyl(.36,.1,cx,P0+.22,cz,M.dark,g,16);
+      const dr=new T.Group();dr.position.set(cx,6,cz);g.add(dr);box(.36,.55,.36,0,0,0,M.yellow,dr);box(.2,.25,.2,0,-.25,0,M.steelD,dr);const rod=cyl(.1,3.6,0,-3.85,0,M.dark,dr,8);
+      const cab=[-.1,.1].map(o=>box(.03,1,.03,cx+o,0,cz,M.dark,g));
+      // moteur et radiateur, à l'écart du derrick
+      tbox(2.3,1.5,.9,-.8,B,1.5,M.cladG,g,2);box(2.45,.12,1.05,-.8,B+1.5,1.5,M.roof,g);box(.06,.9,.66,.37,B+.35,1.5,M.dark,g);box(.8,.36,.04,-1.1,B+.85,1.04,M.glass,g);
+      cyl(.08,1.7,-1.65,B+1.62,1.7,M.steelD,g,8);cyl(.12,.12,-1.65,B+3.3,1.7,M.dark,g,8);barrel(g,.85,B,1.75,M.red);
+      // goulotte vers la trappe de sortie, petit tas de minerai
+      obox([cx+.35,1.35,cz+.35],[1.33,1.0,.5],.42,.1,M.steelD,g);obox([cx+.35,1.5,cz+.35],[1.33,1.15,.5],.42,.04,mat(ORECOL[res],{roughness:.95}),g);
+      add(new T.ConeGeometry(.45,.55,9),mat(ORECOL[res],{roughness:.95,flatShading:true}),1.5,B+.27,-1.55,g);
+      return{anim(dt,t){bea.material.opacity=.35+.35*(Math.sin(t*2.6+b.id)>0);if(b.work){wh.rotation.y+=dt*2;rod.rotation.y+=dt*6;dr.position.y-=dt*.35;if(dr.position.y<3.4)dr.position.y=6.1}
+        const top=yt,bot=dr.position.y+.55;cab.forEach(c=>{c.scale.y=top-bot;c.position.y=(top+bot)/2})},em:[{p:[cx,P0+.4,cz],rate:.5,s0:.6,s1:2.4,vy:.8,life:2.6,dust:1}]}},
+    // exploitation forestière : hangar de sciage ouvert, scie circulaire, pont roulant sur le parc à grumes
+    saw(g,b){slab(g,4,4,M.concD);const B=.16;
+      [-1.85,-.25].forEach(x=>[-1.8,0,1.8].forEach(z=>box(.16,2.4,.16,x,B,z,M.steelD,g)));tbox(.1,2.4,3.8,-1.97,B,0,M.cladL,g,2);roof2r(g);
+      box(1.0,.7,3.0,-1.05,B,0,M.steelD,g);box(.9,.06,2.9,-1.05,B+.7,0,M.steel,g);
+      const disk=add(new T.CylinderGeometry(.48,.48,.04,24),M.steel,-1.05,B+.95,0,g);disk.rotation.z=Math.PI/2;box(.5,.3,.3,-1.05,B+1.2,0,M.orange,g);
+      const lg=new T.CylinderGeometry(.2,.2,1.25,9);lg.rotateX(Math.PI/2);add(lg,M.brown,-1.05,B+.96,-.75,g);
+      for(let i=0;i<4;i++)box(.7,.06,.9,-1.05,B+.76+i*.07,1.0,M.woodL,g);
+      obox([-.52,B+.5,.5],[1.33,B+.5,.5],.5,.12,M.steelD,g);[-.2,.6].forEach(x=>box(.1,.5,.4,x,B,.5,M.steelD,g));box(.9,.06,.4,.5,B+.62,.5,M.woodL,g);
+      // parc à grumes sous le pont roulant
+      const lg2=new T.CylinderGeometry(.2,.2,1.3,9);lg2.rotateZ(Math.PI/2);[[-1.5,0],[-1.1,0],[-.7,0],[-1.3,1],[-.9,1],[-1.1,2]].forEach(([z,r],i)=>add(lg2,i%2?M.wood:M.brown,1.0,B+.2+r*.35,z,g));
+      [.15,1.85].forEach(x=>[-1.9,-.3].forEach(z=>box(.14,3.0,.14,x,B,z,M.yellow,g)));[-1.9,-.3].forEach(z=>box(1.86,.16,.16,1.0,B+3.0,z,M.yellow,g));
+      const br=new T.Group();br.position.set(1.0,B+3.16,0);g.add(br);box(.2,.2,1.78,0,0,-1.1,M.yellow,br);box(.34,.26,.34,0,-.26,-1.1,M.steelD,br);const cb=box(.03,1.1,.03,0,-1.36,-1.1,M.dark,br);box(.5,.16,.3,0,-1.52,-1.1,M.dark,br);
+      box(.85,.08,.65,.78,B,1.55,M.wood,g);for(let i=0;i<5;i++)box(.8,.09,.6,.78,B+.08+i*.1,1.55,M.woodL,g);
+      return{anim(dt,t){if(b.work){br.position.x=1.0+Math.sin(t*.6+b.id)*.6}}}},
+    fishery(g,b){slab(g,4,4,M.concL);const B=.16;
+      tbox(2.4,2.1,2.3,-.75,B,-.8,M.cladB,g,2);roof2z(g,-1.95,.45,-1.95,.35,B+2.1,B+2.75);gable(g,-1.95,-1.95,.35,B+2.1,B+2.75,M.cladB);gable(g,.45,-1.95,.35,B+2.1,B+2.75,M.cladB);
+      box(.06,1.6,1.1,.47,B,-.8,M.door,g);box(.07,.36,1.5,.48,B+1.72,-.8,M.blue,g);cyl(.1,1.0,-1.5,B+2.5,-1.4,M.steelD,g,8);
+      const buoy=add(new T.TorusGeometry(.2,.05,8,16),M.red,.5,B+1.1,.08,g);buoy.rotation.y=Math.PI/2;
+      // séchoirs à filets
+      [-1.7,-.3].forEach(x=>[1.0,1.75].forEach(z=>box(.07,1.4,.07,x,B,z,M.wood,g)));[1.0,1.75].forEach(z=>box(1.5,.06,.06,-1.0,B+1.4,z,M.wood,g));
+      [1.0,1.75].forEach(z=>{const n=obox([-1.65,B+1.38,z],[-.35,B+1.38,z],.01,.9,netM,g);n.position.y-=.47;n.castShadow=false});for(let i=0;i<6;i++){const f=box(.06,.2,.03,-1.5+i*.24,B+.95,1.0,M.steelD,g);f.rotation.z=.1*(i%2)}
+      // caisses de poisson, fûts, tapis à rouleaux vers la trappe
+      [[.75,0,-1.75],[1.25,0,-1.75],[.75,1,-1.75],[1.25,1,-1.75],[.75,0,-1.25],[1.25,0,-1.25]].forEach(([x,l,z],i)=>crate(g,x,B+l*.32,z,.45,.3,.42,i%3?M.white:M.blue));
+      barrel(g,1.6,B,-1.65);barrel(g,1.62,B,-1.1,M.green);
+      obox([.5,B+.45,-.3],[1.33,B+.45,.5],.5,.1,M.steelD,g);[.65,1.15].forEach((x,i)=>box(.08,.45,.08,x,B,-.15+i*.5,M.steelD,g));
+      const dav=new T.Group();dav.position.set(1.7,B,1.7);g.add(dav);cyl(.09,2.1,0,0,0,M.yellow,dav,8);obox([0,2.05,0],[.0,2.05,-.75],.08,.08,M.yellow,dav);box(.02,.6,.02,0,1.4,-.72,M.dark,dav);
+      lamp(g,.35,1.75,3);
       g.updateMatrixWorld(true);const c=ctr(b);let dock=null,best=1e9;
       for(let z=c.y-12;z<=c.y+12;z+=.5)for(let x=c.x-12;x<=c.x+12;x+=.5){if(hAt(x,z)<SEA-.6){const d=Math.hypot(x-c.x,z-c.y);if(d<best){best=d;dock=[x,z]}}}
-      if(!dock)return{em:[{p:[-1.5,4,-1.3],rate:.6,s0:.4,s1:2,vy:1.2,life:4}]};
+      if(!dock)return{em:[{p:[-1.5,B+3.6,-1.4],rate:.6,s0:.4,s1:2,vy:1.2,life:4}]};
       let sea=null,bd=-1;for(let a=0;a<16;a++){const ang=a/16*Math.PI*2,dx=Math.cos(ang),dz=Math.sin(ang);let ok=true,mn=9;for(let r=1;r<=18;r++){const h=hAt(dock[0]+dx*r,dock[1]+dz*r);if(h>SEA-.5){ok=false;break}mn=Math.min(mn,SEA-h)}if(ok&&mn>bd){bd=mn;sea=[dock[0]+dx*18,dock[1]+dz*18]}}
       if(!sea)sea=[dock[0],dock[1]+8];
       const boats=[0,1].map(i=>{const bg=new T.Group();world.add(bg);add(hullGeo(2.8,1.1,.7,.7),i?M.red:M.blue,0,-.35,0,bg);box(2.3,.06,.9,0,.36,0,M.wood,bg);box(.7,.6,.7,-.5,.36,0,M.white,bg);box(.72,.08,.72,-.5,.96,0,M.red,bg);beam([.5,.36,0],[.5,1.9,0],.04,M.wood,bg,5);beam([.5,1.8,0],[1.4,.8,0],.025,M.dark,bg,4);bg.position.set(dock[0],SEA,dock[1]);return{g:bg,t:i*12}});
-      return{extra:boats.map(q=>q.g),em:[{p:[-1.5,4,-1.3],rate:.6,s0:.4,s1:2,vy:1.2,life:4}],
+      return{extra:boats.map(q=>q.g),em:[{p:[-1.5,B+3.6,-1.4],rate:.6,s0:.4,s1:2,vy:1.2,life:4}],
         anim(dt,t){const sp=S.paused?0:dt*S.speed*(winter()?.5:1);boats.forEach((q,i)=>{if(b.work||q.t%24>.5)q.t+=sp;const c=q.t%24;let x,z,h;
           const lerp=(f)=>[dock[0]+(sea[0]-dock[0])*f,dock[1]+(sea[1]-dock[1])*f];
           if(c<8){const f=smooth(c/8);[x,z]=lerp(f);h=Math.atan2(sea[1]-dock[1],sea[0]-dock[0])}
           else if(c<16){const a=(c-8)/8*Math.PI*2,r=2.6,o=i?1:-1;x=sea[0]+Math.cos(a*o)*r-r;z=sea[1]+Math.sin(a*o)*r;h=a*o+Math.PI/2*o}
           else{const f=smooth((c-16)/8);[x,z]=lerp(1-f);h=Math.atan2(dock[1]-sea[1],dock[0]-sea[0])}
           q.g.position.set(x+(i?1.4:-1.4)*(1-Math.min(1,Math.abs(c-12)/10)),SEA+Math.sin(t*1.7+i)*.06,z);q.g.rotation.y=-h})}}},
-    smelter(g,b){slab(g,5,5,M.concD);
-      tbox(3.2,3,4.3,-.75,.1,0,M.cladR,g,3);box(3.4,.22,4.5,-.75,3.1,0,M.roof,g);for(let i=0;i<3;i++)box(.6,.5,.6,-1.6+i*.85,3.3,-1.2,M.steel,g);
-      tbox(1.9,4.4,1.9,1.25,.1,-1.05,M.brick,g,2);box(2.05,.22,2.05,1.25,4.5,-1.05,M.steelD,g);[1.6,3].forEach(y=>box(1.96,.1,1.96,1.25,y,-1.05,M.steelD,g));
-      cyl(.42,2.6,1.25,4.72,-1.05,M.concL,g,16);cyl(.45,.36,1.25,6.6,-1.05,M.red,g,16);cyl(.46,.18,1.25,7.32,-1.05,M.dark,g,16);
-      const door=box(.06,1.1,.9,2.21,.3,-1.05,M.hot,g);pipe([[.66,2.5,-1.05],[.3,2.5,-1.05]],.22,M.pipeG,g);
-      const molds=[];for(let i=0;i<3;i++){box(.5,.36,.5,1.2+(i-1)*.62,.16,1.15,M.steelD,g);molds.push(box(.36,.08,.36,1.2+(i-1)*.62,.52,1.15,M.hot,g))}
-      box(.4,.8,.4,-.2,.1,1.75,M.yellow,g);
-      const gl=glow(g,2.5,.85,-1.05,2.2,0xff8a30);
-      return{anim(dt,t){const on=b.work;gl.visible=on;door.material=on?M.hot:M.dark;molds.forEach((m,i)=>{m.visible=on;m.material=on&&Math.sin(t*2+i*2)>-.3?M.hot:M.steelD});if(on)gl.material.opacity=.45+.2*Math.sin(t*9+b.id)},em:[{p:[1.25,7.5,-1.05],rate:.7,s0:.6,s1:3,vy:1.5,life:4.5,dark:.3}]}},
-    wire(g,b){slab(g,5,5);tbox(4.4,3,3,-.2,.1,-.8,M.cladL,g,3);sawRoof(g,-2.4,-2.3,4.4,3,3.1,3,1);
-      const sp=[];const spG=new T.CylinderGeometry(.42,.42,.5,16);spG.rotateX(Math.PI/2);for(let i=0;i<4;i++){const s=add(spG,M.copper,-1.6+i*.9,.6,1.4,g);sp.push(s);[-.27,.27].forEach(o=>{const e=add(new T.CylinderGeometry(.52,.52,.06,16),M.dark,-1.6+i*.9,.6,1.4+o,g);e.rotation.x=Math.PI/2})}
-      return{anim(dt){if(b.work)sp.forEach(s=>s.rotation.z+=dt*4)}}},
-    press(g,b){slab(g,6,5);tbox(4.6,3.6,3.6,-.6,.1,-.5,M.cladB,g,3);box(4.8,.25,3.8,-.6,3.7,-.5,M.roof,g);box(1.6,2.6,1.6,-.6,3.95,-.5,M.steelD,g);box(2,.3,.5,-.6,6.55,-.5,M.yellow,g);
-      const ram=box(.9,1.2,.9,-.6,2.2,1.75,M.steel,g);box(2.2,.3,1.2,-.6,3.1,1.75,M.yellow,g);[-1.5,.3].forEach(x=>box(.25,3,.25,x,.1,1.75,M.yellow,g));box(1.8,.5,1.1,-.6,.1,1.75,M.steelD,g);
-      for(let i=0;i<5;i++)box(1.1,.07,.8,1.6,.2+i*.08,1.55,M.steel,g);
-      return{anim(dt,t){ram.position.y=b.work?1.9+Math.abs(Math.sin(t*3.2+b.id))*.9:2.6}}},
-    asm(g,b){slab(g,6,6);tbox(4.4,3.4,5,-.6,.1,0,M.cladG,g,3);sawRoof(g,-2.8,-2.5,4.4,5,3.5,4,1.1);
-      box(.9,.3,3.4,2,.1,0,M.steelD,g);const arm=new T.Group();arm.position.set(2,.4,-.9);g.add(arm);cyl(.32,.5,0,0,0,M.yellow,arm,12);const up=new T.Group();up.position.y=.5;arm.add(up);box(.24,1.5,.24,0,0,0,M.yellow,up);const fo=new T.Group();fo.position.y=1.5;up.add(fo);box(1.2,.2,.2,.5,0,0,M.yellow,fo);box(.18,.4,.3,1.1,-.3,0,M.dark,fo);
-      const parts=[];for(let i=0;i<3;i++)parts.push(box(.42,.34,.42,2,.4,.2+i*.7,M.steelD,g));
-      return{anim(dt,t){if(b.work){arm.rotation.y=Math.sin(t*1.6+b.id)*1.1;up.rotation.z=.25+Math.sin(t*3.2)*.15}},em:[{p:[-1.4,4.4,-1.6],rate:.4,s0:.4,s1:1.6,vy:1,life:3}]}},
-    gen(g,b){slab(g,6,6,M.concD);tbox(2.8,6,3.4,-1.4,.1,-.9,M.cladR,g,3);box(3,.3,3.6,-1.4,6.1,-.9,M.roof,g);tbox(2.6,3.6,4.6,1.5,.1,-.4,M.cladB,g,3);box(2.8,.25,4.8,1.5,3.7,-.4,M.roof,g);
-      box(2.5,.6,.06,1.5,2.4,1.92,M.glass,g);const cx=-1.6,cz=1.9;cyl(.65,15,cx,.1,cz,M.concL,g,20,.62);cyl(.44,.9,cx,12.4,cz,M.red,g,20);cyl(.42,.9,cx,14,cz,M.red,g,20);
-      tbox(1.6,1.8,1.6,.3,.1,2,M.rust,g,2);add(new T.ConeGeometry(.9,1,4),M.rustD,.3,2.4,2,g).rotation.y=Math.PI/4;pipe([[-.2,5,-.9],[1.2,5,-.9],[1.2,3.8,-.9]],.25,M.pipeY,g);
-      [[2.4,1.8],[2.4,-2.4]].forEach(([x,z])=>{box(.9,1.3,.9,x,.1,z,M.green,g);cyl(.12,.6,x,1.4,z,M.white,g,8)});
-      const red=glow(g,cx,15.4,cz,1.1,0xff2a1a);
-      return{anim(dt,t){red.material.opacity=.4+.4*(Math.sin(t*2.4)>0)},em:[{p:[cx,15.1,cz],rate:2.4,s0:.9,s1:5,vy:2,life:7,dark:.25},{p:[1.5,4,-.4],rate:.8,s0:.6,s1:2.6,vy:1.4,life:3}]}},
+    // fonderie : petit haut fourneau dans sa charpente, monte-charge, cowpers, dépoussiéreur, coulée en lingotières
+    smelter(g,b){slab(g,5,5,M.concD);const B=.16,fz=-.1;
+      tbox(2.0,.7,2.0,0,B,fz,M.concD,g,2);const sh=cyl(1.0,4.3,0,B+.7,fz,M.brick,g,22,.72);
+      [1.7,2.6,3.5,4.4].forEach(y=>{const r=1-.28*(y-B-.7)/4.3;cyl(r*1.04,.1,0,y,fz,M.steelD,g,22)});
+      cyl(.78,.5,0,B+5,fz,M.steelD,g,20,.5);cyl(.35,.45,0,B+5.5,fz,M.rustD,g,14);
+      // charpente, deux planchers troués et garde-corps
+      const cs=[[-1.15,-1.15],[1.15,-1.15],[1.15,1.15],[-1.15,1.15]].map(([x,z])=>[x,fz+z]);cs.forEach(([x,z])=>box(.16,5.7,.16,x,B,z,M.steelD,g));
+      for(const[y,hole]of[[3.0,1.0],[5.75,.86]]){const o=1.3,w=o-hole;[[0,-o+w/2,2*o,w],[0,o-w/2,2*o,w],[-o+w/2,0,w,2*hole],[o-w/2,0,w,2*hole]].forEach(([x,z,ww,dd])=>box(ww,.08,dd,x,y,fz+z,M.steelD,g));
+        rail(g,-o,fz-o,o,fz-o,y+.08);rail(g,-o,fz+o,o,fz+o,y+.08);rail(g,o,fz-o,o,fz+o,y+.08);if(y>4)rail(g,-o,fz+.4,-o,fz+o,y+.08)}
+      ladder(g,1.32,fz+1.15,B,3.08);ladder(g,1.3,fz-1.15,3.08,5.83);
+      // monte-charge incliné depuis la trappe d'entrée
+      const s0=[-1.8,B+.95,0],s1=[-.95,B+5.4,0];[-.28,.28].forEach(o=>obox([s0[0],s0[1],o],[s1[0],s1[1],o],.08,.12,M.steelD,g));box(.5,.8,.8,-1.62,B,0,M.steelD,g);
+      const skip=box(.45,.4,.45,0,0,0,M.yellow,g);
+      // cowpers (récupérateurs de chaleur) et conduite d'air chaud
+      [[0,-1.95,.45],[-1.0,-2.0,.42]].forEach(([x,z,r])=>{cyl(r,4.3,x,B,z,M.steel,g,18);const d=add(SPH,M.steel,x,B+4.3,z,g);d.scale.set(r,r*.7,r);cyl(r*1.03,.08,x,B+1.4,z,M.steelD,g,18)});
+      add(new T.TorusGeometry(1.13,.1,8,28),M.pipeR,0,B+1.6,fz,g).rotation.x=Math.PI/2;pipe([[0,B+1.6,-1.55],[0,B+1.6,-1.23]],.12,M.pipeR,g);pipe([[-.58,B+1.2,-2.0],[-.42,B+1.2,-1.95]],.1,M.pipeR,g);
+      // prise de gaz vers le dépoussiéreur, purgeurs
+      pipe([[.55,B+5.2,fz-.3],[.55,7.15,fz-.3],[1.75,7.15,-1.75],[1.75,B+3.2,-1.75]],.15,M.pipeG,g);[[-.5,.2],[.1,.5]].forEach(([x,z])=>{cyl(.08,1.9,x,B+5.3,fz+z,M.pipeG,g,8);cyl(.12,.1,x,B+7.2,fz+z,M.dark,g,8)});
+      cyl(.4,1.6,1.75,B+1.6,-1.75,M.steel,g,16);const dc=add(new T.ConeGeometry(.4,.7,16),M.steel,1.75,B+1.25,-1.75,g);dc.rotation.x=Math.PI;[[-1,-1],[1,1],[1,-1],[-1,1]].forEach(([a,c])=>box(.07,1.6,.07,1.75+a*.3,B,-1.75+c*.3,M.steelD,g));
+      // cheminée à bandes rouges
+      cyl(.34,7.6,-1.85,B,1.85,M.concL,g,16,.75);cyl(.29,.36,-1.85,B+6.1,1.85,M.red,g,16);cyl(.28,.18,-1.85,B+7.42,1.85,M.dark,g,16);
+      // trou de coulée, rigole et lingotières vers la trappe de sortie
+      const tap=box(.08,.3,.36,1.02,B+.72,0,M.hot,g);const run=obox([1.05,B+.72,0],[1.4,B+.55,0],.18,.06,M.hot,g);
+      const molds=[];[-.55,0,.55].forEach(z=>{box(.44,.3,.44,1.6,B,z,M.steelD,g);molds.push(box(.32,.06,.32,1.6,B+.3,z,M.hot,g))});
+      tbox(1.8,1.3,.8,1.2,B,2.0,M.cladL,g,2);box(1.9,.1,.9,1.2,B+1.3,2.0,M.roof,g);winX(g,1.2,B+.65,1.58,1.4,.45);acUnit(g,1.2,B+1.4,2.0);
+      const gl=glow(g,1.45,B+.8,0,1.8,0xff8a30);
+      return{anim(dt,t){const on=b.work;gl.visible=on;tap.material=run.material=on?M.hot:M.dark;molds.forEach((m,i)=>{m.material=on&&Math.sin(t*2+i*2)>-.3?M.hot:M.steelD});if(on)gl.material.opacity=.45+.2*Math.sin(t*9+b.id);
+        const f=on?(Math.sin(t*.9+b.id)*.5+.5):0;skip.position.set(s0[0]+(s1[0]-s0[0])*f,s0[1]+(s1[1]-s0[1])*f+.1,0)},
+        em:[{p:[-1.85,B+7.7,1.85],rate:.7,s0:.6,s1:3,vy:1.5,life:4.5,dark:.3},{p:[-.5,B+7.3,fz+.2],rate:.25,s0:.4,s1:1.6,vy:1,life:3}]}},
+    // tréfilerie : atelier à sheds, banc d'étirage dehors avec ses cabestans, bobines de fil
+    wire(g,b){slab(g,5,5);const B=.16;tbox(3.5,2.8,2.8,0,B,-1.0,M.cladL,g,3);sawRoof(g,-1.75,-2.4,3.5,2.8,B+2.8,3,.9);
+      box(1.2,1.9,.08,-.75,B,.42,M.door,g);winX(g,.85,B+1.55,.42,1.5,.5);cyl(.15,1.4,1.2,B+2.8,-2.0,M.steelD,g,8);pipe([[-1.8,B,-1.9],[-1.8,B+3.2,-1.9]],.08,M.pipeY,g);
+      box(2.7,.7,.6,-.1,B,1.05,M.steelD,g);box(2.8,.08,.7,-.1,B+.7,1.05,M.green,g);
+      const caps=[-1.1,-.4,.3].map(x=>cyl(.24,.3,x,B+.78,1.05,M.steel,g,16));obox([-1.5,B+.95,1.05],[1.45,B+.95,1.05],.02,.02,M.copper,g);
+      const spG=new T.CylinderGeometry(.42,.42,.46,18);spG.rotateX(Math.PI/2);const sp=add(spG,M.copper,1.75,B+.6,1.6,g);[-.25,.25].forEach(o=>{const e=add(new T.CylinderGeometry(.5,.5,.05,18),M.dark,1.75,B+.6,1.6+o,g);e.rotation.x=Math.PI/2});box(.7,.14,.7,1.75,B,1.6,M.steelD,g);
+      box(1.0,.12,.85,-1.75,B,1.85,M.woodL,g);for(let i=0;i<3;i++){const c=add(new T.TorusGeometry(.32,.12,8,18),M.copper,-1.75,B+.25+i*.22,1.85,g);c.rotation.x=Math.PI/2}
+      box(1.0,.12,.85,0,B,2.05,M.woodL,g);[-.25,.25].forEach(x=>{const s=add(spG,M.copper,x,B+.5,2.05,g);s.scale.setScalar(.7)});
+      barrel(g,-1.85,B,.85,M.yellow);
+      return{anim(dt){if(b.work){caps.forEach(c=>c.rotation.y+=dt*5);sp.rotation.z+=dt*3}}}},
+    // presse : grande presse hydraulique devant son atelier, centrale hydraulique, pile de plaques
+    press(g,b){slab(g,6,5);const B=.16;tbox(2.15,4,4.8,-1.175,B,0,M.cladB,g,3);box(2.3,.25,4.95,-1.175,B+4,0,M.roof,g);box(.06,2.4,1.6,-.08,B,0,M.dark,g);
+      vent(g,-1.6,B+4.25,-1.5);vent(g,-1.6,B+4.25,1.5);winZ(g,-.08,B+2.8,-1.5,1.4,.6);winZ(g,-.08,B+2.8,1.5,1.4,.6);
+      box(1.9,.7,1.5,1.0,B,0,M.steelD,g);box(1.0,.1,.9,1.0,B+.7,0,M.dark,g);for(let i=0;i<3;i++)box(.2,.71,1.52,.2+i*.8,B,0,M.yellow,g);
+      [.3,1.7].forEach(x=>[-.55,.55].forEach(z=>box(.3,3.9,.3,x,B+.7,z,M.yellow,g)));box(2.1,1.0,1.7,1.0,B+4.6,0,M.yellow,g);
+      [.55,1.45].forEach(x=>{cyl(.22,1.0,x,B+5.6,0,M.steel,g,14);cyl(.25,.1,x,B+6.6,0,M.steelD,g,14)});rail(g,0,-.85,2.0,-.85,B+5.6);rail(g,0,.85,2.0,.85,B+5.6);
+      const ram=new T.Group();g.add(ram);box(1.0,.7,.9,1.0,0,0,M.steel,ram);const rods=[.7,1.3].map(x=>cyl(.09,1,x,0,0,M.pipeG,g,8));
+      const plate=box(.8,.05,.7,1.0,B+.8,0,M.steel,g);
+      obox([1.95,B+.75,0],[2.34,B+.75,0],.8,.1,M.steelD,g);
+      box(.9,.9,1.1,1.0,B,-1.75,M.blue,g);pipe([[1.0,B+.9,-1.6],[1.0,B+5.1,-1.6],[1.0,B+5.1,-.85]],.07,M.pipeY,g);
+      for(let i=0;i<6;i++)box(1.0,.07,.8,1.0,B+i*.08,1.75,M.steel,g);box(1.1,.1,.9,1.0,B,1.75,M.woodL,g);
+      tbox(.9,.6,.8,2.4,B,-1.8,M.rust,g,1);for(let i=0;i<5;i++){const s=box(.3,.05,.2,2.2+(i%3)*.2,B+.6,-1.9+i*.1,M.steel,g);s.rotation.y=i}
+      return{anim(dt,t){const y=b.work?B+.82+Math.pow(Math.abs(Math.sin(t*1.6+b.id)),.6)*1.7:B+2.5;ram.position.y=y;const top=B+4.6;rods.forEach(r=>{r.scale.y=top-y-.7;r.position.y=(top+y+.7)/2})}}},
+    // assembleuse : halle à sheds, robot qui pose les pièces sur le convoyeur, établi et bouteilles de gaz
+    asm(g,b){slab(g,6,6);const B=.16;tbox(3.15,3.2,5.4,-.675,B,0,M.cladG,g,3);sawRoof(g,-2.25,-2.7,3.15,5.4,B+3.2,4,1.0);
+      box(.06,2.0,1.3,.93,B,.5,M.dark,g);winZ(g,.93,B+2.3,-1.7,1.6,.5);winZ(g,.93,B+2.3,1.9,1.2,.5);cyl(.18,1.6,-2.0,B+3.2,2.3,M.steelD,g,8);
+      obox([.95,B+.62,.5],[2.34,B+.62,.5],.7,.1,M.steelD,g);[1.2,2.1].forEach(x=>box(.08,.6,.6,x,B,.5,M.steelD,g));
+      const mot=[0,1].map(()=>{const m=new T.Group();g.add(m);const c=add(new T.CylinderGeometry(.16,.16,.36,12),M.blue,0,.18,0,m);c.rotation.z=Math.PI/2;box(.26,.08,.3,0,0,0,M.dark,m);return m});
+      box(1.2,.75,.7,1.75,B,-1.7,M.steelD,g);crate(g,1.45,B+.75,-1.7,.4,.3,.4,M.blue);crate(g,2.0,B+.75,-1.7,.4,.25,.4);
+      [-2.5,-2.2].forEach(z=>[2.7,2.45].forEach(x=>{cyl(.11,.85,x,B,z,M.green,g,8);cyl(.06,.1,x,B+.85,z,M.dark,g,6)}));
+      crate(g,1.6,B,2.4,.8,.6,.7);crate(g,2.5,B,2.4,.7,.5,.7,M.blue);crate(g,2.05,B+.6,2.4,.7,.45,.6);box(2.4,.7,.1,-.675,B+2.35,2.76,signM('ATELIER'),g);acUnit(g,-2.65,B,0);[-2.0,.4].forEach(x=>pipe([[x,B,-2.78],[x,B+2.9,-2.78]],.07,M.pipeY,g));pipe([[-2.3,B+2.6,-2.78],[.6,B+2.6,-2.78]],.05,M.pipeB,g);for(let i=0;i<3;i++)box(.5,.35,.08,-1.8+i*.7,B+1.2,2.74,M.steelD,g);
+      // robot : socle, épaule tournante, bras, avant-bras, pince
+      const px=1.75,pz=-.45;cyl(.3,.5,px,B,pz,M.dark,g,14);const arm=new T.Group();arm.position.set(px,B+.5,pz);g.add(arm);cyl(.26,.3,0,0,0,M.yellow,arm,14);
+      box(.24,1.25,.24,0,.3,0,M.yellow,arm);add(SPH,M.steelD,0,1.6,0,arm).scale.setScalar(.17);obox([0,1.6,0],[.95,1.6,0],.18,.18,M.yellow,arm);box(.12,.3,.12,.95,1.3,0,M.steelD,arm);const grip=box(.22,.1,.22,.95,1.2,0,M.dark,arm);
+      const spark=glow(g,0,0,0,.8,0xbfe4ff);spark.visible=false;
+      return{anim(dt,t){const on=b.work,ph=on?(t*.35+b.id)%1:.5;const phi=Math.PI/2*Math.cos(ph*Math.PI*2);arm.rotation.y=-phi;
+        mot.forEach((m,i)=>{const f=on?((t*.18+i*.5)%1):i*.5;m.position.set(.95+f*1.35,B+.67,.5)});
+        const atC=Math.cos(ph*Math.PI*2)>.92;spark.visible=on&&atC&&Math.sin(t*40)>0;if(spark.visible)spark.position.set(px+.95*Math.cos(phi),B+1.6,pz+.95*Math.sin(phi))},
+        em:[{p:[-2.0,B+4.9,2.3],rate:.4,s0:.4,s1:1.6,vy:1,life:3}]}},
+    // centrale au charbon : trémie, bande inclinée, chaufferie, salle des machines, cheminée, tour de refroidissement, transformateurs
+    gen(g,b){slab(g,6,6,M.concD);const B=.16;
+      tbox(1.0,1.5,1.1,-1.7,B,.5,M.rust,g,1);add(new T.ConeGeometry(.42,.35,8),mat('#25282d',{roughness:.9,flatShading:true}),-1.7,B+1.67,.5,g);
+      obox([-1.7,B+1.8,.5],[-1.05,B+5.0,.3],.5,.3,M.cladL,g);
+      tbox(2.2,6.2,3.3,.1,B,-1.05,M.cladR,g,3);box(2.35,.25,3.45,.1,B+6.2,-1.05,M.roof,g);vent(g,-.4,B+6.45,-1.9);vent(g,.6,B+6.45,-1.9);
+      tbox(1.55,3.6,3.3,2.0,B,-1.05,M.cladB,g,3);box(1.7,.25,3.45,2.0,B+3.6,-1.05,M.roof,g);winX(g,2.0,B+2.3,.62,1.3,.6);winZ(g,2.8,B+2.3,-1.05,2.6,.6);box(.06,2,1,2.8,B,-.1,M.door,g);
+      const cx=-1.95,cz=-1.95;cyl(.62,15,cx,B,cz,M.concL,g,20,.62);cyl(.46,.6,cx,B+12.2,cz,M.red,g,20);cyl(.43,.6,cx,B+13.8,cz,M.red,g,20);
+      pipe([[-1.0,B+4.5,-1.6],[-1.5,B+4.5,-1.6]],.3,M.steelD,g);pipe([[.6,B+6.45,-.5],[.6,B+6.9,-.5],[2.0,B+6.9,-.5],[2.0,B+3.85,-.5]],.16,M.pipeY,g);
+      // tour de refroidissement (creuse)
+      const tw=new T.LatheGeometry([[1.0,0],[.82,.8],[.72,1.6],[.76,2.4],[.8,2.6]].map(([r,y])=>new T.Vector2(r,y)),24);add(tw,dsm('#d4d1c8',{roughness:.9,map:TX.conc}),-.4,B,1.9,g);
+      [[1.55,1.9],[2.5,1.9]].forEach(([x,z])=>{box(.8,1.1,.8,x,B,z,M.green,g);for(let i=-1;i<=1;i++)box(.04,.8,.9,x+i*.22,B+.15,z,M.steelD,g);[-.22,.22].forEach(o=>{cyl(.07,.5,x+o,B+1.1,z,M.white,g,8);cyl(.12,.05,x+o,B+1.35,z,M.white,g,8)})});
+      lamp(g,.9,2.7,3.4);
+      const red=glow(g,cx,B+15.3,cz,1.1,0xff2a1a);
+      return{anim(dt,t){red.material.opacity=.4+.4*(Math.sin(t*2.4)>0)},em:[{p:[cx,B+15,cz],rate:2.4,s0:.9,s1:5,vy:2,life:7,dark:.25},{p:[-.4,B+2.7,1.9],rate:1.2,s0:.8,s1:3,vy:1.4,life:3.5}]}},
     pole(g,b){const h=8,L=[[-1,-1],[1,-1],[1,1],[-1,1]];L.forEach(([a,c])=>beam([a*.42,0,c*.42],[a*.12,h,c*.12],.05,M.steel,g,5));
       for(let y=1.6;y<h;y+=1.6){const s=.42-(.3)*y/h;L.forEach(([a,c],i)=>{const[e,f]=L[(i+1)%4];beam([a*s,y-1.6,c*s],[e*(s-.06),y,f*(s-.06)],.025,M.steel,g,4)})}
       [[h-.6,1.6],[h-1.8,1.2]].forEach(([y,w])=>{box(.12,.12,w*2,0,y,0,M.steel,g);[-1,1].forEach(s=>cyl(.07,.35,0,y-.35,s*w*.9,M.white,g,6))});box(.9,.12,.9,0,0,0,M.concD,g)},
     merge(g,b){nodeBox(g,M.trapI);[[-.3,0,0],[0,-.3,1],[0,.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapI,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2});const a=add(flatArrow,M.yellow,.28,BH+.02,0,g,false);a.scale.setScalar(.7)},
     split(g,b){nodeBox(g,M.trapO);const a0=add(flatArrow,M.yellow,-.28,BH+.02,0,g,false);a0.scale.setScalar(.7);[[.3,0,0],[0,.3,1],[0,-.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapO,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2})},
-    stock(g,b){slab(g,5,4,M.concL);[-1.78,1.78].forEach(z=>tbox(4.7,1.3,.26,0,.1,z,M.concD,g,2));[[-1.4,0],[1.4,0]].forEach(([x])=>box(.24,1.3,.24,x,.1,0,M.yellow,g));
-      [[-2.1,-1.9],[-2.1,1.9],[1.9,-1.9],[1.9,1.9]].forEach(([x,z])=>box(.22,3.6,.22,x,.1,z,M.yellow,g));[-1.9,1.9].forEach(z=>box(4.2,.26,.26,-.1,3.6,z,M.yellow,g));const gan=box(.3,.3,4,0,3.6,0,M.yellow,g);
-      const heap=add(new T.ConeGeometry(1.7,1.6,14),mat('#888',{roughness:.95,flatShading:true}),0,0,0,g);heap.scale.set(1.25,1,.95);
-      const pal=[];for(let i=0;i<12;i++){const x=-1.6+(i%4)*1.05,z=-1+Math.floor(i/4)*1;const p=new T.Group();p.position.set(x,.1,z);g.add(p);box(.9,.12,.8,0,0,0,M.woodL,p);const c=box(.78,.5,.68,0,.12,0,M.steel,p);p.userData.c=c;pal.push(p)}
-      return{anim(dt,t){const f=b.n/SCAP,r=b.res;gan.position.x=Math.sin(t*.4+b.id)*1.6;const vr=r&&VRAC.includes(r);heap.visible=!!vr&&f>0;pal.forEach((p,i)=>p.visible=!!r&&!vr&&i<Math.ceil(f*12));
-        if(r){const c=RESCOL[r]||'#999';if(heap.userData.c!==c){heap.userData.c=c;const m=mat(c,{roughness:.9});heap.material=m;pal.forEach(p=>p.userData.c.material=r==='poisson'?M.blue:r==='bois'?M.wood:mat(c,{roughness:.4,metalness:.5}))}}
-        if(heap.visible){const k=Math.cbrt(f);heap.scale.set(1.25*k,k,.95*k);heap.position.y=.1+.8*k}}}},
-    market(g,b){slab(g,6,4,M.concL);tbox(3.4,2.8,2.4,-.9,.1,-.5,M.cladL,g,3);box(3.6,.24,2.6,-.9,2.9,-.5,M.roof,g);box(1.2,1.9,.08,-.9,.1,.73,M.dark,g);
-      for(let i=0;i<6;i++)box(.6,.1,1,-2.3+i*.56,2.3,1.1,i%2?M.white:M.red,g);box(3.4,.08,.08,-.9,2.25,1.62,M.steelD,g);
-      const sign=box(1.6,.5,.08,-.9,3.2,.6,M.green,g);
-      const coal=box(1.2,.9,1.2,1.7,.1,-.8,M.steelD,g),ch=add(new T.ConeGeometry(.55,.6,8),mat('#25282d',{roughness:.9}),1.7,1,-.8,g);
-      const cr=[];for(let i=0;i<6;i++)cr.push(box(.55,.35,.45,1.2+(i%3)*.55,.1+Math.floor(i/3)*.36,.9,M.blue,g));
-      return{anim(){const p=b.inv.poisson/MCAP,c=b.inv.charbon/MCAP;ch.visible=c>0;ch.scale.set(.4+c,.3+c*1.2,.4+c);cr.forEach((m,i)=>m.visible=i<Math.ceil(p*6))}}},
+    // aire de stockage : murets, portique roulant avec benne preneuse, tas ou palettes
+    stock(g,b){slab(g,5,4,M.concL);const B=.16;[-1.78,1.78].forEach(z=>tbox(3.8,1.3,.26,-.1,B,z,M.concD,g,2));
+      [[-2.15,-1.9],[-2.15,1.9],[1.95,-1.9],[1.95,1.9]].forEach(([x,z])=>box(.2,3.6,.2,x,B,z,M.yellow,g));[-1.9,1.9].forEach(z=>box(4.3,.26,.26,-.1,B+3.6,z,M.yellow,g));
+      const gan=new T.Group();g.add(gan);box(.3,.3,4.0,0,B+3.6,0,M.yellow,gan);const tro=new T.Group();gan.add(tro);box(.45,.3,.5,0,B+3.3,0,M.steelD,tro);const cab=box(.03,.6,.03,0,B+2.7,0,M.dark,tro);const grab=add(new T.ConeGeometry(.3,.4,6),M.dark,0,B+2.55,0,tro);grab.rotation.x=Math.PI;
+      const heap=add(new T.ConeGeometry(1.45,1.5,14),mat('#888',{roughness:.95,flatShading:true}),0,0,0,g);heap.scale.set(1.15,1,.95);
+      const pal=[];for(let i=0;i<12;i++){const x=-1.38+(i%4)*.92,z=-1+Math.floor(i/4)*1;const p=new T.Group();p.position.set(x,B,z);g.add(p);box(.82,.12,.8,0,0,0,M.woodL,p);const c=box(.72,.5,.68,0,.12,0,M.steel,p);p.userData.c=c;pal.push(p)}
+      return{anim(dt,t){const f=b.n/SCAP,r=b.res;gan.position.x=Math.sin(t*.4+b.id)*1.5;tro.position.z=Math.sin(t*.27+b.id)*1.1;const vr=r&&VRAC.includes(r);heap.visible=!!vr&&f>0;pal.forEach((p,i)=>p.visible=!!r&&!vr&&i<Math.ceil(f*12));
+        if(r){const c=RESCOL[r]||'#999';if(heap.userData.c!==c){heap.userData.c=c;const m=mat(c,{roughness:.9,flatShading:true});heap.material=m;grab.material=vr?m:M.dark;pal.forEach(p=>p.userData.c.material=r==='poisson'?M.blue:r==='bois'?M.wood:mat(c,{roughness:.4,metalness:.5}))}}
+        if(heap.visible){const k=Math.cbrt(f);heap.scale.set(1.15*k,k,.95*k);heap.position.y=B+.75*k}}}},
+    // magasin du village : boutique à auvent, enseigne, soute à charbon, caisses de poisson
+    market(g,b){slab(g,6,4,M.concL);const B=.16;tbox(2.8,2.6,2.4,-.8,B,0,mat('#c9b38f',{map:TX.clad,roughness:.7}),g,3);box(3.0,.25,2.6,-.8,B+2.6,0,M.roof,g);
+      winX(g,-1.7,B+.6,1.23,.8,1.1);box(.8,1.9,.06,-.75,B,1.23,M.dark,g);winX(g,.15,B+.6,1.23,.7,1.1);
+      for(let i=0;i<5;i++)obox([-2.0+i*.56,B+2.35,1.22],[-2.0+i*.56,B+2.0,1.72],.56,.04,i%2?M.white:M.red,g);
+      box(2.2,.6,.1,-.8,B+2.85,.2,signM('MAGASIN'),g);[-1.6,0].forEach(x=>box(.08,.4,.08,x,B+2.85,.25,M.steelD,g));acUnit(g,-1.6,B+2.85,-.7);
+      [[1.55,-1.18,1.3,.1],[1.55,-.1,1.3,.1],[2.18,-.64,.1,1.1],[.92,-.64,.1,1.1]].forEach(([x,z,w,d])=>box(w,.8,d,x,B,z,M.concD,g));
+      const ch=add(new T.ConeGeometry(.5,.6,9),mat('#25282d',{roughness:.9,flatShading:true}),1.55,B+.3,-.64,g);
+      const cr=[];for(let i=0;i<6;i++)cr.push(crate(g,1.05+(i%3)*.5,B+Math.floor(i/3)*.34,.62,.45,.32,.42,i%2?M.blue:M.white));
+      lamp(g,.75,-1.0,2.6);
+      return{anim(){const p=b.inv.poisson/MCAP,c=b.inv.charbon/MCAP;ch.visible=c>0;ch.scale.set(.5+c*.6,.3+c*1.2,.5+c*.6);cr.forEach((m,i)=>m.visible=i<Math.ceil(p*6))}}},
     house(g,b){const cols=['#a05a44','#c9b896','#9d9b96','#b07a5a','#d2c7b0'],fl=2+(b.id%2),hgt=fl*3;slab(g,6,5,mat('#70746f',{roughness:.95,map:TX.conc}));
       const m=new T.MeshStandardMaterial({color:C(cols[b.id%5]),map:winMap,roughness:.8});tbox(5.4,hgt,4.2,0,.1,0,m,g,12);box(5.65,.5,4.45,0,hgt+.1,0,M.concD,g);box(4.8,.12,3.6,0,hgt+.5,0,M.dark,g);
-      for(let i=0;i<2;i++)box(.9,.7,.9,-1.3+i*2.6,hgt+.55,(hash(b.id,i)-.5)*1.4,M.steel,g);box(1.4,2.2,.15,0,.1,2.15,M.dark,g);box(1.8,.12,.8,0,2.4,2.4,M.concD,g);
-      return{em:[{p:[1.3,hgt+1.3,0],rate:.5,s0:.4,s1:1.6,vy:1,life:3.5,heat:1}]}},
-    depot(g,b){slab(g,8,8,mat('#8f8e88',{roughness:.95,map:TX.conc}));tbox(6.6,5.2,5,0,.1,-1.2,M.cladL,g,4);box(6.9,.3,5.3,0,5.3,-1.2,M.roof,g);for(let i=0;i<3;i++)box(1,.6,1,-2.3+i*2.3,5.6,-1.2,M.steel,g);
-      [-2.2,0,2.2].forEach(x=>{box(1.6,3,.1,x,.1,1.32,M.steelD,g)});
-      for(let i=0;i<10;i++){const x=-2.6+(i%5)*1.3,z=2.3+Math.floor(i/5)*1.1;box(1,.7+(i%3)*.35,.85,x,.1,z,[M.woodL,M.blue,M.wood,M.green][i%4],g)}
-      const fk=new T.Group();g.add(fk);box(.7,.6,1.1,0,.2,0,M.yellow,fk);box(.08,1.4,.6,0,.2,.6,M.dark,fk);
-      return{anim(dt,t){fk.position.set(Math.sin(t*.3)*2.4,0,1.8);fk.rotation.y=Math.cos(t*.3)>0?0:Math.PI}}},
-    port(g,b){slab(g,22,5,M.concL);
-      tbox(4,4.4,3.4,-8.6,.1,0,M.cladG,g,3);box(4.2,.25,3.6,-8.6,4.5,0,M.roof,g);cyl(1.6,7.2,-4.8,.1,0,M.steel,g,24);add(new T.ConeGeometry(1.6,1,24),M.steel,-4.8,7.8,0,g);
-      for(let y=1.4;y<7;y+=1.4)cyl(1.64,.08,-4.8,y,0,M.steelD,g,24);
+      box(1.2,1.1,1.2,-1.4,hgt+.6,-.6,M.concD,g);box(.8,.9,.06,-1.4,hgt+.6,.01,M.dark,g);
+      [[1.2,-.8],[1.9,-.8],[1.2,-.2],[1.9,-.2]].forEach(([x,z])=>box(.08,.7,.08,x,hgt+.6,z,M.steelD,g));cyl(.45,.9,1.55,hgt+1.3,-.5,M.wood,g,14);
+      cyl(.025,1.8,-2.1,hgt+.6,1.3,M.steelD,g,4);box(.6,.03,.03,-2.1,hgt+2.1,1.3,M.steelD,g);
+      [-2.68,2.68].forEach(x=>cyl(.06,hgt,x,.1,2.08,M.steelD,g,6));
+      box(1.4,2.2,.15,0,.1,2.15,M.dark,g);box(1.8,.12,.8,0,2.4,2.4,M.concD,g);
+      return{em:[{p:[1.55,hgt+2.3,-.5],rate:.5,s0:.4,s1:1.6,vy:1,life:3.5,heat:1}]}},
+    // entrepôt central : grand hangar à deux pans, quais de chargement, cour avec palettes et chariot élévateur
+    depot(g,b){slab(g,8,8,mat('#8f8e88',{roughness:.95,map:TX.conc}));const B=.16;
+      tbox(6.5,5.0,4.4,0,B,-1.0,M.cladL,g,4);roof2(g,-3.25,3.25,-3.2,1.2,B+5.0,B+5.8);gable(g,-3.25,-3.2,1.2,B+5,B+5.8,M.cladL);gable(g,3.25,-3.2,1.2,B+5,B+5.8,M.cladL);
+      [-2,0,2].forEach(x=>vent(g,x,B+5.72,-1.0));winZ(g,3.27,B+3.6,-1.0,3.4,.6);winZ(g,-3.27,B+3.6,-1.0,3.4,.6);winX(g,0,B+3.6,1.24,5.4,.6);
+      [-2.2,0,2.2].forEach(x=>{box(1.4,2.3,.08,x,B,1.24,M.door,g);box(.12,.3,.14,x-.75,B+.2,1.3,M.dark,g);box(.12,.3,.14,x+.75,B+.2,1.3,M.dark,g)});
+      box(6.2,.1,.9,0,B+2.7,1.65,M.steelD,g);[-2.9,0,2.9].forEach(x=>obox([x,B+2.0,1.25],[x,B+2.7,2.0],.08,.08,M.steelD,g));
+      // cour : palettes de caisses en deux îlots, chariot élévateur entre les quais et les îlots
+      [[-2.6,2.45],[-1.45,2.45],[-2.6,3.0],[-1.45,3.0],[1.45,2.45],[2.6,2.45],[1.45,3.0],[2.6,3.0]].forEach(([x,z],i)=>{box(1.0,.12,.5,x,B,z,M.woodL,g);crate(g,x,B+.12,z,.9,.35+(i*37%5)*.12,.45,[M.woodL,M.blue,M.wood,M.green][i%4])});
+      lamp(g,-3.6,3.6,3.6);lamp(g,3.3,3.6,3.6);
+      const fk=new T.Group();g.add(fk);box(1.0,.55,.6,0,.25,0,M.yellow,fk);box(.4,.5,.55,-.2,.8,0,M.dark,fk);box(.08,1.5,.5,.55,.2,0,M.dark,fk);[-.15,.15].forEach(z=>box(.5,.04,.08,.85,.25,z,M.steelD,fk));crate(fk,.85,.29,0,.45,.35,.45);
+      [[-.3,.32],[.3,.32],[-.3,-.32],[.3,-.32]].forEach(([x,z])=>{const w=add(new T.CylinderGeometry(.16,.16,.1,10),M.dark,x,.16,z,fk);w.rotation.x=Math.PI/2});
+      return{anim(dt,t){fk.position.set(Math.sin(t*.3)*2.2,B,1.85);fk.rotation.y=Math.cos(t*.3)>0?0:Math.PI}}},
+    // terminal du port : bâtiment et vigie, silo et sa galerie, hangar, conteneurs, mâts d'éclairage
+    port(g,b){slab(g,22,5,M.concL);const B=.16;
+      tbox(3.4,4.3,3.3,-8.3,B,.05,M.cladG,g,3);box(3.55,.25,3.45,-8.3,B+4.3,.05,M.roof,g);winX(g,-8.3,B+2.6,1.72,3,.6);winX(g,-8.3,B+1.2,1.72,1.4,.6);box(.9,2,.06,-9.4,B,1.72,M.dark,g);
+      box(1.4,1.3,1.4,-7.4,B+4.55,.4,M.glass,g);box(1.6,.15,1.6,-7.4,B+5.85,.4,M.roof,g);cyl(.03,2,-7.0,B+6,.0,M.steelD,g,4);
+      cyl(1.6,7.2,-4.8,B,0,M.steel,g,24);add(new T.ConeGeometry(1.6,1,24),M.steel,-4.8,B+7.7,0,g);for(let y=1.4;y<7;y+=1.4)cyl(1.64,.08,-4.8,B+y,0,M.steelD,g,24);ladder(g,-3.15,0,B,B+7.2,0);
       const a=new T.Vector3(-4.8,7.6,0),c=new T.Vector3(0,9.4,2.6),d=c.clone().sub(a),gal=new T.Group();gal.position.copy(a);gal.rotation.set(0,-Math.atan2(d.z,d.x),Math.atan2(d.y,Math.hypot(d.x,d.z)),'YZX');g.add(gal);
       const L=d.length();tbox(L,1.2,1.2,L/2,-.6,0,M.cladL,gal,2);box(L,.12,1.4,L/2,.6,0,M.roof,gal);
       [[-2.6,.2],[-1,1.6]].forEach(([x,z])=>box(.3,8.6,.3,x,.1,z,M.steelD,g));
+      tbox(2.8,3.6,3.3,1.1,B,.15,M.cladL,g,3);sawRoof(g,-.3,-1.5,2.8,3.3,B+3.6,2,.8);box(1.4,2.4,.08,1.1,B,1.84,M.door,g);
+      ctn(g,6.2,B,.35,M.red);ctn(g,6.3,B+2.42,.35,M.blue);
+      lamp(g,9.9,-1.8,8.5);lamp(g,-6.1,2.1,8.5);
       return{}},
   };
+  function ctn(par,x,y,z,m){const c=new T.Group();c.position.set(x,y,z);par.add(c);tbox(6,2.4,2.4,0,0,0,m,c,1);for(let i=-2.8;i<=2.81;i+=.4)box(.05,2.3,2.44,i,.05,0,m,c);box(.06,2.2,2.2,3.0,.1,0,M.steelD,c);return c}
+  function roof2r(par){obox([-2.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par);obox([-.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par)}
+  function roof2z(par,x0,x1,z0,z1,y0,y1){const xc=(x0+x1)/2,zc=(z0+z1)/2,w=x1-x0+.3;obox([xc,y0,z0-.15],[xc,y1,zc],w,.08,M.roof,par);obox([xc,y0,z1+.15],[xc,y1,zc],w,.08,M.roof,par)}
   function nodeBox(g,cm){box(.96,BH-.12,.96,0,0,0,M.steelD,g);box(.98,.1,.98,0,BH-.12,0,cm,g);box(.8,.04,.8,0,BH-.04,0,M.dark,g)}
 
   /* ---- bâtiments posés : création, suppression, animation (ils sortent de terre) ---- */
@@ -482,7 +617,7 @@ function R3D(){
     gCov.visible=gLink.visible=false;gLines.visible=false;
     // pictogrammes et étiquettes
     let ii=0;const showR=S.ov==='r';const seen=new Set();
-    for(const b of S.b){if(isNode(b)||b.k==='pole'||b.k==='depot'||b.k==='port'||b.k==='house')continue;const c=ctr(b),hh={drill:8,saw:3.5,fishery:3.5,smelter:8,wire:4.6,press:7,asm:5,gen:7,stock:4.2,market:4}[b.k]||4;
+    for(const b of S.b){if(isNode(b)||b.k==='pole'||b.k==='depot'||b.k==='port'||b.k==='house')continue;const c=ctr(b),hh={drill:8.5,saw:3.6,fishery:3.2,smelter:8,wire:3.8,press:7,asm:5,gen:7,stock:4.2,market:4}[b.k]||4;
       let ic=null;if(needsColon(b)&&!b.staff)ic='staff';else if(kwOf(b)&&(!b.cov||S.pw.r<.999))ic='pow';else if(isMach(b)&&!b.work&&b.out.length>=2)ic='block';else if(isMach(b)&&b.k!=='gen'&&!b.work&&recipe(b).inp)ic='wait';
       else if(b.k==='market'&&(b.inv.poisson<1||b.inv.charbon<1))ic='wait';else if(b.k==='stock'&&b.n>=SCAP)ic='block';
       if(ic&&!GAL&&ii<ICS.length){const s=ICS[ii++];s.visible=true;s.material.map=icoT(ic);s.position.set(c.x,hh+1.2,c.y);const k=Math.min(2.6,cam.dist*.016);s.scale.set(k,k,1)}

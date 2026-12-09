@@ -11,7 +11,7 @@ const ENT=[
   {id:'quartier',nom:'Quartier d\'habitation',desc:'Une zone d\'habitation pleine : rues, lampadaires, arbres et immeubles ouvriers poussent tout seuls autour du magasin du village.'},
   {id:'gamme',nom:'Toute la gamme',desc:'Tous les bâtiments côte à côte, pour comparer leurs tailles. Le personnage mesure 1,80 m.'},
 ];
-const HT={drill:8,saw:4,fishery:4,smelter:8.5,wire:5,press:7,asm:5.5,gen:13,stock:4,market:4,pole:8.5,house:8,depot:7,port:7};
+const HT={drill:8,saw:4,fishery:4,smelter:8.5,wire:5,press:7,asm:5.5,gen:15.5,stock:4,market:4,pole:8.5,house:11,depot:7,port:9.5};
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
 let cur=0,R3,on=true,tour=true,ech=false,lastTouch=0,frame={tx:CX,tz:CY,dist:30};
 
