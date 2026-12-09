@@ -65,6 +65,21 @@ Retour : la 3D est **très prometteuse** ; la vue plan dessine mal les virages (
 
 **Décisions de l'utilisateur (08/12)** : **côte du Nord avec un col** qui ouvre une deuxième région ; énergie **simple dès le début** (générateur au charbon) ; longues distances plus tard (**train ou camions**).
 
+## Maquette 8 « jouable à l'échelle de la 7 » (09/12)
+[Maquette 8](https://claude.ai/artifact/6fsscaCqTmrZEFoPTgunRN) (`maquettes/avant-l-hiver-8.html`, fabriquée par `node outils/avant-l-hiver/fabriquer-8.js` à partir de `outils/avant-l-hiver/m8/` : `sim.js`, `plan.js`, `r3d.js`, `ui.js`, `page.html`) : la partie de la maquette 6, refaite à l'échelle, dans la DA et la lumière de jour de la maquette 7.
+- **Carte** 144 × 88 cases (1 case ≈ 1 m) : côte au sud avec un quai droit (x 40 à 76), montagnes en strates au nord, crête à l'est percée d'un **col** (fermé par des éboulis jusqu'au pack Usinage), deuxième région derrière ; gisements de fer, charbon et cuivre peints au sol avec leurs cailloux, forêts, rochers, plage et grève.
+- **Bâtiments sur plusieurs cases**, chacun avec une sortie (goulotte jaune, à tourner avec R) et des entrées par tous les côtés : foreuse 4 × 4 (au moins la moitié sur un gisement), forestière 4 × 4, pêcherie 4 × 4 (au bord de l'eau), fonderie 5 × 5, tréfilerie 5 × 5, presse 6 × 5, centrale 6 × 6 avec cheminée, pylône 1 × 1, silo tampon 3 × 3, immeuble ouvrier 6 × 5 (8 ouvriers), entrepôt 8 × 8, terminal du port 22 × 5. Modèles faits main comme la maquette 7 (chevalement de la foreuse, four à arc, toits en dents de scie, bobines de cuivre, presse qui frappe, vapeur et fumée quand la machine tourne).
+- **Tapis fins sur pilotis** (1 case, demi-tronçons pour les virages, chevrons qui défilent), 180 / min, ½ bois la case ; marchandises en 3D (minerai, bûches, lingots, plaques, bobines, poisson).
+- Électricité : centrale 20 kW, pylônes reliés à 16 cases, machines alimentées à 9 cases ; fils tendus entre les pylônes ; vue Énergie (N).
+- Livraisons de la maquette 6 (sans date limite, packs Cuivre, Usinage, Grande industrie) ; **le port grandit** (1 à 3 chargeurs, hangar, réservoirs, portique et conteneurs) et **le navire aussi** (caboteur, cargo, vraquier, grand vraquier) ; il arrive du large, se range le long du quai, ses cales se remplissent au fil du chargement.
+- **Village et hiver** : le village prend poisson et charbon à l'entrepôt (chauffage ×3,6 l'hiver) ; à l'automne, le panneau dit combien de temps tient le charbon ; **neige** au sol l'hiver, lumière plus froide, mer plus pâle, fumée des immeubles chauffés.
+- Pictogrammes au-dessus des machines (sans ouvrier, sans courant, sortie bloquée, en attente), étiquettes de débit (F), bilan par minute (B), fiche qui dit pourquoi on ne peut pas construire ici.
+- **Vue plan** (Tab) sur la grille fine : sélection, copier-coller (Ctrl+C, Ctrl+V, R pour tourner), démolition de la sélection.
+- Caméra de la maquette 7 : glisser, clic droit glissé pour tourner, molette, ZQSD, A / E ; clic droit seul = annuler l'outil.
+- Essai sans écran (Node) : avec le tapis du tutoriel, la livraison n° 1 part vers 4 min 50 de jeu.
+
+Questions : le plaisir de construire à cette échelle (taille des machines, longueur des tapis, prix du tapis) ; lisibilité des sorties et des entrées ; le port et le navire ; ce qui manque avant de passer au vrai jeu (trains ou camions, recettes, deuxième région).
+
 ## Maquette 7 « ambiance industrielle » (09/12)
 Retours sur la maquette 6 : le low poly « pas très fun » (abandonné) ; rythme des livraisons « pas mal pour commencer », à ajuster en développement ; pas fan des bateaux ; **grille trop grosse**. L'utilisateur a montré cinq images (*Captain of Industry* et un concept art d'aciérie) : se rapprocher au maximum de cette DA et de son ambiance industrielle moderne, sans refaire le jeu ; pas besoin d'engins de chantier.
 
