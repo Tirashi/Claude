@@ -58,10 +58,11 @@ var NOMS12 = ["do","do#","ré","ré#","mi","fa","fa#","sol","sol#","la","la#","s
 function airDuMorceau(m, i){
   var D = window.Musique.DEFS, sc = window.Musique.AMBIANCES[m.amb] || [0, 2, 4, 7, 9], tot = (m.pages || 1) * 8, mel = [], acc = [], mute = m.mute || {};
   var haut = function(r, base){ var dg = D[r].deg; return base + sc[dg % 5] + 12 * Math.floor(dg / 5); };
-  for (var p = 0; p < tot; p++){
-    for (var r = 0; r < 6; r++){ var L = m.rangs[r][p]; if (L > 0){ mel.push([p, L, haut(r, 60)]); break; } }   // la note la plus aiguë qui commence là
-    for (var r2 = 6; r2 < D.length; r2++){ var L2 = m.rangs[r2][p]; if (!(L2 > 0) || mute[D[r2].type]) continue;
-      if (D[r2].type == "b") acc.push([p / 2, "b", haut(r2, 36), L2 / 2 * .95]); else acc.push([p / 2, ["k", "s", "h"][D[r2].id], 0, .1]); } }
+  var ls = window.Musique.suite(m), MR = window.Musique.melRangs(m), du = window.Musique.duree; tot = ls.length;   // les pas dans l'ordre de lecture choisi (lot C)
+  for (var p = 0; p < tot; p++){ var st = ls[p];
+    for (var q = 0; q < MR.length; q++){ var r = MR[q], L = m.rangs[r][st]; if (L > 0){ mel.push([p, du(m, st, L), haut(r, 60)]); break; } }   // la note la plus aiguë qui commence là
+    for (var r2 = 6; r2 <= 10; r2++){ var L2 = m.rangs[r2][st]; if (!(L2 > 0) || mute[D[r2].type]) continue;
+      if (D[r2].type == "b") acc.push([p / 2, "b", haut(r2, 36), du(m, st, L2) / 2 * .95]); else acc.push([p / 2, ["k", "s", "h"][D[r2].id], 0, .1]); } }
   if (!mel.length || mute.m) return null;
   var phrases = [], t = 0;   // une phrase par page de 8 pas ; une note coupe celle d'avant
   for (var pg = 0; pg < tot / 8; pg++){ var tk = [], deb = pg * 8, fin = deb + 8;
@@ -70,9 +71,10 @@ function airDuMorceau(m, i){
       var d = Math.min(n[1], j + 1 < mel.length ? mel[j + 1][0] - n[0] : n[1]); tk.push(NOMS12[n[2] % 12] + (Math.floor(n[2] / 12) - 1) + ":" + d / 2); t = n[0] + d; });
     if (t < fin && pg < tot / 8 - 1){ tk.push("-:" + (fin - Math.max(t, deb)) / 2); t = fin; }
     if (tk.length) phrases.push(tk.join(" ")); }
-  return preparer({id: "moi" + i, n: "Mon morceau " + (i + 1), cat: "Mes morceaux", bpm: m.bpm || 100, notes: phrases, acc: acc.sort(function(a, b){ return a[0] - b[0]; }), perso: true}); }
+  return preparer({id: "moi" + i, n: window.Musique.nomDe ? window.Musique.nomDe(i) : "Mon morceau " + (i + 1), cat: "Mes morceaux", bpm: m.bpm || 100, notes: phrases, acc: acc.sort(function(a, b){ return a[0] - b[0]; }), perso: true}); }
 function majMorceaux(){ var b = window.Musique.banque ? window.Musique.banque() : null;
-  for (var i = 0; i < 3; i++){ var m = b && b.songs[i], a = null; try { a = m ? airDuMorceau(m, i) : null; } catch(e){ a = null; } if (a) CH["moi" + i] = a; else delete CH["moi" + i]; } }
+  Object.keys(CH).forEach(function(k){ if (/^moi\d+$/.test(k)) delete CH[k]; });
+  for (var i = 0; i < (b ? b.songs.length : 0); i++){ var m = b && b.songs[i], a = null; try { a = m ? airDuMorceau(m, i) : null; } catch(e){ a = null; } if (a) CH["moi" + i] = a; else delete CH["moi" + i]; } }
 // ---------- air du jour : le même pour toute la famille, une seule tentative classée (vitesse normale) ----------
 function cleJour(){ var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 function airDuJour(){ var k = cleJour(), h = k; h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); h ^= h >>> 15; return ORDRE[(h >>> 0) % ORDRE.length]; }

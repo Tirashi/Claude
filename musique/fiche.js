@@ -35,11 +35,15 @@ Ludo.fiche({
         const jr = readKey("musique.hero.jour", {}) || {};
         if (gh.jour && typeof gh.jour == "object") Object.keys(gh.jour).forEach(k => { const v = +gh.jour[k]; if (/^\d{8}$/.test(k) && v >= 0 && (jr[k] == null || v > jr[k])){ jr[k] = v; n++; } });
         if (n){ writeKey("musique.hero", et); writeKey("musique.hero.scores", sc); writeKey("musique.hero.jour", jr); done.push("Piano Hero : étoiles et records"); } }
-      if (!g.musique || !Array.isArray(g.musique.songs) || g.musique.songs.length !== 3) return;
-      const b = readKey("musique.v1", null) || {cur: 0, songs: [null, null, null]}; let n = 0;
-      g.musique.songs.forEach((s, i) => {   // on ne remplace jamais un morceau déjà présent : seulement les emplacements vides
-        if (!s || b.songs[i] || !Array.isArray(s.rangs) || s.rangs.length !== 11 || !(s.pages >= 1 && s.pages <= 4)) return;
-        b.songs[i] = s; n++; });
+      if (!g.musique || !Array.isArray(g.musique.songs)) return;
+      const b = readKey("musique.v1", null) || {cur: 0, songs: []}; let n = 0;
+      if (!Array.isArray(b.songs)) b.songs = [];
+      g.musique.songs.forEach(s => {   // on ne remplace jamais un morceau déjà présent : les morceaux reçus s'ajoutent (8 au plus), sans doublon
+        if (!s || !Array.isArray(s.rangs) || (s.rangs.length !== 11 && s.rangs.length !== 15) || !(s.pages >= 1 && s.pages <= 4)) return;
+        const cle = JSON.stringify(s.rangs); if (b.songs.some(x => x && JSON.stringify(x.rangs) === cle)) return;
+        const libre = b.songs.findIndex(x => !x);
+        if (libre >= 0) b.songs[libre] = s; else if (b.songs.length < 8) b.songs.push(s); else return;
+        n++; });
       if (n){ writeKey("musique.v1", b); done.push(`Atelier de musique : ${n} morceau${n > 1 ? "x" : ""}`); }
     }}
 });

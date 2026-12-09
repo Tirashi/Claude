@@ -28,7 +28,7 @@
   <nav class="onglets" id="onglets"><button type="button" data-o="seq" class="on">🎛 Séquenceur</button><button type="button" data-o="clav">🎹 Clavier</button><button type="button" data-o="hero">🎮 Piano Hero</button></nav>
 
   <div class="ligne">
-    <div class="chips" id="slots" aria-label="Morceaux"></div>
+    <div class="chips" id="slots" aria-label="Morceaux (touche le morceau choisi pour le renommer)"></div>
     <div class="chips" id="pistes" aria-label="Couper une piste"></div>
   </div>
   <div class="ligne">
@@ -36,8 +36,10 @@
     <div class="chips">
       <button class="btn" id="copier" type="button" title="Copier cette page à la suite">⧉ Copier</button>
       <button class="btn" id="boucle" type="button" title="Jouer seulement cette page">🔁 Page</button>
+      <button class="btn" id="ordreb" type="button" title="Ordre de lecture des pages (couplet, refrain…)">🔀 Ordre</button>
     </div>
   </div>
+  <div class="chips ordre" id="ordre" hidden></div>
 
   <section id="grille" class="grille"></section>
   <section class="clavier" id="clavier" hidden>
@@ -65,10 +67,18 @@
       <div class="sec">Sons</div>
       <div class="sons"><span>Mélodie</span><div class="chips" id="timm"></div></div>
       <div class="sons"><span>Batterie</span><div class="chips" id="timd"></div></div>
+      <div class="sons"><span>Mélodie</span><div class="chips" id="melr"></div></div>
+      <div class="sec">Volume des pistes</div>
+      <div class="vols" id="vols"></div>
       <div class="sec">Enregistrer le morceau</div>
       <div class="barre">
         <button class="btn" id="wav" type="button">⬇ Fichier audio</button>
         <button class="btn" id="json" type="button">🎮 Pour un jeu</button>
+      </div>
+      <div class="sec">Partager <small>(un code texte à envoyer par message)</small></div>
+      <div class="barre">
+        <button class="btn" id="partager" type="button">📋 Copier le code</button>
+        <button class="btn" id="coller" type="button">📥 Coller un code</button>
       </div>
       <div class="sec">Piano Hero</div>
       <div class="barre"><button class="btn" id="phmoi" type="button">🎹 Jouer ce morceau dans Piano Hero</button></div>
@@ -76,6 +86,7 @@
       <div class="barre">
         <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
         <button class="btn" id="vider" type="button">Tout effacer</button>
+        <button class="btn" id="suppr" type="button">🗑 Supprimer ce morceau</button>
       </div>
       <div class="themes"><span>Thème</span><div class="chips" id="themes"><button class="btn" type="button" data-t="auto">Auto</button><button class="btn" type="button" data-t="clair">Clair</button><button class="btn" type="button" data-t="sombre">Sombre</button></div></div>
     </div>
