@@ -65,6 +65,20 @@ Retour : la 3D est **très prometteuse** ; la vue plan dessine mal les virages (
 
 **Décisions de l'utilisateur (08/12)** : **côte du Nord avec un col** qui ouvre une deuxième région ; énergie **simple dès le début** (générateur au charbon) ; longues distances plus tard (**train ou camions**).
 
+## Maquette 6 « deux directions » (09/12)
+Retours sur la maquette 5 (08/12) : grande carte « pas mal » mais il faut plus grand, plus de ressources et de recettes ; lisibilité bonne ; port et bateau trop simples (les faire grandir avec les objectifs) ; pas de temps limite pour les livraisons, on livre au fur et à mesure comme dans *Satisfactory*, et une livraison finie débloque un pack de technologie ; essayer un style **plus moderne et industriel** (pas de voilier à côté des usines) et, en parallèle, un style **low poly** comme la maquette d'Amiral !.
+
+[Maquette 6](https://claude.ai/artifact/7WyBgNA3V1oDQFRBu6Hz8E) (`maquettes/avant-l-hiver-6.html`, sources dans `outils/avant-l-hiver/m6/`, fabriquée par `fabriquer-6.js`) :
+- **Deux directions sur la même partie**, au choix en haut à gauche (touche L) : **Industriel moderne** (caméra orthographique, béton, acier, bardage bleu-gris, jaune de sécurité, lumière de jour) et **Low poly** (caméra en perspective, relief à facettes, basse résolution pixelisée, mer à facettes qui ondule, soleil couchant et brume chaude). La vue plan reste la même.
+- **Carte 60 × 38** : fer, charbon et **cuivre** ; deuxième région derrière le col (fer, cuivre, charbon).
+- **Recettes** : foreuse (minerai), fonderie (minerai + charbon → lingot de fer ou de cuivre, selon le premier minerai reçu), tréfilerie (1 lingot de cuivre → 2 bobines de fil), presse (lingot de fer → plaque), exploitation forestière, pêcherie, centrale au charbon (20 kW), pylônes, silo tampon, maisons ouvrières.
+- **Livraisons sans date limite** : le navire attend à quai ; le port ne prend que ce que demande la livraison en cours. Livraison 1 : 20 lingots → pack **Cuivre** ; 2 : 40 lingots + 30 lingots de cuivre → pack **Usinage** (presse, ouvre le col) ; 3 : 60 plaques + 80 fils → pack Grande industrie (aperçu) ; 4 : la suite.
+- **Le port grandit** à chaque livraison (4 niveaux) : quai de béton et caboteur ; grue sur rails et cargo ; hangar, deux grues et cargo à grues ; portique et conteneurs avec porte-conteneurs. La cargaison apparaît sur le pont au fil du chargement, les grues s'animent.
+- Bâtiments industriels refaits : chevalement de mine, fonderie à cheminée rayée, tréfilerie à toit en dents de scie et bobines de cuivre, presse à coulisseau animé, centrale avec deux cheminées, pylônes en treillis, silo cylindrique à jauge, maisons ouvrières en brique, entrepôt à dents de scie.
+- Simulation : livraison n° 1 faite en ≈ 150 s de jeu avec les tapis du tuto, sans erreur.
+
+Questions à juger : quelle direction (ou un mélange) ; la taille de la carte ; le rythme des livraisons et des packs ; le port et les navires.
+
 ## Maquette 5 « la côte du Nord » (08/12)
 [Maquette 5](https://claude.ai/artifact/J5Jt28x1XWDjWDZvoF6m8w) (`maquettes/avant-l-hiver-5.html`, fabriquée par `node outils/avant-l-hiver/fabriquer-5.js` à partir de `outils/avant-l-hiver/m5/` : `page.html`, `sim.js` simulation, `plan.js` vue plan, `r3d.js` 3D, `ui.js` interface).
 - Carte 44 × 28 : mer au nord (grève, port), rivière à l'ouest, chaîne de montagnes en pics enneigés à l'est, **col fermé** (barrière, brouillard sur la région 2 : grand gisement de fer, forêt) ; il s'ouvre au **contrat de l'été** réussi.
