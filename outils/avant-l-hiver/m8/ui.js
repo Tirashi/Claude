@@ -136,7 +136,7 @@ function openPack(L){S.paused=true;S.modal='pack';const nx=LIVRAISONS[S.liv];
   ${nx?`<p>Livraison suivante : <b>${Object.entries(nx.need).map(([r,n])=>n+' '+rn(r)).join(', ')}</b>.</p>`:''}
   <div class="acts"><button class="on" id="cont">Continuer</button></div>`);
   sfx('plan');$('#cont').onclick=()=>{closeModal();S.paused=false;buildTools()}}
-function intro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette 8</h2><p>À l'échelle et dans la direction artistique de la maquette 7 : une case vaut à peu près un mètre, les machines prennent plusieurs cases et les tapis sont fins, sur pilotis.</p>
+function intro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette ${ECH>1?10:8}</h2>${ECH>1?'<p><b>Essai d\'échelle :</b> la même carte que la maquette 8, mais tout ce qui est posé dessus (bâtiments, arbres, navires, tapis) est deux fois plus petit : une ancienne case en vaut quatre.</p>':''}<p>À l'échelle et dans la direction artistique de la maquette 7 : une case vaut à peu près un mètre, les machines prennent plusieurs cases et les tapis sont fins, sur pilotis.</p>
   <p><b>Les recettes</b>, comme dans les grands jeux d'usine : plus c'est élaboré, plus il en faut. Fonderie : 1 minerai → 1 lingot. Tréfilerie : 1 lingot de cuivre → 2 fils. Presse : 3 lingots → 2 plaques. Assembleuse : 1 plaque + 4 fils → 1 moteur. Le charbon chauffe le village et fait tourner la centrale. Chaque machine a ses <b>trappes</b> : vertes pour entrer, orange pour sortir (R pour tourner).</p>
   <p><b>Le village</b> : trace une <b>zone d'habitation</b> (H) ; rues et immeubles y poussent tout seuls si son <b>marché</b> (M), collé au quartier, a du poisson et du charbon, et si l'entrepôt a de quoi bâtir. <b>Les livraisons</b> n'ont pas de date limite et débloquent des packs.</p>
   <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ; <b>recettes</b> : J ; <b>vue plan</b> et copier-coller : Tab.</p>
@@ -224,7 +224,7 @@ addEventListener('pointerup',e=>{if(!drag)return;
   if(drag.zone&&S.zprev){const r=S.zprev;if(r.x0===r.x1&&r.y0===r.y1)toast('Glisse pour tracer le quartier (9 × 7 cases au moins).','warn');else{const w=zoneWhy(r.x0,r.y0,r.x1,r.y1);if(w){toast('Impossible : '+w+'.','warn');sfx('non')}else{placeZone(r.x0,r.y0,r.x1,r.y1);toast('Quartier tracé. Colle-lui un marché aux vivres (M) et approvisionne-le en poisson et en charbon.','ok')}}S.zprev=null}
   if(drag.sel&&S.selR){const n=selList().length;if(n)toast(n+' pièces sélectionnées : Ctrl+C pour copier, Suppr pour démolir.')}
   drag=null});
-sc.addEventListener('wheel',e=>{e.preventDefault();if(S.view==='p')R2.pc.z=clamp(R2.pc.z*Math.exp(-e.deltaY*.0012),.4,5);else R3.cam.dist=clamp(R3.cam.dist*Math.exp(e.deltaY*.0012),25,240)},{passive:false});
+sc.addEventListener('wheel',e=>{e.preventDefault();if(S.view==='p')R2.pc.z=clamp(R2.pc.z*Math.exp(-e.deltaY*.0012),.4,5);else R3.cam.dist=clamp(R3.cam.dist*Math.exp(e.deltaY*.0012),25,240*ECH)},{passive:false});
 const keys=new Set();
 function rotateSel(dir){const b=S.sel,nd=(b.d+dir)%4;if(b.k==='cross'){removeB(b,true);S.sel=place('cross',b.x,b.y,nd,false,true,(b.du+dir)%4)||place('cross',b.x,b.y,b.d,false,true,b.du);return}if(isNode(b)||b.fw===b.fh){removeB(b,true);const nb=place(b.k,b.x,b.y,nd,false,true);S.sel=nb||place(b.k,b.x,b.y,b.d,false,true)}else{removeB(b,true);const nb=place(b.k,b.x,b.y,nd,false,true);if(!nb){S.sel=place(b.k,b.x,b.y,b.d,false,true);toast('Pas la place de la tourner ici.','warn')}else S.sel=nb}}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
@@ -240,7 +240,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   else if(k==='delete'||k==='backspace'){if(S.selR)delSel();else if(S.sel){removeB(S.sel);S.sel=null}}
   else if(k==='x'){S.tool=S.tool==='rm'?null:'rm';S.paste=false}
   else if(tool)pickTool(tool.k)
-  else if(k==='+'||k==='='){if(S.view==='p')R2.pc.z=clamp(R2.pc.z*1.15,.4,5);else R3.cam.dist=clamp(R3.cam.dist/1.15,25,240)}else if(k==='-'){if(S.view==='p')R2.pc.z=clamp(R2.pc.z/1.15,.4,5);else R3.cam.dist=clamp(R3.cam.dist*1.15,25,240)}
+  else if(k==='+'||k==='='){if(S.view==='p')R2.pc.z=clamp(R2.pc.z*1.15,.4,5);else R3.cam.dist=clamp(R3.cam.dist/1.15,25,240*ECH)}else if(k==='-'){if(S.view==='p')R2.pc.z=clamp(R2.pc.z/1.15,.4,5);else R3.cam.dist=clamp(R3.cam.dist*1.15,25,240*ECH)}
   updTools();updClip()});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>keys.clear());
