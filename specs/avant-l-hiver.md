@@ -185,3 +185,10 @@ Retour : « globalement c'est mieux », plaisir de regarder ses petites usines p
 - **Passage refait** : la voie du dessous plonge (−0,28), celle du dessus monte (+0,32) sur une rampe douce continue, avec longerons, rambardes jaunes et entretoises ; les objets suivent le même profil.
 - **Navire** : barres blanches droites remplacées par un liseré qui suit la coque ; pont à la forme de la coque ; bastingage qui suit le bord jusqu'à la proue.
 - **Performances** : les pièces immobiles de tous les bâtiments sont regroupées par zone de 32 × 32 cases (un maillage par matériau et par zone) ; les pièces qui bougent en bloc sont fusionnées dans leur groupe ; les pièces mobiles de même forme (caisses, palettes) deviennent un maillage instancié ; petites pièces mobiles sans ombre ; ombre recalculée une image sur trois (ou quand la caméra bouge). Test de charge (231 machines) : ≈ 10,5 appels de dessin par machine au lieu de 23.
+
+### Poteaux et pylônes (10/12)
+Demande : remplacer le pylône par un **poteau plus simple**, et garder le pylône pour plus tard, avec une plus grande portée.
+- **Poteau électrique** (P, 1 bois, dès le départ) : poteau de bois à traverse et isolateurs, fils à 4,3 ; liaison 12 cases, alimente à 7 cases ; tracé en ligne : un tous les 10 cases.
+- **Pylône haute tension** (L, 2 bois + 3 lingots, pack Cuivre) : l'ancien modèle en treillis ; liaison 30 cases, alimente à 9 cases ; tracé : un tous les 26 cases. Entre un poteau et un pylône, la liaison reste à 12 cases (le plus faible des deux).
+- Code : table `PW` (portée, alimentation, hauteur des fils, pas du tracé) dans `sim.js`, `isPole`, `isNet`, `netLink`.
+- **Habitants** (10/12) : pour l'utilisateur, le cœur du jeu est l'automatisation ; les métiers « c'est compliqué pour pas grand-chose ». Rôle à redéfinir (pistes dans le message du 10/12).

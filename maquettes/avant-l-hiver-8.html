@@ -177,7 +177,8 @@ const K={
   asm:{nom:'Assembleuse',w:6,h:6,cost:{lingot:10,plaque:8},kw:6,colon:1,inp:{plaque:1,fil:4},outR:'moteur',cad:5,tech:'usinage',in:[[2,1],[2,4]],out:[[0,3]],desc:'1 plaque et 4 bobines de fil donnent 1 moteur (5 / min). Deux trappes d\'entrée à l\'arrière.'},
   fishery:{nom:'Pêcherie',w:4,h:4,cost:{bois:8},kw:0,colon:1,outR:'poisson',cad:12,out:[[0,2]],desc:'Se pose au bord de l\'eau ; ses barques vont pêcher au large. L\'hiver, la glace la ralentit de moitié.'},
   gen:{nom:'Centrale au charbon',court:'Centrale',w:6,h:6,cost:{bois:10,lingot:10},colon:1,inp:{charbon:1},in:[[2,3]],desc:'Brûle du charbon (6 / min à pleine charge) et donne 20 kW. Alimente les machines à 9 cases autour.'},
-  pole:{nom:'Pylône',w:1,h:1,cost:{bois:2},desc:'Prolonge le réseau : il se relie à un pylône ou une centrale à moins de 16 cases, et alimente les machines à 9 cases autour.'},
+  pole:{nom:'Poteau électrique',court:'Poteau',w:1,h:1,cost:{bois:1},desc:'Un poteau de bois : il se relie à un autre poteau ou à une centrale à moins de 12 cases, et alimente les machines à 7 cases autour.'},
+  hv:{nom:'Pylône haute tension',court:'Pylône HT',w:1,h:1,cost:{bois:2,lingot:3},tech:'cuivre',desc:'Grand pylône d\'acier : il porte le courant loin, jusqu\'à 30 cases d\'un autre pylône haute tension ou d\'une centrale, et alimente à 9 cases autour. Avec un poteau, la liaison reste à 12 cases.'},
   stock:{nom:'Aire de stockage',court:'Stockage',w:5,h:4,cost:{bois:6,lingot:2},in:[[2,2]],out:[[0,2]],desc:'Un tampon sur une ligne : garde jusqu\'à 200 ressources d\'une seule sorte (tas pour le vrac, palettes pour le reste) et les rend au rythme de l\'aval. Ne compte pas dans les stocks.'},
   zone:{nom:'Zone d\'habitation',court:'Habitat',w:1,h:1,cost:{},desc:'Glisser pour tracer un quartier (8 × 7 cases au moins). Rues, lampadaires et immeubles y poussent tout seuls, tant que son marché est approvisionné et que l\'entrepôt a du bois et des lingots.'},
   market:{nom:'Marché aux vivres',court:'Marché',w:6,h:4,cost:{bois:8,lingot:4},in:[[2,2],[0,2]],desc:'Un long hangar à coller contre une zone d\'habitation : le quartier y vient chercher ses vivres. Il reçoit le poisson et le charbon (pour le chauffage) par ses deux trappes, aux deux bouts.'},
@@ -185,12 +186,12 @@ const K={
   depot:{nom:'Entrepôt central',w:8,h:8,in:[[0,2],[0,5],[1,2],[1,5],[2,2],[2,5],[3,2],[3,5]],desc:'Huit trappes, deux par côté. Son stock sert à construire (et à faire grandir le village). Il ne nourrit pas les habitants : c\'est le rôle du marché.'},
   port:{nom:'Terminal du port',w:22,h:5,in:[[3,2],[3,6],[3,10],[3,14],[3,18],[2,2],[0,2]],desc:'Sept trappes. Il ne prend que ce que demande la livraison en cours et le charge sur le navire. Livraison complète : le navire part et la Couronne envoie un pack de technologie.'},
 };
-const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'cross',key:'C'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
+const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'cross',key:'C'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'hv',key:'L'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
 // le menu de construction, rangé par catégories
 const CATS=[{id:'log',nom:'Logistique',ico:'belt',ks:['belt','merge','split','cross','stock']},{id:'ext',nom:'Extraction',ico:'drill',ks:['drill','saw','fishery']},
-  {id:'usi',nom:'Usines',ico:'smelter',ks:['smelter','wire','press','asm']},{id:'ene',nom:'Énergie',ico:'gen',ks:['gen','pole']},{id:'vil',nom:'Village',ico:'market',ks:['zone','market']}];
+  {id:'usi',nom:'Usines',ico:'smelter',ks:['smelter','wire','press','asm']},{id:'ene',nom:'Énergie',ico:'gen',ks:['gen','pole','hv']},{id:'vil',nom:'Village',ico:'market',ks:['zone','market']}];
 const catOf=k=>(CATS.find(c=>c.ks.includes(k))||CATS[0]).id;
-const ICON={cross:'<path d="M12 3v18"/><path d="M3 15h4c1-5 9-5 10 0h4"/><path d="M9 18l3 3 3-3"/>',belt:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10l3 2-3 2M13 10l3 2-3 2"/>',merge:'<path d="M3 5h5l4 7h9M3 19h5l4-7M18 9l3 3-3 3"/>',split:'<path d="M3 12h9l4-7h5M12 12l4 7h5M12 12h9"/>',drill:'<circle cx="12" cy="12" r="7"/><path d="M12 7v10M7.7 14.5l8.6-5M7.7 9.5l8.6 5"/>',saw:'<path d="M12 3l6 9h-4l5 7H5l5-7H6z"/><path d="M12 19v3"/>',smelter:'<path d="M4 21V10h10v11M14 21v-7h6v7"/><path d="M7 10V5h3v5"/><path d="M8 17h3"/>',wire:'<circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.5"/><path d="M13 12h8"/>',press:'<path d="M4 4h16M6 4v6h12V4M12 10v4M5 20h14M7 14h10v6H7z"/>',asm:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',fishery:'<path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0z"/><path d="M17 12l4-3v6z"/>',gen:'<path d="M13 2L5 13h6l-2 9 8-11h-6z"/>',pole:'<path d="M12 3l-5 18M12 3l5 18M8 9h8M6 6h12M9 15h6"/>',stock:'<path d="M3 20V8h18v12"/><path d="M6 20l3-6 3 3 2-4 4 7"/>',zone:'<path d="M3 3h18v18H3z" stroke-dasharray="3 2"/><path d="M7 17v-6h4v6M13 17V9h4v8"/>',market:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18"/><path d="M9 20v-5h6v5"/>',rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ICON={cross:'<path d="M12 3v18"/><path d="M3 15h4c1-5 9-5 10 0h4"/><path d="M9 18l3 3 3-3"/>',belt:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10l3 2-3 2M13 10l3 2-3 2"/>',merge:'<path d="M3 5h5l4 7h9M3 19h5l4-7M18 9l3 3-3 3"/>',split:'<path d="M3 12h9l4-7h5M12 12l4 7h5M12 12h9"/>',drill:'<circle cx="12" cy="12" r="7"/><path d="M12 7v10M7.7 14.5l8.6-5M7.7 9.5l8.6 5"/>',saw:'<path d="M12 3l6 9h-4l5 7H5l5-7H6z"/><path d="M12 19v3"/>',smelter:'<path d="M4 21V10h10v11M14 21v-7h6v7"/><path d="M7 10V5h3v5"/><path d="M8 17h3"/>',wire:'<circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.5"/><path d="M13 12h8"/>',press:'<path d="M4 4h16M6 4v6h12V4M12 10v4M5 20h14M7 14h10v6H7z"/>',asm:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',fishery:'<path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0z"/><path d="M17 12l4-3v6z"/>',gen:'<path d="M13 2L5 13h6l-2 9 8-11h-6z"/>',pole:'<path d="M12 3v18M6 6h12M8 9h8"/><path d="M6 6v1.5M18 6v1.5"/>',hv:'<path d="M12 3l-5 18M12 3l5 18M8 9h8M6 6h12M9 15h6"/>',stock:'<path d="M3 20V8h18v12"/><path d="M6 20l3-6 3 3 2-4 4 7"/>',zone:'<path d="M3 3h18v18H3z" stroke-dasharray="3 2"/><path d="M7 17v-6h4v6M13 17V9h4v8"/>',market:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18"/><path d="M9 20v-5h6v5"/>',rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
 // livraisons : pas de temps limite ; chacune finie fait grandir le port et ouvre un pack de technologie
 const LIVRAISONS=[
   {need:{lingot:30},pack:'cuivre',titre:'Pack Cuivre',d:'Foreuses sur le cuivre, la fonderie fond le cuivre, nouvelle machine : la tréfilerie (1 lingot de cuivre → 2 fils).'},
@@ -392,7 +393,7 @@ function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
   if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend le pack Cuivre';return null}
-  if(!isNode({k})&&k!=='pole'&&on)return'pas sur un gisement (réservé aux foreuses)';
+  if(!isNode({k})&&!isPole({k})&&on)return'pas sur un gisement (réservé aux foreuses)';
   if(k==='saw'&&treesNear(x,y,fw,fh)<6)return'trop peu d\'arbres autour';
   if(k==='fishery'){let w=false;for(let j=-1;j<=fh;j++)for(let i=-1;i<=fw;i++){const c=cell(x+i,y+j);if(c&&(c.t==='mer'||c.t==='greve'))w=true}if(!w)return'il faut toucher le bord de l\'eau'}
   return null}
@@ -429,13 +430,16 @@ const cnt=(m,r,n=1)=>m[r]=(m[r]||0)+n;
 const livNeed=()=>S.ship.state==='quai'&&LIVRAISONS[S.liv]?LIVRAISONS[S.liv].need:null;
 
 // une ligne de pylônes tirée à la souris : un tous les 12 cases (ils se relient à 16), le dernier sous le curseur
-const PSTEP=12;
-function polePath(x0,y0,x1,y1){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PSTEP)),out=[],seen=new Set();let bois=S.st.bois;
+// réseau électrique : portée de liaison (link), rayon d'alimentation (cov), hauteur des fils (top), pas d'une ligne tracée (step)
+const PW={pole:{cov:7,link:12,top:4.3,step:10},hv:{cov:9,link:30,top:7.4,step:26},gen:{cov:RCOV,link:99,top:6}};
+const isPole=b=>b.k==='pole'||b.k==='hv',isNet=b=>b.k==='gen'||isPole(b);
+const netLink=(a,b)=>Math.min(PW[a.k].link,PW[b.k].link);// un poteau limite la liaison, même vers un pylône HT
+function polePath(x0,y0,x1,y1,pk='pole'){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PW[pk].step)),out=[],seen=new Set();const st={...S.st},cost=K[pk].cost;
   for(let i=0;i<=n;i++){let x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
     // un pylône ne tombe pas sur un bâtiment : on cherche la case libre la plus proche
-    if(why('pole',x,y,0)){let best=null;for(let r=1;r<=2&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++)if(!why('pole',x+k,y+j,0)){best=[x+k,y+j];break}if(best)[x,y]=best}
-    const key=x+','+y;if(seen.has(key))continue;seen.add(key);const ex=bAt(x,y)&&bAt(x,y).k==='pole';
-    const ok=ex||(!why('pole',x,y,0)&&bois>=K.pole.cost.bois);if(ok&&!ex)bois-=K.pole.cost.bois;out.push([x,y,ok,ex])}
+    if(why(pk,x,y,0)){let best=null;for(let r=1;r<=2&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++)if(!why(pk,x+k,y+j,0)){best=[x+k,y+j];break}if(best)[x,y]=best}
+    const key=x+','+y;if(seen.has(key))continue;seen.add(key);const ex=bAt(x,y)&&bAt(x,y).k===pk;
+    const ok=ex||(!why(pk,x,y,0)&&Object.entries(cost).every(([r,v])=>(st[r]||0)>=v));if(ok&&!ex)for(const r in cost)st[r]-=cost[r];out.push([x,y,ok,ex])}
   return out}
 
 /* ---------- les objets passent d'une pièce à l'autre ---------- */
@@ -475,14 +479,14 @@ const winter=()=>S.season===3;
 const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 
 /* ---------- électricité ---------- */
-function power(){const nodes=S.b.filter(b=>b.k==='gen'||b.k==='pole');const on=new Set(),links=[];
+function power(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
   nodes.filter(b=>b.k==='gen'&&b.staff).forEach(b=>on.add(b));
-  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=RLINK)links.push([nodes[i],nodes[j]])}
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=netLink(nodes[i],nodes[j]))links.push([nodes[i],nodes[j]])}
   let ch=true;while(ch){ch=false;for(const[a,b]of links){if(on.has(a)!==on.has(b)){on.add(a);on.add(b);ch=true}}}
   S.links=links;S.nodes=nodes;S.on=on;let sup=0,dem=0;
   for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}
     const kw=kwOf(b);if(!kw){b.cov=true;continue}
-    b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=RCOV});if(b.cov&&b.staff)dem+=kw}
+    b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=PW[n.k].cov});if(b.cov&&b.staff)dem+=kw}
   S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}
 
 /* ---------- livraisons et navire ---------- */
@@ -573,7 +577,7 @@ function planItem(c,it,x,y){c.save();c.translate(x,y);c.strokeStyle='#eaf2ff';c.
   else if(it==='poisson'){c.ellipse(-.03,0,.16,.09,0,0,7)}else{c.moveTo(-.2,.1);c.lineTo(.2,.1);c.lineTo(.14,-.1);c.lineTo(-.14,-.1);c.closePath()}
   c.fill();c.stroke();c.restore()}
 function planMach(c,b,now,ghost){const x=b.x,y=b.y,fw=b.fw,fh=b.fh;c.lineWidth=.07;c.strokeStyle=PL;c.fillStyle='#10396a';c.fillRect(x+.1,y+.1,fw-.2,fh-.2);c.strokeRect(x+.1,y+.1,fw-.2,fh-.2);
-  if(b.k==='pole'){c.beginPath();c.arc(x+.5,y+.5,.32,0,7);c.fillStyle=S.on&&S.on.has(b)?PY:'#10396a';c.fill();c.stroke();return}
+  if(isPole(b)){c.beginPath();c.arc(x+.5,y+.5,b.k==='hv'?.42:.28,0,7);c.fillStyle=S.on&&S.on.has(b)?PY:'#10396a';c.fill();c.stroke();return}
   if(b.k==='cross'){const cx=x+.5,cy=y+.5;planBelt(c,{k:'belt',x,y,d:b.du,fw:1,fh:1},ghost);c.fillStyle='#10396a';c.strokeStyle=PY;c.lineWidth=.06;
     const ax=D[b.d][0],ay=D[b.d][1];c.fillRect(cx-.42*Math.abs(ax)-.22*Math.abs(ay),cy-.42*Math.abs(ay)-.22*Math.abs(ax),.84*Math.abs(ax)+.44*Math.abs(ay),.84*Math.abs(ay)+.44*Math.abs(ax));
     c.beginPath();c.moveTo(cx-ax*.3-ay*.14,cy-ay*.3+ax*.14);c.lineTo(cx+ax*.3,cy+ay*.3);c.lineTo(cx-ax*.3+ay*.14,cy-ay*.3-ax*.14);c.stroke();
@@ -633,8 +637,8 @@ function R2D(){
     ctx.setTransform(dpr,0,0,dpr,0,0);const gr=ctx.createRadialGradient(cw/2,ch/2,0,cw/2,ch/2,Math.max(cw,ch)*.7);gr.addColorStop(0,'#16477c');gr.addColorStop(1,'#0b2c52');ctx.fillStyle=gr;ctx.fillRect(0,0,cw,ch);
     const z=k();ctx.setTransform(dpr*z,0,0,dpr*z,dpr*(cw/2-pc.x*z),dpr*(ch/2-pc.y*z));
     ctx.strokeStyle='rgba(234,242,255,.8)';ctx.lineWidth=.15;ctx.strokeRect(-.5,-.5,W+1,H+1);ctx.drawImage(terr,0,0,W,H);
-    const showE=S.ov==='e'||S.tool==='pole'||S.tool==='gen';
-    if(S.nodes){if(showE)for(const n of S.nodes){const c=ctr(n);ctx.fillStyle=S.on.has(n)?'rgba(255,209,92,.07)':'rgba(255,154,133,.06)';ctx.beginPath();ctx.arc(c.x,c.y,RCOV+(n.k==='gen'?3:.5),0,7);ctx.fill();ctx.strokeStyle=S.on.has(n)?'rgba(255,209,92,.4)':'rgba(255,154,133,.35)';ctx.lineWidth=.08;ctx.stroke()}
+    const showE=S.ov==='e'||isNet({k:S.tool});
+    if(S.nodes){if(showE)for(const n of S.nodes){const c=ctr(n);ctx.fillStyle=S.on.has(n)?'rgba(255,209,92,.07)':'rgba(255,154,133,.06)';ctx.beginPath();ctx.arc(c.x,c.y,PW[n.k].cov+(n.k==='gen'?3:.5),0,7);ctx.fill();ctx.strokeStyle=S.on.has(n)?'rgba(255,209,92,.4)':'rgba(255,154,133,.35)';ctx.lineWidth=.08;ctx.stroke()}
       ctx.setLineDash([.4,.25]);ctx.lineWidth=.08;for(const[a,b]of S.links){const A=ctr(a),B=ctr(b);ctx.strokeStyle=S.on.has(a)?'rgba(255,209,92,.85)':'rgba(234,242,255,.35)';ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()}ctx.setLineDash([])}
     for(const z of S.zones){ctx.fillStyle='rgba(234,242,255,.16)';for(const[x,y]of z.roads)ctx.fillRect(x,y,1,1);ctx.strokeStyle='rgba(234,242,255,.35)';ctx.lineWidth=.05;ctx.setLineDash([.3,.2]);for(const l of z.lots)if(!l.b)ctx.strokeRect(l.x+.2,l.y+.2,5.6,4.6);ctx.setLineDash([.6,.35]);ctx.strokeStyle=PY;ctx.lineWidth=.12;ctx.strokeRect(z.x,z.y,z.w,z.h);ctx.setLineDash([]);txt(ctx,'QUARTIER',z.x+z.w/2,z.y+.9,.7,PY,PF)}
     if(S.tuto&&TUTO.length){ctx.save();ctx.strokeStyle=PY;ctx.lineWidth=.25;ctx.setLineDash([.5,.4]);ctx.lineDashOffset=-now*.003;ctx.beginPath();TUTO.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x+.5,y+.5));ctx.stroke();ctx.restore();const m=TUTO[Math.floor(TUTO.length*.3)];txt(ctx,'Amène ce charbon au magasin du village',m[0]+8,m[1],1,PY,PF)}
@@ -646,7 +650,7 @@ function R2D(){
     const hv=S.hover;
     if(hv&&!S.paste){const b=bAt(hv.x,hv.y);
       if(S.tool&&S.tool!=='rm'&&S.tool!=='belt'&&S.tool!=='zone'){const a=anchor(S.tool,hv,S.rot),f=fake(S.tool,a.x,a.y,S.rot),ok=!why(S.tool,a.x,a.y,S.rot)&&afford(S.tool);ctx.globalAlpha=.6;planMach(ctx,f,now,1);ctx.globalAlpha=1;ctx.fillStyle=ok?'rgba(234,242,255,.16)':'rgba(255,120,100,.45)';ctx.fillRect(f.x,f.y,f.fw,f.fh);
-        if(S.tool==='pole'||S.tool==='gen'){const c=ctr(f);ctx.strokeStyle=PY;ctx.setLineDash([.4,.3]);ctx.lineWidth=.1;ctx.beginPath();ctx.arc(c.x,c.y,RCOV+(S.tool==='gen'?3:.5),0,7);ctx.stroke();ctx.setLineDash([])}}
+        if(isNet({k:S.tool})){const c=ctr(f);ctx.strokeStyle=PY;ctx.setLineDash([.4,.3]);ctx.lineWidth=.1;ctx.beginPath();ctx.arc(c.x,c.y,PW[S.tool].cov+(S.tool==='gen'?3:.5),0,7);ctx.stroke();ctx.setLineDash([])}}
       else if(b){ctx.strokeStyle=S.tool==='rm'?'#ff6b5a':PY;ctx.lineWidth=.15;ctx.strokeRect(b.x+.05,b.y+.05,b.fw-.1,b.fh-.1)}}
     if(S.selR){const r=S.selR;ctx.strokeStyle=PY;ctx.lineWidth=.15;ctx.setLineDash([.5,.3]);ctx.lineDashOffset=-now*.004;ctx.strokeRect(r.x0,r.y0,r.x1-r.x0+1,r.y1-r.y0+1);ctx.setLineDash([]);ctx.fillStyle='rgba(255,209,92,.07)';ctx.fillRect(r.x0,r.y0,r.x1-r.x0+1,r.y1-r.y0+1)}
     if(S.paste&&hv&&S.clip){ctx.globalAlpha=.55;for(const p of S.clip){const f=fake(p.k,hv.x+p.dx,hv.y+p.dy,p.d);p.k==='belt'?planBelt(ctx,f,1):planMach(ctx,f,now,1);if(why(p.k,f.x,f.y,p.d)){ctx.fillStyle='rgba(255,120,100,.6)';ctx.fillRect(f.x,f.y,f.fw,f.fh)}}ctx.globalAlpha=1}
@@ -1089,7 +1093,10 @@ function R3D(){
       box(.12,.12,.65,1.85,B+2.2,1.45,M.steelD,g);[.85,2.85].forEach(x=>box(.12,3.0,.12,x,B,2.8,M.steelD,g));box(2.15,.12,.12,1.85,B+2.9,2.8,M.steelD,g);
       return{anim(dt,t){const f=.35+.65*Math.min(1,(b.fuel||0)/10+(b.inv.charbon||0)/12);heap.scale.set(1.3*(.5+f*.5),.4+f*.6,.5+f*.5);heap.position.y=B+.4*(.4+f*.6)},
         em:[{p:[cx,B+9.9,cz],rate:2.0,s0:.9,s1:5,vy:2,life:7,dark:.25}]}},
-    pole(g,b){const h=8,L=[[-1,-1],[1,-1],[1,1],[-1,1]];L.forEach(([a,c])=>beam([a*.42,0,c*.42],[a*.12,h,c*.12],.05,M.steel,g,5));
+    // poteau de bois : fût un peu conique, traverse, deux isolateurs, jambe de force
+    pole(g,b){cyl(.13,4.5,0,0,0,M.wood,g,8,.75);box(.12,.12,1.5,0,4.08,0,M.wood,g);[-.62,.62].forEach(z=>cyl(.05,.18,0,4.14,z,M.white,g,6));
+      beam([0,3.55,0],[0,4.05,.45],.03,M.steelD,g,4);box(.34,.08,.34,0,0,0,M.concD,g)},
+    hv(g,b){const h=8,L=[[-1,-1],[1,-1],[1,1],[-1,1]];L.forEach(([a,c])=>beam([a*.42,0,c*.42],[a*.12,h,c*.12],.05,M.steel,g,5));
       for(let y=1.6;y<h;y+=1.6){const s=.42-(.3)*y/h;L.forEach(([a,c],i)=>{const[e,f]=L[(i+1)%4];beam([a*s,y-1.6,c*s],[e*(s-.06),y,f*(s-.06)],.025,M.steel,g,4)})}
       [[h-.6,1.6],[h-1.8,1.2]].forEach(([y,w])=>{box(.12,.12,w*2,0,y,0,M.steel,g);[-1,1].forEach(s=>cyl(.07,.35,0,y-.35,s*w*.9,M.white,g,6))});box(.9,.12,.9,0,0,0,M.concD,g)},
     merge(g,b){nodeBox(g,M.trapI);[[-.3,0,0],[0,-.3,1],[0,.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapI,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2});const a=add(flatArrow,M.yellow,.28,BH+.02,0,g,false);a.scale.setScalar(.7)},
@@ -1361,7 +1368,7 @@ function R3D(){
   for(let i=0;i<60;i++)zones.push(mkZone());
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
-  const topOf=n=>{const c=ctr(n);if(n.k==='pole')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
+  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole')return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]];const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   function buildWires(){if(wires)world.remove(wires);wires=null;const pts=[];
     for(const[a,b]of S.links||[]){const A=topOf(a),B=topOf(b);
       for(let s=0;s<2;s++){const pa=A[s],pb=B[s];for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*.8,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}}}
@@ -1467,13 +1474,13 @@ function R3D(){
     S.ev.length=0;
     for(const f of FLOATS)if(f.a>0){f.a-=dt/1.3;const age=1-f.a,k=Math.min(2.2,cam.dist*.014);f.s.position.set(f.x,f.y0+age*3,f.z);f.s.scale.set(k,k,1);f.s.material.opacity=Math.min(1,f.a*2.5);if(f.a<=0)f.s.visible=false}
     // zones électriques (et portée du pylône ou de la centrale qu'on va poser)
-    const showE=S.ov==='e'||S.tool==='pole'||S.tool==='gen';let zi=0;
-    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=zones.length)break;const z=zones[zi++],c=ctr(nd);z.visible=true;z.position.set(c.x,.08,c.y);const r=RCOV+(nd.k==='gen'?3:.5);z.scale.set(r,1,r);z.material.color.set(S.on.has(nd)?0xffd15c:0xff8a70);z.children[0].material.color.copy(z.material.color)}
+    const showE=S.ov==='e'||isNet({k:S.tool});let zi=0;
+    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=zones.length)break;const z=zones[zi++],c=ctr(nd);z.visible=true;z.position.set(c.x,.08,c.y);const r=PW[nd.k].cov+(nd.k==='gen'?3:.5);z.scale.set(r,1,r);z.material.color.set(S.on.has(nd)?0xffd15c:0xff8a70);z.children[0].material.color.copy(z.material.color)}
     for(;zi<zones.length;zi++)zones[zi].visible=false;
     gCov.visible=gLink.visible=false;gLines.visible=false;
     // pictogrammes et étiquettes
     let ii=0;const showR=S.ov==='r';const seen=new Set();
-    for(const b of S.b){if(isNode(b)||b.k==='pole'||b.k==='depot'||b.k==='port'||b.k==='house')continue;const c=ctr(b),hh={drill:8.5,saw:3.6,fishery:3.2,smelter:8,wire:3.8,press:7,asm:5,gen:7,stock:4.2,market:4}[b.k]||4;
+    for(const b of S.b){if(isNode(b)||isPole(b)||b.k==='depot'||b.k==='port'||b.k==='house')continue;const c=ctr(b),hh={drill:8.5,saw:3.6,fishery:3.2,smelter:8,wire:3.8,press:7,asm:5,gen:7,stock:4.2,market:4}[b.k]||4;
       let ic=null;if(needsColon(b)&&!b.staff)ic='staff';else if(kwOf(b)&&(!b.cov||S.pw.r<.999))ic='pow';else if(isMach(b)&&!b.work&&b.out.length>=2)ic='block';else if(isMach(b)&&b.k!=='gen'&&!b.work&&recipe(b).inp)ic='wait';
       else if(b.k==='market'&&(b.inv.poisson<1||b.inv.charbon<1))ic='wait';else if(b.k==='stock'&&b.n>=SCAP)ic='block';
       if(ic&&!GAL&&ii<ICS.length){const s=ICS[ii++];s.visible=true;s.material.map=icoT(ic);s.position.set(c.x,hh+1.2,c.y);const k=Math.min(2.6,cam.dist*.016);s.scale.set(k,k,1)}
@@ -1487,21 +1494,21 @@ function R3D(){
     if(S.tool==='belt'&&S.bprev&&S.bprev.length){const col=new T.Color(),o=dmy;S.bprev.forEach(([x,y,d,ok],i)=>{if(i>=400)return;o.position.set(x+.5,.5,y+.5);o.rotation.set(0,0,0);o.scale.set(.92,1,.92);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(!ok?0xff6b5a:S.bprev[i][4]?0xffd15c:0x7cff9a));
         o.position.set(x+.5,1.04,y+.5);o.rotation.set(0,-d*Math.PI/2,0);o.scale.set(1,1,1);o.updateMatrix();prevChev.setMatrixAt(i,o.matrix);prevChev.setColorAt(i,col.set(ok?0xeaffef:0xffd0c8))});
       prevBox.count=prevChev.count=Math.min(400,S.bprev.length);prevBox.instanceMatrix.needsUpdate=prevChev.instanceMatrix.needsUpdate=true;if(prevBox.instanceColor)prevBox.instanceColor.needsUpdate=true;if(prevChev.instanceColor)prevChev.instanceColor.needsUpdate=true}
-    else if(S.tool==='pole'&&S.pprev&&S.pprev.length>1){const col=new T.Color(),o=dmy,L=S.pprev,pts=[];
-      L.forEach(([x,y,ok,ex],i)=>{if(i>=400)return;o.position.set(x+.5,4,y+.5);o.rotation.set(0,0,0);o.scale.set(.7,8,.7);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(ex?0xffffff:ok?0x7cff9a:0xff6b5a));
-        if(i)pts.push(L[i-1][0]+.5,7.4,L[i-1][1]+.5,x+.5,7.4,y+.5)});
-      const f=L[0];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-f[0]-.5,q.y-f[1]-.5)<=RLINK&&!(nd.x===f[0]&&nd.y===f[1]))pts.push(f[0]+.5,7.4,f[1]+.5,q.x,nd.k==='pole'?7.4:6,q.y)}
+    else if(isPole({k:S.tool})&&S.pprev&&S.pprev.length>1){const col=new T.Color(),o=dmy,L=S.pprev,pts=[],tp=PW[S.tool].top;
+      L.forEach(([x,y,ok,ex],i)=>{if(i>=400)return;o.position.set(x+.5,tp/2+.3,y+.5);o.rotation.set(0,0,0);o.scale.set(.7,tp+.6,.7);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(ex?0xffffff:ok?0x7cff9a:0xff6b5a));
+        if(i)pts.push(L[i-1][0]+.5,tp,L[i-1][1]+.5,x+.5,tp,y+.5)});
+      const f=L[0];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-f[0]-.5,q.y-f[1]-.5)<=netLink({k:S.tool},nd)&&!(nd.x===f[0]&&nd.y===f[1]))pts.push(f[0]+.5,tp,f[1]+.5,q.x,PW[nd.k].top,q.y)}
       prevBox.count=Math.min(400,L.length);prevBox.instanceMatrix.needsUpdate=true;if(prevBox.instanceColor)prevBox.instanceColor.needsUpdate=true;
       gLines.geometry.dispose();gLines.geometry=new T.BufferGeometry();gLines.geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));gLines.visible=pts.length>0}
     else if(S.tool==='zone'&&S.zprev){const r=S.zprev,w=r.x1-r.x0+1,h=r.y1-r.y0+1;zbox.visible=zedge.visible=true;zbox.scale.set(w,.4,h);zbox.position.set(r.x0+w/2,.2,r.y0+h/2);zedge.scale.copy(zbox.scale);zedge.position.copy(zbox.position);const c=r.ok?0xffd15c:0xff6b5a;zbox.material.color.set(c);zedge.material.color.set(c)}
-    else if(hv&&S.tool&&S.tool!=='rm'&&S.tool!=='zone'&&S.tool!=='belt'){const k=S.tool,[fw,fh]=dims(k,S.rot),a=anchor(k,hv,S.rot),ok=!why(k,a.x,a.y,S.rot)&&afford(k),ht=isNode({k})?1:k==='pole'?8:2.4,nd=nodeDir(k,a.x,a.y,S.rot),rd=nd.d;
+    else if(hv&&S.tool&&S.tool!=='rm'&&S.tool!=='zone'&&S.tool!=='belt'){const k=S.tool,[fw,fh]=dims(k,S.rot),a=anchor(k,hv,S.rot),ok=!why(k,a.x,a.y,S.rot)&&afford(k),ht=isNode({k})?1:isPole({k})?PW[k].top+.6:2.4,nd=nodeDir(k,a.x,a.y,S.rot),rd=nd.d;
       ghost.visible=true;gb.scale.set(fw,ht,fh);gb.position.set(0,ht/2,0);gl.scale.copy(gb.scale);gl.position.copy(gb.position);ghost.position.set(a.x+fw/2,0,a.y+fh/2);
       const col=ok?0x7cff9a:0xff6b5a;gm.color.set(col);gl.material.color.set(col);
       const fake={k,x:a.x,y:a.y,d:rd,du:nd.du,fw,fh};let ai=0;const as=clamp(cam.dist*.042,2.2,6),arr=(x,y,d,m)=>{if(ai>=ARR.length)return;const A=ARR[ai++],o=(m==='i'?-1:1)*as*.32;A.visible=true;A.material=arrM[m];A.position.set(x+.5+D[d][0]*o,ht+.35,y+.5+D[d][1]*o);A.rotation.set(0,-d*Math.PI/2,0);A.scale.setScalar(as)};
       if(isNode(fake)){if(k==='cross'){[rd,nd.du].forEach(d=>{arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i');arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o')})}else if(k==='merge'){[rd,(rd+1)%4,(rd+3)%4].forEach(d=>arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i'));arr(a.x+D[rd][0]*.9,a.y+D[rd][1]*.9,rd,'o')}else{arr(a.x-D[rd][0]*.9,a.y-D[rd][1]*.9,rd,'i');splitDirs(fake).forEach(d=>arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o'))}}
       else{const P=ports(fake);P.ins.forEach(p=>arr(p.x,p.y,p.d,'i'));P.outs.forEach(p=>arr(p.x,p.y,p.d,'o'))}
-      if(k==='pole'||k==='gen'){const c=ctr(fake),r=RCOV+(k==='gen'?3:.5);gCov.visible=gLink.visible=true;gCov.position.set(c.x,.1,c.y);gCov.scale.set(r,1,r);gCov.material.color.set(0x7cff9a);gCov.children[0].material.color.set(0x7cff9a);gLink.position.set(c.x,.14,c.y);gLink.scale.set(RLINK,RLINK,1);
-        const pts=[];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-c.x,q.y-c.y)<=RLINK)pts.push(c.x,k==='pole'?7.4:6,c.y,q.x,nd.k==='pole'?7.4:6,q.y)}
+      if(isNet({k})){const c=ctr(fake),r=PW[k].cov+(k==='gen'?3:.5),LK=k==='gen'?30:PW[k].link;gCov.visible=gLink.visible=true;gCov.position.set(c.x,.1,c.y);gCov.scale.set(r,1,r);gCov.material.color.set(0x7cff9a);gCov.children[0].material.color.set(0x7cff9a);gLink.position.set(c.x,.14,c.y);gLink.scale.set(LK,LK,1);
+        const pts=[];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-c.x,q.y-c.y)<=netLink({k},nd))pts.push(c.x,PW[k].top,c.y,q.x,PW[nd.k].top,q.y)}
         gLines.geometry.dispose();gLines.geometry=new T.BufferGeometry();gLines.geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));gLines.visible=pts.length>0}}
     const hb=S.hovB||(hv&&!S.tool&&bAt(hv.x,hv.y))||(hv&&S.tool==='rm'&&bAt(hv.x,hv.y));
     if(hb&&hb!==S.sel&&(!S.tool||S.tool==='rm')){hovBox.visible=true;hovBox.material.color.set(S.tool==='rm'?0xff6b5a:0xffffff);const bx=bxOf(hb);if(bx){bx.getSize(hovBox.scale);bx.getCenter(hovBox.position)}else{const h=isNode(hb)?1:4;hovBox.scale.set(hb.fw+.1,h,hb.fh+.1);hovBox.position.set(hb.x+hb.fw/2,h/2,hb.y+hb.fh/2)}}
@@ -1618,8 +1625,8 @@ function pickTool(k){S.paste=false;if(k!=='rm'&&(catOf(k)!==S.cat||!S.catOpen)){
 const ARW=['→ vers l\'est','↓ vers le sud','← vers l\'ouest','↑ vers le nord'];
 function hookClip(){$('#cpy').onclick=copySel;$('#pst').onclick=()=>S.paste?(S.paste=false,updClip()):startPaste()}
 function updTools(){$('#tools').querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',S.tool===k);b.classList.toggle('lock',k!=='rm'&&locked(k));b.classList.toggle('poor',k!=='rm'&&!afford(k));
-    const c=b.querySelector('.c');if(c)c.textContent=k==='rm'||isNode({k})||k==='zone'||k==='pole'?costTxt(k):K[k].w+'×'+K[k].h+' · '+costTxt(k)});
-  if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':S.tool==='pole'?'Clic : un pylône · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
+    const c=b.querySelector('.c');if(c)c.textContent=k==='rm'||isNode({k})||k==='zone'||isPole({k})?costTxt(k):K[k].w+'×'+K[k].h+' · '+costTxt(k)});
+  if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':isPole({k:S.tool})?'Clic : un '+(S.tool==='hv'?'pylône':'poteau')+' · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
 $('#spd').innerHTML=['Pause','×1','×2','×4','Son'].map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('#spd').querySelectorAll('button').forEach(b=>b.onclick=()=>{audioInit();const i=+b.dataset.i;if(i===0)S.paused=!S.paused;else if(i===4)muted=!muted;else{S.speed=i===3?4:i;S.paused=false}});
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')};
@@ -1676,7 +1683,7 @@ function updInsp(){
       h+=L('Quartier servi',z?n+' immeubles':'aucun : colle-le à une zone',z?'ok':'bad')+L('Poisson',Math.floor(b.inv.poisson)+' / '+MCAP,b.inv.poisson>0?'ok':'bad')+L('Charbon',Math.floor(b.inv.charbon)+' / '+MCAP,b.inv.charbon>0?'ok':'bad');
       if(n)h+=L('Mangé',nf(+uf.toFixed(1))+' poisson / min')+L('Brûlé ('+SAISONS[S.season].toLowerCase()+')',nf(+uc.toFixed(1))+' charbon / min')+L('Le charbon tient',uc?dureeMin(b.inv.charbon/uc):'—',b.inv.charbon/uc<4?'bad':'ok');
       h+=`<div class="tip">L'hiver, le chauffage brûle ${nf(HEAT[3])} charbon par immeuble et par minute : il faut une vraie ligne de charbon jusqu'ici.</div>`}
-    else if(b.k==='pole'){const on=S.on&&S.on.has(b);h+=`<div class="st ${on?'ok':'bad'}">${on?'Relié au réseau':'Pas relié : approche-le à moins de 16 cases d\'un pylône ou d\'une centrale reliés'}</div><p class="small">Suppr ou X pour le démolir.</p>`}
+    else if(isPole(b)){const on=S.on&&S.on.has(b);h+=L('Liaison',PW[b.k].link+' cases')+L('Alimente',PW[b.k].cov+' cases autour')+`<div class="st ${on?'ok':'bad'}">${on?'Relié au réseau':'Pas relié : approche-le d\'un poteau, d\'un pylône ou d\'une centrale reliés'}</div><p class="small">Suppr ou X pour le démolir.</p>`}
     else if(b.k==='stock'){h+=L('Contenu',b.res?b.n+' '+rn(b.res):'vide')+L('Capacité',SCAP);const fi=bFlow(b,b.res),fo=bFlow(b);if(b.res&&fi!==null)h+=L('Entre',Math.round(fi)+' / min')+L('Sort',Math.round(fo)+' / min');
       h+=`<div class="tip">Un tampon se remplit quand l'amont va plus vite que l'aval, et se vide dans le cas contraire. Il ne compte pas dans les stocks : ce qu'il garde n'est pas encore arrivé.</div>`}
     else if(b.k==='gen'){h+=L('Charbon en attente',(b.inv.charbon||0)+' / 4')+L('Puissance','20 kW')+L('Charge du réseau',Math.round(S.pw.load*100)+' %')+L('Charbon brûlé','≈ '+(6*S.pw.load).toFixed(1).replace('.',',')+' / min');
@@ -1688,11 +1695,11 @@ function updInsp(){
       if(inp)for(const[r,n]of Object.entries(inp)){const need=cad*n/per,got=bFlow(b,r);h+=L('Il lui faut',nf(need)+' '+rn(r)+' / min');h+=L('Il en arrive',(got===null?'—':Math.round(got))+' / min',got!==null&&got<need*.8?'bad':'ok');
         if(got!==null&&got<need*.8&&SUPPLY[r]){const miss=need-got,[w,f]=SUPPLY[r];const k=miss/f;tip+=`Il manque ≈ ${Math.round(miss)} ${rn(r)} / min : environ ${k<.75?'une demie':k<1.4?'une':Math.round(k)} ${w}${k>=1.4?'s':''} de plus. `}}
       let s,c='ok';const frozen=b.k==='fishery'&&winter();
-      if(!b.staff){s='Sans ouvrier : il faut un village plus grand ou plus heureux';c='bad'}else if(kwOf(b)&&!b.cov){s='Pas d\'électricité : pose un pylône à moins de 9 cases';c='bad'}else if(frozen){s='La mer gèle : pêche ralentie de moitié';c='bad'}
+      if(!b.staff){s='Sans ouvrier : il faut un village plus grand ou plus heureux';c='bad'}else if(kwOf(b)&&!b.cov){s='Pas d\'électricité : pose un poteau à moins de 7 cases';c='bad'}else if(frozen){s='La mer gèle : pêche ralentie de moitié';c='bad'}
       else if(b.work)s=b.pf<1?'Travaille au ralenti : il manque de l\'électricité':'Travaille';else if(b.out.length>=2){s='Sortie bloquée : rien ne prend sa production';c='bad'}
       else if(inp){s='Attend : '+Object.keys(inp).filter(r=>(b.inv[r]||0)<inp[r]).map(rn).join(' et ');c='bad'}else s='À l\'arrêt';
       h+=`<div class="st ${c}">${s}</div>`;if(tip)h+=`<div class="tip">${tip}</div>`;if(b.P&&b.P.ins.length)h+=`<p class="small">Entrée : la trappe vert d'eau · sortie : la trappe orange.</p>`}
-    if(b.k!=='depot'&&b.k!=='port'&&b.k!=='pole')h+=`<p class="small">Suppr pour démolir (rend tout le prix)${b.k!=='belt'&&b.k!=='house'?' · R pour tourner':''}.</p>`}
+    if(b.k!=='depot'&&b.k!=='port'&&!isPole(b))h+=`<p class="small">Suppr pour démolir (rend tout le prix)${b.k!=='belt'&&b.k!=='house'?' · R pour tourner':''}.</p>`}
   else if(hv){const g=cell(hv.x,hv.y),z=zoneAt(hv.x,hv.y);
     if(S.tool==='zone'){const r=S.zprev;h=`<h2>${K.zone.nom}</h2><p>${K.zone.desc}</p>`+(r?L('Taille',(r.x1-r.x0+1)+' × '+(r.y1-r.y0+1))+`<div class="st ${r.ok?'ok':'bad'}">${r.ok?'Possible ici':'Impossible : '+zoneWhy(r.x0,r.y0,r.x1,r.y1)}</div>`:'')+`<div class="tip">Puis pose un <b>marché aux vivres</b> (M) collé à son bord, et amène-lui du poisson et du charbon.</div>`}
     else if(S.tool&&S.tool!=='rm'){const k=S.tool,a=anchor(k,hv,S.rot),w=why(k,a.x,a.y,S.rot),[fw,fh]=dims(k,S.rot);h=`<h2>${K[k].nom}</h2><p>${K[k].desc}</p>${!isNode({k})?L('Empreinte',fw+' × '+fh+' cases'):''}${RECETTE[k]?L('Recette',RECETTE[k]):''}${L('Prix',costTxt(k),afford(k)?'':'bad')}${kwOf({k})?L('Électricité',kwOf({k})+' kW'):''}<div class="st ${w?'bad':'ok'}">${w?'Impossible ici : '+w:'Possible ici'}</div>`;
@@ -1731,7 +1738,7 @@ function intro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette ${ECH>1?10
   <p><b>Les recettes</b>, comme dans les grands jeux d'usine : plus c'est élaboré, plus il en faut. Fonderie : 1 minerai → 1 lingot. Tréfilerie : 1 lingot de cuivre → 2 fils. Presse : 3 lingots → 2 plaques. Assembleuse : 1 plaque + 4 fils → 1 moteur. Le charbon chauffe le village et fait tourner la centrale. Chaque machine a ses <b>trappes</b> : vertes pour entrer, orange pour sortir (R pour tourner).</p>
   <p><b>Le village</b> : trace une <b>zone d'habitation</b> (H) ; rues et immeubles y poussent tout seuls si son <b>marché</b> (M), collé au quartier, a du poisson et du charbon, et si l'entrepôt a de quoi bâtir. <b>Les livraisons</b> n'ont pas de date limite et débloquent des packs.</p>
   <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ; <b>recettes</b> : J ; <b>vue plan</b> et copier-coller : Tab.</p>
-  <p><b>Construire</b> : les pièces sont rangées par catégorie à gauche. Un tapis tracé en travers d'un autre pose un <b>passage</b> (l'un enjambe l'autre) ; un séparateur ou un fusionneur se pose directement sur un tapis ; les pylônes se tirent en ligne en glissant.</p>
+  <p><b>Construire</b> : les pièces sont rangées par catégorie à gauche. Un tapis tracé en travers d'un autre pose un <b>passage</b> (l'un enjambe l'autre) ; un séparateur ou un fusionneur se pose directement sur un tapis ; les poteaux se tirent en ligne en glissant (le pylône haute tension, plus tard, porte le courant bien plus loin).</p>
   <p>Pour commencer : touche <b>1</b>, puis trace des tapis le long des chevrons jaunes pour amener le charbon de la deuxième foreuse au marché aux vivres.</p>
   <div class="acts"><button class="on" id="go">Commencer</button></div>`);$('#go').onclick=()=>{audioInit();closeModal();S.paused=false}}
 
@@ -1751,7 +1758,7 @@ let hintKey=null;
 function hintTxt(){const t=S.tool,P=S.view==='p';
   if(S.paste)return'<b>Clic</b> coller · <b>R</b> tourner · <b>Échap</b> annuler';
   if(t==='belt')return'<b>Glisser</b> tracer · <b>R</b> sens · en travers d\'un tapis : passage · <b>Échap</b> annuler';
-  if(t==='pole')return'<b>Clic</b> un pylône · <b>glisser</b> une ligne · <b>Échap</b> annuler';
+  if(isPole({k:t}))return'<b>Clic</b> un '+(t==='hv'?'pylône':'poteau')+' · <b>glisser</b> une ligne · <b>Échap</b> annuler';
   if(t==='zone')return'<b>Glisser</b> tracer le quartier · <b>Échap</b> annuler';
   if(t==='rm')return'<b>Clic</b> ou <b>glisser</b> démolir · <b>Échap</b> annuler';
   if(t)return'<b>Clic</b> poser · <b>R</b> tourner · <b>Échap</b> annuler';
@@ -1801,7 +1808,7 @@ sc.addEventListener('pointerdown',e=>{audioInit();const p=R.pick(e.clientX,e.cli
   if(S.paste){if(cell(c.x,c.y))pasteAt(c.x,c.y);return}
   if(S.tool==='rm'){drag={rm:1};const b=target(c);if(b)removeB(b);else{const z=zoneAt(c.x,c.y);if(z){removeZone(z);toast('Quartier effacé (prix des immeubles rendu).')}}return}
   if(S.tool==='belt'){drag={belt:1,x0:c.x,y0:c.y,axis:null};S.bprev=beltPath(c.x,c.y,c.x,c.y);return}
-  if(S.tool==='pole'){drag={pole:1,x0:c.x,y0:c.y};S.pprev=polePath(c.x,c.y,c.x,c.y);return}
+  if(isPole({k:S.tool})){drag={pole:S.tool,x0:c.x,y0:c.y};S.pprev=polePath(c.x,c.y,c.x,c.y,S.tool);return}
   if(S.tool==='zone'){drag={zone:1,x0:c.x,y0:c.y};S.zprev={x0:c.x,y0:c.y,x1:c.x,y1:c.y,ok:false};return}
   if(S.tool){const a=anchor(S.tool,c,S.rot);if(place(S.tool,a.x,a.y,S.rot))sfx('pose');else{const w=why(S.tool,a.x,a.y,S.rot);if(w){toast('Impossible ici : '+w+'.','warn');sfx('non')}}return}
   if(S.view==='p'){drag={sel:1,x0:c.x,y0:c.y,sx:e.clientX,sy:e.clientY};S.selR=null;S.sel=bAt(c.x,c.y)||null;updClip();return}
@@ -1816,14 +1823,14 @@ addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!drag)
   if(drag.sel){if(Math.abs(dx)+Math.abs(dy)>6){S.sel=null;S.selR={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};updClip()}return}
   if(drag.rm){const b=target(c);if(b)removeB(b);return}
   if(drag.belt){if(!drag.axis&&(x!==drag.x0||y!==drag.y0))drag.axis=Math.abs(x-drag.x0)>=Math.abs(y-drag.y0)?'x':'y';S.bprev=beltPath(drag.x0,drag.y0,x,y,drag.axis);return}
-  if(drag.pole){S.pprev=polePath(drag.x0,drag.y0,x,y);return}
+  if(drag.pole){S.pprev=polePath(drag.x0,drag.y0,x,y,drag.pole);return}
   if(drag.zone){const r={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};r.ok=!zoneWhy(r.x0,r.y0,r.x1,r.y1);S.zprev=r}});
 addEventListener('pointerup',e=>{if(!drag)return;
   if(drag.cam&&!drag.moved&&drag.btn===2){if(S.tool||S.paste){S.tool=null;S.paste=false;S.bprev=S.zprev=null;updClip()}else{S.sel=null;S.selR=null;updClip()}}
   if(drag.pan3&&!drag.moved){S.sel=drag.hit}
   if(drag.belt&&S.bprev){layBelts(S.bprev);S.bprev=null}
-  if(drag.pole&&S.pprev){const L=S.pprev;S.pprev=null;if(L.length===1&&!L[0][3]){const[x,y]=L[0];if(place('pole',x,y,0))sfx('pose');else{const w=why('pole',x,y,0);toast('Impossible ici : '+(w||'pas assez de bois')+'.','warn');sfx('non')}}
-    else{let n=0,ko=0;for(const[x,y,ok,ex]of L){if(ex)continue;if(ok&&place('pole',x,y,0,false,true))n++;else ko++}if(n){sfx('pose');toast(n+' pylône'+(n>1?'s':'')+' posé'+(n>1?'s':'')+(ko?', '+ko+' impossible'+(ko>1?'s':''):'')+'.',ko?'warn':'ok')}else if(ko){toast('Aucun pylône posé : terrain occupé ou plus de bois.','warn');sfx('non')}}}
+  if(drag.pole&&S.pprev){const L=S.pprev;S.pprev=null;if(L.length===1&&!L[0][3]){const[x,y]=L[0];if(place(drag.pole,x,y,0))sfx('pose');else{const w=why(drag.pole,x,y,0);toast('Impossible ici : '+(w||'pas assez de matériaux')+'.','warn');sfx('non')}}
+    else{let n=0,ko=0;for(const[x,y,ok,ex]of L){if(ex)continue;if(ok&&place(drag.pole,x,y,0,false,true))n++;else ko++}if(n){const nm=drag.pole==='hv'?'pylône':'poteau';sfx('pose');toast(n+' '+nm+(n>1?'s':'')+' posé'+(n>1?'s':'')+(ko?', '+ko+' impossible'+(ko>1?'s':''):'')+'.',ko?'warn':'ok')}else if(ko){toast('Rien de posé : terrain occupé ou plus assez de matériaux.','warn');sfx('non')}}}
   if(drag.zone&&S.zprev){const r=S.zprev;if(r.x0===r.x1&&r.y0===r.y1)toast('Glisse pour tracer le quartier (9 × 7 cases au moins).','warn');else{const w=zoneWhy(r.x0,r.y0,r.x1,r.y1);if(w){toast('Impossible : '+w+'.','warn');sfx('non')}else{placeZone(r.x0,r.y0,r.x1,r.y1);toast('Quartier tracé. Colle-lui un marché aux vivres (M) et approvisionne-le en poisson et en charbon.','ok')}}S.zprev=null}
   if(drag.sel&&S.selR){const n=selList().length;if(n)toast(n+' pièces sélectionnées : Ctrl+C pour copier, Suppr pour démolir.')}
   drag=null});
@@ -1854,7 +1861,7 @@ try{if(window.THREE)R3=R3D()}catch(err){console.error(err)}
 setView(R3?'3d':'p');intro();
 let last=performance.now(),uiT=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
-  const typing=k=>keys.has(k)&&!(S.tool==='pole'&&k==='p');
+  const typing=k=>keys.has(k)&&!(isPole({k:S.tool})&&k==='p');
   if(S.view==='p'){const v=40/R2.pc.z*dt;if(keys.has('z')||keys.has('w')||keys.has('arrowup'))R2.pc.y-=v;if(keys.has('s')||keys.has('arrowdown'))R2.pc.y+=v;if(keys.has('q')||keys.has('a')||keys.has('arrowleft'))R2.pc.x-=v;if(keys.has('d')||keys.has('arrowright'))R2.pc.x+=v;R2.pc.x=clamp(R2.pc.x,0,W);R2.pc.y=clamp(R2.pc.y,0,H)}
   else{const cm=R3.cam,v=cm.dist*.6*dt,s=Math.sin(cm.yaw),c=Math.cos(cm.yaw);
     if(typing('z')||typing('w')||keys.has('arrowup')){cm.tx-=s*v;cm.tz-=c*v}if(keys.has('s')||keys.has('arrowdown')){cm.tx+=s*v;cm.tz+=c*v}
@@ -1864,7 +1871,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
   const c=cellOf(R.pick(mouse.x,mouse.y));S.hover=c&&cell(c.x,c.y)?c:null;
   S.hovB=S.view==='3d'&&R3&&(!S.tool||S.tool==='rm')&&!(drag&&(drag.cam||drag.pan3&&drag.moved))?R3.pickB(mouse.x,mouse.y)||(S.hover&&bAt(S.hover.x,S.hover.y))||null:(S.hover&&bAt(S.hover.x,S.hover.y))||null;
   if(S.tool==='belt'&&!(drag&&drag.belt))S.bprev=S.hover?beltPath(S.hover.x,S.hover.y,S.hover.x,S.hover.y):null;
-  if(S.tool!=='pole'||!(drag&&drag.pole))S.pprev=null;
+  if(!isPole({k:S.tool})||!(drag&&drag.pole))S.pprev=null;
   R.draw(dt,S.view==='p'?now:t);
   uiT-=dt;if(uiT<=0){uiT=.15;updHud();updHint()}
   requestAnimationFrame(frame)}

@@ -25,7 +25,8 @@ const K={
   asm:{nom:'Assembleuse',w:6,h:6,cost:{lingot:10,plaque:8},kw:6,colon:1,inp:{plaque:1,fil:4},outR:'moteur',cad:5,tech:'usinage',in:[[2,1],[2,4]],out:[[0,3]],desc:'1 plaque et 4 bobines de fil donnent 1 moteur (5 / min). Deux trappes d\'entrée à l\'arrière.'},
   fishery:{nom:'Pêcherie',w:4,h:4,cost:{bois:8},kw:0,colon:1,outR:'poisson',cad:12,out:[[0,2]],desc:'Se pose au bord de l\'eau ; ses barques vont pêcher au large. L\'hiver, la glace la ralentit de moitié.'},
   gen:{nom:'Centrale au charbon',court:'Centrale',w:6,h:6,cost:{bois:10,lingot:10},colon:1,inp:{charbon:1},in:[[2,3]],desc:'Brûle du charbon (6 / min à pleine charge) et donne 20 kW. Alimente les machines à 9 cases autour.'},
-  pole:{nom:'Pylône',w:1,h:1,cost:{bois:2},desc:'Prolonge le réseau : il se relie à un pylône ou une centrale à moins de 16 cases, et alimente les machines à 9 cases autour.'},
+  pole:{nom:'Poteau électrique',court:'Poteau',w:1,h:1,cost:{bois:1},desc:'Un poteau de bois : il se relie à un autre poteau ou à une centrale à moins de 12 cases, et alimente les machines à 7 cases autour.'},
+  hv:{nom:'Pylône haute tension',court:'Pylône HT',w:1,h:1,cost:{bois:2,lingot:3},tech:'cuivre',desc:'Grand pylône d\'acier : il porte le courant loin, jusqu\'à 30 cases d\'un autre pylône haute tension ou d\'une centrale, et alimente à 9 cases autour. Avec un poteau, la liaison reste à 12 cases.'},
   stock:{nom:'Aire de stockage',court:'Stockage',w:5,h:4,cost:{bois:6,lingot:2},in:[[2,2]],out:[[0,2]],desc:'Un tampon sur une ligne : garde jusqu\'à 200 ressources d\'une seule sorte (tas pour le vrac, palettes pour le reste) et les rend au rythme de l\'aval. Ne compte pas dans les stocks.'},
   zone:{nom:'Zone d\'habitation',court:'Habitat',w:1,h:1,cost:{},desc:'Glisser pour tracer un quartier (8 × 7 cases au moins). Rues, lampadaires et immeubles y poussent tout seuls, tant que son marché est approvisionné et que l\'entrepôt a du bois et des lingots.'},
   market:{nom:'Marché aux vivres',court:'Marché',w:6,h:4,cost:{bois:8,lingot:4},in:[[2,2],[0,2]],desc:'Un long hangar à coller contre une zone d\'habitation : le quartier y vient chercher ses vivres. Il reçoit le poisson et le charbon (pour le chauffage) par ses deux trappes, aux deux bouts.'},
@@ -33,12 +34,12 @@ const K={
   depot:{nom:'Entrepôt central',w:8,h:8,in:[[0,2],[0,5],[1,2],[1,5],[2,2],[2,5],[3,2],[3,5]],desc:'Huit trappes, deux par côté. Son stock sert à construire (et à faire grandir le village). Il ne nourrit pas les habitants : c\'est le rôle du marché.'},
   port:{nom:'Terminal du port',w:22,h:5,in:[[3,2],[3,6],[3,10],[3,14],[3,18],[2,2],[0,2]],desc:'Sept trappes. Il ne prend que ce que demande la livraison en cours et le charge sur le navire. Livraison complète : le navire part et la Couronne envoie un pack de technologie.'},
 };
-const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'cross',key:'C'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
+const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'cross',key:'C'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'hv',key:'L'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
 // le menu de construction, rangé par catégories
 const CATS=[{id:'log',nom:'Logistique',ico:'belt',ks:['belt','merge','split','cross','stock']},{id:'ext',nom:'Extraction',ico:'drill',ks:['drill','saw','fishery']},
-  {id:'usi',nom:'Usines',ico:'smelter',ks:['smelter','wire','press','asm']},{id:'ene',nom:'Énergie',ico:'gen',ks:['gen','pole']},{id:'vil',nom:'Village',ico:'market',ks:['zone','market']}];
+  {id:'usi',nom:'Usines',ico:'smelter',ks:['smelter','wire','press','asm']},{id:'ene',nom:'Énergie',ico:'gen',ks:['gen','pole','hv']},{id:'vil',nom:'Village',ico:'market',ks:['zone','market']}];
 const catOf=k=>(CATS.find(c=>c.ks.includes(k))||CATS[0]).id;
-const ICON={cross:'<path d="M12 3v18"/><path d="M3 15h4c1-5 9-5 10 0h4"/><path d="M9 18l3 3 3-3"/>',belt:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10l3 2-3 2M13 10l3 2-3 2"/>',merge:'<path d="M3 5h5l4 7h9M3 19h5l4-7M18 9l3 3-3 3"/>',split:'<path d="M3 12h9l4-7h5M12 12l4 7h5M12 12h9"/>',drill:'<circle cx="12" cy="12" r="7"/><path d="M12 7v10M7.7 14.5l8.6-5M7.7 9.5l8.6 5"/>',saw:'<path d="M12 3l6 9h-4l5 7H5l5-7H6z"/><path d="M12 19v3"/>',smelter:'<path d="M4 21V10h10v11M14 21v-7h6v7"/><path d="M7 10V5h3v5"/><path d="M8 17h3"/>',wire:'<circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.5"/><path d="M13 12h8"/>',press:'<path d="M4 4h16M6 4v6h12V4M12 10v4M5 20h14M7 14h10v6H7z"/>',asm:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',fishery:'<path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0z"/><path d="M17 12l4-3v6z"/>',gen:'<path d="M13 2L5 13h6l-2 9 8-11h-6z"/>',pole:'<path d="M12 3l-5 18M12 3l5 18M8 9h8M6 6h12M9 15h6"/>',stock:'<path d="M3 20V8h18v12"/><path d="M6 20l3-6 3 3 2-4 4 7"/>',zone:'<path d="M3 3h18v18H3z" stroke-dasharray="3 2"/><path d="M7 17v-6h4v6M13 17V9h4v8"/>',market:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18"/><path d="M9 20v-5h6v5"/>',rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ICON={cross:'<path d="M12 3v18"/><path d="M3 15h4c1-5 9-5 10 0h4"/><path d="M9 18l3 3 3-3"/>',belt:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10l3 2-3 2M13 10l3 2-3 2"/>',merge:'<path d="M3 5h5l4 7h9M3 19h5l4-7M18 9l3 3-3 3"/>',split:'<path d="M3 12h9l4-7h5M12 12l4 7h5M12 12h9"/>',drill:'<circle cx="12" cy="12" r="7"/><path d="M12 7v10M7.7 14.5l8.6-5M7.7 9.5l8.6 5"/>',saw:'<path d="M12 3l6 9h-4l5 7H5l5-7H6z"/><path d="M12 19v3"/>',smelter:'<path d="M4 21V10h10v11M14 21v-7h6v7"/><path d="M7 10V5h3v5"/><path d="M8 17h3"/>',wire:'<circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.5"/><path d="M13 12h8"/>',press:'<path d="M4 4h16M6 4v6h12V4M12 10v4M5 20h14M7 14h10v6H7z"/>',asm:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',fishery:'<path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0z"/><path d="M17 12l4-3v6z"/>',gen:'<path d="M13 2L5 13h6l-2 9 8-11h-6z"/>',pole:'<path d="M12 3v18M6 6h12M8 9h8"/><path d="M6 6v1.5M18 6v1.5"/>',hv:'<path d="M12 3l-5 18M12 3l5 18M8 9h8M6 6h12M9 15h6"/>',stock:'<path d="M3 20V8h18v12"/><path d="M6 20l3-6 3 3 2-4 4 7"/>',zone:'<path d="M3 3h18v18H3z" stroke-dasharray="3 2"/><path d="M7 17v-6h4v6M13 17V9h4v8"/>',market:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18"/><path d="M9 20v-5h6v5"/>',rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
 // livraisons : pas de temps limite ; chacune finie fait grandir le port et ouvre un pack de technologie
 const LIVRAISONS=[
   {need:{lingot:30},pack:'cuivre',titre:'Pack Cuivre',d:'Foreuses sur le cuivre, la fonderie fond le cuivre, nouvelle machine : la tréfilerie (1 lingot de cuivre → 2 fils).'},
@@ -240,7 +241,7 @@ function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
   if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend le pack Cuivre';return null}
-  if(!isNode({k})&&k!=='pole'&&on)return'pas sur un gisement (réservé aux foreuses)';
+  if(!isNode({k})&&!isPole({k})&&on)return'pas sur un gisement (réservé aux foreuses)';
   if(k==='saw'&&treesNear(x,y,fw,fh)<6)return'trop peu d\'arbres autour';
   if(k==='fishery'){let w=false;for(let j=-1;j<=fh;j++)for(let i=-1;i<=fw;i++){const c=cell(x+i,y+j);if(c&&(c.t==='mer'||c.t==='greve'))w=true}if(!w)return'il faut toucher le bord de l\'eau'}
   return null}
@@ -277,13 +278,16 @@ const cnt=(m,r,n=1)=>m[r]=(m[r]||0)+n;
 const livNeed=()=>S.ship.state==='quai'&&LIVRAISONS[S.liv]?LIVRAISONS[S.liv].need:null;
 
 // une ligne de pylônes tirée à la souris : un tous les 12 cases (ils se relient à 16), le dernier sous le curseur
-const PSTEP=12;
-function polePath(x0,y0,x1,y1){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PSTEP)),out=[],seen=new Set();let bois=S.st.bois;
+// réseau électrique : portée de liaison (link), rayon d'alimentation (cov), hauteur des fils (top), pas d'une ligne tracée (step)
+const PW={pole:{cov:7,link:12,top:4.3,step:10},hv:{cov:9,link:30,top:7.4,step:26},gen:{cov:RCOV,link:99,top:6}};
+const isPole=b=>b.k==='pole'||b.k==='hv',isNet=b=>b.k==='gen'||isPole(b);
+const netLink=(a,b)=>Math.min(PW[a.k].link,PW[b.k].link);// un poteau limite la liaison, même vers un pylône HT
+function polePath(x0,y0,x1,y1,pk='pole'){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PW[pk].step)),out=[],seen=new Set();const st={...S.st},cost=K[pk].cost;
   for(let i=0;i<=n;i++){let x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
     // un pylône ne tombe pas sur un bâtiment : on cherche la case libre la plus proche
-    if(why('pole',x,y,0)){let best=null;for(let r=1;r<=2&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++)if(!why('pole',x+k,y+j,0)){best=[x+k,y+j];break}if(best)[x,y]=best}
-    const key=x+','+y;if(seen.has(key))continue;seen.add(key);const ex=bAt(x,y)&&bAt(x,y).k==='pole';
-    const ok=ex||(!why('pole',x,y,0)&&bois>=K.pole.cost.bois);if(ok&&!ex)bois-=K.pole.cost.bois;out.push([x,y,ok,ex])}
+    if(why(pk,x,y,0)){let best=null;for(let r=1;r<=2&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++)if(!why(pk,x+k,y+j,0)){best=[x+k,y+j];break}if(best)[x,y]=best}
+    const key=x+','+y;if(seen.has(key))continue;seen.add(key);const ex=bAt(x,y)&&bAt(x,y).k===pk;
+    const ok=ex||(!why(pk,x,y,0)&&Object.entries(cost).every(([r,v])=>(st[r]||0)>=v));if(ok&&!ex)for(const r in cost)st[r]-=cost[r];out.push([x,y,ok,ex])}
   return out}
 
 /* ---------- les objets passent d'une pièce à l'autre ---------- */
@@ -323,14 +327,14 @@ const winter=()=>S.season===3;
 const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 
 /* ---------- électricité ---------- */
-function power(){const nodes=S.b.filter(b=>b.k==='gen'||b.k==='pole');const on=new Set(),links=[];
+function power(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
   nodes.filter(b=>b.k==='gen'&&b.staff).forEach(b=>on.add(b));
-  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=RLINK)links.push([nodes[i],nodes[j]])}
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=netLink(nodes[i],nodes[j]))links.push([nodes[i],nodes[j]])}
   let ch=true;while(ch){ch=false;for(const[a,b]of links){if(on.has(a)!==on.has(b)){on.add(a);on.add(b);ch=true}}}
   S.links=links;S.nodes=nodes;S.on=on;let sup=0,dem=0;
   for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}
     const kw=kwOf(b);if(!kw){b.cov=true;continue}
-    b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=RCOV});if(b.cov&&b.staff)dem+=kw}
+    b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=PW[n.k].cov});if(b.cov&&b.staff)dem+=kw}
   S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}
 
 /* ---------- livraisons et navire ---------- */

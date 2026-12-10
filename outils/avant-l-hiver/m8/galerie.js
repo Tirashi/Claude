@@ -4,14 +4,14 @@ function toast(){}function sfx(){}function openPack(){}
 function costTxt(k){const c=Object.entries(K[k].cost||{});return c.length?c.map(([r,n])=>n+' '+rn(r)).join(', '):'—'}
 const CX=40,CY=40;
 const ENT=[
-  {k:'drill'},{k:'saw'},{k:'smelter'},{k:'wire'},{k:'press'},{k:'asm'},{k:'fishery'},{k:'gen'},{k:'pole'},
+  {k:'drill'},{k:'saw'},{k:'smelter'},{k:'wire'},{k:'press'},{k:'asm'},{k:'fishery'},{k:'gen'},{k:'pole'},{k:'hv'},
   {k:'stock',nom:'Aire de stockage (vrac)',res:'charbon'},{k:'stock',nom:'Aire de stockage (palettes)',res:'plaque'},
   {k:'market'},{k:'house'},{k:'depot'},{k:'port'},
   {id:'tapis',nom:'Tapis, fusionneur, séparateur',desc:'Une boucle de tapis avec ses virages ; un séparateur envoie une partie des marchandises par une bretelle, qu\'un fusionneur ramène dans la boucle. En bas, une ligne sans issue : bouchée, elle s\'arrête (bande plus sombre).'},
   {id:'quartier',nom:'Quartier d\'habitation',desc:'Une zone d\'habitation pleine : rues, lampadaires, arbres et immeubles ouvriers poussent tout seuls autour du marché aux vivres.'},
   {id:'gamme',nom:'Toute la gamme',desc:'Tous les bâtiments côte à côte, pour comparer leurs tailles. Le personnage mesure 1,80 m.'},
 ];
-const HT={drill:8,saw:4,fishery:4,smelter:8.5,wire:5,press:7,asm:5.5,gen:15.5,stock:4,market:4.5,pole:8.5,house:11,depot:7,port:9.5};
+const HT={drill:8,saw:4,fishery:4,smelter:8.5,wire:5,press:7,asm:5.5,gen:15.5,stock:4,market:4.5,pole:5,hv:8.5,house:11,depot:7,port:9.5};
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
 let cur=0,R3,on=true,tour=true,ech=false,lastTouch=0,frame={tx:CX,tz:CY,dist:30};
 
@@ -35,7 +35,7 @@ function montrer(i){cur=(i+ENT.length)%ENT.length;const e=ENT[cur];vider();fiche
     cadre(x0,y0-2,x1+1,y1+4,1)}
   else if(e.id==='quartier'){const x0=CX-12,y0=CY-9,x1=x0+24,y1=y0+15,z=placeZone(x0,y0,x1,y1,true);poser('market',x0+6,y1+1);
     if(z)while(growZone(z,true));cadre(x0,y0,x1+1,y1+5,8)}
-  else if(e.id==='gamme'){const L=['pole','drill','saw','fishery','smelter','wire','press','asm','gen','stock','market','house','depot'];let x=CX-40;
+  else if(e.id==='gamme'){const L=['pole','hv','drill','saw','fishery','smelter','wire','press','asm','gen','stock','market','house','depot'];let x=CX-40;
     for(const k of L){const[fw,fh]=dims(k,0),b=poser(k,x,CY-(fh>>1));if(k==='stock'){b.res='lingot';b.n=120}if(k==='market'){}x+=fw+3}
     cadre(CX-40,CY-6,x,CY+6,13);frame.dist*=.8;recadrer()}
   S.ver++;document.querySelectorAll('#chips button').forEach((b,j)=>b.classList.toggle('on',j===cur));
