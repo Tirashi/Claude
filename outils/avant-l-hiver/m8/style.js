@@ -8,7 +8,7 @@ float hkn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hk
 const f3=a=>'vec3('+a.map(v=>v.toFixed(3)).join(',')+')';
 function styleHook(s){
   if(s==='av')return null;
-  const P=s==='A'?{desat:.3,tint:[1.03,1,.94],ao:.5,dirt:[.62,.52,.42],dirtK:.8,frost:0,frostC:[.9,.92,.95]}
+  const P=s==='A'?{desat:.25,tint:[1.01,1,.97],ao:.5,dirt:[.62,.52,.42],dirtK:.8,frost:0,frostC:[.9,.92,.95]}
                  :{desat:.45,tint:[.9,.97,1.08],ao:.42,dirt:[.55,.58,.66],dirtK:.5,frost:.9,frostC:[.82,.88,.96]};
   const frag=`{float lum=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lum),${P.desat.toFixed(2)})*${f3(P.tint)};
     float y=vWP.y,vert=1.0-abs(vWN.y);
@@ -45,8 +45,9 @@ function styleHook(s){
     trap(t){t.scale.setScalar(.72)},
     init({ren}){ren.toneMappingExposure=s==='A'?1.02:1.08},
     frame({hemi,sun,scene,C,cam}){
-      if(s==='A'){const w=S.snow||0;hemi.color.copy(C('#c9d9ea'));hemi.groundColor.copy(C('#7d6a52')).lerp(C('#c9d0d8'),w);hemi.intensity=.72+w*.08;sun.color.copy(C('#ffd9a8')).lerp(C('#e6eeff'),w);sun.intensity=2.9-w*.3;
-        sun.position.set(cam.tx+170,95,cam.tz+45);scene.fog.color.copy(C('#d8dccd')).lerp(C('#dfe5ea'),w);scene.fog.near=150;scene.fog.far=430}
+      if(s==='A'){const w=S.snow||0;// plein jour : soleil haut et presque blanc (un soleil bas et orangé donnait une impression de soir)
+        hemi.color.copy(C('#d4e4f6'));hemi.groundColor.copy(C('#75684f')).lerp(C('#c9d0d8'),w);hemi.intensity=.9-w*.05;sun.color.copy(C('#fff4e4')).lerp(C('#e6eeff'),w);sun.intensity=2.75-w*.25;
+        sun.position.set(cam.tx+115,165,cam.tz+75);scene.fog.color.copy(C('#cfdbe4')).lerp(C('#dfe5ea'),w);scene.fog.near=150;scene.fog.far=430}
       else{hemi.color.copy(C('#93a8d6'));hemi.groundColor.copy(C('#262b36'));hemi.intensity=.5;sun.color.copy(C('#eef3ff'));sun.intensity=3.3;
         sun.position.set(cam.tx-90,75,cam.tz+160);
         if(PLAN){const cp=Math.cos(cam.pitch),ex=cam.tx+Math.sin(cam.yaw)*cp*cam.dist,ey=(cam.ty||0)+Math.sin(cam.pitch)*cam.dist,ez=cam.tz+Math.cos(cam.yaw)*cp*cam.dist,a=cam.yaw+.04,D=1150;
