@@ -63,7 +63,7 @@ const PORT1=x=>x>40&&x<76;
 const coastZ1=x=>PORT1(x)?76:79+2*Math.sin(x*.11)+1.2*Math.sin(x*.27+2)+(fbm(x*.08,3.1,3)-.5)*4-(x<40?clamp((x-40+8)/8)*3:0)-(x>76?clamp((76+8-x)/8)*3:0);
 const coastX1=z=>200+34+3*Math.sin(z*.13)+(fbm(5.2,z*.08,3)-.5)*5;
 const landD1=(x,z)=>Math.min(coastZ1(x)-z,coastX1(z)-x,x-(-80+26+(fbm(1.3,z*.05,3)-.5)*20),z-(-70+20+(fbm(x*.05,7.7,3)-.5)*16));
-const edgeN1=x=>8+(fbm(x*.05,1.7,3)-.5)*6;// montagnes du nord (moins épaisses : plus de place pour construire)
+const edgeN1=x=>(ECH>1?5:8)+(fbm(x*.05,1.7,3)-.5)*(ECH>1?4:6);// montagnes du nord (moins épaisses : plus de place pour construire)
 const ridgeX1=z=>150+2*Math.sin(z*.09)+1.5*Math.sin(z*.23);
 const colK1=z=>smooth(clamp(Math.min(z-37,47-z)/3));
 function rawH1(x,z){const d=landD1(x,z);
@@ -74,7 +74,8 @@ function rawH1(x,z){const d=landD1(x,z);
   if(k>0){let mh=k*(7+fbm(x*.04,z*.04,4)*26+Math.max(0,-z)*.3)+(fbm(x*.2,z*.2,2)-.5)*1.6*k;mh=Math.max(0,mh)*smooth(clamp(d/14));const st=2.6;mh=Math.floor(mh/st)*st+Math.pow((mh%st)/st,3)*st;h+=mh}
   return h}
 const coastZ=x=>ECH*coastZ1(x/ECH),coastX=z=>ECH*coastX1(z/ECH),landD=(x,z)=>ECH*landD1(x/ECH,z/ECH),edgeN=x=>ECH*edgeN1(x/ECH),ridgeX=z=>ECH*ridgeX1(z/ECH);
-const rawH=(x,z)=>ECH*rawH1(x/ECH,z/ECH);
+// à l'échelle 2, les montagnes ne montent que de 1,2 fois (et non 2) : elles écrasent moins le décor
+const rawH=(x,z)=>{const h=rawH1(x/ECH,z/ECH);return ECH>1&&h>0?h*1.2:ECH*h};
 const X0=-80*ECH,Z0=-70*ECH,X1=W+60*ECH,Z1=H+50*ECH;
 const COL0=37*ECH,COL1=47*ECH;// le col
 const DW=X1-X0,DH=Z1-Z0,HS=2/ECH,NX=DW*HS+1,NZ=DH*HS+1,HM=new Float32Array(NX*NZ);// échantillons tous les .5 × ECH
@@ -127,7 +128,7 @@ function beltShape(b){let rel=0,fed=false;const fr=[];
 function beltLocal(rel,p){if(rel!==1&&rel!==3)return{x:-.5+p,z:0,tx:1,tz:0};
   const sg=rel===3?1:-1,C=[.5,sg*.5],a=Math.PI+sg*p*Math.PI/2;return{x:C[0]+.5*Math.cos(a),z:C[1]+.5*Math.sin(a),tx:-sg*Math.sin(a),tz:sg*Math.cos(a)}}
 const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c]};
-function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h:b.over?.48*smooth(clamp(u/.32)):0}}
+function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h:(b.over?.32:-.28)*smooth(clamp(u/.4))}}
   if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
   const rel=(b.from-b.d+4)%4,q=beltLocal(rel,b.p),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
 
@@ -148,11 +149,16 @@ const goalIn=t=>(x,y,d)=>t.P.ins.some(p=>p.x===x&&p.y===y&&p.d===d);
 /* ---------- la carte ---------- */
 const BLOBS1=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
   ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]];
-const FORESTS1=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
+const FORESTS8=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
+// à l'échelle 2 : des forêts moins vastes et des bosquets un peu partout, pour le bois
+const FORESTS1=ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)]).concat((()=>{const o=[];
+  for(let i=0;o.length<34&&i<400;i++){const x=6+hash(i,3.1)*136,y=12+hash(7.7,i)*60,r=1.2+hash(i,i*.37)*1.1;
+    if(x>8&&x<62&&y>20&&y<74&&hash(i,9)<.75||Math.hypot(x-34,y-62)<9)continue;// peu de bosquets dans la région de départ
+    if(BLOBS1.some(([,bx,by,br])=>Math.hypot(x-bx,y-by)<br+3)||o.some(([a,b])=>Math.hypot(x-a,y-b)<7))continue;o.push([x,y,r])}return o})());
 const BLOBS=BLOBS1.map(([t,x,y,r])=>[t,x*ECH,y*ECH,r*ECH]),FORESTS=FORESTS1.map(([x,y,r])=>[x*ECH,y*ECH,r*ECH]);
 // distance (en cases) au bord d'un gisement ou d'une forêt, bord bruité ; < 0 = dedans
 function blobD(t,x,z){x/=ECH;z/=ECH;let best=99;for(const[k,cx,cy,r]of BLOBS1){if(k!==t)continue;const n=(fbm(x*.35+cx,z*.35,2)-.5)*2.4;best=Math.min(best,Math.hypot(x-cx,z-cy)+n-r)}return best*ECH}
-function forestD(x,z){x/=ECH;z/=ECH;let best=99;for(const[cx,cy,r]of FORESTS1){const n=(fbm(x*.2+cy,z*.2,3)-.5)*4;best=Math.min(best,Math.hypot(x-cx,z-cy)+n-r)}return best*ECH}
+function forestD(x,z){x/=ECH;z/=ECH;let best=99;for(const[cx,cy,r]of FORESTS1){const n=(fbm(x*.2+cy,z*.2,3)-.5)*4*(ECH>1?Math.min(1,r/5):1);best=Math.min(best,Math.hypot(x-cx,z-cy)+n-r)}return best*ECH}
 function newGame(){
   seed=7;
   S={view:'3d',ov:null,clip:S&&S.clip||null,selR:null,paste:false,g:[],b:[],zones:[],nid:0,ver:1,zver:1,stuckV:0,time:SEASON*.3,st:{bois:60*ECH,fer:0,cuivre:0,charbon:0,lingot:24,lcuivre:0,plaque:0,fil:0,moteur:0,poisson:0},hold:{},
@@ -178,15 +184,21 @@ function newGame(){
   clear(E(10),E(54),18,13);const z=placeZone(E(10),E(54),E(10)+17,E(54)+12,true);
   const mk=P('market',E(12),E(54)+13,0);mk.inv.poisson=40;mk.inv.charbon=40;
   for(let i=0;i<2;i++)growZone(z,true);
-  const dA=P('drill',E(16),E(22),0),gen=P('gen',E(16)+8,E(21),0);link(dA,gen);
+  const dA=P('drill',E(16),E(22),0),gen=ECH>1?P('gen',E(16)+21,E(21)-4,0):P('gen',24,21,0);link(dA,gen);// la centrale à côté du gisement, pas dessus
   const dB=P('drill',E(16),E(28),0);
-  const dF=P('drill',E(27),E(40),0),sm=P('smelter',E(27)+9,E(40),1);link(dF,sm);link(sm,port);
-  const saw=P('saw',E(22),E(49),0);link(saw,depot);
+  const dF=P('drill',E(27),E(40),0),sm=ECH>1?P('smelter',E(27)+21,E(40)+4,1):P('smelter',36,40,1);link(dF,sm);link(sm,port);
+  let sx=E(22),sy=E(49);if(ECH>1){const[fx,fy]=FORESTS[2];let best=null;// la forestière au bord du bois le plus proche, sans le raser
+    for(let y=fy-14;y<=fy+14;y++)for(let x=fx-14;x<=fx+14;x++){let ok=!why('saw',x,y,0);for(let j=0;j<4&&ok;j++)for(let i=0;i<4;i++)if(cell(x+i,y+j).t!=='herbe'){ok=false;break}
+      const d=Math.hypot(x+2-E(22),y+2-E(49));if(ok&&(!best||d<best[2]))best=[x,y,d]}if(best)[sx,sy]=best}
+  const saw=P('saw',sx,sy,0);if(saw)link(saw,depot);
   let fy=E(72);if(ECH>1){fy=Math.round(coastZ(E(24)+2));while(fy>0&&why('fishery',E(24),fy,2))fy--}// au bord de l'eau
   const fi=P('fishery',E(24),fy,2);if(fi)link(fi,mk);
   if(ECH===1)[[30,33],[40,35]].forEach(([x,y])=>P('pole',x,y,0));
-  else{const c=b=>[b.x+(b.fw||dims(b.k,b.d)[0])/2|0,b.y+(b.fh||dims(b.k,b.d)[1])/2|0],[gx,gy]=c(gen),[sx,sy]=c(sm);// pylônes en ligne de la centrale à la fonderie
-    for(const[x,y,ok]of polePath(gx,gy+5,sx-4,sy))if(ok)P('pole',x,y,0);P('pole',dB.x+5,dB.y-2,0)}
+  else{// une ligne de pylônes de la centrale (ou du pylône le plus proche) jusqu'à chaque machine du départ
+    const c=b=>[b.x+(b.fw/2|0),b.y+(b.fh/2|0)],nodes=[c(gen)];
+    for(const m of[dA,dB,dF,sm]){const[mx,my]=c(m);let n=nodes[0];for(const q of nodes)if(Math.hypot(q[0]-mx,q[1]-my)<Math.hypot(n[0]-mx,n[1]-my))n=q;
+      if(Math.hypot(n[0]-mx,n[1]-my)<8)continue;
+      for(const[x,y,ok]of polePath(n[0],n[1],m.x-1,m.y-1))if(ok&&!nodes.some(q=>Math.hypot(q[0]-x,q[1]-y)<5)&&P('pole',x,y,0))nodes.push([x,y])}}
   {const o=dB.P.outs[0],p=route(o.x,o.y,o.d,goalIn(mk),{clear:true,pen:4});TUTO=p||[];TUTO.forEach(([x,y])=>{const c=cell(x,y);if(!FLAT.includes(c.t))c.t='herbe'})}
   gen.inv.charbon=6;gen.fuel=10;
   S.ver++;S.mapv++}

@@ -28,10 +28,11 @@ button:disabled{opacity:.4;cursor:default}
 #top>*{pointer-events:auto}
 .brand{padding:10px 14px}
 .brand h1{margin:0;font-size:22px;line-height:1.05;font-weight:800;letter-spacing:.3px}
-.brand small{color:var(--mu);font-size:12.5px}
-#views{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;max-width:270px}
-#views button{font-size:12.5px;padding:3px 9px}
-.goal{flex:1;max-width:560px;margin:0 auto;padding:9px 14px;display:grid;gap:6px}
+.brand small{display:none}
+#views{display:flex;gap:3px;margin-top:6px;flex-wrap:nowrap}
+#views button{font-size:11px;padding:2px 6px}
+#views button .kk{opacity:.55;margin-left:3px}
+.goal{flex:1;min-width:340px;max-width:560px;margin:0 auto;padding:9px 14px;display:grid;gap:6px}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
 .row b{color:var(--ac)}.row span:last-child{color:var(--mu)}
 .seas{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;height:6px}
@@ -101,6 +102,7 @@ body[data-v=p] #clip{display:grid}
 #bilan .neg{color:var(--bad);font-weight:600}#bilan .pos{color:var(--ok)}
 #bilan .pw{margin-top:6px;display:flex;justify-content:space-between;color:var(--mu)}#bilan .pw b{color:var(--ink)}
 #bilan[hidden]{display:none}
+#hint[hidden]{display:none}#insp[hidden]{display:none}
 #hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:7px 14px;font-size:12px;color:var(--mu);white-space:nowrap}
 #hint b{color:var(--ink);font-weight:600}
 #toast{position:fixed;left:50%;top:150px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;max-width:560px}
@@ -129,7 +131,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 <div id="scene"></div>
 <header id="top">
   <div class="brand pn"><h1>Avant l'hiver</h1><small>Maquette 8 · jouable à l'échelle de la 7</small>
-    <nav id="views"><button data-v="r">Débits · F</button><button data-v="e">Énergie · N</button><button data-v="b">Bilan · B</button><button data-v="p" id="planB">Plan · Tab</button><button data-v="j" id="recB">Recettes · J</button></nav></div>
+    <nav id="views"><button data-v="r">Débits<span class="kk">F</span></button><button data-v="e">Énergie<span class="kk">N</span></button><button data-v="b">Bilan<span class="kk">B</span></button><button data-v="p" id="planB">Plan<span class="kk">Tab</span></button><button data-v="j" id="recB">Recettes<span class="kk">J</span></button></nav></div>
   <div class="goal pn">
     <div class="row"><span id="seasL">Printemps · an 1</span><span id="seasR"></span></div>
     <div class="seas" id="seas"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
@@ -139,10 +141,10 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
   <div class="side pn"><div id="res"></div><div id="spd"></div></div>
 </header>
 <aside id="tools" class="pn"></aside>
-<aside id="insp" class="pn"></aside>
+<aside id="insp" class="pn" hidden></aside>
 <aside id="bilan" class="pn" hidden></aside>
 <div id="toast"></div>
-<footer id="hint" class="pn"></footer>
+<footer id="hint" class="pn" hidden></footer>
 <div id="petit">Maquette pensée pour un écran d'ordinateur, avec clavier et souris.</div>
 <div id="modal" hidden><div class="box pn" id="mbox"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

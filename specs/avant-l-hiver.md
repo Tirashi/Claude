@@ -176,3 +176,12 @@ Retour du 10/12 : la région de départ paraît surchargée, même agrandie. Ess
 - Le départ reprend celui de la maquette 8, écarté de `ECH` (les bâtiments gardent leur taille en cases) ; terminal du port à x = 92, pêcherie cherchée au bord de l'eau, ligne de pylônes de la centrale à la fonderie ; bois de départ ×2 (tapis plus longs).
 - Rendu : même finesse de terrain par mètre, caméra et brouillard ×2, forêt lointaine éclaircie ; les cônes des sapins n'ont plus de fond (aussi dans la maquette 8). Environ 1,2 M de triangles (0,65 M pour la 8).
 - À juger : lisibilité, place pour construire, longueur des tapis.
+
+### Maquette 10 : retours de la première partie (10/12)
+Retour : « globalement c'est mieux », plaisir de regarder ses petites usines produire. **Équilibrage à revoir plus tard** : prix des bâtiments, recettes, cadences, stockage des ressources de fabrication, et **rôle des habitants** (pas encore assez clair).
+- **Carte** (échelle 2 seulement) : forêts réduites (rayons × 0,55) et 34 bosquets répartis pour le bois ; montagnes du nord moins épaisses et moins hautes (relief × 1,2 au lieu de × 2).
+- **Départ** : centrale et fonderie posées à côté de leurs gisements (plus dessus) ; forestière cherchée au bord du bois ; une ligne de pylônes de la centrale vers chaque machine.
+- **Interface allégée** : titre seul + vues en petits boutons ; liste d'une catégorie ouverte seulement quand on clique dessus (Échap la referme) ; panneau d'information seulement pour une sélection, un quartier survolé ou un outil ; **barre des touches selon ce qu'on fait** (poser, tracer, démolir, sélection, plan), cachée quand on regarde.
+- **Passage refait** : la voie du dessous plonge (−0,28), celle du dessus monte (+0,32) sur une rampe douce continue, avec longerons, rambardes jaunes et entretoises ; les objets suivent le même profil.
+- **Navire** : barres blanches droites remplacées par un liseré qui suit la coque ; pont à la forme de la coque ; bastingage qui suit le bord jusqu'à la proue.
+- **Performances** : les pièces immobiles de tous les bâtiments sont regroupées par zone de 32 × 32 cases (un maillage par matériau et par zone) ; les pièces qui bougent en bloc sont fusionnées dans leur groupe ; les pièces mobiles de même forme (caisses, palettes) deviennent un maillage instancié ; petites pièces mobiles sans ombre ; ombre recalculée une image sur trois (ou quand la caméra bouge). Test de charge (231 machines) : ≈ 10,5 appels de dessin par machine au lieu de 23.

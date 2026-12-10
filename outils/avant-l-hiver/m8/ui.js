@@ -18,17 +18,17 @@ const PACKOF={cuivre:'la livraison n° 1 (pack Cuivre)',usinage:'la livraison n�
 // colonne de construction : une rangée d'onglets (catégories + Démolir), puis les pièces de la catégorie ouverte
 const keyOf=k=>(TOOLS.find(t=>t.k===k)||{}).key||'';
 function buildTools(){if(!S.cat)S.cat='log';const cat=CATS.find(c=>c.id===S.cat);
-  $('#tools').innerHTML=`<div id="cats">${CATS.map(c=>`<button data-cat="${c.id}" class="${c.id===S.cat?'cur':''}" title="${c.nom}"><svg viewBox="0 0 24 24">${ICON[c.ico]}</svg>${c.nom}</button>`).join('')}<button data-k="rm" class="rmb" title="Démolir (glisser pour en démolir plusieurs) · X"><svg viewBox="0 0 24 24">${ICON.rm}</svg>Démolir</button><div class="tt">${cat.nom}</div></div>`+
-    cat.ks.map(k=>`<button data-k="${k}" title="${K[k].desc}"><svg viewBox="0 0 24 24">${ICON[k]}</svg><span>${K[k].court||K[k].nom}</span><span class="k">${keyOf(k)}</span><span class="c"></span></button>`).join('')+
-    '<div class="rot" id="rotL"></div><div id="clip"><button id="cpy">Copier · Ctrl+C</button><button id="pst">Coller · Ctrl+V</button></div>';
+  $('#tools').innerHTML=`<div id="cats">${CATS.map(c=>`<button data-cat="${c.id}" class="${c.id===S.cat&&S.catOpen?'cur':''}" title="${c.nom}"><svg viewBox="0 0 24 24">${ICON[c.ico]}</svg>${c.nom}</button>`).join('')}<button data-k="rm" class="rmb" title="Démolir (glisser pour en démolir plusieurs) · X"><svg viewBox="0 0 24 24">${ICON.rm}</svg>Démolir</button>${S.catOpen?`<div class="tt">${cat.nom}</div>`:''}</div>`+
+    (S.catOpen?cat.ks:[]).map(k=>`<button data-k="${k}" title="${K[k].desc}"><svg viewBox="0 0 24 24">${ICON[k]}</svg><span>${K[k].court||K[k].nom}</span><span class="k">${keyOf(k)}</span><span class="c"></span></button>`).join('')+
+    (S.catOpen?'<div class="rot" id="rotL"></div>':'')+'<div id="clip"><button id="cpy">Copier · Ctrl+C</button><button id="pst">Coller · Ctrl+V</button></div>';
   $('#tools').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{audioInit();pickTool(b.dataset.k)});
-  $('#tools').querySelectorAll('button[data-cat]').forEach(b=>b.onclick=()=>{audioInit();S.cat=b.dataset.cat;buildTools();updTools()});hookClip();if(S.view)updClip()}
-function pickTool(k){S.paste=false;if(k!=='rm'&&catOf(k)!==S.cat){S.cat=catOf(k);buildTools()}if(k!=='rm'&&locked(k)){toast(K[k].nom+' : se débloque avec '+PACKOF[K[k].tech]+'.','warn');return}S.tool=S.tool===k?null:k;if(S.tool)S.sel=null;S.bprev=null;S.zprev=null;updTools();updClip()}
+  $('#tools').querySelectorAll('button[data-cat]').forEach(b=>b.onclick=()=>{audioInit();const c=b.dataset.cat;if(S.cat===c&&S.catOpen){S.catOpen=false;if(S.tool&&S.tool!=='rm')S.tool=null}else{S.cat=c;S.catOpen=true}buildTools();updTools()});hookClip();if(S.view)updClip()}
+function pickTool(k){S.paste=false;if(k!=='rm'&&(catOf(k)!==S.cat||!S.catOpen)){S.cat=catOf(k);S.catOpen=true;buildTools()}if(k!=='rm'&&locked(k)){toast(K[k].nom+' : se débloque avec '+PACKOF[K[k].tech]+'.','warn');return}S.tool=S.tool===k?null:k;if(S.tool)S.sel=null;S.bprev=null;S.zprev=null;updTools();updClip()}
 const ARW=['→ vers l\'est','↓ vers le sud','← vers l\'ouest','↑ vers le nord'];
 function hookClip(){$('#cpy').onclick=copySel;$('#pst').onclick=()=>S.paste?(S.paste=false,updClip()):startPaste()}
 function updTools(){$('#tools').querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',S.tool===k);b.classList.toggle('lock',k!=='rm'&&locked(k));b.classList.toggle('poor',k!=='rm'&&!afford(k));
     const c=b.querySelector('.c');if(c)c.textContent=k==='rm'||isNode({k})||k==='zone'||k==='pole'?costTxt(k):K[k].w+'×'+K[k].h+' · '+costTxt(k)});
-  $('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':S.tool==='pole'?'Clic : un pylône · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
+  if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':S.tool==='pole'?'Clic : un pylône · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
 $('#spd').innerHTML=['Pause','×1','×2','×4','Son'].map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('#spd').querySelectorAll('button').forEach(b=>b.onclick=()=>{audioInit();const i=+b.dataset.i;if(i===0)S.paused=!S.paused;else if(i===4)muted=!muted;else{S.speed=i===3?4:i;S.paused=false}});
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')};
@@ -108,9 +108,9 @@ function updInsp(){
       if(K[k].in||K[k].out)h+=`<p class="small">${K[k].in?'Flèches <b style="color:#2ee0bd">vert d\'eau</b> : où les tapis entrent. ':''}${K[k].out?'Flèche <b style="color:#ff8a2a">orange</b> : où sort la production. ':''}R pour tourner.</p>`;
       if(k==='market'){const near=S.zones.some(z=>Math.max(z.x-(a.x+fw),0,a.x-(z.x+z.w))===0&&Math.max(z.y-(a.y+fh),0,a.y-(z.y+z.h))===0);h+=`<div class="st ${near?'ok':'bad'}">${near?'Collé à un quartier':'Pas collé à un quartier : il ne servira à rien'}</div>`}}
     else if(z)h=zoneHtml(z,L);
-    else h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il s\'ouvre avec la livraison n° 2 (pack Usinage). On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
-  else h=`<h2>La colonie de la côte</h2><p>Un navire attend au <b>port</b> ce que demande la livraison en cours. Pas de date limite : on charge au fur et à mesure, et chaque livraison complète fait grandir le port et débloque un <b>pack de technologie</b>.</p><p>L'<b>entrepôt central</b> garde ce qui sert à construire. Les habitants, eux, mangent et se chauffent au <b>marché aux vivres</b>, collé à leur quartier : prévois du charbon pour l'hiver.</p><p>Les machines tirent leur courant d'une <b>centrale au charbon</b>, par des pylônes.</p>`;
-  if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h}}
+    else if(S.tool)h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il s\'ouvre avec la livraison n° 2 (pack Usinage). On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
+  else h='';
+  if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h;$('#insp').hidden=!h}}
 let inspKey='';
 /* ---------- recettes : chaque ressource, ce qui la fabrique, ce qu'il faut, à quoi elle sert ---------- */
 const RECS=[{r:'fer',by:'drill',rate:15,note:'sur un gisement de fer'},{r:'charbon',by:'drill',rate:15,note:'sur un gisement de charbon'},{r:'cuivre',by:'drill',rate:15,note:'sur un gisement de cuivre',tech:'cuivre'},
@@ -155,8 +155,20 @@ function pasteAt(x,y){let ok=0,ko=0;const order=[...S.clip].sort((a,b)=>isNode(a
   if(ok)sfx('plan');else sfx('non');toast(ok+' pièces posées'+(ko?', '+ko+' impossibles (place prise, terrain ou ressources)':'')+'.',ko?'warn':'ok')}
 function delSel(){const l=selList();l.forEach(b=>removeB(b,true));if(l.length){sfx('rm');toast(l.length+' pièces démolies (prix rendu).')}S.selR=null;updClip()}
 function updClip(){const n=selList().length;$('#cpy').disabled=!n;$('#pst').disabled=!S.clip;$('#cpy').textContent=n?'Copier '+n+' pièces · Ctrl+C':'Copier · Ctrl+C';$('#pst').textContent=S.paste?'Pose en cours · Échap':S.clip?'Coller '+S.clip.length+' pièces · Ctrl+V':'Coller · Ctrl+V'}
-const HINT3D='<b>Clic</b> construire · <b>glisser</b> tracer des tapis ou déplacer · <b>clic droit</b> glissé tourner · <b>R</b> tourner · <b>Suppr</b> démolir · <b>molette</b> zoom · <b>F</b> débits · <b>N</b> énergie · <b>B</b> bilan · <b>J</b> recettes · <b>Tab</b> plan · <b>Espace</b> pause';
-const HINTP='<b>Glisser</b> sélectionner · <b>Ctrl+C</b> copier · <b>Ctrl+V</b> coller · <b>R</b> tourner · <b>Suppr</b> démolir la sélection · <b>clic droit</b> ou <b>du milieu</b> glissé : déplacer · <b>Tab</b> revenir à la 3D';
+// la barre d'aide ne montre que les touches utiles à ce qu'on est en train de faire (rien quand on regarde)
+let hintKey=null;
+function hintTxt(){const t=S.tool,P=S.view==='p';
+  if(S.paste)return'<b>Clic</b> coller · <b>R</b> tourner · <b>Échap</b> annuler';
+  if(t==='belt')return'<b>Glisser</b> tracer · <b>R</b> sens · en travers d\'un tapis : passage · <b>Échap</b> annuler';
+  if(t==='pole')return'<b>Clic</b> un pylône · <b>glisser</b> une ligne · <b>Échap</b> annuler';
+  if(t==='zone')return'<b>Glisser</b> tracer le quartier · <b>Échap</b> annuler';
+  if(t==='rm')return'<b>Clic</b> ou <b>glisser</b> démolir · <b>Échap</b> annuler';
+  if(t)return'<b>Clic</b> poser · <b>R</b> tourner · <b>Échap</b> annuler';
+  if(P&&S.selR)return'<b>Ctrl+C</b> copier · <b>Suppr</b> démolir · <b>R</b> tourner · <b>Échap</b>';
+  if(S.sel)return'<b>Suppr</b> démolir'+(S.sel.k!=='belt'&&S.sel.k!=='house'&&S.sel.k!=='depot'&&S.sel.k!=='port'?' · <b>R</b> tourner':'')+' · <b>Échap</b>';
+  if(P)return'<b>Glisser</b> sélectionner · <b>clic droit</b> glissé déplacer · <b>Tab</b> 3D';
+  return''}
+function updHint(){const h=hintTxt();if(h!==hintKey){hintKey=h;$('#hint').innerHTML=h;$('#hint').hidden=!h}}
 
 /* ---------- vues ---------- */
 let R3=null,R2=null,R=null;
@@ -166,7 +178,7 @@ function setView(v){if(v==='3d'&&!R3){toast('La 3D n\'a pas pu se charger (rése
   S.view=v;document.body.dataset.v=v;if(v==='3d'){S.paste=false;S.selR=null}
   if(v==='p'&&!R2)R2=R2D();if(R3)R3.el.style.display=v==='3d'?'block':'none';if(R2)R2.el.style.display=v==='p'?'block':'none';R=v==='p'?R2:R3;R.resize();
   if(v==='p'&&R3){R2.pc.x=R3.cam.tx;R2.pc.y=R3.cam.tz}else if(v==='3d'&&R2&&R3){R3.cam.tx=R2.pc.x;R3.cam.tz=R2.pc.y}
-  $('#hint').innerHTML=v==='p'?HINTP:HINT3D;$('#planB').textContent=v==='p'?'Retour 3D · Tab':'Plan · Tab';updViewBtns();if($('#cpy'))updClip()}
+$('#planB').textContent=v==='p'?'Retour 3D · Tab':'Plan · Tab';updViewBtns();if($('#cpy'))updClip()}
 document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{audioInit();const v=b.dataset.v;if(v==='j'){openRecettes();return}if(v==='p')setView(S.view==='p'?'3d':'p');else if(v==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey=''}else{if(S.view==='p'&&v==='r')setView('3d');setOv(S.ov===v?null:v)}updViewBtns()});
 addEventListener('resize',()=>R&&R.resize());
 
@@ -236,7 +248,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   else if(k==='j'){openRecettes()}
   else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
   else if(k==='r'){if(S.paste)rotClip();else if(S.sel&&!S.tool&&!['depot','port','house'].includes(S.sel.k))rotateSel(e.shiftKey?3:1);else S.rot=(S.rot+(e.shiftKey?3:1))%4}
-  else if(k==='escape'){S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=null;drag=null;updClip()}
+  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=null;drag=null;updClip()}
   else if(k==='delete'||k==='backspace'){if(S.selR)delSel();else if(S.sel){removeB(S.sel);S.sel=null}}
   else if(k==='x'){S.tool=S.tool==='rm'?null:'rm';S.paste=false}
   else if(tool)pickTool(tool.k)
@@ -263,7 +275,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
   if(S.tool==='belt'&&!(drag&&drag.belt))S.bprev=S.hover?beltPath(S.hover.x,S.hover.y,S.hover.x,S.hover.y):null;
   if(S.tool!=='pole'||!(drag&&drag.pole))S.pprev=null;
   R.draw(dt,S.view==='p'?now:t);
-  uiT-=dt;if(uiT<=0){uiT=.15;updHud()}
+  uiT-=dt;if(uiT<=0){uiT=.15;updHud();updHint()}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.AH={get S(){return S},info:()=>R3&&R3.info(),r3:()=>R3,place,why,get TUTO(){return TUTO},get cam(){return R3&&R3.cam},setView,setOv,step,power,anchor,placeZone,growZone,route,ports,pickB:(x,y)=>R3.pickB(x,y),beltPath,layBelts}; // pour les essais
