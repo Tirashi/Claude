@@ -94,7 +94,12 @@ function R3D(){
       const k=(py*terrCv.width+px)*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
     g.putImageData(im,0,0);baseImg=im}
   paintBase();
-  const tg=new T.PlaneGeometry(DW,DH,DW*2,DH*2);tg.rotateX(-Math.PI/2);tg.translate(X0+DW/2,0,Z0+DH/2);{const p=tg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,hAt(p.getX(i),p.getZ(i)))}tg.computeVertexNormals();
+  // relief : maillage fin (une demi-case) sur la carte jouable et ses abords, deux fois plus grossier au loin
+  const axis=(a0,a1,i0,i1)=>{const v=[];let x=a0;while(x<i0){v.push(x);x+=2}x=i0;while(x<i1){v.push(x);x+=.5}x=i1;while(x<a1){v.push(x);x+=2}v.push(a1);return v};
+  const tg=(()=>{const xs=axis(X0,X1,-12,W+12),zs=axis(Z0,Z1,-12,H+12),nx=xs.length,nz=zs.length,P=new Float32Array(nx*nz*3),U=new Float32Array(nx*nz*2),I=[];
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=xs[i],z=zs[j];P[k*3]=x;P[k*3+1]=hAt(x,z);P[k*3+2]=z;U[k*2]=(x-X0)/DW;U[k*2+1]=1-(z-Z0)/DH}
+    for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;I.push(a,c,b,b,c,d)}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g})();
   const terrain=add(tg,new T.MeshStandardMaterial({map:terrTex,roughness:.95}),0,0,0,world,false);
   // neige : la même surface, blanche, de plus en plus opaque avec l'hiver
   const snowA=canvasTex(512,512,(x,w,h)=>{const im=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=clamp((fbm(i*.03,j*.03,4)-.3)*2.2),k=(j*w+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=v*255;im.data[k+3]=255}x.putImageData(im,0,0)},false);
@@ -127,12 +132,12 @@ function R3D(){
     const inG=px>=0&&pz>=0&&px<W&&pz<H;let ok=false;const h=hAt(px,pz);
     if(inG){const c=S.g[(pz|0)*W+(px|0)];ok=c.t==='foret'||(c.t==='mont'&&h>1&&hash(px*3,pz)<.18)}
     else{const d=landD(px,pz),gx=hAt(px+.5,pz)-hAt(px-.5,pz),gz=hAt(px,pz+.5)-hAt(px,pz-.5),sl=Math.hypot(gx,gz);ok=d>3&&h>-.2&&(sl<.6&&fbm(px*.09,pz*.09,3)>.42||h>1&&sl<.35&&hash(px*3,pz)<.22)}
-    if(ok)TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
+    if(ok&&(inG||hash(px*7,pz*3)<.6))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   {const o=new T.Object3D(),col=new T.Color();
-    const mk=(geo,m,list,f,tint)=>{const im=new T.InstancedMesh(geo,m,list.length);list.forEach((t,i)=>{f(o,t);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i,col)}});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im};
-    mk(new T.CylinderGeometry(.6,1,1,6),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)});
+    const mk=(geo,m,list,f,tint,sh=true)=>{const im=new T.InstancedMesh(geo,m,list.length);list.forEach((t,i)=>{f(o,t);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i,col)}});im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im};
+    mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false);// le tronc ne porte pas d'ombre (caché par les branches)
     const cone=new T.ConeGeometry(1,1,8),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
-    [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y])=>mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1))}
+    [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2))}// la pointe ne porte pas d'ombre
   const rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,4000);rocks.frustumCulled=false;rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
   const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',col:'#9a9286'};
@@ -434,6 +439,11 @@ function R3D(){
       for(let y=1.6;y<h;y+=1.6){const s=.42-(.3)*y/h;L.forEach(([a,c],i)=>{const[e,f]=L[(i+1)%4];beam([a*s,y-1.6,c*s],[e*(s-.06),y,f*(s-.06)],.025,M.steel,g,4)})}
       [[h-.6,1.6],[h-1.8,1.2]].forEach(([y,w])=>{box(.12,.12,w*2,0,y,0,M.steel,g);[-1,1].forEach(s=>cyl(.07,.35,0,y-.35,s*w*.9,M.white,g,6))});box(.9,.12,.9,0,0,0,M.concD,g)},
     merge(g,b){nodeBox(g,M.trapI);[[-.3,0,0],[0,-.3,1],[0,.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapI,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2});const a=add(flatArrow,M.yellow,.28,BH+.02,0,g,false);a.scale.setScalar(.7)},
+    // passage : la voie du dessous file tout droit, celle du dessus enjambe sur un petit pont à quatre pieds
+    cross(g,b){const top=BH+.46;
+      box(.86,.24,1.0,0,BH-.28,0,M.steelD,g);box(.78,.04,1.0,0,BH-.04,0,M.belt,g);[-.43,.43].forEach(x=>box(.07,.09,1.0,x,BH,0,M.railL,g));
+      [[-.5,BH-.02,-.24,top],[-.24,top,.24,top],[.24,top,.5,BH-.02]].forEach(([x0,y0,x1,y1])=>{obox([x0,y0,0],[x1,y1,0],.8,.06,M.belt,g);[-.43,.43].forEach(z=>obox([x0,y0+.06,z],[x1,y1+.06,z],.07,.09,M.yellow,g))});
+      [[-.48,-.36],[-.48,.36],[.48,-.36],[.48,.36]].forEach(([x,z])=>box(.08,top-.06,.08,x,0,z,M.steelD,g));[-.36,.36].forEach(z=>box(1.0,.07,.08,0,top-.12,z,M.steelD,g))},
     split(g,b){nodeBox(g,M.trapO);const a0=add(flatArrow,M.yellow,-.28,BH+.02,0,g,false);a0.scale.setScalar(.7);[[.3,0,0],[0,.3,1],[0,-.3,3]].forEach(([x,z,d])=>{const a=add(flatArrow,M.trapO,x,BH+.02,z,g,false);a.scale.setScalar(.75);a.rotation.y=-d*Math.PI/2})},
     // aire de stockage : un hangar ouvert sur le devant ; dedans, un tas (vrac) ou des palettes ; jauge de remplissage sur le poteau
     stock(g,b){slab(g,5,4,M.concL);const B=.16;
@@ -514,11 +524,36 @@ function R3D(){
   function mkBuilding(b){const g=new T.Group(),c=ctr(b);g.position.set(c.x,0,c.y);g.rotation.y=-b.d*Math.PI/2;world.add(g);
     const r=MODEL[b.k]?MODEL[b.k](g,b)||{}:{};
     if(b.P&&b.k!=='belt'){b.P.ins.forEach(p=>trap(g,b.k,p.s,p.i,false));b.P.outs.forEach(p=>trap(g,b.k,p.s,p.i,true))}
-    g.updateMatrixWorld(true);
+    g.updateMatrixWorld(true);bake(g,b,r.anim);
     const em=(r.em||[]).map(e=>{const p=new T.Vector3(...e.p);g.localToWorld(p);return Object.assign({x:p.x,y:p.y,z:p.z,acc:Math.random(),b},e)});EMIT.push(...em);
     const o={g,b,anim:r.anim,em,extra:r.extra||[],rise:firstSync?1:0,box:null};
     if(!firstSync){const n=Math.min(14,4+b.fw*b.fh/3);for(let i=0;i<n;i++)burst(c.x+(Math.random()-.5)*b.fw,.3,c.y+(Math.random()-.5)*b.fh)}
     return o}
+  /* ---- fusion des pièces immobiles d'un bâtiment : un maillage par matériau (bien moins d'appels de dessin) ----
+     les pièces animées sont repérées en faisant tourner l'animation sur des états variés : tout ce qui bouge, change
+     de matériau, d'opacité ou de visibilité reste à part */
+  const PROBE=[{work:true,staff:true,cov:true,snow:0},{work:false,staff:false,cov:false,snow:1},{work:true,staff:true,cov:true,snow:.5},{work:false,staff:true,cov:true,snow:0}];
+  function bake(g,b,anim){const ms=[];g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)ms.push(o)});if(ms.length<6)return;
+    const snap=()=>{g.updateMatrixWorld(true);return ms.map(m=>{let v=true;for(let o=m;o&&o!==g;o=o.parent)if(!o.visible)v=false;const mt=m.material;
+      return m.matrixWorld.elements.map(e=>e.toFixed(4)).join(',')+'|'+v+'|'+(mt&&mt.uuid)+'|'+(mt&&mt.opacity)+'|'+(mt&&mt.emissiveIntensity)+'|'+(mt&&mt.color&&mt.color.getHex())})};
+    const dyn=new Set();
+    if(anim){const keep={work:b.work,staff:b.staff,cov:b.cov,inv:{...b.inv},fuel:b.fuel,n:b.n,res:b.res,out:[...b.out],item:b.item,pf:b.pf,t:b.t,ore:b.ore,snow:S.snow},s0=snap();
+      const RS=['fer','bois','poisson',null,'charbon'];
+      PROBE.forEach((P,k)=>{b.work=P.work;b.staff=P.staff;b.cov=P.cov;S.snow=P.snow;b.pf=k%2?0:1;b.t=(k*.37)%1;b.fuel=k*7%11;b.n=k*53%200;b.res=RS[k%5];b.out=k%2?['fer','fer']:[];
+        for(const r of RES)b.inv[r]=(k*17+r.length*5)%23;try{anim(.37+k*.21,1.3+k*2.71)}catch(e){}
+        snap().forEach((v,i)=>{if(v!==s0[i])dyn.add(ms[i])})});
+      Object.assign(b,{work:keep.work,staff:keep.staff,cov:keep.cov,inv:keep.inv,fuel:keep.fuel,n:keep.n,res:keep.res,out:keep.out,item:keep.item,pf:keep.pf,t:keep.t,ore:keep.ore});S.snow=keep.snow;
+      try{anim(0,0)}catch(e){}g.updateMatrixWorld(true)}
+    const inv=new T.Matrix4().copy(g.matrixWorld).invert(),groups=new Map(),mm=new T.Matrix4();
+    for(const m of ms){const mt=m.material;if(dyn.has(m)||Array.isArray(mt)||!mt||mt.transparent||m.parent!==g&&dyn.has(m.parent))continue;
+      let anc=false;for(let o=m.parent;o&&o!==g;o=o.parent)if(!o.visible)anc=true;if(anc||!m.visible)continue;
+      mm.multiplyMatrices(inv,m.matrixWorld);if(mm.determinant()<0)continue;
+      const key=mt.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':'');if(!groups.has(key))groups.set(key,{mt,cs:m.castShadow,rs:m.receiveShadow,list:[]});groups.get(key).list.push([m,mm.clone()])}
+    for(const G of groups.values()){if(G.list.length<2)continue;let n=0;const parts=G.list.map(([m,M4])=>{const q=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone());q.applyMatrix4(M4);n+=q.attributes.position.count;return q});
+      const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
+      for(const q of parts){const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);if(q.attributes.normal)N.set(q.attributes.normal.array,o*3);if(q.attributes.uv)U.set(q.attributes.uv.array,o*2);o+=c;q.dispose()}
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));
+      const mesh=new T.Mesh(geo,G.mt);mesh.castShadow=G.cs;mesh.receiveShadow=G.rs;g.add(mesh);G.list.forEach(([m])=>m.parent.remove(m))}}
   function syncBuildings(){const seen=new Set();
     for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);if(!BR.has(b.id))BR.set(b.id,mkBuilding(b))}
     for(const[id,o]of BR)if(!seen.has(id)){world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
@@ -679,7 +714,7 @@ function R3D(){
   const cam={tx:34,tz:50,dist:130,yaw:.42,pitch:.86};
   function updCam(){const cp=Math.cos(cam.pitch);const ty=cam.ty||0;camera.position.set(cam.tx+Math.sin(cam.yaw)*cp*cam.dist,ty+Math.sin(cam.pitch)*cam.dist,cam.tz+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(cam.tx,ty,cam.tz);camera.updateMatrixWorld();
     const s=Math.max(50,cam.dist*.75);sun.position.set(cam.tx+.55*200,.8*200,cam.tz+.35*200);sun.target.position.set(cam.tx,0,cam.tz);Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s});sun.shadow.camera.updateProjectionMatrix()}
-  function resize(){ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+  function resize(){ren.setPixelRatio(Math.min(devicePixelRatio||1,GAL?2:1.5));ren.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
   const ray=new T.Raycaster(),ndc=new T.Vector2(),gp=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
   function pick(cx,cy){if(cx<0)return null;updCam();ndc.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(gp,hit)?{x:hit.x,y:hit.z}:null}
   // le bâtiment sous le curseur, à la forme exacte (un pylône se vise par ses poutres)
@@ -701,12 +736,12 @@ function R3D(){
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
     const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size;if(lk!==linkKey){linkKey=lk;buildWires()}
     updCam();
-    snowM.opacity=S.snow*.9;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
+    snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});
     wn.offset.set(t*.012,t*.02);TX.belt.offset.x=-S.bphase;
     // marchandises sur les tapis, fusionneurs et séparateurs
     const n={};for(const k in IT)n[k]=0;
-    for(const b of S.b)if(isNode(b)&&b.item){const p=beltItemPos(b),im=IT[b.item];if(n[b.item]>=3000)continue;dmy.position.set(p.x,BH+.12,p.y);dmy.rotation.set(0,p.a+(ORE.includes(b.item)?b.x*1.3+b.y:0),0);dmy.updateMatrix();im.setMatrixAt(n[b.item]++,dmy.matrix)}
+    for(const b of NODES())if(b.item){const p=beltItemPos(b),im=IT[b.item];if(n[b.item]>=3000)continue;dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a+(ORE.includes(b.item)?b.x*1.3+b.y:0),0);dmy.updateMatrix();im.setMatrixAt(n[b.item]++,dmy.matrix)}
     for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}
     // machines : animation et sortie de terre
     for(const o of BR.values()){if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null}if(o.anim)o.anim(dt,t)}
@@ -747,15 +782,21 @@ function R3D(){
     // fantôme, flèches des trappes, aperçu des tapis
     const hv=S.hover;ghost.visible=false;hovBox.visible=false;zbox.visible=zedge.visible=false;ARR.forEach(a=>a.visible=false);prevBox.count=prevChev.count=0;
     grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;
-    if(S.tool==='belt'&&S.bprev&&S.bprev.length){const col=new T.Color(),o=dmy;S.bprev.forEach(([x,y,d,ok],i)=>{if(i>=400)return;o.position.set(x+.5,.5,y+.5);o.rotation.set(0,0,0);o.scale.set(.92,1,.92);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(ok?0x7cff9a:0xff6b5a));
+    if(S.tool==='belt'&&S.bprev&&S.bprev.length){const col=new T.Color(),o=dmy;S.bprev.forEach(([x,y,d,ok],i)=>{if(i>=400)return;o.position.set(x+.5,.5,y+.5);o.rotation.set(0,0,0);o.scale.set(.92,1,.92);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(!ok?0xff6b5a:S.bprev[i][4]?0xffd15c:0x7cff9a));
         o.position.set(x+.5,1.04,y+.5);o.rotation.set(0,-d*Math.PI/2,0);o.scale.set(1,1,1);o.updateMatrix();prevChev.setMatrixAt(i,o.matrix);prevChev.setColorAt(i,col.set(ok?0xeaffef:0xffd0c8))});
       prevBox.count=prevChev.count=Math.min(400,S.bprev.length);prevBox.instanceMatrix.needsUpdate=prevChev.instanceMatrix.needsUpdate=true;if(prevBox.instanceColor)prevBox.instanceColor.needsUpdate=true;if(prevChev.instanceColor)prevChev.instanceColor.needsUpdate=true}
+    else if(S.tool==='pole'&&S.pprev&&S.pprev.length>1){const col=new T.Color(),o=dmy,L=S.pprev,pts=[];
+      L.forEach(([x,y,ok,ex],i)=>{if(i>=400)return;o.position.set(x+.5,4,y+.5);o.rotation.set(0,0,0);o.scale.set(.7,8,.7);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(ex?0xffffff:ok?0x7cff9a:0xff6b5a));
+        if(i)pts.push(L[i-1][0]+.5,7.4,L[i-1][1]+.5,x+.5,7.4,y+.5)});
+      const f=L[0];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-f[0]-.5,q.y-f[1]-.5)<=RLINK&&!(nd.x===f[0]&&nd.y===f[1]))pts.push(f[0]+.5,7.4,f[1]+.5,q.x,nd.k==='pole'?7.4:6,q.y)}
+      prevBox.count=Math.min(400,L.length);prevBox.instanceMatrix.needsUpdate=true;if(prevBox.instanceColor)prevBox.instanceColor.needsUpdate=true;
+      gLines.geometry.dispose();gLines.geometry=new T.BufferGeometry();gLines.geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));gLines.visible=pts.length>0}
     else if(S.tool==='zone'&&S.zprev){const r=S.zprev,w=r.x1-r.x0+1,h=r.y1-r.y0+1;zbox.visible=zedge.visible=true;zbox.scale.set(w,.4,h);zbox.position.set(r.x0+w/2,.2,r.y0+h/2);zedge.scale.copy(zbox.scale);zedge.position.copy(zbox.position);const c=r.ok?0xffd15c:0xff6b5a;zbox.material.color.set(c);zedge.material.color.set(c)}
-    else if(hv&&S.tool&&S.tool!=='rm'&&S.tool!=='zone'&&S.tool!=='belt'){const k=S.tool,[fw,fh]=dims(k,S.rot),a=anchor(k,hv,S.rot),ok=!why(k,a.x,a.y,S.rot)&&afford(k),ht=isNode({k})?1:k==='pole'?8:2.4;
+    else if(hv&&S.tool&&S.tool!=='rm'&&S.tool!=='zone'&&S.tool!=='belt'){const k=S.tool,[fw,fh]=dims(k,S.rot),a=anchor(k,hv,S.rot),ok=!why(k,a.x,a.y,S.rot)&&afford(k),ht=isNode({k})?1:k==='pole'?8:2.4,nd=nodeDir(k,a.x,a.y,S.rot),rd=nd.d;
       ghost.visible=true;gb.scale.set(fw,ht,fh);gb.position.set(0,ht/2,0);gl.scale.copy(gb.scale);gl.position.copy(gb.position);ghost.position.set(a.x+fw/2,0,a.y+fh/2);
       const col=ok?0x7cff9a:0xff6b5a;gm.color.set(col);gl.material.color.set(col);
-      const fake={k,x:a.x,y:a.y,d:S.rot,fw,fh};let ai=0;const as=clamp(cam.dist*.042,2.2,6),arr=(x,y,d,m)=>{if(ai>=ARR.length)return;const A=ARR[ai++],o=(m==='i'?-1:1)*as*.32;A.visible=true;A.material=arrM[m];A.position.set(x+.5+D[d][0]*o,ht+.35,y+.5+D[d][1]*o);A.rotation.set(0,-d*Math.PI/2,0);A.scale.setScalar(as)};
-      if(isNode(fake)){if(k==='merge'){[S.rot,(S.rot+1)%4,(S.rot+3)%4].forEach(d=>arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i'));arr(a.x+D[S.rot][0]*.9,a.y+D[S.rot][1]*.9,S.rot,'o')}else{arr(a.x-D[S.rot][0]*.9,a.y-D[S.rot][1]*.9,S.rot,'i');splitDirs(fake).forEach(d=>arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o'))}}
+      const fake={k,x:a.x,y:a.y,d:rd,du:nd.du,fw,fh};let ai=0;const as=clamp(cam.dist*.042,2.2,6),arr=(x,y,d,m)=>{if(ai>=ARR.length)return;const A=ARR[ai++],o=(m==='i'?-1:1)*as*.32;A.visible=true;A.material=arrM[m];A.position.set(x+.5+D[d][0]*o,ht+.35,y+.5+D[d][1]*o);A.rotation.set(0,-d*Math.PI/2,0);A.scale.setScalar(as)};
+      if(isNode(fake)){if(k==='cross'){[rd,nd.du].forEach(d=>{arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i');arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o')})}else if(k==='merge'){[rd,(rd+1)%4,(rd+3)%4].forEach(d=>arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i'));arr(a.x+D[rd][0]*.9,a.y+D[rd][1]*.9,rd,'o')}else{arr(a.x-D[rd][0]*.9,a.y-D[rd][1]*.9,rd,'i');splitDirs(fake).forEach(d=>arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o'))}}
       else{const P=ports(fake);P.ins.forEach(p=>arr(p.x,p.y,p.d,'i'));P.outs.forEach(p=>arr(p.x,p.y,p.d,'o'))}
       if(k==='pole'||k==='gen'){const c=ctr(fake),r=RCOV+(k==='gen'?3:.5);gCov.visible=gLink.visible=true;gCov.position.set(c.x,.1,c.y);gCov.scale.set(r,1,r);gCov.material.color.set(0x7cff9a);gCov.children[0].material.color.set(0x7cff9a);gLink.position.set(c.x,.14,c.y);gLink.scale.set(RLINK,RLINK,1);
         const pts=[];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-c.x,q.y-c.y)<=RLINK)pts.push(c.x,k==='pole'?7.4:6,c.y,q.x,nd.k==='pole'?7.4:6,q.y)}
@@ -766,6 +807,6 @@ function R3D(){
     if(tutoI){tutoI.visible=tutoL.visible=S.tuto;const k=Math.min(1.9,cam.dist*.016);tutoL.scale.set(k*7.5,k,1);tutoL.position.y=2+k}tutoM.opacity=.55+.35*Math.sin(t*4);
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);
-  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
+  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}

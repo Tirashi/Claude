@@ -53,6 +53,19 @@ button:disabled{opacity:.4;cursor:default}
 #spd{display:flex;gap:4px}
 #spd button{padding:3px 9px;font-size:12.5px}
 #tools{position:fixed;left:12px;top:186px;width:290px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#cats{grid-column:1/3;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding-bottom:5px;border-bottom:1px solid var(--ln);margin-bottom:2px}
+#tools #cats button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px 4px;font-size:9.5px;line-height:1.1;overflow:hidden;letter-spacing:-.01em}
+#tools #cats button svg{grid-row:auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tools #cats button.cur{background:rgba(242,180,49,.16);border-color:rgba(242,180,49,.55);color:#ffd27a}
+#tools #cats button.rmb.on{background:rgba(255,107,90,.22);border-color:#ff6b5a}
+#cats .tt{font-size:11px;color:var(--mu);grid-column:1/7;text-align:left;padding:2px 2px 0;letter-spacing:.06em;text-transform:uppercase}
+.rec{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+.rec th{text-align:left;font-size:11px;color:var(--mu);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--ln);text-transform:uppercase;letter-spacing:.05em}
+.rec td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.rec td canvas{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+.rec .it{white-space:nowrap;font-weight:600}.rec .mu{color:var(--mu);font-size:12px}.rec tr.lk{opacity:.45}
+.rec button{font-size:12px;padding:3px 8px;margin:1px 0}
+.rec .eq{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.rec .eq canvas{width:18px;height:18px;margin:0}
 #tools button{display:grid;grid-template-columns:22px 1fr auto;column-gap:6px;text-align:left;padding:5px 6px;align-items:center}
 #tools svg{grid-row:span 2;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #tools span:nth-of-type(1){font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -116,7 +129,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 <div id="scene"></div>
 <header id="top">
   <div class="brand pn"><h1>Avant l'hiver</h1><small>Maquette 8 · jouable à l'échelle de la 7</small>
-    <nav id="views"><button data-v="r">Débits · F</button><button data-v="e">Énergie · N</button><button data-v="b">Bilan · B</button><button data-v="p" id="planB">Plan · Tab</button></nav></div>
+    <nav id="views"><button data-v="r">Débits · F</button><button data-v="e">Énergie · N</button><button data-v="b">Bilan · B</button><button data-v="p" id="planB">Plan · Tab</button><button data-v="j" id="recB">Recettes · J</button></nav></div>
   <div class="goal pn">
     <div class="row"><span id="seasL">Printemps · an 1</span><span id="seasR"></span></div>
     <div class="seas" id="seas"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>

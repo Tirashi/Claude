@@ -1,6 +1,6 @@
 /* ---------- Avant l'hiver, maquette 8 : simulation sur la grille fine (1 case ≈ 1 m) ---------- */
 const $=s=>document.querySelector(s);
-const W=144,H=88,SEASON=180,BELT=3,RCOV=9,RLINK=16,SEA=-.45,SCAP=200,MCAP=200;
+const W=200,H=88,SEASON=180,BELT=3,RCOV=9,RLINK=16,SEA=-.45,SCAP=200,MCAP=200;
 const D=[[1,0],[0,1],[-1,0],[0,-1]],opp=d=>(d+2)%4;
 const SAISONS=['Printemps','Été','Automne','Hiver'];
 const RES=['bois','fer','cuivre','charbon','lingot','lcuivre','plaque','fil','moteur','poisson'];
@@ -15,6 +15,7 @@ const K={
   belt:{nom:'Tapis',w:1,h:1,cost:{bois:.5},desc:'Transporte une ressource, une case après l\'autre. Débit maximum : 180 / min. Glisser trace une ligne droite (un coude au plus).'},
   merge:{nom:'Fusionneur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Réunit jusqu\'à trois tapis (arrière et côtés) en un seul, vers l\'avant.'},
   split:{nom:'Séparateur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Partage un tapis entre l\'avant et les deux côtés, chacun son tour. Une sortie bouchée est sautée.'},
+  cross:{nom:'Passage',w:1,h:1,cost:{bois:2,lingot:1},desc:'Un tapis enjambe l\'autre : chacun garde sa direction. Il se pose tout seul quand on trace un tapis en travers d\'un autre.'},
   drill:{nom:'Foreuse',w:4,h:4,cost:{bois:6,lingot:4},kw:3,colon:1,cad:15,out:[[0,2]],desc:'Se pose sur un gisement (au moins la moitié de l\'empreinte) : fer, charbon, puis cuivre avec le pack Cuivre.'},
   saw:{nom:'Exploitation forestière',court:'Forestière',w:4,h:4,cost:{bois:8},kw:0,colon:1,outR:'bois',out:[[0,2]],desc:'Se pose au bord d\'une forêt : plus il y a d\'arbres à 3 cases, plus elle coupe. Sans électricité.'},
   smelter:{nom:'Fonderie',w:5,h:5,cost:{bois:8,lingot:6},kw:4,colon:1,cad:15,in:[[2,2]],out:[[0,2]],desc:'1 minerai donne 1 lingot (15 / min). Elle fond le premier minerai qu\'elle reçoit : fer, ou cuivre avec le pack Cuivre.'},
@@ -31,8 +32,12 @@ const K={
   depot:{nom:'Entrepôt central',w:8,h:8,in:[[0,2],[0,5],[1,2],[1,5],[2,2],[2,5],[3,2],[3,5]],desc:'Huit trappes, deux par côté. Son stock sert à construire (et à faire grandir le village). Il ne nourrit pas les habitants : c\'est le rôle du marché.'},
   port:{nom:'Terminal du port',w:22,h:5,in:[[3,2],[3,6],[3,10],[3,14],[3,18],[2,2],[0,2]],desc:'Sept trappes. Il ne prend que ce que demande la livraison en cours et le charge sur le navire. Livraison complète : le navire part et la Couronne envoie un pack de technologie.'},
 };
-const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
-const ICON={belt:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10l3 2-3 2M13 10l3 2-3 2"/>',merge:'<path d="M3 5h5l4 7h9M3 19h5l4-7M18 9l3 3-3 3"/>',split:'<path d="M3 12h9l4-7h5M12 12l4 7h5M12 12h9"/>',drill:'<circle cx="12" cy="12" r="7"/><path d="M12 7v10M7.7 14.5l8.6-5M7.7 9.5l8.6 5"/>',saw:'<path d="M12 3l6 9h-4l5 7H5l5-7H6z"/><path d="M12 19v3"/>',smelter:'<path d="M4 21V10h10v11M14 21v-7h6v7"/><path d="M7 10V5h3v5"/><path d="M8 17h3"/>',wire:'<circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.5"/><path d="M13 12h8"/>',press:'<path d="M4 4h16M6 4v6h12V4M12 10v4M5 20h14M7 14h10v6H7z"/>',asm:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',fishery:'<path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0z"/><path d="M17 12l4-3v6z"/>',gen:'<path d="M13 2L5 13h6l-2 9 8-11h-6z"/>',pole:'<path d="M12 3l-5 18M12 3l5 18M8 9h8M6 6h12M9 15h6"/>',stock:'<path d="M3 20V8h18v12"/><path d="M6 20l3-6 3 3 2-4 4 7"/>',zone:'<path d="M3 3h18v18H3z" stroke-dasharray="3 2"/><path d="M7 17v-6h4v6M13 17V9h4v8"/>',market:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18"/><path d="M9 20v-5h6v5"/>',rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const TOOLS=[{k:'belt',key:'1'},{k:'merge',key:'2'},{k:'split',key:'3'},{k:'cross',key:'C'},{k:'drill',key:'4'},{k:'saw',key:'5'},{k:'smelter',key:'6'},{k:'wire',key:'7'},{k:'press',key:'8'},{k:'asm',key:'9'},{k:'fishery',key:'0'},{k:'gen',key:'G'},{k:'pole',key:'P'},{k:'stock',key:'T'},{k:'zone',key:'H'},{k:'market',key:'M'},{k:'rm',key:'X'}];
+// le menu de construction, rangé par catégories
+const CATS=[{id:'log',nom:'Logistique',ico:'belt',ks:['belt','merge','split','cross','stock']},{id:'ext',nom:'Extraction',ico:'drill',ks:['drill','saw','fishery']},
+  {id:'usi',nom:'Usines',ico:'smelter',ks:['smelter','wire','press','asm']},{id:'ene',nom:'Énergie',ico:'gen',ks:['gen','pole']},{id:'vil',nom:'Village',ico:'market',ks:['zone','market']}];
+const catOf=k=>(CATS.find(c=>c.ks.includes(k))||CATS[0]).id;
+const ICON={cross:'<path d="M12 3v18"/><path d="M3 15h4c1-5 9-5 10 0h4"/><path d="M9 18l3 3 3-3"/>',belt:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 10l3 2-3 2M13 10l3 2-3 2"/>',merge:'<path d="M3 5h5l4 7h9M3 19h5l4-7M18 9l3 3-3 3"/>',split:'<path d="M3 12h9l4-7h5M12 12l4 7h5M12 12h9"/>',drill:'<circle cx="12" cy="12" r="7"/><path d="M12 7v10M7.7 14.5l8.6-5M7.7 9.5l8.6 5"/>',saw:'<path d="M12 3l6 9h-4l5 7H5l5-7H6z"/><path d="M12 19v3"/>',smelter:'<path d="M4 21V10h10v11M14 21v-7h6v7"/><path d="M7 10V5h3v5"/><path d="M8 17h3"/>',wire:'<circle cx="8" cy="12" r="5"/><circle cx="8" cy="12" r="1.5"/><path d="M13 12h8"/>',press:'<path d="M4 4h16M6 4v6h12V4M12 10v4M5 20h14M7 14h10v6H7z"/>',asm:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',fishery:'<path d="M3 12c4-5 10-5 14 0-4 5-10 5-14 0z"/><path d="M17 12l4-3v6z"/>',gen:'<path d="M13 2L5 13h6l-2 9 8-11h-6z"/>',pole:'<path d="M12 3l-5 18M12 3l5 18M8 9h8M6 6h12M9 15h6"/>',stock:'<path d="M3 20V8h18v12"/><path d="M6 20l3-6 3 3 2-4 4 7"/>',zone:'<path d="M3 3h18v18H3z" stroke-dasharray="3 2"/><path d="M7 17v-6h4v6M13 17V9h4v8"/>',market:'<path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18"/><path d="M9 20v-5h6v5"/>',rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
 // livraisons : pas de temps limite ; chacune finie fait grandir le port et ouvre un pack de technologie
 const LIVRAISONS=[
   {need:{lingot:30},pack:'cuivre',titre:'Pack Cuivre',d:'Foreuses sur le cuivre, la fonderie fond le cuivre, nouvelle machine : la tréfilerie (1 lingot de cuivre → 2 fils).'},
@@ -55,8 +60,8 @@ const coastZ=x=>PORT(x)?QZ:79+2*Math.sin(x*.11)+1.2*Math.sin(x*.27+2)+(fbm(x*.08
 const coastX=z=>W+34+3*Math.sin(z*.13)+(fbm(5.2,z*.08,3)-.5)*5;
 const X0=-80,Z0=-70,X1=W+60,Z1=H+50;
 const landD=(x,z)=>Math.min(coastZ(x)-z,coastX(z)-x,x-(X0+26+(fbm(1.3,z*.05,3)-.5)*20),z-(Z0+20+(fbm(x*.05,7.7,3)-.5)*16));
-const edgeN=x=>12+(fbm(x*.05,1.7,3)-.5)*8;
-const ridgeX=z=>108+2*Math.sin(z*.09)+1.5*Math.sin(z*.23);
+const edgeN=x=>8+(fbm(x*.05,1.7,3)-.5)*6;// montagnes du nord (moins épaisses : plus de place pour construire)
+const ridgeX=z=>150+2*Math.sin(z*.09)+1.5*Math.sin(z*.23);
 const COL0=37,COL1=47;// le col : de z = 37 à 47
 const colK=z=>smooth(clamp(Math.min(z-COL0,COL1-z)/3));
 function rawH(x,z){const d=landD(x,z);
@@ -74,8 +79,8 @@ function hAt(x,z){const fx=clamp((x-X0)*2,0,NX-1.001),fz=clamp((z-Z0)*2,0,NZ-1.0
 const cell=(x,y)=>x>=0&&y>=0&&x<W&&y<H?S.g[y*W+x]:null;
 const bAt=(x,y)=>{const c=cell(x,y);return c&&c.b};
 const ORE=['fer','charbon','cuivre'];
-const FLAT=['herbe','sable','fer','charbon','cuivre'];
-const NODE=['belt','merge','split'];// les pièces de convoyage, une case chacune
+const FLAT=['herbe','sable','fer','charbon','cuivre','roche'];// les petits rochers se déblaient à la construction
+const NODE=['belt','merge','split','cross'];// les pièces de convoyage, une case chacune
 const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!!K[b.k].colon;
@@ -102,10 +107,11 @@ const splitDirs=b=>[b.d,(b.d+1)%4,(b.d+3)%4];
 // direction de l'objet que n pousse dans la case (x, y), ou -1
 function feeds(n,x,y){if(!n)return-1;
   if(n.k==='belt'||n.k==='merge')return n.x+D[n.d][0]===x&&n.y+D[n.d][1]===y?n.d:-1;
+  if(n.k==='cross'){for(const d of[n.d,n.du])if(n.x+D[d][0]===x&&n.y+D[d][1]===y)return d;return-1}
   if(n.k==='split'){for(const d of splitDirs(n))if(n.x+D[d][0]===x&&n.y+D[d][1]===y)return d;return-1}
   if(n.P)for(const o of n.P.outs)if(o.x===x&&o.y===y)return o.d;return-1}
 // t prend-il un objet qui vient de la case (fx, fy) en allant dans la direction m ?
-function canTake(t,fx,fy,m){if(t.k==='belt'||t.k==='merge')return m!==opp(t.d);if(t.k==='split')return m===t.d;
+function canTake(t,fx,fy,m){if(t.k==='belt'||t.k==='merge')return m!==opp(t.d);if(t.k==='cross')return m===t.d||m===t.du;if(t.k==='split')return m===t.d;
   return!!t.P&&t.P.ins.some(p=>p.x===fx&&p.y===fy&&p.d===m)}
 function beltShape(b){let rel=0,fed=false;const fr=[];
   for(const m of[b.d,(b.d+1)%4,(b.d+3)%4]){const n=bAt(b.x-D[m][0],b.y-D[m][1]);if(n&&n!==b&&feeds(n,b.x,b.y)===m)fr.push(m)}
@@ -115,7 +121,8 @@ function beltShape(b){let rel=0,fed=false;const fr=[];
 function beltLocal(rel,p){if(rel!==1&&rel!==3)return{x:-.5+p,z:0,tx:1,tz:0};
   const sg=rel===3?1:-1,C=[.5,sg*.5],a=Math.PI+sg*p*Math.PI/2;return{x:C[0]+.5*Math.cos(a),z:C[1]+.5*Math.sin(a),tx:-sg*Math.sin(a),tz:sg*Math.cos(a)}}
 const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c]};
-function beltItemPos(b){if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
+function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h:b.over?.48*smooth(clamp(u/.32)):0}}
+  if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
   const rel=(b.from-b.d+4)%4,q=beltLocal(rel,b.p),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
 
 /* ---------- itinéraire de tapis (Dijkstra, les coudes coûtent plus cher) ---------- */
@@ -133,8 +140,9 @@ function route(sx,sy,m0,goal,opt={}){const pen=opt.pen||3,N=W*H*4,dist=new Float
 const goalIn=t=>(x,y,d)=>t.P.ins.some(p=>p.x===x&&p.y===y&&p.d===d);
 
 /* ---------- la carte ---------- */
-const BLOBS=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['fer',127,26,5.5],['charbon',134,52,5],['cuivre',124,68,5.4],['cuivre',90,62,4.2]];
-const FORESTS=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[124,44,4.5],[138,70,4],[140,20,4]];
+const BLOBS=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
+  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]];
+const FORESTS=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
 function newGame(){
   seed=7;
   S={view:'3d',ov:null,clip:S&&S.clip||null,selR:null,paste:false,g:[],b:[],zones:[],nid:0,ver:1,zver:1,stuckV:0,time:SEASON*.3,st:{bois:60,fer:0,cuivre:0,charbon:0,lingot:24,lcuivre:0,plaque:0,fil:0,moteur:0,poisson:0},hold:{},
@@ -149,7 +157,7 @@ function newGame(){
     S.g.push({t,b:null,v:hash(x*.7,y*.9),lock:x+.5>ridgeX(y+.5)-1})}
   for(const[t,cx,cy,r]of BLOBS)for(let y=Math.floor(cy-r-2);y<=cy+r+2;y++)for(let x=Math.floor(cx-r-2);x<=cx+r+2;x++){const c=cell(x,y);if(!c||c.t!=='herbe')continue;const n=(fbm(x*.35+cx,y*.35,2)-.5)*2.4;if(Math.hypot(x+.5-cx,y+.5-cy)+n<r)c.t=t}
   for(const[cx,cy,r]of FORESTS)for(let y=Math.floor(cy-r-3);y<=cy+r+3;y++)for(let x=Math.floor(cx-r-3);x<=cx+r+3;x++){const c=cell(x,y);if(!c||c.t!=='herbe')continue;const n=(fbm(x*.2+cy,y*.2,3)-.5)*4;if(Math.hypot(x+.5-cx,y+.5-cy)+n<r)c.t='foret'}
-  for(let i=0;i<90;i++){const x=(rnd()*W)|0,y=(rnd()*H)|0;const c=cell(x,y);if(c.t==='herbe'&&!(x>8&&x<62&&y>20&&y<74))c.t='roche'}
+  for(let i=0;i<120;i++){const x=(rnd()*W)|0,y=(rnd()*H)|0;const c=cell(x,y);if(c.t==='herbe'&&!(x>8&&x<62&&y>20&&y<74))c.t='roche'}
   // bâtiments du départ (les cases sont dégagées dessous), reliés par des tapis tracés par l'itinéraire
   const clear=(x,y,fw,fh,keepOre)=>{for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)continue;if(['foret','roche','greve'].includes(c.t)||(!keepOre&&ORE.includes(c.t)))c.t='herbe'}};
   const P=(k,x,y,d)=>{const[fw,fh]=dims(k,d);clear(x,y,fw,fh,k==='drill');const b=place(k,x,y,d,true);if(!b)console.warn('départ impossible',k,x,y,why(k,x,y,d));return b};
@@ -173,11 +181,11 @@ function newGame(){
 const ZMIN=[9,7],ZMAX=40;
 function zoneWhy(x0,y0,x1,y1){const w=x1-x0+1,h=y1-y0+1;if(w<ZMIN[0]||h<ZMIN[1])return'trop petite (9 × 7 cases au moins)';if(w>ZMAX||h>ZMAX)return'trop grande (40 × 40 au plus)';
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=cell(x,y);if(!c)return'hors de la carte';if(c.b)return'la place est prise';if(c.zone)return'déjà une zone ici';if(c.lock&&!S.col)return'derrière le col, encore fermé';
-    if(!['herbe','sable'].includes(c.t))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port',col:'le col',fer:'sur un gisement',charbon:'sur un gisement',cuivre:'sur un gisement'}[c.t]||'terrain impossible'}
+    if(!['herbe','sable','roche'].includes(c.t))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port',col:'le col',fer:'sur un gisement',charbon:'sur un gisement',cuivre:'sur un gisement'}[c.t]||'terrain impossible'}
   return null}
 function placeZone(x0,y0,x1,y1,free){if(zoneWhy(x0,y0,x1,y1))return null;
   const z={id:++S.nid,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,lots:[],roads:[],lamps:[],trees:[]};
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)cell(x,y).zone=z.id;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=cell(x,y);c.zone=z.id;if(c.t==='roche'){c.t='herbe';S.mapv++}}
   const R=new Set();
   for(let y=y0;y<=y1;y++)for(const x of[x0,x0+1])R.add(x+','+y);
   for(let r=y0;r<=y1;r+=12){for(let x=x0;x<=x1;x++){R.add(x+','+r);if(r+1<=y1)R.add(x+','+(r+1))}
@@ -201,7 +209,7 @@ function growZone(z,free){const m=marketOf(z),lots=z.lots.filter(l=>!l.b);if(!lo
 
 /* ---------- pose ---------- */
 function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},on=0;
-  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b)return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
+  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!(ONBELT.includes(k)&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
     if(c.t==='col'&&!S.col)return'le col est encore fermé';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
@@ -211,36 +219,66 @@ function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},
   if(k==='fishery'){let w=false;for(let j=-1;j<=fh;j++)for(let i=-1;i<=fw;i++){const c=cell(x+i,y+j);if(c&&(c.t==='mer'||c.t==='greve'))w=true}if(!w)return'il faut toucher le bord de l\'eau'}
   return null}
 const canPlace=(k,x,y,d=S.rot)=>!why(k,x,y,d);
+// fusionneur, séparateur et passage se posent aussi sur un tapis : ils le remplacent et prennent son sens
+const ONBELT=['merge','split','cross'];
+function nodeDir(k,x,y,d){const ex=ONBELT.includes(k)&&bAt(x,y);if(!ex||ex.k!=='belt')return{d,du:k==='cross'?(d+1)%4:undefined};
+  if(k!=='cross')return{d:ex.d};return{d:d%2!==ex.d%2?d:(ex.d+1)%4,du:ex.d}}
 function treesNear(x,y,fw,fh){let n=0;for(let j=-3;j<fh+3;j++)for(let i=-3;i<fw+3;i++){const c=cell(x+i,y+j);if(c&&c.t==='foret')n++}return n}
 const cost=k=>K[k].cost;
 const afford=k=>Object.entries(cost(k)).every(([r,n])=>S.st[r]>=n);
-function mkB(k,x,y,d){const[fw,fh]=dims(k,d);
-  const b={k,x,y,d,fw,fh,id:++S.nid,item:null,p:0,from:d,t:0,out:[],inv:{},staff:true,work:false,pw:1,ra:{},hw:[],po:0,rr:0,stuck:false,born:performance.now()};
+function mkB(k,x,y,d,du){const[fw,fh]=dims(k,d);
+  const b={k,x,y,d,du:k==='cross'?(du===undefined?(d+1)%4:du):undefined,fw,fh,id:++S.nid,item:null,p:0,from:d,t:0,out:[],inv:{},staff:true,work:false,pw:1,ra:{},hw:[],po:0,rr:0,stuck:false,born:performance.now()};
   b.P=ports(b);
   if(k==='drill'){const o={};for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(ORE.includes(c.t))cnt(o,c.t)}b.res=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]}
   if(k==='saw')b.n=treesNear(x,y,fw,fh);if(k==='stock'){b.res=null;b.n=0}if(k==='gen')b.fuel=0;if(k==='market'){b.inv={poisson:0,charbon:0}}
-  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++)cell(x+i,y+j).b=b;
+  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);c.b=b;if(c.t==='roche'){c.t='herbe';S.mapv++}}
   S.b.push(b);S.ver++;return b}
-function place(k,x,y,d,free,quiet){
+function place(k,x,y,d,free,quiet,du){
   if(why(k,x,y,d))return null;
+  const ex=ONBELT.includes(k)&&bAt(x,y);let carry=null;
+  if(ex&&ex.k==='belt'){const nd=nodeDir(k,x,y,d);d=nd.d;if(du===undefined)du=nd.du;
+    if(!free&&!afford(k)){if(!quiet){toast('Pas assez à l\'entrepôt pour : '+K[k].nom.toLowerCase()+' ('+costTxt(k)+').','warn');sfx('non')}return null}
+    carry=ex.item;removeB(ex,true)}
   if(!free){if(!afford(k)){if(quiet)return null;toast('Pas assez à l\'entrepôt pour : '+K[k].nom.toLowerCase()+' ('+costTxt(k)+').','warn');sfx('non');return null}
     for(const[r,n]of Object.entries(K[k].cost))S.st[r]-=n}
-  return mkB(k,x,y,d)}
+  const b=mkB(k,x,y,d,du);
+  if(carry){if(k==='cross'){const q=crossSubs(b)[1];q.item=carry;q.p=.5}else{b.item=carry;b.p=.5;b.from=b.d}}
+  return b}
 function removeB(b,quiet){if(!b||b.k==='depot'||b.k==='port')return;for(const[r,n]of Object.entries(K[b.k].cost))S.st[r]+=n;if(b.k==='stock'&&b.res)S.st[b.res]+=b.n;
   if(b.k==='house'){const z=S.zones.find(z=>z.id===b.zone);if(z)z.lots.forEach(l=>{if(l.b===b.id)l.b=null})}
   for(let j=0;j<b.fh;j++)for(let i=0;i<b.fw;i++)cell(b.x+i,b.y+j).b=null;S.b.splice(S.b.indexOf(b),1);if(S.sel===b)S.sel=null;if(S.hovB===b)S.hovB=null;S.ver++;if(!quiet)sfx('rm')}
 const cnt=(m,r,n=1)=>m[r]=(m[r]||0)+n;
 const livNeed=()=>S.ship.state==='quai'&&LIVRAISONS[S.liv]?LIVRAISONS[S.liv].need:null;
 
+// une ligne de pylônes tirée à la souris : un tous les 12 cases (ils se relient à 16), le dernier sous le curseur
+const PSTEP=12;
+function polePath(x0,y0,x1,y1){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PSTEP)),out=[],seen=new Set();let bois=S.st.bois;
+  for(let i=0;i<=n;i++){let x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
+    // un pylône ne tombe pas sur un bâtiment : on cherche la case libre la plus proche
+    if(why('pole',x,y,0)){let best=null;for(let r=1;r<=2&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++)if(!why('pole',x+k,y+j,0)){best=[x+k,y+j];break}if(best)[x,y]=best}
+    const key=x+','+y;if(seen.has(key))continue;seen.add(key);const ex=bAt(x,y)&&bAt(x,y).k==='pole';
+    const ok=ex||(!why('pole',x,y,0)&&bois>=K.pole.cost.bois);if(ok&&!ex)bois-=K.pole.cost.bois;out.push([x,y,ok,ex])}
+  return out}
+
 /* ---------- les objets passent d'une pièce à l'autre ---------- */
 function pushTo(src,fx,fy,m,it){const x=fx+D[m][0],y=fy+D[m][1],t=bAt(x,y);if(!t||t===src)return false;if(!canTake(t,fx,fy,m))return false;return accept(t,it,m)}
 function push(src,it){
+  if(src.k==='cbelt')return pushTo(src.cross,src.x,src.y,src.d,it);
   if(src.k==='belt'||src.k==='merge')return pushTo(src,src.x,src.y,src.d,it);
   if(src.k==='split'){const ds=splitDirs(src);for(let k=0;k<3;k++){const j=(src.rr+k)%3;if(pushTo(src,src.x,src.y,ds[j],it)){src.rr=(j+1)%3;return true}}return false}
   for(const o of src.P.outs)if(pushTo(src,o.x-D[o.d][0],o.y-D[o.d][1],o.d,it))return true;return false}
 const fx=(t,it)=>S.ev.push({r:it,id:t.id});
+let CARRY=0;// l'avance gardée d'une case à l'autre (sinon un tapis plein perd du débit à chaque pas)
+// une autre entrée du fusionneur a-t-elle un objet prêt à entrer ?
+function mergeWaits(t,m){for(const m2 of[t.d,(t.d+1)%4,(t.d+3)%4]){if(m2===m)continue;const n=bAt(t.x-D[m2][0],t.y-D[m2][1]);if(!n||feeds(n,t.x,t.y)!==m2)continue;
+    if(n.k==='cross'){const q=crossSubs(n).find(q=>q.d===m2);if(q&&q.item&&q.p>=1)return true;continue}
+    if(isNode(n)?n.item&&n.p>=1:n.out&&n.out.length)return true}return false}
 function accept(t,it,m){
-  if(isNode(t)){if(t.item)return false;t.item=it;t.p=0;t.from=m;t.moved=true;return true}
+  if(t.k==='cross'){const q=crossSubs(t).find(q=>q.d===m);if(!q||q.item)return false;q.item=it;q.p=Math.max(CARRY,q.vac||0);q.vac=0;q.from=m;q.moved=true;return true}
+  if(isNode(t)){if(t.item)return false;
+    // le fusionneur prend chaque entrée à son tour : une ligne pleine n'affame plus les autres
+    if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
+    t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
   if(t.k==='depot'){S.st[it]+=1;fx(t,it);return true}
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
@@ -249,6 +287,10 @@ function accept(t,it,m){
   if(t.k==='smelter'){if(it!=='fer'&&it!=='cuivre')return false;if(it==='cuivre'&&!S.tech.cuivre)return false;if(t.ore&&t.ore!==it){if((t.inv[t.ore]||0)>0||t.out.length)return false;t.inv={}}t.ore=it}
   const inp=recipe(t).inp;if(!inp||!inp[it])return false;const cap=Math.max(4,inp[it]*4);if((t.inv[it]||0)>=cap)return false;
   t.inv[it]=(t.inv[it]||0)+1;cnt(t.ra,it);return true}
+// liste des pièces de convoyage, refaite seulement quand les bâtiments changent
+let nodesV=-1,nodesL=[];const NODES=()=>{if(nodesV!==S.ver){nodesV=S.ver;nodesL=[];for(const b of S.b)if(isNode(b)){if(b.k==='cross')nodesL.push(...crossSubs(b));else nodesL.push(b)}}return nodesL};
+// les deux voies d'un passage : celle du dessus (direction d) et celle du dessous (direction du)
+function crossSubs(b){if(!b.sub||b.sub[0].d!==b.d||b.sub[1].d!==b.du)b.sub=[{k:'cbelt',x:b.x,y:b.y,d:b.d,from:b.d,over:1,item:null,p:0,cross:b},{k:'cbelt',x:b.x,y:b.y,d:b.du,from:b.du,over:0,item:null,p:0,cross:b}];return b.sub}
 function cadence(b){if(b.k==='drill')return 15;if(b.k==='saw')return Math.min(24,.6*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
 const kwOf=b=>K[b.k].kw||0;
 const winter=()=>S.season===3;
@@ -312,17 +354,24 @@ function step(dt){
   power();
   for(const b of S.b){
     if(!isMach(b)&&b.k!=='stock')continue;b.work=false;
-    if(b.k==='stock'){if(b.n>0&&push(b,b.res)){b.n--;if(!b.n)b.res=null}continue}
+    if(b.k==='stock')continue;
     if(b.k==='gen'){if(!b.staff)continue;if(b.fuel<=0&&b.inv.charbon>0&&S.pw.dem>0){b.inv.charbon--;b.fuel+=10;cnt(S.fl.c,'charbon')}b.work=b.fuel>0&&S.pw.dem>0;if(b.work)b.fuel-=dt*S.pw.load;continue}
     const kw=kwOf(b),pf=kw?(b.cov?S.pw.r:0):1,room=b.out.length<2;b.pf=pf;
     if(b.staff&&room&&pf>0){const{inp}=recipe(b);
       const ok=!inp||Object.entries(inp).every(([r,n])=>(b.inv[r]||0)>=n);
       const slow=b.k==='fishery'&&s===3?.5:1;
       if(ok){b.work=true;const per=K[b.k].n||1;b.t+=dt*pf*slow*cadence(b)/60/per;if(b.t>=1){b.t-=1;if(inp)for(const[r,n]of Object.entries(inp)){b.inv[r]-=n;cnt(S.fl.c,r,n)}const it=MAKES(b);for(let i=0;i<per;i++)b.out.push(it);cnt(S.fl.p,it,per);b.po+=per}}}
-    if(b.out.length&&push(b,b.out[0]))b.out.shift();b.stuck=b.out.length>=2}
+    b.stuck=b.out.length>=2}
   const sp=BELT*(s===3?.85:1);S.bphase=(S.bphase+dt*sp)%1;
-  for(const b of S.b)b.moved=false;
-  for(const b of S.b)if(isNode(b)){let st=false;if(b.item){if(b.p<1)b.p=Math.min(1,b.p+dt*sp*(b.k==='belt'?1:1.4));if(b.p>=1&&!b.moved){if(push(b,b.item))b.item=null;else st=true}}if(st!==b.stuck){b.stuck=st;S.stuckV++}}
+  for(const b of NODES())b.moved=false;
+  const wait=[];
+  for(const b of NODES()){if(!b.item)continue;if(b.p<1)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
+  // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
+  for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
+  for(const b of NODES()){const st=!!b.item&&wait.includes(b);if(st!==b.stuck){b.stuck=st;S.stuckV++}}
+  // les machines et les aires poussent leur production une fois les tapis avancés, avec l'avance de la case libérée
+  for(const b of S.b){if(b.k==='stock'){if(b.n>0&&push(b,b.res)){b.n--;if(!b.n)b.res=null}}else if(isMach(b)&&b.out.length&&push(b,b.out[0])){b.out.shift();b.stuck=b.out.length>=2}}
+  for(const b of NODES())b.vac=0;
   S.statT+=dt;if(S.statT>=5){S.statT-=5;S.hist.push(S.fl);if(S.hist.length>12)S.hist.shift();S.fl={p:{},c:{},e:{}};
     for(const b of S.b)if(b.ra){b.hw.push({ra:b.ra,po:b.po});if(b.hw.length>6)b.hw.shift();b.ra={};b.po=0}}
 }

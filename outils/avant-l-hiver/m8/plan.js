@@ -15,6 +15,10 @@ function planItem(c,it,x,y){c.save();c.translate(x,y);c.strokeStyle='#eaf2ff';c.
   c.fill();c.stroke();c.restore()}
 function planMach(c,b,now,ghost){const x=b.x,y=b.y,fw=b.fw,fh=b.fh;c.lineWidth=.07;c.strokeStyle=PL;c.fillStyle='#10396a';c.fillRect(x+.1,y+.1,fw-.2,fh-.2);c.strokeRect(x+.1,y+.1,fw-.2,fh-.2);
   if(b.k==='pole'){c.beginPath();c.arc(x+.5,y+.5,.32,0,7);c.fillStyle=S.on&&S.on.has(b)?PY:'#10396a';c.fill();c.stroke();return}
+  if(b.k==='cross'){const cx=x+.5,cy=y+.5;planBelt(c,{k:'belt',x,y,d:b.du,fw:1,fh:1},ghost);c.fillStyle='#10396a';c.strokeStyle=PY;c.lineWidth=.06;
+    const ax=D[b.d][0],ay=D[b.d][1];c.fillRect(cx-.42*Math.abs(ax)-.22*Math.abs(ay),cy-.42*Math.abs(ay)-.22*Math.abs(ax),.84*Math.abs(ax)+.44*Math.abs(ay),.84*Math.abs(ay)+.44*Math.abs(ax));
+    c.beginPath();c.moveTo(cx-ax*.3-ay*.14,cy-ay*.3+ax*.14);c.lineTo(cx+ax*.3,cy+ay*.3);c.lineTo(cx-ax*.3+ay*.14,cy-ay*.3-ax*.14);c.stroke();
+    if(!ghost)for(const q of crossSubs(b))if(q.item){const p=beltItemPos(q);planItem(c,q.item,p.x,p.y)}return}
   if(b.k==='merge'||b.k==='split'){const cx=x+.5,cy=y+.5,col=b.k==='merge'?PI_:PO;c.strokeStyle=col;c.lineWidth=.08;const ar=(d,inw)=>{const dx=D[d][0],dy=D[d][1],ax=cx+dx*(inw?-.1:.38),ay=cy+dy*(inw?-.1:.38);c.beginPath();c.moveTo(ax-dx*.18-dy*.14,ay-dy*.18+dx*.14);c.lineTo(ax,ay);c.lineTo(ax-dx*.18+dy*.14,ay-dy*.18-dx*.14);c.stroke()};
     if(b.k==='merge'){[b.d,(b.d+1)%4,(b.d+3)%4].forEach(d=>ar(d,true));ar(b.d,false)}else{ar(b.d,true);splitDirs(b).forEach(d=>ar(d,false))}if(b.item&&!ghost)planItem(c,b.item,cx,cy);return}
   if(b.k==='depot'||b.k==='port'){c.strokeRect(x+.3,y+.3,fw-.6,fh-.6)}
