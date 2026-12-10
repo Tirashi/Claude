@@ -85,8 +85,67 @@ html.clair .c.tail{border-radius:0 99px 99px 0}
 .hud{display:flex;justify-content:space-between;margin:6px 2px}.hud small{display:block;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em}.hud b{font-size:22px}
 .stage{position:relative;height:min(52vh,420px);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--padline)}
 .stage canvas{width:100%;height:100%;display:block;touch-action:none}
-.fb{position:absolute;left:0;right:0;top:38%;text-align:center;font-weight:700;font-size:26px;opacity:0;pointer-events:none;transition:opacity .3s}.fb.on{opacity:1;transition:none}
-.hkeys{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px;touch-action:none}
-.hkeys .key{height:74px;border-radius:0 0 10px 10px;background:var(--pad);box-shadow:inset 0 -6px 0 var(--k),inset 0 0 0 1px var(--padline);font-size:12px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.fb{position:absolute;left:0;right:0;top:48%;text-align:center;font-weight:700;font-size:26px;opacity:0;pointer-events:none;transition:opacity .3s}.fb.on{opacity:1;transition:none}
+.hkeys{position:relative;height:74px;margin-top:6px;touch-action:none}
+.hkeys .key{position:absolute;top:0;height:100%;border:2px solid var(--bg);border-top:0;border-radius:0 0 10px 10px;background:var(--pad);box-shadow:inset 0 -6px 0 var(--k),inset 0 0 0 1px var(--padline);font-size:12px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;touch-action:none;user-select:none;-webkit-user-select:none}
 .hkeys .key.p{background:var(--k);color:#000}
+.hkeys.noires .key{border-radius:0 0 8px 8px}
+.hkeys .key.noire{height:58%;z-index:2;background:#241d3a;color:#fff;border:0;border-radius:0 0 6px 6px;box-shadow:inset 0 -5px 0 var(--k),0 2px 4px #0006;padding-bottom:8px}
+.hkeys .key.noire.p{background:var(--k)}
+#hoct.alerte{background:var(--onring);color:#000;animation:clign .5s infinite alternate}
+@keyframes clign{to{opacity:.6}}
+/* Grand clavier en paysage (direction A) : tout l'écran pour les tuiles, barre fine en haut */
+.hero.grand{padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));overflow:hidden}
+.hero.grand .hero-in{max-width:none;height:100%;display:flex;flex-direction:column}
+.hero.grand .hero-in>.top{margin:0}.hero.grand .hero-in>.top h1{font-size:16px}
+.hero.grand #hjeu:not([hidden]){flex:1;min-height:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;column-gap:8px}
+.hero.grand .hud{margin:2px;gap:18px;justify-content:flex-start;align-items:baseline}
+.hero.grand .hud>div{display:flex;gap:6px;align-items:baseline}.hero.grand .hud b{font-size:16px}
+.hero.grand #hjeu>.top{margin:0!important;grid-column:2;grid-row:1}
+.hero.grand #hjeu>.top .btn{padding:6px 10px;font-size:12px}
+.hero.grand .stage{grid-column:1/3;height:auto;min-height:0}
+.hero.grand .hkeys{grid-column:1/3;height:clamp(70px,27vh,130px);margin-top:4px}
+.hero.grand #hson2{display:none}
+.hero.grand .hend{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:3;box-shadow:0 8px 30px #0008}
 .hend{margin-top:12px;padding:14px;border-radius:14px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--btnline);text-align:center;font-weight:600}
+
+/* Onglets de l'atelier et menu de Piano Hero */
+.onglets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.onglets button{padding:10px 4px;border-radius:var(--rad);background:var(--btn);box-shadow:inset 0 0 0 1px var(--btnline);font-weight:600;font-size:13px}
+.onglets button.on{background:var(--on);box-shadow:inset 0 0 0 2px var(--onring)}
+.hsec{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:14px 2px 6px}
+.hliste{display:grid;gap:8px}
+.carte{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--btnline);text-align:left;width:100%}
+.carte:active{background:var(--btnact)}
+.carte .ico{font-size:24px}.carte .tt{flex:1;font-weight:600;font-size:15px}.carte .tt small{display:block;font-weight:400;color:var(--faint);font-size:12px;margin-top:2px}
+.carte .et{font-size:16px;letter-spacing:2px;color:var(--onring)}
+
+/* Réglages dans une feuille, barre de lecture collée en bas */
+.barre.collee{position:sticky;bottom:0;z-index:5;margin:10px -12px 0;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -1px 0 var(--padline)}
+.voile{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.feuille{width:100%;max-width:460px;max-height:86vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 14px max(20px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0006}
+.feuille .top{margin-bottom:4px}
+
+/* Aide au clavier d'ordinateur : lettres affichées seulement avec une souris */
+.kb{display:none}
+@media (hover:hover) and (pointer:fine){
+  .kb{display:block;position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:11px;opacity:.55;font-weight:700}
+  .pk .w{position:absolute}
+  .hkeys .key .kb{bottom:30px}.hkeys .key.noire .kb{bottom:16px}
+  .hero-in{max-width:560px}.stage{height:min(58vh,520px)}
+}
+.hcat{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:10px 2px 0}
+html:not(.clair) .hkeys .key.noire{background:#06050b;box-shadow:inset 0 -5px 0 var(--k),inset 0 0 0 1px #ffffff1f,0 2px 4px #0008}
+html:not(.clair) .hkeys .key.noire.p{background:var(--k)}
+/* Partition, mode Entraînement (lot A) */
+.prow{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
+.pnum{font-size:11px;color:var(--faint);font-weight:700;width:14px;padding-top:9px;flex:none}
+.pnotes{display:flex;flex-wrap:wrap;gap:4px}
+.pnote{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 4px 4px;border-radius:8px;background:var(--btn);box-shadow:inset 0 -3px 0 var(--k),inset 0 0 0 1px var(--btnline);font-weight:700;font-size:13px;line-height:1.1}
+.pnote sub{font-size:8px;opacity:.6;vertical-align:baseline}
+.pnote small{font-weight:500;font-size:10px;color:var(--dim);margin-top:2px}
+.pnote.sil{background:none;box-shadow:inset 0 0 0 1px var(--padline);color:var(--faint)}
+#hpass{padding:8px 10px;font:inherit;font-weight:600}
+.hkeys .key.attendu{animation:attend .6s infinite alternate}
+@keyframes attend{from{background:var(--pad)}to{background:var(--k);color:#000}}
+.hero.grand #hjeu>.top{flex-wrap:wrap;justify-content:flex-end}

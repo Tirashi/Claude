@@ -5,6 +5,24 @@
 (function (){
 "use strict";
 const ICONS = {
+  racines: {pal:{o:"#2b3a1e", g:"#7fc060", G:"#4c8a3a", p:"#f27aa8", P:"#d94f86", y:"#ffd84a", b:"#8a5a32", s:"#c9e8a0"}, map:[
+    "................",
+    "................",
+    ".....oPPPo......",
+    "....oPpppPo.....",
+    "...oPpyyypPo....",
+    "...oPpyyypPo....",
+    "....oPpppPo.....",
+    ".....oPPPo......",
+    "......oGo..oPo..",
+    "....oo.oGoopyPo.",
+    "...oGGoGoGoPPo..",
+    "....oGGGoGo.....",
+    ".....ooGGo......",
+    "...obbbGbbbo....",
+    "...obbbbbbbo....",
+    "................"
+  ]},
   allees: {pal:{o:"#3b2a1a", g:"#9fcf8f", r:"#fff8ea", s:"#ff9f4a", d:"#c9692a", b:"#5aa9e6", B:"#2f6fae", h:"#dcc79c"}, map:[
     "................",
     ".oooooooooooooo.",
@@ -158,6 +176,23 @@ const ICONS = {
     "..oWWWWWWWWsso..",
     "...ooWWWWWWoo...",
     ".....oooooo....."]},
+  ecrase: {pal:{o:"#3b2a1f", r:"#8a4330", y:"#ffc933", b:"#c8ebff", w:"#ffffff"}, map:[
+    "................",
+    "...oooo.........",
+    "..obbbbo..o.o...",
+    ".obwbbbbo..ooo..",
+    ".obbbbbbo.orro..",
+    ".obbbbbbo.orro.o",
+    "..obbbbo..ooyyo.",
+    "...oooo..o.oyyo.",
+    "...........ooo..",
+    "..oo..oo....o...",
+    ".obbo.obbo......",
+    ".obwbobbbo..o...",
+    ".obbbobbbo.o.o..",
+    "..oo..ooo.......",
+    "................",
+    "................"]},
   snake: {pal:{g:"#7cfc00", G:"#3f9a0a", r:"#ff4b4b", w:"#ffffff", n:"#5a3418"}, map:[
     "................",
     "...........n....",

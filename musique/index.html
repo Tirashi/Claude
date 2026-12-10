@@ -20,10 +20,12 @@
 <main class="atelier">
   <header class="top">
     <a href="../index.html" class="ludo-retour">◀ Ludothèque</a>
-    <h1>Atelier musique</h1>
+    <h1>Musique</h1>
     <button class="btn" id="annuler" type="button" title="Annuler">↶</button>
     <button class="btn" id="refaire" type="button" title="Refaire">↷</button>
+    <button class="btn" id="regl" type="button" title="Réglages">⚙</button>
   </header>
+  <nav class="onglets" id="onglets"><button type="button" data-o="seq" class="on">🎛 Séquenceur</button><button type="button" data-o="clav">🎹 Clavier</button><button type="button" data-o="hero">🎮 Piano Hero</button></nav>
 
   <div class="ligne">
     <div class="chips" id="slots" aria-label="Morceaux"></div>
@@ -38,53 +40,68 @@
   </div>
 
   <section id="grille" class="grille"></section>
-  <button class="btn" id="clavtog" type="button" style="margin-top:10px">🎹 Afficher le clavier</button>
   <section class="clavier" id="clavier" hidden>
     <div class="chips"><button class="btn on" id="gam" type="button">Gamme seulement</button><button class="btn" id="rec" type="button">● Enregistrer</button></div>
     <div class="pk" id="pk"></div>
     <p class="aidek" id="aidek">Joue au doigt. Les touches grisées sortent de la gamme. « Enregistrer » lance la boucle : chaque note jouée se pose dans la mélodie, à l'endroit où en est la lecture, et dure autant que tu la tiens.</p>
   </section>
-  <p class="aide">Touche une case pour poser une note. Pour les notes de basse et de mélodie, <b>glisse vers la droite</b> pour la faire durer. Retouche-la pour l'effacer.</p>
-
-  <div class="sec">Accompagnement <small>(la basse suit ta mélodie)</small></div>
-  <div class="chips" id="accomp"></div>
-
-  <div class="sec">Pour démarrer <small>(un modèle à modifier)</small></div>
-  <div class="chips" id="modeles"></div>
-
-  <div class="sec">Sons</div>
-  <div class="sons"><span>Mélodie</span><div class="chips" id="timm"></div></div>
-  <div class="sons"><span>Batterie</span><div class="chips" id="timd"></div></div>
+  <p class="aide">Touche une case pour poser une note · <b>glisse vers la droite</b> pour la faire durer · retouche-la pour l'effacer.</p>
 
   <div class="sec">Ambiance <small>(la gamme change, rien ne sonne faux)</small></div>
   <div class="chips" id="ambiances"></div>
 
-  <div class="barre">
+  <div class="barre collee">
     <button class="btn go" id="jouer" type="button">▶ Jouer</button>
     <label class="tempo">Tempo <span id="bpmv">104</span><input type="range" id="bpm" min="70" max="160" value="104"></label>
   </div>
-  <div class="barre">
-    <button class="btn" id="wav" type="button">⬇ Fichier audio</button>
-    <button class="btn" id="json" type="button">🎮 Pour un jeu</button>
-    <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
-    <button class="btn" id="vider" type="button">Tout effacer</button>
+
+  <div class="voile" id="voile" hidden>
+    <div class="feuille" role="dialog" aria-label="Réglages">
+      <div class="top"><h1>Réglages</h1><button class="btn" id="fermer" type="button">✕</button></div>
+      <div class="sec">Pour démarrer <small>(un modèle à modifier)</small></div>
+      <div class="chips" id="modeles"></div>
+      <div class="sec">Accompagnement <small>(la basse suit ta mélodie)</small></div>
+      <div class="chips" id="accomp"></div>
+      <div class="sec">Sons</div>
+      <div class="sons"><span>Mélodie</span><div class="chips" id="timm"></div></div>
+      <div class="sons"><span>Batterie</span><div class="chips" id="timd"></div></div>
+      <div class="sec">Enregistrer le morceau</div>
+      <div class="barre">
+        <button class="btn" id="wav" type="button">⬇ Fichier audio</button>
+        <button class="btn" id="json" type="button">🎮 Pour un jeu</button>
+      </div>
+      <div class="sec">Outils</div>
+      <div class="barre">
+        <button class="btn" id="hasard" type="button">🎲 Surprends-moi</button>
+        <button class="btn" id="vider" type="button">Tout effacer</button>
+      </div>
+      <div class="themes"><span>Thème</span><div class="chips" id="themes"><button class="btn" type="button" data-t="auto">Auto</button><button class="btn" type="button" data-t="clair">Clair</button><button class="btn" type="button" data-t="sombre">Sombre</button></div></div>
+    </div>
   </div>
-  <div class="themes"><span>Thème</span><div class="chips" id="themes"><button class="btn" type="button" data-t="auto">Auto</button><button class="btn" type="button" data-t="clair">Clair</button><button class="btn" type="button" data-t="sombre">Sombre</button></div></div>
-  <button class="btn" id="herotog" type="button" style="margin-top:10px">🎮 Piano Hero</button>
   <div class="toast" id="toast" role="status"></div>
 </main>
 <section class="hero" id="hero" hidden>
   <div class="hero-in">
-    <div class="top"><button class="btn" id="hx" type="button">◀ Atelier</button><h1>Piano Hero</h1></div>
-    <div class="chips" id="hsongs"></div>
-    <div class="hud"><div><small>Score</small><b id="hsc">0</b></div><div><small>Série</small><b id="hco">0</b></div><div><small>Étoiles</small><b id="hst">☆☆☆</b></div></div>
-    <div class="stage"><canvas id="hcv"></canvas><div class="fb" id="hfb"></div></div>
-    <div class="hkeys" id="hkeys"></div>
-    <div class="top" style="margin:10px 0 0"><button class="btn go" id="hgo" type="button">▶ Jouer</button><button class="btn" id="hdemo" type="button">👀 Voir comment</button><button class="btn" id="hvit" type="button" style="margin-left:auto">Lent</button></div>
-    <div class="hend" id="hend" hidden><div id="hendt"></div></div>
+    <div class="top"><button class="btn" id="hx" type="button">◀ Atelier</button><h1 id="htitre">Piano Hero</h1></div>
+    <div id="hmenu">
+      <div class="hsec">Son du piano</div><div class="chips" id="hson"></div>
+      <div class="hsec">Mode et vitesse</div><div class="chips" id="hmode"></div><div class="chips" id="hvit"></div><div class="chips" id="hopts"></div>
+      <div class="hsec">Choisis un air</div><div class="chips" id="htri"></div><div class="hliste" id="hliste"></div>
+      <div class="hsec">Réglages</div><div class="chips" id="hregl"></div>
+    </div>
+    <div id="hjeu" hidden>
+      <div class="hud"><div><small>Score</small><b id="hsc">0</b></div><div><small>Série</small><b id="hco">0</b></div><div><small>Étoiles</small><b id="hst">☆☆☆</b></div></div>
+      <div class="stage"><canvas id="hcv"></canvas><div class="fb" id="hfb"></div></div>
+      <div class="hkeys" id="hkeys"></div>
+      <div class="top" style="margin:10px 0 6px"><button class="btn go" id="hgo" type="button">▶ Jouer</button><button class="btn" id="hdemo" type="button">👀 Voir comment</button><button class="btn" id="hpart" type="button">📜 Partition</button><select class="btn" id="hpass" hidden></select><button class="btn" id="hoct" type="button" hidden>▲ Plus aigu</button></div>
+      <div class="chips" id="hson2"></div>
+      <div class="hend" id="hend" hidden><div id="hendt"></div></div>
+    </div>
   </div>
+  <div class="voile" id="hpv" hidden><div class="feuille"><div class="top"><b id="hpt">Partition</b><button class="btn" id="hpf" type="button">✕ Fermer</button></div><div id="hpc"></div></div></div>
 </section>
 <script src="app.js"></script>
+<script src="airs.js"></script>
 <script src="hero.js"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@
    - Amiral ! : bataille du jour (flottes complètes, mêmes flottes et même placement ennemi pour tous) ;
    - Capitaine du port : bassin du jour des 20 prochains jours (optimum de 12 à 30 coups, vérifié par le solveur, le même pour tous, vite généré) ;
    - Doggy Saga : journée du jour des prochains jours (même grille pour tous, 6 races, 20 coups, des coups possibles, pas d'alignement tout fait) ;
+   - Écrase ! : défi du jour des prochains jours (le même pour tous, chaque cible a un mangeur, 5 sortes de bestioles) ;
    - Le Mot d'or : mot du jour des prochains jours (le même pour tous, dans la liste, sans répétition), couleurs des lettres doubles ;
    - accueil : transfert de sauvegarde LUDO1- (exporter, vider, importer : tout revient).
    Serveur local d'abord (racine du dépôt) : python3 -m http.server 8765
@@ -28,6 +29,17 @@ const TESTS = {
       if (P.puz.some((v, i) => v && v !== P.sol[i])) out.push(`grille du ${k} : chiffre donné faux`);
       if (dt > 3000) out.push(`grille du ${k} : ${Math.round(dt)} ms pour la générer`);
     }
+    return out;
+  }, D),
+  'ecrase/index.html': async (p, D) => p.evaluate(D => {
+    const { lvJour, LV } = window.Ecrase, out = [], mangent = { lettuce: ['cat', 'hop', 'larva'], cake: ['ant', 'cat', 'scar', 'roach', 'larva', 'hop'], crumb: ['ant', 'scar', 'roach'] };
+    for (const { k } of D) {
+      const l = lvJour(k);
+      if (JSON.stringify(l) !== JSON.stringify(lvJour(k))) out.push(`défi du ${k} : pas le même à chaque fois`);
+      for (const c of Object.keys(l.cibles)) if (!mangent[c].some(t => l.mix[t])) out.push(`défi du ${k} : personne ne mange ${c}`);
+      if (Object.keys(l.mix).length !== 5) out.push(`défi du ${k} : ${Object.keys(l.mix).length} sortes de bestioles au lieu de 5`);
+    }
+    if (LV.length !== 13) out.push(`${LV.length} niveaux au lieu de 13`);
     return out;
   }, D),
   'demineur/index.html': async (p, D) => p.evaluate(D => {
