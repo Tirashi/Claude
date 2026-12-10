@@ -306,3 +306,4 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 - Avant l'hiver (09/12) : maquette 9 de comparaison (avant, A côte polie, B lune glacée) publiée, à juger.
 - Avant l'hiver (09/12) : direction A retenue ; style A par défaut (`m8/style.js`), modèles refaits ou corrigés (foreuse, scierie, centrale, tréfilerie, presse, fonderie, assemblage, pêcherie, stockage, port : échelles vers une ouverture, tapis droits qui mènent quelque part), marché aux vivres dans la maquette 8 ; maquette 8, galerie et comparaison republiées.
 - Avant l'hiver (09/12) : centrale refaite (tour de refroidissement), pont roulant utile dans l'assembleuse, lumière de plein jour au style A ; maquettes 8, 9 et galerie republiées.
+- Avant l'hiver (10/12) : tour de refroidissement retirée de la centrale (faisait nucléaire), électrofiltre et cheminée derrière, transformateurs devant, tas de charbon jamais vide.

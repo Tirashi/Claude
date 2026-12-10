@@ -960,7 +960,7 @@ function R3D(){
         mot.forEach((m,i)=>{const f=on?((t*.18+i*.5)%1):i*.5;m.position.set(.85+f*1.4,B+.69,.5)})},
         }},
     // centrale au charbon, lisible de loin : parc à charbon et trémie derrière la trappe, élévateur à godets et galerie couverte
-    // qui entre dans la chaufferie en brique, salle des turbines à toit en bâtière, tour de refroidissement, cheminée et transformateurs
+    // qui entre dans la chaufferie en brique, salle des turbines à toit en bâtière, électrofiltre et cheminée derrière, transformateurs devant
     gen(g,b){slab(g,6,6,M.concD);const B=.16,coal=mat('#25282d',{roughness:.9,flatShading:true});
       // trémie de réception (grille au ras du sol) devant la trappe, pied de l'élévateur
       box(.9,.32,1.1,-2.4,B,.5,M.concL,g);box(.76,.04,.94,-2.4,B+.32,.5,M.dark,g);for(let i=-1;i<=1;i++)box(.04,.05,.94,-2.4+i*.2,B+.33,.5,M.steelD,g);
@@ -970,8 +970,8 @@ function R3D(){
       tbox(.66,.55,.62,-1.75,B+3.85,-.55,M.cladL,g,1);box(.72,.07,.7,-1.75,B+4.4,-.55,M.roof,g);
       for(let y=1.2;y<4.4;y+=1.1)box(.66,.05,.66,-2.4,B+y,-.55,M.steelD,g);
       // parc à charbon dans son enclos de béton (le tas suit la réserve de la centrale)
-      box(.12,.6,1.7,-2.88,B,2.0,M.concL,g);box(1.4,.6,.12,-2.2,B,2.86,M.concL,g);box(.12,.6,1.0,-1.52,B,2.35,M.concL,g);
-      const heap=add(new T.ConeGeometry(.72,.75,11),coal,-2.2,B+.38,2.0,g);
+      box(.12,.6,1.75,-2.88,B,2.0,M.concL,g);box(1.95,.6,.12,-1.95,B,2.86,M.concL,g);box(.12,.6,1.0,-1.0,B,2.35,M.concL,g);
+      const heap=add(new T.ConeGeometry(.85,.8,11),coal,-1.95,B+.4,2.0,g);heap.scale.x=1.3;
       // chaufferie en brique, lanterneau sur le toit, hautes fenêtres
       tbox(2.3,4.4,3.0,-.25,B,-.1,M.brick,g,2);box(2.45,.2,3.15,-.25,B+4.4,-.1,M.concD,g);
       tbox(1.0,.55,2.2,-.25,B+4.6,-.1,M.cladL,g,1);box(1.12,.08,2.32,-.25,B+5.15,-.1,M.roof,g);
@@ -980,20 +980,18 @@ function R3D(){
       // salle des turbines : bardage clair, toit en bâtière, bandeau vitré
       tbox(1.9,3.0,2.8,1.85,B,-.3,M.cladL,g,3);roof2(g,.9,2.8,-1.7,1.1,B+3.0,B+3.65);gable(g,2.76,-1.7,1.1,B+3.0,B+3.65,M.cladL);
       winX(g,1.85,B+1.5,1.12,1.5,1.0);winZ(g,2.82,B+1.5,-.3,2.2,1.0);box(.08,.12,2.9,2.86,B+2.55,-.3,M.steelD,g);
-      // tour de refroidissement (hyperboloïde en béton) sur son bassin, conduite depuis la salle des turbines
-      const pts=[];for(let i=0;i<=10;i++){const u=i/10;pts.push(new T.Vector2(.86-.34*Math.sin(Math.min(u/.75,1)*Math.PI/2)+(u>.75?.1*(u-.75)/.25:0),u*2.5))}
-      const tw=add(new T.LatheGeometry(pts,26),mat('#b4b0a5',{roughness:.9,side:T.DoubleSide}),1.9,B+.35,2.05,g);
-      cyl(.95,.2,1.9,B,2.05,M.concL,g,26);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;box(.07,.36,.07,1.9+Math.cos(a)*.8,B,2.05+Math.sin(a)*.8,M.concD,g)}
-      cyl(.6,.02,1.9,B+.2,2.05,mat('#4d6670',{roughness:.2,metalness:.3}),g,22);
-      obox([1.55,B+.55,1.12],[1.55,B+.55,1.55],.18,.18,M.pipeY,g);
-      // cheminée en brique effilée et son carneau
-      const cx=-.6,cz=-2.35;cyl(.55,9.5,cx,B,cz,M.brick,g,20,.62);cyl(.37,.3,cx,B+9.5,cz,M.concD,g,20);cyl(.47,.18,cx,B+6.2,cz,M.concD,g,20);
-      box(.7,.8,.45,cx,B+2.4,-1.75,M.brick,g);
-      // transformateurs, barres depuis la salle des turbines, portique de départ des lignes
-      [[1.3,-2.45],[2.3,-2.45]].forEach(([x,z])=>{box(.75,.9,.65,x,B,z,M.green,g);for(let i=-1;i<=1;i++)box(.04,.65,.75,x+i*.22,B+.12,z,M.steelD,g);[-.2,0,.2].forEach(o=>{cyl(.05,.4,x+o,B+.9,z,M.white,g,8);for(let k=0;k<3;k++)cyl(.08,.03,x+o,B+.95+k*.11,z,M.white,g,8)})});
-      box(.12,.12,.55,1.8,B+2.2,-1.95,M.steelD,g);[.8,2.8].forEach(x=>box(.12,3.0,.12,x,B,-2.85,M.steelD,g));box(2.15,.12,.12,1.8,B+2.9,-2.85,M.steelD,g);
-      return{anim(dt,t){const f=Math.min(1,(b.fuel||0)/10+(b.inv.charbon||0)/12);heap.scale.set(.5+f*.6,.3+f*.9,.5+f*.6);heap.position.y=B+.38*(.3+f*.9)},
-        em:[{p:[cx,B+9.9,cz],rate:2.0,s0:.9,s1:5,vy:2,life:7,dark:.25},{p:[1.9,B+2.9,2.05],rate:1.2,s0:.9,s1:3.2,vy:1.4,life:4.5}]}},
+      // fumées : carneau au dos de la chaufferie, électrofiltre (caisson gris sur trémies à cendres), cheminée en brique effilée
+      box(.6,.6,.5,.3,B+3.1,-1.85,M.steelD,g);
+      tbox(1.7,1.3,.95,.3,B+1.4,-2.3,M.cladG,g,1);box(1.8,.1,1.05,.3,B+2.7,-2.3,M.roof,g);
+      [-.35,.35,.95].forEach(x=>{const h=add(new T.ConeGeometry(.34,.6,4),M.steelD,x-.05,B+1.1,-2.3,g);h.rotation.set(Math.PI,Math.PI/4,0)});
+      [-.5,1.1].forEach(x=>[-2.7,-1.9].forEach(z=>box(.1,1.4,.1,x,B,z,M.steelD,g)));
+      const cx=2.15,cz=-2.3;obox([1.15,B+2.0,cz],[cx-.45,B+2.0,cz],.5,.5,M.steelD,g);
+      cyl(.55,9.5,cx,B,cz,M.brick,g,20,.62);cyl(.37,.3,cx,B+9.5,cz,M.concD,g,20);cyl(.47,.18,cx,B+6.2,cz,M.concD,g,20);
+      // transformateurs devant la salle des turbines, barres, portique de départ des lignes
+      [[1.35,2.2],[2.35,2.2]].forEach(([x,z])=>{box(.75,.9,.65,x,B,z,M.green,g);for(let i=-1;i<=1;i++)box(.04,.65,.75,x+i*.22,B+.12,z,M.steelD,g);[-.2,0,.2].forEach(o=>{cyl(.05,.4,x+o,B+.9,z,M.white,g,8);for(let k=0;k<3;k++)cyl(.08,.03,x+o,B+.95+k*.11,z,M.white,g,8)})});
+      box(.12,.12,.65,1.85,B+2.2,1.45,M.steelD,g);[.85,2.85].forEach(x=>box(.12,3.0,.12,x,B,2.8,M.steelD,g));box(2.15,.12,.12,1.85,B+2.9,2.8,M.steelD,g);
+      return{anim(dt,t){const f=.35+.65*Math.min(1,(b.fuel||0)/10+(b.inv.charbon||0)/12);heap.scale.set(1.3*(.5+f*.5),.4+f*.6,.5+f*.5);heap.position.y=B+.4*(.4+f*.6)},
+        em:[{p:[cx,B+9.9,cz],rate:2.0,s0:.9,s1:5,vy:2,life:7,dark:.25}]}},
     pole(g,b){const h=8,L=[[-1,-1],[1,-1],[1,1],[-1,1]];L.forEach(([a,c])=>beam([a*.42,0,c*.42],[a*.12,h,c*.12],.05,M.steel,g,5));
       for(let y=1.6;y<h;y+=1.6){const s=.42-(.3)*y/h;L.forEach(([a,c],i)=>{const[e,f]=L[(i+1)%4];beam([a*s,y-1.6,c*s],[e*(s-.06),y,f*(s-.06)],.025,M.steel,g,4)})}
       [[h-.6,1.6],[h-1.8,1.2]].forEach(([y,w])=>{box(.12,.12,w*2,0,y,0,M.steel,g);[-1,1].forEach(s=>cyl(.07,.35,0,y-.35,s*w*.9,M.white,g,6))});box(.9,.12,.9,0,0,0,M.concD,g)},
