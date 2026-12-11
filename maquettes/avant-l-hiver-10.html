@@ -729,6 +729,9 @@ function R3D(){
   const glowTex=canvasTex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)});
   const PUFFS=[];let EMIT=[];
   for(let i=0;i<420;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xf6f8fa}));s.visible=false;scene.add(s);PUFFS.push({s,a:0})}
+  // tache d'ombre douce posée sur l'eau sous un bateau (l'ombre portée tomberait sur le fond, sous l'eau transparente)
+  const blobT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+  const blobG=new T.PlaneGeometry(3.6,1.7),blobM=new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,fog:false});
   function glow(par,x,y,z,s,col){const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:col,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));sp.position.set(x,y,z);sp.scale.set(s,s,s);par.add(sp);return sp}
 
   /* ---- terrain peint ---- */
@@ -938,7 +941,7 @@ function R3D(){
       if(!dock)return{em:[{p:[-1.5,B+3.6,-1.4],rate:.6,s0:.4,s1:2,vy:1.2,life:4}]};
       let sea=null,bd=-1;for(let a=0;a<16;a++){const ang=a/16*Math.PI*2,dx=Math.cos(ang),dz=Math.sin(ang);let ok=true,mn=9;for(let r=1;r<=18;r++){const h=hAt(dock[0]+dx*r,dock[1]+dz*r);if(h>SEA-.5){ok=false;break}mn=Math.min(mn,SEA-h)}if(ok&&mn>bd){bd=mn;sea=[dock[0]+dx*18,dock[1]+dz*18]}}
       if(!sea)sea=[dock[0],dock[1]+8];
-      const boats=[0,1].map(i=>{const bg=new T.Group();world.add(bg);add(hullGeo(2.8,1.1,.7,.7),i?M.red:M.blue,0,-.35,0,bg);box(2.3,.06,.9,0,.36,0,M.wood,bg);box(.7,.6,.7,-.5,.36,0,M.white,bg);box(.72,.08,.72,-.5,.96,0,M.red,bg);beam([.5,.36,0],[.5,1.9,0],.04,M.wood,bg,5);beam([.5,1.8,0],[1.4,.8,0],.025,M.dark,bg,4);bg.position.set(dock[0],SEA,dock[1]);return{g:bg,t:i*12}});
+      const boats=[0,1].map(i=>{const bg=new T.Group();world.add(bg);add(hullGeo(2.8,1.1,.7,.7),i?M.red:M.blue,0,-.35,0,bg);box(2.3,.06,.9,0,.36,0,M.wood,bg);box(.7,.6,.7,-.5,.36,0,M.white,bg);box(.72,.08,.72,-.5,.96,0,M.red,bg);beam([.5,.36,0],[.5,1.9,0],.04,M.wood,bg,5);beam([.5,1.8,0],[1.4,.8,0],.025,M.dark,bg,4);bg.traverse(o=>{if(o.isMesh)o.castShadow=false});const sh=new T.Mesh(blobG,blobM);sh.rotation.x=-Math.PI/2;sh.position.set(-.15,.03,0);sh.renderOrder=2;bg.add(sh);bg.position.set(dock[0],SEA,dock[1]);return{g:bg,t:i*12}});
       return{extra:boats.map(q=>q.g),em:[{p:[-1.5,B+3.6,-1.4],rate:.6,s0:.4,s1:2,vy:1.2,life:4}],
         anim(dt,t){const sp=S.paused?0:dt*S.speed*(winter()?.5:1);boats.forEach((q,i)=>{if(b.work||q.t%24>.5)q.t+=sp;const c=q.t%24;let x,z,h;
           const lerp=(f)=>[dock[0]+(sea[0]-dock[0])*f,dock[1]+(sea[1]-dock[1])*f];
@@ -1354,13 +1357,14 @@ function R3D(){
     // grues de pont (cargo et au-delà), mât de charge à l'avant, guindeaux
     if(S.tier>=2)for(let i=0;i<nh-1;i++){if(i%2)continue;const hx=-L/2+9*k+4+(i+.5)*hw;cyl(.4,3.2,hx,dy,B/2-1,M.yellow,g,12);box(.9,.8,.9,hx,dy+3.2,B/2-1,M.yellow,g);beam([hx,dy+3.6,B/2-1],[hx+4,dy+6.5,B/2-1.6],.18,M.yellow,g,8);beam([hx+4,dy+6.5,B/2-1.6],[hx+4,dy+2,B/2-1.6],.03,M.dark,g,4)}
     beam([L/2-4,dy,0],[L/2-4,dy+5*k+2,0],.12,M.yellow,g,8);[[L/2-2.5,.8],[L/2-2.5,-.8]].forEach(([x,z])=>cyl(.3,.4,x,dy,z,M.dark,g,10));
-    SHIP={g,heaps,boxes,L,B,lights}}
+    const blob=new T.Mesh(blobG,blobM);blob.rotation.x=-Math.PI/2;blob.scale.set(L/3.2,B/1.4,1);blob.position.set(0,SEA+.04,0);blob.renderOrder=2;g.add(blob);
+    SHIP={g,heaps,boxes,L,B,lights,blob,dk:null}}
   function shipPose(){const sh=S.ship,zD=QZ+SHIP.B/2+.7,A=[DOCK+120*ECH,QZ+94*ECH],C2=[DOCK+38*ECH,zD+1],Dk=[DOCK,zD],C3=[DOCK-48*ECH,zD+1],E=[DOCK-140*ECH,QZ+94*ECH];
     const bez=(a,c,d,f)=>[(1-f)*(1-f)*a[0]+2*(1-f)*f*c[0]+f*f*d[0],(1-f)*(1-f)*a[1]+2*(1-f)*f*c[1]+f*f*d[1]];
     let f,p,q,vis=true;if(sh.state==='arrive'){f=smooth(Math.min(1,sh.t/16));p=bez(A,C2,Dk,f);q=bez(A,C2,Dk,Math.min(1,f+.01));if(f>=.995)q=[p[0]-1,p[1]]}
     else if(sh.state==='part'){f=smooth(Math.min(1,sh.t/16));p=bez(Dk,C3,E,f);q=bez(Dk,C3,E,Math.min(1,f+.01));if(f<=.005)q=[p[0]-1,p[1]]}
     else if(sh.state==='attente'){vis=false;p=A;q=A}else{p=Dk;q=[Dk[0]-1,Dk[1]]}
-    SHIP.g.visible=vis;SHIP.g.position.set(p[0],0,p[1]);SHIP.g.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0])}
+    SHIP.g.visible=vis;SHIP.g.position.set(p[0],0,p[1]);{const dk=sh.state==='quai'||sh.state==='charge';if(SHIP.dk!==dk){SHIP.dk=dk;SHIP.g.traverse(o=>{if(o.isMesh&&o!==SHIP.blob)o.castShadow=dk});if(SHIP.blob)SHIP.blob.visible=!dk}}SHIP.g.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0])}
 
   /* ---- électricité : fils et zones ---- */
   const wireM=new T.LineBasicMaterial({color:0x22262b});let wires=null;

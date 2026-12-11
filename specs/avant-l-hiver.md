@@ -192,3 +192,4 @@ Demande : remplacer le pylône par un **poteau plus simple**, et garder le pylô
 - **Pylône haute tension** (L, 2 bois + 3 lingots, pack Cuivre) : l'ancien modèle en treillis ; liaison 30 cases, alimente à 9 cases ; tracé : un tous les 26 cases. Entre un poteau et un pylône, la liaison reste à 12 cases (le plus faible des deux).
 - Code : table `PW` (portée, alimentation, hauteur des fils, pas du tracé) dans `sim.js`, `isPole`, `isNet`, `netLink`.
 - **Habitants** (10/12) : pour l'utilisateur, le cœur du jeu est l'automatisation ; les métiers « c'est compliqué pour pas grand-chose ». Rôle à redéfinir (pistes dans le message du 10/12).
+- **Ombre des bateaux** (11/12) : l'ombre portée des barques tombait sur le fond, sous l'eau transparente, donc décalée ; les barques n'en portent plus et ont une tache d'ombre douce posée sur l'eau ; le navire ne porte son ombre qu'à quai (sur le quai), tache sur l'eau au large.
