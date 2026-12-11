@@ -1,3 +1,6 @@
+// FIGÉ le 11/12 : cette maquette n'est plus reconstruite. Sa page (maquettes/) et son artefact restent tels quels ;
+// les sources de m8/ ont continué d'évoluer pour la maquette en cours et ne lui correspondent plus. Voir figees/LISEZMOI.md.
+throw new Error('Maquette figée le 11/12 : ne plus la reconstruire (voir outils/avant-l-hiver/figees/LISEZMOI.md).');
 // Fabrique maquettes/avant-l-hiver-10.html : la maquette 8 à l'échelle 2 (même carte, tout ce qui est posé dessus deux fois plus petit).
 // Usage : node outils/avant-l-hiver/fabriquer-10.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'m8');

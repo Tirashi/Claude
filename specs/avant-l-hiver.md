@@ -304,6 +304,10 @@ Retours : « le game feel est vraiment sympa », on se prend à faire de petites
 - **Bug du 11/12, la vraie cause** : minerais énormes sur les tapis et « gros rectangles » au-dessus en posant des poteaux. Les aperçus (poteaux, tapis, rangées) et les objets des tapis partagent le même objet de calcul (`dmy` dans `r3d.js`) ; les aperçus lui laissaient leur échelle, que les objets reprenaient. L'échelle est remise à 1 avant de placer les objets.
 - **Retours du 11/12 (suite)** : prix des bâtiments lisibles dans le menu (une pastille par ressource, icône et nombre, en rouge ce qui manque ; menu élargi à 330 px) ; traînées des obus qui partent de la bouche du tube qui tire (et plus épaisses) ; recette de l'assembleuse I choisie dans des **tuiles à icônes** (produit en grand, « 1 lingot → 2 obus » en icônes, débit, cadenas si le pack manque). Les menus n'avaient pas encore été déplacés : à revoir après essai, sur indications.
 
+### Maquettes figées (11/12)
+
+Décision du 11/12 : les maquettes 8, 9 (comparaison), 10, 11 et la galerie des modèles sont **figées** : leurs pages de `maquettes/` et leurs artefacts restent tels quels, leurs scripts de fabrication et les fichiers propres à la galerie et à la comparaison sont rangés dans `outils/avant-l-hiver/figees/` (voir son `LISEZMOI.md`) et refusent de tourner. Les sources de `m8/` ne servent plus qu'à la maquette en cours (12), puis au jeu ; les réglages `ECHELLE`, `REFUGE` et `BETON` pourront être simplifiés au fil de l'eau. Les chemins `fabriquer-8.js`, `-10`, `-11`, `-galerie`, `-comparaison` cités plus haut sont donc maintenant dans `figees/`.
+
 ### Maquette 12 : le calcaire et le béton (11/12)
 [Artefact](https://claude.ai/artifact/HDcTATVU1uxVgfMhRZ9KTp) · `maquettes/avant-l-hiver-12.html`, fabriquée par `outils/avant-l-hiver/fabriquer-12.js` (la maquette 11 + `m8/beton.js`, `window.BETON=true`).
 - **Deux gisements de calcaire** (blanc cassé) près du départ, exploités par la foreuse comme les autres (30 / min).
