@@ -1841,8 +1841,8 @@ if(REF){const base=window.R3HOOK||{},me=REFHOOK;window.AH_REF=me;// window.AH_RE
 
 /* ---------- Avant l'hiver, maquette 12 : calcaire, cimenterie et béton (window.BETON, après refuge.js, avant ui.js) ----------
    Deux gisements de calcaire près du départ (dans BLOBS1 de sim.js). La foreuse les exploite comme les autres (30 / min).
-   La cimenterie cuit 3 calcaire + 1 charbon → 2 béton (10 béton / min) : une foreuse de calcaire en nourrit deux, et le
-   charbon devient disputé entre le chauffage du Refuge, la centrale et le four. Le béton remplace le bois dans le prix des
+   La cimenterie cuit 2 calcaire → 1 béton (15 béton / min, 11/12 : une seule ressource, comme dans Satisfactory) : une
+   foreuse de calcaire (30 / min) en nourrit exactement une. Le béton remplace le bois dans le prix des
    bâtiments du milieu de partie ; le bois reste pour les tapis, les poteaux, les foreuses et la forestière. */
 const BETON=!!window.BETON;
 var HUDRES;// ressources de l'entrepôt affichées en haut à droite (ui.js)
@@ -1850,8 +1850,8 @@ if(BETON){
   RES.push('calcaire','beton');ORE.push('calcaire');FLAT.push('calcaire');VRAC.push('calcaire');MACH.push('cim');
   Object.assign(RN,{calcaire:'Calcaire',beton:'Béton'});Object.assign(RC,{calcaire:'Calcaire',beton:'Béton'});
   HUDRES=['bois','beton','lingot','lcuivre','plaque','fil'];
-  K.cim={nom:'Cimenterie',w:7,h:5,cost:{bois:12,lingot:8},kw:4,colon:1,inp:{calcaire:3,charbon:1},outR:'beton',n:2,cad:10,in:[[2,1],[2,3]],out:[[0,2]],
-    desc:'Un four rotatif : 3 calcaire et 1 charbon donnent 2 béton (10 / min). Deux trappes d\'entrée à l\'arrière, une pour chacun. Le béton sert à construire.'};
+  K.cim={nom:'Cimenterie',w:7,h:5,cost:{bois:12,lingot:4},kw:4,colon:1,inp:{calcaire:2},outR:'beton',n:1,cad:15,in:[[2,2]],out:[[0,2]],
+    desc:'Un four rotatif électrique : 2 calcaire donnent 1 béton (15 / min). Une foreuse de calcaire en nourrit exactement une. Le béton sert à construire.'};
   // le béton remplace le bois dans les bâtiments du milieu de partie
   K.smelter.cost={beton:6,lingot:6};K.gen.cost={beton:10,lingot:8};K.asm1.cost={beton:6,lingot:8};K.asm.cost={beton:8,lingot:10,plaque:8};
   K.canon.cost={beton:8,lingot:6};K.stock.cost={beton:4,lingot:2};K.hv.cost={beton:2,lingot:3};
@@ -1861,10 +1861,10 @@ if(BETON){
   ICON.cim='<path d="M2 16l17-4"/><path d="M4 19l1-4M17 15.5l1-4"/><path d="M19 12V4h2v8M6 13V8h4v4"/>';LBL.cim='CIMENTERIE';
   newGame=(f=>function(){f();S.st.beton=30;S.st.calcaire=0})(newGame);
   refugeRecs=(f=>function(RECS,SUPPLY,RECETTE){f(RECS,SUPPLY,RECETTE);
-    RECS.splice(RECS.findIndex(x=>x.by==='smelter'),0,{r:'calcaire',by:'drill',rate:K.drill.cad,note:'sur un gisement de calcaire'},{r:'beton',by:'cim',inp:K.cim.inp,n:2,rate:10});
-    SUPPLY.calcaire=['foreuse sur le calcaire',K.drill.cad];SUPPLY.beton=['cimenterie',10];RECETTE.cim='3 calcaire + 1 charbon → 2 béton'})(refugeRecs);
+    RECS.splice(RECS.findIndex(x=>x.by==='smelter'),0,{r:'calcaire',by:'drill',rate:K.drill.cad,note:'sur un gisement de calcaire'},{r:'beton',by:'cim',inp:K.cim.inp,n:1,rate:15});
+    SUPPLY.calcaire=['foreuse sur le calcaire',K.drill.cad];SUPPLY.beton=['cimenterie',15];RECETTE.cim='2 calcaire → 1 béton'})(refugeRecs);
   refugeIntro=(f=>function(){f();const h=$('#mbox h2');if(h)h.textContent='Avant l\'hiver · maquette 12 : le calcaire et le béton';
-    const p=$('#mbox p');if(p)p.insertAdjacentHTML('beforebegin','<p><b>Nouveau</b> : deux gisements de <b>calcaire</b> (blanc cassé) près du départ. Une foreuse dessus, puis une <b>cimenterie</b> (touche 8, menu Usines) : 3 calcaire + 1 charbon → 2 <b>béton</b>. Le béton remplace le bois dans le prix des fonderies, centrales, assembleuses, canons et aires de stockage ; il y en a 30 au départ. Attention : le four mange aussi du charbon, celui qui chauffe le Refuge.</p>')})(refugeIntro);
+    const p=$('#mbox p');if(p)p.insertAdjacentHTML('beforebegin','<p><b>Nouveau</b> : deux gisements de <b>calcaire</b> (blanc cassé) près du départ. Une foreuse dessus, puis une <b>cimenterie</b> (touche 8, menu Usines) : 2 calcaire → 1 <b>béton</b> (une foreuse nourrit une cimenterie). Le béton remplace le bois dans le prix des fonderies, centrales, assembleuses, canons et aires de stockage ; il y en a 30 au départ.</p>')})(refugeIntro);
 }
 // la cimenterie : four rotatif incliné sur ses piles, tour de préchauffage à cyclones, cheminée, silos à ciment
 const BETHOOK={models(MODEL,H){const{T,M,mat,add,box,tbox,cyl,beam}=H;
