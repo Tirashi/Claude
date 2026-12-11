@@ -531,7 +531,7 @@ function R3D(){
       lamp(g,9.9,-1.8,8.5);lamp(g,-6.1,2.1,8.5);
       return{}},
   };
-  if(HK&&HK.models)HK.models(MODEL,{T,M,mat,C,add,box,tbox,cyl,obox,beam,pipe,slab,glow,lamp,rail,ladder,crate,winX,vent,acUnit,SPH,MCAP});
+  if(HK&&HK.models)HK.models(MODEL,{T,M,mat,C,add,box,tbox,cyl,obox,beam,pipe,slab,glow,lamp,rail,ladder,crate,winX,vent,acUnit,SPH,MCAP,roof2,gable});
   function ctn(par,x,y,z,m){const c=new T.Group();c.position.set(x,y,z);par.add(c);tbox(4,1.6,1.6,0,0,0,m,c,1);for(let i=-1.8;i<=1.81;i+=.3)box(.04,1.52,1.63,i,.04,0,m,c);box(.05,1.45,1.45,2.0,.07,0,M.steelD,c);return c}
   function roof2r(par){obox([-2.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par);obox([-.05,2.5,0],[-1.05,3.0,0],4.0,.08,M.roof,par)}
   function roof2z(par,x0,x1,z0,z1,y0,y1){const xc=(x0+x1)/2,zc=(z0+z1)/2,w=x1-x0+.3;obox([xc,y0,z0-.15],[xc,y1,zc],w,.08,M.roof,par);obox([xc,y0,z1+.15],[xc,y1,zc],w,.08,M.roof,par)}
@@ -562,6 +562,8 @@ function R3D(){
         snap().forEach((v,i)=>{if(v!==s0[i])dyn.add(ms[i])});lsnap().forEach((v,i)=>{if(v!==l0[i])ldyn.add(ms[i])});ms.forEach((m,i)=>{if(m.material!==m0[i])mchg.add(m)})});
       Object.assign(b,{work:keep.work,staff:keep.staff,cov:keep.cov,inv:keep.inv,fuel:keep.fuel,n:keep.n,res:keep.res,out:keep.out,item:keep.item,pf:keep.pf,t:keep.t,ore:keep.ore});S.snow=keep.snow;
       try{anim(0,0)}catch(e){}g.updateMatrixWorld(true)}
+    // pièces déclarées mobiles par le modèle (userData.dyn sur elles ou un parent) : jamais figées
+    for(const m of ms)for(let o=m;o&&o!==g;o=o.parent)if(o.userData.dyn){dyn.add(m);break}
     const inv=new T.Matrix4().copy(g.matrixWorld).invert(),groups=new Map(),mm=new T.Matrix4();
     for(const m of ms){const mt=m.material;if(dyn.has(m)||Array.isArray(mt)||!mt||mt.transparent||m.parent!==g&&dyn.has(m.parent))continue;
       let anc=false;for(let o=m.parent;o&&o!==g;o=o.parent)if(!o.visible)anc=true;if(anc||!m.visible)continue;
@@ -734,6 +736,8 @@ function R3D(){
   function drawLabel(L,b){let need=NEEDS(b),mk=MAKES(b),rate,ok=b.work;
     if(b.k==='market'){need=[['poisson',MCAP],['charbon',MCAP]];mk=null;const z=zoneOfMarket(b),n=z?housesOf(z).length:0,u=HEAT[S.season]*n;rate=n?'charbon : '+(u?Math.round(b.inv.charbon/u)+' min':'—'):'aucun quartier';ok=b.inv.poisson>0&&b.inv.charbon>0}
     else if(b.k==='stock'){need=[];rate=b.n+' / '+SCAP;ok=true}
+    else if(b.k==='refuge'){need=[];mk=null;rate='chaleur '+Math.round(S.ref?S.ref.heat:100)+' %';ok=!S.ref||S.ref.heat>35}
+    else if(b.k==='canon'){need=[];mk=null;rate=Math.floor(b.ammo)+' obus';ok=b.ammo>=1}
     else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
     const key=[mk,b.staff,b.cov,need.map(([r])=>r+Math.floor(b.inv[r]||0)).join(','),rate,ok].join('|');if(key===L.key)return;L.key=key;
     const c=L.c.getContext('2d');c.clearRect(0,0,256,96);const w=Math.max(150,need.length*48+(mk?64:40)+24),x0=128-w/2;
@@ -859,6 +863,7 @@ function R3D(){
     if(S.sel&&S.b.includes(S.sel)){const b=S.sel,bx=bxOf(b);selBox.visible=true;if(bx){bx.getSize(selBox.scale).addScalar(.3);bx.getCenter(selBox.position)}else{const h=isNode(b)?1:5;selBox.scale.set(b.fw+.25,h,b.fh+.25);selBox.position.set(b.x+b.fw/2,h/2,b.y+b.fh/2)}}else selBox.visible=false;
     if(tutoI){tutoI.visible=tutoL.visible=S.tuto;const k=Math.min(1.9,cam.dist*.016);tutoL.scale.set(k*7.5,k,1);tutoL.position.y=2+k}tutoM.opacity=.55+.35*Math.sin(t*4);
     // l'ombre portée n'est recalculée qu'une image sur trois, ou tout de suite si la caméra a bougé
+    if(HK&&HK.draw)HK.draw(dt,t,{burst,cam,camera});
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%3;ren.shadowMap.needsUpdate=!shF||ck!==shK;shK=ck}
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);

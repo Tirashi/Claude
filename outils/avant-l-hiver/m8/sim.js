@@ -1,7 +1,8 @@
 /* ---------- Avant l'hiver, maquette 8 : simulation sur la grille fine (1 case ≈ 1 m) ---------- */
 const $=s=>document.querySelector(s);
 const ECH=window.ECHELLE||1;// échelle de la carte : 2 = mêmes terres, cases deux fois plus fines (maquette 10)
-const W=200*ECH,H=88*ECH,SEASON=180,BELT=3,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
+const REF=!!window.REFUGE;// maquette 11 : le Refuge, l'hiver et les raids (refuge.js)
+const W=200*ECH,H=88*ECH,SEASON=REF?90:180,BELT=3,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
 const D=[[1,0],[0,1],[-1,0],[0,-1]],opp=d=>(d+2)%4;
 const SAISONS=['Printemps','Été','Automne','Hiver'];
 const RES=['bois','fer','cuivre','charbon','lingot','lcuivre','plaque','fil','moteur','poisson'];
@@ -91,7 +92,7 @@ const FLAT=['herbe','sable','fer','charbon','cuivre','roche'];// les petits roch
 const NODE=['belt','merge','split','cross'];// les pièces de convoyage, une case chacune
 const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
-const needsColon=b=>!!K[b.k].colon;
+const needsColon=b=>!REF&&!!K[b.k].colon;
 const isMach=b=>['drill','saw','smelter','wire','press','asm','fishery','gen'].includes(b.k);
 const recipe=b=>b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR};
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
@@ -182,9 +183,10 @@ function newGame(){
   const link=(a,b)=>{const o=a.P.outs[0],p=route(o.x,o.y,o.d,goalIn(b),{clear:true});if(!p){console.warn('pas d\'itinéraire',a.k,b.k);return}lay(p)};
   const E=v=>Math.round(v*ECH);// le départ de la maquette 8, écarté de ECH (les bâtiments gardent leur taille en cases)
   const port=P('port',PORTX,QZ-7,0),depot=P('depot',E(30),E(58),0);
+  let mk;if(REF){mk=depot;P('refuge',E(10)+2,E(54)+1,0);S.st.charbon=60}else{
   clear(E(10),E(54),18,13);const z=placeZone(E(10),E(54),E(10)+17,E(54)+12,true);
-  const mk=P('market',E(12),E(54)+13,0);mk.inv.poisson=40;mk.inv.charbon=40;
-  for(let i=0;i<2;i++)growZone(z,true);
+  mk=P('market',E(12),E(54)+13,0);mk.inv.poisson=40;mk.inv.charbon=40;
+  for(let i=0;i<2;i++)growZone(z,true)}
   const dA=P('drill',E(16),E(22),0),gen=ECH>1?P('gen',E(16)+21,E(21)-4,0):P('gen',24,21,0);link(dA,gen);// la centrale à côté du gisement, pas dessus
   const dB=P('drill',E(16),E(28),0);
   const dF=P('drill',E(27),E(40),0),sm=ECH>1?P('smelter',E(27)+21,E(40)+4,1):P('smelter',36,40,1);link(dF,sm);link(sm,port);
@@ -193,7 +195,7 @@ function newGame(){
       const d=Math.hypot(x+2-E(22),y+2-E(49));if(ok&&(!best||d<best[2]))best=[x,y,d]}if(best)[sx,sy]=best}
   const saw=P('saw',sx,sy,0);if(saw)link(saw,depot);
   let fy=E(72);if(ECH>1){fy=Math.round(coastZ(E(24)+2));while(fy>0&&why('fishery',E(24),fy,2))fy--}// au bord de l'eau
-  const fi=P('fishery',E(24),fy,2);if(fi)link(fi,mk);
+  if(!REF){const fi=P('fishery',E(24),fy,2);if(fi)link(fi,mk)}
   if(ECH===1)[[30,33],[40,35]].forEach(([x,y])=>P('pole',x,y,0));
   else{// une ligne de pylônes de la centrale (ou du pylône le plus proche) jusqu'à chaque machine du départ
     const c=b=>[b.x+(b.fw/2|0),b.y+(b.fh/2|0)],nodes=[c(gen)];
@@ -257,7 +259,7 @@ function mkB(k,x,y,d,du){const[fw,fh]=dims(k,d);
   const b={k,x,y,d,du:k==='cross'?(du===undefined?(d+1)%4:du):undefined,fw,fh,id:++S.nid,item:null,p:0,from:d,t:0,out:[],inv:{},staff:true,work:false,pw:1,ra:{},hw:[],po:0,rr:0,stuck:false,born:performance.now()};
   b.P=ports(b);
   if(k==='drill'){const o={};for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(ORE.includes(c.t))cnt(o,c.t)}b.res=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]}
-  if(k==='saw')b.n=treesNear(x,y,fw,fh);if(k==='stock'){b.res=null;b.n=0}if(k==='gen')b.fuel=0;if(k==='market'){b.inv={poisson:0,charbon:0}}
+  if(k==='saw')b.n=treesNear(x,y,fw,fh);if(k==='stock'){b.res=null;b.n=0}if(k==='gen')b.fuel=0;if(k==='canon'){b.ammo=0;b.yaw=0;b.cd=0}if(k==='market'){b.inv={poisson:0,charbon:0}}
   for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);c.b=b;if(c.t==='roche'){c.t='herbe';S.mapv++}}
   S.b.push(b);S.ver++;return b}
 function place(k,x,y,d,free,quiet,du){
@@ -271,7 +273,7 @@ function place(k,x,y,d,free,quiet,du){
   const b=mkB(k,x,y,d,du);
   if(carry){if(k==='cross'){const q=crossSubs(b)[1];q.item=carry;q.p=.5}else{b.item=carry;b.p=.5;b.from=b.d}}
   return b}
-function removeB(b,quiet){if(!b||b.k==='depot'||b.k==='port')return;for(const[r,n]of Object.entries(K[b.k].cost))S.st[r]+=n;if(b.k==='stock'&&b.res)S.st[b.res]+=b.n;
+function removeB(b,quiet){if(!b||b.k==='depot'||b.k==='port'||b.k==='refuge')return;for(const[r,n]of Object.entries(K[b.k].cost))S.st[r]+=n;if(b.k==='stock'&&b.res)S.st[b.res]+=b.n;
   if(b.k==='house'){const z=S.zones.find(z=>z.id===b.zone);if(z)z.lots.forEach(l=>{if(l.b===b.id)l.b=null})}
   for(let j=0;j<b.fh;j++)for(let i=0;i<b.fw;i++)cell(b.x+i,b.y+j).b=null;S.b.splice(S.b.indexOf(b),1);if(S.sel===b)S.sel=null;if(S.hovB===b)S.hovB=null;S.ver++;if(!quiet)sfx('rm')}
 const cnt=(m,r,n=1)=>m[r]=(m[r]||0)+n;
@@ -309,7 +311,8 @@ function accept(t,it,m){
     // le fusionneur prend chaque entrée à son tour : une ligne pleine n'affame plus les autres
     if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
     t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
-  if(t.k==='depot'){S.st[it]+=1;fx(t,it);return true}
+  if(t.k==='depot'){S.st[it]+=1;fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
+  if(t.k==='canon'){if(it!=='lingot'||t.ammo>CANON.cap-CANON.per)return false;t.ammo+=CANON.per;cnt(S.fl.c,'lingot');fx(t,it);return true}
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
     if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
@@ -378,8 +381,8 @@ function step(dt){
   if(S.paused)return;
   S.time+=dt;S.snow=snowAt(S.time);
   const si=Math.floor(S.time/SEASON),s=si%4;S.year=Math.floor(si/4);S.season=s;
-  if(si!==S.seasonLast){if(S.seasonLast>=0)toast(s===3?'L\'hiver : la glace ralentit la pêche, le village brûle trois fois plus de charbon.':s===2?'L\'automne : il faut du charbon au marché aux vivres avant l\'hiver.':SAISONS[s]+(s===0?' : la neige fond.':'.'),s>=2?'warn':'ok');S.seasonLast=si}
-  shipStep(dt);village(dt,s);
+  if(si!==S.seasonLast){if(REF)refugeSeason(s,si);else if(S.seasonLast>=0)toast(s===3?'L\'hiver : la glace ralentit la pêche, le village brûle trois fois plus de charbon.':s===2?'L\'automne : il faut du charbon au marché aux vivres avant l\'hiver.':SAISONS[s]+(s===0?' : la neige fond.':'.'),s>=2?'warn':'ok');S.seasonLast=si}
+  shipStep(dt);if(REF)refugeStep(dt,s);else village(dt,s);if(S.over)return;
   let free=S.colons;for(const b of S.b)if(needsColon(b)){b.staff=free>0;if(free>0)free--}S.busy=S.colons-free;
   power();
   for(const b of S.b){
@@ -389,7 +392,7 @@ function step(dt){
     const kw=kwOf(b),pf=kw?(b.cov?S.pw.r:0):1,room=b.out.length<2;b.pf=pf;
     if(b.staff&&room&&pf>0){const{inp}=recipe(b);
       const ok=!inp||Object.entries(inp).every(([r,n])=>(b.inv[r]||0)>=n);
-      const slow=b.k==='fishery'&&s===3?.5:1;
+      const slow=b.k==='fishery'&&s===3?.5:REF&&s===3&&(b.k==='drill'||b.k==='saw')?.6:1;
       if(ok){b.work=true;const per=K[b.k].n||1;b.t+=dt*pf*slow*cadence(b)/60/per;if(b.t>=1){b.t-=1;if(inp)for(const[r,n]of Object.entries(inp)){b.inv[r]-=n;cnt(S.fl.c,r,n)}const it=MAKES(b);for(let i=0;i<per;i++)b.out.push(it);cnt(S.fl.p,it,per);b.po+=per}}}
     b.stuck=b.out.length>=2}
   const sp=BELT*(s===3?.85:1);S.bphase=(S.bphase+dt*sp)%1;

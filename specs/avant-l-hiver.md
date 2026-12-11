@@ -249,3 +249,44 @@ La carte devra offrir les nouveaux gisements : pétrole (côte et large), pierre
 1. **Maquette de l'arbre** (page simple) : les paliers, ce que chaque technologie demande et débloque, pour juger la progression avant de coder.
 2. **Maquette du raid** dans la maquette 10 : radar qui sonne, drones qui arrivent, canon nourri par tapis, caisses volées si les munitions manquent.
 3. Ensuite seulement : Assembleuse I à recettes, Refuge + laboratoire.
+
+## Boucle de jeu retenue (11/12) — remplace en partie le tri ci-dessus
+Discussion du 11/12 après une recherche sur les jeux d'usine à ennemis (*Factorio*, *Mindustry*, *Dyson Sphere Program*, *The Riftbreaker*, *They Are Billions*, et sans ennemis *Timberborn*, *Captain of Industry*, *Frostpunk*) : presque tous ont **un cœur à protéger** (la défaite = sa perte), des ennemis **attirés par la croissance** (pollution, bruit, énergie), une **victoire par un grand chantier** (fusée, sphère, station), et seuls ceux qui ont une **population** font stocker. Des ennemis qui volent sans détruire : aucun, c'est notre originalité.
+
+**Décisions de l'utilisateur (11/12)** : une partie de **plusieurs heures avec sauvegarde** ; **une seule progression, la recherche** (les livraisons au navire ne débloquent plus rien) ; le port devient défense de la mer, chantier naval et plus tard expéditions ; **plus de pêche ni de nourriture** ; les habitants réduits au strict nécessaire.
+
+### Le cœur : le Refuge
+- Un seul bâtiment remplace le village (zone d'habitation, immeubles, marché) : la ville fortifiée des derniers humains. On ne gère personne.
+- **Un seul besoin : la chaleur** (le charbon de l'entrepôt central, plus tard le courant). Jauge de chaleur : si elle baisse, les laboratoires ralentissent ; à zéro, **la partie est perdue** (le Refuge a gelé).
+- **Fin d'hiver tenue** : des survivants arrivent par la mer → plus de chercheurs (plus de laboratoires possibles) mais plus de chaleur à fournir l'hiver suivant.
+
+### Les trois clients de l'usine (la décision du joueur)
+| Client | Sert à | Si on le néglige |
+|---|---|---|
+| Laboratoires | progresser, puis bâtir le bouclier | on stagne, les robots montent en gamme plus vite |
+| Refuge (chaleur, réserves d'hiver) | survivre | froid, puis défaite |
+| Défenses (munitions, courant des lasers) | protéger les réserves | les robots vident les stocks à l'automne |
+
+### L'année (≈ 30 à 40 min de jeu)
+- **Printemps** : calme, dégel ; on choisit la recherche, on agrandit, on corrige l'hiver passé.
+- **Été** : pleine production ; chaque cheminée et chaque mégawatt font monter la **signature** que repèrent les robots.
+- **Automne** : le radar annonce le raid ; remplir les réserves et défendre les stocks en même temps. Pic de tension.
+- **Hiver** : foreuses ralenties, solaire faible, mer gelée ; le Refuge consomme beaucoup plus ; on vit sur les réserves. Les robots se calment : on optimise.
+- **Fin d'hiver** : bilan, arrivée des survivants.
+
+### L'arc de la partie
+Année 1 : l'usine et le premier hiver, sans robots. Année 2 : premier raid (« ils nous ont trouvés »), canons et radar. Années 3 à 5 : course à l'armement (pétrole, solaire, missiles, lasers contre drones blindés, barges, brouilleurs). Fin : le **bouclier géant** en phases ; chaque phase fait monter la signature ; dernier automne : l'allumer sous le plus gros raid. L'île disparaît des écrans des robots.
+
+**En une phrase** : produire pour progresser, stocker pour survivre à l'hiver, défendre ses stocks contre des robots attirés par sa propre croissance, jusqu'à pouvoir allumer le bouclier.
+
+Reste valable du tri ci-dessus : robots qui volent sans détruire, assembleuses I/II/III à recettes, paliers d'énergie et de défense, gisements nouveaux. Abandonné : les livraisons qui débloquent des packs, la pêche, le marché, les zones d'habitation, la nourriture.
+
+### Maquette 11 : une année en accéléré (11/12)
+[Artefact](https://claude.ai/artifact/StUsjRMDRfeX65muvxkFDp) · `maquettes/avant-l-hiver-11.html`, fabriquée par `outils/avant-l-hiver/fabriquer-11.js` (la maquette 10 + `m8/refuge.js`, `window.REFUGE=true`). Pour sentir le rythme de la boucle ci-dessus :
+- **Saisons de 1 min 30** (au lieu de 3 min ; le jeu en aurait 8 à 10), vitesses ×2 et ×4.
+- **Le Refuge** (12 × 9, enceinte, longues maisons, halle, chaufferie qui fume, fenêtres qui pâlissent quand il fait froid) remplace zone, immeubles, marché et pêcherie. Il brûle le charbon de l'**entrepôt central** : 0,15 / 0,06 / 0,3 / 0,8 par habitant et par minute (printemps, été, automne, hiver), 40 habitants au départ, 60 charbon en réserve. Jauge de chaleur (+8 / s quand il y a du charbon, baisse selon le manque) ; à zéro, **partie perdue** (« Le Refuge a gelé », Recommencer). Chaque printemps : +12 habitants.
+- **Hiver** : foreuses et forestière à 60 %.
+- **Signature** : courant produit / 5 + machines qui tournent (foreuse 1,5, fonderie 2,5, centrale 3…). **Raid d'automne** : annoncé au radar 40 s avant, 3 + signature / 6 + 3 par année drones (24 au plus) ; ils arrivent par la mer du sud, un toutes les 1,5 s, se posent sur l'entrepôt (ou une aire de stockage), prennent 8 unités (charbon d'abord, puis lingots, puis bois) et repartent. Abattu, un drone rend ce qu'il portait. Bilan à la fin du raid. (Dans le jeu : pas de raid la première année.)
+- **Canon de défense** (K, catégorie Défense, 3 × 3, 6 bois + 6 lingots) : 1 lingot de fer par sa trappe = 3 obus (30 au plus), portée 26 cases, un tir toutes les 0,8 s, 3 chances sur 4 de toucher, 3 coups par drone ; tourelle qui suit sa cible, traçantes, explosions.
+- Les livraisons au port restent provisoirement pour débloquer le cuivre (en attendant les laboratoires).
+- Essais : sans rien faire, le Refuge gèle au milieu du premier hiver (raid compris : 36 charbon volés) ; avec la ligne de charbon conseillée et un canon garni, l'année passe et 12 survivants arrivent.
