@@ -193,3 +193,59 @@ Demande : remplacer le pylône par un **poteau plus simple**, et garder le pylô
 - Code : table `PW` (portée, alimentation, hauteur des fils, pas du tracé) dans `sim.js`, `isPole`, `isNet`, `netLink`.
 - **Habitants** (10/12) : pour l'utilisateur, le cœur du jeu est l'automatisation ; les métiers « c'est compliqué pour pas grand-chose ». Rôle à redéfinir (pistes dans le message du 10/12).
 - **Ombre des bateaux** (11/12) : l'ombre portée des barques tombait sur le fond, sous l'eau transparente, donc décalée ; les barques n'en portent plus et ont une tache d'ombre douce posée sur l'eau ; le navire ne porte son ombre qu'à quai (sur le quai), tache sur l'eau au large.
+
+## Concept du 11/12 : le dernier refuge (tri des idées)
+Idées de l'utilisateur des 10 et 11/12, triées. **À relire et valider** avant toute programmation.
+
+### Histoire et but
+- Une invasion de robots a balayé le monde ; l'île froide du Nord est **le dernier refuge de l'humanité**. « Avant l'hiver » est à double sens : la vraie saison et l'hiver de l'humanité.
+- **But final : le générateur de bouclier géant** (façon ascenseur spatial de *Satisfactory*). On le construit **en phases** ; chaque phase demande une livraison de pièces de plus en plus avancées et, une fois en marche, beaucoup d'énergie en continu. Dernière phase allumée = l'île est cachée, partie gagnée.
+- Chaque phase réveille les robots : les raids grossissent à mesure que le bouclier avance (montée en tension jusqu'à la fin).
+
+### Deux menaces, une seule cible : les réserves
+- **L'hiver** : la mer gèle (pêche ralentie), le Refuge brûle plus de charbon, le solaire produit moins, l'éolienne plus. Il faut remplir les stocks à l'automne.
+- **Les robots pillards** : ils **volent** dans les stocks (aires de stockage, entrepôt), ils **ne détruisent rien** (ni usines ni tapis). Raids **annoncés** par le radar, **visibles** (drones qui se posent et repartent avec des caisses), surtout **à l'automne** (ils veulent qu'on meure l'hiver). Parades : défenses, entrepôts blindés, leurres.
+- Calendrier : année 1 sans robots (on apprend l'usine, premier hiver) ; premier raid à la fin de l'année 1 (« ils nous ont trouvés ») ; ensuite la course à l'armement.
+
+### Deux voies de progression
+| | Port (industrie) | Laboratoires (science) |
+|---|---|---|
+| Ce qu'on envoie | des **lots** livrés au navire (comme aujourd'hui) | un **flux** continu d'objets par tapis |
+| Ce qu'on gagne | les **packs** : nouvelles machines et bâtiments de production | les **technologies** : énergie, défense, bouclier |
+| Rythme | par à-coups (une livraison) | la recherche avance au débit qui arrive (façon *Dyson Sphere Program*) |
+
+- **La ville devient le Refuge** (un seul bâtiment, déjà posé au départ) + des **laboratoires** qu'on construit autant qu'on veut. Le Refuge doit être nourri (poisson) et chauffé (charbon) ; s'il manque de l'un ou de l'autre, les laboratoires ralentissent puis s'arrêtent. C'est tout le rôle des habitants : **plus de zones d'habitation, d'immeubles, de marché ni de métiers**.
+- Chaque recherche demande une **liste d'objets à envoyer** (ex. 40 fils + 20 plaques) ; plusieurs laboratoires = plus de débit. Pas de « cubes » à fabriquer au début : on envoie directement les objets, ce qui donne un usage à chaque nouvel objet. Des cubes façon DSP restent possibles pour les derniers paliers si la liste devient trop longue.
+- Le port grandit en **chantier naval** (bateaux de défense, plus tard).
+
+### Machines à plusieurs recettes (façon *Satisfactory*)
+- **Assembleuse I** (1 entrée, 1 sortie) : remplace la tréfilerie **et** la presse (fil, plaque, tige, vis…) ; on choisit la recette.
+- **Assembleuse II** (2 entrées) : l'assembleuse actuelle (moteur, câble, tôle renforcée…).
+- **Assembleuse III** (3 ou 4 entrées) : pièces avancées.
+- Restent à part les machines qui ont un vrai rôle physique : foreuse, fonderie (puis haut-fourneau), raffinerie (liquides), et plus tard usine chimique.
+
+### Paliers (premier jet)
+| Palier | Énergie | Défense | Matières et pièces |
+|---|---|---|---|
+| 1 | éolienne (pas chère, faible, suit le vent) | radar, canon simple (obus de fer) | fer, cuivre, bois, charbon : lingot, plaque, fil, tige, vis |
+| 2 | centrale au charbon | DCA (obus à fusée, fil), batterie côtière | pierre et béton, moteur, câble, tôle renforcée |
+| 3 | centrale au pétrole | missiles, entrepôts blindés, bateaux de défense au charbon | pétrole : plastique, caoutchouc, carburant ; circuits |
+| 4 | solaire (faible l'hiver) | lasers (beaucoup de courant, pas de munitions), brouilleurs | silicium, ordinateurs, aimants |
+| 5 | nucléaire | bouclier local autour d'un entrepôt | uranium, cellules ; bobines supraconductrices, émetteurs de champ → **bouclier géant** |
+
+En face, les robots montent aussi en gamme : drones porteurs (air), barges (mer), drones blindés, brouilleurs qui aveuglent le radar.
+La carte devra offrir les nouveaux gisements : pétrole (côte et large), pierre, sable siliceux, uranium (montagnes du nord).
+
+### Écarté ou mis de côté
+- Écarté : métiers, gestion fine des habitants, combat tactique (on ne dirige pas d'unités), robots qui détruisent les bâtiments.
+- Plus tard : bateaux de défense et chantier naval, leurres, cubes de recherche.
+
+### Questions ouvertes
+- Durée d'une partie (le premier cahier disait 10 à 30 min ; avec cet arbre, plutôt plusieurs heures avec sauvegarde) ?
+- Que se passe-t-il quand le Refuge est vide de vivres ou de charbon tout l'hiver : simple ralentissement ou défaite ?
+- Le nom : « Avant l'hiver » colle toujours ; autres pistes possibles (« Dernier refuge », « Le Bouclier »).
+
+### Prochaines étapes proposées
+1. **Maquette de l'arbre** (page simple) : les paliers, ce que chaque technologie demande et débloque, pour juger la progression avant de coder.
+2. **Maquette du raid** dans la maquette 10 : radar qui sonne, drones qui arrivent, canon nourri par tapis, caisses volées si les munitions manquent.
+3. Ensuite seulement : Assembleuse I à recettes, Refuge + laboratoire.
