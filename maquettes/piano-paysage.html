@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier de musique — grand clavier en paysage (maquette 3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1b1d26;color:#e8e9f2;font-family:Outfit,system-ui,sans-serif;padding:14px}
+h1{font-size:17px;margin:0 0 6px;font-weight:700}
+.wrap{max-width:900px;margin:0 auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tabs button{font:600 13px Outfit,sans-serif;border:0;border-radius:10px;padding:9px 12px;background:#2a2d3a;color:#cfd3e6;cursor:pointer}
+.tabs button.on{background:#fff;color:#111}
+.note{font-size:13px;line-height:1.5;color:#b9bdd0;margin:6px 0 10px}
+.note b{color:#fff}
+.scene{display:flex;justify-content:center}
+.phone{position:relative;border-radius:26px;padding:10px;background:#0c0d12;box-shadow:0 10px 40px #0008,inset 0 0 0 2px #2b2e3b}
+.phone canvas{display:block;border-radius:16px;touch-action:none}
+.legende{font-size:12px;color:#9da2b8;margin-top:10px;line-height:1.55}
+.legende code{background:#2a2d3a;padding:1px 5px;border-radius:5px;color:#e8e9f2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Grand clavier en paysage — maquette 3 (Piano Hero)</h1>
+  <div class="tabs" id="dir">
+    <button data-d="A" class="on">A · Plein écran</button>
+    <button data-d="B">B · Panneau à gauche</button>
+    <button data-d="C">C · Piste en perspective</button>
+    <button data-d="P">Portrait (8 touches + octave)</button>
+  </div>
+  <div class="tabs" id="opt">
+    <button data-t="sombre" class="on">Thème sombre</button>
+    <button data-t="clair">Thème clair</button>
+    <button data-s="1" id="son">🔊 Activer le son</button>
+  </div>
+  <p class="note" id="txt"></p>
+  <div class="scene"><div class="phone"><canvas id="cv"></canvas></div></div>
+  <p class="legende">
+    Démo : le début de <b>La Lettre à Élise</b> (Beethoven), qui demande une touche noire (ré♯) et deux octaves. Les touches se jouent aussi au doigt ou à la souris.<br>
+    Au clavier d'ordinateur (prévu) : octave grave sur <code>Z X C V B N M</code>, octave aiguë sur <code>Q W E R T Y U I</code> (positions physiques, lettres affichées selon le clavier), touches noires sur les rangées voisines.
+  </p>
+</div>
+<script>
+const $ = id => document.getElementById(id), cv = $("cv"), cx = cv.getContext("2d");
+let dir = "A", theme = "sombre", son = false, ac = null, oct = 1;
+const TXT = {
+  A: "<b>A · Plein écran</b> : la piste prend toute la largeur, le score tient dans une fine bande en haut, les boutons (pause, vitesse) sont des pastilles dans les coins. 15 touches blanches de ~50 px : le plus grand clavier possible.",
+  B: "<b>B · Panneau à gauche</b> : score, série, étoiles et boutons restent visibles dans une colonne ; le clavier est un peu plus étroit (~42 px par touche). Le plus clair à lire, le plus proche de l'actuel.",
+  C: "<b>C · Piste en perspective</b> : les notes arrivent du fond comme dans Guitar Hero, plus spectaculaire ; les tuiles lointaines sont petites, il faut un peu plus d'habitude.",
+  P: "<b>Portrait</b> : on garde 8 touches. Quand un air sort de l'octave affichée, la bande « octave » s'allume au bord (▲ ou ▼) et un bouton fait glisser le clavier ; pour les airs difficiles, l'écran propose de tourner le téléphone."
+};
+const PAL = {
+  sombre: {bg: "#0b0d17", lane: "#161a2b", line: "#3df5c0", txt: "#cfe4ff", dim: "#7f8bb8", wk: "#eceae2", wkb: "#bdb8a8", bk: "#1d2033", panel: "#121526", chip: "#1d2236"},
+  clair: {bg: "#fff6e8", lane: "#f4e7d2", line: "#ff7a59", txt: "#3a2e4d", dim: "#9a8bb3", wk: "#ffffff", wkb: "#eadcc6", bk: "#5a4a78", panel: "#fff", chip: "#fbefd9"}
+};
+const COUL = ["#ff7a59","#ffb703","#e6c000","#4cc9a4","#2fb7c9","#8d6bff","#c06bff"];   // do ré mi fa sol la si
+const NOMS = ["do","ré","mi","fa","sol","la","si"], DEMI = [0,2,4,5,7,9,11];
+// La Lettre à Élise (début), midi + durée en croches de double
+const E5=76, DS5=75, B4=71, D5=74, C5=72, A4=69, C4=60, E4=64, GS4=68, A3=57;
+const AIR = [[E5,.5],[DS5,.5],[E5,.5],[DS5,.5],[E5,.5],[B4,.5],[D5,.5],[C5,.5],[A4,1.5],[C4,.5],[E4,.5],[A4,.5],[B4,1.5],[E4,.5],[GS4,.5],[B4,.5],[C5,1.5],[E4,.5],
+  [E5,.5],[DS5,.5],[E5,.5],[DS5,.5],[E5,.5],[B4,.5],[D5,.5],[C5,.5],[A4,1.5],[C4,.5],[E4,.5],[A4,.5],[B4,1.5],[E4,.5],[C5,.5],[B4,.5],[A4,2]];
+let notes = [], t0 = performance.now(), joue = new Set();
+(function(){ let t = 0; AIR.forEach(([m, d]) => { notes.push({m, t: t * .42, d: d * .42}); t += d; }); })();
+const DUREE = notes[notes.length - 1].t + 2.5;
+const LO = 60;   // clavier de do4 à do6 (15 blanches)
+function blanc(m){ const pc = m % 12; return DEMI.indexOf(pc) >= 0; }
+function wiDe(m){ const o = Math.floor(m / 12), pc = m % 12; let i = DEMI.indexOf(pc); if (i < 0) i = DEMI.indexOf(pc - 1); return (o - 5) * 7 + i; }   // index de blanche depuis do4 (pour une noire : la blanche juste en dessous)
+function couleur(m){ const pc = m % 12; let i = DEMI.indexOf(pc); if (i < 0) i = DEMI.indexOf(pc - 1); return COUL[i]; }
+function ombre(c, k){ const n = parseInt(c.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; r = Math.round(r * k); g = Math.round(g * k); b = Math.round(b * k); return `rgb(${r},${g},${b})`; }
+function rr(x, y, w, h, r){ cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+
+function taille(){
+  const P = dir == "P", W = P ? 360 : 760, H = P ? 640 : 350, max = Math.min(window.innerWidth - 48, 900);
+  const k = Math.min(1, max / W), dpr = window.devicePixelRatio || 1;
+  cv.style.width = W * k + "px"; cv.style.height = H * k + "px"; cv.width = W * dpr; cv.height = H * dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cv._W = W; cv._H = H; cv._k = k;
+}
+function ctxSon(){ if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state == "suspended") ac.resume(); return ac; }
+function joueNote(m, d){ if (!son) return; const a = ctxSon(), o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = "triangle"; o2.type = "sine"; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); o2.frequency.value = o.frequency.value * 2;
+  const g2 = a.createGain(); g2.gain.value = .3; o.connect(g); o2.connect(g2); g2.connect(g); g.connect(a.destination);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.25, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + Math.min(d, 1.2) + .35);
+  o.start(t); o2.start(t); o.stop(t + Math.min(d, 1.2) + .4); o2.stop(t + Math.min(d, 1.2) + .4); }
+
+// géométrie du clavier pour chaque direction
+function geo(){
+  const W = cv._W, H = cv._H;
+  if (dir == "A") return {x0: 0, x1: W, top: 26, kh: 92, nb: 15, lo: LO};
+  if (dir == "B") return {x0: 128, x1: W, top: 8, kh: 92, nb: 15, lo: LO};
+  if (dir == "C") return {x0: 0, x1: W, top: 26, kh: 92, nb: 15, lo: LO, persp: true};
+  return {x0: 0, x1: W, top: 96, kh: 120, nb: 8, lo: oct ? 69 : 60};   // portrait : 8 blanches à partir de la4 (ou do4)
+}
+function wiPortrait(m, g){ return wiDe(m) - wiDe(g.lo); }
+
+function dessine(){
+  const W = cv._W, H = cv._H, p = PAL[theme], g = geo(), kw = (g.x1 - g.x0) / g.nb, ly = H - g.kh, v = dir == "P" ? 170 : 150;
+  const t = ((performance.now() - t0) / 1000) % DUREE - 1.2;
+  cx.fillStyle = p.bg; cx.fillRect(0, 0, W, H);
+  // projection perspective (C)
+  const pr = (x, y) => { if (!g.persp) return x; const k = .38 + .62 * Math.max(0, y) / ly, c = (g.x0 + g.x1) / 2; return c + (x - c) * k; };
+  // couloirs
+  for (let i = 0; i < g.nb; i++){
+    const xa = g.x0 + i * kw, xb = xa + kw;
+    cx.fillStyle = i % 2 ? p.lane : p.bg;
+    cx.beginPath(); cx.moveTo(pr(xa, g.top), g.top); cx.lineTo(pr(xb, g.top), g.top); cx.lineTo(pr(xb, ly), ly); cx.lineTo(pr(xa, ly), ly); cx.closePath(); cx.fill();
+  }
+  if (g.persp){ const grd = cx.createLinearGradient(0, g.top, 0, g.top + 90); grd.addColorStop(0, p.bg); grd.addColorStop(1, "rgba(0,0,0,0)"); cx.fillStyle = grd; cx.fillRect(0, g.top, W, 90); }
+  // notes
+  const allumees = new Set();
+  notes.forEach(n => {
+    let wi = dir == "P" ? wiPortrait(n.m, g) : wiDe(n.m) - wiDe(g.lo);
+    const noire = !blanc(n.m);
+    if (t >= n.t && t < n.t + n.d) allumees.add(n.m);
+    if (t >= n.t && !joue.has(n)){ joue.add(n); joueNote(n.m, n.d); }
+    if (wi < 0 || wi >= g.nb) return;   // hors du clavier affiché (portrait)
+    let yb = ly - (n.t - t) * v, yt = yb - n.d * v; if (t > n.t) yb = Math.min(yb, ly);
+    if (yb < g.top || yt > ly || t > n.t + n.d) return;
+    yt = Math.max(yt, g.top);
+    const GAP = 6, y1 = yb - GAP; if (y1 - yt < 6) return;
+    let xa = g.x0 + wi * kw + 3, xb = xa + kw - 6;
+    if (noire){ xa = g.x0 + (wi + 1) * kw - kw * .32; xb = xa + kw * .64; }
+    const c = couleur(n.m), coul = noire ? ombre(c, .55) : c;
+    cx.beginPath(); cx.moveTo(pr(xa, yt), yt); cx.lineTo(pr(xb, yt), yt); cx.lineTo(pr(xb, y1), y1); cx.lineTo(pr(xa, y1), y1); cx.closePath();
+    cx.fillStyle = coul; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = noire ? c : p.bg; cx.stroke();
+    if (y1 - yt > 18){ cx.fillStyle = "rgba(255,255,255,.4)"; cx.fillRect(pr(xa + 3, yt + 3), yt + 3, pr(xb - 3, yt + 3) - pr(xa + 3, yt + 3), 4);
+      const pc = n.m % 12, nom = noire ? NOMS[DEMI.indexOf(pc - 1)] + "♯" : NOMS[DEMI.indexOf(pc)];
+      cx.fillStyle = "#fff"; cx.font = `700 ${noire ? 9 : 11}px Outfit`; cx.textAlign = "center"; cx.fillText(nom, (pr(xa, y1) + pr(xb, y1)) / 2, y1 - 6); }
+    if (t >= n.t && t < n.t + .2){ cx.globalAlpha = 1 - (t - n.t) / .2; cx.strokeStyle = c; cx.lineWidth = 3; cx.beginPath(); cx.arc((pr(xa, ly) + pr(xb, ly)) / 2, ly, 10 + (t - n.t) * 120, 0, 6.3); cx.stroke(); cx.globalAlpha = 1; }
+  });
+  cx.fillStyle = p.line; cx.fillRect(g.x0, ly - 3, g.x1 - g.x0, 3);
+  // clavier
+  const nbN = [];
+  for (let i = 0; i < g.nb; i++){
+    const w = wiDe(g.lo) + i, m = 12 * (Math.floor(w / 7) + 5) + DEMI[(w % 7 + 7) % 7], x = g.x0 + i * kw, on = allumees.has(m);
+    rr(x + 1, ly + 2, kw - 2, g.kh - 4, 6); cx.fillStyle = on ? COUL[(w % 7 + 7) % 7] : p.wk; cx.fill();
+    cx.fillStyle = p.wkb; cx.fillRect(x + 1, ly + g.kh - 7, kw - 2, 4);
+    cx.fillStyle = on ? "#000" : (theme == "sombre" ? "#6a6458" : "#7b6c96"); cx.font = "600 10px Outfit"; cx.textAlign = "center";
+    cx.fillText(NOMS[(w % 7 + 7) % 7] + (dir == "P" ? "" : (Math.floor(w / 7) + 5 - 1)), x + kw / 2, ly + g.kh - 12);
+    if ([0,1,3,4,5].indexOf((w % 7 + 7) % 7) >= 0 && i < g.nb - 1) nbN.push([x + kw - kw * .3, m + 1]);
+  }
+  nbN.forEach(([x, m]) => { const on = allumees.has(m); rr(x, ly + 2, kw * .6, g.kh * .58, 5); cx.fillStyle = on ? ombre(couleur(m), .7) : p.bk; cx.fill(); });
+  // habillage de chaque direction
+  cx.textAlign = "left";
+  const score = Math.floor(Math.max(0, t) * 137) % 9000, serie = Math.max(0, Math.floor(t * 2.2)) % 40;
+  if (dir == "A" || dir == "C"){
+    cx.fillStyle = p.panel; cx.globalAlpha = .9; cx.fillRect(0, 0, W, 24); cx.globalAlpha = 1;
+    cx.fillStyle = p.txt; cx.font = "700 12px Outfit"; cx.fillText("La Lettre à Élise", 46, 16);
+    cx.fillStyle = p.dim; cx.font = "600 11px Outfit"; cx.fillText(`Score ${score}   ·   Série ${serie}   ·   ★★☆`, 250, 16);
+    rr(6, 3, 34, 18, 9); cx.fillStyle = p.chip; cx.fill(); cx.fillStyle = p.txt; cx.font = "700 11px Outfit"; cx.fillText("❚❚", 16, 16);
+    rr(W - 70, 3, 64, 18, 9); cx.fillStyle = p.chip; cx.fill(); cx.fillStyle = p.txt; cx.fillText("🐢 Lent", W - 60, 16);
+  } else if (dir == "B"){
+    cx.fillStyle = p.panel; cx.fillRect(0, 0, g.x0 - 6, H);
+    cx.fillStyle = p.txt; cx.font = "700 13px Outfit"; cx.fillText("La Lettre", 12, 24); cx.fillText("à Élise", 12, 40);
+    const lab = (y, a, b) => { cx.fillStyle = p.dim; cx.font = "600 9px Outfit"; cx.fillText(a, 12, y); cx.fillStyle = p.txt; cx.font = "800 20px Outfit"; cx.fillText(b, 12, y + 21); };
+    lab(70, "SCORE", score); lab(118, "SÉRIE", serie); lab(166, "ÉTOILES", "★★☆");
+    ["❚❚ Pause", "🐢 Lent", "◀ Airs"].forEach((b, i) => { rr(10, 228 + i * 36, g.x0 - 26, 28, 14); cx.fillStyle = p.chip; cx.fill(); cx.fillStyle = p.txt; cx.font = "600 12px Outfit"; cx.fillText(b, 22, 247 + i * 36); });
+  } else {
+    cx.fillStyle = p.panel; cx.fillRect(0, 0, W, 88);
+    cx.fillStyle = p.txt; cx.font = "700 15px Outfit"; cx.fillText("◀ Airs   La Lettre à Élise", 14, 28);
+    cx.fillStyle = p.dim; cx.font = "600 11px Outfit"; cx.fillText(`SCORE ${score}      SÉRIE ${serie}      ★★☆`, 14, 52);
+    // bouton d'octave et repère des notes hors écran
+    const hors = notes.some(n => t < n.t + n.d && n.t - t < 2.5 && (wiPortrait(n.m, g) < 0 || wiPortrait(n.m, g) >= g.nb));
+    rr(W - 128, 58, 116, 26, 13); cx.fillStyle = hors ? p.line : p.chip; cx.fill(); cx.fillStyle = hors ? "#000" : p.txt; cx.font = "700 11px Outfit";
+    cx.fillText(oct ? "▼ Octave grave" : "▲ Octave aiguë", W - 116, 77);
+    if (hors){ cx.globalAlpha = .5 + .5 * Math.sin(performance.now() / 120); cx.fillStyle = p.line; cx.fillRect(oct ? 0 : W - 6, g.top, 6, ly - g.top); cx.globalAlpha = 1; }
+    cx.fillStyle = p.dim; cx.font = "600 11px Outfit"; cx.fillText("Air difficile : tourne le", 14, 70); cx.fillText("téléphone pour 2 octaves ⟳", 14, 83);
+  }
+  requestAnimationFrame(dessine);
+}
+function poser(e){
+  const r = cv.getBoundingClientRect(), k = cv._k, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, g = geo(), H = cv._H, ly = H - g.kh, kw = (g.x1 - g.x0) / g.nb;
+  if (dir == "P" && y > 56 && y < 90 && x > cv._W - 130){ oct = 1 - oct; return; }
+  if (y < ly || x < g.x0) return;
+  const i = Math.floor((x - g.x0) / kw), w = wiDe(g.lo) + i, m = 12 * (Math.floor(w / 7) + 5) + DEMI[(w % 7 + 7) % 7];
+  const was = son; son = true; joueNote(m, .5); son = was;
+}
+cv.addEventListener("pointerdown", poser);
+document.querySelectorAll("#dir button").forEach(b => b.onclick = () => { document.querySelectorAll("#dir button").forEach(x => x.classList.toggle("on", x == b)); dir = b.dataset.d; $("txt").innerHTML = TXT[dir]; taille(); });
+document.querySelectorAll("#opt [data-t]").forEach(b => b.onclick = () => { document.querySelectorAll("#opt [data-t]").forEach(x => x.classList.toggle("on", x == b)); theme = b.dataset.t; });
+$("son").onclick = () => { son = !son; ctxSon(); $("son").textContent = son ? "🔇 Couper le son" : "🔊 Activer le son"; $("son").classList.toggle("on", son); };
+setInterval(() => { const t = ((performance.now() - t0) / 1000) % DUREE - 1.2; if (t < -1) joue.clear(); }, 200);
+window.addEventListener("resize", taille);
+$("txt").innerHTML = TXT.A; taille(); requestAnimationFrame(dessine);
+</script>
+</body>
+</html>

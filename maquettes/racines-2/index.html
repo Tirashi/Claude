@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Racines — maquette 2 : les vraies aquarelles</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Fraunces:ital,wght@1,600&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#4a3b4f}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#2b2733;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Nunito,system-ui,sans-serif;color:var(--ink);gap:8px;padding:6px}
+#phone{position:relative;width:min(100%,calc((100vh - 70px)*0.5),390px);aspect-ratio:390/780;overflow:hidden;background:#f6ecd8;border-radius:18px;user-select:none}
+#scene{position:absolute;left:0;top:0;width:390px;height:780px;transform-origin:0 0;overflow:hidden}
+#scene .p{position:absolute;transform:translate(-50%,-50%);pointer-events:none;max-width:none}
+#scene .pl{position:absolute;width:0;height:0;pointer-events:none}
+#scene .pl img{position:absolute;max-width:none}
+.sw{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;animation:sway 5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.hit{position:absolute;width:104px;height:116px;transform:translate(-50%,-80%);background:transparent;border:0;cursor:pointer;z-index:20}
+.hide{display:none!important}
+#papier{position:absolute;inset:0;pointer-events:none;z-index:15;mix-blend-mode:multiply;opacity:.5;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .34 0 0 0 .55 -.12'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+#nuit{position:absolute;inset:0;pointer-events:none;z-index:16;background:#2d3170;mix-blend-mode:multiply;opacity:0;transition:opacity .6s}
+#etoiles{position:absolute;inset:0;pointer-events:none;z-index:17;opacity:0;transition:opacity .6s}
+.night #nuit{opacity:.62}.night #etoiles{opacity:1}
+#etoiles i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff6c0;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+#pluie{position:absolute;inset:0;pointer-events:none;z-index:17;opacity:0;transition:opacity .5s;overflow:hidden}
+.rain #pluie{opacity:1}
+#pluie i{position:absolute;top:-30px;width:2px;height:16px;background:#7fa6c8;border-radius:2px;opacity:.7;transform:rotate(12deg);animation:fall 1s linear infinite}
+@keyframes fall{to{transform:translate(-30px,840px) rotate(12deg)}}
+.rain #voile{opacity:.28}
+#voile{position:absolute;inset:0;pointer-events:none;z-index:14;background:#8d9db0;mix-blend-mode:multiply;opacity:0;transition:opacity .5s}
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:6px;z-index:30}
+#seg{display:flex;border-radius:12px;overflow:hidden;background:rgba(255,251,242,.85);border:2px solid var(--ink)}
+#seg button{border:0;background:transparent;padding:6px 8px;font:800 11.5px Nunito;color:var(--ink);cursor:pointer}
+#seg button.on{background:#e8dcf6}
+#top .sp{flex:1}
+.ib{width:34px;height:34px;border-radius:12px;border:2px solid var(--ink);background:rgba(255,251,242,.85);font-size:17px;cursor:pointer}
+.ib.on{background:#e8dcf6}
+#titre{position:absolute;top:50px;left:0;right:0;text-align:center;z-index:18;pointer-events:none}
+#titre b{font:italic 600 27px Fraunces,serif;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#ban{position:absolute;top:92px;left:14px;right:14px;z-index:30;background:#fbf3e2;border:2px solid var(--ink);border-radius:14px 20px 13px 21px / 20px 13px 21px 14px;padding:8px 12px;font:700 13px Nunito;display:flex;gap:8px;align-items:center;box-shadow:0 3px 0 rgba(74,59,79,.25)}
+#ban span{flex:1}#ban button{border:0;background:none;font-size:16px;cursor:pointer;color:var(--ink)}
+#bar{position:absolute;left:10px;right:10px;bottom:10px;z-index:32;display:flex;gap:6px;background:#fbf3e2;border:2px solid var(--ink);border-radius:14px 20px 13px 21px / 20px 13px 21px 14px;padding:5px;box-shadow:0 3px 0 rgba(74,59,79,.25)}
+#bar button{flex:1;border:0;background:transparent;border-radius:11px;padding:7px 2px;font:800 12px Nunito;color:var(--ink);cursor:pointer}
+#bar button.on{background:#e8dcf6}
+#bar button i{display:block;font-style:normal;font-size:18px;line-height:1.1}
+#seeds{position:absolute;left:10px;right:10px;bottom:74px;z-index:30;display:flex;gap:6px;justify-content:center}
+.chip{background:#fbf3e2;border:2px solid var(--ink);border-radius:11px 16px 12px 17px / 16px 12px 17px 11px;padding:3px 10px;font:800 12px Nunito}
+#sheet{position:absolute;left:8px;right:8px;bottom:70px;z-index:40;background:#fbf3e2;border:2px solid var(--ink);border-radius:14px 20px 13px 21px / 20px 13px 21px 14px;padding:12px 14px 14px;box-shadow:0 4px 0 rgba(74,59,79,.3);transform:translateY(calc(100% + 100px));transition:transform .25s}
+#sheet.open{transform:none}
+#sheet h2{font:italic 600 20px Fraunces,serif}
+#sheet .x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--ink)}
+.tete{display:flex;gap:10px;align-items:center}
+.tete img{height:74px;width:auto;flex:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tag{background:#efe6f8;border-radius:10px;padding:3px 8px;font:700 12px Nunito}
+.barre{height:9px;border-radius:6px;background:#eadfcd;overflow:hidden;margin:6px 0 2px}
+.barre i{display:block;height:100%;background:#9bcf8a}
+.btns{display:flex;gap:6px;margin-top:8px}
+.btns button{flex:1;border:2px solid var(--ink);background:#fff;border-radius:11px 16px 12px 17px / 16px 12px 17px 11px;padding:8px 2px;font:800 12px Nunito;color:var(--ink);cursor:pointer}
+small{opacity:.75}
+#herb{position:absolute;inset:0;z-index:25;background:#f4ead6;padding:56px 14px 76px;overflow:auto}
+#herb h1{font:italic 600 24px Fraunces,serif;margin-bottom:2px}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.card{background:#fffbf2;border:2px solid var(--ink);border-radius:11px 16px 12px 17px / 16px 12px 17px 11px;padding:6px 4px 5px;text-align:center;font:800 11px Nunito;cursor:pointer;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.card img{height:92px;width:auto;max-width:100%;object-fit:contain}
+.card.vide{cursor:default;border-style:dashed;opacity:.8;justify-content:center}
+.card.vide img{filter:brightness(0);opacity:.14}
+#page{background:#fffbf2;border:2px solid var(--ink);border-radius:14px 20px 13px 21px / 20px 13px 21px 14px;padding:10px 12px;font:600 13px/1.45 Nunito;min-height:84px}
+#page b{font:italic 600 15px Fraunces,serif;display:block;margin-bottom:3px}
+.zz{position:absolute;font:700 18px Caveat,cursive;color:var(--ink);animation:zz 2.6s ease-out infinite;opacity:0}
+@keyframes zz{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(8px,-22px);opacity:0}}
+.gt{position:absolute;width:9px;height:12px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#8cc4ea;border:1.5px solid var(--ink);animation:goutte .9s ease-in 2;opacity:0}
+@keyframes goutte{0%{transform:translateY(-30px);opacity:0}30%{opacity:1}100%{transform:translateY(26px);opacity:0}}
+.et{position:absolute;font-size:16px;color:#f5c542;text-shadow:0 0 0 var(--ink);animation:etin 1.1s ease-out 1;opacity:0}
+@keyframes etin{0%{transform:scale(0);opacity:0}40%{opacity:1}100%{transform:scale(1.4) translateY(-16px);opacity:0}}
+.etiq{position:absolute;transform:translateX(-50%);font:700 15px/1 Caveat,cursive;color:var(--ink);white-space:nowrap;pointer-events:none;text-align:center}
+.etiq small{display:block;font:700 12px Caveat,cursive;opacity:.7}
+#legende{color:#d8d0e6;font:600 12px/1.4 Nunito;max-width:390px;text-align:center}
+#legende b{color:#fff}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div id="scene"></div>
+  <div id="voile"></div><div id="papier"></div><div id="nuit"></div><div id="etoiles"></div><div id="pluie"></div>
+
+  <div id="top">
+    <div id="seg"><button id="v1" class="on">1 · Carré</button><button id="v2">2 · Carnet</button><button id="v3">3 · De face</button></div>
+    <div class="sp"></div>
+    <button class="ib" id="bMeteo">☀️</button>
+    <button class="ib" id="bNuit">🌙</button>
+  </div>
+  <div id="titre"><b>Racines</b></div>
+  <div id="ban"><span>Pendant ton absence : 2 floraisons 🌸</span><button id="banX">✕</button></div>
+  <div id="seeds"><span class="chip">🌰 Graines : 3</span><span class="chip">🪴 9 / 12 parcelles</span></div>
+  <div id="sheet"><button class="x" id="shX">✕</button><div id="shBody"></div></div>
+  <div id="herb" class="hide">
+    <h1>Herbier</h1><small>6 espèces découvertes sur 60</small>
+    <div class="grille" id="grille"></div>
+    <div id="page"><b>Journal de l’ancien jardinier</b>Touche une espèce pour lire sa page.</div>
+  </div>
+  <div id="bar">
+    <button id="nIle" class="on"><i>🌿</i>Jardin</button>
+    <button id="nHerb"><i>📖</i>Herbier</button>
+    <button id="nGraines"><i>🌰</i>Graines</button>
+    <button id="nReg"><i>⚙️</i>Réglages</button>
+  </div>
+</div>
+<div id="legende"><b>Maquette 2 de Racines</b> — avec les vraies images : aquarelles botaniques de <b>Saironwen</b> (herbier) et aquarelle-crayon de <b>Lily Belmira</b> (plantes, décor). Plus d’île volante : un jardin au sol. Trois dispositions : <b>1</b> le carré vu de dessus, <b>2</b> le carnet du jardinier, <b>3</b> le jardin vu de face. Touche une parcelle ; ☀️/🌧️ météo, 🌙 nuit. Rien n’est sauvegardé.</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const phone=$('phone'),scene=$('scene');
+function fit(){scene.style.transform='scale('+(phone.clientWidth/390)+')';}
+new ResizeObserver(fit).observe(phone);fit();
+
+/* ---------- données ---------- */
+const SR={1:114/71,2:109/74,3:106/81,4:118/85,5:113/71,6:108/55};
+const SP={
+  mauve:{n:'Mauve-douce',plate:'tulipe',fl:3,hue:0,stem:2,fw:52,dot:'dot6',coul:'mauve',forme:'étoile',taille:'moyenne',page:'Elle pousse là où personne ne regarde. Je lui parle un peu chaque matin, elle ne répond jamais, mais elle s’ouvre.'},
+  soleil:{n:'Soleilline',plate:'jonquille',fl:4,hue:0,stem:1,fw:56,dot:'dot7',coul:'jaune',forme:'carrée',taille:'grande',page:'Elle suit la lumière, même quand il n’y en a pas. Têtue, comme moi.'},
+  givre:{n:'Givrette',plate:'marguerite',fl:7,hue:0,stem:4,fw:50,dot:'dot6',coul:'bleu glace',forme:'étoile',taille:'petite',page:'Une fleur étoilée qui préfère les matins frais. Elle brille un peu avant de fermer.'},
+  pomme:{n:'Pomme-rose',plate:'rose',fl:2,hue:0,stem:3,fw:52,dot:'dot7',coul:'rose',forme:'ronde',taille:'moyenne',page:'Les enfants la préfèrent aux autres : elle sent la compote de pommes.'},
+  cloche:{n:'Clochette',plate:'volubilis',fl:8,hue:-35,stem:5,fw:46,dot:'dot6',coul:'bleu nuit',forme:'pompon',taille:'moyenne',page:'Quand le vent passe, elle sonne. Presque. Il faut tendre l’oreille.'},
+  brume:{n:'Brume-bleue',plate:'iris',fl:7,hue:25,stem:6,fw:46,dot:'dot6',coul:'turquoise',forme:'étoile',taille:'petite',page:'Née d’un croisement, un matin de brouillard. Je ne l’avais pas prévue, elle est venue quand même.'}
+};
+const AUTRES=['nenuphar','orchidee','passiflore','poppy','sabot','lys'];
+const ETAT=['une graine en terre','une jeune pousse','un bouton prêt à s’ouvrir','en fleur','fait la sieste'];
+const GARDEN=[
+  {sp:'mauve',st:3},{sp:'givre',st:2,left:200,tot:360},{sp:'pomme',st:1,left:65,tot:240},
+  {sp:null},{sp:'soleil',st:3},{sp:'cloche',st:4},
+  {sp:'pomme',st:1,left:340,tot:480},{sp:'cloche',st:3},{sp:'mauve',st:0,left:38,tot:120}
+];
+const S={v:1,rain:false,night:false};
+
+/* ---------- plantes composées avec les pièces de Lily Belmira ---------- */
+function plantHTML(g,k,dl){
+  const P=SP[g.sp],st=g.st;
+  const im=(n,w,l,b,css)=>`<img src="img/${n}.png" style="width:${w}px;left:${l}px;bottom:${b}px;${css||''}">`;
+  const fh=`filter:hue-rotate(${P.hue}deg);`;
+  let o='';
+  if(st===0){
+    o=`<div style="position:absolute;left:${-11*k}px;bottom:${-3*k}px;width:${22*k}px;height:${9*k}px;border-radius:50%;background:#a9825f;opacity:.85"></div>`+im('b-dot12',12*k,-6*k,2*k,'filter:sepia(1) saturate(1.4) brightness(.7)');
+    return `<div class="pl"><div class="sw" style="animation-delay:-${dl}s">${o}</div></div>`;
+  }
+  if(st===1){const w=24*k;o=im('b-stem'+P.stem,w,-w/2,0);}
+  if(st===2){const w=30*k,h=w*SR[P.stem];o=im('b-stem'+P.stem,w,-w/2,0)+im('b-'+P.dot,15*k,-7.5*k,h-4*k,fh);}
+  if(st===3){const w=34*k,h=w*SR[P.stem],fw=P.fw*k;o=im('b-stem'+P.stem,w,-w/2,0)+im('b-flower'+P.fl,fw,-fw/2,h-fw*.28,fh);}
+  if(st===4){const w=30*k,h=w*SR[P.stem],fw=P.fw*k*.7;
+    o=`<div style="position:absolute;left:0;bottom:0;width:0;height:0;transform-origin:0 100%;transform:rotate(16deg)">`+im('b-stem'+P.stem,w,-w/2,0)+im('b-flower'+P.fl,fw,-fw/2,h-fw*.22,fh+'saturate(.45) brightness(1.08);transform:rotate(18deg)')+`</div><span class="zz" style="left:${12*k}px;bottom:${h*.9}px">z</span><span class="zz" style="left:${24*k}px;bottom:${h*1.05}px;animation-delay:1.2s;font-size:14px">z</span>`;
+  }
+  // l'ancrage est le pied de la plante : .sw a une hauteur nulle, bottom:Bpx remonte
+  return `<div class="pl"><div class="sw" style="animation-delay:-${dl}s">${o}</div></div>`;
+}
+function plateHTML(P,h,css){return `<img src="img/a-${P.plate}.png" style="height:${h}px;width:auto;${css||''}">`;}
+
+/* ---------- les trois dispositions ---------- */
+const P1=[],P2=[],P3=[];
+for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+  P1.push({x:82+j*113,y:288+i*112,k:1.1});
+  P2.push({x:78+j*117,y:272+i*132,k:1.1,rot:(i*3+j)%2?1.6:-1.8});
+}
+// de face : 3 rangées, de la plus lointaine à la plus proche
+[[430,.95],[522,1.12],[616,1.3]].forEach(([y,k],i)=>{for(let j=0;j<3;j++)P3.push({x:72+j*123+(i%2?24:0),y,k});});
+const POS={1:P1,2:P2,3:P3};
+const LOCK={
+  1:[{x:82,y:604},{x:195,y:604},{x:308,y:604}],
+  2:[{x:322,y:124}],
+  3:[{x:46,y:384},{x:344,y:388},{x:196,y:380}]
+};
+const IM=(n,x,y,w,css)=>`<img class="p" src="img/${n}.png" style="left:${x}px;top:${y}px;width:${w}px;${css||''}">`;
+const SOIL='filter:hue-rotate(-16deg) saturate(.62) brightness(.74);';
+const GREEN='filter:hue-rotate(38deg) saturate(.85);';
+
+function sceneHTML(){
+  const v=S.v,pos=POS[v];let s='';
+  if(v===1){
+    s+=`<div style="position:absolute;inset:0;background:#f6ecd8"></div>`;
+    // pelouse
+    s+=IM('b-bg2',195,170,560,GREEN+'opacity:.9')+IM('b-bg2',110,400,470,GREEN+'opacity:.95')+IM('b-bg2',290,480,470,GREEN+'opacity:.95')+IM('b-bg2',195,640,520,GREEN+'opacity:.9')+IM('b-bg2',60,560,300,GREEN)+IM('b-bg2',340,280,300,GREEN);
+    // haie
+    [[30,200,150,'leaves1'],[130,186,160,'leaves2'],[245,196,160,'leaves3'],[350,204,150,'leaves4'],[14,350,100,'leaves2'],[376,390,100,'leaves1'],[12,520,100,'leaves4'],[378,540,100,'leaves3']].forEach(a=>{s+=IM('b-'+a[3],a[0],a[1],a[2],'opacity:.96');});
+    // chemins et cailloux
+    s+=IM('b-bush2',44,228,84)+IM('b-bush4',352,232,88)+IM('b-bush3',200,206,80)+IM('b-rock1',36,640,50)+IM('b-rock5',360,650,56);
+    [[138,342,'grass4',40],[252,342,'grass5',44],[138,454,'grass1',40],[252,454,'grass7',40],[40,420,'grass5',44],[352,330,'grass4',40]].forEach(a=>{s+=IM('b-'+a[2],a[0],a[1],a[3]);});
+    // terre des parcelles
+    pos.forEach((p,i)=>{s+=IM('b-bg3',p.x,p.y,104,SOIL+(i===1?'':'')+'border-radius:8px');});
+    LOCK[1].forEach(l=>{s+=IM('b-grass5',l.x-18,l.y,40)+IM('b-grass7',l.x+22,l.y+4,34)+IM('b-rock3',l.x+2,l.y+10,40)+IM('b-grass4',l.x-6,l.y-14,36);});
+  } else if(v===2){
+    s+=`<div style="position:absolute;inset:0;background:#f8f0de;background-image:repeating-linear-gradient(transparent 0 26px,rgba(120,150,190,.28) 26px 27px)"></div><div style="position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,110,110,.45)"></div>`;
+    for(let k=0;k<12;k++)s+=`<div style="position:absolute;left:8px;top:${40+k*62}px;width:14px;height:14px;border-radius:50%;background:#3b3340;opacity:.8;box-shadow:inset 1px 2px 0 rgba(255,255,255,.25)"></div>`;
+    s+=`<div style="position:absolute;left:62px;top:92px;font:700 26px Caveat,cursive;color:#5b4a62;transform:rotate(-1.5deg)">Jeudi — mon jardin</div>`;
+    s+=IM('b-grass5',250,142,70,'opacity:.9')+IM('b-grass1',300,146,50,'opacity:.9');
+    pos.forEach((p,i)=>{
+      const g=GARDEN[i];
+      s+=`<div style="position:absolute;left:${p.x-52}px;top:${p.y-60}px;width:104px;height:118px;background:#fffdf6;border:1.5px solid rgba(74,59,79,.55);border-radius:3px;box-shadow:0 3px 6px rgba(74,59,79,.22);transform:rotate(${p.rot}deg)"></div>`;
+      s+=`<div style="position:absolute;left:${p.x-20}px;top:${p.y-70}px;width:40px;height:16px;background:rgba(244,196,206,.75);transform:rotate(${-p.rot*3}deg);border:1px solid rgba(74,59,79,.15)"></div>`;
+      if(g.sp)s+=`<div class="etiq" style="left:${p.x}px;top:${p.y+38}px">${SP[g.sp].n}<small>${g.st===3?'en fleur':g.st===4?'sieste':'dans '+fmt(g.left)}</small></div>`;
+    });
+    LOCK[2].forEach(l=>{s+=`<div style="position:absolute;left:${l.x-46}px;top:${l.y-36}px;width:92px;height:72px;background:#fbe9a0;box-shadow:0 3px 6px rgba(74,59,79,.25);transform:rotate(3deg);padding:8px 8px;font:700 15px/1.1 Caveat,cursive;color:#5b4a62">3 parcelles<br>à défricher<br><span style="font-size:12px;opacity:.7">touche-moi</span></div>`+IM('b-rock3',l.x+30,l.y+40,24);});
+  } else {
+    // de face : ciel, collines, haie, rangées
+    s+=`<div style="position:absolute;inset:0;background:linear-gradient(#e9f2f8,#fbf1de 55%,#f6e9cf)"></div>`;
+    s+=IM('b-bg1',140,110,560,'opacity:.85;filter:blur(1.5px)')+IM('b-bg1',330,220,300,'opacity:.45;filter:hue-rotate(-60deg) saturate(.8)');
+    s+=`<div style="position:absolute;left:290px;top:50px;width:84px;height:84px;border-radius:50%;background:radial-gradient(#fff4b8 30%,rgba(255,236,150,.0) 70%)"></div>`;
+    s+=IM('b-bg2',100,300,520,GREEN+'opacity:.8')+IM('b-bg2',330,320,460,GREEN+'opacity:.85')+IM('b-bg2',195,420,560,GREEN)+IM('b-bg2',100,600,520,GREEN)+IM('b-bg2',320,640,520,GREEN)+IM('b-bg2',195,740,560,GREEN);
+    [[24,296,80,'leaves2'],[110,284,110,'leaves1'],[225,290,120,'leaves3'],[330,282,110,'leaves4'],[380,300,70,'leaves2']].forEach(a=>{s+=IM('b-'+a[3],a[0],a[1],a[2],'opacity:.95');});
+    s+=IM('b-bush2',60,300,92)+IM('b-bush4',335,304,96)+IM('b-bush3',196,286,80);
+    [[430,0],[522,.6],[616,-.6]].forEach(a=>{s+=IM('b-bg3',195,a[0]+8,372,'filter:hue-rotate(-12deg) saturate(.7) brightness(.9);height:98px;opacity:.9;transform:translate(-50%,-50%) rotate('+a[1]+'deg)');});
+    [[34,420,'grass4',50],[352,426,'grass5',56],[26,510,'grass1',44],[362,506,'grass7',44],[30,606,'grass5',60],[360,612,'grass4',56],[200,722,'grass5',64],[70,742,'darkgrass4',90],[330,744,'darkgrass5',90]].forEach(a=>{s+=IM('b-'+a[2],a[0],a[1],a[3]);});
+    s+=IM('b-rock1',358,470,46)+IM('b-rock5',32,560,52);
+    LOCK[3].forEach(l=>{s+=IM('b-grass5',l.x-14,l.y,34)+IM('b-grass7',l.x+14,l.y+2,30)+IM('b-rock3',l.x,l.y+12,30);});
+  }
+  // plantes (de haut en bas pour que les plus proches passent devant)
+  const ord=pos.map((p,i)=>i).sort((a,b)=>pos[a].y-pos[b].y);
+  ord.forEach(i=>{
+    const p=pos[i],g=GARDEN[i];if(!g.sp)return;
+    if(v===2){
+      if(g.st===3){s+=`<div class="p" style="left:${p.x}px;top:${p.y-8}px;pointer-events:none;transform:translate(-50%,-50%) rotate(${p.rot}deg)">${plateHTML(SP[g.sp],98)}</div>`;}
+      else s+=`<div style="position:absolute;left:${p.x}px;top:${p.y+26}px;width:0;height:0">${plantHTML(g,p.k,i*.7).replace('class="pl"','class="pl" style="transform:rotate('+p.rot+'deg)"')}</div>`;
+    } else {
+      s+=`<div style="position:absolute;left:${p.x}px;top:${p.y+(v===1?24:0)}px;width:0;height:0">${plantHTML(g,p.k,i*.7)}</div>`;
+    }
+  });
+  s+=`<div id="fx" style="position:absolute;inset:0;pointer-events:none"></div>`;
+  pos.forEach((p,i)=>{s+=`<button class="hit" data-i="${i}" style="left:${p.x}px;top:${p.y+(v===1?40:v===3?10:68)}px"></button>`;});
+  LOCK[v].forEach((l,i)=>{s+=`<button class="hit" data-l="${i}" style="left:${l.x}px;top:${l.y+(v===2?44:30)}px;height:80px"></button>`;});
+  return s;
+}
+function build(){
+  scene.innerHTML=sceneHTML();
+  scene.querySelectorAll('.hit').forEach(b=>{b.onclick=()=>{if(b.dataset.l!==undefined)openLocked();else openPlot(+b.dataset.i);};});
+  $('titre').classList.toggle('hide',S.v===2);
+}
+function setV(v){S.v=v;['v1','v2','v3'].forEach((k,i)=>$(k).classList.toggle('on',i+1===v));build();}
+$('v1').onclick=()=>setV(1);$('v2').onclick=()=>setV(2);$('v3').onclick=()=>setV(3);
+
+/* ---------- météo, nuit ---------- */
+let rn='';for(let i=0;i<44;i++)rn+=`<i style="left:${(i*37)%400}px;animation-delay:-${((i*7)%10)/10}s;animation-duration:${.8+((i*3)%5)/10}s"></i>`;$('pluie').innerHTML=rn;
+let et='';for(let i=0;i<34;i++)et+=`<i style="left:${(i*53)%390}px;top:${(i*97)%330}px;animation-delay:-${(i%7)/3}s"></i>`;$('etoiles').innerHTML=et;
+$('bMeteo').onclick=function(){S.rain=!S.rain;this.textContent=S.rain?'🌧️':'☀️';phone.classList.toggle('rain',S.rain);};
+$('bNuit').onclick=function(){S.night=!S.night;this.classList.toggle('on',S.night);phone.classList.toggle('night',S.night);};
+$('banX').onclick=()=>$('ban').classList.add('hide');setTimeout(()=>$('ban').classList.add('hide'),9000);
+
+/* ---------- fiches ---------- */
+function closeSheet(){$('sheet').classList.remove('open');}$('shX').onclick=closeSheet;
+function fmt(m){const h=Math.floor(m/60),mm=m%60;return h?h+' h '+(mm<10?'0':'')+mm:mm+' min';}
+function openLocked(){
+  $('shBody').innerHTML='<h2>Parcelle à défricher</h2><div class="row"><span class="tag">🪨 Cailloux et ronces</span></div><small>Défriche-la pour agrandir le jardin : un nouvel emplacement, et la vue dézoome pour tout garder à l’écran.</small><div class="btns"><button>⛏️ Défricher</button></div>';
+  $('sheet').classList.add('open');
+}
+function openPlot(i){
+  const g=GARDEN[i];
+  if(!g.sp){
+    $('shBody').innerHTML='<h2>Emplacement libre</h2><small>Quelle graine veux-tu planter ?</small><div class="btns"><button data-s="mauve">Mauve-douce<br><small>fleurit en 4 h</small></button><button data-s="soleil">Soleilline<br><small>fleurit en 6 h</small></button><button data-s="givre">Givrette<br><small>fleurit en 10 min</small></button></div>';
+    $('sheet').classList.add('open');
+    $('shBody').querySelectorAll('button').forEach(b=>b.onclick=()=>{g.sp=b.dataset.s;g.st=0;g.left=g.tot=b.dataset.s==='givre'?10:b.dataset.s==='mauve'?240:360;build();openPlot(i);});
+    return;
+  }
+  const P=SP[g.sp],pct=g.tot?Math.round((1-g.left/g.tot)*100):100;
+  let info;
+  if(g.st===3)info='<small>Elle redonnera une graine dans environ 18 h.</small>';
+  else if(g.st===4)info='<small>Elle fait la sieste (pas arrosée depuis une semaine). Un peu d’eau la réveillera.</small>';
+  else info=`<div class="barre"><i style="width:${pct}%"></i></div><small>Fleurit dans ${fmt(g.left)}</small>`;
+  $('shBody').innerHTML=`<div class="tete">${plateHTML(P,74)}<div><h2>${P.n}</h2><div class="row"><span class="tag">${ETAT[g.st]}</span></div></div></div><div class="row"><span class="tag">Couleur : ${P.coul}</span><span class="tag">Forme : ${P.forme}</span><span class="tag">Taille : ${P.taille}</span></div>${info}
+  <div class="btns"><button id="bArr">💧 Arroser</button><button id="bEng">🌿 Engrais</button><button id="bTai">✂️ Tailler</button><button id="bOut">🧺 Arracher</button></div><small id="msg" style="display:block;margin-top:6px;min-height:16px"></small>`;
+  $('sheet').classList.add('open');
+  $('bArr').onclick=()=>{arroser(i);if(g.st===4){g.st=2;g.left=g.tot=60;$('msg').textContent='Elle se réveille, toute contente. ✨';setTimeout(build,700);}else $('msg').textContent='Ça fait du bien. 💧';};
+  $('bEng').onclick=()=>{$('msg').textContent='L’engrais oriente la couleur vers un ton plus vif.';};
+  $('bTai').onclick=()=>{$('msg').textContent='La taille oriente la plante vers un port plus compact.';};
+  $('bOut').onclick=()=>{g.sp=null;g.st=0;build();closeSheet();};
+}
+function arroser(i){
+  const p=POS[S.v][i],f=$('fx');let d='';
+  const y=p.y+(S.v===1?-6:-30);
+  for(let k=0;k<7;k++)d+=`<span class="gt" style="left:${p.x-28+k*9}px;top:${y-34}px;animation-delay:${k*.12}s"></span>`;
+  for(let k=0;k<4;k++)d+=`<span class="et" style="left:${p.x-22+k*14}px;top:${y-6}px;animation-delay:${.5+k*.15}s">✦</span>`;
+  f.insertAdjacentHTML('beforeend',d);setTimeout(()=>{f.innerHTML='';},2400);
+}
+/* ---------- navigation ---------- */
+function nav(id){['nIle','nHerb','nGraines','nReg'].forEach(k=>$(k).classList.toggle('on',k===id));
+  $('herb').classList.toggle('hide',id!=='nHerb');$('seeds').classList.toggle('hide',id==='nHerb');closeSheet();
+  if(id==='nGraines'){$('shBody').innerHTML='<h2>Graines</h2><div class="row"><span class="tag">🌰 Mauve-douce ×2</span><span class="tag">🌰 Givrette ×1</span></div><small>Les graines viennent de la récolte des fleurs et des découvertes (un oiseau qui passe, un nuage qui laisse tomber quelque chose).</small>';$('sheet').classList.add('open');}
+  if(id==='nReg'){$('shBody').innerHTML='<h2>Réglages</h2><div class="row"><span class="tag">📍 Ville : Rennes</span><span class="tag">Position du téléphone</span></div><div class="row"><span class="tag">🌙 Nuit : automatique</span><span class="tag">🔊 Sons d’ambiance</span><span class="tag">🎵 Musique douce</span></div>';$('sheet').classList.add('open');}
+}
+$('nIle').onclick=()=>nav('nIle');$('nHerb').onclick=()=>nav('nHerb');$('nGraines').onclick=()=>nav('nGraines');$('nReg').onclick=()=>nav('nReg');
+/* ---------- herbier ---------- */
+const FOUND=['mauve','soleil','givre','pomme','cloche','brume'];
+(function(){
+  const gr=$('grille');
+  FOUND.forEach((k,i)=>{const c=document.createElement('div');c.className='card';c.innerHTML=plateHTML(SP[k],92)+'<span>'+SP[k].n+'</span>';
+    c.onclick=()=>{$('page').innerHTML=`<b>Page ${i+1} — ${SP[k].n}</b>« ${SP[k].page} »<br><small>(texte provisoire)</small>`;};gr.appendChild(c);});
+  AUTRES.forEach(a=>{const c=document.createElement('div');c.className='card vide';c.innerHTML=`<img src="img/a-${a}.png">`;gr.appendChild(c);});
+})();
+setV(1);
+})();
+</script>
+</body>
+</html>

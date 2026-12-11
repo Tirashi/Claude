@@ -1,5 +1,11 @@
 # Suivi des chantiers (détails)
 
+## 09/12 : Mon journal, lot 1
+Annuler / refaire pour tout, tailles et pointes (stylo, crayon, feutre), sommaire en vignettes, date du jour, page en image (PNG), tourner la page en glissant ; lots 2 (maquette) et 3 notés dans [`journal.md`](journal.md) ; cache v203.
+
+## 09/12 : Mon journal, revue
+Bug de la page ajoutée qui recopiait le texte corrigé (`DOMPG`), revue du code et retouches visuelles (détail dans [`journal.md`](journal.md) § Revue du 09/12) ; cache v201.
+
 ## 06/12 : Mon journal
 Maquette 3 (packs itch.io) : le pixel pour le décor est refusé, textures dessinées retenues, mode expert gardé. Programmé dans `journal/` : étagère (tranches ajustées), couverture, pages (papiers, polices, mise en forme, Markdown, texte déplaçable, dessin vectoriel), atelier de tampons rognés, pose / rotation / taille, page qui tourne ; fiche, objet d'étagère, icône, jaquette, polices dans `polices/`, crédits, `sw.js` v200. Voir [`specs/journal.md`](journal.md).
 
@@ -317,3 +323,8 @@ Retour d'un testeur : après le combat d'Isée, téléporté au Hameau caché sa
 - Avant l'hiver (11/12) : bug corrigé : tracé de poteaux ou de tapis resté accroché à la souris quand le relâchement du clic se perdait (abandonné sans rien poser).
 - Avant l'hiver (11/12) : bug des minerais géants sur les tapis (échelle laissée par les aperçus de poteaux et de rangées) corrigé.
 - Avant l'hiver (11/12) : prix du menu en pastilles à icônes, traînées depuis la bouche des tubes, tuiles à icônes pour les recettes de l'assembleuse I ; **maquette 12** « le calcaire et le béton » (gisements de calcaire, cimenterie 3 calcaire + 1 charbon → 2 béton, béton dans le prix des bâtiments du milieu de partie).
+
+## 07/12 — Écrase ! : revue et six lots
+Revue du code proposée puis acceptée en entier : 1 corrections (savon jamais enregistré, message de fin, scarabée, pause en quittant), 2 petites améliorations (écran de fin, records, vibreur, barre de temps, bulles spéciales), 3 niveaux du jardin (sauterelle, escargot, reine), 4-5 défi du jour et chasse sans fin classés (`ecrase daily:<date>`, `sansfin`, SYNC 33), 6 bestiaire ; v207. Prochaine étape : tour des graphismes.
+Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau croqué ; maquette A/B/C, **A « Découpage »** choisie et appliquée ; leçon : trois calques par bestiole et par image = ~25 ms (abandonné), le liseré redessiné par un Proxy du contexte + une ombre commune à demi-résolution ≈ 3 ms.
+- 05/12 (v185) : **Racines M1** : prototype jouable dans `racines/` (démo sur l'accueil) : jardin de 12 parcelles en temps réel (4 stades, sieste après 72 h sans eau, arrosage = −6 % de durée), 12 espèces, graines prêtes 18 h après la floraison (2 graines, 22 % de mutation vers une espèce voisine), herbier, étable (cooldowns lait 8 h, laine 24 h, œufs 6 h, agrandissement 20 bois + 10 pierre), maison aménageable, mine, repousses (arbre 6 h, rocher 4 h, filon 12 h), sauvegarde locale + « Pendant ton absence », lumière auto selon l'heure. Interface Verre. Reste : météo, traversée, artefact, essai téléphone.

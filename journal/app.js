@@ -13,6 +13,23 @@ const PAPERS = [['uni','Uni'],['ligne','Ligné'],['marge','Marge'],['carreaux','
 const PAL = ['#1b1b1f','#ffffff','#e0475b','#8b3a2f','#f2a900','#ffe58a','#4f7a4a','#9fd36b','#2f6f73','#3d5afe','#6a4a8c','#ff8fb1','#c2703a','#e8c9a0','#8a8fa5','#3b2b1e'];
 const INKS = ['#2b2540','#c0392b','#2c6bb0','#2f7d4a','#111111'];
 const FONTS = [['comic','Comic',"'Comic Sans MS','Comic Neue',cursive"],['script','Script',"'Dancing Script',cursive"],['classique','Classique',"Lora,Georgia,serif"],['machine','Machine',"'Special Elite',monospace"],['main','Écriture',"Caveat,cursive"]];
+const SAFE = /^(B|I|U|S|STRIKE|EM|STRONG|DIV|P|BR|SPAN|FONT|H1|H2|H3|UL|OL|LI|BLOCKQUOTE)$/;
+function clean(html){   // ne garde que la mise en forme : pas de script, pas d'attribut on…, pas de lien
+  const t = document.createElement('template'); t.innerHTML = html || '';
+  const walk = n => [...n.childNodes].forEach(c => { if (c.nodeType === 3) return; if (c.nodeType !== 1 || !SAFE.test(c.tagName)){ if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|SVG|MATH|IMG|LINK|META)$/.test(c.tagName)){ walk(c); c.replaceWith(...c.childNodes); } else c.remove(); return; }
+    [...c.attributes].forEach(a => { if (!/^(style|color)$/.test(a.name) || /url|expression/i.test(a.value)) c.removeAttribute(a.name); }); walk(c); });
+  walk(t.content); return t.innerHTML;
+}
+/* papiers à lignes : période des lignes et position d'une ligne (en px de la page), pour poser le texte dessus */
+const RULE = {ligne: [28, 13], marge: [28, 13], carreaux: [24, 23]};
+const lineH = pg => { const r = RULE[pg.paper]; return r ? r[0] * Math.ceil(pg.fs * 1.05 / r[0]) + 'px' : '1.25'; };
+function alignLines(){   // décale le texte pour que le pied des lettres touche les lignes du papier
+  const tx = $('.sheet .txt[contenteditable]'), pg = DOMPG; if (!tx || !pg || !RULE[pg.paper]) return;
+  const [P, L] = RULE[pg.paper], pr = document.createElement('div');
+  pr.className = tx.className; pr.style.cssText = 'padding-top:0;visibility:hidden'; pr.innerHTML = 'x<span style="display:inline-block;width:0;height:0"></span>';
+  tx.parentNode.appendChild(pr); const b = pr.lastChild.offsetTop; pr.remove();
+  let pad = ((L - 1 - b) % P + P) % P; if (pad < 4) pad += P; tx.style.paddingTop = pad + 'px';
+}
 const fontCSS = k => (FONTS.find(f => f[0] === k) || FONTS[0])[2];
 
 /* ---------- sauvegarde ---------- */
@@ -24,23 +41,40 @@ function load(){
   return d;
 }
 let saveT = 0;
-function save(now){ clearTimeout(saveT); const go = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){ toast("Plus de place sur cet appareil : supprime un cahier ou des dessins."); } };
+function save(now){ clearTimeout(saveT); const go = () => { try { const j = JSON.stringify(D); localStorage.setItem(KEY, j); if (j.length > 3.5e6 && !save.warned){ save.warned = true; toast('Le journal devient lourd : pense à supprimer de vieux dessins.'); } } catch(e){ toast("Plus de place sur cet appareil : supprime un cahier ou des dessins."); } };
   if (now) go(); else saveT = setTimeout(go, 500); }
-function touch(b){ if (b) b.mod = Date.now(); save(); }
-function flush(){ const b = cur(); if (!b || S.scr !== 'page') return; const pg = b.pages[S.pg]; if (!pg) return;
+function touch(b){ if (b) b.mod = Date.now(); save(); clearTimeout(H.t); H.t = setTimeout(histCommit, 700); updUndo(); }
+/* annuler / refaire : instantanés du cahier ouvert (sans la date de modification ni la page en cours) */
+const H = {bid: null, last: '', back: [], fwd: [], t: 0};
+const bookJSON = b => JSON.stringify(b, (k, v) => k === 'mod' || k === 'last' ? undefined : v);
+function histSync(){ const b = cur(); if (!b){ H.bid = null; return; } if (H.bid !== b.id){ H.bid = b.id; H.last = bookJSON(b); H.back = []; H.fwd = []; } }
+function histCommit(){ clearTimeout(H.t); H.t = 0; const b = cur(); if (!b || H.bid !== b.id) return; const j = bookJSON(b); if (j === H.last) return;
+  H.back.push(H.last); if (H.back.length > 40) H.back.shift(); H.last = j; H.fwd = []; updUndo(); }
+function updUndo(){ $$('[data-undo]').forEach(x => x.disabled = !H.back.length && !H.t); $$('[data-redo]').forEach(x => x.disabled = !H.fwd.length); }
+function undo(dir){
+  flush(); histCommit(); const from = dir < 0 ? H.back : H.fwd, to = dir < 0 ? H.fwd : H.back; if (!from.length) return;
+  const b = cur(), prev = JSON.parse(H.last); to.push(H.last); H.last = from.pop(); const nb = JSON.parse(H.last), keep = {id: b.id, last: b.last};
+  let p = nb.pages.findIndex((pg, i) => JSON.stringify(pg) !== JSON.stringify(prev.pages[i])); if (p < 0 && nb.pages.length !== prev.pages.length) p = nb.pages.length - 1;
+  Object.keys(b).forEach(k => delete b[k]); Object.assign(b, nb, keep); b.mod = Date.now();
+  if (p >= 0) S.pg = p; S.pg = clamp(S.pg, 0, b.pages.length - 1); b.last = S.pg; DOMPG = null; save(); render(); toast(dir < 0 ? 'Annulé' : 'Refait');
+}
+let DOMPG = null;   // la page dont le texte est à l'écran (S.pg peut déjà viser la page suivante quand on tourne)
+function flush(){ const pg = DOMPG; if (!pg) return;
   const ta = $('.mdta'); if (ta) pg.md = ta.value; const tx = $('.txt:not(.mdv)'); if (tx && !pg.expert) pg.html = tx.innerHTML; }
 addEventListener('pagehide', () => { flush(); save(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden){ flush(); save(true); } });
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function newPage(paper = 'ligne', like){ return {paper, font: like ? like.font : 'comic', fs: like ? like.fs : 22, html: '', md: '', expert: false, items: [], strokes: []}; }
+function newPage(paper = 'ligne', like){ return {paper, d: Date.now(), font: like ? like.font : 'comic', fs: like ? like.fs : 22, html: '', md: '', expert: false, items: [], strokes: []}; }
 function newBook(t, c, x){ return {id: uid(), t, c, x, items: [], pages: [newPage('ligne')], mod: Date.now()}; }
 const cur = () => D.books.find(b => b.id === S.b);
 D = load();
 
 /* ---------- état de l'écran ---------- */
 const S = {scr: 'lib', b: null, pg: 0, mode: 'pen', sub: null, pc: INKS[0], draft: null, editing: null, from: 'lib', mdview: false,
-  ed: {n: 16, g: [], col: '#e0475b', tool: 'pen', sym: false, id: null, hist: []}};
+  tip: 'p', pw: 1, ed: {n: 16, g: [], col: '#e0475b', tool: 'pen', sym: false, id: null, hist: []}};
+const TIPS = [['p', 'Stylo', '✒️'], ['c', 'Crayon', '✏️'], ['f', 'Feutre', '🖊️']];
+const SIZES = {p: [2, 3.5, 6], c: [2, 3.5, 6], f: [5, 8, 12], m: [10, 16, 24], e: [12, 24, 40]};   // fin, moyen, gros
 
 /* ---------- textures de couverture et papiers (tout est dessiné en CSS) ---------- */
 const noise = (f, o) => "url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27" + f + "%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 " + o + " 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E')";
@@ -94,7 +128,6 @@ function stampURL(id){
   unpack(s).forEach((v, k) => { if (v){ x.fillStyle = v; x.fillRect(k % s.w, (k / s.w) | 0, 1, 1); } });
   return urlCache[id] = c.toDataURL();
 }
-const aspect = id => { const s = stampOf(id); return s ? s.h / s.w : 1; };
 const defaultSize = id => { const s = stampOf(id); return s ? Math.max(8, Math.min(40, s.w * 2.4)) : 20; };   // largeur en % du support
 
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -186,6 +219,7 @@ function fitSpine(title, w, h){
   let t = title; if (len(t, fs) > avail){ while (t.length > 1 && len(t + '…', fs) > avail) t = t.slice(0, -1); t = t.trimEnd() + '…'; }
   return {t, fs, len: Math.min(avail, Math.ceil(len(t, fs)) + 18)};
 }
+const lblFs = t => { const n = (t || '').length, w = Math.max(...(t || 'x').split(/\s+/).map(m => m.length)); return Math.round(clamp(Math.min(30 - Math.max(0, n - 10) * .45, 200 / Math.max(w, 1)), 16, 30)); };
 const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 function spineDims(b){ return {w: Math.round(clamp(34 + b.pages.length * 2.2, 36, 64)), h: 148 + (hash(b.id) % 5) * 9}; }
 function spineHTML(b){
@@ -197,15 +231,15 @@ function spineHTML(b){
 function viewLib(){
   const W = Math.min(innerWidth, 560) - 28 - 12, rows = []; let row = [], used = 0;
   D.books.concat([{plus: 1, pages: [], id: '+'}]).forEach(b => { const w = (b.plus ? 40 : spineDims(b).w) + 3; if (used + w > W && row.length){ rows.push(row); row = []; used = 0; } row.push(b); used += w; });
-  rows.push(row);
+  rows.push(row); while (rows.length < 3) rows.push([]);
   return `<div class="top">${window.ludoArtefact ? '' : '<a class="ludo-retour" href="../index.html">◀ Ludothèque</a>'}<span class="t">Ma bibliothèque</span><button class="ib" data-new="1">+ Nouveau</button></div>
-  <div class="shelf">${rows.map(r => `<div class="row">${r.map(b => b.plus ? '<button class="spine plus" data-new="1" title="Nouveau cahier">+</button>' : spineHTML(b)).join('')}</div>`).join('')}</div>
+  <div class="shelf">${rows.map((r, i) => `<div class="row">${r.length ? '' : i === rows.length - 1 ? '<span class="deco">🪴</span>' : ''}${r.map(b => b.plus ? '<button class="spine plus" data-new="1" title="Nouveau cahier">+</button>' : spineHTML(b)).join('')}</div>`).join('')}</div>
   <div class="hint">Touche un cahier pour le sortir de l'étagère, ou « + » pour en créer un nouveau.</div>`;
 }
 function viewCover(){
   const b = cur();
   return `<div class="top"><button class="ib" data-go="lib">‹ Étagère</button><span class="t" style="text-align:center">${esc(b.t)}</span></div>
-  <div class="cover-screen"><button class="book cv" data-read="1" style="border:0;padding:0;${cover(b.c, b.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl">${esc(b.t)}</span>${staticItems(b.items)}</button>
+  <div class="cover-screen"><button class="book cv" data-read="1" style="border:0;padding:0;${cover(b.c, b.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl" style="font-size:${lblFs(b.t)}px">${esc(b.t)}</span>${staticItems(b.items)}</button>
   <div class="acts"><button class="btn go" data-read="1">Ouvrir le journal (${b.pages.length} page${b.pages.length > 1 ? 's' : ''})</button><button class="btn" data-editcover="1">🎨 Modifier la couverture</button><button class="btn danger" data-delbook="1">Supprimer ce cahier</button></div></div>`;
 }
 const swatch = (c, att, on) => `<button class="sw ${on ? 'on' : ''}" ${att}="${c}" style="background:${c}"></button>`;
@@ -213,7 +247,7 @@ const trayHTML = () => `<div class="strip" style="max-width:none;justify-content
 function viewEdit(){
   const e = S.draft;
   return `<div class="top"><button class="ib" data-go="${S.editing ? 'cover' : 'lib'}">‹ Retour</button><span class="t" style="text-align:center">${S.editing ? 'Modifier la couverture' : 'Nouveau cahier'}</span></div>
-  <div class="edit"><div class="stage2" style="position:relative;display:flex;justify-content:center;width:100%"><div class="book cv" id="prev" style="${cover(e.c, e.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl" id="plbl">${esc(e.t || '…')}</span><div class="items"></div></div></div>
+  <div class="edit"><div class="stage2" style="position:relative;display:flex;justify-content:center;width:100%"><div class="book cv" id="prev" style="${cover(e.c, e.x)}"><span class="sp"></span><span class="strap"></span><span class="lbl" id="plbl" style="font-size:${lblFs(e.t)}px">${esc(e.t || '…')}</span><div class="items"></div></div></div>
    <div class="panel"><label class="l">Titre</label><input type="text" id="ttl" value="${esc(e.t)}" maxlength="30" autocomplete="off">
     <label class="l">Couleur</label><div class="swrow">${COLORS.concat(D.custom).map(c => swatch(c, 'data-col', c === e.c)).join('')}<label class="cp" title="Choisir une couleur"><input type="color" id="cpcov" value="${e.c}"></label></div>
     <label class="l">Texture</label><div class="txrow">${TEXS.map(([k, l]) => `<button class="tx ${k === e.x ? 'on' : ''}" data-tex="${k}" style="${cover(e.c, k)}">${l}</button>`).join('')}</div>
@@ -223,37 +257,48 @@ function viewEdit(){
 function viewPage(){
   const b = cur(), n = b.pages.length, pg = b.pages[S.pg];
   const write = S.mode === 'write', stampM = S.mode === 'stamp';
-  const colRow = (att, id) => `<div class="sub">${INKS.concat(D.custom).map(c => `<button class="sw ${c === S.pc && att === 'data-pc' ? 'on' : ''}" ${att}="${c}" style="background:${c}"></button>`).join('')}<label class="cp" title="Choisir une couleur"><input type="color" id="${id}" value="${/^#[0-9a-f]{6}$/i.test(S.pc) ? S.pc : '#000000'}"></label></div>`;
+  const sizes = m => SIZES[m].map((w, i) => `<button class="sz ${S.pw === i ? 'on' : ''}" data-pw="${i}" title="${['Fin', 'Moyen', 'Gros'][i]}"><i style="width:${Math.min(22, w + 2)}px;height:${Math.min(22, w + 2)}px"></i></button>`).join('');
+  const tips = S.mode === 'pen' ? TIPS.map(([k, l]) => `<button class="tip ${S.tip === k ? 'on' : ''}" data-tip="${k}">${l}</button>`).join('') + '<span class="sep"></span>' : '';
+  const colRow = (att, id) => (att === 'data-pc' ? `<div class="sub">${tips}${sizes(S.mode === 'marker' ? 'm' : S.tip)}</div>` : '') + `<div class="sub">${INKS.concat(D.custom).map(c => `<button class="sw ${c === S.pc && att === 'data-pc' ? 'on' : ''}" ${att}="${c}" style="background:${c}"></button>`).join('')}<label class="cp" title="Choisir une couleur"><input type="color" id="${id}" value="${/^#[0-9a-f]{6}$/i.test(S.pc) ? S.pc : '#000000'}"></label></div>`;
   const fmt = `<div class="sub fmt"><button data-fmt="bold" title="Gras"><b>G</b></button><button data-fmt="italic" title="Italique"><i>I</i></button><button data-fmt="underline" title="Souligné"><u>S</u></button><button data-fmt="strikeThrough" title="Barré"><s>B</s></button><button data-fs="-1" title="Plus petit">A−</button><button data-fs="1" title="Plus grand">A+</button><button data-subfont="1" title="Police">Aa</button><button data-addtxt="1" title="Zone de texte déplaçable">T＋</button><button data-expert="1" class="${pg.expert ? 'on' : ''}" title="Mode expert (Markdown)">&lt;/&gt;</button></div>`;
   let sub;
-  if (S.sub === 'paper') sub = `<div class="sub">${PAPERS.map(([k, l]) => `<button class="pp ${pg.paper === k ? 'on' : ''}" data-paper="${k}" style="${paperCSS(k)}">${l}</button>`).join('')}<button class="mk" data-delpage="1">🗑 Page</button></div>`;
+  if (S.sub === 'paper') sub = `<div class="sub"><button class="mk" data-today="1">📅 Date du jour</button><button class="mk" data-png="1">🖼 Enregistrer en image</button></div><div class="sub">${PAPERS.map(([k, l]) => `<button class="pp ${pg.paper === k ? 'on' : ''}" data-paper="${k}" style="${paperCSS(k)}">${l}</button>`).join('')}<button class="mk" data-delpage="1">🗑 Page</button></div>`;
   else if (S.sub === 'font') sub = `<div class="sub">${FONTS.map(f => `<button class="fch ${pg.font === f[0] ? 'on' : ''}" data-font="${f[0]}" style="font-family:${f[2]}">${f[1]}</button>`).join('')}</div>`;
   else if (stampM) sub = trayHTML();
   else if (write) sub = pg.expert ? `<div class="sub fmt"><button data-fs="-1">A−</button><button data-fs="1">A+</button><button data-subfont="1">Aa</button><button data-mdview="1" style="width:auto;padding:0 12px">${S.mdview ? '✎ Source' : '👁 Aperçu'}</button><button data-expert="1" class="on" title="Quitter le mode expert">&lt;/&gt;</button></div><div class="mdhelp"># Titre &nbsp; **gras** &nbsp; *italique* &nbsp; __souligné__ &nbsp; ~~barré~~ &nbsp; - liste &nbsp; &gt; citation</div>` : fmt + colRow('data-tc', 'cpkt');
-  else if (S.mode === 'eraser') sub = '<div class="sub" style="font-size:13px;opacity:.7;min-height:38px">La gomme efface le dessin.</div>';
+  else if (S.mode === 'eraser') sub = `<div class="sub">${sizes('e')}</div><div class="sub" style="font-size:13px;opacity:.7">La gomme efface le dessin, pas le texte.</div>`;
   else sub = colRow('data-pc', 'cpk');
-  const txtEl = pg.expert ? (S.mdview ? `<div class="txt mdv">${mdToHtml(pg.md)}</div>` : `<textarea class="mdta" spellcheck="false">${esc(pg.md)}</textarea>`) : `<div class="txt ${pg.paper}" contenteditable="true" spellcheck="false">${pg.html}</div>`;
+  const txtEl = pg.expert ? (S.mdview ? `<div class="txt mdv">${mdToHtml(pg.md)}</div>` : `<textarea class="mdta" spellcheck="false">${esc(pg.md)}</textarea>`) : `<div class="txt ${pg.paper}" contenteditable="true" spellcheck="false">${clean(pg.html)}</div>`;
   return `<div class="top"><button class="ib" data-go="cover">‹</button><span class="t">${esc(b.t)}</span><button class="ib" data-editcover="1">🎨</button></div>
-  <div class="stage"><div class="sheetbox"><div class="sheet ${write || stampM ? 'nodraw' : 'drawing'}" style="${paperCSS(pg.paper)};--pf:${fontCSS(pg.font)};--fs:${pg.fs}px">${txtEl}<div class="items"></div></div></div></div>
-  <div class="pg"><button data-pg="-1" title="Page précédente">‹</button><span>Page ${S.pg + 1} / ${n}</span><button data-pg="1" title="Page suivante">›</button><button data-add="1">+ page</button><button data-subpaper="1">📄 Papier</button>${write || stampM ? '' : '<button data-undo="1" title="Annuler le dernier trait">↶</button>'}</div>
-  <div class="bar"><div class="tools">${[['write', '⌨ Écrire'], ['pen', '✏ Stylo'], ['marker', '🖍 Surl.'], ['eraser', '⌫ Gomme'], ['stamp', '🔖 Tampon']].map(([k, l]) => `<button class="${k === S.mode && !S.sub ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>${sub}</div>`;
+  <div class="stage"><div class="sheetbox"><div class="sheet ${write || stampM ? 'nodraw' : 'drawing'}${stampM ? ' stampm' : ''}" style="${paperCSS(pg.paper)};--pf:${fontCSS(pg.font)};--fs:${pg.fs}px;--lh:${lineH(pg)}">${txtEl}<div class="items"></div><div class="folio">${pg.d ? new Date(pg.d).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + ' · ' : ''}${S.pg + 1}</div></div><div class="edge"></div><div class="swz l"></div><div class="swz r"></div></div></div>
+  <div class="pg"><button data-pg="-1" title="Page précédente">‹</button><button class="pgn" data-toc="1" title="Sommaire">▦ ${S.pg + 1} / ${n}</button><button data-pg="1" title="Page suivante">›</button><button data-add="1" title="Ajouter une page">＋ page</button><button data-subpaper="1" class="${S.sub === 'paper' ? 'on' : ''}" title="Papier, date, image, supprimer">📄</button><button data-undo="1" title="Annuler" ${H.back.length || H.t ? '' : 'disabled'}>↶</button><button data-redo="1" title="Refaire" ${H.fwd.length ? '' : 'disabled'}>↷</button></div>
+  <div class="bar"><div class="tools">${[['write', '⌨', 'Écrire'], ['pen', (TIPS.find(t => t[0] === S.tip) || TIPS[0])[2], (TIPS.find(t => t[0] === S.tip) || TIPS[0])[1]], ['marker', '🖍️', 'Surligner'], ['eraser', '🧽', 'Gomme'], ['stamp', '🔖', 'Tampons']].map(([k, i, l]) => `<button class="${k === S.mode && !S.sub ? 'on' : ''}" data-mode="${k}"><span class="ic">${i}${k === 'pen' || k === 'marker' ? `<i class="dot" style="background:${esc(S.pc)}"></i>` : ''}</span>${l}</button>`).join('')}</div>${sub}</div>`;
 }
 function fit(){
   const st = $('.stage'), box = $('.sheetbox'); if (!st || !box) return;
   const s = Math.min((st.clientWidth - 24) / PW, (st.clientHeight - 8) / PH); S.scale = s;
   box.style.width = PW * s + 'px'; box.style.height = PH * s + 'px'; $('.sheet').style.transform = `scale(${s})`;
 }
-addEventListener('resize', () => { if (S.scr === 'page') fit(); });
+let rzT = 0, rzW = innerWidth;
+addEventListener('resize', () => { if (S.scr === 'page') fit(); else if (S.scr === 'lib' && innerWidth !== rzW){ clearTimeout(rzT); rzT = setTimeout(() => { rzW = innerWidth; render(); }, 150); } });
 
 /* ---------- dessin à main levée (traits vectoriels : petits à sauvegarder, nets à toutes les tailles) ---------- */
 let CV = null;
+const grain = {};
+function pencil(g, c){   // motif granuleux de la couleur du crayon
+  if (!grain[c]){ const t = document.createElement('canvas'); t.width = t.height = 48; const x = t.getContext('2d'); let r = 7;
+    for (let i = 0; i < 48 * 48; i++){ r = (r * 16807) % 2147483647; const a = (r % 1000) / 1000; if (a < .72){ x.globalAlpha = .35 + a * .85; x.fillStyle = c; x.fillRect(i % 48, (i / 48) | 0, 1, 1); } }
+    grain[c] = t; }
+  return g.createPattern(grain[c], 'repeat');
+}
 function drawStroke(g, s){
-  const p = s.p; g.globalCompositeOperation = s.m === 'e' ? 'destination-out' : 'source-over'; g.globalAlpha = s.m === 'm' ? .35 : 1;
-  g.strokeStyle = g.fillStyle = s.c || '#000'; g.lineWidth = s.w; g.lineCap = g.lineJoin = 'round';
+  const p = s.p; g.globalCompositeOperation = s.m === 'e' ? 'destination-out' : 'source-over'; g.globalAlpha = s.m === 'm' ? .35 : s.m === 'c' ? .9 : 1;
+  g.strokeStyle = g.fillStyle = s.m === 'c' ? pencil(g, s.c || '#000') : s.c || '#000'; g.lineWidth = s.w; g.lineCap = g.lineJoin = 'round';
+  g.shadowBlur = s.m === 'f' ? s.w * .35 : 0; g.shadowColor = s.m === 'f' ? s.c : 'transparent';
   if (p.length < 4){ g.beginPath(); g.arc(p[0], p[1], s.w / 2, 0, 7); g.fill(); return; }
   g.beginPath(); g.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length - 2; i += 2) g.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
-  g.lineTo(p[p.length - 2], p[p.length - 1]); g.stroke();
+  g.lineTo(p[p.length - 2], p[p.length - 1]); g.stroke(); g.shadowBlur = 0;
 }
 function replay(){ const {g, cv} = CV; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.restore(); cur().pages[S.pg].strokes.forEach(s => drawStroke(g, s)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
 function setupCanvas(){
@@ -262,11 +307,11 @@ function setupCanvas(){
   const g = cv.getContext('2d'); g.scale(k, k); CV = {cv, g}; replay();
   let st = null;
   const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * PW * 10) / 10, Math.round((e.clientY - r.top) / r.height * PH * 10) / 10]; };
-  cv.onpointerdown = e => { if (e.button) return; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e), m = S.mode === 'marker' ? 'm' : S.mode === 'eraser' ? 'e' : 'p';
-    st = {m, c: m === 'e' ? '#000' : S.pc, w: m === 'm' ? 16 : m === 'e' ? 24 : 3, p: [x, y]}; drawStroke(g, st); };
-  cv.onpointermove = e => { if (!st) return; const [x, y] = pos(e), n = st.p.length; if (Math.hypot(x - st.p[n - 2], y - st.p[n - 1]) < 1.5) return;
+  cv.onpointerdown = e => { if (e.button || !e.isPrimary || st) return; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e), m = S.mode === 'marker' ? 'm' : S.mode === 'eraser' ? 'e' : S.tip;
+    st = {m, c: m === 'e' ? '#000' : S.pc, w: SIZES[m][S.pw], p: [x, y]}; drawStroke(g, st); };
+  cv.onpointermove = e => { if (!st || !e.isPrimary) return; const [x, y] = pos(e), n = st.p.length; if (Math.hypot(x - st.p[n - 2], y - st.p[n - 1]) < 1.5) return;
     st.p.push(x, y); const seg = {m: st.m, c: st.c, w: st.w, p: st.p.slice(-4)}; if (seg.p.length === 4) drawStroke(g, seg); };
-  cv.onpointerup = cv.onpointercancel = () => { if (!st) return; pg.strokes.push(st); const wasM = st.m === 'm'; st = null; if (wasM) replay(); touch(cur()); };
+  cv.onpointerup = cv.onpointercancel = e => { if (!st || !e.isPrimary) return; pg.strokes.push(st); const wasM = /[mcf]/.test(st.m); st = null; if (wasM) replay(); touch(cur()); histCommit(); };
 }
 
 /* ---------- atelier de tampons ---------- */
@@ -287,8 +332,8 @@ function setupEd(){
   const e = S.ed, cv = $('#sed'), x = cv.getContext('2d');
   const paint = () => { const c = 640 / e.n; x.clearRect(0, 0, 640, 640);
     for (let j = 0; j < e.n; j++) for (let i = 0; i < e.n; i++){ x.fillStyle = (i + j) % 2 ? '#e9e9ef' : '#fff'; x.fillRect(i * c, j * c, c, c); const v = e.g[j * e.n + i]; if (v){ x.fillStyle = v; x.fillRect(i * c, j * c, c, c); } }
-    x.strokeStyle = '#0000001c'; x.lineWidth = 1; x.beginPath(); for (let k = 0; k <= e.n; k++){ x.moveTo(k * c, 0); x.lineTo(k * c, 640); x.moveTo(0, k * c); x.lineTo(640, k * c); } x.stroke();
-    const p = packStamp(e.n, e.g), pv = $('#pv'); if (p){ const c2 = document.createElement('canvas'); c2.width = p.w; c2.height = p.h; const y = c2.getContext('2d'); unpack(p).forEach((v, k) => { if (v){ y.fillStyle = v; y.fillRect(k % p.w, (k / p.w) | 0, 1, 1); } }); pv.src = c2.toDataURL(); pv.style.width = Math.min(64, p.w * 3) + 'px'; pv.style.height = Math.min(64, p.h * 3) * (p.h / p.w > 1 ? 1 : 1) + 'px'; pv.style.height = 'auto'; pv.hidden = false; } else pv.hidden = true; };
+    [[1, '#0000001c', 1], [4, '#00000033', 1], [e.n / 2, '#3d5afe66', 2]].forEach(([q, col, lw]) => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); for (let k = 0; k <= e.n; k += q){ x.moveTo(k * c, 0); x.lineTo(k * c, 640); x.moveTo(0, k * c); x.lineTo(640, k * c); } x.stroke(); });
+    const p = packStamp(e.n, e.g), pv = $('#pv'); if (p){ const c2 = document.createElement('canvas'); c2.width = p.w; c2.height = p.h; const y = c2.getContext('2d'); unpack(p).forEach((v, k) => { if (v){ y.fillStyle = v; y.fillRect(k % p.w, (k / p.w) | 0, 1, 1); } }); pv.src = c2.toDataURL(); pv.style.width = Math.min(64, p.w * 3) + 'px'; pv.style.height = 'auto'; pv.hidden = false; } else pv.hidden = true; };
   const set = (i, j) => { if (i < 0 || j < 0 || i >= e.n || j >= e.n) return; const v = e.tool === 'eraser' ? '' : e.col; e.g[j * e.n + i] = v; if (e.sym) e.g[j * e.n + (e.n - 1 - i)] = v; };
   const fill = (i, j) => { const t = e.g[j * e.n + i]; if (t === e.col) return; const st = [[i, j]]; while (st.length){ const [a, b] = st.pop(); if (a < 0 || b < 0 || a >= e.n || b >= e.n || e.g[b * e.n + a] !== t) continue; e.g[b * e.n + a] = e.col; st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); } };
   const cell = ev => { const q = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - q.left) / q.width * e.n), Math.floor((ev.clientY - q.top) / q.height * e.n)]; };
@@ -300,21 +345,83 @@ function setupEd(){
 }
 
 /* ---------- affichage ---------- */
-const VIEWS = {lib: viewLib, cover: viewCover, edit: viewEdit, page: viewPage, stamp: viewStamp};
+function viewToc(){
+  const b = cur(), day = t => new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+  const tbs = its => its.filter(i => i.k === 't').map(i => `<div class="cst ctb" style="left:${i.x}%;top:${i.y}%">${esc(i.t)}</div>`).join('');
+  return `<div class="top"><button class="ib" data-go="page">‹</button><span class="t">Sommaire · ${esc(b.t)}</span></div>
+  <div class="toc">${b.pages.map((p, i) => `<button class="th ${i === S.pg ? 'on' : ''}" data-goto="${i}"><div class="wrap"><div class="sheet" style="${paperCSS(p.paper)};--pf:${fontCSS(p.font)};--fs:${p.fs}px;--lh:${lineH(p)}"><div class="txt ${p.paper}">${p.expert ? mdToHtml(p.md) : clean(p.html)}</div><canvas data-i="${i}" width="240" height="347"></canvas>${staticItems(p.items)}${tbs(p.items)}</div></div><span>${i + 1}${p.d ? ' · ' + day(p.d) : ''}</span></button>`).join('')}
+  <button class="th plus" data-add="1"><div class="wrap">+</div><span>Nouvelle page</span></button></div>`;
+}
+function drawThumbs(){
+  const b = cur(); $$('.th .wrap').forEach(w => w.style.setProperty('--k', w.clientWidth / PW));
+  $$('.th canvas').forEach(cv => { const g = cv.getContext('2d'); g.scale(cv.width / PW, cv.height / PH); b.pages[+cv.dataset.i].strokes.forEach(s => drawStroke(g, s)); });
+  const on = $('.th.on'); if (on) on.scrollIntoView({block: 'center'});
+}
+
+/* ---------- page enregistrée en image (PNG) : papier, texte, dessin et tampons redessinés sur un canvas ---------- */
+function drawPaper(g, m){
+  const ln = '#9db6d6'; g.fillStyle = '#fbf3df'; g.fillRect(0, 0, PW, PH);
+  if (m === 'vieux'){ g.save(); g.translate(PW / 2, PH / 2); g.scale(1, PH / PW); const gr = g.createRadialGradient(0, 0, 0, 0, 0, PW / 2 * Math.SQRT2); gr.addColorStop(.45, '#f3e3bd'); gr.addColorStop(1, '#d8b77a'); g.fillStyle = gr; g.fillRect(-PW / 2, -PW / 2, PW, PW); g.restore();
+    let r = 3; g.fillStyle = '#7a5a2a'; for (let i = 0; i < 900; i++){ r = (r * 16807) % 2147483647; const x = r % PW; r = (r * 16807) % 2147483647; g.globalAlpha = .05 + (r % 7) / 100; g.fillRect(x, r % PH, 1.4, 1.4); } g.globalAlpha = 1; }
+  g.fillStyle = ln;
+  if (m === 'ligne' || m === 'marge') for (let y = 13; y < PH; y += 28) g.fillRect(0, y, PW, 1);
+  if (m === 'marge'){ g.fillStyle = '#e0746a'; g.fillRect(52, 0, 2, PH); }
+  if (m === 'carreaux'){ for (let k = 23; k < PH; k += 24){ g.fillRect(0, k, PW, 1); if (k < PW) g.fillRect(k, 0, 1, PH); } }
+  if (m === 'points') for (let y = -1; y < PH; y += 22) for (let x = -1; x < PW; x += 22){ g.beginPath(); g.arc(x, y, 1.4, 0, 7); g.fill(); }
+}
+function drawTexts(g, root, sr, sc){
+  const rg = document.createRange(), wk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = wk.nextNode())){
+    const el = n.parentElement, cs = getComputedStyle(el), fs = parseFloat(cs.fontSize); let deco = '';
+    for (let e = el; e; e = e.parentElement){ deco += getComputedStyle(e).textDecorationLine; if (e === root) break; }
+    g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.fillStyle = cs.color; g.textBaseline = 'alphabetic';
+    const mt = g.measureText('Hg'), asc = mt.fontBoundingBoxAscent || fs * .8;
+    const piece = (t, r) => { const x = (r.left - sr.left) / sc, base = (r.top - sr.top) / sc + asc, w = r.width / sc; g.fillText(t, x, base);
+      if (deco.includes('underline')) g.fillRect(x, base + fs * .12, w, Math.max(1, fs / 15)); if (deco.includes('line-through')) g.fillRect(x, base - fs * .28, w, Math.max(1, fs / 15)); };
+    const re = /\S+/g, txt = n.textContent; let m;
+    while ((m = re.exec(txt))){ rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects();
+      if (rs.length === 1) piece(m[0], rs[0]);
+      else for (let i = 0; i < m[0].length; i++){ rg.setStart(n, m.index + i); rg.setEnd(n, m.index + i + 1); const r = rg.getClientRects()[0]; if (r) piece(m[0][i], r); } }
+  }
+}
+async function exportPNG(){
+  flush(); const b = cur(), pg = b.pages[S.pg], sheet = $('.sheet'); if (!sheet) return;
+  const K = 3, c = document.createElement('canvas'); c.width = PW * K; c.height = PH * K; const g = c.getContext('2d'); g.scale(K, K);
+  drawPaper(g, pg.paper);
+  const sr = sheet.getBoundingClientRect(), sc = sr.width / PW; let tx = sheet.querySelector('.txt'), tmp = null;
+  if (!tx){ tmp = document.createElement('div'); tmp.className = 'txt mdv'; tmp.innerHTML = mdToHtml(pg.md); sheet.appendChild(tmp); tx = tmp; }
+  drawTexts(g, tx, sr, sc); if (tmp) tmp.remove();
+  const L = document.createElement('canvas'); L.width = c.width; L.height = c.height; const lg = L.getContext('2d'); lg.scale(K, K); pg.strokes.forEach(s => drawStroke(lg, s)); g.drawImage(L, 0, 0, PW, PH);
+  g.imageSmoothingEnabled = false;
+  for (const it of pg.items.filter(i => i.k === 's')){ const im = new Image(); im.src = stampURL(it.sid); try { await im.decode(); } catch(e){ continue; }
+    const w = it.s / 100 * PW, h = w * im.height / im.width; g.save(); g.translate(it.x / 100 * PW, it.y / 100 * PH); g.rotate((it.r || 0) * Math.PI / 180); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }
+  $$('.sheet .tbe').forEach(t => drawTexts(g, t, sr, sc));
+  g.font = '500 11px Outfit'; g.fillStyle = '#2b254088'; g.textAlign = 'right'; g.fillText((pg.d ? new Date(pg.d).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + ' · ' : '') + (S.pg + 1), PW - 14, PH - 10);
+  const name = `${(b.t || 'Journal').replace(/[\\/:*?"<>|]/g, '')} - page ${S.pg + 1}.png`;
+  c.toBlob(async bl => {
+    if (!bl){ toast("L'image n'a pas pu être faite."); return; }
+    const f = new File([bl], name, {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [f]})){ try { await navigator.share({files: [f], title: b.t}); return; } catch(e){ if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('Image enregistrée');
+  }, 'image/png');
+}
+const VIEWS = {lib: viewLib, cover: viewCover, edit: viewEdit, page: viewPage, stamp: viewStamp, toc: viewToc};
 const pageCfg = () => ({bar: () => $('.stage'), change: () => touch(cur())});
 const coverCfg = () => ({bar: () => $('.edit .stage2'), change: () => {}});
 function snapshot(){
   const box = $('.sheetbox'); if (!box) return null; const c = box.cloneNode(true), cv = box.querySelector('canvas'), cc = c.querySelector('canvas');
-  if (cc){ const im = document.createElement('img'); im.src = cv.toDataURL(); im.style.cssText = `position:absolute;inset:0;width:${PW}px;height:${PH}px;z-index:2`; cc.replaceWith(im); }
-  c.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable')); c.querySelectorAll('.selbar,.rot,.hd').forEach(e => e.remove());
+  if (cc){ cc.width = cv.width; cc.height = cv.height; cc.getContext('2d').drawImage(cv, 0, 0); }
+  c.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable')); c.querySelectorAll('.selbar,.rot,.hd,.swz').forEach(e => e.remove());
   return {el: c, left: box.offsetLeft, top: box.offsetTop};
 }
 function render(flip){
-  flush(); const snap = flip ? snapshot() : null; SEL = null;
+  flush(); histCommit(); histSync(); const snap = flip ? snapshot() : null; SEL = null;
+  DOMPG = S.scr === 'page' ? cur().pages[S.pg] : null;
   $('#app').innerHTML = VIEWS[S.scr]();
-  if (S.scr === 'page'){ fit(); setupCanvas(); mountItems($('.sheet .items'), cur().pages[S.pg].items, pageCfg()); }
+  if (S.scr === 'page'){ fit(); alignLines(); setupCanvas(); mountItems($('.sheet .items'), cur().pages[S.pg].items, pageCfg()); }
   else if (S.scr === 'edit') mountItems($('#prev .items'), S.draft.items, coverCfg());
   else if (S.scr === 'stamp') setupEd();
+  else if (S.scr === 'toc') drawThumbs();
   if (S.pending){ const id = S.pending; S.pending = null; putStamp(id); }
   if (snap){ const st = $('.stage'); snap.el.classList.add('flipov', flip); snap.el.style.position = 'absolute'; snap.el.style.left = snap.left + 'px'; snap.el.style.top = snap.top + 'px'; st.appendChild(snap.el); snap.el.onanimationend = ev => { if (ev.target === snap.el) snap.el.remove(); }; }
 }
@@ -322,7 +429,16 @@ function putStamp(id){   // pose un tampon sur la page ou la couverture en cours
   const page = S.scr === 'page', items = page ? cur().pages[S.pg].items : S.draft.items, layer = page ? $('.sheet .items') : $('#prev .items'), cfg = page ? pageCfg() : coverCfg();
   addStamp(items, id); mountItems(layer, items, cfg); const el = layer.lastChild; select(el, items[items.length - 1], items, cfg); cfg.change();
 }
-const go = scr => { S.scr = scr; S.sub = null; render(); };
+function turn(dir){ const b = cur(), np = clamp(S.pg + dir, 0, b.pages.length - 1); if (np === S.pg) return; S.pg = np; b.last = np; render(dir > 0 ? 'F' : 'B'); }
+document.addEventListener('pointerdown', e => { const z = e.target.closest && e.target.closest('.swz'); if (!z) return; e.preventDefault(); const x0 = e.clientX; z.setPointerCapture(e.pointerId);
+  z.onpointerup = ev => { z.onpointerup = null; const dx = ev.clientX - x0; if (Math.abs(dx) > 30) turn(dx < 0 ? 1 : -1); }; });
+const go = scr => { S.scr = scr; S.sub = null; render(); arm(); };
+/* bouton « retour » du téléphone : on remonte d'un écran au lieu de quitter le journal */
+let armed = false;
+function arm(){ if (S.scr !== 'lib' && !armed){ history.pushState({journal: 1}, ''); armed = true; } }
+addEventListener('popstate', () => { armed = false; if (!$('#modal').hidden){ $('#modal').hidden = true; arm(); return; }
+  const up = {page: 'cover', toc: 'page', cover: 'lib', edit: S.editing ? 'cover' : 'lib'}[S.scr];
+  if (S.scr === 'stamp'){ S.pending = null; S.stampDone = null; go(S.from || 'lib'); } else if (up){ keepTitle(); go(up); } else history.back(); });
 function keepTitle(){ const i = $('#ttl'); if (i) S.draft.t = i.value; }
 function addCustom(v){ if (!PAL.includes(v) && !COLORS.includes(v) && !INKS.includes(v) && !D.custom.includes(v)){ D.custom.unshift(v); D.custom = D.custom.slice(0, 4); save(); } }
 
@@ -345,10 +461,18 @@ document.addEventListener('click', e => {
   if (d.pc){ S.pc = d.pc; render(); return; }
   if (d.subpaper){ S.sub = S.sub === 'paper' ? null : 'paper'; render(); return; }
   if (d.paper){ b.pages[S.pg].paper = d.paper; touch(b); render(); return; }
-  if (d.pg){ const n = b.pages.length, np = clamp(S.pg + +d.pg, 0, n - 1); if (np === S.pg) return; S.pg = np; b.last = np; render(+d.pg > 0 ? 'F' : 'B'); return; }
-  if (d.add){ flush(); const like = b.pages[S.pg]; b.pages.push(newPage(like.paper, like)); touch(b); S.pg = b.pages.length - 1; b.last = S.pg; render('F'); toast('Page ajoutée'); return; }
+  if (d.pg){ turn(+d.pg); return; }
+  if (d.add){ flush(); const like = b.pages[S.pg] || b.pages[b.pages.length - 1], fromPage = S.scr === 'page'; b.pages.push(newPage(like.paper, like)); touch(b); histCommit(); S.pg = b.pages.length - 1; b.last = S.pg; S.scr = 'page'; S.sub = null; render(fromPage ? 'F' : undefined); toast('Page ajoutée'); return; }
+  if (d.toc){ go('toc'); return; }
+  if (d.goto){ S.pg = +d.goto; b.last = S.pg; go('page'); return; }
+  if (d.redo){ undo(1); return; }
+  if (d.tip){ S.tip = d.tip; render(); return; }
+  if (d.pw){ S.pw = +d.pw; render(); return; }
+  if (d.png){ exportPNG(); return; }
+  if (d.today){ flush(); DOMPG = null; const p = b.pages[S.pg], t = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}), T = t[0].toUpperCase() + t.slice(1);
+    if (p.expert) p.md = '## ' + T + '\n' + p.md; else p.html = `<div><b>${T}</b></div>` + p.html; S.sub = null; touch(b); histCommit(); render(); return; }
   if (d.delpage){ ask(b.pages.length > 1 ? 'Supprimer cette page ?' : 'C\'est la seule page : on la vide ?', 'Supprimer', () => { if (b.pages.length > 1){ b.pages.splice(S.pg, 1); S.pg = Math.min(S.pg, b.pages.length - 1); } else b.pages[0] = newPage(b.pages[0].paper); b.last = S.pg; S.sub = null; touch(b); render(); }, true); return; }
-  if (d.undo){ const p = b.pages[S.pg]; if (p.strokes.length){ p.strokes.pop(); replay(); touch(b); } return; }
+  if (d.undo){ undo(-1); return; }
   if (d.addst){ if (S.scr === 'page' || S.scr === 'edit'){ putStamp(d.addst); } return; }
   if (d.addtxt){ const it = {k: 't', x: 25, y: 30, t: 'Mon texte'}; b.pages[S.pg].items.push(it); touch(b); mountItems($('.sheet .items'), b.pages[S.pg].items, pageCfg()); const l = $('.sheet .items'); select(l.lastChild, it, b.pages[S.pg].items, pageCfg()); l.lastChild.querySelector('.tbe').focus(); return; }
   if (d.mkst){ keepTitle(); S.from = S.scr; newEd(16); go('stamp'); return; }
@@ -376,13 +500,14 @@ document.addEventListener('click', e => {
     save(true); S.pending = S.from && S.from !== 'lib' ? S.stampDone : null; S.stampDone = null; go(S.from || 'lib'); return; }
   if (d.eddel){ ask('Supprimer ce tampon de ta collection ? (Les tampons déjà posés disparaîtront.)', 'Supprimer', () => { D.stamps = D.stamps.filter(s => s.id !== ed.id); D.books.forEach(bk => { bk.items = bk.items.filter(i => i.sid !== ed.id); bk.pages.forEach(p => p.items = p.items.filter(i => i.sid !== ed.id)); }); save(true); newEd(16); render(); }, true); return; }
 });
+document.addEventListener('paste', e => { if (!e.target.closest || !e.target.closest('.txt,.tbe')) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
 document.addEventListener('pointerdown', e => { if (e.target.closest('[data-fmt],[data-tc],[data-fs]')) e.preventDefault(); });
 let TSEL = null;
 document.addEventListener('selectionchange', () => { const q = getSelection(), t = $('.txt'); if (t && q.rangeCount && t.contains(q.anchorNode)) TSEL = q.getRangeAt(0).cloneRange(); });
 function fmtSave(){ flush(); touch(cur()); }
 document.addEventListener('input', e => {
   const id = e.target.id, v = e.target.value;
-  if (id === 'ttl'){ S.draft.t = v; const l = $('#plbl'); if (l) l.textContent = v || '…'; }
+  if (id === 'ttl'){ S.draft.t = v; const l = $('#plbl'); if (l){ l.textContent = v || '…'; l.style.fontSize = lblFs(v) + 'px'; } }
   else if (id === 'cpk') S.pc = v;
   else if (id === 'cpkt'){ const tx = $('.txt'); if (tx){ tx.focus(); if (TSEL){ const q = getSelection(); q.removeAllRanges(); q.addRange(TSEL); } document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, v); fmtSave(); } }
   else if (id === 'cped') S.ed.col = v;
@@ -393,6 +518,7 @@ document.addEventListener('change', e => { const id = e.target.id, v = e.target.
   if (['cpk', 'cpkt', 'cped', 'cpcov'].includes(id)){ addCustom(v); if (id === 'cpk') S.pc = v; if (id === 'cped' && S.ed.tool === 'eraser') S.ed.tool = 'pen'; if (id === 'cpcov'){ keepTitle(); S.draft.c = v; } render(); } });
 
 render();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.scr === 'lib') render(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.scr === 'lib') render(); else alignLines(); });
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => alignLines());
 window.Journal = {D: () => D, S, render};
 })();
