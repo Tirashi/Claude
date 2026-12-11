@@ -150,7 +150,7 @@ const goalIn=t=>(x,y,d)=>t.P.ins.some(p=>p.x===x&&p.y===y&&p.d===d);
 
 /* ---------- la carte ---------- */
 const BLOBS1=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
-  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]].concat(window.BETON?[['calcaire',20,68,4.6],['calcaire',46,47,4.4]]:[]);// maquette 12 : deux gisements de calcaire près du départ
+  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]].concat(window.BETON?[['calcaire',20,68,4.6],['calcaire',46,47,4.4]]:[]).concat(window.DEBUT?[['charbon',24,50,3.2]]:[]);// maquette 12 : deux gisements de calcaire près du départ
 const FORESTS8=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
 // à l'échelle 2 : des forêts moins vastes et des bosquets un peu partout, pour le bois
 const FORESTS1=ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)]).concat((()=>{const o=[];
@@ -289,7 +289,7 @@ const livNeed=()=>S.ship.state==='quai'&&LIVRAISONS[S.liv]?LIVRAISONS[S.liv].nee
 // une ligne de pylônes tirée à la souris : un tous les 12 cases (ils se relient à 16), le dernier sous le curseur
 // réseau électrique : portée de liaison (link), rayon d'alimentation (cov), hauteur des fils (top), pas d'une ligne tracée (step)
 const PW={pole:{cov:7,link:12,top:4.3,step:10},hv:{cov:9,link:30,top:7.4,step:26},gen:{cov:RCOV,link:99,top:6}};
-const isPole=b=>b.k==='pole'||b.k==='hv',isNet=b=>b.k==='gen'||isPole(b);
+const isPole=b=>b.k==='pole'||b.k==='hv',isNet=b=>b.k==='gen'||b.k==='wind'||isPole(b);// wind : l'éolienne de la maquette 13 (debut.js)
 const netLink=(a,b)=>Math.min(PW[a.k].link,PW[b.k].link);// un poteau limite la liaison, même vers un pylône HT
 function polePath(x0,y0,x1,y1,pk='pole'){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PW[pk].step)),out=[],seen=new Set();const st={...S.st},cost=K[pk].cost;
   for(let i=0;i<=n;i++){let x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
@@ -318,7 +318,7 @@ function accept(t,it,m){
     // le fusionneur prend chaque entrée à son tour : une ligne pleine n'affame plus les autres
     if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
     t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
-  if(t.k==='depot'){S.st[it]+=1;fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
+  if(t.k==='depot'){S.st[it]+=1;cnt(S.recu||(S.recu={}),it);fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
   if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : l'obus continue vers la sortie
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
@@ -331,7 +331,8 @@ function accept(t,it,m){
 let nodesV=-1,nodesL=[];const NODES=()=>{if(nodesV!==S.ver){nodesV=S.ver;nodesL=[];for(const b of S.b)if(isNode(b)){if(b.k==='cross')nodesL.push(...crossSubs(b));else nodesL.push(b)}}return nodesL};
 // les deux voies d'un passage : celle du dessus (direction d) et celle du dessous (direction du)
 function crossSubs(b){if(!b.sub||b.sub[0].d!==b.d||b.sub[1].d!==b.du)b.sub=[{k:'cbelt',x:b.x,y:b.y,d:b.d,from:b.d,over:1,item:null,p:0,cross:b},{k:'cbelt',x:b.x,y:b.y,d:b.du,from:b.du,over:0,item:null,p:0,cross:b}];return b.sub}
-function cadence(b){if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(24,.6*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
+const SAW={per:.6,max:24};// bois par arbre et par minute, plafond (la maquette 13 les relève)
+function cadence(b){if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(SAW.max,SAW.per*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
 const kwOf=b=>K[b.k].kw||0;
 const perOf=b=>(b.k==='asm1'?R1[b.rec||'obus'].n:K[b.k].n)||1;// objets sortis par cycle
 const winter=()=>S.season===3;
@@ -339,11 +340,11 @@ const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 
 /* ---------- électricité ---------- */
 function power(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
-  nodes.filter(b=>b.k==='gen'&&b.staff).forEach(b=>on.add(b));
+  nodes.filter(b=>(b.k==='gen'||b.k==='wind')&&b.staff).forEach(b=>on.add(b));
   for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=netLink(nodes[i],nodes[j]))links.push([nodes[i],nodes[j]])}
   let ch=true;while(ch){ch=false;for(const[a,b]of links){if(on.has(a)!==on.has(b)){on.add(a);on.add(b);ch=true}}}
   S.links=links;S.nodes=nodes;S.on=on;let sup=0,dem=0;
-  for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}
+  for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}if(b.k==='wind'){b.cov=true;if(b.staff)sup+=windKW();continue}
     const kw=kwOf(b);if(!kw){b.cov=true;continue}
     b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=PW[n.k].cov});if(b.cov&&b.staff)dem+=kw}
   S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}

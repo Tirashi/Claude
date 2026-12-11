@@ -744,7 +744,7 @@ function R3D(){
     else if(b.k==='stock'){need=[];rate=b.n+' / '+SCAP;ok=true}
     else if(b.k==='refuge'){need=[];mk=null;rate='chaleur '+Math.round(S.ref?S.ref.heat:100)+' %';ok=!S.ref||S.ref.heat>35}
     else if(b.k==='canon'){need=[];mk=null;rate=Math.floor(b.ammo)+' obus';ok=b.ammo>=1}
-    else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
+    else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':b.k==='wind'?nf(+windKW().toFixed(1))+' kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
     const key=[mk,b.staff,b.cov,need.map(([r])=>r+Math.floor(b.inv[r]||0)).join(','),rate,ok].join('|');if(key===L.key)return;L.key=key;
     const c=L.c.getContext('2d');c.clearRect(0,0,256,96);const w=Math.max(150,need.length*48+(mk?64:40)+24),x0=128-w/2;
     c.fillStyle='rgba(20,26,32,.88)';rr(c,x0,6,w,86,10);c.fill();c.strokeStyle=ok?'rgba(242,180,49,.9)':'rgba(255,107,90,.8)';c.lineWidth=3;c.stroke();

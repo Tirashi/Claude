@@ -1,3 +1,6 @@
+// FIGÉ le 11/12 : cette maquette n'est plus reconstruite. Sa page (maquettes/) et son artefact restent tels quels ;
+// les sources de m8/ ont continué d'évoluer pour la maquette en cours et ne lui correspondent plus. Voir figees/LISEZMOI.md.
+throw new Error('Maquette figée le 11/12 : ne plus la reconstruire (voir outils/avant-l-hiver/figees/LISEZMOI.md).');
 // Fabrique maquettes/avant-l-hiver-12.html : le calcaire, la cimenterie et le béton, sur la base de la maquette 11.
 // Usage : node outils/avant-l-hiver/fabriquer-12.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'m8');
