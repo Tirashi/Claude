@@ -8,7 +8,8 @@ function iconRes(c,it,x,y,r){c.save();c.translate(x,y);
     c.fillStyle=A[2];c.beginPath();c.arc(-r*.12,-r*.38,r*.14,0,7);c.fill();c.beginPath();c.arc(r*.42,r*.05,r*.1,0,7);c.fill()};
   const ingot=(d,m,l)=>{c.fillStyle=d;c.beginPath();c.moveTo(-r*.95,r*.45);c.lineTo(r*.95,r*.45);c.lineTo(r*.65,-r*.35);c.lineTo(-r*.65,-r*.35);c.closePath();c.fill();
     c.fillStyle=m;c.beginPath();c.moveTo(-r*.65,-r*.35);c.lineTo(r*.65,-r*.35);c.lineTo(r*.5,-r*.05);c.lineTo(-r*.5,-r*.05);c.closePath();c.fill();c.fillStyle=l;c.fillRect(-r*.4,-r*.28,r*.5,r*.08)};
-  if(it==='fer')rocks(['#8e4526','#c4683a','#f0a066']);else if(it==='charbon')rocks(['#16181c','#30343b','#8a95a6']);else if(it==='cuivre')rocks(['#8a4a2a','#c8763c','#5fd0a8']);
+  if(it==='calcaire')rocks(['#9d978a','#d8d3c4','#f6f2e6']);else if(it==='beton'){c.fillStyle='#6f716e';c.fillRect(-r*.8,-r*.1,r*1.6,r*.6);c.fillStyle='#a9aaa5';c.beginPath();c.moveTo(-r*.8,-r*.1);c.lineTo(-r*.45,-r*.55);c.lineTo(r*1.05,-r*.55);c.lineTo(r*.8,-r*.1);c.closePath();c.fill();c.fillStyle='#8b8d88';c.beginPath();c.moveTo(r*.8,-r*.1);c.lineTo(r*1.05,-r*.55);c.lineTo(r*1.05,r*.05);c.lineTo(r*.8,r*.5);c.closePath();c.fill();c.fillStyle='#5a5c59';[[-.5,.2],[.1,.25],[.45,.12]].forEach(([a,b])=>{c.beginPath();c.arc(r*a,r*b,r*.05,0,7);c.fill()})}
+  else if(it==='fer')rocks(['#8e4526','#c4683a','#f0a066']);else if(it==='charbon')rocks(['#16181c','#30343b','#8a95a6']);else if(it==='cuivre')rocks(['#8a4a2a','#c8763c','#5fd0a8']);
   else if(it==='bois'){c.rotate(-.35);c.fillStyle='#6b4628';c.fillRect(-r*.9,-r*.42,r*1.3,r*.84);c.fillStyle='#e2b878';c.beginPath();c.ellipse(r*.4,0,r*.34,r*.44,0,0,7);c.fill();c.strokeStyle='#a87a44';c.lineWidth=r*.08;c.beginPath();c.ellipse(r*.4,0,r*.18,r*.24,0,0,7);c.stroke()}
   else if(it==='lingot')ingot('#6d7680','#b8c2cc','#eef3f7');else if(it==='lcuivre')ingot('#9a4a22','#e08850','#ffd2b0');
   else if(it==='plaque'){c.rotate(-.2);[[r*.3,'#5d6670'],[0,'#8a949e'],[-r*.3,'#b6c0ca']].forEach(([o,cl])=>{c.fillStyle=cl;c.fillRect(-r*.85,o-r*.18,r*1.7,r*.3)});c.fillStyle='#e8eef4';c.fillRect(-r*.7,-r*.44,r*.9,r*.06)}
@@ -90,7 +91,7 @@ function R3D(){
       else if(landD(x,z)<5.6*ECH){col=mix([150,142,124],[192,180,150],n)}
       else{col=mix([66,110,38],[122,156,60],n);if(vn(xo*.05+9,zo*.05)>.68)col=mix(col,[150,150,84],.25);
         const fd=forestD(x-.5,z-.5)/ECH;if(fd<1.5)col=mix(col,[44,70,34],clamp((1.5-fd)/2)*.8);
-        for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
+        for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]],['calcaire',[178,174,160],[214,210,194]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
         if(c&&c.t==='col')col=mix(col,[150,140,120],.6)}
       if(sp<.07)col=mix(col,[0,0,0],.12);else if(sp>.95)col=mix(col,[255,255,220],.06);
       const k=(py*terrCv.width+px)*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
@@ -142,7 +143,7 @@ function R3D(){
     [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2))}// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
-  const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',col:'#9a9286'};
+  const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
   function buildRocks(){const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
       for(let i=0;i<k&&n<RMAX;i++){const s=t==='roche'?.35+hash(x+i,y)*.3:t==='col'?.5+hash(x,y+i)*.5:.14+hash(y,x+i)*.14;o.position.set(x+.2+hash(x,y*3+i)*.6,s*.4,y+.2+hash(x*5+i,y)*.6);o.scale.set(s,s*.8,s);o.rotation.set(hash(i,x),hash(y,i)*6,0);o.updateMatrix();rocks.setMatrixAt(n,o.matrix);col.copy(C(ROCKC[t]));col.offsetHSL(0,0,(hash(x+i,y-i)-.5)*.08);rocks.setColorAt(n,col);n++}}
@@ -159,8 +160,8 @@ function R3D(){
 
 
   /* ---- modèles des bâtiments (repère local : centre de l'empreinte, avant vers +x) ---- */
-  const ORECOL={fer:'#9c4c2a',charbon:'#26292e',cuivre:'#b8743e'};
-  const RESCOL={obus:'#c9952e',bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
+  const ORECOL={fer:'#9c4c2a',charbon:'#26292e',cuivre:'#b8743e',calcaire:'#d2ccbc'};
+  const RESCOL={beton:'#9a9b96',obus:'#c9952e',bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
   // tas de vrac : un dôme bosselé et aplati, base au sol (plus de cône pointu)
   const MOUND={};function moundG(r,h){const key=r+'/'+h;if(MOUND[key])return MOUND[key];const q=new T.SphereGeometry(r,11,5,0,Math.PI*2,0,Math.PI/2),a=q.attributes.position;
     for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),w=1+.12*Math.sin(x*9+z*7)*Math.min(1,y*4/r);a.setXYZ(i,x*w,y/r*h*w,z*w)}q.computeVertexNormals();return MOUND[key]=q}
@@ -641,10 +642,10 @@ function R3D(){
       if((b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
     for(const k in BI){BI[k].count=n[k];BI[k].instanceMatrix.needsUpdate=true}}
   // marchandises
-  const RG={fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
+  const RG={calcaire:new T.DodecahedronGeometry(.2),beton:new T.BoxGeometry(.46,.24,.3),fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
     lingot:new T.BoxGeometry(.5,.16,.26),lcuivre:new T.BoxGeometry(.5,.16,.26),plaque:new T.BoxGeometry(.56,.08,.46),fil:(()=>{const g=new T.CylinderGeometry(.2,.2,.32,12);g.rotateX(Math.PI/2);return g})(),moteur:new T.BoxGeometry(.42,.3,.34),poisson:new T.SphereGeometry(.2,8,6),
     obus:(()=>{const a=new T.CylinderGeometry(.09,.09,.3,10).translate(0,-.05,0),b=new T.ConeGeometry(.09,.16,10).translate(0,.18,0),g=new T.BufferGeometry(),P=[],N=[];for(const q of[a.toNonIndexed(),b.toNonIndexed()]){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.rotateZ(Math.PI/2);g.translate(0,.09,0);return g})()};
-  const RM={fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
+  const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
   const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=true;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
   IT.poisson.geometry.scale(1.5,.6,.8);

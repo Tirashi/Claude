@@ -13,6 +13,9 @@ function toast(s,k=''){const n=performance.now();if(toastT[s]&&n-toastT[s]<2500)
 const nf=v=>v===.5?'½':String(v).replace('.',',');
 const costTxt=k=>k==='rm'?'Rend tout le prix':k==='zone'?'Gratuit · immeuble : '+costTxt('house'):Object.entries(K[k].cost).map(([r,n])=>nf(n)+' '+rn(r)).join(' · ')+(k==='belt'?' / case':'');
 const icoHTML=(r)=>`<canvas data-r="${r}"></canvas>`;
+// prix d'un bâtiment dans le menu : une pastille par ressource (icône + nombre), en rouge celles qui manquent
+const costHTML=k=>{if(k==='rm'||k==='zone')return costTxt(k);const fp=isNode({k})||isPole({k})?'':`<b class="fp">${K[k].w}×${K[k].h}</b>`;
+  return fp+Object.entries(cost(k)).map(([r,n])=>`<i class="${(S.st[r]||0)<n?'no':''}" title="${rn(r)}">${icoHTML(r)}${nf(n)}</i>`).join('')+(k==='belt'?'<b class="fp">/ case</b>':'')};
 const fillIcons=el=>el.querySelectorAll('canvas[data-r]').forEach(c=>{c.width=c.height=44;iconRes(c.getContext('2d'),c.dataset.r,22,22,17);c.removeAttribute('data-r')});
 const PACKOF={cuivre:'la livraison n° 1 (pack Cuivre)',usinage:'la livraison n° 2 (pack Usinage)'};
 // colonne de construction : une rangée d'onglets (catégories + Démolir), puis les pièces de la catégorie ouverte
@@ -27,7 +30,7 @@ function pickTool(k){S.paste=false;if(k!=='rm'&&(catOf(k)!==S.cat||!S.catOpen)){
 const ARW=['→ vers l\'est','↓ vers le sud','← vers l\'ouest','↑ vers le nord'];
 function hookClip(){$('#cpy').onclick=copySel;$('#pst').onclick=()=>S.paste?(S.paste=false,updClip()):startPaste()}
 function updTools(){$('#tools').querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',S.tool===k);b.classList.toggle('lock',k!=='rm'&&locked(k));b.classList.toggle('poor',k!=='rm'&&!afford(k));
-    const c=b.querySelector('.c');if(c)c.textContent=k==='rm'||isNode({k})||k==='zone'||isPole({k})?costTxt(k):K[k].w+'×'+K[k].h+' · '+costTxt(k)});
+    const c=b.querySelector('.c');if(c){const h=costHTML(k);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h;fillIcons(c)}}});
   if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':isPole({k:S.tool})?'Clic : un '+(S.tool==='hv'?'pylône':'poteau')+' · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
 $('#spd').innerHTML=['Pause','×1','×2','×4','Son'].map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('#spd').querySelectorAll('button').forEach(b=>b.onclick=()=>{audioInit();const i=+b.dataset.i;if(i===0)S.paused=!S.paused;else if(i===4)muted=!muted;else{S.speed=i===3?4:i;S.paused=false}});
@@ -46,7 +49,7 @@ function updHud(){
     $('#ctr').innerHTML=L?Object.entries(need).map(([r,n])=>{const h=Math.floor(S.hold[r]||0);return`<span class="chip ${h>=n?'ok':''}">${icoHTML(r)} ${Math.min(h,n)} / ${n} ${rn(r)}</span>`}).join('')+`<i class="bar"><b style="width:${tot?got/tot*100:0}%"></b></i>`:'';fillIcons($('#ctr'))}
   const V=S.vil,E=r=>`<div title="${RN[r]} à l'entrepôt central">${RC[r]}<b>${Math.floor(S.st[r])}</b></div>`;
   const tient=V.use.charbon?V.charbon/V.use.charbon:99,tp=V.use.poisson?V.poisson/V.use.poisson:99;
-  const resH=`<i>Entrepôt<small>construire</small></i>`+['bois','lingot','lcuivre','plaque','fil','moteur'].map(E).join('')+
+  const resH=`<i>Entrepôt<small>construire</small></i>`+(window.HUDRES||['bois','lingot','lcuivre','plaque','fil','moteur']).map(E).join('')+
     (REF?refugeHud(s):`<i>Village<small>marchés</small></i><div class="${V.poisson<1&&V.n?'bad':''}">Poisson<b>${Math.floor(V.poisson)}</b>${V.n?'tient '+dureeMin(tp):'—'}</div><div class="${V.charbon<1&&V.n?'bad':''}">Charbon<b>${Math.floor(V.charbon)}</b>${V.n?(s>=2&&tient<6?'<em class="w">tient '+dureeMin(tient)+'</em>':'tient '+dureeMin(tient)):'—'}</div>`+
     `<div class="${S.happy<.6?'bad':''}">Bonheur<b>${Math.round(S.happy*100)} %</b>${V.n} immeubles</div><div class="${S.busy>=S.colons?'bad':''}">Ouvriers<b>${S.busy} / ${S.colons}</b>au travail</div>`)+`<div class="${S.pw.r<1?'bad':''}">Électricité<b>${S.pw.dem} / ${S.pw.sup}</b>${S.pw.r<1?'manque : '+Math.round(S.pw.r*100)+' %':'kW'}</div>${REF?'':`<div class="${S.growWhy&&S.zones.length?'warn':''}" title="${S.growWhy?'Le village ne grandit pas : '+S.growWhy:'Le village grandit'}">Croissance<b>${S.growWhy?'arrêt':'+1 / '+GROW+' s'}</b>${S.growWhy?'survole':'immeubles'}</div>`}`;if(resH!==resKey){resKey=resH;$('#res').innerHTML=resH}
   $('#spd').querySelectorAll('button').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('on',i===0?S.paused:i===4?!muted:!S.paused&&S.speed===(i===3?4:i))});
@@ -111,7 +114,7 @@ function updInsp(){
     else if(z)h=zoneHtml(z,L);
     else if(S.tool)h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il s\'ouvre avec la livraison n° 2 (pack Usinage). On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
   else h='';
-  if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h;$('#insp').hidden=!h}}
+  if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h;$('#insp').hidden=!h;fillIcons($('#insp'))}}
 let inspKey='';
 /* ---------- recettes : chaque ressource, ce qui la fabrique, ce qu'il faut, à quoi elle sert ---------- */
 const RECS=[{r:'fer',by:'drill',rate:15,note:'sur un gisement de fer'},{r:'charbon',by:'drill',rate:15,note:'sur un gisement de charbon'},{r:'cuivre',by:'drill',rate:15,note:'sur un gisement de cuivre',tech:'cuivre'},

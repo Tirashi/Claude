@@ -57,7 +57,7 @@ function refugeStep(dt,s){refInit();const R=S.ref;
   if(R.heat<35&&!R.cold){R.cold=true;toast('On a froid au Refuge ! Il faut du charbon à l\'entrepôt central.','warn')}if(R.heat>60)R.cold=false;
   if(R.heat<=0){R.heat=0;S.over=true;S.paused=true;if(typeof refugeLost==='function')refugeLost();return}
   // signature : ce que l'usine trahit (fumées, machines, courant)
-  let sg=S.pw.sup/5;for(const b of S.b)if(b.work)sg+={drill:1.5,smelter:2.5,gen:3,saw:1,wire:2,press:2,asm:2}[b.k]||0;S.sig+=(sg-S.sig)*Math.min(1,dt*.5);
+  let sg=S.pw.sup/5;for(const b of S.b)if(b.work)sg+={drill:1.5,smelter:2.5,gen:3,saw:1,wire:2,press:2,asm:2,asm1:1.5,cim:3}[b.k]||0;S.sig+=(sg-S.sig)*Math.min(1,dt*.5);
   // le raid
   const rd=S.raid;if(rd){if(rd.ph==='annonce'){rd.t-=dt;if(rd.t<=0){rd.ph='vol';for(let i=0;i<rd.n;i++)S.drones.push(newDrone(i))}}
     else if(rd.ph==='vol'){droneStep(dt);if(!S.drones.length)raidFin()}}
@@ -86,7 +86,7 @@ function canonStep(dt){for(const b of S.b){if(b.k!=='canon')continue;b.cd-=dt;b.
     for(const d of S.drones){if(d.wait>0||d.st==='chute'||d.st==='parti'||d.st==='fini')continue;const L=Math.hypot(d.x-c.x,d.z-c.y);if(L<bd){bd=L;best=d}}
     b.tgt=best?best.id:null;if(!best)continue;b.yaw=Math.atan2(best.z-c.y,best.x-c.x);b.pitch=Math.atan2(best.y-2,bd);
     if(b.ammo<1)continue;b.work=true;if(b.cd>0)continue;b.cd=CANON.rate;b.ammo--;b.fire=performance.now();const hit=Math.random()<CANON.hit;
-    S.fxq.push({k:'tir',x0:c.x,z0:c.y,x:best.x+(hit?0:(Math.random()-.5)*4),y:best.y+(hit?0:2),z:best.z+(hit?0:(Math.random()-.5)*4)});if(typeof tone==='function')tone(200,.06,'square',.035,90);
+    S.fxq.push({k:'tir',id:b.id,alt:b.ammo%2,x0:c.x,z0:c.y,x:best.x+(hit?0:(Math.random()-.5)*4),y:best.y+(hit?0:2),z:best.z+(hit?0:(Math.random()-.5)*4)});if(typeof tone==='function')tone(200,.06,'square',.035,90);
     if(hit&&--best.hp<=0)abattu(best)}}
 
 /* ---- interface ---- */
@@ -104,7 +104,10 @@ const RINSP={
   canon(b,L){const t=b.tgt&&S.drones.find(d=>d.id===b.tgt);return L('Obus',Math.floor(b.ammo)+' / '+CANON.cap,b.ammo<1?'bad':'ok')+L('Portée',CANON.range+' cases')+L('Cadence','1 tir / '+nf(CANON.rate)+' s')+
     `<div class="st ${t?b.ammo>=1?'ok':'bad':''}">${t?b.ammo>=1?'Fait feu !':'Une cible, mais plus d\'obus !':'Veille'}</div><div class="tip">Une <b>assembleuse I</b> réglée sur les obus (1 lingot de fer → 2 obus) et un tapis jusqu\'à sa trappe d\'entrée. Plein, le canon laisse passer les obus par sa sortie : enchaîne plusieurs canons sur la même ligne.</div>`},
   depot(b,L){return RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le charbon d'ici chauffe le <b>Refuge</b>. C'est la cible des drones à l'automne : place des canons à côté.</div>`}};
-function recChooser(b){return`<div class="recs">${Object.entries(R1).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech];return`<button data-rec="${k}" class="${b.rec===k?'on':''}" ${lk?'disabled title="pack '+(R.tech==='cuivre'?'Cuivre':'Usinage')+'"':''}>${R.nom}<small>${R.txt}</small></button>`}).join('')}</div>`}
+// choix de la recette : une tuile par recette, ce qui entre et ce qui sort en icônes, le débit ; cadenas si le pack manque
+function recChooser(b){return`<div class="recs">${Object.entries(R1).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],[r,n]=Object.entries(R.inp)[0];
+  return`<button data-rec="${k}" class="${b.rec===k?'on':''}" ${lk?'disabled':''}><span class="big">${icoHTML(R.out)}</span><span class="nm">${R.nom}</span>
+    <span class="eq">${n}${icoHTML(r)}→${R.n}${icoHTML(R.out)}</span><small>${lk?'🔒 pack '+(R.tech==='cuivre'?'Cuivre':'Usinage'):R.cad+' / min'}</small></button>`}).join('')}</div>`}
 function refugeIntro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette 11 : une année en accéléré</h2>
   <p>Pour sentir le rythme de la boucle retenue. <b>Nouveau</b> : une foreuse sort 30 minerais / min (de quoi nourrir deux fonderies), l'assembleuse I a des recettes, Maj + glisser pose une rangée de bâtiments. Une saison dure <b>1 min 30</b> (le jeu en aurait 8 à 10) ; les vitesses ×2 et ×4 en haut à droite.</p>
   <p><b>Le Refuge</b> (à gauche de l'entrepôt) remplace le village : un seul besoin, <b>la chaleur</b>. Il brûle le charbon de l'<b>entrepôt central</b>, un peu au printemps, beaucoup en automne, énormément l'hiver. Chaleur à zéro : la partie est perdue. Hiver tenu : des survivants arrivent au printemps… et il faudra plus de charbon.</p>
@@ -119,6 +122,7 @@ function refugeLost(){S.modal='perdu';const v=Object.entries(S.vole).filter(([,n
   <div class="acts"><button class="on" id="again">Recommencer</button></div>`);$('#again').onclick=()=>location.reload()}
 
 /* ---- 3D : le Refuge, le canon, les drones, les tirs (s'ajoutent aux crochets du style, d'où le chargement après style.js) ---- */
+const MUZ={};
 const REFHOOK={
   models(MODEL,H){const{T,M,mat,add,box,tbox,cyl,beam,lamp,crate,winX,vent,roof2,gable}=H;
     // le Refuge : un mur d'enceinte en béton percé d'une porte, trois longues maisons, une halle et sa chaufferie qui fume
@@ -165,7 +169,7 @@ const REFHOOK={
         const mb=cyl(.085,.22,0,0,0,M.dark,t,10);mb.rotation.z=-Math.PI/2;mb.position.set(2.32,0,0);
         [.16,.24].forEach(dx=>{const r=cyl(.095,.03,0,0,0,gmD,t,10);r.rotation.z=-Math.PI/2;r.position.set(2.3-.08+dx,0,0)})});
       const fm=new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.9}),fl=[];
-      tubes.forEach(t=>{const f=add(new T.SphereGeometry(.26,8,6),fm,2.6,0,0,t,false);f.scale.set(1.8,1,1);f.visible=false;fl.push(f)});
+      tubes.forEach(t=>{const f=add(new T.SphereGeometry(.26,8,6),fm,2.6,0,0,t,false);f.scale.set(1.8,1,1);f.visible=false;fl.push(f)});MUZ[b.id]=fl;// bouches des tubes : départ des traînées
       return{anim(dt,t){const ly=-(b.yaw||0)-(-b.d*Math.PI/2);tur.rotation.y+=((ly-tur.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);
         gun.rotation.z=Math.max(0,Math.min(1.1,b.pitch||.15));const f=(performance.now()-(b.fire||0))/1000,alt=(b.ammo||0)%2;
         tubes.forEach((tb,i)=>{const on=i===alt;fl[i].visible=on&&f<.07;tb.position.x=on?-Math.max(0,.18-f)*1.4:0});
@@ -176,7 +180,7 @@ const REFHOOK={
     if(!this.pool){this.pool=[];this.tr=[];this.bo=[];
       this.dm=new T.MeshStandardMaterial({color:0x1b1e23,roughness:.35,metalness:.7,flatShading:true});this.dk=new T.MeshStandardMaterial({color:0x121417,roughness:.5,metalness:.4});
       this.rm=new T.MeshBasicMaterial({color:0x0c0d0f,transparent:true,opacity:.35,side:2});this.em=new T.MeshBasicMaterial({color:0xff2a1f});
-      this.cm=new T.MeshStandardMaterial({color:0x8a6a3c,roughness:.8});this.lm=new T.LineBasicMaterial({color:0xffe08a,transparent:true});this.fm=new T.MeshBasicMaterial({color:0xffa040,transparent:true,depthWrite:false});
+      this.cm=new T.MeshStandardMaterial({color:0x8a6a3c,roughness:.8});this.lm=new T.MeshBasicMaterial({color:0xffe9a8,transparent:true,depthWrite:false});this.fm=new T.MeshBasicMaterial({color:0xffa040,transparent:true,depthWrite:false});
       const G=this.G={hull:new T.SphereGeometry(.75,8,4),plate:new T.BoxGeometry(.8,.14,.62),visor:new T.BoxGeometry(.1,.09,.62),arm:new T.BoxGeometry(1,.09,.16),
         duct:new T.CylinderGeometry(.56,.5,.26,18,1,true),lip:new T.TorusGeometry(.53,.05,5,18),led:new T.SphereGeometry(.07,6,4),hub:new T.CylinderGeometry(.1,.1,.18,8),blade:new T.BoxGeometry(.9,.02,.12),disc:new T.CircleGeometry(.46,16),
         fing:new T.BoxGeometry(.08,.5,.1),tip:new T.BoxGeometry(.08,.3,.1),ant:new T.CylinderGeometry(.015,.015,.5,4),eye:new T.SphereGeometry(.09,8,6),crate:new T.BoxGeometry(.7,.5,.7)};
@@ -195,9 +199,10 @@ const REFHOOK={
       p.R.forEach((r,k)=>r.rotation.y=t*40+k);p.box.visible=!!d.loot;const op=d.loot?-.15:d.st==='pille'||d.st==='descend'?.55+.25*Math.sin(t*6):.35;p.claw.forEach(f=>f.rotation.z=op)}
     for(;i<this.pool.length;i++)this.pool[i].g.visible=false;
     // tirs (traçantes) et explosions
-    for(const f of S.fxq.splice(0)){if(f.k==='tir'){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([f.x0,2.6,f.z0,f.x,f.y,f.z],3));const l=new T.Line(geo,this.lm.clone());sc.add(l);this.tr.push({o:l,a:.18})}
+    for(const f of S.fxq.splice(0)){if(f.k==='tir'){const m=MUZ[f.id],a=new T.Vector3(f.x0,2.6,f.z0);if(m&&m[f.alt||0])m[f.alt||0].getWorldPosition(a);const b=new T.Vector3(f.x,f.y,f.z),L=a.distanceTo(b);
+        const l=new T.Mesh(this.trG||(this.trG=new T.CylinderGeometry(1,1,1,5,1,true).translate(0,.5,0).rotateX(Math.PI/2)),this.lm.clone());l.position.copy(a);l.lookAt(b);l.scale.set(.07,.07,L);sc.add(l);this.tr.push({o:l,a:.16})}
       else{const m=new T.Mesh(new T.SphereGeometry(1,12,8),this.fm.clone());m.position.set(f.x,f.y,f.z);sc.add(m);this.bo.push({o:m,a:0});if(o.burst)for(let k=0;k<5;k++)o.burst(f.x+(Math.random()-.5)*2,f.y,f.z+(Math.random()-.5)*2)}}
-    this.tr=this.tr.filter(x=>{x.a-=dt;x.o.material.opacity=Math.max(0,x.a/.18);if(x.a<=0){sc.remove(x.o);x.o.geometry.dispose();return false}return true});
+    this.tr=this.tr.filter(x=>{x.a-=dt;x.o.material.opacity=Math.max(0,x.a/.16);if(x.a<=0){sc.remove(x.o);x.o.material.dispose();return false}return true});
     this.bo=this.bo.filter(x=>{x.a+=dt;const k=x.a/.6;x.o.scale.setScalar(.5+k*3.5);x.o.material.opacity=Math.max(0,1-k);if(k>=1){sc.remove(x.o);x.o.geometry.dispose();return false}return true})}};
 if(REF){const base=window.R3HOOK||{},me=REFHOOK;window.AH_REF=me;// window.AH_REF : pour les essais
   window.R3HOOK=Object.assign({},base,{

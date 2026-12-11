@@ -53,7 +53,7 @@ button:disabled{opacity:.4;cursor:default}
 #res .bad b{color:var(--bad)}#res em.w{font-style:normal;color:#9fd0ff}
 #spd{display:flex;gap:4px}
 #spd button{padding:3px 9px;font-size:12.5px}
-#tools{position:fixed;left:12px;top:186px;width:290px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#tools{position:fixed;left:12px;top:186px;width:330px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #cats{grid-column:1/3;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding-bottom:5px;border-bottom:1px solid var(--ln);margin-bottom:2px}
 #tools #cats button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px 4px;font-size:9.5px;line-height:1.1;overflow:hidden;letter-spacing:-.01em}
 #tools #cats button svg{grid-row:auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -71,9 +71,10 @@ button:disabled{opacity:.4;cursor:default}
 #tools svg{grid-row:span 2;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #tools span:nth-of-type(1){font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tools .k{font-size:10px;border:1px solid var(--ln);border-radius:3px;padding:0 4px;opacity:.8}
-#tools .c{grid-column:2/4;font-size:10.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools .c{grid-column:2/4;font-size:11.5px;color:var(--mu);display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-variant-numeric:tabular-nums}
+#tools .c i{display:inline-flex;align-items:center;gap:2px;padding:0 4px 0 1px;border-radius:3px;background:rgba(255,255,255,.06);font-style:normal;font-weight:600;color:#e9eef2}#tools .c i canvas{width:19px;height:19px}#tools .c i.no{color:#ff8a7a}#tools .c .fp{font-weight:400;opacity:.75}
 #tools button.on .c{color:inherit;opacity:.8}
-#tools button.poor .c{color:var(--bad)}
+#tools button.poor{border-color:rgba(255,107,90,.35)}
 #tools button.lock{opacity:.35}
 #tools .rot{grid-column:1/3;font-size:11.5px;color:var(--mu);padding:3px 4px 0;text-align:center}
 #clip{display:none;grid-column:1/3;gap:4px;margin-top:3px;padding-top:5px;border-top:1px solid var(--ln)}
@@ -88,7 +89,7 @@ body[data-v=p] #clip{display:grid}
 #insp .l b.bad{color:var(--bad)}#insp .l b.ok{color:var(--ok)}
 #insp .st{margin-top:8px;font-weight:600}
 #insp .st.bad{color:var(--bad)}#insp .st.ok{color:var(--ac)}
-#insp .recs{display:grid;gap:4px;margin:6px 0}#insp .recs button{text-align:left;padding:5px 8px;border-radius:4px;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer}#insp .recs button small{display:block;color:var(--mu);font-size:11.5px}#insp .recs button.on{border-color:var(--ac);background:rgba(242,180,49,.14)}#insp .recs button:disabled{opacity:.45;cursor:default}
+#insp .recs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}#insp .recs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;border-radius:5px;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer}#insp .recs .big canvas{width:34px;height:34px}#insp .recs .nm{font-weight:600;font-size:12.5px}#insp .recs .eq{display:flex;align-items:center;gap:1px;font-size:12px;font-variant-numeric:tabular-nums}#insp .recs .eq canvas{width:16px;height:16px}#insp .recs button small{color:var(--mu);font-size:11px}#insp .recs button.on{border-color:var(--ac);background:rgba(242,180,49,.16);box-shadow:inset 0 0 0 1px var(--ac)}#insp .recs button:not(:disabled):hover{border-color:rgba(242,180,49,.6)}#insp .recs button:disabled{opacity:.45;cursor:default}
 #insp .tip{margin-top:8px;padding:7px 9px;border-radius:4px;background:rgba(242,180,49,.1);border:1px solid rgba(242,180,49,.35);font-size:12.5px}
 #bilan{position:fixed;right:344px;bottom:54px;width:370px;padding:10px 13px;font-size:12.5px}
 #bilan h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;cursor:move;touch-action:none}
@@ -247,7 +248,7 @@ const NODE=['belt','merge','split','cross'];// les pièces de convoyage, une cas
 const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
-const isMach=b=>['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'].includes(b.k);
+const MACH=['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'],isMach=b=>MACH.includes(b.k);
 const recipe=b=>b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR};
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes
@@ -304,7 +305,7 @@ const goalIn=t=>(x,y,d)=>t.P.ins.some(p=>p.x===x&&p.y===y&&p.d===d);
 
 /* ---------- la carte ---------- */
 const BLOBS1=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
-  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]];
+  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]].concat(window.BETON?[['calcaire',20,68,4.6],['calcaire',46,47,4.4]]:[]);// maquette 12 : deux gisements de calcaire près du départ
 const FORESTS8=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
 // à l'échelle 2 : des forêts moins vastes et des bosquets un peu partout, pour le bois
 const FORESTS1=ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)]).concat((()=>{const o=[];
@@ -628,7 +629,7 @@ function planTerrain(c){c.clearRect(0,0,W,H);
     if(t==='mer'){c.fillStyle='rgba(8,30,60,.6)';c.fillRect(x,y,1,1)}
     else if(t==='greve'||t==='mont'){c.fillStyle=t==='mont'?'rgba(234,242,255,.13)':'rgba(234,242,255,.07)';c.fillRect(x,y,1,1)}
     else if(t==='quai'){c.fillStyle='rgba(234,242,255,.1)';c.fillRect(x,y,1,1)}
-    else if(ORE.includes(t)){c.fillStyle={fer:'rgba(255,154,98,.22)',charbon:'rgba(4,14,28,.5)',cuivre:'rgba(127,224,184,.2)'}[t];c.fillRect(x,y,1,1)}
+    else if(ORE.includes(t)){c.fillStyle={calcaire:'rgba(240,236,220,.3)',fer:'rgba(255,154,98,.22)',charbon:'rgba(4,14,28,.5)',cuivre:'rgba(127,224,184,.2)'}[t];c.fillRect(x,y,1,1)}
     else if(t==='foret'){if((x+y)%2===0){c.strokeStyle='rgba(234,242,255,.45)';c.lineWidth=.06;c.beginPath();c.arc(x+.5,y+.5,.34,0,7);c.stroke()}}
     else if(t==='roche'){c.fillStyle='rgba(234,242,255,.35)';c.beginPath();c.arc(x+.5,y+.5,.28,0,7);c.fill()}
     else if(t==='col'){c.fillStyle='rgba(234,242,255,.2)';c.fillRect(x+.3,y+.3,.4,.4)}
@@ -681,7 +682,8 @@ function iconRes(c,it,x,y,r){c.save();c.translate(x,y);
     c.fillStyle=A[2];c.beginPath();c.arc(-r*.12,-r*.38,r*.14,0,7);c.fill();c.beginPath();c.arc(r*.42,r*.05,r*.1,0,7);c.fill()};
   const ingot=(d,m,l)=>{c.fillStyle=d;c.beginPath();c.moveTo(-r*.95,r*.45);c.lineTo(r*.95,r*.45);c.lineTo(r*.65,-r*.35);c.lineTo(-r*.65,-r*.35);c.closePath();c.fill();
     c.fillStyle=m;c.beginPath();c.moveTo(-r*.65,-r*.35);c.lineTo(r*.65,-r*.35);c.lineTo(r*.5,-r*.05);c.lineTo(-r*.5,-r*.05);c.closePath();c.fill();c.fillStyle=l;c.fillRect(-r*.4,-r*.28,r*.5,r*.08)};
-  if(it==='fer')rocks(['#8e4526','#c4683a','#f0a066']);else if(it==='charbon')rocks(['#16181c','#30343b','#8a95a6']);else if(it==='cuivre')rocks(['#8a4a2a','#c8763c','#5fd0a8']);
+  if(it==='calcaire')rocks(['#9d978a','#d8d3c4','#f6f2e6']);else if(it==='beton'){c.fillStyle='#6f716e';c.fillRect(-r*.8,-r*.1,r*1.6,r*.6);c.fillStyle='#a9aaa5';c.beginPath();c.moveTo(-r*.8,-r*.1);c.lineTo(-r*.45,-r*.55);c.lineTo(r*1.05,-r*.55);c.lineTo(r*.8,-r*.1);c.closePath();c.fill();c.fillStyle='#8b8d88';c.beginPath();c.moveTo(r*.8,-r*.1);c.lineTo(r*1.05,-r*.55);c.lineTo(r*1.05,r*.05);c.lineTo(r*.8,r*.5);c.closePath();c.fill();c.fillStyle='#5a5c59';[[-.5,.2],[.1,.25],[.45,.12]].forEach(([a,b])=>{c.beginPath();c.arc(r*a,r*b,r*.05,0,7);c.fill()})}
+  else if(it==='fer')rocks(['#8e4526','#c4683a','#f0a066']);else if(it==='charbon')rocks(['#16181c','#30343b','#8a95a6']);else if(it==='cuivre')rocks(['#8a4a2a','#c8763c','#5fd0a8']);
   else if(it==='bois'){c.rotate(-.35);c.fillStyle='#6b4628';c.fillRect(-r*.9,-r*.42,r*1.3,r*.84);c.fillStyle='#e2b878';c.beginPath();c.ellipse(r*.4,0,r*.34,r*.44,0,0,7);c.fill();c.strokeStyle='#a87a44';c.lineWidth=r*.08;c.beginPath();c.ellipse(r*.4,0,r*.18,r*.24,0,0,7);c.stroke()}
   else if(it==='lingot')ingot('#6d7680','#b8c2cc','#eef3f7');else if(it==='lcuivre')ingot('#9a4a22','#e08850','#ffd2b0');
   else if(it==='plaque'){c.rotate(-.2);[[r*.3,'#5d6670'],[0,'#8a949e'],[-r*.3,'#b6c0ca']].forEach(([o,cl])=>{c.fillStyle=cl;c.fillRect(-r*.85,o-r*.18,r*1.7,r*.3)});c.fillStyle='#e8eef4';c.fillRect(-r*.7,-r*.44,r*.9,r*.06)}
@@ -763,7 +765,7 @@ function R3D(){
       else if(landD(x,z)<5.6*ECH){col=mix([150,142,124],[192,180,150],n)}
       else{col=mix([66,110,38],[122,156,60],n);if(vn(xo*.05+9,zo*.05)>.68)col=mix(col,[150,150,84],.25);
         const fd=forestD(x-.5,z-.5)/ECH;if(fd<1.5)col=mix(col,[44,70,34],clamp((1.5-fd)/2)*.8);
-        for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
+        for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]],['calcaire',[178,174,160],[214,210,194]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
         if(c&&c.t==='col')col=mix(col,[150,140,120],.6)}
       if(sp<.07)col=mix(col,[0,0,0],.12);else if(sp>.95)col=mix(col,[255,255,220],.06);
       const k=(py*terrCv.width+px)*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
@@ -815,7 +817,7 @@ function R3D(){
     [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2))}// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
-  const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',col:'#9a9286'};
+  const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
   function buildRocks(){const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
       for(let i=0;i<k&&n<RMAX;i++){const s=t==='roche'?.35+hash(x+i,y)*.3:t==='col'?.5+hash(x,y+i)*.5:.14+hash(y,x+i)*.14;o.position.set(x+.2+hash(x,y*3+i)*.6,s*.4,y+.2+hash(x*5+i,y)*.6);o.scale.set(s,s*.8,s);o.rotation.set(hash(i,x),hash(y,i)*6,0);o.updateMatrix();rocks.setMatrixAt(n,o.matrix);col.copy(C(ROCKC[t]));col.offsetHSL(0,0,(hash(x+i,y-i)-.5)*.08);rocks.setColorAt(n,col);n++}}
@@ -832,8 +834,8 @@ function R3D(){
 
 
   /* ---- modèles des bâtiments (repère local : centre de l'empreinte, avant vers +x) ---- */
-  const ORECOL={fer:'#9c4c2a',charbon:'#26292e',cuivre:'#b8743e'};
-  const RESCOL={obus:'#c9952e',bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
+  const ORECOL={fer:'#9c4c2a',charbon:'#26292e',cuivre:'#b8743e',calcaire:'#d2ccbc'};
+  const RESCOL={beton:'#9a9b96',obus:'#c9952e',bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
   // tas de vrac : un dôme bosselé et aplati, base au sol (plus de cône pointu)
   const MOUND={};function moundG(r,h){const key=r+'/'+h;if(MOUND[key])return MOUND[key];const q=new T.SphereGeometry(r,11,5,0,Math.PI*2,0,Math.PI/2),a=q.attributes.position;
     for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),w=1+.12*Math.sin(x*9+z*7)*Math.min(1,y*4/r);a.setXYZ(i,x*w,y/r*h*w,z*w)}q.computeVertexNormals();return MOUND[key]=q}
@@ -1314,10 +1316,10 @@ function R3D(){
       if((b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
     for(const k in BI){BI[k].count=n[k];BI[k].instanceMatrix.needsUpdate=true}}
   // marchandises
-  const RG={fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
+  const RG={calcaire:new T.DodecahedronGeometry(.2),beton:new T.BoxGeometry(.46,.24,.3),fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
     lingot:new T.BoxGeometry(.5,.16,.26),lcuivre:new T.BoxGeometry(.5,.16,.26),plaque:new T.BoxGeometry(.56,.08,.46),fil:(()=>{const g=new T.CylinderGeometry(.2,.2,.32,12);g.rotateX(Math.PI/2);return g})(),moteur:new T.BoxGeometry(.42,.3,.34),poisson:new T.SphereGeometry(.2,8,6),
     obus:(()=>{const a=new T.CylinderGeometry(.09,.09,.3,10).translate(0,-.05,0),b=new T.ConeGeometry(.09,.16,10).translate(0,.18,0),g=new T.BufferGeometry(),P=[],N=[];for(const q of[a.toNonIndexed(),b.toNonIndexed()]){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.rotateZ(Math.PI/2);g.translate(0,.09,0);return g})()};
-  const RM={fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
+  const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
   const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=true;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
   IT.poisson.geometry.scale(1.5,.6,.8);
@@ -1686,7 +1688,7 @@ function refugeStep(dt,s){refInit();const R=S.ref;
   if(R.heat<35&&!R.cold){R.cold=true;toast('On a froid au Refuge ! Il faut du charbon à l\'entrepôt central.','warn')}if(R.heat>60)R.cold=false;
   if(R.heat<=0){R.heat=0;S.over=true;S.paused=true;if(typeof refugeLost==='function')refugeLost();return}
   // signature : ce que l'usine trahit (fumées, machines, courant)
-  let sg=S.pw.sup/5;for(const b of S.b)if(b.work)sg+={drill:1.5,smelter:2.5,gen:3,saw:1,wire:2,press:2,asm:2}[b.k]||0;S.sig+=(sg-S.sig)*Math.min(1,dt*.5);
+  let sg=S.pw.sup/5;for(const b of S.b)if(b.work)sg+={drill:1.5,smelter:2.5,gen:3,saw:1,wire:2,press:2,asm:2,asm1:1.5,cim:3}[b.k]||0;S.sig+=(sg-S.sig)*Math.min(1,dt*.5);
   // le raid
   const rd=S.raid;if(rd){if(rd.ph==='annonce'){rd.t-=dt;if(rd.t<=0){rd.ph='vol';for(let i=0;i<rd.n;i++)S.drones.push(newDrone(i))}}
     else if(rd.ph==='vol'){droneStep(dt);if(!S.drones.length)raidFin()}}
@@ -1715,7 +1717,7 @@ function canonStep(dt){for(const b of S.b){if(b.k!=='canon')continue;b.cd-=dt;b.
     for(const d of S.drones){if(d.wait>0||d.st==='chute'||d.st==='parti'||d.st==='fini')continue;const L=Math.hypot(d.x-c.x,d.z-c.y);if(L<bd){bd=L;best=d}}
     b.tgt=best?best.id:null;if(!best)continue;b.yaw=Math.atan2(best.z-c.y,best.x-c.x);b.pitch=Math.atan2(best.y-2,bd);
     if(b.ammo<1)continue;b.work=true;if(b.cd>0)continue;b.cd=CANON.rate;b.ammo--;b.fire=performance.now();const hit=Math.random()<CANON.hit;
-    S.fxq.push({k:'tir',x0:c.x,z0:c.y,x:best.x+(hit?0:(Math.random()-.5)*4),y:best.y+(hit?0:2),z:best.z+(hit?0:(Math.random()-.5)*4)});if(typeof tone==='function')tone(200,.06,'square',.035,90);
+    S.fxq.push({k:'tir',id:b.id,alt:b.ammo%2,x0:c.x,z0:c.y,x:best.x+(hit?0:(Math.random()-.5)*4),y:best.y+(hit?0:2),z:best.z+(hit?0:(Math.random()-.5)*4)});if(typeof tone==='function')tone(200,.06,'square',.035,90);
     if(hit&&--best.hp<=0)abattu(best)}}
 
 /* ---- interface ---- */
@@ -1733,7 +1735,10 @@ const RINSP={
   canon(b,L){const t=b.tgt&&S.drones.find(d=>d.id===b.tgt);return L('Obus',Math.floor(b.ammo)+' / '+CANON.cap,b.ammo<1?'bad':'ok')+L('Portée',CANON.range+' cases')+L('Cadence','1 tir / '+nf(CANON.rate)+' s')+
     `<div class="st ${t?b.ammo>=1?'ok':'bad':''}">${t?b.ammo>=1?'Fait feu !':'Une cible, mais plus d\'obus !':'Veille'}</div><div class="tip">Une <b>assembleuse I</b> réglée sur les obus (1 lingot de fer → 2 obus) et un tapis jusqu\'à sa trappe d\'entrée. Plein, le canon laisse passer les obus par sa sortie : enchaîne plusieurs canons sur la même ligne.</div>`},
   depot(b,L){return RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le charbon d'ici chauffe le <b>Refuge</b>. C'est la cible des drones à l'automne : place des canons à côté.</div>`}};
-function recChooser(b){return`<div class="recs">${Object.entries(R1).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech];return`<button data-rec="${k}" class="${b.rec===k?'on':''}" ${lk?'disabled title="pack '+(R.tech==='cuivre'?'Cuivre':'Usinage')+'"':''}>${R.nom}<small>${R.txt}</small></button>`}).join('')}</div>`}
+// choix de la recette : une tuile par recette, ce qui entre et ce qui sort en icônes, le débit ; cadenas si le pack manque
+function recChooser(b){return`<div class="recs">${Object.entries(R1).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],[r,n]=Object.entries(R.inp)[0];
+  return`<button data-rec="${k}" class="${b.rec===k?'on':''}" ${lk?'disabled':''}><span class="big">${icoHTML(R.out)}</span><span class="nm">${R.nom}</span>
+    <span class="eq">${n}${icoHTML(r)}→${R.n}${icoHTML(R.out)}</span><small>${lk?'🔒 pack '+(R.tech==='cuivre'?'Cuivre':'Usinage'):R.cad+' / min'}</small></button>`}).join('')}</div>`}
 function refugeIntro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette 11 : une année en accéléré</h2>
   <p>Pour sentir le rythme de la boucle retenue. <b>Nouveau</b> : une foreuse sort 30 minerais / min (de quoi nourrir deux fonderies), l'assembleuse I a des recettes, Maj + glisser pose une rangée de bâtiments. Une saison dure <b>1 min 30</b> (le jeu en aurait 8 à 10) ; les vitesses ×2 et ×4 en haut à droite.</p>
   <p><b>Le Refuge</b> (à gauche de l'entrepôt) remplace le village : un seul besoin, <b>la chaleur</b>. Il brûle le charbon de l'<b>entrepôt central</b>, un peu au printemps, beaucoup en automne, énormément l'hiver. Chaleur à zéro : la partie est perdue. Hiver tenu : des survivants arrivent au printemps… et il faudra plus de charbon.</p>
@@ -1748,6 +1753,7 @@ function refugeLost(){S.modal='perdu';const v=Object.entries(S.vole).filter(([,n
   <div class="acts"><button class="on" id="again">Recommencer</button></div>`);$('#again').onclick=()=>location.reload()}
 
 /* ---- 3D : le Refuge, le canon, les drones, les tirs (s'ajoutent aux crochets du style, d'où le chargement après style.js) ---- */
+const MUZ={};
 const REFHOOK={
   models(MODEL,H){const{T,M,mat,add,box,tbox,cyl,beam,lamp,crate,winX,vent,roof2,gable}=H;
     // le Refuge : un mur d'enceinte en béton percé d'une porte, trois longues maisons, une halle et sa chaufferie qui fume
@@ -1794,7 +1800,7 @@ const REFHOOK={
         const mb=cyl(.085,.22,0,0,0,M.dark,t,10);mb.rotation.z=-Math.PI/2;mb.position.set(2.32,0,0);
         [.16,.24].forEach(dx=>{const r=cyl(.095,.03,0,0,0,gmD,t,10);r.rotation.z=-Math.PI/2;r.position.set(2.3-.08+dx,0,0)})});
       const fm=new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.9}),fl=[];
-      tubes.forEach(t=>{const f=add(new T.SphereGeometry(.26,8,6),fm,2.6,0,0,t,false);f.scale.set(1.8,1,1);f.visible=false;fl.push(f)});
+      tubes.forEach(t=>{const f=add(new T.SphereGeometry(.26,8,6),fm,2.6,0,0,t,false);f.scale.set(1.8,1,1);f.visible=false;fl.push(f)});MUZ[b.id]=fl;// bouches des tubes : départ des traînées
       return{anim(dt,t){const ly=-(b.yaw||0)-(-b.d*Math.PI/2);tur.rotation.y+=((ly-tur.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);
         gun.rotation.z=Math.max(0,Math.min(1.1,b.pitch||.15));const f=(performance.now()-(b.fire||0))/1000,alt=(b.ammo||0)%2;
         tubes.forEach((tb,i)=>{const on=i===alt;fl[i].visible=on&&f<.07;tb.position.x=on?-Math.max(0,.18-f)*1.4:0});
@@ -1805,7 +1811,7 @@ const REFHOOK={
     if(!this.pool){this.pool=[];this.tr=[];this.bo=[];
       this.dm=new T.MeshStandardMaterial({color:0x1b1e23,roughness:.35,metalness:.7,flatShading:true});this.dk=new T.MeshStandardMaterial({color:0x121417,roughness:.5,metalness:.4});
       this.rm=new T.MeshBasicMaterial({color:0x0c0d0f,transparent:true,opacity:.35,side:2});this.em=new T.MeshBasicMaterial({color:0xff2a1f});
-      this.cm=new T.MeshStandardMaterial({color:0x8a6a3c,roughness:.8});this.lm=new T.LineBasicMaterial({color:0xffe08a,transparent:true});this.fm=new T.MeshBasicMaterial({color:0xffa040,transparent:true,depthWrite:false});
+      this.cm=new T.MeshStandardMaterial({color:0x8a6a3c,roughness:.8});this.lm=new T.MeshBasicMaterial({color:0xffe9a8,transparent:true,depthWrite:false});this.fm=new T.MeshBasicMaterial({color:0xffa040,transparent:true,depthWrite:false});
       const G=this.G={hull:new T.SphereGeometry(.75,8,4),plate:new T.BoxGeometry(.8,.14,.62),visor:new T.BoxGeometry(.1,.09,.62),arm:new T.BoxGeometry(1,.09,.16),
         duct:new T.CylinderGeometry(.56,.5,.26,18,1,true),lip:new T.TorusGeometry(.53,.05,5,18),led:new T.SphereGeometry(.07,6,4),hub:new T.CylinderGeometry(.1,.1,.18,8),blade:new T.BoxGeometry(.9,.02,.12),disc:new T.CircleGeometry(.46,16),
         fing:new T.BoxGeometry(.08,.5,.1),tip:new T.BoxGeometry(.08,.3,.1),ant:new T.CylinderGeometry(.015,.015,.5,4),eye:new T.SphereGeometry(.09,8,6),crate:new T.BoxGeometry(.7,.5,.7)};
@@ -1824,9 +1830,10 @@ const REFHOOK={
       p.R.forEach((r,k)=>r.rotation.y=t*40+k);p.box.visible=!!d.loot;const op=d.loot?-.15:d.st==='pille'||d.st==='descend'?.55+.25*Math.sin(t*6):.35;p.claw.forEach(f=>f.rotation.z=op)}
     for(;i<this.pool.length;i++)this.pool[i].g.visible=false;
     // tirs (traçantes) et explosions
-    for(const f of S.fxq.splice(0)){if(f.k==='tir'){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([f.x0,2.6,f.z0,f.x,f.y,f.z],3));const l=new T.Line(geo,this.lm.clone());sc.add(l);this.tr.push({o:l,a:.18})}
+    for(const f of S.fxq.splice(0)){if(f.k==='tir'){const m=MUZ[f.id],a=new T.Vector3(f.x0,2.6,f.z0);if(m&&m[f.alt||0])m[f.alt||0].getWorldPosition(a);const b=new T.Vector3(f.x,f.y,f.z),L=a.distanceTo(b);
+        const l=new T.Mesh(this.trG||(this.trG=new T.CylinderGeometry(1,1,1,5,1,true).translate(0,.5,0).rotateX(Math.PI/2)),this.lm.clone());l.position.copy(a);l.lookAt(b);l.scale.set(.07,.07,L);sc.add(l);this.tr.push({o:l,a:.16})}
       else{const m=new T.Mesh(new T.SphereGeometry(1,12,8),this.fm.clone());m.position.set(f.x,f.y,f.z);sc.add(m);this.bo.push({o:m,a:0});if(o.burst)for(let k=0;k<5;k++)o.burst(f.x+(Math.random()-.5)*2,f.y,f.z+(Math.random()-.5)*2)}}
-    this.tr=this.tr.filter(x=>{x.a-=dt;x.o.material.opacity=Math.max(0,x.a/.18);if(x.a<=0){sc.remove(x.o);x.o.geometry.dispose();return false}return true});
+    this.tr=this.tr.filter(x=>{x.a-=dt;x.o.material.opacity=Math.max(0,x.a/.16);if(x.a<=0){sc.remove(x.o);x.o.material.dispose();return false}return true});
     this.bo=this.bo.filter(x=>{x.a+=dt;const k=x.a/.6;x.o.scale.setScalar(.5+k*3.5);x.o.material.opacity=Math.max(0,1-k);if(k>=1){sc.remove(x.o);x.o.geometry.dispose();return false}return true})}};
 if(REF){const base=window.R3HOOK||{},me=REFHOOK;window.AH_REF=me;// window.AH_REF : pour les essais
   window.R3HOOK=Object.assign({},base,{
@@ -1847,6 +1854,9 @@ function toast(s,k=''){const n=performance.now();if(toastT[s]&&n-toastT[s]<2500)
 const nf=v=>v===.5?'½':String(v).replace('.',',');
 const costTxt=k=>k==='rm'?'Rend tout le prix':k==='zone'?'Gratuit · immeuble : '+costTxt('house'):Object.entries(K[k].cost).map(([r,n])=>nf(n)+' '+rn(r)).join(' · ')+(k==='belt'?' / case':'');
 const icoHTML=(r)=>`<canvas data-r="${r}"></canvas>`;
+// prix d'un bâtiment dans le menu : une pastille par ressource (icône + nombre), en rouge celles qui manquent
+const costHTML=k=>{if(k==='rm'||k==='zone')return costTxt(k);const fp=isNode({k})||isPole({k})?'':`<b class="fp">${K[k].w}×${K[k].h}</b>`;
+  return fp+Object.entries(cost(k)).map(([r,n])=>`<i class="${(S.st[r]||0)<n?'no':''}" title="${rn(r)}">${icoHTML(r)}${nf(n)}</i>`).join('')+(k==='belt'?'<b class="fp">/ case</b>':'')};
 const fillIcons=el=>el.querySelectorAll('canvas[data-r]').forEach(c=>{c.width=c.height=44;iconRes(c.getContext('2d'),c.dataset.r,22,22,17);c.removeAttribute('data-r')});
 const PACKOF={cuivre:'la livraison n° 1 (pack Cuivre)',usinage:'la livraison n° 2 (pack Usinage)'};
 // colonne de construction : une rangée d'onglets (catégories + Démolir), puis les pièces de la catégorie ouverte
@@ -1861,7 +1871,7 @@ function pickTool(k){S.paste=false;if(k!=='rm'&&(catOf(k)!==S.cat||!S.catOpen)){
 const ARW=['→ vers l\'est','↓ vers le sud','← vers l\'ouest','↑ vers le nord'];
 function hookClip(){$('#cpy').onclick=copySel;$('#pst').onclick=()=>S.paste?(S.paste=false,updClip()):startPaste()}
 function updTools(){$('#tools').querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',S.tool===k);b.classList.toggle('lock',k!=='rm'&&locked(k));b.classList.toggle('poor',k!=='rm'&&!afford(k));
-    const c=b.querySelector('.c');if(c)c.textContent=k==='rm'||isNode({k})||k==='zone'||isPole({k})?costTxt(k):K[k].w+'×'+K[k].h+' · '+costTxt(k)});
+    const c=b.querySelector('.c');if(c){const h=costHTML(k);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h;fillIcons(c)}}});
   if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':isPole({k:S.tool})?'Clic : un '+(S.tool==='hv'?'pylône':'poteau')+' · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
 $('#spd').innerHTML=['Pause','×1','×2','×4','Son'].map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('#spd').querySelectorAll('button').forEach(b=>b.onclick=()=>{audioInit();const i=+b.dataset.i;if(i===0)S.paused=!S.paused;else if(i===4)muted=!muted;else{S.speed=i===3?4:i;S.paused=false}});
@@ -1880,7 +1890,7 @@ function updHud(){
     $('#ctr').innerHTML=L?Object.entries(need).map(([r,n])=>{const h=Math.floor(S.hold[r]||0);return`<span class="chip ${h>=n?'ok':''}">${icoHTML(r)} ${Math.min(h,n)} / ${n} ${rn(r)}</span>`}).join('')+`<i class="bar"><b style="width:${tot?got/tot*100:0}%"></b></i>`:'';fillIcons($('#ctr'))}
   const V=S.vil,E=r=>`<div title="${RN[r]} à l'entrepôt central">${RC[r]}<b>${Math.floor(S.st[r])}</b></div>`;
   const tient=V.use.charbon?V.charbon/V.use.charbon:99,tp=V.use.poisson?V.poisson/V.use.poisson:99;
-  const resH=`<i>Entrepôt<small>construire</small></i>`+['bois','lingot','lcuivre','plaque','fil','moteur'].map(E).join('')+
+  const resH=`<i>Entrepôt<small>construire</small></i>`+(window.HUDRES||['bois','lingot','lcuivre','plaque','fil','moteur']).map(E).join('')+
     (REF?refugeHud(s):`<i>Village<small>marchés</small></i><div class="${V.poisson<1&&V.n?'bad':''}">Poisson<b>${Math.floor(V.poisson)}</b>${V.n?'tient '+dureeMin(tp):'—'}</div><div class="${V.charbon<1&&V.n?'bad':''}">Charbon<b>${Math.floor(V.charbon)}</b>${V.n?(s>=2&&tient<6?'<em class="w">tient '+dureeMin(tient)+'</em>':'tient '+dureeMin(tient)):'—'}</div>`+
     `<div class="${S.happy<.6?'bad':''}">Bonheur<b>${Math.round(S.happy*100)} %</b>${V.n} immeubles</div><div class="${S.busy>=S.colons?'bad':''}">Ouvriers<b>${S.busy} / ${S.colons}</b>au travail</div>`)+`<div class="${S.pw.r<1?'bad':''}">Électricité<b>${S.pw.dem} / ${S.pw.sup}</b>${S.pw.r<1?'manque : '+Math.round(S.pw.r*100)+' %':'kW'}</div>${REF?'':`<div class="${S.growWhy&&S.zones.length?'warn':''}" title="${S.growWhy?'Le village ne grandit pas : '+S.growWhy:'Le village grandit'}">Croissance<b>${S.growWhy?'arrêt':'+1 / '+GROW+' s'}</b>${S.growWhy?'survole':'immeubles'}</div>`}`;if(resH!==resKey){resKey=resH;$('#res').innerHTML=resH}
   $('#spd').querySelectorAll('button').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('on',i===0?S.paused:i===4?!muted:!S.paused&&S.speed===(i===3?4:i))});
@@ -1945,7 +1955,7 @@ function updInsp(){
     else if(z)h=zoneHtml(z,L);
     else if(S.tool)h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il s\'ouvre avec la livraison n° 2 (pack Usinage). On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
   else h='';
-  if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h;$('#insp').hidden=!h}}
+  if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h;$('#insp').hidden=!h;fillIcons($('#insp'))}}
 let inspKey='';
 /* ---------- recettes : chaque ressource, ce qui la fabrique, ce qu'il faut, à quoi elle sert ---------- */
 const RECS=[{r:'fer',by:'drill',rate:15,note:'sur un gisement de fer'},{r:'charbon',by:'drill',rate:15,note:'sur un gisement de charbon'},{r:'cuivre',by:'drill',rate:15,note:'sur un gisement de cuivre',tech:'cuivre'},

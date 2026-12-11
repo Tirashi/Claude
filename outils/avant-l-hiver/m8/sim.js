@@ -93,7 +93,7 @@ const NODE=['belt','merge','split','cross'];// les pièces de convoyage, une cas
 const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
-const isMach=b=>['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'].includes(b.k);
+const MACH=['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'],isMach=b=>MACH.includes(b.k);
 const recipe=b=>b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR};
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes
@@ -150,7 +150,7 @@ const goalIn=t=>(x,y,d)=>t.P.ins.some(p=>p.x===x&&p.y===y&&p.d===d);
 
 /* ---------- la carte ---------- */
 const BLOBS1=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
-  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]];
+  ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]].concat(window.BETON?[['calcaire',20,68,4.6],['calcaire',46,47,4.4]]:[]);// maquette 12 : deux gisements de calcaire près du départ
 const FORESTS8=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
 // à l'échelle 2 : des forêts moins vastes et des bosquets un peu partout, pour le bois
 const FORESTS1=ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)]).concat((()=>{const o=[];

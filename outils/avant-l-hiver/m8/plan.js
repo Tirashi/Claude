@@ -52,7 +52,7 @@ function planTerrain(c){c.clearRect(0,0,W,H);
     if(t==='mer'){c.fillStyle='rgba(8,30,60,.6)';c.fillRect(x,y,1,1)}
     else if(t==='greve'||t==='mont'){c.fillStyle=t==='mont'?'rgba(234,242,255,.13)':'rgba(234,242,255,.07)';c.fillRect(x,y,1,1)}
     else if(t==='quai'){c.fillStyle='rgba(234,242,255,.1)';c.fillRect(x,y,1,1)}
-    else if(ORE.includes(t)){c.fillStyle={fer:'rgba(255,154,98,.22)',charbon:'rgba(4,14,28,.5)',cuivre:'rgba(127,224,184,.2)'}[t];c.fillRect(x,y,1,1)}
+    else if(ORE.includes(t)){c.fillStyle={calcaire:'rgba(240,236,220,.3)',fer:'rgba(255,154,98,.22)',charbon:'rgba(4,14,28,.5)',cuivre:'rgba(127,224,184,.2)'}[t];c.fillRect(x,y,1,1)}
     else if(t==='foret'){if((x+y)%2===0){c.strokeStyle='rgba(234,242,255,.45)';c.lineWidth=.06;c.beginPath();c.arc(x+.5,y+.5,.34,0,7);c.stroke()}}
     else if(t==='roche'){c.fillStyle='rgba(234,242,255,.35)';c.beginPath();c.arc(x+.5,y+.5,.28,0,7);c.fill()}
     else if(t==='col'){c.fillStyle='rgba(234,242,255,.2)';c.fillRect(x+.3,y+.3,.4,.4)}
