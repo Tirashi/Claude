@@ -2055,7 +2055,10 @@ sc.addEventListener('pointerdown',e=>{audioInit();const p=R.pick(e.clientX,e.cli
   if(S.tool){const a=anchor(S.tool,c,S.rot);if(place(S.tool,a.x,a.y,S.rot))sfx('pose');else{const w=why(S.tool,a.x,a.y,S.rot);if(w){toast('Impossible ici : '+w+'.','warn');sfx('non')}}return}
   if(S.view==='p'){drag={sel:1,x0:c.x,y0:c.y,sx:e.clientX,sy:e.clientY};S.selR=null;S.sel=bAt(c.x,c.y)||null;updClip();return}
   drag={pan3:1,sx:e.clientX,sy:e.clientY,moved:false,g0:p,hit:target(c)||null}});
-addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+// un glissement dont on n'a jamais reçu le relâchement (fenêtre passée devant, perte du focus) : on l'abandonne sans rien poser
+function dropDrag(){if(!drag)return;drag=null;S.pprev=S.zprev=S.lprev=null;if(S.tool==='belt')S.bprev=null}
+addEventListener('blur',dropDrag);addEventListener('pointercancel',dropDrag);
+addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!drag)return;if(e.buttons===0){dropDrag();return}const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
   if(drag.cam||drag.pan3){if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(!drag.moved)return;
     if(S.view==='p'){const k=R2.k();R2.pc.x=drag.c0?drag.c0.x-dx/k:R2.pc.x;R2.pc.y=drag.c0?drag.c0.y-dy/k:R2.pc.y;return}
     const cm=R3.cam;if(drag.cam&&drag.btn===2){cm.yaw=drag.c0.yaw-dx*.005;cm.pitch=clamp(drag.c0.pitch+dy*.004,.4,1.45);return}
@@ -2091,7 +2094,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   else if(k==='j'){openRecettes()}
   else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
   else if(k==='r'){if(S.paste)rotClip();else if(S.sel&&!S.tool&&!['depot','port','house','refuge'].includes(S.sel.k))rotateSel(e.shiftKey?3:1);else S.rot=(S.rot+(e.shiftKey?3:1))%4}
-  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=null;drag=null;updClip()}
+  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}
   else if(k==='delete'||k==='backspace'){if(S.selR)delSel();else if(S.sel){removeB(S.sel);S.sel=null}}
   else if(k==='x'){S.tool=S.tool==='rm'?null:'rm';S.paste=false}
   else if(tool)pickTool(tool.k)
