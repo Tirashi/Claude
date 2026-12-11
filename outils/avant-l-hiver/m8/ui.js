@@ -92,9 +92,9 @@ function updInsp(){
     else if(b.k==='gen'){h+=L('Charbon en attente',(b.inv.charbon||0)+' / 4')+L('Puissance','20 kW')+L('Charge du réseau',Math.round(S.pw.load*100)+' %')+L('Charbon brûlé','≈ '+(6*S.pw.load).toFixed(1).replace('.',',')+' / min');
       h+=`<div class="st ${b.work?'ok':'bad'}">${!b.staff?'Sans ouvrier':b.work?'Tourne':(b.inv.charbon||b.fuel>0)?'Au repos : personne ne tire de courant':'Plus de charbon !'}</div>`}
     else{const cad=cadence(b),m=mOut(b);h+=L('Produit',(m===null?'—':Math.round(m))+' / min, sur '+Math.round(cad)+' possibles',m!==null&&m<cad*.8?'bad':'ok');
-      if(b.k==='drill')h+=L('Gisement',rn(b.res));if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
+      if(b.k==='drill')h+=L('Gisement',rn(b.res));if(b.k==='asm1')h+=recChooser(b);else if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
       if(kwOf(b))h+=L('Électricité',kwOf(b)+' kW'+(b.cov?(S.pw.r<1?' · '+Math.round(S.pw.r*100)+' %':''):' · aucune'),b.cov&&S.pw.r>=1?'ok':'bad');
-      const inp=recipe(b).inp,per=K[b.k].n||1;let tip='';
+      const inp=recipe(b).inp,per=perOf(b);let tip='';
       if(inp)for(const[r,n]of Object.entries(inp)){const need=cad*n/per,got=bFlow(b,r);h+=L('Il lui faut',nf(need)+' '+rn(r)+' / min');h+=L('Il en arrive',(got===null?'—':Math.round(got))+' / min',got!==null&&got<need*.8?'bad':'ok');
         if(got!==null&&got<need*.8&&SUPPLY[r]){const miss=need-got,[w,f]=SUPPLY[r];const k=miss/f;tip+=`Il manque ≈ ${Math.round(miss)} ${rn(r)} / min : environ ${k<.75?'une demie':k<1.4?'une':Math.round(k)} ${w}${k>=1.4?'s':''} de plus. `}}
       let s,c='ok';const frozen=b.k==='fishery'&&winter();
@@ -118,6 +118,7 @@ const RECS=[{r:'fer',by:'drill',rate:15,note:'sur un gisement de fer'},{r:'charb
   {r:'bois',by:'saw',rate:'jusqu\'à 24',note:'selon les arbres à 3 cases'},{r:'poisson',by:'fishery',rate:12,note:'au bord de l\'eau ; moitié moins l\'hiver'},
   {r:'lingot',by:'smelter',inp:{fer:1},n:1,rate:15},{r:'lcuivre',by:'smelter',inp:{cuivre:1},n:1,rate:15,tech:'cuivre'},{r:'fil',by:'wire',inp:{lcuivre:1},n:2,rate:30,tech:'cuivre'},
   {r:'plaque',by:'press',inp:{lingot:3},n:2,rate:10,tech:'usinage'},{r:'moteur',by:'asm',inp:{plaque:1,fil:4},n:1,rate:5,tech:'usinage'}];
+if(REF)refugeRecs(RECS,SUPPLY,RECETTE);
 function usesOf(r){const u=RECS.filter(x=>x.inp&&x.inp[r]).map(x=>K[x.by].court||K[x.by].nom);if(r==='charbon')u.push('Centrale (6 / min)','Marché : chauffage');if(r==='poisson')u.push('Marché : nourriture');
   const bt=Object.keys(K).filter(k=>K[k].cost&&K[k].cost[r]&&!['house'].includes(k)).length;if(bt)u.push('Construction');if(LIVRAISONS.some(L=>L.need[r]))u.push('Livraisons au port');return u}
 function openRecettes(){S.modal='rec';const fmt=v=>nf(+(+v).toFixed(1));
@@ -201,6 +202,10 @@ function layBelts(path){let n=0,ko=0,turned=0,cr=0;for(const[x,y,d,,cross]of pat
   if(ko)toast(ko+' cases impossibles'+(S.st.bois<.5?' : plus de bois':' (place prise, terrain ou ressources)')+'.','warn')}
 
 /* ---------- entrées ---------- */
+// Maj + glisser : une rangée de bâtiments identiques, collés et alignés sur l'axe dominant du geste
+function linePath(k,a0,a1){const[fw,fh]=dims(k,S.rot),ax=Math.abs(a1.x-a0.x)/fw>=Math.abs(a1.y-a0.y)/fh,st=ax?fw:fh,dl=ax?a1.x-a0.x:a1.y-a0.y,n=Math.min(24,1+Math.round(Math.abs(dl)/st)),sg=Math.sign(dl)||1,c=cost(k);
+  let can=Infinity;for(const r in c)if(c[r]>0)can=Math.min(can,Math.floor((S.st[r]||0)/c[r]));const L=[];
+  for(let i=0;i<n;i++){const x=a0.x+(ax?i*st*sg:0),y=a0.y+(ax?0:i*st*sg),ok=!why(k,x,y,S.rot)&&can>0;if(ok)can--;L.push([x,y,ok])}return L}
 const sc=$('#scene');let drag=null;const mouse={x:-1,y:-1};
 sc.addEventListener('contextmenu',e=>e.preventDefault());
 const cellOf=p=>p?{x:Math.floor(p.x),y:Math.floor(p.y)}:null;
@@ -213,6 +218,7 @@ sc.addEventListener('pointerdown',e=>{audioInit();const p=R.pick(e.clientX,e.cli
   if(S.tool==='belt'){drag={belt:1,x0:c.x,y0:c.y,axis:null};S.bprev=beltPath(c.x,c.y,c.x,c.y);return}
   if(isPole({k:S.tool})){drag={pole:S.tool,x0:c.x,y0:c.y};S.pprev=polePath(c.x,c.y,c.x,c.y,S.tool);return}
   if(S.tool==='zone'){drag={zone:1,x0:c.x,y0:c.y};S.zprev={x0:c.x,y0:c.y,x1:c.x,y1:c.y,ok:false};return}
+  if(S.tool&&e.shiftKey&&!isNode({k:S.tool})){const a=anchor(S.tool,c,S.rot);drag={line:S.tool,a0:a};S.lprev=linePath(S.tool,a,a);return}
   if(S.tool){const a=anchor(S.tool,c,S.rot);if(place(S.tool,a.x,a.y,S.rot))sfx('pose');else{const w=why(S.tool,a.x,a.y,S.rot);if(w){toast('Impossible ici : '+w+'.','warn');sfx('non')}}return}
   if(S.view==='p'){drag={sel:1,x0:c.x,y0:c.y,sx:e.clientX,sy:e.clientY};S.selR=null;S.sel=bAt(c.x,c.y)||null;updClip();return}
   drag={pan3:1,sx:e.clientX,sy:e.clientY,moved:false,g0:p,hit:target(c)||null}});
@@ -227,11 +233,14 @@ addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!drag)
   if(drag.rm){const b=target(c);if(b)removeB(b);return}
   if(drag.belt){if(!drag.axis&&(x!==drag.x0||y!==drag.y0))drag.axis=Math.abs(x-drag.x0)>=Math.abs(y-drag.y0)?'x':'y';S.bprev=beltPath(drag.x0,drag.y0,x,y,drag.axis);return}
   if(drag.pole){S.pprev=polePath(drag.x0,drag.y0,x,y,drag.pole);return}
+  if(drag.line){S.lprev=linePath(drag.line,drag.a0,anchor(drag.line,c,S.rot));return}
   if(drag.zone){const r={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};r.ok=!zoneWhy(r.x0,r.y0,r.x1,r.y1);S.zprev=r}});
 addEventListener('pointerup',e=>{if(!drag)return;
   if(drag.cam&&!drag.moved&&drag.btn===2){if(S.tool||S.paste){S.tool=null;S.paste=false;S.bprev=S.zprev=null;updClip()}else{S.sel=null;S.selR=null;updClip()}}
   if(drag.pan3&&!drag.moved){S.sel=drag.hit}
   if(drag.belt&&S.bprev){layBelts(S.bprev);S.bprev=null}
+  if(drag.line&&S.lprev){let n=0,ko=0;for(const[x,y]of S.lprev){if(place(drag.line,x,y,S.rot,false,true))n++;else ko++}S.lprev=null;
+    if(n){sfx('pose');if(n>1||ko)toast(n+' × '+K[drag.line].nom+(ko?' ('+ko+' impossible'+(ko>1?'s':'')+')':'')+'.',ko?'warn':'ok')}else{const w=why(drag.line,drag.a0.x,drag.a0.y,S.rot);toast('Impossible ici : '+(w||'pas assez de matériaux')+'.','warn');sfx('non')}}
   if(drag.pole&&S.pprev){const L=S.pprev;S.pprev=null;if(L.length===1&&!L[0][3]){const[x,y]=L[0];if(place(drag.pole,x,y,0))sfx('pose');else{const w=why(drag.pole,x,y,0);toast('Impossible ici : '+(w||'pas assez de matériaux')+'.','warn');sfx('non')}}
     else{let n=0,ko=0;for(const[x,y,ok,ex]of L){if(ex)continue;if(ok&&place(drag.pole,x,y,0,false,true))n++;else ko++}if(n){const nm=drag.pole==='hv'?'pylône':'poteau';sfx('pose');toast(n+' '+nm+(n>1?'s':'')+' posé'+(n>1?'s':'')+(ko?', '+ko+' impossible'+(ko>1?'s':''):'')+'.',ko?'warn':'ok')}else if(ko){toast('Rien de posé : terrain occupé ou plus assez de matériaux.','warn');sfx('non')}}}
   if(drag.zone&&S.zprev){const r=S.zprev;if(r.x0===r.x1&&r.y0===r.y1)toast('Glisse pour tracer le quartier (9 × 7 cases au moins).','warn');else{const w=zoneWhy(r.x0,r.y0,r.x1,r.y1);if(w){toast('Impossible : '+w+'.','warn');sfx('non')}else{placeZone(r.x0,r.y0,r.x1,r.y1);toast('Quartier tracé. Colle-lui un marché aux vivres (M) et approvisionne-le en poisson et en charbon.','ok')}}S.zprev=null}

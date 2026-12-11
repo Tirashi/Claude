@@ -93,8 +93,8 @@ const NODE=['belt','merge','split','cross'];// les pièces de convoyage, une cas
 const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
-const isMach=b=>['drill','saw','smelter','wire','press','asm','fishery','gen'].includes(b.k);
-const recipe=b=>b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR};
+const isMach=b=>['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'].includes(b.k);
+const recipe=b=>b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR};
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes
 const dims=(k,d)=>d%2?[K[k].h,K[k].w]:[K[k].w,K[k].h];
@@ -159,8 +159,15 @@ const FORESTS1=ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)
     if(BLOBS1.some(([,bx,by,br])=>Math.hypot(x-bx,y-by)<br+3)||o.some(([a,b])=>Math.hypot(x-a,y-b)<7))continue;o.push([x,y,r])}return o})());
 const BLOBS=BLOBS1.map(([t,x,y,r])=>[t,x*ECH,y*ECH,r*ECH]),FORESTS=FORESTS1.map(([x,y,r])=>[x*ECH,y*ECH,r*ECH]);
 // distance (en cases) au bord d'un gisement ou d'une forêt, bord bruité ; < 0 = dedans
-function blobD(t,x,z){x/=ECH;z/=ECH;let best=99;for(const[k,cx,cy,r]of BLOBS1){if(k!==t)continue;const n=(fbm(x*.35+cx,z*.35,2)-.5)*2.4;best=Math.min(best,Math.hypot(x-cx,z-cy)+n-r)}return best*ECH}
-function forestD(x,z){x/=ECH;z/=ECH;let best=99;for(const[cx,cy,r]of FORESTS1){const n=(fbm(x*.2+cy,z*.2,3)-.5)*4*(ECH>1?Math.min(1,r/5):1);best=Math.min(best,Math.hypot(x-cx,z-cy)+n-r)}return best*ECH}
+// le bruit du bord est borné (±1,2 pour un gisement, ±2 pour une forêt) : on ne le calcule que pour les taches assez proches
+// pour être la plus proche, et une grille ne garde par carré de 6 cases que les taches voisines ; la distance est exacte
+// tant qu'elle est sous 4 cases (les appelants ne comparent qu'à 0 ou 1,5) : c'était l'essentiel du temps de chargement
+const NEAR={};function nearOf(L,x,z,key){const i=Math.floor(x/6),j=Math.floor(z/6),k=key+i+','+j;if(NEAR[k])return NEAR[k];
+  const x0=i*6,z0=j*6;return NEAR[k]=L.filter(f=>{const cx=f[f.length-3],cy=f[f.length-2],r=f[f.length-1],dx=Math.max(x0-cx,0,cx-x0-6),dz=Math.max(z0-cy,0,cy-z0-6);return Math.hypot(dx,dz)-r<=6})}
+function blobD(t,x,z){x/=ECH;z/=ECH;const L=nearOf(BLOBS1,x,z,'b'+t);let lo=99,best=99;for(const[k,cx,cy,r]of L)if(k===t)lo=Math.min(lo,Math.hypot(x-cx,z-cy)-r);
+  for(const[k,cx,cy,r]of L){if(k!==t)continue;const d=Math.hypot(x-cx,z-cy)-r;if(d-1.2>lo+1.2)continue;const n=(fbm(x*.35+cx,z*.35,2)-.5)*2.4;best=Math.min(best,d+n)}return best*ECH}
+function forestD(x,z){x/=ECH;z/=ECH;const L=nearOf(FORESTS1,x,z,'f');let lo=99,best=99;for(const[cx,cy,r]of L)lo=Math.min(lo,Math.hypot(x-cx,z-cy)-r);
+  for(const[cx,cy,r]of L){const d=Math.hypot(x-cx,z-cy)-r;if(d-2>lo+2)continue;const n=(fbm(x*.2+cy,z*.2,3)-.5)*4*(ECH>1?Math.min(1,r/5):1);best=Math.min(best,d+n)}return best*ECH}
 function newGame(){
   seed=7;
   S={view:'3d',ov:null,clip:S&&S.clip||null,selR:null,paste:false,g:[],b:[],zones:[],nid:0,ver:1,zver:1,stuckV:0,time:SEASON*.3,st:{bois:60*ECH,fer:0,cuivre:0,charbon:0,lingot:24,lcuivre:0,plaque:0,fil:0,moteur:0,poisson:0},hold:{},
@@ -259,7 +266,7 @@ function mkB(k,x,y,d,du){const[fw,fh]=dims(k,d);
   const b={k,x,y,d,du:k==='cross'?(du===undefined?(d+1)%4:du):undefined,fw,fh,id:++S.nid,item:null,p:0,from:d,t:0,out:[],inv:{},staff:true,work:false,pw:1,ra:{},hw:[],po:0,rr:0,stuck:false,born:performance.now()};
   b.P=ports(b);
   if(k==='drill'){const o={};for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(ORE.includes(c.t))cnt(o,c.t)}b.res=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]}
-  if(k==='saw')b.n=treesNear(x,y,fw,fh);if(k==='stock'){b.res=null;b.n=0}if(k==='gen')b.fuel=0;if(k==='canon'){b.ammo=0;b.yaw=0;b.cd=0}if(k==='market'){b.inv={poisson:0,charbon:0}}
+  if(k==='saw')b.n=treesNear(x,y,fw,fh);if(k==='stock'){b.res=null;b.n=0}if(k==='gen')b.fuel=0;if(k==='canon'){b.ammo=0;b.yaw=0;b.cd=0}if(k==='asm1')b.rec=S.rec1||'obus';if(k==='market'){b.inv={poisson:0,charbon:0}}
   for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);c.b=b;if(c.t==='roche'){c.t='herbe';S.mapv++}}
   S.b.push(b);S.ver++;return b}
 function place(k,x,y,d,free,quiet,du){
@@ -312,7 +319,7 @@ function accept(t,it,m){
     if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
     t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
   if(t.k==='depot'){S.st[it]+=1;fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
-  if(t.k==='canon'){if(it!=='lingot'||t.ammo>CANON.cap-CANON.per)return false;t.ammo+=CANON.per;cnt(S.fl.c,'lingot');fx(t,it);return true}
+  if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : l'obus continue vers la sortie
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
     if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
@@ -324,8 +331,9 @@ function accept(t,it,m){
 let nodesV=-1,nodesL=[];const NODES=()=>{if(nodesV!==S.ver){nodesV=S.ver;nodesL=[];for(const b of S.b)if(isNode(b)){if(b.k==='cross')nodesL.push(...crossSubs(b));else nodesL.push(b)}}return nodesL};
 // les deux voies d'un passage : celle du dessus (direction d) et celle du dessous (direction du)
 function crossSubs(b){if(!b.sub||b.sub[0].d!==b.d||b.sub[1].d!==b.du)b.sub=[{k:'cbelt',x:b.x,y:b.y,d:b.d,from:b.d,over:1,item:null,p:0,cross:b},{k:'cbelt',x:b.x,y:b.y,d:b.du,from:b.du,over:0,item:null,p:0,cross:b}];return b.sub}
-function cadence(b){if(b.k==='drill')return 15;if(b.k==='saw')return Math.min(24,.6*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
+function cadence(b){if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(24,.6*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
 const kwOf=b=>K[b.k].kw||0;
+const perOf=b=>(b.k==='asm1'?R1[b.rec||'obus'].n:K[b.k].n)||1;// objets sortis par cycle
 const winter=()=>S.season===3;
 const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 
@@ -393,7 +401,7 @@ function step(dt){
     if(b.staff&&room&&pf>0){const{inp}=recipe(b);
       const ok=!inp||Object.entries(inp).every(([r,n])=>(b.inv[r]||0)>=n);
       const slow=b.k==='fishery'&&s===3?.5:REF&&s===3&&(b.k==='drill'||b.k==='saw')?.6:1;
-      if(ok){b.work=true;const per=K[b.k].n||1;b.t+=dt*pf*slow*cadence(b)/60/per;if(b.t>=1){b.t-=1;if(inp)for(const[r,n]of Object.entries(inp)){b.inv[r]-=n;cnt(S.fl.c,r,n)}const it=MAKES(b);for(let i=0;i<per;i++)b.out.push(it);cnt(S.fl.p,it,per);b.po+=per}}}
+      if(ok){b.work=true;const per=perOf(b);b.t+=dt*pf*slow*cadence(b)/60/per;if(b.t>=1){b.t-=1;if(inp)for(const[r,n]of Object.entries(inp)){b.inv[r]-=n;cnt(S.fl.c,r,n)}const it=MAKES(b);for(let i=0;i<per;i++)b.out.push(it);cnt(S.fl.p,it,per);b.po+=per}}}
     b.stuck=b.out.length>=2}
   const sp=BELT*(s===3?.85:1);S.bphase=(S.bphase+dt*sp)%1;
   for(const b of NODES())b.moved=false;
@@ -403,7 +411,7 @@ function step(dt){
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
   for(const b of NODES()){const st=!!b.item&&wait.includes(b);if(st!==b.stuck){b.stuck=st;S.stuckV++}}
   // les machines et les aires poussent leur production une fois les tapis avancés, avec l'avance de la case libérée
-  for(const b of S.b){if(b.k==='stock'){if(b.n>0&&push(b,b.res)){b.n--;if(!b.n)b.res=null}}else if(isMach(b)&&b.out.length&&push(b,b.out[0])){b.out.shift();b.stuck=b.out.length>=2}}
+  for(const b of S.b){if(b.k==='stock'){if(b.n>0&&push(b,b.res)){b.n--;if(!b.n)b.res=null}}else if((isMach(b)||b.k==='canon')&&b.out.length&&push(b,b.out[0])){b.out.shift();b.stuck=b.out.length>=2}}
   for(const b of NODES())b.vac=0;
   S.statT+=dt;if(S.statT>=5){S.statT-=5;S.hist.push(S.fl);if(S.hist.length>12)S.hist.shift();S.fl={p:{},c:{},e:{}};
     for(const b of S.b)if(b.ra){b.hw.push({ra:b.ra,po:b.po});if(b.hw.length>6)b.hw.shift();b.ra={};b.po=0}}
