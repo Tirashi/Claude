@@ -459,4 +459,5 @@ Une maquette qui teste le cœur du nouveau concept :
 - Apports : arêtes chanfreinées, bardage nervuré interrompu autour des ouvertures, portes à lames, lettres « HANGAR » en relief, descentes d'eau, échelle à crinoline, joints de la dalle, marquages au sol, occlusion de contact sous le bâtiment. Pièces animées gardées (parabole, feu, manche à air, feux des aires) par nœuds nommés ; numéro du hangar par nœuds N1 à N6.
 - Coûts : 2,8 Mo pour la page au lieu de 370 Ko, chargement par `GLTFLoader` (base64).
 - À juger par l'utilisateur : si le gain vaut le poids, les autres bâtiments suivront la même méthode.
+- **Vitrine pour téléphone** ([artefact](https://claude.ai/artifact/DTCLkHApbyXZVjC9tFGmG5), `fabriquer-14c.js` + `m8/vitrine.js`) : les deux hangars côte à côte, sans partie ni interface ; glisser pour tourner, pincer pour zoomer, boutons Les deux · Code · Blender · Toits, rotation lente quand on ne touche à rien.
 

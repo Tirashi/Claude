@@ -6314,7 +6314,7 @@ if(window.HANGAR_GLB){
         const cl=o=>{let m=null;o&&o.traverse(x=>{if(x.isMesh){if(!m)m=x.material.clone();x.material=m}});return m};
         P.mFeu=cl(P.feu);for(let i=0;i<3;i++)P.feux.push(cl(q('Feux'+i)));
         s.traverse(x=>{if(x.isMesh)x.userData.dyn=1})};
-      return{anim(dt,t){if(!P&&FZB.ready)remplir();const bl=FZB.on&&!!P;cg.visible=!bl;bg.visible=bl;if(r.anim)r.anim(dt,t);if(!bl)return;
+      return{anim(dt,t){if(!P&&FZB.ready)remplir();const bl=(b.vue?b.vue==='blender':FZB.on)&&!!P;cg.visible=!bl;bg.visible=bl;if(r.anim)r.anim(dt,t);if(!bl)return;
         const away=S.cd?S.cd.filter(d=>d.h===b.id&&d.st!=='dock').length:0;
         P.feux.forEach((m,i)=>{if(m)m.emissiveIntensity=away?(.4+2.6*((t*2+i*.33)%1<.5)):1.6});
         if(P.par)P.par.rotation.y=t*.35;if(P.mFeu)P.mFeu.emissiveIntensity=(t%1.6)<.2?6:.2;
