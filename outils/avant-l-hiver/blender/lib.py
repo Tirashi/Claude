@@ -169,6 +169,11 @@ def enfant(o, parent):
     bpy.context.view_layer.update()
     o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted(); return o
 def rnd(seed): return random.Random(seed)
+def hauteur(x, z, defaut=0.):
+    """hauteur (repère du jeu) de la surface déjà construite à la verticale de (x, z) : pour poser un objet dessus"""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    ok, p, n, i, o, m = bpy.context.scene.ray_cast(dg, G(x, 50, z), Vector((0, 0, -1)))
+    return p.z if ok else defaut
 
 def roc(r, x, y, z, m, seed=1, sub=2, ech=(1, .7, 1), nom='roc', bruit=.28):
     """bloc de roche : icosphère bosselée, facettes franches"""
@@ -290,6 +295,7 @@ def tuyau(pts, r, m='acierC', brides=True):
 def lampe_murale(x, y, z, face='x'):
     s = {'x': (1, 0), '-x': (-1, 0), 'z': (0, 1), '-z': (0, -1)}[face]
     box(.12 if s[0] else .3, .08, .3 if s[0] else .12, x + s[0] * .06, y, z + s[1] * .06, 'acier', .015, 'applique')
+    box(.14 if s[0] else .06, .05, .06 if s[0] else .14, x - s[0] * .07, y + .06, z - s[1] * .07, 'acier', .005, 'consoleL')  # patte vers le mur
     box(.1 if s[0] else .24, .015, .24 if s[0] else .1, x + s[0] * .07, y - .012, z + s[1] * .07, 'lampe', 0, 'appliqueL')
 def borne(x, z, y0=0, h=.6):
     cyl(.06, h, x, y0, z, 'jaune', 12, .015, 'borne'); cyl(.063, .07, x, y0 + h * .7, z, 'noir', 12, 0, 'bandeB')

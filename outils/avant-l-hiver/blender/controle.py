@@ -1,0 +1,201 @@
+# Contrôle des modèles : pièces en lévitation, pièces qui se traversent, pièces animées qui heurtent le reste.
+#   blender -b --python controle.py -- foreuse fonderie ...   (sans nom : tous ; « hangar » lance hangar.py)
+# Rien n'est exporté : chaque modèle est construit puis analysé ; rapport dans modeles/controle/<nom>.txt.
+import sys, os, math, inspect, random, functools
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+import lib
+
+# 1. chaque objet créé reçoit la ligne du script qui l'a demandé (première ligne hors de lib.py)
+LIBF = os.path.abspath(lib.__file__)
+def _source():
+    ch = []
+    for f in inspect.stack()[2:]:
+        fn = os.path.abspath(f.filename)
+        if fn == LIBF or fn == os.path.abspath(__file__): continue
+        if not fn.startswith(lib.ICI): break
+        ch.append('%s:%d' % (f.function, f.lineno))
+        if len(ch) == 2: break
+    return ' < '.join(ch) or '?'
+def _enrobe(f):
+    @functools.wraps(f)
+    def g(*a, **k):
+        avant = set(bpy.data.objects.keys())
+        r = f(*a, **k)
+        src = None
+        for o in bpy.data.objects:
+            if o.name not in avant and 'src' not in o:
+                if src is None: src = _source()
+                o['src'] = src
+        return r
+    return g
+for n, f in list(vars(lib).items()):
+    if callable(f) and getattr(f, '__module__', None) == 'lib' and n not in ('finir', 'debut', 'col', 'G', 'mat', 'lin', 'rnd', '_m', '_recette', '_defaire', 'bevel', 'enfant'):
+        setattr(lib, n, _enrobe(f))
+
+RAPPORT = []
+def dire(*a): RAPPORT.append(' '.join(str(x) for x in a))
+
+def _groupe(o):
+    """nom du vide animé dont l'objet dépend (None = fixe)"""
+    p = o.parent; g = None
+    while p is not None:
+        if p.type == 'EMPTY': g = p.name
+        p = p.parent
+    return g
+
+class Piece:
+    def __init__(s, o, dg):
+        s.o = o; s.nom = o.name; s.src = o.get('src', '?'); s.grp = _groupe(o)
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = o.matrix_world
+        s.v = [mw @ v.co for v in me.vertices]
+        s.t = []
+        for p in me.polygons:
+            vs = list(p.vertices)
+            for i in range(1, len(vs) - 1): s.t.append((vs[0], vs[i], vs[i + 1]))
+        ev.to_mesh_clear()
+        s.mat = o.material_slots[0].material.name if o.material_slots and o.material_slots[0].material else '-'
+        xs = [v.x for v in s.v]; ys = [v.y for v in s.v]; zs = [v.z for v in s.v]
+        s.mn = Vector((min(xs), min(ys), min(zs))); s.mx = Vector((max(xs), max(ys), max(zs)))
+        s.bvh = BVHTree.FromPolygons(s.v, s.t, epsilon=0.0)
+        # points répartis sur la surface (au moins les sommets et le centre de chaque triangle)
+        rnd = random.Random(1); pts = list(s.v); aire = 0
+        for (a, b, c) in s.t:
+            A, B, C = s.v[a], s.v[b], s.v[c]; ar = (B - A).cross(C - A).length / 2; aire += ar
+            pts.append((A + B + C) / 3)
+            for _ in range(min(30, int(ar * 600))):
+                u, w = rnd.random(), rnd.random()
+                if u + w > 1: u, w = 1 - u, 1 - w
+                pts.append(A + (B - A) * u + (C - A) * w)
+        s.pts = pts; s.aire = aire
+    def diag(s): return (s.mx - s.mn).length
+    def lieu(s):
+        c = (s.mn + s.mx) / 2  # repère du jeu : x, y = haut, z
+        return '(%.2f, %.2f, %.2f)' % (c.x, c.z, -c.y)
+    def etiq(s): return '%s [%s, %.2f m, %s] %s' % (s.nom, s.mat, s.diag(), s.lieu(), s.src)
+
+def aabb(a, b, m=0.0):
+    return all(a.mn[i] - m <= b.mx[i] and b.mn[i] - m <= a.mx[i] for i in range(3))
+
+def dedans(pts, B, marge=.004):
+    """fraction des points dans B (normales vers l'extérieur) et profondeur maxi"""
+    n = 0; dmax = 0; tot = 0
+    for p in pts:
+        if not (B.mn.x - .01 <= p.x <= B.mx.x + .01 and B.mn.y - .01 <= p.y <= B.mx.y + .01 and B.mn.z - .01 <= p.z <= B.mx.z + .01):
+            tot += 1; continue
+        tot += 1
+        loc, nor, i, d = B.bvh.find_nearest(p)
+        if loc is None: continue
+        if (p - loc).dot(nor) < -marge:
+            # confirmation par un rayon (parité) pour éviter les faux « dedans » près des arêtes
+            hits = 0; q = Vector(p); dr = Vector((.3172, .5413, .7795)).normalized()
+            for _ in range(40):
+                h = B.bvh.ray_cast(q, dr)
+                if h[0] is None: break
+                hits += 1; q = h[0] + dr * 1e-4
+            if hits % 2 == 1: n += 1; dmax = max(dmax, d)
+    return (n / max(1, tot)), dmax
+
+def touche(A, B, tol=.012):
+    if not aabb(A, B, tol): return False
+    if A.bvh.overlap(B.bvh): return True
+    pa = A.pts if len(A.pts) < 4000 else A.pts[::len(A.pts) // 4000 + 1]
+    for p in pa:
+        if B.mn.x - tol <= p.x <= B.mx.x + tol and B.mn.y - tol <= p.y <= B.mx.y + tol and B.mn.z - tol <= p.z <= B.mx.z + tol:
+            r = B.bvh.find_nearest(p, tol)
+            if r[0] is not None: return True
+    return False
+
+def poses(vide):
+    """poses à essayer pour un groupe animé (comme dans la vitrine et le jeu)"""
+    n = vide.name
+    if n in ('Foret', 'Parabole') or n.startswith('Helice'): return [('rz', a) for a in range(0, 360, 30)]
+    if n == 'Lame': return [('ry', a) for a in range(0, 360, 30)]
+    if n == 'Rotor': return [('rx', a) for a in range(0, 360, 20)]
+    if n == 'Tourelle': return [('rz', a) for a in range(-52, 53, 13)]
+    if n == 'Grue': return [('rz', a) for a in range(-30, 31, 10)]
+    if n == 'Bras' or (n.startswith('Bras') and n[4:].isdigit()): return [('rz', a) for a in range(-46, 47, 11)]
+    if n == 'Coulisse': return [('tz', -.25 * i / 4) for i in range(5)]
+    if n.startswith('Patte'): return [('rx', a) for a in (-17, 0, 17)]
+    return []
+
+def analyser(nom):
+    dg = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update()
+    obs = [o for o in bpy.context.scene.objects if o.type in ('MESH', 'CURVE', 'FONT')]
+    P = [Piece(o, dg) for o in obs]
+    P = [p for p in P if p.t]
+    dire('== %s : %d pièces, %d animées' % (nom, len(P), sum(1 for p in P if p.grp)))
+    # --- A. lévitation : graphe des contacts au repos, relié au sol (z ≈ 0)
+    n = len(P); voisins = [set() for _ in P]
+    for i in range(n):
+        for j in range(i + 1, n):
+            if P[i].grp and P[i].grp == P[j].grp: voisins[i].add(j); voisins[j].add(i); continue
+            if touche(P[i], P[j]) or touche(P[j], P[i]): voisins[i].add(j); voisins[j].add(i)
+    vu = set(i for i in range(n) if P[i].mn.z < .02); pile = list(vu)
+    while pile:
+        i = pile.pop()
+        for j in voisins[i]:
+            if j not in vu: vu.add(j); pile.append(j)
+    flott = [P[i] for i in range(n) if i not in vu]
+    for p in sorted(flott, key=lambda p: -p.diag()):
+        dire('  LEVITATION', p.etiq(), 'bas à %.2f' % p.mn.z)
+    # --- B. pièces fixes qui se traversent : une part notable d'une pièce dans une autre
+    fixes = [p for p in P if not p.grp]
+    for i, A in enumerate(P):
+        for B in P:
+            if A is B or A.diag() < .1 or not aabb(A, B): continue
+            if A.grp and A.grp == B.grp: continue
+            if not A.bvh.overlap(B.bvh): continue
+            f, d = dedans(A.pts, B)
+            if .08 < f < .94 and d > .05:
+                dire('  TRAVERSE %3d%% prof %.2f : %s  DANS  %s' % (f * 100, d, A.etiq(), B.etiq()))
+    # --- C. pièces animées : à chaque pose, rien ne doit heurter une pièce d'un autre groupe
+    vides = {}
+    for p in P:
+        if p.grp: vides.setdefault(p.grp, []).append(p)
+    for g, membres in vides.items():
+        v = bpy.data.objects[g]; ps = poses(v)
+        if not ps: continue
+        m0 = v.matrix_world.copy(); heurts = {}
+        for (k, a) in ps:
+            if k == 'tz': R = Matrix.Translation((0, 0, a))
+            else: R = Matrix.Rotation(math.radians(a), 4, {'rx': 'X', 'ry': 'Y', 'rz': 'Z'}[k])
+            M = m0 @ R @ m0.inverted()  # rotation autour de l'origine du vide, dans son repère
+            for A in membres:
+                vs = [M @ x for x in A.v]
+                bv = BVHTree.FromPolygons(vs, A.t)
+                for B in P:
+                    if B.grp == g: continue
+                    if B.grp and B.grp in vides and bpy.data.objects[B.grp].parent is not None: continue
+                    if bv.overlap(B.bvh):
+                        # le point d'attache (contact au repos) est toléré s'il touchait déjà à la pose 0
+                        heurts.setdefault((A.nom, B.nom), set()).add(a)
+        base = {kk for kk, vv in heurts.items() if 0 in vv or 0.0 in vv}
+        for (an, bn), angs in heurts.items():
+            if len(angs) == len(ps): continue  # attache permanente (axe, moyeu, socle)
+            A = next(p for p in P if p.nom == an); B = next(p for p in P if p.nom == bn)
+            dire('  ANIM %s heurte aux poses %s : %s  CONTRE  %s' % (g, sorted(angs), A.etiq(), B.etiq()))
+    return RAPPORT
+
+if __name__ == '__main__':
+    import batiments, nature, objets
+    TOUS = {}
+    for mod in (batiments, nature, objets):
+        for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    noms = argv or list(TOUS) + ['hangar']
+    dos = os.path.join(lib.SORTIE, 'controle'); os.makedirs(dos, exist_ok=True)
+    for nom in noms:
+        RAPPORT.clear(); lib.debut()
+        if nom == 'hangar':
+            vrai = lib.finir; lib.finir = lambda *a, **k: None
+            src = open(os.path.join(lib.ICI, 'hangar.py')).read()
+            exec(compile(src, os.path.join(lib.ICI, 'hangar.py'), 'exec'), {'__name__': 'hangar_ctl', '__file__': os.path.join(lib.ICI, 'hangar.py')})
+            lib.finir = vrai
+        else:
+            TOUS[nom]()
+        analyser(nom)
+        open(os.path.join(dos, nom + '.txt'), 'w').write('\n'.join(RAPPORT) + '\n')
+        print('\n'.join(RAPPORT[:1]) + '  -> %d remarques' % (len(RAPPORT) - 1))

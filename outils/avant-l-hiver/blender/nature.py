@@ -65,7 +65,7 @@ def bouleau():
 def buisson():
     for i, (x, z, r) in enumerate(((0, 0, .45), (.5, .25, .35), (-.4, .3, .3), (.2, -.45, .32), (1.2, -.6, .28), (-1.0, -.6, .3))):
         feuillage(r, x, r * .55, z, ('feuilleF', 'feuille', 'aiguilles')[i % 3], 70 + i, 'touffe')
-    for (x, z) in ((.35, .0), (-.1, .2), (.1, -.2)): sphere(.03, x, .62, z, 'rouge', 6, 4, 'baie')
+    for (x, z) in ((.35, .0), (-.1, .2), (.1, -.2), (.55, .3), (-.42, .32)): sphere(.03, x, hauteur(x, z) - .01, z, 'rouge', 6, 4, 'baie')
 def brin(x, z, h, a, m, pench=.25):
     bm = bmesh.new(); w = .025
     v = [bm.verts.new((-w, 0, 0)), bm.verts.new((w, 0, 0)), bm.verts.new((w * .5, pench * h * .4, h * .6)), bm.verts.new((-w * .5, pench * h * .4, h * .6)), bm.verts.new((0, pench * h, h))]
@@ -87,7 +87,7 @@ def souche():
         a = k * 1.6; poutre((math.cos(a) * .18, .12, math.sin(a) * .18), (math.cos(a) * .4, 0, math.sin(a) * .4), .09, .08, 'ecorce', 'racine')
     cyl(.15, 1.4, .3, .15, .3, 'ecorce', 10, .02, 'rondin', 'x').rotation_euler[2] = .5
     o = cyl(.12, .01, 0, 0, 0, 'bois', 10, 0, 'cerneR', 'x')
-    o.location = G(.3 + 1.4 * math.cos(.5), .15, .3 - 1.4 * math.sin(.5) * 0); o.rotation_euler = (0, math.pi / 2, .5)
+    o.location = G(.3 + 1.4 * math.cos(.5), .15, .3 - 1.4 * math.sin(.5)); o.rotation_euler = (0, math.pi / 2, .5)
     for (x, z) in ((.9, .7), (1.1, .4)): sphere(.05, x, .1, z, 'blanc', 8, 4, 'champi', (1, .5, 1)); cyl(.015, .08, x, 0, z, 'creme', 6, 0, 'pied')
     feuillage(.18, -.3, .08, .2, 'mousse', 3, 'mousse')
 def rochers():
@@ -106,15 +106,15 @@ def gisement(base, minerai, seed, eclats=8, veine=True, sol=None):
         roc(.08 + R.random() * .1, math.cos(a) * d, .05, math.sin(a) * d, minerai, seed * 3 + i, 1, (1, .8, 1), 'eclat', .35)
     if veine:
         for i in range(5):
-            a = R.random() * 6.3; d = R.random() * .35
-            roc(.12 + R.random() * .06, math.cos(a) * d * .8, .3, math.sin(a) * d * .8, minerai, seed * 7 + i, 1, (1, .55, 1), 'veine', .3)
+            a = R.random() * 6.3; d = R.random() * .35; x, z = math.cos(a) * d * .8, math.sin(a) * d * .8
+            roc(.12 + R.random() * .06, x, hauteur(x, z, .3) - .07, z, minerai, seed * 7 + i, 1, (1, .55, 1), 'veine', .3)
 def gisement_fer(): gisement('rocheF', 'minFer', 31, 9, True, 'terre')
 def gisement_cuivre():
     gisement('roche', 'cuivreBrut', 41, 6, True, 'terre')
     R = rnd(43)
     for i in range(9):   # cristaux de malachite plantés dans la roche
-        a = R.random() * 6.3; d = .15 + R.random() * .7; h = .12 + R.random() * .16
-        o = cyl(.05 + R.random() * .03, h, math.cos(a) * d, .1 + R.random() * .25, math.sin(a) * d, 'minCuivre', 6, 0, 'cristal', r2=.01, lisse=False)
+        a = R.random() * 6.3; d = .15 + R.random() * .7; h = .12 + R.random() * .16; x, z = math.cos(a) * d, math.sin(a) * d
+        o = cyl(.05 + R.random() * .03, h, x, hauteur(x, z) - .04, z, 'minCuivre', 6, 0, 'cristal', r2=.01, lisse=False)
         o.rotation_euler = (R.random() - .5, R.random() - .5, R.random() * 6)
 def gisement_charbon():
     tache('charbon', 51)

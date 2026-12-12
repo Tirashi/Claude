@@ -8,11 +8,11 @@ BH = .78   # dessus des tapis dans le jeu
 def _chassis(L, x=0, z=0, pieds=True):
     """tronçon droit le long de x, centré en (x, z), longueur L : longerons en U, rouleaux visibles, bande à tasseaux, pieds en A"""
     for o in (-.43, .43):
-        box(L, .05, .07, x, BH - .17, z + o, 'gris', .008, 'semelleU'); box(L, .14, .025, x, BH - .17, z + o * 1.03, 'gris', .006, 'ameU')
+        box(L, .05, .07, x, BH - .17, z + o, 'gris', .008, 'semelleU'); box(L, .17, .025, x, BH - .17, z + o * 1.03, 'gris', .006, 'ameU')
         box(L, .04, .06, x, BH + .0, z + o, 'jaune', .008, 'rebord')
     box(L, .025, .76, x, BH - .035, z, 'caout', 0, 'bande')
     t = box(.03, .008, .72, x - L / 2 + .06, BH - .012, z, 'noir', 0, 'tasseau'); reseau(t, max(1, int(L / .125)), dx=.125)
-    r = cyl(.04, .84, x - L / 2 + .12, BH - .1, z - .42, 'galva', 12, 0, 'rouleau', 'z'); reseau(r, max(1, int(L / .25)), dx=.25)
+    r = cyl(.04, .86, x - L / 2 + .12, BH - .075, z - .43, 'galva', 12, 0, 'rouleau', 'z'); reseau(r, max(1, int(L / .25)), dx=.25)
     if pieds:
         for o in (-.36, .36):
             poutre((x - .14, 0, z + o), (x, BH - .17, z + o), .05, .05, 'gris', 'jambe'); poutre((x + .14, 0, z + o), (x, BH - .17, z + o), .05, .05, 'gris', 'jambe')
@@ -26,7 +26,7 @@ def tapis_virage():
     def arc(r, y, h, w, m, nom):
         pts = [(cx + r * math.sin(i / N * math.pi / 2), cz - r * math.cos(i / N * math.pi / 2)) for i in range(N + 1)]
         for (a, b) in zip(pts, pts[1:]): poutre((a[0], y, a[1]), (b[0], y, b[1]), w, h, m, nom)
-    for r in (.07, .93): arc(r, BH - .17, .14, .03, 'gris', 'longeron'); arc(r, BH + .0, .04, .06, 'jaune', 'rebord')
+    for r in (.07, .93): arc(r, BH - .17, .17, .03, 'gris', 'longeron'); arc(r, BH + .0, .04, .06, 'jaune', 'rebord')
     for i in range(N):
         a0, a1 = i / N * math.pi / 2, (i + 1) / N * math.pi / 2
         prisme([(.1, 0), (.9, 0), (.9, .03), (.1, .03)], 0, 1, 'caout', 'bandeV') if False else None
@@ -42,7 +42,7 @@ def tapis_virage():
     o = obj_bm(bm, 'bandeV', M['caout']); s = o.modifiers.new('ep', 'SOLIDIFY'); s.thickness = .03
     for k in range(5):
         a = (k + .5) / 5 * math.pi / 2; x0, z0 = cx + .1 * math.sin(a), cz - .1 * math.cos(a); x1, z1 = cx + .9 * math.sin(a), cz - .9 * math.cos(a)
-        barre((x0, BH - .1, z0), (x1, BH - .1, z1), .04, 'galva', 10, 'rouleau')
+        barre((x0, BH - .085, z0), (x1, BH - .085, z1), .04, 'galva', 10, 'rouleau')
     for (r, a) in ((.12, math.pi / 4), (.88, math.pi / 4)):
         x, z = cx + r * math.sin(a), cz - r * math.cos(a); box(.05, BH - .17, .05, x, 0, z, 'gris', .005, 'pied'); box(.14, .02, .14, x, 0, z, 'acier', 0, 'semelle')
 def _boitier(m, fleches):
@@ -129,7 +129,7 @@ def saboteur():
     prisme([(-.25, .66), (.2, .67), (.3, .72), (-.2, .72)], -.2, .2, 'rouille', 'plaque', .01)
     box(.5, .06, .4, -.02, .3, 0, 'noir', .01, 'ventre')
     box(.12, .1, .2, .4, .48, 0, 'noir', .02, 'tete'); sphere(.05, .47, .52, 0, 'feu', 10, 8, 'oeil')
-    for s_ in (-.08, .08): sphere(.02, .46, .44, s_, 'feu', 6, 4, 'oeilS')
+    for s_ in (-.075, .075): sphere(.02, .46, .55, s_, 'feu', 6, 4, 'oeilS')
     cyl(.015, .25, -.2, .68, .1, 'acier', 6, 0, 'antenne'); sphere(.02, -.2, .93, .1, 'feu', 6, 4, 'antenneF')
     for i in range(3):
         for s_ in (-1, 1):
@@ -146,7 +146,7 @@ def barge():
     for s_ in (-1, 1): box(3.6, .25, .08, -.25, .35, s_ * .82, 'rouille', .01, 'pavois')
     prisme([(0, 0), (.08, 0), (.6, .55), (.52, .58)], -.75, .75, 'acier', 'rampe', .02) if False else None
     prisme([(1.62, .38), (1.78, .38), (1.86, 1.15), (1.74, 1.15)], -.75, .75, 'gris', 'rampe', .02)
-    for k in range(6): box(.04, .03, 1.4, 1.73 + k * .015, .48 + k * .12, 0, 'jaune', 0, 'strie')
+    for k in range(6): y = .48 + k * .12; box(.04, .03, 1.4, 1.62 + .12 * (y - .38) / .77 - .01, y, 0, 'jaune', 0, 'strie')  # sur la face intérieure de la rampe
     for s_ in (-.72, .72): barre((1.0, .41, s_), (1.8, 1.1, s_), .02, 'acier', 6, 'chaine')
     box(.7, .55, .9, -1.6, .41, 0, 'blanc', .03, 'cabine'); box(.72, .06, .92, -1.6, .96, 0, 'acier', .01, 'toitC')
     for z in (-.25, .1): box(.03, .2, .25, -1.24, .65, z, 'vitre', 0, 'hublot')

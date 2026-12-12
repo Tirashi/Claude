@@ -142,7 +142,7 @@ for k, zc in enumerate((-1.5, 1.5)):
     for o in (-1.32, 1.32):  # bornes de protection
         cyl(.075, .75, XF + .55, B, zc + o, M['jaune'], 16, .02, 'borne'); cyl(.078, .08, XF + .55, B + .55, zc + o, M['noir'], 16, 0, 'bandeB')
     h = 2.45 if k == 0 else 1.0; y0 = Y0 if k == 0 else Y0 + 1.45
-    for i in range(int(h / .14)): box(.05, .12, 2.04, XF + .04, y0 + i * .14, zc, M['lame'], .02, 'lame', 0, 1)
+    for i in range(int(h / .14)): box(.05, .145, 2.1, XF + .04, y0 + i * .14, zc, M['lame'], .02, 'lame', 0, 1)
     if k == 0:
         box(.6, DH + .3 - Y0, 2.24, XF - .3, Y0, zc, M['betonF'], 0, 'embrasure')
     else:
@@ -169,7 +169,7 @@ for k, zc in enumerate((-1.5, 1.5)):
         box(.9, .1, .9, XF - 1.2, Y0, zc - .35, M['bois'], .015, 'palette')
         for (dx, dz, hh) in ((-.2, -.2, .4), (.2, -.2, .4), (-.2, .2, .4), (.2, .2, .32), (0, 0, .3)):
             box(.38, hh, .38, XF - 1.2 + dx, Y0 + .1 + (.4 if (dx, dz) == (0, 0) else 0), zc - .35 + dz, M['carton'], .015, 'colis')
-        box(.7, .06, .5, XF - .9, Y0 + .02, zc + .45, M['rouge'], .01, 'transpal'); tube([(XF - .55, Y0 + .1, zc + .45), (XF - .4, Y0 + .9, zc + .45)], .025, M['noir'], 'timon')
+        box(.7, .06, .5, XF - .9, Y0 + .02, zc + .45, M['rouge'], .01, 'transpal'); tube([(XF - .6, Y0 + .06, zc + .45), (XF - .4, Y0 + .9, zc + .45)], .025, M['noir'], 'timon')
         # dehors, une palette prête à partir
         box(1.1, .1, 1.1, XF + .55, B, zc + .15, M['bois'], .02, 'palette')
         for dz in (-.3, .25): box(.45, .38, .45, XF + .55, B + .1, zc + dz, M['bois'], .025, 'caisse')
@@ -179,11 +179,11 @@ box(.14, .6, .42, XF + .1, Y0 + .7, 0, M['rouge'], .02, 'armoire'); box(.02, .3,
 box(.55, .8, .2, XF - .8, Y0 + .3, WZ / 2 + .16, M['acierC'], .02, 'coffret'); box(.04, .1, .02, XF - .8, Y0 + .8, WZ / 2 + .27, M['jaune'], 0, 'coffretE')
 tube([(XF - .8, Y0 + 1.1, WZ / 2 + .14), (XF - .8, TOP - .4, WZ / 2 + .14)], .03, M['acier'], 'conduit')
 # enseigne : plaque, lettres en relief, éclairs jaunes
-box(.04, .4, 3.4, XF + .2, TOP - .27, 0, M['bleu'], .01, 'plaque')
-texte('HANGAR', .3, XF + .22, TOP - .07, .22, M['blanc'], .02, 0, 'lettres')
+box(.04, .4, 3.4, XF + .15, TOP - .27, 0, M['bleu'], .01, 'plaque')
+texte('HANGAR', .3, XF + .17, TOP - .07, .22, M['blanc'], .02, 0, 'lettres')
 for zc in (-1.55, 1.55):
     for i in range(3):
-        box(.03, .24, .06, XF + .23, TOP - .19, zc - .1 + i * .1, M['jaune'], 0, 'chevron').rotation_euler[0] = .45
+        box(.03, .24, .06, XF + .18, TOP - .19, zc - .1 + i * .1, M['jaune'], 0, 'chevron').rotation_euler[0] = .45
 # porte de service à l'arrière, auvent, escalier
 box(.06, 1.95, .9, X0 - WX / 2 - .05, Y0, 1.7, M['acier'], .015, 'porte')
 box(.06, .05, .1, X0 - WX / 2 - .1, Y0 + 1.0, 1.42, M['acierC'], 0, 'poignee')
@@ -281,7 +281,7 @@ for i, (px, pz) in enumerate(PADS):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=.055); o = bpy.context.active_object; o.name = 'feuAire'; o.data.materials.append(M['cyan'])
         o.parent = e; o.location = (math.cos(a) * .9, -math.sin(a) * .9, 0); o.scale = (1, 1, .6)
 for n in range(1, 7):  # numéro du hangar : un chiffre par nœud, le jeu n'en montre qu'un
-    t = texte(str(n), .3, XF + .22, TOP - .07, -.92, M['blanc'], .02, 0, 'N%d' % n, 0, 3)
+    t = texte(str(n), .3, XF + .17, TOP - .07, -.92, M['blanc'], .02, 0, 'N%d' % n, 0, 3)
 
 # ---- fin : la chaîne commune (lib.py) réunit le corps, cuit la couleur procédurale et l'occlusion, exporte modeles/hangar.glb et .jpg
 import sys; sys.path.insert(0, ICI); import lib
