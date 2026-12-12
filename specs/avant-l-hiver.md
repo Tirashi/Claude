@@ -327,3 +327,12 @@ Décision du 11/12 : les maquettes 8, 9 (comparaison), 10, 11 et la galerie des 
 - Emplacements conseillés calculés au plus près de l'entrepôt (tapis courts).
 - À juger : la clarté des premières minutes, le lot de départ, l'éolienne (puissance, prix, modèle), le rythme jusqu'au premier hiver.
 
+
+### Améliorations de confort (QoL) retenues (12/12)
+Liste proposée le 11/12, validée par l'utilisateur le 12/12 ; retirées : le tapis automatique et la couleur des tapis par contenu (illisible quand les tapis auront plusieurs niveaux).
+- **Menu de construction** : fiche au survol d'un bouton (recette, débit, électricité, empreinte, ce qu'il nourrit) ; ce qui manque dit clairement (« il manque 4 béton », clic pour voir d'où il vient) ; barre de raccourcis libre (6 à 8 favoris) ; recherche par nom ; bâtiments verrouillés visibles et grisés, avec ce qui les débloque ; pipette (prendre le même bâtiment qu'un bâtiment existant, même rotation et même recette).
+- **Pendant la pose** : trappes qui s'allument en vert quand elles touchent un tapis dans le bon sens ; couverture électrique au survol, avec l'endroit où un poteau suffirait ; **part de gisement sous la foreuse** avant de cliquer (« fer · 10 / 16 cases », vert à partir de la moitié, cases du gisement surlignées) ; emplacement aimanté sur la sortie d'un tapis ou à côté de la machine qui nourrit ; annuler / refaire (Ctrl+Z).
+- **Comprendre l'usine** : bulle d'état sur chaque machine avec sa cause (« attend du calcaire », « sortie bouchée », « pas de courant », « vent faible ») ; calculateur de ratios (objectif → foreuses, machines, kW, plan à poser) ; bilan par ressource cliquable (producteurs et consommateurs surlignés sur la carte) ; alerte quand une réserve va manquer, avec un clic vers la cause.
+- **Bâtir vite** : plans nommés et gardés (la vue plan copie déjà) ; améliorer en place ; démolir par zone avec filtre (tapis, poteaux…) ; faire pivoter une sélection.
+- **Arbre des technologies** : file de recherche, rappel de ce que la prochaine technologie débloque.
+- **À faire en premier** : fiche au survol, ce qui manque expliqué, trappes qui s'allument, pipette, bulle d'état avec sa cause.
