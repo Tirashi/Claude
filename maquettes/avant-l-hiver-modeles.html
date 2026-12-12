@@ -3787,6 +3787,10 @@ const ETQ=[];let jeton=0;
 async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].forEach((b,i)=>b.classList.toggle('on',i===cat));
   $('bEns').classList.toggle('on',ens);ETQ.forEach(e=>e.el.remove());ETQ.length=0;
   const it=c.l[idx];$('nom').innerHTML=ens?`<b>${c.nom}</b><small>${c.l.length} modèles</small>`:`<b>${it[1]}</b><small>${it[2]!=='—'?'emprise '+it[2]+' cases · ':''}${idx+1} / ${c.l.length}</small>`;
+  // le modèle affiché est écrit sur le canvas et dans l'adresse : un commentaire posé sur la vue dit de quel modèle il parle
+  const ref=ens?'categorie-'+c.id:it[0],lib=ens?'Catégorie '+c.nom:'Modèle '+it[1]+' ('+it[0]+')';
+  cv.id='vue-'+ref;cv.dataset.modele=ref;cv.setAttribute('aria-label',lib);cv.setAttribute('role','img');cv.textContent=lib;
+  try{history.replaceState(null,'','#'+ref)}catch(e){}
   $('desc').textContent=ens?'Toute la catégorie, à la même échelle.':it[3];
   $('charge').style.display='block';
   const ids=ens?c.l.map(x=>x[0]):[it[0]],res=await Promise.all(ids.map(i=>charge(i).catch(()=>null)));if(tok!==jeton)return;$('charge').style.display='none';
@@ -3829,6 +3833,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
 function taille(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',taille);taille();
 const q=new URLSearchParams(location.hash.slice(1));if(q.get('c'))cat=Math.max(0,CATS.findIndex(c=>c.id===q.get('c')));if(q.get('m')){const i=CATS[cat].l.findIndex(x=>x[0]===q.get('m'));if(i>=0)idx=i}if(q.get('e'))ens=true;
+{const h=location.hash.slice(1);if(/^[a-z0-9-]+$/.test(h)){if(h.startsWith('categorie-')){const k=CATS.findIndex(c=>'categorie-'+c.id===h);if(k>=0){cat=k;ens=true}}else CATS.forEach((c,k)=>{const i=c.l.findIndex(x=>x[0]===h);if(i>=0){cat=k;idx=i}})}}
 montre();requestAnimationFrame(boucle);
 window.VIT={O,CATS,montre,get cat(){return cat},set cat(v){cat=v},get idx(){return idx},set idx(v){idx=v},set ens(v){ens=v}};
 
