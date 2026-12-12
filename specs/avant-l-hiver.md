@@ -400,15 +400,23 @@ On construit dessus : **plateformes pétrolières**, **pompes à eau** pour cert
 - **Plusieurs côtés** : le col au nord, et peut-être des **débarquements sur la plage** (les plateformes deviennent exposées) ; à confirmer.
 - **Nids** sur la carte, à détruire (drones, frappes) pour faire souffler la pression. Ils gardent les meilleurs gisements. Idée à confirmer.
 
+### Décisions du 12/12 (suite)
+- **Les cinq types d'ennemis** sont validés (pillard, saboteur, broyeur, artilleur, essaim ; boss plus tard).
+- **Les débarquements par la plage** sont validés : les ennemis viennent aussi de la mer, les plateformes de la plage sont exposées.
+- **Le joueur ne pilote aucun robot** : vue libre, construction où l'on veut, drones automatiques.
+- **Début de partie** :
+  - on garde un **tutoriel** (comme dans la maquette 13), qui commence par des **éoliennes** ;
+  - le joueur **place lui-même le premier hangar de stockage**, celui d'où partent les drones de construction ;
+  - ce hangar contient **un peu de ressources** pour lancer la partie (le lot de départ).
+
 ### À trancher
-- Tableau des ennemis : on garde tout ?
-- Débarquements par la plage, oui ou non ?
-- Étapes exactes du site de lancement et leurs récompenses.
+- Les étapes exactes du site de lancement et leurs récompenses.
 - Le titre.
-- Ce que deviennent la maquette 13 (tutoriel, lot de départ, éoliennes) et l'arbre des technologies dans ce concept.
+- L'arbre des technologies dans ce concept.
 
 ### Prochaine étape proposée
 Une maquette qui teste le cœur du nouveau concept :
+- tutoriel : éoliennes, puis le premier hangar posé par le joueur, avec son lot de départ ;
 - entrepôts à stock commun et drones de construction ;
 - une première attaque de saboteurs sur les générateurs ;
 - la première étape du site de lancement (le satellite et la mini-carte).
