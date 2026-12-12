@@ -453,3 +453,10 @@ Une maquette qui teste le cœur du nouveau concept :
 - Essais (Playwright) : parcours complet jusqu'à la fin du tutoriel sans erreur ; drones, pannes et réparations, lancement et mini-carte vérifiés.
 - À juger par l'utilisateur. Équilibrage non fait (vitesse des drones, coûts, force des attaques).
 
+### Comparatif : le hangar fait dans Blender (12/12)
+[Artefact](https://claude.ai/artifact/YEUhcECvmYhpVyWjLzYS1w), fabriqué par `outils/avant-l-hiver/fabriquer-14b.js` : la maquette 14 avec le hangar de stockage refait dans **Blender** (touche M ou bouton en bas à gauche pour passer d'un modèle à l'autre dans la lumière du jeu).
+- Blender 4.0 tourne sans écran dans le conteneur (paquet Ubuntu + `python3-numpy` pour l'export glTF ; le site de Blender est bloqué par le proxy). Script : `outils/avant-l-hiver/blender/hangar.py` → `hangar.glb` (1,5 Mo, 28 000 triangles) et `hangar-ao.jpg` (occlusion ambiante cuite, 1024 px). Piège : Cycles refuse de cuire sans `use_denoising = False` (pas de débruiteur dans ce paquet), et l'image sort noire sans message.
+- Apports : arêtes chanfreinées, bardage nervuré interrompu autour des ouvertures, portes à lames, lettres « HANGAR » en relief, descentes d'eau, échelle à crinoline, joints de la dalle, marquages au sol, occlusion de contact sous le bâtiment. Pièces animées gardées (parabole, feu, manche à air, feux des aires) par nœuds nommés ; numéro du hangar par nœuds N1 à N6.
+- Coûts : 2,8 Mo pour la page au lieu de 370 Ko, chargement par `GLTFLoader` (base64).
+- À juger par l'utilisateur : si le gain vaut le poids, les autres bâtiments suivront la même méthode.
+
