@@ -426,16 +426,30 @@ On construit dessus : **plateformes pétrolières**, **pompes à eau** pour cert
 - **Chaque grand lancement attire une grosse attaque** (validé le 12/12).
 - **Étape 5, les satellites solaires** : plutôt qu'un seul lancement, l'étape débloque un **pas de tir spécial**. On l'alimente en ressources par tapis, et il **envoie un satellite dès que la quantité est atteinte**, sans fin. Chaque satellite ajoute un peu de courant intouchable.
   - C'est un débouché sans fin pour l'usine en fin de partie, et un choix : satellites ou fusée du départ et défense.
-  - Proposition : ces lancements répétés ne déclenchent **pas** de grosse attaque, ils font juste monter un peu la signature (pour ne pas punir le joueur qui réussit). À confirmer.
+  - Ces lancements répétés ne déclenchent **pas** de grosse attaque, ils font juste monter un peu la signature (pour ne pas punir le joueur qui réussit) : **confirmé le 12/12**.
 
 ### À trancher
 - Les ressources demandées par chaque lancement.
 - Le contenu de chaque portion de l'arbre de recherche.
 - Le titre.
 
-### Prochaine étape proposée
+### Prochaine étape proposée (faite : maquette 14)
 Une maquette qui teste le cœur du nouveau concept :
 - tutoriel : éoliennes, puis le premier hangar posé par le joueur, avec son lot de départ ;
 - entrepôts à stock commun et drones de construction ;
 - une première attaque de saboteurs sur les générateurs ;
 - la première étape du site de lancement (le satellite et la mini-carte).
+
+### Maquette 14 : du tutoriel au premier satellite (12/12)
+[Artefact](https://claude.ai/artifact/2aFAJnz4M2XL1Y9Jf2M2WP), fabriquée par `outils/avant-l-hiver/fabriquer-14.js` (sources de la 13 + `m8/fusee.js`). Elle va du tutoriel à l'envoi du satellite d'observation, puis à la grosse attaque qu'il attire.
+- **Départ** : plus de Refuge ni de saisons (le calendrier est arrêté, le vent garde son temps). La carte est vide, à part le port (décor) et le **site de lancement**, déjà posé sur la côte est (20 × 18 cases).
+- **Hangar de stockage** (touche H) : le premier est gratuit et apporte le lot de départ (150 bois, 40 lingots, 12 béton) ; les suivants coûtent 20 bois, 8 lingots, 6 béton. Leur stock est commun. Le modèle : entrepôt à toit plat, deux portes roulantes (l'une à demi levée, éclairée, avec des caisses), trois aires de drones sur le toit avec leurs feux, mât à parabole qui tourne, manche à air qui suit le vent, numéro peint (« HANGAR 1 »).
+- **Plans et drones** : ce qu'on pose devient un **plan** en hologramme bleu, payé tout de suite (annulé avec X : remboursé). Chaque hangar a **3 drones** qui partent du toit avec une caisse, bâtissent sous un faisceau (un plan de balayage monte dans l'hologramme), enchaînent jusqu'à 16 cases de tapis voisines, puis réparent les bâtiments abîmés quand la zone est sûre. Rayon d'action : 44 cases, cercle bleu quand on tient un outil. On ne peut construire que dans ce rayon (d'où le deuxième hangar vers le site).
+- **Site de lancement** : cinq trémies (trappes à l'ouest et sur les côtés), hall d'assemblage à l'emblème, rails, pas de tir et carneau, tour en treillis rouge (trois bras de service qui s'écartent au compte à rebours, ascenseur qui monte et descend, grue), sphères d'ergols, bunker de contrôle à parabole, trois mâts de projecteurs. La **fusée se monte en six pièces** à mesure que les ressources arrivent (étape 1 : 20 plaques, 20 béton, 20 lingots). Bouton « Lancer le satellite » : compte à rebours de 10 s, allumage, fumée qui roule au sol et sort du carneau, flamme, traînée, lumière, la caméra suit la montée.
+- **Mini-carte** (en bas à droite) : brouillée avant le satellite, puis terrain, bâtiments, plans, drones, barges, saboteurs, pillards et cône de la caméra ; un clic y déplace la caméra.
+- **Attaques** : annonce au radar, **barge** qui accoste (rampe qui s'abaisse, robots à bord, écume), marqueur rouge « DÉBARQUEMENT » sur la plage. Les **saboteurs** (araignées à quatre pattes, œil rouge, scie) suivent un champ de distances jusqu'aux éoliennes et centrales, ne touchent jamais aux tapis, les mettent **en panne** (barre de vie, fumée, étincelles), puis repartent ; les canons tirent dessus. La première attaque (5 saboteurs) arrive après la centrale ; le lancement en attire une grosse (11 saboteurs sur deux plages et 7 pillards volants).
+- **Tutoriel** en 13 étapes (le jeu en pause pendant la lecture) : le hangar, les drones et le bois, 3 éoliennes, le fer, le béton, la centrale, le radar et le canon, le débarquement, le site (deuxième hangar si besoin), le lancement, la grosse attaque, fin.
+- Bandeau en haut au centre : les six étapes du site et ce qui manque ; à droite : drones au hangar, chantiers en attente, signature, radar, satellites.
+- Essais (Playwright) : parcours complet jusqu'à la fin du tutoriel sans erreur ; drones, pannes et réparations, lancement et mini-carte vérifiés.
+- À juger par l'utilisateur. Équilibrage non fait (vitesse des drones, coûts, force des attaques).
+
