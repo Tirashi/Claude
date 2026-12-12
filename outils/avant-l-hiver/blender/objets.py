@@ -17,7 +17,7 @@ def _chassis(L, x=0, z=0, pieds=True):
         for o in (-.36, .36):
             poutre((x - .14, 0, z + o), (x, BH - .17, z + o), .05, .05, 'gris', 'jambe'); poutre((x + .14, 0, z + o), (x, BH - .17, z + o), .05, .05, 'gris', 'jambe')
             box(.36, .02, .1, x, 0, z + o, 'acier', 0, 'semelle')
-        box(.04, .04, .76, x, .32, z, 'gris', 0, 'entretoise')
+        for e in (-.067, .067): box(.04, .04, .76, x + e, .32, z, 'gris', 0, 'entretoise')   # une par jambe : touche les deux pieds en A
 def tapis():
     _chassis(1.0)
 def tapis_virage():
@@ -83,9 +83,12 @@ def passage():
         for o in (-.43, .43):
             poutre((o, yU(a) + .04, a), (o, yU(b) + .04, b), .07, .1, 'jaune', 'rebordH')
         poutre((0, yU(a), a), (0, yU(b), b), .8, .03, 'caout', 'bandeH'); poutre((0, yU(a) - .06, a), (0, yU(b) - .06, b), .86, .08, 'gris', 'chassisH')
-    for o in (-.47, .47):
-        box(.08, BH + .55, .08, o, 0, 0, 'gris', .01, 'portique')
-    box(1.02, .08, .1, 0, BH + .55, 0, 'acier', .01, 'traverseP')
+    # le tapis du dessus repose sur deux longerons cintrés, hors du tapis du dessous, posés sur quatre pieds aux coins
+    for o in (-.46, .46):
+        for (a, b) in zip(zs, zs[1:]):
+            poutre((o, yU(a) - .09, a), (o, yU(b) - .09, b), .08, .12, 'gris', 'longeronH')
+        for zz in (-.48, .48):
+            box(.06, BH - .03, .04, o, 0, zz, 'gris', .005, 'piedH'); box(.12, .02, .1, o, 0, zz, 'acier', 0, 'semelleH')
 
 # ---------------------------------------------------------------- ressources (objets sur les tapis, ~0,3 case)
 def r_bois():

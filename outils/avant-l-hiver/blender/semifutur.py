@@ -111,8 +111,9 @@ def c_assembleuse():
     for (x, z) in ((-1.45, -1.15), (1.45, -1.15), (1.45, 1.15), (-1.45, 1.15)): box(.14, 1.0, .14, x, Y, z, 'graphite', .02, 'poteauP')
     for z in (-1.15, 1.15): poutre((-1.52, Y + 1.0, z), (1.52, Y + 1.0, z), .14, .14, 'bleuV', 'railP')
     poutre((0, Y + 1.02, -1.2), (0, Y + 1.02, 1.2), .2, .16, 'graphite', 'pontP')
+    cyl(.11, .2, 0, Y + .76, 0, 'graphite', 14, .01, 'fourreauP')     # fourreau fixe sous le pont : la tige y coulisse
     c = vide('Coulisse', 0, Y + .9, 0)
-    for p in (box(.5, .28, .5, 0, Y + .45, 0, 'coque', .04, 'teteP', seg=2), cyl(.08, .2, 0, Y + .73, 0, 'acierC', 12, .01, 'tigeP'),
+    for p in (box(.5, .28, .5, 0, Y + .45, 0, 'coque', .04, 'teteP', seg=2), cyl(.07, .36, 0, Y + .73, 0, 'acierC', 12, .01, 'tigeP'),
               box(.42, .03, .42, 0, Y + .43, 0, 'lumBleu', 0, 'semelleP')):
         enfant(p, c)
     for k in range(3): box(.34, .22, .04, -.9 + k * .45, B + .55, D / 2, 'ecran', 0, 'ecranA')
