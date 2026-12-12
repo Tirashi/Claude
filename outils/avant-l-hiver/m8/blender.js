@@ -1,15 +1,15 @@
 /* ===== Comparatif : le hangar fait dans Blender (outils/avant-l-hiver/blender/hangar.py) contre le hangar écrit en code =====
-   Seulement dans la variante « 14b ». HANGAR_GLB et HANGAR_AO (base64) sont posés par fabriquer-14b.js.
+   Seulement dans la variante « 14b ». HANGAR_GLB et HANGAR_TEX (base64) sont posés par fabriquer-14b.js.
    Touche M ou le bouton en bas à gauche : passer d'un modèle à l'autre, sur tous les hangars. */
 const FZB={on:true,ready:false,glb:null,ao:null};
 if(window.HANGAR_GLB){
   try{const bin=Uint8Array.from(atob(HANGAR_GLB),c=>c.charCodeAt(0)).buffer;
-    FZB.ao=new THREE.TextureLoader().load('data:image/jpeg;base64,'+HANGAR_AO);FZB.ao.flipY=false;
+    FZB.ao=new THREE.TextureLoader().load('data:image/jpeg;base64,'+HANGAR_TEX);FZB.ao.flipY=false;FZB.ao.encoding=THREE.sRGBEncoding;FZB.ao.anisotropy=8;
     new THREE.GLTFLoader().parse(bin,'',g=>{const sc=g.scene;
       sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
-        // l'occlusion cuite n'habille que le corps (les pièces animées n'ont pas d'UV utiles)
+        // la texture cuite (couleur procédurale × occlusion) n'habille que le corps (les pièces animées gardent leurs couleurs)
         let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Hangar')corps=true;
-        if(corps&&o.geometry.attributes.uv){o.geometry.setAttribute('uv2',o.geometry.attributes.uv);const m=o.material.clone();m.aoMap=FZB.ao;m.aoMapIntensity=1;m.needsUpdate=true;o.material=m}});
+        if(corps&&o.geometry.attributes.uv){const m=o.material.clone();m.map=FZB.ao;m.color.set(0xffffff);m.needsUpdate=true;o.material=m}});
       FZB.glb=sc;FZB.ready=true},e=>console.error('hangar Blender',e))}catch(e){console.error('hangar Blender',e)}}
 {const base=window.R3HOOK||{};
   window.R3HOOK=Object.assign({},base,{models(M,H){if(base.models)base.models(M,H);const T=H.T,orig=M.depot;

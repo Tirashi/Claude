@@ -1,0 +1,160 @@
+/* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
+   Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
+const CATS=[
+  {id:'usines',nom:'Usines',l:[
+    ['foreuse','Foreuse','4 × 4','Tour de forage en treillis, tige qui tourne, groupe hydraulique et petit tapis vers la sortie.'],
+    ['forestiere','Exploitation forestière','4 × 4','Scierie sous auvent, lame circulaire, grue à grumes et piles de bois.'],
+    ['fonderie','Fonderie','5 × 5','Haut fourneau en briques cerclé d\'acier, skip de chargement, gueule rougeoyante et halle de coulée.'],
+    ['cimenterie','Cimenterie','7 × 5','Silos, four rotatif incliné sur ses galets, tour de cyclones et tapis de calcaire.'],
+    ['assembleuse1','Assembleuse I','6 × 5','Petit atelier à toit en sheds, bras robot, établis et caisses d\'obus.'],
+    ['assembleuse','Assembleuse','6 × 6','Grande halle d\'assemblage, pont roulant, bras robots et moteurs prêts à partir.'],
+  ]},
+  {id:'energie',nom:'Énergie',l:[
+    ['eolienne','Éolienne','4 × 4','Mât conique, nacelle et trois pales qui tournent ; armoire de transformation au pied.'],
+    ['centrale','Centrale au charbon','6 × 6','Salle des chaudières, cheminée rouge et blanche, trémie à charbon, transformateurs.'],
+    ['poteau','Poteau électrique','1 × 1','Poteau en bois, traverse et isolateurs en verre.'],
+    ['pylone','Pylône haute tension','1 × 1','Pylône en treillis galvanisé, consoles et chaînes d\'isolateurs.'],
+  ]},
+  {id:'logistique',nom:'Logistique',l:[
+    ['hangar','Hangar de stockage','8 × 8','Le hangar des drones : quai, portes à lames, intérieur, trois aires sur le toit.'],
+    ['stockage','Aire de stockage','5 × 4','Rayonnages extérieurs, conteneurs, palettes et petite grue.'],
+    ['tapis','Tapis','1 × 1','Tronçon droit : châssis en acier, rouleaux, bande et pieds.'],
+    ['tapis-virage','Tapis (virage)','1 × 1','Le même tapis en quart de cercle.'],
+    ['fusionneur','Fusionneur','1 × 1','Boîtier de jonction : trois entrées, une sortie.'],
+    ['separateur','Séparateur','1 × 1','Boîtier d\'aiguillage : une entrée, trois sorties.'],
+    ['passage','Passage','1 × 1','Un tapis passe par-dessus l\'autre sur une petite passerelle.'],
+  ]},
+  {id:'defense',nom:'Défense et fusée',l:[
+    ['canon','Canon de défense','3 × 3','Tourelle blindée sur socle en béton, double tube, radar et caisses d\'obus.'],
+    ['site','Site de lancement','20 × 18','Pas de tir, tour de service, déflecteur de flammes, réservoirs et la fusée à six étages.'],
+    ['drone','Drone de construction','—','Quadrirotor de chantier : rotors carénés, pinces et projecteur.'],
+    ['saboteur','Saboteur','—','Machine pillarde à six pattes, œil rouge et pinces.'],
+    ['barge','Barge de débarquement','—','Barge plate, rampe avant, cabine à l\'arrière.'],
+  ]},
+  {id:'nature',nom:'Nature',l:[
+    ['pin','Pin','—','Grand pin aux étages d\'aiguilles irréguliers.'],
+    ['pin2','Pin moyen','—','Pin plus trapu.'],
+    ['sapin','Jeune sapin','—','Petit conifère dense.'],
+    ['bouleau','Bouleau','—','Tronc blanc, feuillage léger.'],
+    ['buisson','Buissons','—','Touffes basses pour les lisières.'],
+    ['herbe','Herbes','—','Touffes d\'herbe et fleurs sauvages.'],
+    ['souche','Souche et rondin','—','Ce qu\'il reste après la forestière.'],
+    ['rochers','Rochers','—','Blocs de granite moussus.'],
+    ['gisement-fer','Gisement de fer','—','Roche rouille veinée de minerai.'],
+    ['gisement-cuivre','Gisement de cuivre','—','Roche aux veines vert-de-gris.'],
+    ['gisement-charbon','Gisement de charbon','—','Blocs noirs et brillants.'],
+    ['gisement-calcaire','Gisement de calcaire','—','Roche claire en strates.'],
+  ]},
+  {id:'ressources',nom:'Ressources',l:[
+    ['r-bois','Bois','—','Rondins liés.'],['r-fer','Minerai de fer','—','Morceaux de minerai.'],['r-cuivre','Minerai de cuivre','—','Morceaux vert-de-gris.'],
+    ['r-charbon','Charbon','—','Gros morceaux.'],['r-calcaire','Calcaire','—','Blocs clairs.'],['r-lingot','Lingot de fer','—','Lingot coulé.'],
+    ['r-lcuivre','Lingot de cuivre','—','Lingot brillant.'],['r-plaque','Plaques','—','Tôles en paquet.'],['r-fil','Fil de cuivre','—','Bobine.'],
+    ['r-moteur','Moteur','—','Moteur électrique sur son socle.'],['r-beton','Béton','—','Parpaings sur une palette.'],['r-obus','Obus','—','Obus en caisse.'],
+  ]},
+];
+const T=THREE,cv=document.createElement('canvas');document.body.prepend(cv);
+const ren=new T.WebGLRenderer({canvas:cv,antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.05,800);
+const hemi=new T.HemisphereLight(0xd4e6ff,0x6a5a40,.95);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
+// ciel : dégradé ; sol : herbe peinte avec un léger bruit
+const ciel=(()=>{const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#8fb4d6');g.addColorStop(.6,'#c9dceb');g.addColorStop(1,'#e8eef2');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t})();
+scene.background=ciel;scene.fog=new T.Fog(0xc9dceb,60,260);
+const herbeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#6f9a48';x.fillRect(0,0,512,512);
+  for(let i=0;i<9000;i++){const r=Math.random();x.fillStyle=r<.33?'#5f8a3e':r<.66?'#7fa856':'#8cb062';x.globalAlpha=.35;x.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,2+Math.random()*3)}
+  x.globalAlpha=1;const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(40,40);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t})();
+const sol=new T.Mesh(new T.CircleGeometry(300,64),new T.MeshStandardMaterial({map:herbeTex,roughness:1}));sol.rotation.x=-Math.PI/2;sol.receiveShadow=true;scene.add(sol);
+// grille de l'emprise (les cases du jeu)
+const grille=new T.Group();scene.add(grille);
+function poseGrille(w,h){grille.clear();if(!w)return;const m=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35}),P=[];
+  for(let i=0;i<=w;i++)P.push(i-w/2,.012,-h/2,i-w/2,.012,h/2);for(let j=0;j<=h;j++)P.push(-w/2,.012,j-h/2,w/2,.012,j-h/2);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));grille.add(new T.LineSegments(g,m))}
+// fumée : petites bouffées
+const fumTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+const PUFFS=[];for(let i=0;i<120;i++){const s=new T.Sprite(new T.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false,opacity:0,color:0xe9edf0}));s.visible=false;scene.add(s);PUFFS.push({s,a:0,v:new T.Vector3()})}
+let puffI=0;function puff(p,taille){const q=PUFFS[puffI++%PUFFS.length];q.s.visible=true;q.a=1;q.s.position.copy(p);q.t=taille;q.v.set((Math.random()-.5)*.2,.9+Math.random()*.4,(Math.random()-.5)*.2+.25);q.s.scale.setScalar(taille*.6)}
+
+const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
+function charge(id){if(CACHE[id])return CACHE[id];
+  CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg');tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+    loader.load('modeles/'+id+'.json',g=>{const sc=g.scene,mats=new Map();
+      // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
+      sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
+        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});
+      ok(sc)},undefined,e=>{console.error(id,e);ko(e)})});return CACHE[id]}
+
+// ---- caméra en orbite
+const O={yaw:.75,pitch:.42,dist:10,tx:0,ty:1,tz:0,cy:.75,cp:.42,cd:10,ctx:0,cty:1,ctz:0,auto:true,idle:0};
+function cadre(box,force){const s=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());const r=Math.max(s.x,s.z,s.y*1.1)*.5+.05;
+  O.tx=c.x;O.tz=c.z;O.ty=Math.max(c.y*.75,r*.25);O.dist=r/Math.tan(cam.fov*Math.PI/360)*(innerWidth<innerHeight?(ens?1.35:1.9):(ens?1.0:1.25))+r*.4;O.min=O.dist*.25;O.max=O.dist*3;
+  if(force){O.cd=O.dist;O.ctx=O.tx;O.cty=O.ty;O.ctz=O.tz}}
+const ptrs=new Map();let pinch0=0,dist0=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});O.idle=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dist0=O.dist}});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;O.idle=0;
+  if(ptrs.size===1){O.yaw-=(e.clientX-p.x)*.008;O.pitch=Math.min(1.45,Math.max(.08,O.pitch+(e.clientY-p.y)*.006))}
+  p.x=e.clientX;p.y=e.clientY;if(ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0)O.dist=Math.min(O.max,Math.max(O.min,dist0*pinch0/d))}});
+const fin=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+cv.addEventListener('wheel',e=>{e.preventDefault();O.idle=0;O.dist=Math.min(O.max,Math.max(O.min,O.dist*Math.exp(e.deltaY*.0012)))},{passive:false});
+
+// ---- état de la vitrine
+let cat=0,idx=0,ens=false,soir=false,courant=new T.Group(),ANIM=[];scene.add(courant);
+const $=i=>document.getElementById(i);
+$('cats').innerHTML=CATS.map((c,i)=>`<button data-i="${i}">${c.nom}</button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=+b.dataset.i;idx=0;montre()};
+$('prec').onclick=()=>{if(ens){ens=false}idx=(idx+CATS[cat].l.length-1)%CATS[cat].l.length;montre()};
+$('suiv').onclick=()=>{if(ens){ens=false}idx=(idx+1)%CATS[cat].l.length;montre()};
+$('bEns').onclick=()=>{ens=!ens;montre()};$('bTour').onclick=()=>{O.auto=!O.auto;$('bTour').classList.toggle('on',O.auto)};
+$('bJour').onclick=()=>{soir=!soir;$('bJour').textContent=soir?'Soir':'Jour';lumiere()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('suiv').click();if(e.key==='ArrowLeft')$('prec').click()});
+function lumiere(){if(soir){hemi.color.set(0x8fa6d8);hemi.groundColor.set(0x3a3040);hemi.intensity=.55;sun.color.set(0xffa860);sun.intensity=1.5;ren.toneMappingExposure=.9}
+  else{hemi.color.set(0xd4e6ff);hemi.groundColor.set(0x6a5a40);hemi.intensity=.95;sun.color.set(0xfff1dc);sun.intensity=2.6;ren.toneMappingExposure=1}
+  courant.traverse(o=>{if(o.isMesh&&o.material.emissive&&o.material.emissiveIntensity>0){o.material.userData.e0=o.material.userData.e0||o.material.emissiveIntensity;o.material.emissiveIntensity=o.material.userData.e0*(soir?1.6:1)}})}
+const ETQ=[];let jeton=0;
+async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].forEach((b,i)=>b.classList.toggle('on',i===cat));
+  $('bEns').classList.toggle('on',ens);ETQ.forEach(e=>e.el.remove());ETQ.length=0;
+  const it=c.l[idx];$('nom').innerHTML=ens?`<b>${c.nom}</b><small>${c.l.length} modèles</small>`:`<b>${it[1]}</b><small>${it[2]!=='—'?'emprise '+it[2]+' cases · ':''}${idx+1} / ${c.l.length}</small>`;
+  $('desc').textContent=ens?'Toute la catégorie, à la même échelle.':it[3];
+  $('charge').style.display='block';
+  const ids=ens?c.l.map(x=>x[0]):[it[0]],res=await Promise.all(ids.map(i=>charge(i).catch(()=>null)));if(tok!==jeton)return;$('charge').style.display='none';
+  scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];
+  const objs=[],boites=[];
+  res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);boites.push(new T.Box3().setFromObject(o));
+    o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
+      if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
+      if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(n.name==='Grue')ANIM.push(['sweep',n,.25]);
+      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);
+      if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
+      if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'})});
+  // toute la catégorie : une grille, rangée par rangée
+  if(ens){const n=objs.length,cols=innerWidth<innerHeight?Math.ceil(Math.sqrt(n)):Math.ceil(Math.sqrt(n*1.6));let z=0;
+    for(let r=0;r*cols<n;r++){const row=objs.slice(r*cols,r*cols+cols),bx=boites.slice(r*cols,r*cols+cols);let x=0,dz=0;
+      const gap=Math.max(.5,...bx.map(b=>(b.max.x-b.min.x)*.25));
+      row.forEach(([o],k)=>{const b=bx[k];o.position.x=x-b.min.x;o.position.z=z-b.min.z;x+=b.max.x-b.min.x+gap;dz=Math.max(dz,b.max.z-b.min.z)});
+      row.forEach(([o])=>o.position.x-=(x-gap)/2);z+=dz+gap}
+    courant.position.z=-z/2}
+  if(ens){objs.forEach(([o,id])=>{const it=c.l.find(q=>q[0]===id),el=document.createElement('div');el.className='etq';el.textContent=it[1];document.body.appendChild(el);ETQ.push({el,o})})}
+  courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);
+  const w=ens?0:+((it[2].match(/^(\d+)/)||[])[1]||0),h=ens?0:+((it[2].match(/× (\d+)/)||[])[1]||0);poseGrille(w,h);
+  const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();
+  const cc=bb.getCenter(new T.Vector3());sun.position.set(cc.x+r*1.2,r*2,cc.z+r*.9);sun.target.position.copy(cc);
+  lumiere()}
+const tmp=new T.Vector3();let last=performance.now(),tt=0;
+function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.idle+=dt;
+  if(O.auto&&O.idle>2.5)O.yaw+=dt*.18;
+  const k=1-Math.exp(-dt*9);O.cy+=(O.yaw-O.cy)*k;O.cp+=(O.pitch-O.cp)*k;O.cd+=(O.dist-O.cd)*k;O.ctx+=(O.tx-O.ctx)*k;O.cty+=(O.ty-O.cty)*k;O.ctz+=(O.tz-O.ctz)*k;
+  cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.02,O.cd*.01);cam.updateProjectionMatrix();
+  for(const[a,n,v]of ANIM){if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;else if(a==='spinX')n.rotation.x+=dt*v;
+    else if(a==='sweep')n.rotation.y=Math.sin(tt*v)*.9;else if(a==='bras')n.rotation.y=Math.sin(tt*1.3+n.id)*.8;
+    else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
+    else if(a==='manche'){n.rotation.y=-.6+.25*Math.sin(tt*.7);n.rotation.z=-.15+.05*Math.sin(tt*3.1)}
+    else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
+    else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
+  for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
+  for(const e of ETQ){const b=new T.Box3().setFromObject(e.o);tmp.set((b.min.x+b.max.x)/2,b.max.y+.2,(b.min.z+b.max.z)/2).project(cam);e.el.style.left=((tmp.x+1)/2*innerWidth)+'px';e.el.style.top=((1-tmp.y)/2*innerHeight)+'px';e.el.style.display=tmp.z<1?'block':'none'}
+  ren.render(scene,cam);requestAnimationFrame(boucle)}
+function taille(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',taille);taille();
+const q=new URLSearchParams(location.hash.slice(1));if(q.get('c'))cat=Math.max(0,CATS.findIndex(c=>c.id===q.get('c')));if(q.get('m')){const i=CATS[cat].l.findIndex(x=>x[0]===q.get('m'));if(i>=0)idx=i}if(q.get('e'))ens=true;
+montre();requestAnimationFrame(boucle);
+window.VIT={O,CATS,montre,get cat(){return cat},set cat(v){cat=v},get idx(){return idx},set idx(v){idx=v},set ens(v){ens=v}};

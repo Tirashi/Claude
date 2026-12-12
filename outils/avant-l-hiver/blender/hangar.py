@@ -5,6 +5,7 @@
 import bpy, bmesh, math, os
 from mathutils import Vector
 ICI = os.path.dirname(os.path.abspath(__file__))
+import sys; sys.path.insert(0, ICI); import lib
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 COL = sc.collection
@@ -15,6 +16,7 @@ def lin(h):
 MATS = {}
 def mat(nom, h, rough=.6, metal=0., emis=None, ei=0.):
     if nom in MATS: return MATS[nom]
+    if nom in lib.PAL: MATS[nom] = lib.mat(nom); return MATS[nom]   # même palette que les autres modèles
     m = bpy.data.materials.new(nom); m.use_nodes = True
     p = m.node_tree.nodes['Principled BSDF']
     p.inputs['Base Color'].default_value = lin(h); p.inputs['Roughness'].default_value = rough; p.inputs['Metallic'].default_value = metal
@@ -241,7 +243,7 @@ for z in (2.7, -2.7):
 # mât d'antennes (la parabole et le feu sont animés dans le jeu)
 mx, mz = -2.9, -2.55
 cyl(.07, 3.0, mx, ROOF, mz, M['acierC'], 12, .01, 'mat')
-for hh in (.8, 1.6, 2.4): box(.55, .04, .04, mx, ROOF + hh, mz, M['acierC'], .01, 'traverse')
+for hh in (.8, 1.6): box(.55, .04, .04, mx, ROOF + hh, mz, M['acierC'], .01, 'traverse')
 for (dx, dz) in ((.6, .6), (-.6, .6), (.6, -.6)): tube([(mx, ROOF + 2.0, mz), (mx + dx, ROOF + .02, mz + dz)], .01, M['acierC'], 'hauban')
 cyl(.05, 1.6, 2.3, ROOF, -2.6, M['acierC'], 10, .01, 'mat_manche')
 
@@ -249,15 +251,20 @@ STATIQUES = [o for o in COL.objects]
 # ---- pièces animées (exportées à part, nommées)
 def vide(nom, x, y, z):
     e = bpy.data.objects.new(nom, None); COL.objects.link(e); e.location = G(x, y, z); return e
-par = vide('Parabole', mx, ROOF + 2.7, mz)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.55, location=(0, 0, 0))
+par = vide('Parabole', mx, ROOF + 2.3, mz)
+def local(o, loc, rot=(0, 0, 0)): o.parent = par; o.location = loc; o.rotation_euler = rot; return o
+local(cyl(.11, .16, 0, 0, 0, M['acierC'], 14, .01, 'collier'), (0, 0, -.08))
+local(box(.3, .06, .07, 0, 0, 0, M['acierC'], .01, 'bras'), (.2, 0, -.03))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.4, location=(0, 0, 0))
 d = bpy.context.active_object; d.name = 'coupole'
-bm = bmesh.new(); bm.from_mesh(d.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -.2], context='VERTS'); bm.to_mesh(d.data); bm.free()
-sol = d.modifiers.new('ep', 'SOLIDIFY'); sol.thickness = .03; d.data.materials.append(M['blanc'])
+bm = bmesh.new(); bm.from_mesh(d.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -.16], context='VERTS'); bm.to_mesh(d.data); bm.free()
+sol = d.modifiers.new('ep', 'SOLIDIFY'); sol.thickness = .025; d.data.materials.append(M['blanc'])
 for f in d.data.polygons: f.use_smooth = True
-d.parent = par; d.location = (.15, 0, .35); d.rotation_euler = (0, math.radians(-70), 0)
-c = cyl(.03, .55, 0, 0, 0, M['acierC'], 8, 0, 'cornet'); c.parent = par; c.location = (.35, 0, .32); c.rotation_euler = (0, math.radians(-70), 0)
-s = cyl(.05, .3, 0, 0, 0, M['acierC'], 10, 0, 'pivot'); s.parent = par; s.location = (0, 0, 0)
+local(d, (.35 + .362, 0, .169), (0, math.radians(65), 0))
+local(cyl(.05, .1, 0, 0, 0, M['acierC'], 10, 0, 'socleP'), (.33, 0, -.02), (0, math.radians(65), 0))
+for k in (-1, 1): local(cyl(.008, .36, 0, 0, 0, M['acierC'], 6, 0, 'tigeP'), (.4, k * .2, .02), (math.radians(-k * 25), math.radians(52), 0))
+local(cyl(.025, .4, 0, 0, 0, M['acierC'], 8, 0, 'cornet'), (.36, 0, .0), (0, math.radians(65), 0))
+local(cyl(.045, .08, 0, 0, 0, M['noir'], 10, 0, 'source'), (.36 + .906 * .4, 0, .423 * .4), (0, math.radians(65), 0))
 feu = vide('Feu', mx, ROOF + 3.05, mz)
 bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=.08); f = bpy.context.active_object; f.name = 'ampouleFeu'; f.data.materials.append(M['feu']); f.parent = feu
 man = vide('Manche', 2.3, ROOF + 1.55, -2.6)
@@ -276,53 +283,6 @@ for i, (px, pz) in enumerate(PADS):
 for n in range(1, 7):  # numéro du hangar : un chiffre par nœud, le jeu n'en montre qu'un
     t = texte(str(n), .3, XF + .22, TOP - .07, -.92, M['blanc'], .02, 0, 'N%d' % n, 0, 3)
 
-# ---- appliquer les modificateurs, réunir les pièces fixes, UV d'occlusion, cuisson
-bpy.context.view_layer.update()
-for o in list(COL.objects):
-    if o.type in ('CURVE', 'FONT'):
-        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-        nom = o.name; bpy.ops.object.convert(target='MESH'); o = bpy.context.active_object
-        if nom in [s.name for s in STATIQUES] or nom.startswith(('cable', 'descente', 'crinoline', 'hauban', 'lettres', 'H')):
-            pass
-STATIQUES = [o for o in COL.objects if o.type == 'MESH' and o.parent is None and not o.name.startswith('N') or (o.type == 'MESH' and o.name.startswith('N') and False)]
-STATIQUES = [o for o in COL.objects if o.type == 'MESH' and o.parent is None and not (o.name[0] == 'N' and o.name[1:2].isdigit())]
-for o in COL.objects:
-    if o.type != 'MESH': continue
-    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-    for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
-    o.data.use_auto_smooth = True; o.data.auto_smooth_angle = math.radians(35)
-    for p in o.data.polygons: p.use_smooth = True
-bpy.ops.object.select_all(action='DESELECT')
-for o in STATIQUES: o.select_set(True)
-bpy.context.view_layer.objects.active = STATIQUES[0]
-bpy.ops.object.join(); H = bpy.context.active_object; H.name = 'Hangar'
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.004, area_weight=1.0)
-bpy.ops.object.mode_set(mode='OBJECT')
-print('triangles du corps :', sum(len(p.vertices) - 2 for p in H.data.polygons))
-TAILLE = 2048
-img = bpy.data.images.new('hangar-ao', TAILLE, TAILLE, alpha=False); img.generated_color = (1, 1, 1, 1)
-for m in H.data.materials:
-    n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = img; m.node_tree.nodes.active = n
-# un sol sous la dalle pour que l'occlusion de contact soit juste
-bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -.001)); sol = bpy.context.active_object; sol.name = 'solTmp'
-sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 96; sc.cycles.use_denoising = False; sc.render.bake.margin = 6
-sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 1.6
-bpy.ops.object.select_all(action='DESELECT'); H.select_set(True); bpy.context.view_layer.objects.active = H
-bpy.ops.object.bake(type='AO')
-img.filepath_raw = os.path.join(ICI, 'hangar-ao.png'); img.file_format = 'PNG'; img.save()
-for m in H.data.materials:
-    for n in list(m.node_tree.nodes):
-        if n.type == 'TEX_IMAGE': m.node_tree.nodes.remove(n)
-bpy.data.objects.remove(sol)
-# les pièces animées n'ont pas d'UV d'occlusion : une UV unique au milieu de l'image (blanche)
-for o in COL.objects:
-    if o.type == 'MESH' and o is not H and not o.data.uv_layers:
-        o.data.uv_layers.new(name='UVMap')
-bpy.ops.export_scene.gltf(filepath=os.path.join(ICI, 'hangar.glb'), export_format='GLB', export_yup=True, export_apply=True,
-                          export_texcoords=True, export_normals=True, export_materials='EXPORT', export_extras=False, export_cameras=False, export_lights=False)
-# l'occlusion pour le jeu : JPEG 1024 px en niveaux de gris
-im2 = bpy.data.images.load(os.path.join(ICI, 'hangar-ao.png')); im2.scale(1024, 1024)
-im2.filepath_raw = os.path.join(ICI, 'hangar-ao.jpg'); im2.file_format = 'JPEG'; sc.render.image_settings.quality = 85; im2.save()
-os.remove(os.path.join(ICI, 'hangar-ao.png'))
-print('fini')
+# ---- fin : la chaîne commune (lib.py) réunit le corps, cuit la couleur procédurale et l'occlusion, exporte modeles/hangar.glb et .jpg
+import sys; sys.path.insert(0, ICI); import lib
+lib.finir('hangar', taille=2048, corps='Hangar', exclus=lambda o: o.name[:1] == 'N' and o.name[1:2].isdigit())
