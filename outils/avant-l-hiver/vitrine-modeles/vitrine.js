@@ -27,7 +27,7 @@ const CATS=[
   ]},
   {id:'defense',nom:'Défense et fusée',l:[
     ['canon','Canon de défense','3 × 3','Tourelle blanche à double tube sur un pont : le tapis d\'obus passe dessous, de part en part.'],
-    ['site','Site de lancement','20 × 18','Pas de tir, tour de service, hall d\'assemblage, cinq bouches de livraison et la fusée à six étages.'],
+    ['site','Site de lancement','20 × 18','Hall d\'assemblage à coque claire (cinq bouches de livraison), rails, pas de tir octogonal, tour de service, réservoirs d\'ergols, salle de contrôle et la fusée à six étages.'],
     ['drone','Drone de construction','—','Quadrirotor de chantier : rotors carénés, pinces et projecteur.'],
     ['saboteur','Saboteur','—','Machine pillarde à six pattes, œil rouge et pinces.'],
     ['barge','Barge de débarquement','—','Barge plate, rampe avant, cabine à l\'arrière.'],

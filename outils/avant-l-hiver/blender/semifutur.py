@@ -369,24 +369,144 @@ def canon():
 
 # ---------------------------------------------------------------- site de lancement (20 × 18) : la géométrie de batiments.site repeinte, et ses cinq trappes
 def site():
-    import batiments
-    d0, t0 = batiments.dalle, batiments.tremie_site
-    def dalle_(w, d, **k): return socleC(w, d)
-    batiments.dalle, batiments.tremie_site = dalle_, (lambda *a, **k: None)
-    try: batiments.site()
-    finally: batiments.dalle, batiments.tremie_site = d0, t0
-    repeindre(dict(beton='coqueF', betonF='graphite', betonC='coqueF', bardage='coque', bleu='bleuV', bleuF='graphite', rouge='graphite',
-                   jaune='orange', acier='graphite', gris='coqueF', lame='coqueF', bois2='graphite', creme='coque', galva='acierC', toit='graphite',
-                   asphalte='graphite', inter='noir'), sauf='Fusee')
-    B = .22
-    corps(1.6, 2.2, 10.6, -8.0, B, -.1, 'bleuV', yb=.3)                                # réception à l'arrière du hall
-    for z in (-4.5, .5, 4.5): bouche(-10, z, '-x', True, 10 - 8.8, (('acierC', 'lingot'), ('caisseB', 'bloc'), ('cuivre', 'lingot'))[int((z + 4.5) / 4.5) % 3])
-    for s in (-1, 1):                                                                  # deux kiosques sur les côtés, gaine vers le hall
-        corps(1.6, 1.6, 1.4, -4.5, B, s * 7.6, 'bleuV', yb=.28)
-        bouche(-4.5, s * 9, '+z' if s > 0 else '-z', True, 9 - 8.3, ('acierC', 'lingot'))
-        z0, z1 = (6.9, 3.6) if s > 0 else (-6.9, -5.4)
-        box(.6, .5, abs(z0 - z1), -4.5, B + 1.0, (z0 + z1) / 2, 'graphite', .03, 'gaine')
-        box(.12, 1.0, .12, -4.5, B, (z0 + z1) / 2, 'graphite', .01, 'pied')
+    """site de lancement (20 × 18) refait dans la DA semi-futuriste : hall d'assemblage à coque claire avec trois bouches
+       à l'arrière et une sur chaque côté (ports du jeu), rails jusqu'au pas de tir octogonal, tour de service épurée,
+       deux réservoirs d'ergols, salle de contrôle à parabole ; la fusée garde ses six étages (Etage1 à 6) montrés au fil des livraisons"""
+    B = socleC(19.86, 17.86)
+    RX, RZ, PY = 4., -.5, B + .9 + .17
+    # ---- hall d'assemblage
+    hx0, hx1, hz0, hz1, HH = -8.6, -2.6, -7.6, 6.6, 6.4
+    hx, hz = (hx0 + hx1) / 2, (hz0 + hz1) / 2
+    corps(hx1 - hx0, HH, hz1 - hz0, hx, B, hz, 'bleuV', yb=.55)
+    T = B + HH
+    box(hx1 - hx0 - .6, .05, hz1 - hz0 - .6, hx, T, hz, 'graphite', .02, 'toitH')
+    box(1.2, .25, hz1 - hz0 - 2.4, hx - .9, T + .05, hz, 'graphite', .03, 'lanterneau'); box(1.0, .03, hz1 - hz0 - 2.6, hx - .9, T + .3, hz, 'lumBleu', 0, 'verriereH')
+    for k in range(3):
+        z = hz0 + 2.5 + k * 1.3
+        cyl(.24, .35, hx + 1.6, T + .05, z, 'coqueF', 16, .02, 'ventH'); cyl(.28, .05, hx + 1.6, T + .4, z, 'graphite', 16, .01, 'chapeauH')
+    # grande porte face au pas de tir, panneau et enseigne au-dessus
+    DW, DH = 3.2, 5.0
+    box(.06, DH, DW, hx1 + .02, B + .2, RZ, 'noir', 0, 'porteH')
+    for o in (-1, 1): box(.22, DH + .2, .24, hx1 + .08, B, RZ + o * (DW / 2 + .12), 'graphite', .02, 'montantP')
+    box(.22, .24, DW + .48, hx1 + .08, B + DH + .2, RZ, 'graphite', .02, 'linteauP')
+    box(.04, .06, DW, hx1 + .2, B + DH + .26, RZ, 'lumBleu', 0, 'feuPorte')
+    for k in range(5): box(.03, .05, DW - .3, hx1 + .06, B + .6 + k * .9, RZ, 'graphite', 0, 'lamePorte')     # lames de la porte
+    box(.06, .62, 5.6, hx1 + .03, B + DH + .5, RZ, 'graphite', .02, 'panneauE')
+    texte('SITE DE LANCEMENT', .38, hx1 + .07, B + DH + .81, RZ, 'blanc', .02, 0, 'enseigne', .002)
+    # emblème sur le flanc +z : disque, fusée stylisée
+    cyl(1.15, .05, hx, B + 3.6, hz1, 'graphite', 32, .01, 'embleme', 'z'); cyl(1.0, .02, hx, B + 3.6, hz1 + .05, 'bleuV', 32, 0, 'emblemeF', 'z')
+    e = prisme([(-.28, -.65), (.28, -.65), (.34, .28), (0, .95), (-.34, .28)], hz1 + .07, hz1 + .11, 'coque', 'fuseeE')
+    e.location = G(hx, B + 3.6, 0)
+    ouies(hx1 + .02, B + 2.0, hz0 + 1.6, 5, 'z', 1.4)
+    ouies(hx1 + .02, B + 2.0, hz1 - 1.6, 5, 'z', 1.4)
+    voyant(hx1 - .25, T + .05, hz1 - .25)
+    # bouches : trois à l'arrière, une sur chaque côté
+    ch = (('acierC', 'lingot'), ('caisseB', 'bloc'), ('cuivre', 'lingot'))
+    for i, z in enumerate((-4.5, .5, 4.5)): bouche(-10, z, '-x', True, 10 + hx0, ch[i])
+    bouche(-4.5, 9, '+z', True, 9 - hz1, ('cuivre', 'lingot')); bouche(-4.5, -9, '-z', True, 9 + hz0, ('acierC', 'lingot'))
+    # ---- rails du hall au pas de tir
+    x0, x1 = hx1 + .2, RX - 2.7
+    for o in (-.75, .75): box(x1 - x0, .08, .14, (x0 + x1) / 2, B, RZ + o, 'graphite', .01, 'rail')
+    t = box(.16, .03, 1.9, x0 + .3, B, RZ, 'coqueF', .005, 'traverse'); reseau(t, int((x1 - x0) / .55), dx=.55)
+    # ---- pas de tir : socle octogonal, plateau, liseré lumineux, trou des flammes, anneau, crampons
+    tore(4.3, .06, RX, B + .01, RZ, 'orange', 64, 4, 'cercle').scale = (1, 1, .25)
+    o = cyl(3.0, .95, RX, B, RZ, 'graphite', 8, .05, 'pasDeTir'); o.rotation_euler[2] = math.pi / 8
+    cyl(2.6, .17, RX, B + .9, RZ, 'coqueF', 40, .02, 'plateau')
+    cyl(2.62, .04, RX, B + .96, RZ, 'lumBleu', 40, 0, 'lisere')
+    cyl(1.08, .02, RX, PY, RZ, 'noir', 24, 0, 'trou')
+    cyl(1.1, .58, RX, PY, RZ, 'graphite', 40, .01, 'anneau', ouvert=True); cyl(1.0, .58, RX, PY, RZ, 'graphite', 40, 0, 'anneauI', ouvert=True)
+    tore(1.05, .06, RX, PY + .58, RZ, 'coque', 40, 6, 'bordAnneau')
+    for k in range(4):
+        a = k * math.pi / 2; box(.42, .7, .26, RX + math.cos(a) * 1.27, PY, RZ + math.sin(a) * 1.27, 'graphite', .03, 'crampon', -a)
+        sphere(.05, RX + math.cos(a) * 1.5, PY + .05, RZ + math.sin(a) * 1.5, 'cyan', 8, 6, 'feuCr')
+    # sortie des flammes : bouche sous le pas de tir et carneau jusqu'au bord, déflecteur
+    ap = 3.0 * math.cos(math.pi / 8)
+    box(.06, .62, 1.9, RX + ap, B + .08, RZ, 'noir', 0, 'sortieFl')
+    c0, c1 = RX + ap, 9.75
+    box(c1 - c0, .02, 2.3, (c0 + c1) / 2, B, RZ, 'noir', 0, 'fondCarneau')
+    for o in (-1.3, 1.3): box(c1 - c0, .5, .3, (c0 + c1) / 2, B, RZ + o, 'graphite', .03, 'muretC')
+    prisme([(c0, B + .7), (c0, B), (c0 + 1.8, B)], RZ - 1.15, RZ + 1.15, 'coqueF', 'deflecteur', .02)
+    # ---- tour de service : colonne claire à nervures graphite, bras vers la fusée
+    TX, TZ, HT, s2 = RX, RZ - 3.95, 17.5, .85
+    box(2.3, .4, 2.3, TX, B, TZ, 'graphite', .04, 'baseTour')
+    box(2 * s2 - .1, HT, 2 * s2 - .1, TX, B + .4, TZ, 'coque', .05, 'tour')
+    for (i, j) in ((1, 1), (1, -1), (-1, -1), (-1, 1)): box(.18, HT, .18, TX + i * s2, B + .4, TZ + j * s2, 'graphite', .02, 'nervureT')
+    for k in range(1, 5): box(2 * s2 + .12, .14, 2 * s2 + .12, TX, B + .4 + HT * k / 5 - .07, TZ, 'graphite', .01, 'ceinture')
+    box(.06, HT - 1.2, .14, TX + s2 - .05, B + 1.0, TZ, 'lumBleu', 0, 'filetT')
+    box(2.1, .3, 2.1, TX, B + .4 + HT, TZ, 'graphite', .03, 'chapeauTour')
+    cyl(.05, 1.6, TX + .6, B + .7 + HT, TZ + .6, 'graphite', 8, 0, 'matBalise'); sphere(.1, TX + .6, B + 2.35 + HT, TZ + .6, 'feu', 8, 6, 'balise')
+    for h in (7.2, 11.8, 15.4):
+        y = PY + h; z0, z1 = TZ + s2 - .12, RZ - 1.12
+        box(.5, .35, z1 - z0, TX, y, (z0 + z1) / 2, 'graphite', .03, 'brasS')
+        box(.52, .04, z1 - z0 - .3, TX, y + .35, (z0 + z1) / 2, 'lumBleu', 0, 'filetBras')
+        box(.9, .7, .28, TX, y - .18, z1 - .14, 'coque', .04, 'cabineS'); box(.92, .1, .3, TX, y + .52, z1 - .14, 'bleuV', .01, 'cabineT')
+    # ---- deux réservoirs d'ergols : sphères claires sur pieds graphite, conduites posées au sol jusqu'au pas de tir
+    for (x, z, c, xa, zr) in ((8.2, 6.7, 'sarcelle', RX + 1.2, 3.4), (5.0, 7.0, 'orange', RX - .8, 3.0)):
+        cyl(1.3, .12, x, B, z, 'graphite', 32, .02, 'baseErgol')
+        for (a, o) in ((-.88, -.88), (.88, -.88), (.88, .88), (-.88, .88)): box(.14, 2.5, .14, x + a, B + .1, z + o, 'graphite', .01, 'piedErgol')
+        sphere(1.25, x, B + 2.6, z, 'coque', 32, 16, 'sphereErgol'); cyl(1.27, .2, x, B + 2.5, z, c, 32, .005, 'bandeErgol')
+        sphere(.06, x, B + 3.88, z, 'cyan', 8, 6, 'voyantE')
+        yp = B + .11
+        tuyau([(x, B + 1.4, z), (x, yp, z), (x, yp, zr), (xa, yp, zr), (xa, yp, RZ + ap - .05)], .1, 'acierC', brides=False)
+    # ---- salle de contrôle et parabole de suivi sur le toit
+    cx, cz, CW, CH, CD = -.2, 6.7, 4.0, 1.8, 2.4
+    corps(CW, CH, CD, cx, B, cz, 'bleuV', yb=.3)
+    box(3.0, .3, .05, cx, B + 1.0, cz - CD / 2 - .01, 'ecran', 0, 'baieC')
+    box(.8, 1.1, .05, cx + 1.5, B + .2, cz - CD / 2 - .01, 'graphite', .01, 'porteC')
+    box(CW - .4, .04, CD - .4, cx, B + CH, cz, 'graphite', .01, 'toitC')
+    ax, az = cx + 1.0, cz + .2
+    box(.7, .15, .7, ax, B + CH + .04, az, 'graphite', .02, 'socleAnt'); cyl(.11, .9, ax, B + CH + .19, az, 'coqueF', 14, .01, 'matAnt')
+    box(.34, .2, .28, ax, B + CH + 1.09, az, 'graphite', .02, 'fourche')
+    ea = vide('antenneSuivi', ax, B + CH + 1.29, az)
+    prof = [(.06, 0), (.3, .04), (.55, .13), (.72, .26), (.69, .28), (.53, .16), (.29, .075), (.06, .04)]
+    pa = [tour(prof, 0, 0, 0, 'coque', 32, 'parabole'), cyl(.08, .06, 0, -.05, 0, 'graphite', 12, .01, 'moyeuAnt'), cyl(.015, .58, 0, .04, 0, 'graphite', 6, 0, 'source'),
+          cyl(.05, .1, 0, .58, 0, 'graphite', 10, .01, 'cornet')]
+    for k in range(3):
+        a = k * 2 * math.pi / 3; pa.append(barre((.67 * math.cos(a), .26, .67 * math.sin(a)), (0, .6, 0), .012, 'graphite', 6, 'haubanAnt'))
+    for o_ in pa: o_.parent = ea
+    ea.rotation_euler[0] = math.radians(-35)
+    voyant(cx - CW / 2 + .2, B + CH + .06, cz - CD / 2 + .2)
+    # ---- mâts d'éclairage tournés vers le pas de tir
+    for (x, z) in ((.6, -7.8), (9.2, -7.6), (9.3, 4.2)):
+        box(.5, .12, .5, x, B, z, 'graphite', .02, 'pieMat'); cyl(.1, 7.6, x, B + .12, z, 'coqueF', 10, .01, 'matProj')
+        ry = -math.atan2(RZ - z, RX - x)
+        box(.3, .7, 1.2, x, B + 7.6, z, 'graphite', .03, 'rampeProj', ry)
+        for o_ in (-.38, 0, .38): box(.05, .28, .3, x + .16 * math.cos(-ry) - o_ * math.sin(-ry), B + 7.8, z + .16 * math.sin(-ry) + o_ * math.cos(-ry), 'lampe', 0, 'projecteur', ry)
+    # ---- marquage au sol
+    for i in range(9): box(.9, .01, .22, -1.5 + i * 1.15, B, -8.35, 'orange' if i % 2 == 0 else 'graphite', 0, 'bande')
+    t = texte('01', 1.2, -.4, B + .005, -6.3, 'graphite', .004, 0, 'numero', 0, 4); t.rotation_euler = (0, 0, math.pi / 2)
+    fusee(RX, PY, RZ)
+
+def fusee(RX, PY, RZ):
+    """six étages (le jeu les montre au fil des livraisons), coque claire, bandes graphite, ailerons bleus ;
+       posée sur l'anneau, les tuyères dans le vide au-dessus du trou des flammes"""
+    fu = vide('Fusee', RX, PY, RZ)
+    def etage(i):
+        e = vide('Etage%d' % i, RX, PY, RZ); e.parent = fu; e.location = (0, 0, 0); return e
+    def dans(e, objs):
+        for o in objs: o.location = o.location - G(RX, PY, RZ); o.parent = e
+    e = etage(1); L = [cyl(1.0, .25, RX, PY, RZ, 'graphite', 32, .01, 'jupe'), cyl(1.12, 1.0, RX, PY + .25, RZ, 'coque', 32, .01, 'jupe2', r2=1.0),
+                       cyl(1.125, .06, RX, PY + .55, RZ, 'lumBleu', 32, 0, 'feuJupe')]
+    for (dx, dz) in ((0, 0), (.5, 0), (-.25, .43), (-.25, -.43)):
+        L.append(cyl(.34, .62, RX + dx, PY - .25, RZ + dz, 'graphite', 16, 0, 'tuyere', r2=.2, ouvert=True))
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        L.append(prisme([(0, 0), (.75, 0), (.75, .35), (0, 1.35)], -.035, .035, 'bleuV', 'aileron'))
+        L[-1].location = G(RX + math.cos(a) * 1.05, PY, RZ + math.sin(a) * 1.05); L[-1].rotation_euler[2] = a
+    dans(e, L)
+    e = etage(2); L = [cyl(1.0, 4.5, RX, PY + 1.25, RZ, 'coque', 40, .01, 'reservoir1'), cyl(1.012, .3, RX, PY + 1.25, RZ, 'graphite', 40, 0, 'bande')]
+    for k in range(2): a = k * math.pi; L.append(box(.04, 1.4, .7, RX + math.cos(a) * 1.0, PY + 3.0, RZ + math.sin(a) * 1.0, 'bleuV', 0, 'panneauF', -a))
+    dans(e, L)
+    e = etage(3); L = [cyl(1.0, 4.0, RX, PY + 5.75, RZ, 'coque', 40, .01, 'reservoir2'), box(.12, 4.0, .12, RX + 1.0, PY + 5.75, RZ, 'graphite', .01, 'gaine')]
+    dans(e, L)
+    e = etage(4); L = [cyl(1.0, .9, RX, PY + 9.75, RZ, 'graphite', 40, .01, 'interetage')] + [cyl(1.012, .05, RX, PY + 9.95 + i * .4, RZ, 'lumBleu', 40, 0, 'cerclage') for i in range(2)]
+    dans(e, L)
+    e = etage(5); L = [cyl(.95, 3.0, RX, PY + 10.65, RZ, 'coque', 40, .01, 'etageSup'), cyl(.962, .22, RX, PY + 12.9, RZ, 'bleuV', 40, 0, 'bande2')]
+    dans(e, L)
+    e = etage(6); prof = [(1.0, 0)] + [(max(.03, 1.0 * math.sqrt(1 - (f / 12) ** 2 * .98)), 1.3 + f / 12 * 2.3) for f in range(13)]
+    L = [tour(prof, RX, PY + 13.65, RZ, 'coque', 40, 'coiffe')]
+    dans(e, L)
+    fu.location = G(RX, PY + .62, RZ)
 
 # ---------------------------------------------------------------- logistique et unités : mêmes formes, nouvelles couleurs
 DRONE = dict(jaune='coque', gris='graphite', acier='graphite', acierC='coqueF')
