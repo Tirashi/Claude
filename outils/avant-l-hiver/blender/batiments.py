@@ -233,7 +233,7 @@ def cimenterie():
     p = sur(.4); tore(.48, .06, *p, 'acier', 36, 6, 'couronne').rotation_euler = q
     box(.45, .4, .4, .4, B, tz - .8, 'vert', .02, 'moteurF')
     # 5. atelier de moulage : le four y entre par l'arrière, porte ouverte à l'avant, parpaings sur palettes devant
-    hall(1.2, 2.65, -.25, 1.45, B, 1.6, facade='bleu', ouvertures=(('+x', .15, 1.05, B, B + 1.15), ('-x', .1, 1.1, B + .3, B + 1.4)), toitDetails=False)
+    hall(1.2, 2.65, -.25, 1.45, B, 1.95, facade='bleu', ouvertures=(('+x', .15, 1.05, B, B + 1.15), ('-x', .1, 1.1, B + .3, B + 1.4)), toitDetails=False)
     box(.6, .7, .5, 2.0, B, .6, 'jaune', .03, 'presse', seg=2); box(.24, .3, .24, 2.0, B + .7, .6, 'acier', .01, 'verin')
     for (x, z) in ((3.0, -.75), (3.0, -1.65), (2.1, -1.65)):
         box(.8, .1, .8, x, B, z, 'bois', .01, 'paletteB')
@@ -551,8 +551,11 @@ def site():
     o = cyl(3.0, .95, RX, B, RZ, 'beton', 8, .04, 'pasDeTir'); o.rotation_euler[2] = math.pi / 8
     cyl(2.55, .17, RX, B + .95, RZ, 'acier', 32, .01, 'plateau'); cyl(1.08, .02, RX, PY, RZ, 'noir', 24, 0, 'trou')
     for k in range(4):
-        a = k * math.pi / 2; box(.42, .42, .26, RX + math.cos(a) * 1.21, PY, RZ + math.sin(a) * 1.21, 'acier', .03, 'crampon', -a)  # entre les ailerons, serrés contre la jupe
+        a = k * math.pi / 2; box(.42, .7, .26, RX + math.cos(a) * 1.27, PY, RZ + math.sin(a) * 1.27, 'acier', .03, 'crampon', -a)  # entre les ailerons, serrés contre la jupe
     garde_corps([(RX - 2.4, RZ - 1.2), (RX - 2.4, RZ + 1.2)], PY, .45)
+    # anneau de lancement creux : la fusée repose dessus, ses tuyères restent dans le vide au-dessus du trou des flammes
+    cyl(1.1, .58, RX, PY, RZ, 'acierC', 40, .01, 'anneau', ouvert=True); cyl(1.0, .58, RX, PY, RZ, 'acierC', 40, 0, 'anneauI', ouvert=True)
+    tore(1.05, .06, RX, PY + .58, RZ, 'acier', 40, 6, 'bordAnneau')
     for i in range(5): box(.3, .04, .9, RX - 2.95 - i * .26, B + .95 - (i + 1) * .19, RZ + 2.0, 'acier', .005, 'marche')
     for o in (-.47, .47): poutre((RX - 2.7, B + .95, RZ + 2.0 + o), (RX - 4.25, B, RZ + 2.0 + o), .04, .14, 'acier', 'limon')
     # carneau des flammes vers l'avant et déflecteur
@@ -644,7 +647,7 @@ def site():
     e = etage(6); prof = [(1.0, 0)] + [(max(.03, 1.0 * math.sqrt(1 - (f / 12) ** 2 * .98)), 1.3 + f / 12 * 2.3) for f in range(13)]
     L = [tour(prof, RX, PY + 13.65, RZ, 'blanc', 40, 'coiffe')]
     dans(e, L)
-    fu.location = G(RX, PY + .3, RZ)  # la fusée repose sur les crampons, tuyères au-dessus du trou des flammes
+    fu.location = G(RX, PY + .62, RZ)  # la fusée repose sur les crampons, tuyères au-dessus du trou des flammes
 
 MODELES = {
     'foreuse': (foreuse, dict(taille=1024)),
