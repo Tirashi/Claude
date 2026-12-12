@@ -493,3 +493,32 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     ko = (os.path.getsize(os.path.join(SORTIE, nom + '.glb')) + os.path.getsize(os.path.join(SORTIE, nom + '.jpg'))) // 1024
     print('MODELE %s : %d triangles fixes, %d animés, %d Ko' % (nom, tri, tri_a, ko))
 obj_bm = _obj
+
+# ---- trappes : là où un tapis du jeu entre dans une machine ou en sort ----
+BH = .78   # dessus des tapis dans le jeu
+def trappe(x, z, face, entree, prof=.7, cadre=True, nom='trappe'):
+    """trappe sur le bord de l'empreinte, au point (x, z) du bord, face '+x' '-x' '+z' '-z' (vers l'extérieur).
+       Un bout de tapis à la hauteur des tapis du jeu (BH) entre de prof dans l'empreinte ; au fond, un cadre
+       (vert : entrée, orange : sortie) avec un rideau à lanières ; chevrons peints sur la bande dans le sens du flux."""
+    ux, uz = {'+x': (1, 0), '-x': (-1, 0), '+z': (0, 1), '-z': (0, -1)}[face]; vx, vz = -uz, ux
+    P = lambda d, v: (x - ux * d + vx * v, z - uz * d + vz * v)
+    def bx(lu, h, lv, d, v, y, m, n, bev=.005):
+        X, Z = P(d, v)
+        return box(lu, h, lv, X, y, Z, m, bev, n) if ux else box(lv, h, lu, X, y, Z, m, bev, n)
+    c = 'vert' if entree else 'orange'
+    bx(prof, .1, .86, prof / 2, 0, BH - .14, 'gris', 'chassisTr'); bx(prof, .03, .74, prof / 2, 0, BH - .04, 'caout', 'bandeTr', 0)
+    for v in (-.43, .43): bx(prof, .05, .06, prof / 2, v, BH - .02, 'jaune', 'rebordTr')
+    for d in (.12, prof - .12):
+        for v in (-.36, .36): bx(.05, BH - .14, .05, d, v, 0, 'gris', 'piedTr', 0)
+    s_ = 1 if entree else -1  # sens du flux le long de -u (entrée) ou +u (sortie)
+    for k in range(2 if prof > .45 else 1):
+        d0 = .2 + k * .25
+        tip = P(d0 + s_ * .07, 0)
+        for w in (-1, 1):
+            a = P(d0 - s_ * .07, w * .16); poutre((a[0], BH - .005, a[1]), (tip[0], BH - .005, tip[1]), .045, .012, 'peinture', 'chevronTr')
+    if cadre:
+        d = prof - .04
+        for v in (-.5, .5): bx(.1, BH + .52, .1, d, v, 0, c, 'montantTr', .01)
+        bx(.14, .14, 1.1, d, 0, BH + .48, c, 'linteauTr', .01)
+        for i in range(8): bx(.015, .44, .1, d - .02, -.35 + i * .1, BH + .04, 'caout', 'laniereTr', 0)
+        X, Z = P(d, 0); sphere(.04, X, BH + .66, Z, 'ecran' if entree else 'chaud', 8, 6, 'voyantTr')

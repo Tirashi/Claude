@@ -344,3 +344,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 12/12 : **Avant l'hiver**, [vitrine des hangars](https://claude.ai/artifact/DTCLkHApbyXZVjC9tFGmG5) pour comparer sur téléphone : les deux modèles côte à côte, au doigt.
 - 12/12 : **Avant l'hiver**, retours des commentaires de la vitrine (foreuse, hache, fonderie, cimenterie refaite, transformateur de l'éolienne, aiguillages redessinés, bobine, fusée, antenne) ; la vitrine indique le modèle affiché aux commentaires.
 - 12/12 : **Avant l'hiver**, deuxième série de commentaires : enseigne du site corrigée, cimenterie simplifiée, éolienne sans rambarde, fusée sur anneau, barge, bobine, foreuse, fonderie.
+- 12/12 : **Avant l'hiver**, [maquette 15](https://claude.ai/artifact/CchCsi2ZVJKmQtXwZZ4jWD) « trappes et silhouettes » : A modèles détaillés avec trappes aux ports du jeu et canon traversé ; B machines simples façon Dyson Sphere Program ; à choisir.

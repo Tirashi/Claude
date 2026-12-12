@@ -28,10 +28,8 @@ def foreuse():
     for (x, z) in ((PX - .85, -.85), (PX - .85, .85), (PX + .85, -.85), (PX + .85, .85)): box(.12, PY - B, .12, x, B, z, 'acier', .01, 'poteauP')
     box(1.9, .08, 1.9, PX, PY, 0, 'gris', .01, 'plateforme')
     g = box(1.86, .02, .05, PX, PY + .08, -.88, 'acierC', 0, 'caillebotis'); reseau(g, 18, dz=.1035)
-    garde_corps([(PX - .92, -.92), (PX - .92, .92), (PX + .92, .92)], PY + .08)
-    garde_corps([(PX + .92, .25), (PX + .92, -.92), (PX - .92, -.92)], PY + .08)
-    for i in range(4): box(.26, .04, .44, PX + 1.12 + i * .2, B + (PY - B) * (1 - (i + 1) / 5), .58, 'acier', .005, 'marche')  # escalier à côté du tapis de sortie
-    poutre((PX + .95, PY, .33), (PX + 1.8, B, .33), .05, .1, 'acier', 'limon'); poutre((PX + .95, PY, .83), (PX + 1.8, B, .83), .05, .1, 'acier', 'limon')
+    # plateforme fermée par sa rambarde sur trois côtés, sans escalier (pas d'ouvriers : les drones s'en chargent)
+    garde_corps([(PX + .92, .78), (PX + .92, .92), (PX - .92, .92), (PX - .92, -.92), (PX + .92, -.92), (PX + .92, .22)], PY + .08)  # ouverte pour le tapis
     # tour de forage en treillis jaune et sa tête (poulies)
     treillis(.72, PY + .08, 3.9, .2, 'jaune', .075, 5)
     T = 3.9
@@ -63,9 +61,9 @@ def foreuse():
     for k in range(3):
         for i in range(4 - k): cyl(.05, 1.6, -1.78, B + .4 + k * .085, -1.45 + i * .1 + k * .05, 'acierC', 10, 0, 'tigeR', 'x')
     # goulotte et petit tapis vers la sortie (devant)
-    poutre((.3, PY - .05, 0), (1.85, .32, 0), .34, .08, 'acier', 'tapisF'); poutre((.3, PY + .0, 0), (1.85, .37, 0), .28, .02, 'caout', 'tapisB')
-    for x in (.8, 1.4): box(.06, .45, .3, x, B, 0, 'acier', 0, 'piedT')
-    box(.4, .3, .5, .35, PY - .1, 0, 'jaune', .02, 'tremie')
+    poutre((.3, PY - .05, .5), (1.85, .32, .5), .34, .08, 'acier', 'tapisF'); poutre((.3, PY + .0, .5), (1.85, .37, .5), .28, .02, 'caout', 'tapisB')  # vers la trappe de sortie (avant, rang 2)
+    for x in (.8, 1.4): box(.06, .45, .3, x, B, .5, 'acier', 0, 'piedT')
+    box(.4, .3, .5, .35, PY - .1, .5, 'jaune', .02, 'tremie')
     tas(1.3, 1.42, .4, .36, 'minFer', 'tasMinerai', 4, 6, y=B)
     # armoire électrique, bidons, borne
     box(.5, .8, .25, 1.4, B, -1.55, 'gris', .02, 'armoire'); box(.08, .1, .02, 1.4, B + .6, -1.42, 'jaune', 0, 'signe')
@@ -171,9 +169,9 @@ def fonderie():
     cyl(.95, .08, fx, Y, fz, 'gris', 24, .01, 'gueulard'); # garde-corps ouvert là où le skip arrive (vers -35°)
     garde_corps([(fx + .95 * math.cos(math.radians(a)), fz + .95 * math.sin(math.radians(a))) for a in range(-8, 300, 22)], Y + .08, .36)
     cyl(.4, .6, fx, Y + .08, fz, 'acier', 18, .02, 'trappeHF', r2=.25)
-    tuyau([(fx + .25, Y + .6, fz), (fx + .25, Y + 1.0, fz), (fx - 1.3, Y + 1.0, fz + .0), (fx - 1.3, B + 1.58, fz)], .1, 'rouille')
-    cuve(fx - 1.3, fz, B, .32, 1.5, 'rouille', 2, 'cone', 'pot')
-    tuyau([(fx - 1.3, B + .9, fz - .3), (fx - 1.3, B + .9, -1.58)], .08, 'rouille')  # gaz épurés vers la cheminée
+    tuyau([(fx + .25, Y + .6, fz), (fx + .25, Y + 1.0, fz), (fx - 1.3, Y + 1.0, fz), (fx - 1.3, Y + 1.0, -1.15), (fx - 1.3, B + 1.58, -1.15)], .1, 'rouille')
+    cuve(fx - 1.3, -1.15, B, .32, 1.5, 'rouille', 2, 'cone', 'pot')  # pot à poussières, à l'écart de la trappe d'entrée
+    tuyau([(fx - 1.3, B + .9, -1.4), (fx - 1.3, B + .9, -1.58)], .08, 'rouille')  # gaz épurés vers la cheminée
     # trou de coulée rougeoyant, rigole et poche
     box(.25, .22, .3, fx + .72, B + .45, fz, 'braise', 0, 'gueule')
     box(.5, .08, .2, fx + 1.05, B + .35, fz, 'briqueF', .01, 'rigole'); box(.48, .02, .1, fx + 1.05, B + .43, fz, 'braise', 0, 'fonte')
@@ -195,12 +193,14 @@ def fonderie():
     tuyau([(-1.75, B + 2.2, 1.35), (fx, B + 2.2, 1.35), (fx, B + 2.2, fz + .86), (fx, B + .93, fz + .86)], .08, 'acierC')
     # halle de coulée (devant à droite), ouverte sur l'avant
     hall(.75, 2.3, 1.0, 2.35, B, 1.5, ouvertures=(('+x', 1.2, 2.2, B, B + 1.1),), toitDetails=False)
-    pal = [(1.95, 1.6, 'lingots'), (1.6, .45, 'lingots'), (2.1, -.4, 'lingots')]
+    pal = [(1.95, 1.6, 'lingots'), (1.75, -1.0, 'lingots')]
     for (x, z, c) in pal: palette(x, B, z, c, int(x * 10 + z))
     # cheminée
     cheminee(-1.8, -1.8, B, .24, 3.6)
-    lampe_murale(2.27, 1.55, 1.4, 'x'); borne(2.3, .55, B); borne(2.42, 2.27, B)
-    box(.45, .75, .25, 2.2, B, -1.0, 'gris', .02, 'armoire')
+    lampe_murale(2.27, 1.55, 1.4, 'x'); borne(2.3, .8, B); borne(2.42, 2.27, B)
+    # trappes : minerai par l'arrière (jusqu'au pied du haut fourneau), lingots par l'avant
+    trappe(-2.5, 0, '-x', True, prof=.95); trappe(2.5, 0, '+x', False, prof=.75)
+    box(.45, .75, .25, -.6, B, 2.2, 'gris', .02, 'armoire')
 
 # ---------------------------------------------------------------- cimenterie (7 × 5)
 def cimenterie():
@@ -319,15 +319,16 @@ def assembleuse():
         for x in (1.05, 2.75): box(.14, 2.4, .14, x, B, z, 'jaune', .02, 'poteauPR')
         box(1.9, .2, .18, 1.9, B + 2.4, z, 'jaune', .02, 'pouttreRoul')
     box(.24, .22, 4.6, 1.9, B + 2.6, -.3, 'jaune', .02, 'poutrePont')
-    cha = box(.4, .2, .3, 1.9, B + 2.45, -.6, 'acier', .02, 'chariotPont')
-    co = vide('Coulisse', 1.9, B + 2.0, -.6)
-    cyl(.015, 1.15, 1.9, B + 1.3, -.6, 'acier', 6, 0, 'cable')  # câble fixe : il entre dans le moufle à toutes les hauteurs
-    for o in (box(.16, .1, .1, 1.9, B + 1.5, -.6, 'jaune', .01, 'moufle'),
-              box(.5, .35, .5, 1.9, B + 1.1, -.6, 'orange', .02, 'moteurSusp'), cyl(.1, .3, 2.0, B + 1.2, -.6, 'acier', 12, .01, 'carterM', 'x')):
+    cha = box(.4, .2, .3, 1.9, B + 2.45, -1.6, 'acier', .02, 'chariotPont')
+    co = vide('Coulisse', 1.9, B + 2.0, -1.6)
+    cyl(.015, 1.15, 1.9, B + 1.3, -1.6, 'acier', 6, 0, 'cable')  # câble fixe : il entre dans le moufle à toutes les hauteurs
+    for o in (box(.16, .1, .1, 1.9, B + 1.5, -1.6, 'jaune', .01, 'moufle'),
+              box(.5, .35, .5, 1.9, B + 1.1, -1.6, 'orange', .02, 'moteurSusp'), cyl(.1, .3, 2.0, B + 1.2, -1.6, 'acier', 12, .01, 'carterM', 'x')):
         enfant(o, co)
-    for x in (1.1, 2.8): box(.4, .45, .4, x, B, .55, 'gris', .02, 'socleBras')
-    bras_robot(1.1, .55, B + .45, 'Bras1', 0); bras_robot(2.8, .55, B + .45, 'Bras2', math.pi)
-    box(.8, .5, .5, 1.95, B, .55, 'gris', .02, 'gabarit'); box(.45, .35, .4, 1.95, B + .5, .55, 'orange', .02, 'moteurG')
+    # gabarit d'assemblage entre deux bras, à l'écart de la trappe de sortie (avant, rang 3)
+    for z in (-.3, 1.4): box(.4, .45, .4, 1.6, B, z, 'gris', .02, 'socleBras')
+    bras_robot(1.6, -.3, B + .45, 'Bras1', -math.pi / 2); bras_robot(1.6, 1.4, B + .45, 'Bras2', math.pi / 2)
+    box(.8, .5, .5, 1.6, B, .55, 'gris', .02, 'gabarit'); box(.45, .35, .4, 1.6, B + .5, .55, 'orange', .02, 'moteurG')
     for i, z in enumerate((-2.0, -1.2)):
         box(.8, .1, .8, 2.45, B, z, 'bois', .01, 'palette'); box(.55, .45, .5, 2.45, B + .1, z, 'orange', .03, 'moteur', seg=2)
         cyl(.14, .22, 2.7, B + .3, z, 'acier', 14, .01, 'arbre', 'x'); box(.6, .06, .55, 2.45, B + .55, z, 'vertF', .01, 'socleM')
@@ -337,6 +338,8 @@ def assembleuse():
     for z in (-2.3, -.25, 2.4): borne(2.85, z, B)
     tuyau([(x0 - .04, B + 1.8, -.5), (x0 - .3, B + 1.8, -.5), (x0 - .3, B, -.5)], .04, 'acierC')
     cuve(-2.4, 2.55, B, .22, .9, 'blanc', 1, 'dome', 'cuveAir')
+    # trappes : plaques et fil par l'arrière (contre le mur de la halle), moteurs par l'avant
+    trappe(-3, -1.5, '-x', True, prof=.3); trappe(-3, 1.5, '-x', True, prof=.3); trappe(3, .5, '+x', False, prof=.7)
 
 # ---------------------------------------------------------------- éolienne (4 × 4)
 def pale(longueur, corde):
@@ -485,33 +488,42 @@ def stockage():
 
 # ---------------------------------------------------------------- canon de défense (3 × 3)
 def canon():
+    """le tapis d'obus traverse le canon de part en part (trappes arrière et avant, à la hauteur des tapis) :
+       deux blocs de béton, une dalle par-dessus, la tourelle sur la dalle ; un chargeur prend les obus au passage."""
     B = .14
     o = cyl(1.42, B, 0, 0, 0, 'beton', 8, .02, 'socle'); o.rotation_euler[2] = math.pi / 8
-    o = cyl(1.0, .45, 0, B, 0, 'betonF', 8, .03, 'casemate'); o.rotation_euler[2] = math.pi / 8
     for i in range(8):
-        a = i * math.pi / 4 + math.pi / 8; box(.32, .02, .1, math.cos(a) * 1.2, B, math.sin(a) * 1.2, 'jaune', 0, 'chevron', a)
-    cyl(.72, .1, 0, B + .45, 0, 'acier', 32, .01, 'couronne')
-    Y = B + .55
+        a = i * math.pi / 4 + math.pi / 8
+        if abs(math.cos(a)) < .5: box(.32, .02, .1, math.cos(a) * 1.2, B, math.sin(a) * 1.2, 'jaune', 0, 'chevron', a)
+    D = 1.12  # dessous de la dalle, au-dessus des tapis
+    for s_ in (-1, 1):
+        box(2.0, D - B, .5, 0, B, s_ * .75, 'betonF', .03, 'bloc')
+        for x in (-.7, 0, .7): box(.06, .5, .02, x, B + .25, s_ * 1.005, 'jaune', 0, 'repere')
+    box(2.1, .22, 2.0, 0, D, 0, 'betonF', .03, 'dalleC')
+    # tapis qui traverse, trappes aux deux bouts
+    trappe(1.0, 0, '+x', False, prof=2.0, cadre=False)
+    trappe(-1.5, 0, '-x', True, prof=.5); trappe(1.5, 0, '+x', False, prof=.5)
+    box(.5, .2, .6, 0, D - .2, 0, 'jaune', .02, 'chargeur'); box(.3, .05, .5, 0, D - .25, 0, 'noir', 0, 'fenteC')
+    cyl(.72, .1, 0, D + .22, 0, 'acier', 32, .01, 'couronne')
+    Y = D + .32
     tour = vide('Tourelle', 0, Y, 0)
     pieces = [prisme([(-.65, 0), (.45, 0), (.62, .28), (.35, .62), (-.55, .62), (-.7, .3)], -.5, .5, 'vertF', 'caisson', .03),
-              box(.5, .05, .7, -.15, .62, 0, 'acier', .01, 'trappe'), cyl(.12, .1, -.25, .67, .2, 'acier', 12, .01, 'episcope')]
+              box(.5, .05, .7, -.15, .62, 0, 'acier', .01, 'trappeT'), cyl(.12, .1, -.25, .67, .2, 'acier', 12, .01, 'episcope')]
     for s_ in (-.16, .16):
         pieces += [cyl(.12, .35, .45, .35, s_, 'acier', 16, .01, 'mantelet', 'x'), cyl(.055, 1.4, .75, .35, s_, 'acier', 14, .005, 'tube', 'x'),
                    cyl(.08, .16, 2.12, .35, s_, 'noir', 12, .01, 'frein', 'x'), cyl(.065, .3, .75, .35, s_, 'acierC', 14, 0, 'manchon', 'x')]
     pieces += [box(.25, .12, .25, -.6, .62, -.25, 'acier', .01, 'boiteRadar')]
     for p in pieces: p.location = p.location + G(0, Y, 0); enfant(p, tour)
-    # radar sur mât (tourne)
-    cyl(.05, 1.2, -.95, B, -.95, 'acierC', 8, 0, 'matR')
-    par = vide('Parabole', -.95, B + 1.2, -.95)
-    for p in (box(.08, .5, .7, -.95, B + 1.15, -.95, 'gris', .01, 'antenne'), box(.1, .1, .1, -.95, B + 1.1, -.95, 'acier', 0, 'pivotR')): enfant(p, par)
-    # sacs de sable et caisses d'obus
-    # muret de sacs de sable en arc : sacs posés en long, rang du dessus décalé d'un demi-sac
-    for i in range(7):
-        a = math.radians(196 + i * 16); box(.34, .14, .2, math.cos(a) * 1.25, B, math.sin(a) * 1.25, 'creme', .05, 'sac', -a + math.pi / 2, 2)
+    # radar sur mât, au coin de la dalle (tourne)
+    cyl(.04, .8, -.85, D + .22, .8, 'acierC', 8, 0, 'matR')
+    par = vide('Parabole', -.85, D + 1.02, .8)
+    for p in (box(.08, .4, .6, -.85, D + .97, .8, 'gris', .01, 'antenne'), box(.1, .1, .1, -.85, D + .92, .8, 'acier', 0, 'pivotR')): enfant(p, par)
+    enfant(sphere(.05, -.85, D + 1.4, .8, 'feu', 8, 6, 'feuR'), par)
+    # sacs de sable contre les blocs, côté -z
     for i in range(6):
-        a = math.radians(204 + i * 16); box(.34, .14, .2, math.cos(a) * 1.25, B + .13, math.sin(a) * 1.25, 'creme', .05, 'sac', -a + math.pi / 2, 2)
-    caisse_obus(.9, B, -.9, .7); caisse_obus(.95, B + .25, -.85, .9); caisse_obus(1.25, B, -.3, 1.3)
-    enfant(sphere(.05, -.95, B + 1.68, -.95, 'feu', 8, 6, 'feuR'), par)
+        a = math.radians(232 + i * 15); box(.34, .14, .2, math.cos(a) * 1.45, B, math.sin(a) * 1.45, 'creme', .05, 'sac', -a + math.pi / 2, 2)
+    for i in range(5):
+        a = math.radians(239 + i * 15); box(.34, .14, .2, math.cos(a) * 1.45, B + .13, math.sin(a) * 1.45, 'creme', .05, 'sac', -a + math.pi / 2, 2)
 
 
 # ---------------------------------------------------------------- site de lancement (20 × 18) et fusée en six étages
