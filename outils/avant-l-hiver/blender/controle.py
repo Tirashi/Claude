@@ -1,5 +1,5 @@
 # Contrôle des modèles : pièces en lévitation, pièces qui se traversent, pièces animées qui heurtent le reste.
-#   blender -b --python controle.py -- foreuse fonderie ...   (sans nom : tous ; « hangar » lance hangar.py)
+#   blender -b --python controle.py -- foreuse fonderie ...   (sans nom : tous ; « hangar » lance hangar.py s'il n'est dans aucun module)
 # Rien n'est exporté : chaque modèle est construit puis analysé ; rapport dans modeles/controle/<nom>.txt.
 import sys, os, math, inspect, random, functools
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -185,11 +185,11 @@ if __name__ == '__main__':
     for mod in (batiments, nature, objets, variantes, semifutur):
         for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    noms = argv or list(TOUS) + ['hangar']
+    noms = argv or list(TOUS) + ([] if 'hangar' in TOUS else ['hangar'])
     dos = os.path.join(lib.SORTIE, 'controle'); os.makedirs(dos, exist_ok=True)
     for nom in noms:
         RAPPORT.clear(); lib.debut()
-        if nom == 'hangar':
+        if nom == 'hangar' and nom not in TOUS:
             vrai = lib.finir; lib.finir = lambda *a, **k: None
             src = open(os.path.join(lib.ICI, 'hangar.py')).read()
             exec(compile(src, os.path.join(lib.ICI, 'hangar.py'), 'exec'), {'__name__': 'hangar_ctl', '__file__': os.path.join(lib.ICI, 'hangar.py')})
