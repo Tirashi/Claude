@@ -423,7 +423,10 @@ On construit dessus : **plateformes pétrolières**, **pompes à eau** pour cert
 | 5 | Satellites solaires | des **panneaux solaires en orbite** (chers, intouchables) |
 | 6 | La fusée du départ | **on s'échappe** : fin de la partie |
 
-- Chaque lancement fait un grand bruit et attire une grosse attaque (proposition, à confirmer).
+- **Chaque grand lancement attire une grosse attaque** (validé le 12/12).
+- **Étape 5, les satellites solaires** : plutôt qu'un seul lancement, l'étape débloque un **pas de tir spécial**. On l'alimente en ressources par tapis, et il **envoie un satellite dès que la quantité est atteinte**, sans fin. Chaque satellite ajoute un peu de courant intouchable.
+  - C'est un débouché sans fin pour l'usine en fin de partie, et un choix : satellites ou fusée du départ et défense.
+  - Proposition : ces lancements répétés ne déclenchent **pas** de grosse attaque, ils font juste monter un peu la signature (pour ne pas punir le joueur qui réussit). À confirmer.
 
 ### À trancher
 - Les ressources demandées par chaque lancement.
