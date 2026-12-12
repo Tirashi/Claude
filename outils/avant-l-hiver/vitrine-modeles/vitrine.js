@@ -131,7 +131,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);boites.push(new T.Box3().setFromObject(o));
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
-      if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
+      if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
       if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);
       if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
       if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'})});

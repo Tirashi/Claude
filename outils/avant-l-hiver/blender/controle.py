@@ -180,9 +180,9 @@ def analyser(nom):
     return RAPPORT
 
 if __name__ == '__main__':
-    import batiments, nature, objets, variantes
+    import batiments, nature, objets, variantes, semifutur
     TOUS = {}
-    for mod in (batiments, nature, objets, variantes):
+    for mod in (batiments, nature, objets, variantes, semifutur):
         for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     noms = argv or list(TOUS) + ['hangar']

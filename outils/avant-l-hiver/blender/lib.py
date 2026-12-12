@@ -29,6 +29,9 @@ PAL = dict(
     feuille=('#5b8a36', .8), feuilleF=('#3f6a2a', .85), feuilleC=('#7fa646', .8), herbe=('#5f8c3a', .9), herbeF=('#40692b', .9), herbeS=('#9aa654', .9),
     roche=('#77736c', .9), rocheC=('#8d887f', .9), rocheF=('#55524e', .92), mousse=('#55703a', .95),
     minFer=('#5a3022', .8, .1), minCuivre=('#2fa08a', .5, .2), cuivreBrut=('#9a5a32', .55, .4), charbon=('#232427', .45, .1), calcaire=('#c4bca8', .9),
+    # maquette 16 (semi-futuriste) : coque claire, graphite, accents et lumières
+    coque=('#e7e5df', .42, .1), coqueF=('#c9c8c2', .45, .1), graphite=('#3b4046', .5, .3), bleuV=('#2f7fc8', .4, .1),
+    lumBleu=('#bfe6ff', .3, 0, '#5ab8ff', 3.), lumVerte=('#bff5d8', .3, 0, '#3fe08a', 3.),
     terre=('#5e4836', .95), sable=('#cdb98f', .95), eau=('#3e7e93', .15, .2),
 )
 MATS = {}
@@ -343,6 +346,7 @@ RECETTES = {  # nom : (variation, salissure des recoins, coulures, motif)
     'herbe': (.18, .25, 0, None), 'herbeF': (.18, .25, 0, None), 'herbeS': (.15, .2, 0, None),
     'roche': (.12, .45, 0, 'mousse'), 'rocheC': (.12, .45, 0, 'mousse'), 'rocheF': (.12, .4, 0, 'mousse'), 'calcaire': (.08, .45, 0, 'strates'),
     'minFer': (.14, .4, 0, 'mouchete'), 'minCuivre': (.12, .35, 0, 'mouchete'), 'charbon': (.10, .2, 0, None), 'terre': (.14, .25, 0, 'mouchete'), 'sable': (.10, .2, 0, 'mouchete'),
+    'coque': (.03, .45, .08, None), 'coqueF': (.03, .45, .06, None), 'graphite': (.05, .3, .03, None), 'bleuV': (.04, .4, .05, None),
     'cuivre': (.08, .35, 0, None), 'cuivreFil': (.02, .35, 0, None), 'laiton': (.06, .35, 0, None), 'gravier': (.12, .3, 0, 'mouchete'),
 }
 class _NT:
