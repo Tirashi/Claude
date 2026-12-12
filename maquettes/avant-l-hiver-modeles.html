@@ -29,7 +29,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 .etq{position:fixed;transform:translate(-50%,-100%);padding:3px 8px;font:600 12px Outfit,sans-serif;border-radius:8px;background:rgba(22,27,33,.72);pointer-events:none;z-index:2;white-space:nowrap}
 @media (min-width:820px){#bas{left:50%;right:auto;width:560px;transform:translateX(-50%)}#haut{right:auto;width:560px}}
 </style></head><body>
-<div id="haut" class="pn"><h1>Avant l'hiver <span>· les modèles 3D</span></h1><p>Faits dans Blender · glisse pour tourner, pince pour zoomer</p><div id="cats"></div></div>
+<div id="haut" class="pn"><h1>Avant l'hiver <span>· les modèles 3D</span></h1><p>Usines semi-futuristes faites dans Blender · glisse pour tourner</p><div id="cats"></div></div>
 <div id="bas" class="pn"><div id="ligne"><button class="fl" id="prec">◀</button><div id="nom"><b>…</b><small></small></div><button class="fl" id="suiv">▶</button></div>
 <div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button></div></div>
 <div id="charge" class="pn">Chargement…</div>
@@ -3670,31 +3670,32 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
   {id:'usines',nom:'Usines',l:[
-    ['foreuse','Foreuse','4 × 4','Tour de forage en treillis, tige qui tourne, groupe hydraulique et petit tapis vers la sortie.'],
-    ['forestiere','Exploitation forestière','4 × 4','Scierie sous auvent, lame circulaire, grue à grumes et piles de bois.'],
-    ['fonderie','Fonderie','5 × 5','Haut fourneau en briques cerclé d\'acier, skip de chargement, gueule rougeoyante et halle de coulée.'],
-    ['cimenterie','Cimenterie','7 × 5','Silos, four rotatif incliné sur ses galets, tour de cyclones et tapis de calcaire.'],
-    ['assembleuse1','Assembleuse I','6 × 5','Petit atelier à toit en sheds, bras robot, établis et caisses d\'obus.'],
-    ['assembleuse','Assembleuse','6 × 6','Grande halle d\'assemblage, pont roulant, bras robots et moteurs prêts à partir.'],
+    ['foreuse','Foreuse','4 × 4','Boîtier posé sur le gisement, tête qui tourne, fenêtre sur le minerai ; le minerai sort par la bouche avant.'],
+    ['forestiere','Exploitation forestière','4 × 4','Scie fermée dont on voit la lame, grappin qui tient une grume, pile de grumes ; les rondins sortent devant.'],
+    ['fonderie','Fonderie','5 × 5','Four fermé et trapu : fente qui rougeoie, cheminée à anneau chaud. Minerai derrière, lingots devant.'],
+    ['fonderie2','Fonderie II','5 × 5','Le niveau supérieur : tour octogonale à nervures et fentes rougeoyantes, deux cheminées, échangeur.'],
+    ['cimenterie','Cimenterie','7 × 5','Deux silos et un four qui tourne sur ses galets, sur le toit. Calcaire derrière, parpaings devant.'],
+    ['assembleuse1','Assembleuse I','6 × 5','Boîte vitrée éclairée de l\'intérieur, presse qui monte et descend sur son portique.'],
+    ['assembleuse','Assembleuse','6 × 6','Socle, tambour à joint lumineux et tête à trois outils qui tourne ; deux entrées, une sortie.'],
   ]},
   {id:'energie',nom:'Énergie',l:[
-    ['eolienne','Éolienne','4 × 4','Mât conique, nacelle et trois pales qui tournent ; armoire de transformation au pied.'],
-    ['centrale','Centrale au charbon','6 × 6','Salle des chaudières, cheminée rouge et blanche, trémie à charbon, transformateurs.'],
-    ['poteau','Poteau électrique','1 × 1','Poteau en bois, traverse et isolateurs en verre.'],
-    ['pylone','Pylône haute tension','1 × 1','Pylône en treillis galvanisé, consoles et chaînes d\'isolateurs.'],
+    ['eolienne','Éolienne','4 × 4','Mât blanc, nacelle à bandeau, trois pales qui tournent ; petit transformateur au pied.'],
+    ['centrale','Centrale au charbon','6 × 6','Chaudière fermée, haute cheminée qui fume, turbine couchée et transformateurs ; le charbon entre derrière.'],
+    ['poteau','Poteau électrique','1 × 1','Mât fin, traverse et isolateurs, voyant bleu.'],
+    ['pylone','Pylône haute tension','1 × 1','Mât effilé à six pans, consoles et chaînes d\'isolateurs, balise.'],
   ]},
   {id:'logistique',nom:'Logistique',l:[
-    ['hangar','Hangar de stockage','8 × 8','Le hangar des drones : quai, portes à lames, intérieur, trois aires sur le toit.'],
-    ['stockage','Aire de stockage','5 × 4','Rayonnages extérieurs, conteneurs, palettes et petite grue.'],
-    ['tapis','Tapis','1 × 1','Tronçon droit : châssis en acier, rouleaux, bande et pieds.'],
+    ['hangar','Entrepôt central','8 × 8','Huit bouches, deux par côté ; trois aires de drones et une vigie sur le toit.'],
+    ['stockage','Aire de stockage','5 × 4','Silo tampon à jauges lumineuses, caisses sur le toit ; une entrée, une sortie.'],
+    ['tapis','Tapis','1 × 1','Tronçon droit : châssis graphite, rouleaux, bande et pieds.'],
     ['tapis-virage','Tapis (virage)','1 × 1','Le même tapis en quart de cercle.'],
     ['fusionneur','Fusionneur','1 × 1','Boîtier de jonction : trois entrées, une sortie.'],
     ['separateur','Séparateur','1 × 1','Boîtier d\'aiguillage : une entrée, trois sorties.'],
     ['passage','Passage','1 × 1','Un tapis passe par-dessus l\'autre sur une petite passerelle.'],
   ]},
   {id:'defense',nom:'Défense et fusée',l:[
-    ['canon','Canon de défense','3 × 3','Tourelle blindée sur socle en béton, double tube, radar et caisses d\'obus.'],
-    ['site','Site de lancement','20 × 18','Pas de tir, tour de service, déflecteur de flammes, réservoirs et la fusée à six étages.'],
+    ['canon','Canon de défense','3 × 3','Tourelle blanche à double tube sur un pont : le tapis d\'obus passe dessous, de part en part.'],
+    ['site','Site de lancement','20 × 18','Pas de tir, tour de service, hall d\'assemblage, cinq bouches de livraison et la fusée à six étages.'],
     ['drone','Drone de construction','—','Quadrirotor de chantier : rotors carénés, pinces et projecteur.'],
     ['saboteur','Saboteur','—','Machine pillarde à six pattes, œil rouge et pinces.'],
     ['barge','Barge de débarquement','—','Barge plate, rampe avant, cabine à l\'arrière.'],
@@ -3799,7 +3800,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);boites.push(new T.Box3().setFromObject(o));
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
-      if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
+      if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
       if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);
       if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
       if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'})});
