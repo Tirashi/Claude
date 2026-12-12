@@ -45,15 +45,35 @@ def tapis_virage():
         barre((x0, BH - .085, z0), (x1, BH - .085, z1), .04, 'galva', 10, 'rouleau')
     for (r, a) in ((.12, math.pi / 4), (.88, math.pi / 4)):
         x, z = cx + r * math.sin(a), cz - r * math.cos(a); box(.05, BH - .17, .05, x, 0, z, 'gris', .005, 'pied'); box(.14, .02, .14, x, 0, z, 'acier', 0, 'semelle')
-def _boitier(m, fleches):
+def _boitier(m, entrees, sorties):
+    """aiguillage 1 × 1 : tapis qui traverse, tronçons de bande sur les côtés, tambour octogonal coloré,
+       un rideau en caoutchouc par côté et des chevrons peints sur le dessus qui montrent le sens"""
     _chassis(1.0, pieds=True)
-    box(.62, .5, .9, 0, BH + .02, 0, m, .04, 'carter', seg=2); box(.66, .05, .94, 0, BH + .52, 0, 'gris', .015, 'chapeau')
-    for (dx, dz) in ((-.33, 0), (.33, 0)): box(.03, .3, .5, dx, BH + .04, dz, 'inter', 0, 'bouche'); box(.035, .05, .56, dx, BH + .34, dz, 'jaune', 0, 'bordBouche')
-    for (dx, dz) in fleches: box(.02, .1, .1, dx, BH + .3, dz, 'peinture', 0, 'fleche', math.pi / 4)
-    box(.18, .12, .16, 0, BH + .57, 0, 'jaune', .02, 'moteurB'); sphere(.04, .1, BH + .7, .1, 'cyan', 8, 6, 'voyant')
-    for s_ in (-1, 1): box(.5, .3, .03, 0, BH + .04, s_ * .46, 'inter', 0, 'boucheC'); box(.56, .05, .035, 0, BH + .34, s_ * .46, 'jaune', 0, 'bordC')
-def fusionneur(): _boitier('vert', ((.32, -.1), (.32, .1)))
-def separateur(): _boitier('orange', ((-.32, -.1), (-.32, .1)))
+    for s_ in (-1, 1):  # bouts de bande des côtés ±z, du tambour au bord de la case
+        z = s_ * .47; box(.76, .025, .08, 0, BH - .035, z, 'caout', 0, 'bandeC')
+        for o in (-.43, .43): box(.06, .04, .08, o * .9, BH, z, 'jaune', .006, 'rebordC')
+    y0, h = BH - .05, .36
+    t = cyl(.47, h, 0, y0, 0, m, 8, .02, 'tambour'); t.rotation_euler[2] = math.radians(22.5)
+    c = cyl(.45, .05, 0, y0 + h, 0, 'gris', 8, .01, 'couronneB'); c.rotation_euler[2] = math.radians(22.5)
+    k = cyl(.4, .08, 0, y0 + h + .05, 0, 'grille', 8, .01, 'capot', r2=.33); k.rotation_euler[2] = math.radians(22.5)
+    for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):  # rideaux à lanières dans un cadre jaune
+        a_ = .438; px, pz = dx * a_, dz * a_
+        if dx: box(.02, .27, .46, px, y0 + .02, 0, 'inter', 0, 'bouche'); box(.04, .04, .52, px + dx * .01, y0 + .29, 0, 'jaune', .006, 'cadreB')
+        else: box(.46, .27, .02, 0, y0 + .02, pz, 'inter', 0, 'bouche'); box(.52, .04, .04, 0, y0 + .29, pz + dz * .01, 'jaune', .006, 'cadreB')
+        for i in range(6):
+            u = -.2 + i * .08
+            if dx: box(.012, .25, .065, px + dx * .015, y0 + .04, u, 'caout', 0, 'laniere')
+            else: box(.065, .25, .012, u, y0 + .04, pz + dz * .015, 'caout', 0, 'laniere')
+    Y = y0 + h + .13
+    def chevron(cx, cz, ux, uz):
+        px_, pz_ = -uz, ux
+        tip = (cx + ux * .055, Y, cz + uz * .055)
+        for s_ in (-1, 1): poutre((cx - ux * .055 + px_ * s_ * .07, Y, cz - uz * .055 + pz_ * s_ * .07), tip, .035, .012, 'peinture', 'chevron')
+    for (dx, dz) in entrees: chevron(dx * .2, dz * .2, -dx, -dz)
+    for (dx, dz) in sorties: chevron(dx * .2, dz * .2, dx, dz)
+    cyl(.09, .1, 0, Y - .01, 0, 'acierC', 14, .01, 'moteurB'); cyl(.012, .14, 0, Y + .09, 0, 'acier', 6, 0, 'mat'); sphere(.04, 0, Y + .25, 0, 'cyan', 10, 6, 'voyant')
+def fusionneur(): _boitier('vert', ((-1, 0), (0, 1), (0, -1)), ((1, 0),))
+def separateur(): _boitier('orange', ((-1, 0),), ((1, 0), (0, 1), (0, -1)))
 def passage():
     _chassis(1.0)
     # tapis du dessus : rampe douce le long de z
@@ -91,9 +111,13 @@ def r_lcuivre(): _lingot('cuivre')
 def r_plaque():
     for i in range(3): box(.32, .025, .24, 0, i * .028, 0, 'galva', .004, 'plaque', i * .06)
 def r_fil():
-    cyl(.1, .02, 0, 0, 0, 'bois2', 16, .004, 'flasque'); cyl(.1, .02, 0, .2, 0, 'bois2', 16, .004, 'flasque')
-    cyl(.035, .2, 0, .02, 0, 'bois', 10, 0, 'noyau')
-    for i in range(6): tore(.065, .015, 0, .035 + i * .03, 0, 'cuivre', 20, 6, 'spire')
+    """touret peint en bleu (flasques, moyeu) : le fil de cuivre enroulé se détache bien"""
+    for y in (0, .18):
+        cyl(.105, .022, 0, y, 0, 'caisseB', 18, .004, 'flasque'); cyl(.03, .03, 0, y - .004, 0, 'acierC', 10, .002, 'moyeuF')
+        for k in range(4): a = k * math.pi / 2 + .4; box(.012, .024, .012, math.cos(a) * .085, y, math.sin(a) * .085, 'acierC', 0, 'boulon')
+    cyl(.07, .16, 0, .02, 0, 'cuivre', 20, 0, 'enroulement')
+    for i in range(7): tore(.071, .009, 0, .033 + i * .022, 0, 'cuivre', 20, 6, 'spire')
+    barre((.068, .16, 0), (.11, .22, .05), .008, 'cuivre', 6, 'boutFil')
 def r_moteur():
     box(.26, .03, .18, 0, 0, 0, 'acier', .005, 'socle')
     cyl(.08, .22, -.12, .1, 0, 'vert', 16, .01, 'carcasse', 'x')

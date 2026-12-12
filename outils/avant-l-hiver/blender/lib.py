@@ -314,7 +314,7 @@ def palette(x, y, z, charge='caisse', seed=0, ry=0):
     elif charge == 'sacs':
         for i in range(2):
             for j in range(3): box(.7, .14, .24, x, y + .1 + i * .14, z - .25 + j * .25, 'creme', .05, 'sac', seg=2)
-def tas(x, z, r, h, m, nom='tas', seed=3, morceaux=0, mm=None):
+def tas(x, z, r, h, m, nom='tas', seed=3, morceaux=0, mm=None, y=0):
     """tas de matière (cône bosselé) avec quelques morceaux"""
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=r, radius2=r * .12, depth=h)
     from mathutils import noise
@@ -322,11 +322,11 @@ def tas(x, z, r, h, m, nom='tas', seed=3, morceaux=0, mm=None):
     for v in bm.verts:
         v.co.z += h / 2
         if v.co.z > .01: k = 1 + .18 * noise.noise(v.co * 2.2 + off); v.co.x *= k; v.co.y *= k; v.co.z *= 1 + .1 * noise.noise(v.co * 3 + off)
-    o = _obj(bm, nom, _m(m)); o.location = G(x, 0, z)
+    o = _obj(bm, nom, _m(m)); o.location = G(x, y, z)
     for f in o.data.polygons: f.use_smooth = True
     for i in range(morceaux):
         a = R.random() * 6.3; d = r * (.75 + R.random() * .35)
-        roc(.06 + R.random() * .06, x + math.cos(a) * d, 0, z + math.sin(a) * d, mm or m, R.randint(1, 999), 1, (1, .7, 1), 'morceau')
+        roc(.06 + R.random() * .06, x + math.cos(a) * d, y, z + math.sin(a) * d, mm or m, R.randint(1, 999), 1, (1, .7, 1), 'morceau')
     return o
 
 # ---- matières procédurales (cuites dans la texture de couleur) ----

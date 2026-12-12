@@ -59,14 +59,14 @@ def foreuse():
     courbe([(gx + .35, B + .5, gz - .45), (gx + .4, B + .3, .3), (PX - .4, PY - .1, .4)], .03, 'noir', 'flexible')
     courbe([(gx + .25, B + .5, gz - .45), (gx + .1, B + .2, .2), (PX - .6, PY - .1, .3)], .025, 'noir', 'flexible')
     # râtelier de tiges de rechange
-    for x in (-2.05, -1.05): box(.08, .35, .5, x, B, -1.3, 'acier', .01, 'chevalet')
+    for x in (-1.55, -.4): box(.08, .35, .5, x, B, -1.3, 'acier', .01, 'chevalet')
     for k in range(3):
-        for i in range(4 - k): cyl(.05, 1.6, -2.32, B + .4 + k * .085, -1.45 + i * .1 + k * .05, 'acierC', 10, 0, 'tigeR', 'x')
+        for i in range(4 - k): cyl(.05, 1.6, -1.78, B + .4 + k * .085, -1.45 + i * .1 + k * .05, 'acierC', 10, 0, 'tigeR', 'x')
     # goulotte et petit tapis vers la sortie (devant)
     poutre((.3, PY - .05, 0), (1.85, .32, 0), .34, .08, 'acier', 'tapisF'); poutre((.3, PY + .0, 0), (1.85, .37, 0), .28, .02, 'caout', 'tapisB')
     for x in (.8, 1.4): box(.06, .45, .3, x, B, 0, 'acier', 0, 'piedT')
     box(.4, .3, .5, .35, PY - .1, 0, 'jaune', .02, 'tremie')
-    tas(1.45, 1.15, .55, .45, 'minFer', 'tasMinerai', 4, 6)
+    tas(1.2, 1.2, .45, .4, 'minFer', 'tasMinerai', 4, 6, y=B)
     # armoire électrique, bidons, borne
     box(.5, .8, .25, 1.4, B, -1.55, 'gris', .02, 'armoire'); box(.08, .1, .02, 1.4, B + .6, -1.42, 'jaune', 0, 'signe')
     for i, z in enumerate((-.95, -.7)): cyl(.12, .36, 1.6, B, z, 'rouge' if i else 'bleu', 14, .01, 'bidon')
@@ -147,9 +147,11 @@ def forestiere():
         enfant(o, G_)
     # cabine du scieur (bois, fenêtre, auvent)
     # sciure, souches, outils
-    tas(-1.0, .2, .35, .25, 'sable', 'sciure', 2)
+    tas(-1.0, .2, .35, .25, 'sable', 'sciure', 2, y=.08)
     cyl(.18, .25, 1.65, .08, -1.6, 'bois2', 12, .02, 'souche'); cyl(.15, .01, 1.65, .33, -1.6, 'bois', 12, 0, 'cerne')
-    box(.04, .45, .04, 1.62, .33, -1.6, 'boisF', 0, 'manche'); box(.12, .1, .03, 1.62, .7, -1.6, 'acierC', 0, 'hache')
+    # hache plantée par le fer dans la souche, manche levé en biais
+    box(.15, .1, .028, 1.6, .27, -1.6, 'acierC', .004, 'hache'); box(.05, .05, .045, 1.66, .33, -1.6, 'acier', .004, 'oeilHache')
+    poutre((1.66, .355, -1.6), (1.95, .76, -1.52), .034, .034, 'boisF', 'manche')
     box(.42, .35, .3, -1.7 + .0, .1, -1.35, 'rouge', .02, 'bidonC')
 
 # ---------------------------------------------------------------- fonderie (5 × 5)
@@ -166,7 +168,8 @@ def fonderie():
     for i in range(8):
         a = i * math.pi / 4; barre((fx + math.cos(a) * .86, B + .9, fz + math.sin(a) * .86), (fx + math.cos(a) * .7, B + .7, fz + math.sin(a) * .7), .035, 'acier', 6, 'tuyere')
     Y = B + .35 + 2.6
-    cyl(.95, .08, fx, Y, fz, 'gris', 24, .01, 'gueulard'); garde_corps([(fx + .95 * math.cos(a), fz + .95 * math.sin(a)) for a in [i * math.pi / 8 for i in range(17)]], Y + .08, .36)
+    cyl(.95, .08, fx, Y, fz, 'gris', 24, .01, 'gueulard'); # garde-corps ouvert là où le skip arrive (vers -35°)
+    garde_corps([(fx + .95 * math.cos(math.radians(a)), fz + .95 * math.sin(math.radians(a))) for a in range(-8, 300, 22)], Y + .08, .36)
     cyl(.4, .6, fx, Y + .08, fz, 'acier', 18, .02, 'trappeHF', r2=.25)
     tuyau([(fx + .25, Y + .6, fz), (fx + .25, Y + 1.0, fz), (fx - 1.3, Y + 1.0, fz + .0), (fx - 1.3, B + 1.9, fz)], .1, 'rouille')
     cuve(fx - 1.3, fz, B, .32, 1.5, 'rouille', 2, 'cone', 'pot')
@@ -186,7 +189,9 @@ def fonderie():
     box(.6, .5, .6, 1.95, B, -1.75, 'betonF', .02, 'fosseSkip')
     # cowpers (récupérateurs de chaleur) à l'arrière
     for z in (.95, 1.75): cuve(-1.75, z, B, .32, 2.6, 'acierC', 3, 'dome', 'cowper')
-    tuyau([(-1.75, B + 2.2, 1.35), (fx - .1, B + 2.2, 1.35), (fx - .1, B + 1.0, fz + .75)], .08, 'acierC')
+    # vent chaud : collecteur entre les deux cowpers, conduite jusqu'à la couronne de vent (portevent)
+    tuyau([(-1.75, B + 2.2, .95), (-1.75, B + 2.2, 1.75)], .08, 'acierC')
+    tuyau([(-1.75, B + 2.2, 1.35), (fx, B + 2.2, 1.35), (fx, B + 2.2, fz + .86), (fx, B + .93, fz + .86)], .08, 'acierC')
     # halle de coulée (devant à droite), ouverte sur l'avant
     hall(.75, 2.3, 1.0, 2.35, B, 1.5, ouvertures=(('+x', 1.2, 2.2, B, B + 1.1),), toitDetails=False)
     pal = [(1.95, 1.6, 'lingots'), (1.6, .45, 'lingots'), (2.1, -.4, 'lingots')]
@@ -198,54 +203,74 @@ def fonderie():
 
 # ---------------------------------------------------------------- cimenterie (7 × 5)
 def cimenterie():
+    """chaîne lisible de l'arrière (-x) vers l'avant (+x) :
+       calcaire → concasseur → élévateur → tour de préchauffage (cyclones) → four rotatif → refroidisseur → presse à parpaings → palettes.
+       Les fumées de la tour passent par un filtre avant la cheminée."""
     B = dalle(6.86, 4.86, joints=1.7)
-    # trois silos et leur galerie
-    for z in (-1.55, -.4, .75): cuve(-2.65, z, B + .5, .52, 2.8, 'betonC', 2, 'cone', 'silo')
-    for z in (-1.55, -.4, .75):
-        for (dx, dz) in ((-.38, -.38), (.38, -.38), (-.38, .38), (.38, .38)): box(.1, .5, .1, -2.65 + dx, B, z + dz, 'acier', 0, 'pied')
-        cyl(.18, .3, -2.65, B + .25, z, 'acier', 12, .01, 'tremieS', r2=.4)
-    gy = B + .5 + 2.8 + .1
-    box(.7, .45, 3.2, -2.65, gy, -.4, 'bardage', .02, 'galerie'); box(.76, .05, 3.26, -2.65, gy + .45, -.4, 'bleu', .01, 'galerieT')
-    # tapis couvert : trémie de réception devant → galerie des silos
-    box(.8, .6, .8, 1.2, B, -1.85, 'jaune', .03, 'tremie', seg=2); box(.85, .05, .85, 1.2, B + .6, -1.85, 'acier', .01, 'tremieB')
-    convoyeur((1.0, B + .55, -1.85), (-2.3, gy + .2, -1.85), .4, 'acier', True)
-    # tour des cyclones (préchauffage) à structure apparente
-    tx, tz = -1.15, 1.2
-    for (dx, dz) in ((-.55, -.55), (.55, -.55), (-.55, .55), (.55, .55)): box(.1, 3.6, .1, tx + dx, B, tz + dz, 'acier', .01, 'poteauT')
-    for y in (1.2, 2.3, 3.4):
+    # 1. réception : tas de calcaire, trémie et concasseur
+    tas(-1.55, -1.85, .42, .32, 'calcaire', 'tasCalc', 5, 5, y=B)
+    cx, cz = -2.4, -1.6
+    box(.8, .55, .7, cx, B, cz, 'jaune', .03, 'concasseur', seg=2)
+    cyl(.42, .4, cx, B + .55, cz, 'acier', 4, .01, 'tremieC', r2=.22).rotation_euler[2] = math.pi / 4
+    box(.3, .3, .2, cx + .5, B + .1, cz, 'vert', .02, 'moteurC'); cyl(.11, .06, cx + .4, B + .28, cz, 'noir', 14, 0, 'poulieC', 'x')
+    # 2. tapis court jusqu'au pied de l'élévateur, élévateur à godets jusqu'en haut de la tour
+    ex, ez = -2.4, -.16
+    convoyeur((cx, B + .3, cz + .38), (ex, B + .42, ez - .2), .3, 'acier', False, True)
+    box(.34, 4.15, .34, ex, B, ez, 'jaune', .02, 'elevateur'); box(.48, .38, .48, ex, B + 4.15, ez, 'jaune', .02, 'teteElev')
+    for y in (1.0, 2.1, 3.2): poutre((ex, B + y, ez + .17), (ex, B + y, ez + .43), .05, .05, 'acier', 'attacheElev')
+    tuyau([(ex, B + 4.3, ez + .2), (ex, B + 4.3, ez + .55), (ex, B + 3.75, ez + .78)], .07, 'acierC')
+    # 3. tour de préchauffage : structure ouverte, trois planchers, cyclones en cascade, chambre d'entrée du four
+    tx, tz = -2.4, .8
+    for (dx, dz) in ((-.55, -.55), (.55, -.55), (-.55, .55), (.55, .55)): box(.1, 3.65, .1, tx + dx, B, tz + dz, 'acier', .01, 'poteauT')
+    for y in (1.6, 2.6, 3.55):
         box(1.25, .07, 1.25, tx, B + y, tz, 'gris', .01, 'plancher'); garde_corps([(tx - .62, tz - .62), (tx + .62, tz - .62), (tx + .62, tz + .62), (tx - .62, tz + .62), (tx - .62, tz - .62)], B + y + .07, .3, 'jaune', .012)
-    for (y, dz) in ((2.45, -.2), (1.35, .2)):
-        cyl(.26, .55, tx, B + y, tz + dz, 'acierC', 18, .01, 'cyclone'); cyl(.26, .5, tx, B + y - .5, tz + dz, 'acierC', 18, .01, 'cone', r2=.07)
-    # les fumées des cyclones partent par une conduite vers une vraie cheminée posée au sol
-    tuyau([(tx + .2, B + 3.0, tz - .2), (tx + .2, B + 3.95, tz - .2), (tx - .95, B + 3.95, tz - .2), (tx - .95, B + 3.95, tz + .45)], .1, 'acierC')
-    cheminee(tx - .95, tz + .6, B, .2, 4.8, nom='chemC')
-    # four rotatif incliné sur trois piles, bandages, couronne dentée
-    k0, k1 = (tx + .6, B + 1.25, tz), (2.85, B + .8, tz)
-    for x in (-.0, 1.0, 2.1):
+    for (y, dz, r) in ((3.67, -.2, .2), (2.67, .18, .24), (1.67, -.15, .27)):  # chaque cyclone posé sur son plancher, cône sous le plancher
+        cyl(r, .5, tx, B + y, tz + dz, 'acierC', 18, .01, 'cyclone'); cyl(r, .45, tx, B + y - .52, tz + dz, 'acierC', 18, .01, 'coneCy', r2=.06)
+    tube([(tx + .15, B + 3.67 + .5, tz - .2), (tx + .15, B + 4.35, tz - .2)], .06, 'acierC', 'sortieCy')
+    for (y0, z0, z1) in ((3.67, -.2, .18), (2.67, .18, -.15)): tube([(tx - .12, B + y0 - .5, tz + z0), (tx - .12, B + y0 - .75, tz + (z0 + z1) / 2), (tx - .12, B + y0 - .5 - .45, tz + z1)], .045, 'acierC', 'descente')
+    box(.75, 1.15, .95, tx + .25, B, tz, 'betonF', .02, 'chambreFour')
+    # 4. four rotatif incliné (descend vers l'avant) sur trois piles, bandages, couronne dentée et son moteur
+    k0, k1 = (tx + .55, B + 1.12, tz), (1.62, B + .78, tz)
+    for x in (-1.2, .05, 1.15):
         f = (x - k0[0]) / (k1[0] - k0[0]); y = k0[1] + (k1[1] - k0[1]) * f
-        # pile sous le bandage, deux galets qui portent le bandage (rayon extérieur .475)
-        box(.5, y - B - .62, .7, x, B, tz, 'betonF', .03, 'pile')
+        box(.5, y - B - .62, .72, x, B, tz, 'betonF', .03, 'pile')
         for o in (-.17, .17): cyl(.09, .14, x, y - .54, tz + o, 'acier', 12, .01, 'galet', 'x').location = G(x - .07, y - .54, tz + o)
-    d = Vector(G(*k1)) - Vector(G(*k0)); L = d.length
-    o = cyl(.4, L, 0, 0, 0, 'orange', 28, .01, 'four'); o.location = G(*k0); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    for f in (.17, .45, .79):
-        p = [k0[i] + (k1[i] - k0[i]) * f for i in range(3)]
-        t = tore(.43, .045, *p, 'acier', 28, 6, 'bandage'); t.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    p = [k0[i] + (k1[i] - k0[i]) * .62 for i in range(3)]; t = tore(.46, .06, *p, 'acier', 36, 6, 'couronne'); t.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    box(.4, .35, .35, p[0], B, tz - .7, 'vert', .02, 'moteurF')
-    # refroidisseur et capot de sortie
-    box(.8, 1.2, 1.0, 3.0, B, tz, 'bardage', .02, 'capotS'); box(.84, .06, 1.04, 3.0, B + 1.2, tz, 'bleu', .01, 'capotT')
-    # local de commande
-    hall(1.6, 3.2, -.95, .15, B, 1.3, facade='bleu')
-    for z in (-.74, -.06): box(.05, .35, .26, 3.24, B + .55, z, 'vitre', .01, 'fenetre')
-    box(.05, .8, .38, 3.24, B, -.4, 'bleuF', .01, 'porte'); lampe_murale(3.25, B + 1.0, -.4, 'x')
-    # sacs et parpaings sur palettes
-    palette(2.9, B, -1.85, 'sacs', 3); palette(2.0, B, -1.85, 'sacs', 4)
-    for (x, z) in ((-.6, -.9), (.4, -.9)):
+    d = Vector(G(*k1)) - Vector(G(*k0)); L = d.length; q = d.to_track_quat('Z', 'Y').to_euler()
+    o = cyl(.4, L, 0, 0, 0, 'orange', 28, .01, 'four'); o.location = G(*k0); o.rotation_euler = q
+    for x in (-1.2, .05, 1.15):
+        f = (x - k0[0]) / (k1[0] - k0[0]); p = [k0[i] + (k1[i] - k0[i]) * f for i in range(3)]
+        tore(.43, .045, *p, 'acier', 28, 6, 'bandage').rotation_euler = q
+    f = (.62 - k0[0]) / (k1[0] - k0[0]); p = [k0[i] + (k1[i] - k0[i]) * f for i in range(3)]
+    tore(.46, .06, *p, 'acier', 36, 6, 'couronne').rotation_euler = q
+    box(.45, .4, .4, p[0], B, tz - .78, 'vert', .02, 'moteurF')
+    # 5. capot de sortie et refroidisseur à grilles (deux ventilateurs)
+    box(.55, 1.35, 1.05, 1.78, B, tz, 'bardage', .02, 'capotS'); box(.6, .06, 1.1, 1.78, B + 1.35, tz, 'bleu', .01, 'capotT')
+    box(1.0, .6, 1.0, 2.55, B, tz, 'gris', .02, 'refroidisseur'); box(1.04, .05, 1.04, 2.55, B + .6, tz, 'acierC', .01, 'refroidT')
+    for z in (tz - .25, tz + .25): cyl(.17, .14, 2.65, B + .65, z, 'acier', 16, .01, 'ventilo'); cyl(.13, .02, 2.65, B + .79, z, 'grille', 16, 0, 'grilleV')
+    # 6. tapis couvert du refroidisseur à la presse, halle de la presse à parpaings ouverte sur l'arrière
+    convoyeur((2.6, B + .62, tz - .45), (2.65, B + 1.5, -1.05), .3, 'acier', True)
+    hall(2.0, 3.3, -2.3, -1.0, B, 1.45, facade='bleu', ouvertures=(('-x', -2.05, -1.25, B, B + 1.0),), toitDetails=False)
+    box(.6, .75, .5, 2.6, B, -1.65, 'jaune', .03, 'presse', seg=2); box(.24, .3, .24, 2.6, B + .75, -1.65, 'acier', .01, 'verin')
+    tube([(2.65, B + 1.42, -1.1), (2.65, B + 1.1, -1.4), (2.6, B + 1.05, -1.6)], .06, 'acierC', 'goulotte')
+    # 7. parpaings sur palettes, sortis de la presse
+    for (x, z) in ((1.3, -1.95), (1.3, -1.1), (-.45, -.6)):
         box(.8, .1, .8, x, B, z, 'bois', .01, 'paletteB')
         for k in range(3):
             for i in range(3): box(.24, .18, .74, x - .26 + i * .26, B + .1 + k * .19, z, 'betonC', .01, 'parpaing')
-    borne(3.35, .5, B); borne(3.35, 1.9, B)
+    # fumées : de la tour vers un filtre à manches, puis la cheminée
+    fx_, fz_ = -1.0, 1.95
+    for (dx, dz) in ((-.3, -.25), (.3, -.25), (-.3, .25), (.3, .25)): box(.08, .6, .08, fx_ + dx, B, fz_ + dz, 'acier', 0, 'piedF')
+    for dx in (-.2, .2): cyl(.2, .3, fx_ + dx, B + .3, fz_, 'gris', 4, .01, 'tremieF', r2=.32).rotation_euler[2] = math.pi / 4
+    box(.85, 1.4, .7, fx_, B + .6, fz_, 'bardage', .02, 'filtre'); box(.9, .06, .75, fx_, B + 2.0, fz_, 'bleu', .01, 'filtreT')
+    tuyau([(tx + .15, B + 4.35, tz - .2), (tx + .15, B + 4.35, fz_), (fx_, B + 4.35, fz_), (fx_, B + 2.06, fz_)], .1, 'acierC')
+    tuyau([(fx_ + .43, B + 1.5, fz_), (-.1, B + 1.5, fz_)], .1, 'acierC')
+    cheminee(.15, fz_, B, .22, 4.6, nom='chemC')
+    # local de commande (vitré, face au four)
+    hall(-.95, .3, -2.25, -1.35, B, 1.05, facade='bleu', toitDetails=False)
+    for x in (-.65, 0.): box(.3, .32, .05, x, B + .5, -1.32, 'vitre', .01, 'fenetre')
+    box(.05, .78, .38, -.98, B, -1.8, 'bleuF', .01, 'porte')
+    lampe_murale(-.35, B + .9, -1.33, 'z')
+    borne(3.3, -.6, B); borne(3.3, .1, B)
 
 
 def sheds(x0, x1, z0, z1, top, n=3, h=.55):
@@ -367,11 +392,21 @@ def eolienne():
     o = sphere(.24, .55, NY + .26, 0, 'blanc', 18, 10, 'moyeu', (1.4, 1, 1)); enfant(o, rot)
     for i in range(3):
         p = pale(2.8, .32); p.parent = rot; p.location = (.05, 0, 0); p.rotation_euler = (math.radians(i * 120), math.radians(4), 0)
-    # transformateur au pied, clôture légère, lampe
-    box(.7, 1.0, .45, 1.15, B, 1.05, 'gris', .03, 'transfo', seg=2); box(.74, .05, .5, 1.15, B + 1.0, 1.05, 'acier', .01, 'toitT')
-    g = box(.02, .55, .04, 1.51, B + .25, .9, 'grille', 0, 'ailetteT'); reseau(g, 6, dz=.06)
-    box(.2, .1, .02, 1.15, B + .7, 1.29, 'jaune', 0, 'danger')
-    tube([(.65, B + .02, .2), (1.0, B + .02, .9)], .03, 'noir', 'cableT')
+    # transformateur élévateur au pied : socle, cuve à radiateurs, trois traversées isolées, câble enterré vers le mât
+    tx_, tz_ = 1.0, 1.0
+    box(.75, .1, .6, tx_, B, tz_, 'betonF', .02, 'socleT')
+    box(.46, .5, .36, tx_, B + .1, tz_, 'vertF', .02, 'cuveT'); box(.5, .04, .4, tx_, B + .6, tz_, 'vertF', .01, 'couvercleT')
+    for s_ in (-1, 1):
+        box(.012, .4, .26, tx_ + s_ * .235, B + .15, tz_, 'vertF', 0, 'radiateur')
+        for k in range(5): box(.08, .4, .012, tx_ + s_ * .27, B + .15, tz_ - .12 + k * .06, 'vertF', 0, 'ailetteT')
+    for k in (-.12, 0, .12):
+        cyl(.03, .08, tx_ + .08, B + .64, tz_ + k, 'acier', 8, 0, 'traversee')
+        cyl(.02, .15, tx_ + .08, B + .7, tz_ + k, 'blanc', 8, 0, 'coeurT')
+        for j in range(3): cyl(.045, .025, tx_ + .08, B + .72 + j * .04, tz_ + k, 'blanc', 10, 0, 'isolT')
+    cyl(.07, .12, tx_ - .1, B + .64, tz_ + .08, 'acierC', 10, .005, 'conservateur', 'z')
+    box(.14, .1, .012, tx_, B + .35, tz_ - .186, 'jaune', 0, 'danger')
+    box(.02, .3, .26, tx_ + .32, B + .1, tz_ - .05, 'gris', .01, 'coffretT')
+    tube([(tx_ - .1, B + .25, tz_ - .18), (tx_ - .1, B + .02, tz_ - .3), (.3, B + .02, .3)], .03, 'noir', 'cableT')
     for a in range(0, 360, 30):
         r = 1.65; x, z = r * math.cos(math.radians(a)), r * math.sin(math.radians(a))
         if 15 < a < 45 or (a == 0): continue
@@ -405,7 +440,7 @@ def centrale():
     o = cyl(.6, .8, hx, B + 1.0, hz, 'jaune', 4, .01, 'tremie', r2=.75); o.rotation_euler[2] = math.pi / 4
     tas(hx, hz, .5, .32, 'charbon', 'charbonT', 2).location = G(hx, B + 1.8, hz)
     convoyeur((hx - .5, B + 1.0, hz), (x1 + .05, B + 2.4, hz), .3, 'acier', True, False)
-    tas(2.2, -.3, .7, .5, 'charbon', 'tasCh', 7, 8)
+    tas(2.2, -.3, .7, .5, 'charbon', 'tasCh', 7, 8, y=B)
     # salle des machines (bardage) à droite derrière, conduites
     top = hall(.9, 2.7, .55, 2.6, B, 2.2, facade='bleu')
     for z in (1.75, 2.3): box(.5, .3, .5, 2.2, top, z, 'blanc', .03, 'aero'); cyl(.18, .02, 2.2, top + .3, z, 'grille', 16, 0, 'grilleA')
@@ -551,7 +586,7 @@ def site():
     o = cyl(3.0, .95, RX, B, RZ, 'beton', 8, .04, 'pasDeTir'); o.rotation_euler[2] = math.pi / 8
     cyl(2.55, .17, RX, B + .95, RZ, 'acier', 32, .01, 'plateau'); cyl(1.08, .02, RX, PY, RZ, 'noir', 24, 0, 'trou')
     for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4; box(.42, .42, .26, RX + math.cos(a) * 1.32, PY, RZ + math.sin(a) * 1.32, 'acier', .03, 'crampon', -a)
+        a = k * math.pi / 2; box(.42, .42, .26, RX + math.cos(a) * 1.21, PY, RZ + math.sin(a) * 1.21, 'acier', .03, 'crampon', -a)  # entre les ailerons, serrés contre la jupe
     garde_corps([(RX - 2.4, RZ - 1.2), (RX - 2.4, RZ + 1.2)], PY, .45)
     for i in range(5): box(.3, .04, .9, RX - 2.95 - i * .26, B + .95 - (i + 1) * .19, RZ + 2.0, 'acier', .005, 'marche')
     for o in (-.47, .47): poutre((RX - 2.7, B + .95, RZ + 2.0 + o), (RX - 4.25, B, RZ + 2.0 + o), .04, .14, 'acier', 'limon')
@@ -599,7 +634,16 @@ def site():
     # bunker de contrôle
     box(4.2, 1.55, 2.6, -.5, B, 6.65, 'betonF', .04, 'bunker'); prisme([(5.35, B + 1.55), (7.95, B + 1.55), (7.95, B + 2.1), (5.35, B + 1.75)], -2.6, 1.6, 'beton', 'toitBunker', .03, 'x')
     box(3.0, .2, .05, -.5, B + 1.05, 5.33, 'ecran', 0, 'baieBunker'); box(.8, 1.1, .06, 1.15, B, 5.33, 'acier', .01, 'porteBunker')
-    cyl(.08, .5, -1.9, B + 2.0, 7.2, 'acier', 8, 0, 'matAntenne'); sphere(.7, -1.9, B + 2.7, 7.2, 'blanc', 20, 10, 'antenne', (1, .35, 1))
+    # antenne de suivi au sol, à côté du bunker : socle, mât, fourche, parabole inclinée vers le pas de tir
+    ax, az = 2.55, 7.2
+    box(.9, .2, .9, ax, B, az, 'betonF', .02, 'socleAnt'); cyl(.13, 1.1, ax, B + .2, az, 'gris', 14, .01, 'matAnt'); box(.36, .22, .3, ax, B + 1.3, az, 'gris', .02, 'fourche')
+    ea = vide('antenneSuivi', ax, B + 1.5, az)
+    prof = [(.06, 0), (.3, .04), (.55, .13), (.75, .27), (.72, .29), (.53, .16), (.29, .075), (.06, .04)]
+    pa = [tour(prof, 0, 0, 0, 'blanc', 32, 'parabole'), cyl(.08, .06, 0, -.05, 0, 'gris', 12, .01, 'moyeuAnt'), cyl(.015, .6, 0, .04, 0, 'acier', 6, 0, 'source'), cyl(.05, .1, 0, .6, 0, 'gris', 10, .01, 'cornet')]
+    for k in range(3):
+        a = k * 2 * math.pi / 3; pa.append(barre((.7 * math.cos(a), .27, .7 * math.sin(a)), (0, .62, 0), .012, 'acier', 6, 'haubanAnt'))
+    for o in pa: o.parent = ea
+    ea.rotation_euler[0] = math.radians(-40)
     # projecteurs
     for (x, z) in ((.6, -7.8), (9.2, -7.6), (9.3, 4.2)):
         cyl(.1, 8, x, B, z, 'acier', 8, .01, 'matProj'); ry = -math.atan2(RZ - z, RX - x)
