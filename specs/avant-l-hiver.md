@@ -409,10 +409,26 @@ On construit dessus : **plateformes pétrolières**, **pompes à eau** pour cert
   - le joueur **place lui-même le premier hangar de stockage**, celui d'où partent les drones de construction ;
   - ce hangar contient **un peu de ressources** pour lancer la partie (le lot de départ).
 
+### Les étapes du site de lancement (12/12, premier jet de l'utilisateur)
+- **Principe** : on envoie les ressources de l'étape dans le site de lancement ; quand il y en a assez, **une fusée décolle avec le nouveau satellite**.
+- **Chaque lancement débloque une portion de l'arbre de recherche.**
+- Six étapes :
+
+| # | Lancement | Ce qu'il apporte |
+|---|---|---|
+| 1 | Satellite d'observation | la **mini-carte** ; une nouvelle portion des améliorations |
+| 2 | Satellite d'alerte | les attaques sont **annoncées plus tôt** ; d'autres améliorations |
+| 3 | Satellites de frappe | les **frappes orbitales** |
+| 4 | Frappe renforcée | **plus de frappes** |
+| 5 | Satellites solaires | des **panneaux solaires en orbite** (chers, intouchables) |
+| 6 | La fusée du départ | **on s'échappe** : fin de la partie |
+
+- Chaque lancement fait un grand bruit et attire une grosse attaque (proposition, à confirmer).
+
 ### À trancher
-- Les étapes exactes du site de lancement et leurs récompenses.
+- Les ressources demandées par chaque lancement.
+- Le contenu de chaque portion de l'arbre de recherche.
 - Le titre.
-- L'arbre des technologies dans ce concept.
 
 ### Prochaine étape proposée
 Une maquette qui teste le cœur du nouveau concept :
