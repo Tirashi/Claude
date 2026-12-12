@@ -2,6 +2,8 @@
 
 Chantier ouvert le 07/12/2026 après un brainstorm avec l'utilisateur.
 
+> **12/12 : nouveau concept** (fusée, entrepôts et drones, machines pillardes ; le Refuge, le chauffage et l'hiver comme menace sont abandonnés) : voir la dernière section, « Nouveau concept du 12/12 ».
+
 ## Demande
 - Jeu **exclusivement PC** (clavier, souris, grand écran), **très soigné**, qu'on peaufine à fond.
 - Un peu de gestion ; parties de **10 à 30 minutes** ; runs façon rogue-lite ou niveaux : pas encore tranché.
@@ -337,3 +339,76 @@ Liste proposée le 11/12, validée par l'utilisateur le 12/12 ; retirées : le t
 - **Arbre des technologies** : file de recherche, rappel de ce que la prochaine technologie débloque.
 - **À faire en premier** : fiche au survol, ce qui manque expliqué, trappes qui s'allument, pipette, bulle d'état avec sa cause.
 - **Faites le 12/12 dans la maquette 13** (`m8/qol.js` + `missOf`, `inOk`, `outOk`, `causeOf` dans `sim.js`) : fiche au survol d'un bouton du menu (description, prix en icônes, recette, production, électricité, à quoi il sert, ce qui manque et d'où ça vient) ; message « Fonderie : il manque 4 béton » quand on pose sans assez ; flèches de trappe **vertes** quand elles touchent déjà un tapis dans le bon sens ; **pipette** (touche I ou clic de la molette sans bouger : même bâtiment, même sens, même recette) ; pastille d'attente qui montre la ressource qui manque, et ligne rouge de cause dans l'étiquette d'une machine (« pas de courant », « sortie bouchée », « attend calcaire », « courant faible : le vent faiblit »). Corrigé au passage : le bouton Montrer du tutoriel décalait la caméra du mauvais côté.
+
+## Nouveau concept du 12/12 : s'enfuir par une fusée (remplace la boucle du Refuge)
+Discussion du 12/12. **Constat de l'utilisateur** : la protection d'un bâtiment unique à qui l'on fournit du charbon est bancale. Très vite, le joueur pose 10 foreuses de charbon et des canons tout autour, et il n'y a plus ni défense ni besoin à satisfaire. En cause : un besoin **fixe**, une cible **fixe** et une menace qui ne change pas de nature.
+
+### Écarté
+- **Le Refuge et le chauffage** : plus de bâtiment unique à chauffer, plus de jauge de chaleur.
+- **L'hiver comme menace** : il ne fait plus rien, la menace, ce sont les ennemis. **Le titre changera** (à trouver quand la boucle sera fixée).
+- **Un robot joué par le joueur** (façon *Dyson Sphere Program* ou *The Riftbreaker*) : refusé. La caméra libre, le tracé des tapis et la pose où l'on veut sont ce qui rend le jeu agréable ; une portée et des déplacements les limiteraient.
+- **Les bâtiments comme objets à fabriquer** (façon *Dyson Sphere Program*) : trop lourd, ça freine l'expérimentation.
+
+### Le but : la fusée et son site de lancement
+- On s'enfuit **définitivement par une fusée**. Le **site de lancement** est déjà sur l'île et **grandit par étapes**.
+- **Chaque étape est une récompense utile**, pas seulement un pas vers la fin. Premier jet :
+  1. un **satellite** de surveillance qui donne la **mini-carte** ;
+  2. plus tard, des **frappes orbitales** ;
+  3. des **panneaux solaires en orbite** : coûteux, mais **intouchables** par l'ennemi ;
+  4. … jusqu'à la fusée du départ.
+- **Le site est livré par tapis** (proposition) : on amène physiquement les pièces de chaque étape. C'est le grand projet visible de l'usine.
+- Chaque étape demande des **pièces plus élaborées** (plaques, moteurs, circuits…) : l'usine doit toujours grandir, comme les phases de l'ascenseur spatial de *Satisfactory*.
+- Chaque lancement fait **un grand bruit** et déclenche une grosse attaque (proposition).
+
+### La plage reste
+On construit dessus : **plateformes pétrolières**, **pompes à eau** pour certaines recettes.
+
+### Payer les bâtiments : entrepôts et drones de construction
+- Les ressources sont **envoyées dans un entrepôt**. On peut en **construire plusieurs** ; leur **stock est commun**.
+- On place librement des **plans fantômes**, et les **drones de construction** partent des entrepôts avec les matériaux et bâtissent.
+- **Ça ne doit pas être trop pénalisant** au début : un bâtiment proche en une ou deux secondes, peu de drones, courte portée autour de chaque entrepôt.
+- **L'arbre des technologies** les améliore :
+  - vitesse, nombre de drones, charge ;
+  - portée ;
+  - **relais** pour bâtir loin sans entrepôt.
+- Les prix restent en produits de l'usine. Les bâtiments avancés coûtent des pièces élaborées : l'usine doit produire pour s'agrandir.
+- Les entrepôts sont des cibles des pillards : choix entre en avoir beaucoup (pratique) et peu (facile à défendre).
+
+### La défense
+- **Drones de réparation** qui partent réparer les bâtiments abîmés.
+- **Drones de patrouille** qui attaquent les ennemis.
+- **Boucliers** qui pompent de l'énergie.
+- Canons et tourelles nourris par tapis (obus), plus tard **frappes orbitales**.
+
+### Les ennemis : les machines pillardes
+- Ils **ciblent les générateurs d'énergie** et quelques autres bâtiments : entrepôts, site de lancement, défenses qui les gênent. **Jamais les tapis.**
+- Famille proposée (le drone volant actuel devient le pillard), chaque type demandant une réponse différente :
+
+| Ennemi | Ce qu'il fait | Ce qui le contre |
+|---|---|---|
+| **Pillard** (l'actuel) | vole, pille les entrepôts | canons, boucliers |
+| **Saboteur** | au sol, rapide, vise les générateurs | drones de patrouille, murs |
+| **Broyeur** | lent, blindé, démolit tout sur son passage | obus perforants (nouvelle recette) |
+| **Artilleur** | tire de plus loin que les canons, reste en retrait | frappe orbitale, drones de patrouille |
+| **Essaim** | des dizaines de petits, très vite | tourelles à tir rapide, boucliers |
+
+  Plus tard, un **gros boss** qui marche sur le site de lancement, en dernière épreuve avant le décollage.
+- **Rythme sans saisons** :
+  - attaques déclenchées par des **seuils de signature**, plus une minuterie lente pour éviter qu'on campe ;
+  - le **radar** annonce la direction et les types d'ennemis ;
+  - la **menace grandit avec l'usine** : choisir entre aller vite et rester discret.
+- **Plusieurs côtés** : le col au nord, et peut-être des **débarquements sur la plage** (les plateformes deviennent exposées) ; à confirmer.
+- **Nids** sur la carte, à détruire (drones, frappes) pour faire souffler la pression. Ils gardent les meilleurs gisements. Idée à confirmer.
+
+### À trancher
+- Tableau des ennemis : on garde tout ?
+- Débarquements par la plage, oui ou non ?
+- Étapes exactes du site de lancement et leurs récompenses.
+- Le titre.
+- Ce que deviennent la maquette 13 (tutoriel, lot de départ, éoliennes) et l'arbre des technologies dans ce concept.
+
+### Prochaine étape proposée
+Une maquette qui teste le cœur du nouveau concept :
+- entrepôts à stock commun et drones de construction ;
+- une première attaque de saboteurs sur les générateurs ;
+- la première étape du site de lancement (le satellite et la mini-carte).
