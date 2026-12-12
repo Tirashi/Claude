@@ -30,7 +30,7 @@ M = dict(
     rouge=mat('rouge', '#c2452f', .55), orange=mat('orange', '#e2682a', .6), bois=mat('bois', '#b88a55', .8), bois2=mat('bois2', '#8a6238', .8),
     caisseB=mat('caisseB', '#3f6fa0', .6), chaud=mat('chaud', '#ffcf8a', .6, 0, '#ffb055', 2.5),
     cyan=mat('cyan', '#6fe0ff', .3, 0, '#2ec8ff', 4.), feu=mat('feu', '#ff3b2a', .3, 0, '#ff2010', 6.), lampe=mat('lampe', '#fff6d8', .3, 0, '#fff1c0', 5.),
-    peinture=mat('peinture', '#e9e9e4', .7), grille=mat('grille', '#25292d', .5, .6))
+    peinture=mat('peinture', '#e9e9e4', .7), inter=mat('inter', '#6b7076', .85), carton=mat('carton', '#c49a62', .9), grille=mat('grille', '#25292d', .5, .6))
 
 def G(x, y, z): return Vector((x, -z, y))
 def obj_from_bm(bm, nom, m):
@@ -59,9 +59,11 @@ def tube(pts, r, m, nom='tube'):
     sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
     for i, p in enumerate(pts): sp.points[i].co = (*G(*p), 1)
     o = bpy.data.objects.new(nom, cu); COL.objects.link(o); cu.materials.append(m); return o
+FONTE = bpy.data.fonts.load('/usr/share/fonts/opentype/inter/Inter-Bold.otf') if os.path.exists('/usr/share/fonts/opentype/inter/Inter-Bold.otf') else None
 def texte(t, taille, x, y, z, m, ep=.02, rz=0, nom='texte', bev=.004, res=6):
     cu = bpy.data.curves.new(nom, 'FONT'); cu.body = t; cu.size = taille; cu.extrude = ep; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
     cu.bevel_depth = bev; cu.resolution_u = res
+    if FONTE: cu.font = FONTE
     o = bpy.data.objects.new(nom, cu); COL.objects.link(o); cu.materials.append(m)
     o.location = G(x, y, z); o.rotation_euler = (math.pi / 2, 0, math.pi / 2 + rz); return o
 
@@ -109,7 +111,7 @@ for (c0, c1) in ((-WZ / 2, -2.62), (-.38, .38), (2.62, WZ / 2)): nervures('z', c
 for (c0, c1) in ((-2.62, -.38), (.38, 2.62)): nervures('z', c0, c1, XF, 1, DH + .3, TOP - .32)
 for (c0, c1) in ((-WZ / 2, 1.22), (2.18, WZ / 2)): nervures('z', c0, c1, XB, -1, Y0, TOP)
 nervures('z', 1.22, 2.18, XB, -1, Y0 + 1.98, TOP)
-for zc in (-1.5, 1.5): box(.6, DH + .3 - Y0, 2.24, XF - .3, Y0, zc, M['betonF'], 0, 'embrasure')  # fond des baies
+# (fond de baie de la porte fermée : posé avec les portes)
 # poteaux en acier (profilés) aux angles et entre les travées
 for x in (X0 - WX / 2, X0 - WX / 2 + 1.55, X0, X0 + 1.55, XF):
     for z in (-WZ / 2 - .06, WZ / 2 + .06):
@@ -130,20 +132,50 @@ for z in (-WZ / 2 - .05, WZ / 2 + .05):
     box(5.1, .72, .06, X0, Y0 + 1.7, z, M['vitre'], .01, 'vitre')
     box(5.2, .07, .14, X0, Y0 + 1.66, z, M['acier'], .015, 'cadre'); box(5.2, .07, .14, X0, Y0 + 2.4, z, M['acier'], .015, 'cadre')
     for k in range(7): box(.05, .72, .12, X0 - 2.55 + k * 5.1 / 6, Y0 + 1.7, z, M['acier'], .01, 'meneau')
-# portes roulantes à lames, cadres jaunes ; la droite à demi levée, intérieur éclairé et caisses
+# portes roulantes à lames, cadres jaunes, butoirs ; la droite à demi levée sur un vrai intérieur (rayonnage, caisses, éclairage)
 for k, zc in enumerate((-1.5, 1.5)):
     for o in (-1.12, 1.12): box(.16, 2.75, .16, XF + .08, Y0, zc + o, M['jaune'], .03, 'cadreP')
     box(.18, .22, 2.4, XF + .08, Y0 + 2.45, zc, M['jaune'], .03, 'linteau')
-    box(.26, .26, 2.2, XF - .25, Y0 + 2.2, zc, M['acier'], .04, 'caisson')
+    for o in (-.95, .95): box(.14, .32, .18, XF + .12, Y0 + .25, zc + o, M['noir'], .04, 'butoir')
+    for o in (-1.32, 1.32):  # bornes de protection
+        cyl(.075, .75, XF + .55, B, zc + o, M['jaune'], 16, .02, 'borne'); cyl(.078, .08, XF + .55, B + .55, zc + o, M['noir'], 16, 0, 'bandeB')
     h = 2.45 if k == 0 else 1.0; y0 = Y0 if k == 0 else Y0 + 1.45
     for i in range(int(h / .14)): box(.05, .12, 2.04, XF + .04, y0 + i * .14, zc, M['lame'], .02, 'lame', 0, 1)
-    if k == 1:
-        box(.04, 1.45, 2.06, XF - .55, Y0, zc, M['chaud'], 0, 'interieur')
-        box(.5, .42, .5, XF - .2, Y0, zc - .5, M['bois'], .03, 'caisse'); box(.45, .38, .45, XF - .2, Y0 + .42, zc - .5, M['caisseB'], .03, 'caisse')
-        box(.5, .46, .5, XF - .2, Y0, zc + .45, M['bois2'], .03, 'caisse')
+    if k == 0:
+        box(.6, DH + .3 - Y0, 2.24, XF - .3, Y0, zc, M['betonF'], 0, 'embrasure')
+    else:
+        D = 2.5; xb = XF - D
+        box(D, .02, 2.24, XF - D / 2, Y0, zc, M['betonF'], 0, 'solInt')
+        box(D, .015, .06, XF - D / 2 + .1, Y0 + .02, zc + .62, M['jaune'], 0, 'ligneSol')
+        box(.06, 2.6, 2.3, xb, Y0, zc, M['inter'], 0, 'murInt')
+        for o in (-1.14, 1.14): box(D, 2.6, .06, XF - D / 2, Y0, zc + o, M['inter'], 0, 'murInt')
+        box(D, .06, 2.3, XF - D / 2, Y0 + 2.55, zc, M['inter'], 0, 'plafond')
+        for o in (-.55, .55): box(1.7, .03, .09, XF - 1.3, Y0 + 2.52, zc + o, M['lampe'], 0, 'bandeauLum')
+        # rayonnage le long du fond : montants orange, lisses, planches, caisses et cartons
+        for zz in (zc - .95, zc, zc + .95):
+            for xx in (xb + .12, xb + .62): box(.06, 2.2, .06, xx, Y0, zz, M['orange'], .01, 'montantR')
+        for yy in (.0, .8, 1.6):
+            for xx in (xb + .12, xb + .62): box(.05, .08, 1.96, xx, Y0 + yy + .1, zc, M['orange'], .01, 'lisse')
+            box(.56, .03, 1.96, xb + .37, Y0 + yy + .18, zc, M['bois2'], .005, 'planche')
+        import random; rnd = random.Random(7)
+        for yy in (.0, .8, 1.6):
+            z = zc - .9
+            while z < zc + .8:
+                w = rnd.choice((.32, .4, .48)); hh = rnd.choice((.3, .38, .46)); m = rnd.choice((M['bois'], M['carton'], M['carton'], M['caisseB']))
+                box(.42, hh, w - .04, xb + .37, Y0 + yy + .21, z + w / 2, m, .015, 'colis'); z += w
+        # dans l'allée : une palette chargée et un transpalette
+        box(.9, .1, .9, XF - 1.2, Y0, zc - .35, M['bois'], .015, 'palette')
+        for (dx, dz, hh) in ((-.2, -.2, .4), (.2, -.2, .4), (-.2, .2, .4), (.2, .2, .32), (0, 0, .3)):
+            box(.38, hh, .38, XF - 1.2 + dx, Y0 + .1 + (.4 if (dx, dz) == (0, 0) else 0), zc - .35 + dz, M['carton'], .015, 'colis')
+        box(.7, .06, .5, XF - .9, Y0 + .02, zc + .45, M['rouge'], .01, 'transpal'); tube([(XF - .55, Y0 + .1, zc + .45), (XF - .4, Y0 + .9, zc + .45)], .025, M['noir'], 'timon')
+        # dehors, une palette prête à partir
         box(1.1, .1, 1.1, XF + .55, B, zc + .15, M['bois'], .02, 'palette')
         for dz in (-.3, .25): box(.45, .38, .45, XF + .55, B + .1, zc + dz, M['bois'], .025, 'caisse')
-    box(.12, .08, .5, XF + .08, Y0 + 1.0, zc + 1.4, M['jaune'], .02, 'butoir')
+# entre les portes : applique, armoire à incendie ; sur le côté : coffret électrique et son conduit
+box(.2, .12, .5, XF + .14, Y0 + 2.2, 0, M['acier'], .02, 'applique'); box(.16, .02, .42, XF + .16, Y0 + 2.19, 0, M['lampe'], 0, 'appliqueLum')
+box(.14, .6, .42, XF + .1, Y0 + .7, 0, M['rouge'], .02, 'armoire'); box(.02, .3, .2, XF + .175, Y0 + .85, 0, M['blanc'], 0, 'armoireV')
+box(.55, .8, .2, XF - .8, Y0 + .3, WZ / 2 + .16, M['acierC'], .02, 'coffret'); box(.04, .1, .02, XF - .8, Y0 + .8, WZ / 2 + .27, M['jaune'], 0, 'coffretE')
+tube([(XF - .8, Y0 + 1.1, WZ / 2 + .14), (XF - .8, TOP - .4, WZ / 2 + .14)], .03, M['acier'], 'conduit')
 # enseigne : plaque, lettres en relief, éclairs jaunes
 box(.04, .4, 3.4, XF + .2, TOP - .27, 0, M['bleu'], .01, 'plaque')
 texte('HANGAR', .3, XF + .22, TOP - .07, .22, M['blanc'], .02, 0, 'lettres')
@@ -158,32 +190,50 @@ for i in range(2): box(.35, .15, 1.0, X0 - WX / 2 - .3 - i * .3, B + i * .15, 1.
 # descentes d'eau pluviale aux angles
 for (x, z) in ((XF + .12, WZ / 2 + .14), (XF + .12, -WZ / 2 - .14), (X0 - WX / 2 - .12, WZ / 2 + .14), (X0 - WX / 2 - .12, -WZ / 2 - .14)):
     tube([(x, TOP + .1, z), (x, B + .35, z), (x + (.25 if x > 0 else -.25), B + .2, z)], .055, M['acierC'], 'descente')
-# échelle à crinoline sur l'arrière
-lx, lz = X0 - WX / 2 - .22, -2.1
-for o in (-.22, .22): box(.05, TOP + .6 - B, .05, lx, B, lz + o, M['acierC'], .01, 'montant')
-for i in range(int((TOP + .5 - B - .5) / .3)): box(.04, .04, .44, lx, B + .5 + i * .3, lz, M['acierC'], 0, 'barreau')
+# échelle à crinoline sur l'arrière, crosse de sécurité, trappe de toit
+lx, lz = X0 - WX / 2 - .22, -.15
+for o in (-.22, .22): box(.05, TOP + .2 - B, .05, lx, B, lz + o, M['acierC'], .01, 'montant')
+for i in range(int((TOP + .1 - B - .5) / .3)): box(.04, .04, .44, lx, B + .5 + i * .3, lz, M['acierC'], 0, 'barreau')
 for i in range(6):
     y = B + 1.9 + i * .3
     tube([(lx, y, lz - .26), (lx - .4, y, lz - .26), (lx - .48, y, lz), (lx - .4, y, lz + .26), (lx, y, lz + .26)], .018, M['acierC'], 'crinoline')
-# toit : centrales de traitement d'air, ventilations, lanterneaux, chemin de câbles, aires de drones
+for o in (-.22, .22): tube([(lx, TOP + .1, lz + o), (lx, ROOF + 1.0, lz + o), (lx + .25, ROOF + 1.15, lz + o), (lx + .5, ROOF + 1.0, lz + o), (lx + .5, ROOF, lz + o)], .025, M['jaune'], 'crosse')
+box(.7, .14, .7, -2.7, ROOF, .05, M['acierC'], .03, 'trappe'); box(.6, .04, .6, -2.7, ROOF + .14, .05, M['jaune'], .02, 'trappeC')
+# toit : centrale de traitement d'air, ventilations, lanterneaux, chemin de câbles ; rien ne touche les aires de drones
 def clim(x, z):
     box(1.1, .6, .7, x, ROOF, z, M['blanc'], .05, 'clim')
     for dx in (-.25, .25):
         cyl(.21, .03, x + dx, ROOF + .6, z, M['grille'], 20, 0, 'grille'); cyl(.06, .05, x + dx, ROOF + .6, z, M['acier'], 12, 0, 'moyeu')
     for i in range(5): box(.012, .3, .6, x - .56, ROOF + .15, z - .0, M['acier'], 0, 'ailette').location = G(x - .56, ROOF + .15, z - .24 + i * .12)
+    for o in (-.4, .4): box(1.2, .08, .1, x, ROOF, z + o, M['acier'], .01, 'socleClim')
 clim(-2.65, 2.3)
-for (x, z) in ((2.25, 2.4), (2.25, .55)):
+for (x, z) in ((2.45, .25), (2.45, -.7)):
     box(.62, .28, .62, x, ROOF, z, M['acierC'], .04, 'ventil'); cyl(.24, .16, x, ROOF + .28, z, M['acier'], 20, .02, 'ventil'); cyl(.3, .04, x, ROOF + .48, z, M['acier'], 20, .01, 'chapeau')
     for i in range(3): box(.02, .14, .02, x + .2 * math.cos(i * 2.1), ROOF + .34, z + .2 * math.sin(i * 2.1), M['acier'], 0, 'tige')
-for (x, z) in ((-.9, 2.3), (.6, 2.3)):
-    box(1.0, .22, .7, x, ROOF, z, M['acierC'], .03, 'lanterneau'); box(.9, .06, .6, x, ROOF + .22, z, M['vitre'], .02, 'lanterneau')
-tube([(-2.65, ROOF + .2, 1.9), (-2.65, ROOF + .2, .2), (1.6, ROOF + .2, .2), (2.0, ROOF + .2, .55)], .04, M['acier'], 'cable')
+for (x, z) in ((1.75, 1.3), (1.75, 2.45)):
+    box(.95, .2, .72, x, ROOF, z, M['acierC'], .03, 'lanterneau')
+    v = box(.85, .05, .62, x, ROOF + .2, z, M['vitre'], .02, 'lanterneauV')
+    for o in (-.2, .2): box(.03, .04, .64, x + o, ROOF + .24, z, M['acierC'], 0, 'barreL')
+# chemin de câbles sur ses supports, de la centrale aux ventilations
+pts = [(-2.3, 1.9), (-2.3, .2), (2.1, .2)]
+for (p, q) in zip(pts, pts[1:]):
+    Lg = math.hypot(q[0] - p[0], q[1] - p[1]); cx, cz = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+    if abs(q[0] - p[0]) > .1: box(Lg, .05, .16, cx, ROOF + .14, cz, M['acierC'], .005, 'chemin')
+    else: box(.16, .05, Lg, cx, ROOF + .14, cz, M['acierC'], .005, 'chemin')
+    n = max(1, int(Lg / .9))
+    for i in range(n + 1):
+        f = i / n; box(.12, .14, .12, p[0] + (q[0] - p[0]) * f, ROOF, p[1] + (q[1] - p[1]) * f, M['acier'], .01, 'support')
+# aires de drones : plateformes octogonales, piste noire, anneau jaune, H ; leurs feux (animés) posés sur le bord
 PADS = [(-1.9, -1.45), (1.0, -1.45), (-.45, 1.5)]
 for i, (px, pz) in enumerate(PADS):
-    cyl(1.0, .05, px, ROOF, pz, M['noir'], 40, .01, 'aire')
-    bpy.ops.mesh.primitive_torus_add(major_radius=.8, minor_radius=.04, major_segments=48, minor_segments=6, location=G(px, ROOF + .06, pz))
-    t = bpy.context.active_object; t.name = 'anneau'; t.data.materials.append(M['jaune'])
-    texte('H', .55, px, ROOF + .055, pz, M['peinture'], .004, 0, 'H').rotation_euler = (0, 0, math.pi / 2)
+    o = cyl(1.04, .08, px, ROOF, pz, M['acier'], 8, .015, 'plateforme'); o.rotation_euler[2] = math.pi / 8
+    cyl(.96, .02, px, ROOF + .08, pz, M['noir'], 40, 0, 'aire')
+    bpy.ops.mesh.primitive_torus_add(major_radius=.78, minor_radius=.035, major_segments=48, minor_segments=6, location=G(px, ROOF + .1, pz))
+    t = bpy.context.active_object; t.name = 'anneau'; t.data.materials.append(M['jaune']); t.scale[2] = .4
+    texte('H', .55, px, ROOF + .1, pz, M['peinture'], .004, 0, 'H', .0, 6).rotation_euler = (0, 0, math.pi / 2)
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8
+        box(.12, .04, .05, px + math.cos(a) * 1.02, ROOF + .02, pz + math.sin(a) * 1.02, M['jaune'], 0, 'marqueBord').rotation_euler[2] = a
 # lampadaires de toit
 for z in (2.7, -2.7):
     x = 2.5; cyl(.05, 1.0, x, ROOF, z, M['acier'], 10, .01, 'mat'); box(.46, .08, .2, x + .18, ROOF + 1.0, z, M['acier'], .02, 'tete')
@@ -218,11 +268,11 @@ for i in range(4):
     so = o.modifiers.new('ep', 'SOLIDIFY'); so.thickness = .01
     for p in o.data.polygons: p.use_smooth = True
 for i, (px, pz) in enumerate(PADS):
-    e = vide('Feux%d' % i, px, ROOF + .07, pz)
+    e = vide('Feux%d' % i, px, ROOF + .1, pz)
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=.055); o = bpy.context.active_object; o.name = 'feuAire'; o.data.materials.append(M['cyan'])
-        o.parent = e; o.location = (math.cos(a) * .95, -math.sin(a) * .95, 0)
+        o.parent = e; o.location = (math.cos(a) * .9, -math.sin(a) * .9, 0); o.scale = (1, 1, .6)
 for n in range(1, 7):  # numéro du hangar : un chiffre par nœud, le jeu n'en montre qu'un
     t = texte(str(n), .3, XF + .22, TOP - .07, -.92, M['blanc'], .02, 0, 'N%d' % n, 0, 3)
 
