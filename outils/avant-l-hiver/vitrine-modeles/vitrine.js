@@ -86,8 +86,13 @@ function charge(id){if(CACHE[id])return CACHE[id];
 
 // ---- caméra en orbite
 const O={yaw:.75,pitch:.42,dist:10,tx:0,ty:1,tz:0,cy:.75,cp:.42,cd:10,ctx:0,cty:1,ctz:0,auto:true,idle:0};
-function cadre(box,force){const s=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3());const r=Math.max(s.x,s.z,s.y*1.1)*.5+.05;
-  O.tx=c.x;O.tz=c.z;O.ty=Math.max(c.y*.75,r*.25);O.dist=r/Math.tan(cam.fov*Math.PI/360)*(innerWidth<innerHeight?(ens?1.35:1.9):(ens?1.0:1.25))+r*.4;O.min=O.dist*.25;O.max=O.dist*3;
+// zone visible entre le bandeau du haut et la carte du bas : le modèle y est centré
+function zone(){const H=innerHeight,t=document.getElementById('haut').getBoundingClientRect().bottom+6,b=document.getElementById('bas').getBoundingClientRect().top-6;
+  return {t:Math.max(0,t),b:Math.min(H,Math.max(t+80,b)),H,W:innerWidth}}
+function decale(){const z=zone(),dy=(z.t+z.b)/2-z.H/2;cam.setViewOffset(z.W,z.H,0,-dy,z.W,z.H)}
+function cadre(box,force){const c=box.getCenter(new T.Vector3()),R=box.getSize(new T.Vector3()).length()*.5;const z=zone();
+  const tv=Math.tan(cam.fov*Math.PI/360),vh=Math.atan(tv*(z.b-z.t)/z.H),hh=Math.atan(tv*z.W/z.H);
+  O.tx=c.x;O.ty=c.y;O.tz=c.z;O.dist=R/Math.sin(Math.min(vh,hh))*(ens?.78:.95);O.min=O.dist*.25;O.max=O.dist*3;
   if(force){O.cd=O.dist;O.ctx=O.tx;O.cty=O.ty;O.ctz=O.tz}}
 const ptrs=new Map();let pinch0=0,dist0=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});O.idle=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dist0=O.dist}});
@@ -143,7 +148,7 @@ const tmp=new T.Vector3();let last=performance.now(),tt=0;
 function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.idle+=dt;
   if(O.auto&&O.idle>2.5)O.yaw+=dt*.18;
   const k=1-Math.exp(-dt*9);O.cy+=(O.yaw-O.cy)*k;O.cp+=(O.pitch-O.cp)*k;O.cd+=(O.dist-O.cd)*k;O.ctx+=(O.tx-O.ctx)*k;O.cty+=(O.ty-O.cty)*k;O.ctz+=(O.tz-O.ctz)*k;
-  cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.02,O.cd*.01);cam.updateProjectionMatrix();
+  cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.02,O.cd*.01);decale();
   for(const[a,n,v]of ANIM){if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;else if(a==='spinX')n.rotation.x+=dt*v;
     else if(a==='sweep')n.rotation.y=Math.sin(tt*v)*.9;else if(a==='bras')n.rotation.y=Math.sin(tt*1.3+n.id)*.8;
     else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
