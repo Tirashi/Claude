@@ -331,3 +331,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 11/12 : **Avant l'hiver** : maquettes 8, 9, 10, 11 et galerie **figées** (pages et artefacts gardés tels quels, scripts de fabrication rangés dans `outils/avant-l-hiver/figees/`) ; `m8/` ne sert plus qu'à la maquette 12.
 - 11/12 : **Avant l'hiver**, maquette 12 : béton fait de calcaire seul (2 → 1, 15 / min, une entrée, cimenterie à 12 bois + 4 lingots).
 - 11/12 : **Avant l'hiver**, maquette 13 « le vrai début de partie » (Refuge seul, lot de départ, éolienne, forestière relevée, affleurement de charbon, tutoriel guidé en pause, calendrier arrêté, pas de raid l'an 1) ; maquette 12 figée. [Artefact](https://claude.ai/artifact/7U4zwxjBDuCQD3UgBfpfcK).
+- 12/12 : **Avant l'hiver**, maquette 13 : les cinq premières améliorations de confort (fiche au survol, ce qui manque, trappes vertes, pipette I / molette, pastilles et causes d'arrêt).

@@ -54,7 +54,7 @@ const TUS=[
     <p>Les robots ont balayé le monde. Sur cette île froide du Nord, le <b>Refuge</b> abrite les derniers humains. Le navire vient de débarquer leurs caisses à l'<b>entrepôt central</b> : <b>${LOT.bois} bois, ${LOT.lingot} lingots, ${LOT.beton} béton et ${LOT.charbon} charbon</b>. Pas une seule machine : tout est à bâtir.</p>
     <p>Le Refuge n'a qu'un besoin : <b>la chaleur</b>. Il brûle le charbon de l'entrepôt, énormément l'hiver. Si la chaleur tombe à zéro, la partie est perdue.</p>
     <p>Ce tutoriel te guide pas à pas. <b>Le jeu est en pause pendant que tu lis</b>, et <b>le calendrier reste arrêté au printemps</b> tant que tu t'installes : prends ton temps. Une balise jaune montre où construire.</p>
-    <p class="small">Caméra : ZQSD ou flèches pour te déplacer, molette pour zoomer. Démolir (X) rembourse tout. Espace met en pause.</p>`},
+    <p class="small">Caméra : ZQSD ou flèches pour te déplacer, molette pour zoomer. Démolir (X) rembourse tout. Espace met en pause. Survole un bouton du menu pour voir sa fiche ; <b>I</b> ou un clic de la molette sur un bâtiment le reprend en main (pipette).</p>`},
   {t:'1. Le bois',k:()=>nbK('saw')?'belt':'saw',at:()=>nbK('saw')?null:'saw',obj:'Amener 5 bois à l\'entrepôt central',prog:()=>Math.min(5,recu('bois'))+' / 5',done:()=>recu('bois')>=5,lire:()=>`
     <p>Presque tout se construit avec du bois. Pose une <b>exploitation forestière</b> (touche <b>5</b>) au bord du bois signalé : plus il y a d'arbres autour, plus elle coupe. Elle marche sans électricité, et une deuxième ne coûte que du bois.</p>
     <p>Puis trace un <b>tapis</b> (touche <b>1</b>, en glissant) depuis sa trappe de sortie, la flèche, jusqu'à une trappe de l'<b>entrepôt central</b>. Tout ce qui entre dans l'entrepôt compte dans tes stocks.</p>`},
@@ -79,7 +79,7 @@ const TUS=[
     <p class="small">Les vitesses ×2 et ×4 sont en haut à droite.</p>`},
   {t:'Le premier hiver',but:'Continuer',done:()=>S.year>=1&&S.season>=1,lire:()=>`
     ${S.st.charbon<besoinHiver()?`<p class="tuobj"><b>Attention</b> : la réserve (${Math.floor(S.st.charbon)} charbon) ne tiendra pas tout l'hiver. Vite, une foreuse de charbon de plus !</p>`:''}<p>Le tutoriel s'arrête là : tu as tout ce qu'il faut. Si la réserve tient l'hiver, des survivants accosteront au printemps… et il faudra plus de chaleur.</p>
-    <p>Quelques outils : <b>Maj + glisser</b> pose une rangée de bâtiments ; <b>Tab</b> ouvre la vue plan (copier-coller) ; <b>J</b> les recettes ; <b>B</b> le bilan des flux.</p>
+    <p>Quelques outils : <b>Maj + glisser</b> pose une rangée de bâtiments ; <b>Tab</b> ouvre la vue plan (copier-coller) ; <b>J</b> les recettes ; <b>B</b> le bilan des flux ; <b>I</b> la pipette. Une flèche de trappe <b>verte</b> touche déjà un tapis dans le bon sens ; une pastille au-dessus d'une machine dit ce qui lui manque.</p>
     <p>Le radar reste muet… pour l'instant.</p>`},
   {t:'Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',obj:'Charger un canon d\'obus avant l\'automne',prog:()=>nbK('canon')?'amène-lui des obus':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1),lire:()=>`
     <p>« Ils nous ont trouvés. » À l'automne, des drones viendront voler les réserves de l'entrepôt, le charbon d'abord. Ils ne détruisent rien… mais un hiver sans charbon suffit.</p>
@@ -88,7 +88,7 @@ const val=v=>typeof v==='function'?v():v;
 function tuCur(){const T=S&&S.tu;return T&&!T.off?TUS[T.i]:null}
 function tuCible(){return S&&S.tu&&!S.modal?S.tu.cible:null}
 function tuCalc(){const u=tuCur(),n=u&&u.at?val(u.at):null;S.tu.cible=n?tuSpot(n):null}
-function tuMontrer(){const c=tuCible();if(!c||!R3||!R3.cam)return;R3.cam.tx=c[0]+c[2]/2;R3.cam.tz=c[1]+c[3]/2+16;R3.cam.dist=Math.min(R3.cam.dist,95)}
+function tuMontrer(){const c=tuCible();if(!c||!R3||!R3.cam)return;R3.cam.tx=c[0]+c[2]/2;R3.cam.tz=c[1]+c[3]/2-2;R3.cam.dist=Math.min(R3.cam.dist,95)}
 function tuLire(i){const T=S.tu,u=TUS[i];T.i=i;S.paused=true;S.modal='tuto';
   modal(`<h2>${u.t}</h2>${u.lire()}${u.obj?`<p class="tuobj">Objectif : <b>${u.obj}</b></p>`:''}<div class="acts">${i===0?'<button id="tuskip">Passer le tutoriel</button>':''}<button class="on" id="tugo">${u.but||'Compris'}</button></div>`);
   $('#tugo').onclick=()=>{audioInit();closeModal();if(u.free)T.freeze=false;S.paused=false;tuCalc();tuMontrer();tuPanel(true)};

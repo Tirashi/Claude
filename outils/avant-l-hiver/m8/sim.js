@@ -273,9 +273,9 @@ function place(k,x,y,d,free,quiet,du){
   if(why(k,x,y,d))return null;
   const ex=ONBELT.includes(k)&&bAt(x,y);let carry=null;
   if(ex&&ex.k==='belt'){const nd=nodeDir(k,x,y,d);d=nd.d;if(du===undefined)du=nd.du;
-    if(!free&&!afford(k)){if(!quiet){toast('Pas assez à l\'entrepôt pour : '+K[k].nom.toLowerCase()+' ('+costTxt(k)+').','warn');sfx('non')}return null}
+    if(!free&&!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
     carry=ex.item;removeB(ex,true)}
-  if(!free){if(!afford(k)){if(quiet)return null;toast('Pas assez à l\'entrepôt pour : '+K[k].nom.toLowerCase()+' ('+costTxt(k)+').','warn');sfx('non');return null}
+  if(!free){if(!afford(k)){if(quiet)return null;toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non');return null}
     for(const[r,n]of Object.entries(K[k].cost))S.st[r]-=n}
   const b=mkB(k,x,y,d,du);
   if(carry){if(k==='cross'){const q=crossSubs(b)[1];q.item=carry;q.p=.5}else{b.item=carry;b.p=.5;b.from=b.d}}
@@ -332,6 +332,18 @@ let nodesV=-1,nodesL=[];const NODES=()=>{if(nodesV!==S.ver){nodesV=S.ver;nodesL=
 // les deux voies d'un passage : celle du dessus (direction d) et celle du dessous (direction du)
 function crossSubs(b){if(!b.sub||b.sub[0].d!==b.d||b.sub[1].d!==b.du)b.sub=[{k:'cbelt',x:b.x,y:b.y,d:b.d,from:b.d,over:1,item:null,p:0,cross:b},{k:'cbelt',x:b.x,y:b.y,d:b.du,from:b.du,over:0,item:null,p:0,cross:b}];return b.sub}
 const SAW={per:.6,max:24};// bois par arbre et par minute, plafond (la maquette 13 les relève)
+// ce qui manque pour bâtir k, avec d'où ça vient ; trappes déjà reliées ; pourquoi une machine ne tourne pas (ou mal)
+const missOf=k=>Object.entries(K[k].cost).filter(([r,q])=>(S.st[r]||0)<q).map(([r,q])=>[r,Math.ceil(q-(S.st[r]||0))]);
+const missTxt=k=>missOf(k).map(([r,n])=>n+' '+rn(r)).join(' et ');
+const inOk=p=>{const t=bAt(p.x,p.y);return!!t&&feeds(t,p.x+D[p.d][0],p.y+D[p.d][1])===p.d};
+const outOk=p=>{const t=bAt(p.x,p.y);return!!t&&isNode(t)&&!(t.k==='belt'&&t.d===opp(p.d))};
+function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus d\'obus : amène-lui un tapis d\'obus':null;
+  if(!isMach(b))return null;if(b.k==='gen')return b.inv.charbon>0||b.fuel>0?null:'plus de charbon';
+  if(kwOf(b)&&!b.cov)return'pas de courant : poteau ou éolienne à moins de 7 cases';
+  if(b.out.length>=2)return'sortie bouchée : rien ne prend sa production';
+  const inp=recipe(b).inp;if(inp&&!b.work){const m=Object.keys(inp).filter(r=>(b.inv[r]||0)<inp[r]);if(m.length)return'attend '+m.map(rn).join(' et ')}
+  if(kwOf(b)&&S.pw.r<.999)return'courant faible ('+Math.round(S.pw.r*100)+' %)'+(typeof windF==='function'&&S.b.some(q=>q.k==='wind')&&windF()<.55?' : le vent faiblit':' : il faut plus de production');
+  return null}
 function cadence(b){if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(SAW.max,SAW.per*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
 const kwOf=b=>K[b.k].kw||0;
 const perOf=b=>(b.k==='asm1'?R1[b.rec||'obus'].n:K[b.k].n)||1;// objets sortis par cycle
