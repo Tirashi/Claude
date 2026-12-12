@@ -3755,7 +3755,7 @@ function charge(id){if(CACHE[id])return CACHE[id];
 // ---- caméra en orbite
 const O={yaw:.75,pitch:.42,dist:10,tx:0,ty:1,tz:0,cy:.75,cp:.42,cd:10,ctx:0,cty:1,ctz:0,auto:true,idle:0};
 // zone visible entre le bandeau du haut et la carte du bas : le modèle y est centré
-function zone(){const H=innerHeight,t=document.getElementById('haut').getBoundingClientRect().bottom+6,b=document.getElementById('bas').getBoundingClientRect().top-6;
+function zone(){const H=innerHeight,rh=document.getElementById('haut').getBoundingClientRect(),rb=document.getElementById('bas').getBoundingClientRect(),t=rh.height?rh.bottom+6:0,b=rb.height?rb.top-6:H;
   return {t:Math.max(0,t),b:Math.min(H,Math.max(t+80,b)),H,W:innerWidth}}
 function decale(){const z=zone(),dy=(z.t+z.b)/2-z.H/2;cam.setViewOffset(z.W,z.H,0,-dy,z.W,z.H)}
 function cadre(box,force){const c=box.getCenter(new T.Vector3()),R=box.getSize(new T.Vector3()).length()*.5;const z=zone();
