@@ -19,7 +19,7 @@ PAL = dict(
     jaune=('#e2ad2b', .5), noir=('#1d2024', .6), toit=('#3a3d41', .9), toitC=('#80868b', .55, .25), caout=('#151618', .8),
     vitre=('#6f8ea3', .22, .25), lame=('#8d939a', .45, .3), blanc=('#f1f2ef', .5), peinture=('#e9e9e4', .7),
     rouge=('#c2452f', .55), orange=('#e2682a', .6), vert=('#4f7a5c', .5, .2), vertF=('#35553f', .55, .2),
-    rouille=('#8a4b2c', .85, .3), brique=('#7e4232', .9), briqueF=('#5e3226', .9), cuivre=('#d58a52', .35, .25), laiton=('#cfa248', .35, .25),
+    rouille=('#8a4b2c', .85, .3), brique=('#7e4232', .9), briqueF=('#5e3226', .9), cuivre=('#d58a52', .35, .25), cuivreFil=('#d0844c', .3, .3), laiton=('#cfa248', .35, .25),
     bois=('#b88a55', .8), bois2=('#8a6238', .8), boisF=('#5e4128', .85), carton=('#c49a62', .9), caisseB=('#3f6fa0', .6),
     inter=('#6b7076', .85), grille=('#25292d', .5, .3), creme=('#e6dcc3', .7), gris=('#7f858b', .6, .15),
     chaud=('#ffcf8a', .6, 0, '#ffb055', 2.5), braise=('#ff8a2a', .5, 0, '#ff5a10', 8.), cyan=('#6fe0ff', .3, 0, '#2ec8ff', 4.),
@@ -128,7 +128,7 @@ def texte(t, taille, x, y, z, m, ep=.02, ry=0, nom='texte', bev=.003, res=4):
     cu = bpy.data.curves.new(nom, 'FONT'); cu.body = t; cu.size = taille; cu.extrude = ep; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
     cu.bevel_depth = bev; cu.resolution_u = res
     if FONTE[0]: cu.font = FONTE[0]
-    o = bpy.data.objects.new(nom, cu); col().objects.link(o); cu.materials.append(_m(m))
+    o = bpy.data.objects.new(nom, cu); col().objects.link(o); cu.materials.append(_m(m)); o['net'] = 1  # gardé hors de la texture cuite (lettres trop fines)
     o.location = G(x, y, z); o.rotation_euler = (math.pi / 2, 0, math.pi / 2 + ry); return o
 def prisme(pts, z0, z1, m, nom='prisme', bev=0, axe='z'):
     """polygone (x, y) du jeu extrudé de z0 à z1 (axe 'z') ; axe 'x' : pts en (z, y), extrudé de x = z0 à z1"""
@@ -343,7 +343,7 @@ RECETTES = {  # nom : (variation, salissure des recoins, coulures, motif)
     'herbe': (.18, .25, 0, None), 'herbeF': (.18, .25, 0, None), 'herbeS': (.15, .2, 0, None),
     'roche': (.12, .45, 0, 'mousse'), 'rocheC': (.12, .45, 0, 'mousse'), 'rocheF': (.12, .4, 0, 'mousse'), 'calcaire': (.08, .45, 0, 'strates'),
     'minFer': (.14, .4, 0, 'mouchete'), 'minCuivre': (.12, .35, 0, 'mouchete'), 'charbon': (.10, .2, 0, None), 'terre': (.14, .25, 0, 'mouchete'), 'sable': (.10, .2, 0, 'mouchete'),
-    'cuivre': (.08, .35, 0, None), 'laiton': (.06, .35, 0, None), 'gravier': (.12, .3, 0, 'mouchete'),
+    'cuivre': (.08, .35, 0, None), 'cuivreFil': (.02, .35, 0, None), 'laiton': (.06, .35, 0, None), 'gravier': (.12, .3, 0, 'mouchete'),
 }
 class _NT:
     def __init__(s, m): s.t = m.node_tree; s.N = s.t.nodes; s.L = s.t.links; s.aj = []
@@ -443,7 +443,7 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
             except Exception: o.modifiers.remove(m)
         o.data.use_auto_smooth = True; o.data.auto_smooth_angle = math.radians(35)
         for p in o.data.polygons: p.use_smooth = True
-    stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o))]
+    stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o)) and not o.get('net')]
     bpy.ops.object.select_all(action='DESELECT')
     for o in stat: o.select_set(True)
     vl.objects.active = stat[0]

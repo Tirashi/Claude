@@ -111,13 +111,12 @@ def r_lcuivre(): _lingot('cuivre')
 def r_plaque():
     for i in range(3): box(.32, .025, .24, 0, i * .028, 0, 'galva', .004, 'plaque', i * .06)
 def r_fil():
-    """touret peint en bleu (flasques, moyeu) : le fil de cuivre enroulé se détache bien"""
+    """touret peint en bleu (flasques, moyeu), fil de cuivre enroulé en spires bien parallèles aux flasques"""
     for y in (0, .18):
         cyl(.105, .022, 0, y, 0, 'caisseB', 18, .004, 'flasque'); cyl(.03, .03, 0, y - .004, 0, 'acierC', 10, .002, 'moyeuF')
         for k in range(4): a = k * math.pi / 2 + .4; box(.012, .024, .012, math.cos(a) * .085, y, math.sin(a) * .085, 'acierC', 0, 'boulon')
-    cyl(.07, .16, 0, .02, 0, 'cuivre', 20, 0, 'enroulement')
-    for i in range(7): tore(.071, .009, 0, .033 + i * .022, 0, 'cuivre', 20, 6, 'spire')
-    barre((.068, .16, 0), (.11, .22, .05), .008, 'cuivre', 6, 'boutFil')
+    cyl(.068, .16, 0, .02, 0, 'cuivreFil', 24, 0, 'enroulement')
+    for i in range(11): tore(.069, .0072, 0, .028 + i * .0144, 0, 'cuivreFil', 24, 6, 'spire')
 def r_moteur():
     box(.26, .03, .18, 0, 0, 0, 'acier', .005, 'socle')
     cyl(.08, .22, -.12, .1, 0, 'vert', 16, .01, 'carcasse', 'x')
@@ -178,7 +177,9 @@ def barge():
     for i in range(5):
         tore(.1, .04, -1.6 + i * .7, .25, .9, 'caout', 14, 6, 'pneu', 'z'); tore(.1, .04, -1.6 + i * .7, .25, -.9, 'caout', 14, 6, 'pneu', 'z')
     for (x, z) in ((-.8, -.4), (.2, .4), (-.3, 0)): box(.5, .4, .5, x, .41, z, 'caisseB' if z else 'noir', .02, 'caisse')
-    vide('Fumee', -1.85, 1.0, -.25)
+    # cheminée d'échappement du moteur sur le toit de la cabine : la fumée sort par là
+    cyl(.07, .4, -1.82, .99, -.25, 'noir', 12, .01, 'echappement', r2=.06); cyl(.075, .05, -1.82, 1.36, -.25, 'acier', 12, .005, 'bagueE')
+    vide('Fumee', -1.82, 1.43, -.25)
 
 MODELES = {
     'tapis': (tapis, dict(taille=512)), 'tapis-virage': (tapis_virage, dict(taille=512)), 'fusionneur': (fusionneur, dict(taille=512)),
