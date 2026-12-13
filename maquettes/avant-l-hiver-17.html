@@ -3784,7 +3784,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 
 
 window.B3D={sc:{},on:true,ok:false};
-(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","stockage","canon","site","fusionneur","separateur","passage","drone","saboteur","barge"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
+(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","stockage","canon","site","fusionneur","separateur","passage","drone","saboteur","barge","tapis","tapis-virage","pin","pin2","sapin","bouleau","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
   const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+N.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
@@ -4466,15 +4466,17 @@ function R3D(){
     if(inG){const c=S.g[(pz|0)*W+(px|0)];ok=c.t==='foret'||(c.t==='mont'&&h>ECH&&hash(px*3,pz)<.18)}
     else{const d=landD(px,pz),gx=hAt(px+.5,pz)-hAt(px-.5,pz),gz=hAt(px,pz+.5)-hAt(px,pz-.5),sl=Math.hypot(gx,gz);ok=d>3*ECH&&h>-.2&&(sl<.6&&fbm(px*.09/ECH,pz*.09/ECH,3)>.42||h>ECH&&sl<.35&&hash(px*3,pz)<.22)}
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
+  const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
   {const o=new T.Object3D(),col=new T.Color();
     const mk=(geo,m,list,f,tint,sh=true)=>{const im=new T.InstancedMesh(geo,m,list.length);list.forEach((t,i)=>{f(o,t);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i,col)}});im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im};
-    mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false);// le tronc ne porte pas d'ombre (caché par les branches)
+    TREEI.push(mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false));// le tronc ne porte pas d'ombre (caché par les branches)
     const cone=new T.ConeGeometry(1,1,8,1,true),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
-    [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2))}// la pointe ne porte pas d'ombre
+    [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
+  if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
   const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
-  function buildRocks(){const o=new T.Object3D(),col=new T.Color();let n=0;
+  function buildRocks(){if(HK&&HK.rocks&&HK.rocks({T,world,W,H,hash,ORE,rocks}))return;const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
       for(let i=0;i<k&&n<RMAX;i++){const s=t==='roche'?.35+hash(x+i,y)*.3:t==='col'?.5+hash(x,y+i)*.5:.14+hash(y,x+i)*.14;o.position.set(x+.2+hash(x,y*3+i)*.6,s*.4,y+.2+hash(x*5+i,y)*.6);o.scale.set(s,s*.8,s);o.rotation.set(hash(i,x),hash(y,i)*6,0);o.updateMatrix();rocks.setMatrixAt(n,o.matrix);col.copy(C(ROCKC[t]));col.offsetHSL(0,0,(hash(x+i,y-i)-.5)*.08);rocks.setColorAt(n,col);n++}}
     rocks.count=n;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true}
@@ -4962,14 +4964,16 @@ function R3D(){
     BP['cf'+r]=[arcGeo(sg,.04,.96,BH-.37,BH-.15,true),fm];BP['cr'+r]=[(()=>{const a=arcGeo(sg,.06,.1,BH-.15,BH+.06,true),b=arcGeo(sg,.9,.94,BH-.15,BH+.06,true),g=new T.BufferGeometry();
       const pa=[...a.attributes.position.array,...b.attributes.position.array],ua=[...a.attributes.uv.array,...b.attributes.uv.array];g.setAttribute('position',new T.Float32BufferAttribute(pa,3));g.setAttribute('uv',new T.Float32BufferAttribute(ua,2));g.computeVertexNormals();return g})(),rm];
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
+  const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
   function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!k.startsWith('top')&&!k.startsWith('ct');im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
   function buildBelts(){const L=S.b.filter(b=>b.k==='belt');ensureBelts(L.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
-      if(sh.rel===1||sh.rel===3){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel,cx,0,cz,ry,1,1,1)}
-      else{put('frame',cx,BH-.26,cz,ry,1,.22,.92);put(b.stuck?'topS':'top',cx,BH-.02,cz,ry,1,1,1);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07)}
-      if((b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
+      const bx=BXH&&BXH.put(put,b,sh,cx,cz,ry);
+      if(sh.rel===1||sh.rel===3){if(!bx){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel,cx,0,cz,ry,1,1,1)}}
+      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07)}put(b.stuck?'topS':'top',cx,BH-.02,cz,ry,1,1,1)}
+      if(!bx&&(b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
     for(const k in BI){BI[k].count=n[k];BI[k].instanceMatrix.needsUpdate=true}}
   // marchandises
   const RG={calcaire:new T.DodecahedronGeometry(.2),beton:new T.BoxGeometry(.46,.24,.3),fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
@@ -4977,6 +4981,7 @@ function R3D(){
     obus:(()=>{const a=new T.CylinderGeometry(.09,.09,.3,10).translate(0,-.05,0),b=new T.ConeGeometry(.09,.16,10).translate(0,.18,0),g=new T.BufferGeometry(),P=[],N=[];for(const q of[a.toNonIndexed(),b.toNonIndexed()]){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.rotateZ(Math.PI/2);g.translate(0,.09,0);return g})()};
   const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
+  if(HK&&HK.items)HK.items(RG,RM,{T});// maquette 17 : marchandises faites dans Blender
   const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=true;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
   IT.poisson.geometry.scale(1.5,.6,.8);
 
@@ -6358,6 +6363,42 @@ const B3DM={
       const fire=(ph==='compte'&&st.t<1.4)||ph==='vol';fl.visible=fire;if(fire){const k=ph==='vol'?Math.min(1.25,.55+st.t*.25):.45;fl.scale.set(1+.08*Math.sin(t*47),k*(1+.12*Math.sin(t*33)),1+.08*Math.cos(t*41))}
       const y=ph==='vol'?.85*Math.pow(st.t,2.15):0,sh=(ph==='compte'&&st.t<1.4)||(ph==='vol'&&st.t<3)?.035:0;
       fu.position.set(p0.x+(Math.random()-.5)*sh,p0.y+y,p0.z+(Math.random()-.5)*sh);fu.visible=!(ph==='vol'&&y>330)&&ph!=='fait'}}},
+  // un modèle fondu en une seule géométrie (non indexée) et un matériau : pour les objets répétés en masse (InstancedMesh)
+  fusion(nom){const sc=B3D.sc[nom];if(!sc)return null;sc.updateMatrixWorld(true);const P=[],N=[],U=[];let mat=null;
+    sc.traverse(o=>{if(!o.isMesh)return;mat=mat||o.material;let g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();
+      const p=g.attributes.position.array,n=g.attributes.normal.array,u=g.attributes.uv?g.attributes.uv.array:null;
+      for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}for(let i=0;i<p.length/3*2;i++)U.push(u?u[i]:0)});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+    g.computeBoundingBox();return{g,mat}},
+  // miroir en z d'une géométrie non indexée (les faces gardent leur sens)
+  miroirZ(g){const h=g.clone();h.scale(1,1,-1);for(const a of['position','normal','uv']){const at=h.attributes[a],k=at.itemSize,A=at.array;
+      for(let t=0;t<at.count;t+=3)for(let c=0;c<k;c++){const i1=(t+1)*k+c,i2=(t+2)*k+c,x=A[i1];A[i1]=A[i2];A[i2]=x}}return h},
+  // posée au sol, centrée, ramenée à une taille (plus grande dimension horizontale ou hauteur)
+  norme(g,taille,axe='h',centrer=false){g.computeBoundingBox();const b=g.boundingBox,sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+    const k=taille/(axe==='y'?sz.y:axe==='max'?Math.max(sz.x,sz.y,sz.z):Math.max(sz.x,sz.z));g.translate(-c.x,centrer?-c.y:-b.min.y,-c.z);g.scale(k,k,k);g.computeBoundingBox();return g},
+  mkArbres({T,world,TREES,TREEI}){const V=[['pin',.45,1],['pin2',.25,.95],['sapin',.2,.7],['bouleau',.1,.9]].map(([n,p,f])=>({f,p,m:B3DM.fusion(n)})).filter(v=>v.m);
+    if(!V.length||!TREEI.length)return null;const CAP=2600,o=new T.Object3D();
+    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=new T.InstancedMesh(v.m.g,v.m.mat,CAP);v.im.castShadow=v.im.receiveShadow=true;v.im.frustumCulled=false;v.im.count=0;world.add(v.im)});
+    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
+    const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
+    const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
+    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),k=on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)):'off';if(k===cle)return;cle=k;
+      const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i],dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
+      if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length);
+      for(const[,i]of L){const v=V[vi[i]];if(n[vi[i]]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
+        o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();v.im.setMatrixAt(n[vi[i]]++,o.matrix);
+        const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();deco[j].setMatrixAt(nd[j]++,o.matrix)}}}
+      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
+      // les arbres écrits en code s'effacent là où pousse un arbre Blender
+      TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
+  rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);return false}
+    if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
+      this.rochT={roche:mk('rochers',1),col:null};this.rochT.col=this.rochT.roche;for(const o of new Set([...ORE,'calcaire']))this.rochT[o]=mk('gisement-'+o,.95);this.roch=[...new Set(Object.values(this.rochT).filter(Boolean))]}
+    const o=new T.Object3D(),n=new Map();this.roch.forEach(im=>n.set(im,0));
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,im=this.rochT[t];if(!im)continue;if(t!=='roche'&&t!=='col'&&hash(x,y)>=.5)continue;if(t==='col'&&hash(x*3,y)>.5)continue;
+      const k=n.get(im);if(k>=6000)continue;const s=t==='roche'?.75+hash(x,y)*.45:t==='col'?1+hash(x,y)*.6:.75+hash(y,x)*.4;
+      o.position.set(x+.5+(hash(x,y*3)-.5)*.3,0,y+.5+(hash(x*5,y)-.5)*.3);o.rotation.set(0,hash(y,x*7)*6.28,0);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(k,o.matrix);n.set(im,k+1)}
+    for(const[im,k]of n){im.count=k;im.instanceMatrix.needsUpdate=true}rocks.count=0;rocks.instanceMatrix.needsUpdate=true;return true},
   // une unité (drone, saboteur, barge) : le modèle Blender prend la place et la taille des pièces écrites en code, qu'on cache
   unite(nom,root,par,garder){const T=THREE;root.updateMatrixWorld(true);const bx=new T.Box3(),keep=new Set();garder.forEach(o=>o&&o.traverse(x=>keep.add(x)));
     root.traverse(o=>{if(o.isMesh&&!keep.has(o)&&o.visible){o.geometry.computeBoundingBox();bx.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
@@ -6370,6 +6411,22 @@ if(window.B3D&&B3D.ok){
     window.R3HOOK=Object.assign({},base,{
       models(M,H){if(base.models)base.models(M,H);for(const k in B3D_K){const orig=M[k],nom=B3D_K[k];if(!B3D.sc[nom])continue;
         M[k]=(g,b)=>B3D.on&&!b.vueCode?B3DM.batiment(k,g,b,H):orig?orig(g,b):{}}},
+      init(o){if(base.init)base.init(o);B3DM.ren=o.ren},
+      draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(B3DM.arbres)B3DM.arbres.lod(o.cam)},
+      // tapis : châssis des modèles « tapis » et « tapis-virage » (la bande qui défile reste celle du jeu, posée dessus)
+      belts(BP,{T,BH,arcGeo}){const a=B3DM.fusion('tapis'),v=B3DM.fusion('tapis-virage');if(!a||!v)return base.belts?base.belts(BP,{T,BH,arcGeo}):null;
+        BP.b3t=[a.g,a.mat];
+        // le virage du modèle entre par -x et sort par +z ; celui du jeu (rel 3) entre par +z et sort par +x : quart de tour ; rel 1 : son miroir
+        const g3=v.g.clone().rotateY(Math.PI/2);BP.b3v3=[g3,v.mat];BP.b3v1=[B3DM.miroirZ(g3),v.mat];
+        for(const[r,sg]of[[3,1],[1,-1]]){const g=arcGeo(sg,.12,.88,BH-.045,BH-.005,true);BP['b3c'+r]=[g,BP['ct'+r][1]];BP['b3cS'+r]=[g,BP['ctS'+r][1]]}
+        return{put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
+      // marchandises : modèles « r-… », à la taille des anciennes
+      items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
+        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*1.05,'max',true);RM[k]=f.mat}},
+      // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
+      trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
+      // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)
+      rocks(o){if(base.rocks&&base.rocks(o))return true;return B3DM.rochers(o)},
       // les modèles Blender ont leurs bouches aux places des trappes : on ne dessine plus celles du jeu
       trap(t,out){if(base.trap)base.trap(t,out);if(B3D.on&&B3DM.enCours&&t.parent===B3DM.enCours)t.visible=false}})}
   // unités : on habille les pièces de fusee.js
