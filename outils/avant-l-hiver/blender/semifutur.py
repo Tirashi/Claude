@@ -38,6 +38,7 @@ def bouche(x, z, face, entree, mur, charge=None, fond=True):
     bx(.36, .05, 1.26, mur - .18, 0, BH + .64, 'graphite', 'auventB')
     bx(.02, .04, .9, mur - .125, 0, BH + .55, lum, 'lisereB', 0)
     for v in (-.53, .53): bx(.02, .3, .03, mur - .105, v, BH + .1, lum, 'feuB', 0)
+    W_ = P(mur, 0); _percer(W_[0], W_[1], ux, 0, BH + .5, 1.06)              # le bandeau de la coque s'arrête aux montants
     if charge:
         m, f = charge
         for k, d in enumerate((.3, mur - .35)):
@@ -48,6 +49,26 @@ def bouche(x, z, face, entree, mur, charge=None, fond=True):
                 if ux: cyl(.07, .3, X - .15, BH + .06, Z, m, 12, .005, 'chargeB', 'x')
                 else: cyl(.07, .3, X, BH + .06, Z - .15, m, 12, .005, 'chargeB', 'z')
             else: box(.26 if ux else .14, .09, .14 if ux else .26, X, BH - .01, Z, m, .015, 'chargeB')
+
+def _percer(X, Z, ux, y0, y1, larg, ep=.5, noms=('bandeC',)):
+    """perce les bandeaux de coque (et ce qui est nommé dans noms) dans une boîte centrée sur (X, Z) au mur,
+       larg le long du mur, ep à travers, de y0 à y1 : le bandeau s'arrête aux montants d'une bouche au lieu de passer devant"""
+    import bpy
+    from mathutils import Vector
+    c = box(ep if ux else larg, y1 - y0, larg if ux else ep, X, y0, Z, 'noir', 0, '_coupe')
+    bpy.context.view_layer.update()
+    def bornes(o):
+        ps = [o.matrix_world @ Vector(v) for v in o.bound_box]
+        return [min(p[i] for p in ps) for i in range(3)], [max(p[i] for p in ps) for i in range(3)]
+    cmin, cmax = bornes(c)
+    for o in list(bpy.data.objects):
+        if o.type != 'MESH' or not o.name.startswith(noms): continue
+        omin, omax = bornes(o)
+        if any(omax[i] < cmin[i] or omin[i] > cmax[i] for i in range(3)): continue
+        m = o.modifiers.new('perce', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c; m.solver = 'EXACT'
+        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        o.modifiers.clear(); o.data = me
+    bpy.data.objects.remove(c, do_unlink=True)
 
 def voyant(x, y, z): sphere(.06, x, y, z, 'cyan', 10, 6, 'voyantC')
 
