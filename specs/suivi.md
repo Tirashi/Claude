@@ -362,3 +362,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 13/12 : **Avant l'hiver**, retours en commentaires sur la maquette 17 : bouches des modèles vidées de leurs marchandises figées (10 modèles refaits, vitrine republiée), bouton du tutoriel qui ne clignote plus une fois la fonderie posée, éoliennes face au même vent, barge à une seule porte qui s'abaisse.
 - 13/12 : **Avant l'hiver**, tutoriel de la maquette 17 en listes à cocher pour le bois, le fer et le béton : une ligne par tapis à tracer, consigne et outil qui clignote suivent la ligne en cours.
 - 13/12 : **Avant l'hiver**, maquette 17, lot 1 du confort et du ressenti (`m8/confort.js`) : démolir avec un filtre et par zone (Maj + glisser), R pour pivoter la sélection de la vue plan, part du gisement sous la foreuse, son de l'usine. À juger.
+- 13/12 : **Avant l'hiver**, maquette 17 : gisements plus discrets (moins de blocs, plus petits, enfoncés, couleurs éteintes).
