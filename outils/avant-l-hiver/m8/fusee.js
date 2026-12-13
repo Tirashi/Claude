@@ -17,7 +17,7 @@ const ETAPES=[
   {nom:'Frappe renforcée',court:'Frappe +',don:'plus de frappes orbitales'},
   {nom:'Satellites solaires',court:'Solaire',don:'un pas de tir qui envoie des panneaux solaires en continu : du courant intouchable'},
   {nom:'La fusée du départ',court:'Départ',don:'tout le monde quitte l\'île : fin de la partie'}];
-const PADS=[[-1.9,-1.45],[1.0,-1.45],[-.45,1.5]],ROOFY=3.56;// aires des drones sur le toit du hangar (repère local)
+const PADS=[[-1.9,-1.45],[1.0,-1.45],[-.45,1.5]];let ROOFY=3.56;// aires des drones sur le toit du hangar (repère local)
 const SIGK={drill:1.5,smelter:2.5,gen:3,saw:1,asm1:1.5,cim:3};
 const GH_H={};// hauteur des modèles, mesurée sur les plans (pour l'altitude de travail des drones)
 const NB8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];

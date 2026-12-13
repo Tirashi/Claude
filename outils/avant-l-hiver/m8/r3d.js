@@ -878,6 +878,8 @@ function R3D(){
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%3;ren.shadowMap.needsUpdate=!shF||ck!==shK;shK=ck}
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);
-  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
+  // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)
+  function rebuild(){for(const[id,o]of BR){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e))}BR.clear();firstSync=true;syncBuildings()}
+  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}

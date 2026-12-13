@@ -342,7 +342,9 @@ def hangar():
     cyl(.45, 1.1, 1.3, Y, 1.3, 'coque', 20, .02, 'tourCtl'); cyl(.5, .35, 1.3, Y + 1.1, 1.3, 'vitre', 20, .01, 'vigie')
     cyl(.55, .08, 1.3, Y + 1.45, 1.3, 'graphite', 20, .01, 'toitVigie'); cyl(.015, .6, 1.3, Y + 1.53, 1.3, 'graphite', 6, 0, 'antenne')
     sphere(.04, 1.3, Y + 2.15, 1.3, 'feu', 8, 6, 'baliseH')
-    poser(drone, -1.3, Y + .03, -1.3)
+    avant = set(bpy.data.objects); poser(drone, -1.3, Y + .03, -1.3)
+    dp = vide('DronePose', 0, 0, 0)                        # le jeu le cache : ses vrais drones se posent sur les aires
+    for o in [o for o in bpy.data.objects if o not in avant and o is not dp and o.parent is None]: enfant(o, dp)
     charges = (('minFer', 'roc'), ('acierC', 'lingot'), ('bois', 'rondin'), ('betonC', 'bloc'))
     k = 0
     for face, (ux, uz) in (('+x', (1, 0)), ('-x', (-1, 0)), ('+z', (0, 1)), ('-z', (0, -1))):
