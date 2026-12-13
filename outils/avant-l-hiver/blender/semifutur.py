@@ -576,9 +576,10 @@ def rampe():
     poutre(Pu(.975), Pu(1), .9, .6, 'coque', 'canonR'); poutre(Pu(.988), Pu(1.002), .94, .64, 'sarcelle', 'bagueR')
     # capsule prête au départ, sur la partie plate, panneaux repliés
     c = Pu(.06, .2); t = th(.06)
-    cap = box(.62, .3, .42, *c, 'coque', .08, 'capsule', seg=2); cap.rotation_euler = (0, -t, 0)
+    ec = vide('Capsule', *c)                               # nœud à part : la vitrine le fait partir le long du rail
+    cap = box(.62, .3, .42, *c, 'coque', .08, 'capsule', seg=2); cap.rotation_euler = (0, -t, 0); enfant(cap, ec)
     for o in (-.22, .22):
-        pn = box(.46, .2, .03, c[0], c[1] + .04, o, 'bleuV', 0, 'panneauS'); pn.rotation_euler = (0, -t, 0)
+        pn = box(.46, .2, .03, c[0], c[1] + .04, o, 'bleuV', 0, 'panneauS'); pn.rotation_euler = (0, -t, 0); enfant(pn, ec)
     # deux condensateurs reliés au premier pylône
     for s_ in (-1, 1):
         cx_, cz_ = -2.2, s_ * 1.95

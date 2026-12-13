@@ -16,6 +16,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 #cats{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}#cats::-webkit-scrollbar{display:none}
 #cats button,#bas button{font:600 13px Outfit,sans-serif;color:#e8ecef;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 10px;white-space:nowrap;cursor:pointer}
 #cats button.on{background:#f2b431;color:#1b1f24;border-color:#f2b431}
+#bLancer{background:rgba(70,190,255,.25)!important;border-color:rgba(120,210,255,.6)!important}#bLancer:disabled{opacity:.45}
 #bas{position:fixed;left:10px;right:10px;bottom:12px;padding:10px 12px;z-index:3}
 #ligne{display:flex;align-items:center;gap:10px}
 #ligne .fl{width:44px;height:44px;flex:none;font-size:20px!important;padding:0!important;border-radius:12px!important}
@@ -31,7 +32,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 </style></head><body>
 <div id="haut" class="pn"><h1>Avant l'hiver <span>· les modèles 3D</span></h1><p>Usines semi-futuristes faites dans Blender · glisse pour tourner</p><div id="cats"></div></div>
 <div id="bas" class="pn"><div id="ligne"><button class="fl" id="prec">◀</button><div id="nom"><b>…</b><small></small></div><button class="fl" id="suiv">▶</button></div>
-<div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button></div></div>
+<div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button><button id="bLancer" style="display:none">🚀 Lancer</button></div></div>
 <div id="charge" class="pn">Chargement…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -3696,7 +3697,7 @@ const CATS=[
   {id:'defense',nom:'Défense et fusée',l:[
     ['canon','Canon de défense','3 × 3','Tourelle blanche à double tube sur un pont : le tapis d\'obus passe dessous, de part en part.'],
     ['site','Site de lancement','20 × 18','Hall d\'assemblage à coque claire (cinq bouches de livraison), rails, pas de tir octogonal, tour de service, réservoirs d\'ergols, salle de contrôle et la fusée à six étages.'],
-    ['rampe','Rampe solaire','16 × 6','Étape 5 : rampe électromagnétique courbe, comme un tremplin, qui envoie sans fin des satellites solaires. Hall de chargement à deux bouches, anneaux accélérateurs qui s\'allument l\'un après l\'autre, capsule prête au départ, condensateurs.'],
+    ['rampe','Rampe solaire','16 × 6','Étape 5 : rampe électromagnétique courbe, comme un tremplin, qui envoie sans fin des satellites solaires. Hall de chargement à deux bouches, anneaux accélérateurs qui s\'allument l\'un après l\'autre, capsule prête au départ, condensateurs. Bouton « Lancer » : charge, anneaux qui s\'allument, tir le long de la courbe, panneaux qui se déplient là-haut ; chaque satellite reste une étoile.'],
     ['drone','Drone de construction','—','Quadrirotor de chantier à coque claire : rotors carénés à feux bleus, pinces et projecteur.'],
     ['saboteur','Saboteur','—','Machine pillarde graphite et rouge : six pattes, filet lumineux, œil rouge et pinces.'],
     ['barge','Barge de débarquement','—','Barge ennemie graphite et rouge : rampe avant, cabine à visière rouge, échappement.'],
@@ -3796,13 +3797,13 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   $('desc').textContent=ens?'Toute la catégorie, à la même échelle.':it[3];
   $('charge').style.display='block';
   const ids=ens?c.l.map(x=>x[0]):[it[0]],res=await Promise.all(ids.map(i=>charge(i).catch(()=>null)));if(tok!==jeton)return;$('charge').style.display='none';
-  scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];
+  scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];finTir(true);TIR.cap=null;TIR.anneaux=[];
   const objs=[],boites=[];
   res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);boites.push(new T.Box3().setFromObject(o));
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
       if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
-      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(/^Anneau\d/.test(n.name))ANIM.push(['anneau',n,+n.name.slice(6)]);
+      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
       if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
       if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'})});
   // toute la catégorie : une grille, rangée par rangée
@@ -3817,7 +3818,70 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   const w=ens?0:+((it[2].match(/^(\d+)/)||[])[1]||0),h=ens?0:+((it[2].match(/× (\d+)/)||[])[1]||0);poseGrille(w,h);
   const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=r*.0025;
   const cc=bb.getCenter(new T.Vector3());sun.position.set(cc.x+r*1.2,r*2,cc.z+r*.9);sun.target.position.copy(cc);
+  $('bLancer').style.display=TIR.cap&&!ens?'':'none';
   lumiere()}
+
+// ---- tir de la rampe solaire (bouton « Lancer ») : même courbe que semifutur.rampe, dans le repère du modèle
+const TIR={t:-1,cap:null,anneaux:[],fx:[],etoiles:[],sauve:null,son:null};
+const RX0=-4.5,RL=12.05,RY0=1.67,RH=5.8,U0=.06,UA=k=>.22+k*.72/7;
+const rPos=(u,v)=>v.set(RX0+RL*u,RY0+RH*u*u,0),rAng=u=>Math.atan(2*RH*u/RL);
+const glowM=c=>new T.MeshBasicMaterial({color:c,transparent:true,depthWrite:false});
+const GEO_B=new T.SphereGeometry(1,16,10),GEO_T=new T.TorusGeometry(1,.06,8,40),GEO_H=new T.TorusGeometry(1,.16,8,40);
+function fx(geo,col,pos,o){const m=new T.Mesh(geo,glowM(col));m.position.copy(pos);TIR.cap.parent.add(m);const f=Object.assign({m,age:0,vie:.5,s0:.1,s1:1,a0:1},o);m.scale.setScalar(f.s0);TIR.fx.push(f);return f}
+function bip(){try{const A=TIR.son||(TIR.son=new (window.AudioContext||window.webkitAudioContext)());A.resume();const t=A.currentTime;
+  // charge : bourdonnement qui monte, puis souffle au départ et claquement à la sortie
+  const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.setValueAtTime(55,t);o.frequency.exponentialRampToValueAtTime(220,t+1.4);o.frequency.exponentialRampToValueAtTime(900,t+2.05);
+  const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=700;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+1.3);g.gain.linearRampToValueAtTime(.18,t+2);g.gain.exponentialRampToValueAtTime(.001,t+2.6);
+  o.connect(f).connect(g).connect(A.destination);o.start(t);o.stop(t+2.7);
+  const n=A.createBuffer(1,A.sampleRate*1.2,A.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  const b=A.createBufferSource(),gb=A.createGain(),fb=A.createBiquadFilter();b.buffer=n;fb.type='lowpass';fb.frequency.value=1800;gb.gain.value=.35;b.connect(fb).connect(gb).connect(A.destination);b.start(t+2.05)}catch(e){}}
+function lancer(){if(!TIR.cap||TIR.t>=0)return;TIR.t=0;TIR.n=(TIR.n||0)+1;TIR.cap.userData.u=U0;TIR.sortie=false;TIR.deplie=false;TIR.sauve={ty:O.ty,dist:O.dist,auto:O.auto};O.auto=false;
+  TIR.cap.userData.p0=TIR.cap.userData.p0||TIR.cap.position.clone();TIR.cap.userData.r0=TIR.cap.userData.r0||TIR.cap.rotation.z;$('bLancer').disabled=true;bip()}
+function finTir(vide){for(const f of TIR.fx){f.m.parent&&f.m.parent.remove(f.m);f.m.material.dispose()}TIR.fx.length=0;
+  if(vide){TIR.etoiles.length=0;TIR.retour=undefined}
+  if(TIR.ailes){TIR.ailes.forEach(a=>a.parent&&a.parent.remove(a));TIR.ailes=null}
+  if(TIR.cap&&TIR.cap.userData.p0){TIR.cap.position.copy(TIR.cap.userData.p0);TIR.cap.rotation.z=TIR.cap.userData.r0;TIR.cap.scale.setScalar(1);TIR.cap.visible=true}
+  TIR.anneaux.forEach(a=>{a.scale.setScalar(1);(a.userData.mats||[]).forEach(([m,e0,h])=>{m.emissiveIntensity=e0;m.emissive.setHex(h)})});
+  if(TIR.sauve&&!vide){O.ty=TIR.sauve.ty;O.dist=TIR.sauve.dist;O.auto=TIR.sauve.auto;$('bTour').classList.toggle('on',O.auto)}TIR.sauve=null;TIR.t=-1;
+  const b=$('bLancer');if(b)b.disabled=false}
+const vT=new T.Vector3(),vD=new T.Vector3();
+function tir(dt){
+  for(let i=TIR.fx.length-1;i>=0;i--){const f=TIR.fx[i];f.age+=dt;const k=f.age/f.vie;if(k>=1){f.m.parent&&f.m.parent.remove(f.m);f.m.material.dispose();TIR.fx.splice(i,1);continue}
+    if(f.v)f.m.position.addScaledVector(f.v,dt);if(!f.fixe)f.m.scale.setScalar(f.s0+(f.s1-f.s0)*(1-Math.pow(1-k,2)));f.m.material.opacity=f.a0*(f.scint?(.55+.45*Math.sin(f.age*9+f.scint)):(1-k))}
+  if(TIR.t<0||!TIR.cap)return;const t=TIR.t+=dt,c=TIR.cap,p0=c.userData.p0;
+  // 1. charge (0 → 1,4 s) : les anneaux s'allument un à un en remontant la rampe
+  TIR.anneaux.forEach((a,k)=>{const on=t-(.35+k*.13),ud=a.userData;
+    const halo=(col,s0,s1,vie,a0)=>{const h=fx(GEO_H,col,a.position,{s0,s1,vie,a0});const an=rAng(UA(k));vD.set(Math.cos(an),Math.sin(an),0).add(a.position);h.m.lookAt(vD.applyMatrix4(a.parent.matrixWorld))};
+    if(on>0&&ud.allume!==TIR.n){ud.allume=TIR.n;halo(0x3cc8ff,.8,.95,Math.max(.5,1.6-t),.95)}
+    if(t>=1.45&&ud.passe!==TIR.n&&(c.userData.u||0)>=UA(k)){ud.passe=TIR.n;halo(0xe8fbff,.5,1.3,.45,1)}let s=1;if(on>0&&t<1.45)s=1+.22*Math.exp(-on*5)+.05;
+    if(t>=1.45&&t<2.3){const u=c.userData.u||U0,d=Math.abs(u-UA(k));s=1.05+.45*Math.max(0,1-d/.06)}if(t>=2.3)s=1+.05*Math.max(0,1-(t-2.3)/1.2);a.scale.setScalar(s);
+    if(!a.userData.mats){a.userData.mats=[];a.traverse(m=>{if(m.isMesh&&m.material.emissive){m.material=m.material.clone();a.userData.mats.push([m.material,m.material.emissiveIntensity,m.material.emissive.getHex()])}})}
+    const g=Math.min(1,(s-1)*5);for(const[m,e0,h]of a.userData.mats){if(m.name==='graphite')continue;m.emissive.setHex(g>.02?0x5fd6ff:h);m.emissiveIntensity=g>.02?Math.max(e0,.3)+3.5*g:e0}});
+  if(t<1.45){const q=.5+.5*Math.sin(t*40);c.position.copy(p0).y+=.006*q*t}
+  // 2. accélération le long de la courbe (1,45 → 2,05 s)
+  else if(t<2.05){const s=(t-1.45)/.6,u=U0+(1-U0)*s*s*s;c.userData.u=u;rPos(u,c.position);c.position.y+=p0.y-(RY0+RH*U0*U0);c.rotation.z=c.userData.r0+rAng(u)-rAng(U0);
+    if(Math.random()<.9)fx(GEO_B,0x7fe3ff,c.position,{s0:.18,s1:.03,vie:.45,a0:.8})}
+  // 3. sortie : éclair, onde de choc, puis vol en ligne droite qui accélère
+  else{if(!TIR.sortie){TIR.sortie=true;rPos(1,vT);vT.y+=p0.y-(RY0+RH*U0*U0);TIR.p1=vT.clone();const a=rAng(1);TIR.dir=new T.Vector3(Math.cos(a),Math.sin(a),0);
+      fx(GEO_B,0xffffff,vT,{s0:.3,s1:2.2,vie:.35});fx(GEO_B,0x9fe8ff,vT,{s0:.5,s1:3.5,vie:.7,a0:.5});
+      const o=fx(GEO_T,0xcff4ff,vT,{s0:.4,s1:4.5,vie:.8,a0:.9});o.m.rotation.y=Math.PI/2;o.m.rotation.x=0;o.m.lookAt(vT.clone().add(TIR.dir).applyMatrix4(c.parent.matrixWorld));
+      for(let i=0;i<10;i++){const v=new T.Vector3(Math.random()-.5,Math.random()*.4,Math.random()-.5).multiplyScalar(5).addScaledVector(TIR.dir,2);fx(GEO_B,0xbff0ff,vT,{s0:.09,s1:.02,vie:.6,v})}}
+    const f=t-2.05,d=8*f+9*f*f;c.position.copy(TIR.p1).addScaledVector(TIR.dir,d);
+    if(f<1.4&&Math.random()<.8)fx(GEO_B,0x8fe6ff,c.position,{s0:.15,s1:.04,vie:.6,a0:.7});
+    // 4. là-haut, il déplie ses panneaux, puis devient une étoile de plus
+    if(f>1.2&&!TIR.deplie){TIR.deplie=true;const m=new T.MeshStandardMaterial({color:0x2c5fd0,emissive:0x2850c8,emissiveIntensity:.7,metalness:.3,roughness:.4});TIR.ailes=[-1,1].map(s=>{const a=new T.Mesh(new T.BoxGeometry(.5,.03,1.3),m);a.position.set(0,.05,s*.85);a.scale.z=.01;c.add(a);return a})}
+    if(TIR.ailes)TIR.ailes.forEach(a=>{a.scale.z=Math.min(1,a.scale.z+dt*1.8);a.position.z=Math.sign(a.position.z)*(.2+.65*a.scale.z)});
+    if(f>2.4&&c.visible){c.visible=false;if(TIR.ailes){TIR.ailes.forEach(a=>a.parent&&a.parent.remove(a));TIR.ailes=null}
+      fx(GEO_B,0xffffff,c.position,{s0:.5,s1:1.6,vie:.4});TIR.etoiles.push(c.position.clone())}
+    // la caméra suit un peu la montée puis revient
+    const sv=TIR.sauve,k=Math.min(1,f/1.2)*(f<2.6?1:Math.max(0,1-(f-2.6)/1));O.ty=sv.ty+Math.min(6,(c.position.y-sv.ty)*.45)*k;O.dist=sv.dist*(1+.45*k);
+    if(f>3.8){const e=TIR.etoiles;finTir(false);c.scale.setScalar(.01);TIR.etoiles=e;TIR.retour=0}}
+}
+// les satellites déjà lancés scintillent au-dessus de la rampe ; la capsule suivante sort du hall
+function constellation(dt){if(!TIR.cap)return;if(TIR.retour!==undefined&&TIR.t<0){TIR.retour+=dt;const k=Math.min(1,TIR.retour/.8);TIR.cap.scale.setScalar(k);TIR.cap.position.copy(TIR.cap.userData.p0);TIR.cap.position.x-=(1-k)*.9;if(k>=1)TIR.retour=undefined}
+  TIR.lent=(TIR.lent||0)+dt;if(TIR.lent<.25)return;TIR.lent=0;
+  for(const p of TIR.etoiles.slice(-24))if(Math.random()<.35)fx(GEO_B,0xfff6d8,p,{s0:.32,s1:.32,vie:.5,a0:.9,fixe:true,scint:Math.random()*6})}
+$('bLancer').onclick=lancer;
 const tmp=new T.Vector3();let last=performance.now(),tt=0;
 function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.idle+=dt;
   if(O.auto&&O.idle>2.5)O.yaw+=dt*.18;
@@ -3827,9 +3891,10 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
     else if(a==='sweep')n.rotation.y=Math.sin(tt*v)*.9;else if(a==='grue')n.rotation.y=Math.sin(tt*v)*.52;else if(a==='bras')n.rotation.y=Math.sin(tt*1.3+n.id)*.8;
     else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
     else if(a==='manche'){n.rotation.y=-.6+.25*Math.sin(tt*.7);n.rotation.z=-.15+.05*Math.sin(tt*3.1)}
-    else if(a==='anneau'){const k=Math.max(0,Math.sin(tt*3.2-v*.75));n.scale.setScalar(1+.16*k*k)}
+    else if(a==='anneau'){if(TIR.t>=0)continue;const k=Math.max(0,Math.sin(tt*3.2-v*.75));n.scale.setScalar(1+.16*k*k)}
     else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
     else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
+  tir(dt);constellation(dt);
   for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
   for(const e of ETQ){const b=new T.Box3().setFromObject(e.o);tmp.set((b.min.x+b.max.x)/2,b.max.y+.2,(b.min.z+b.max.z)/2).project(cam);e.el.style.left=((tmp.x+1)/2*innerWidth)+'px';e.el.style.top=((1-tmp.y)/2*innerHeight)+'px';e.el.style.display=tmp.z<1?'block':'none'}
   ren.render(scene,cam);requestAnimationFrame(boucle)}
