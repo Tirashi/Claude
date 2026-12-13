@@ -146,7 +146,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   if(ens){objs.forEach(([o,id])=>{const it=c.l.find(q=>q[0]===id),el=document.createElement('div');el.className='etq';el.textContent=it[1];document.body.appendChild(el);ETQ.push({el,o})})}
   courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);
   const w=ens?0:+((it[2].match(/^(\d+)/)||[])[1]||0),h=ens?0:+((it[2].match(/× (\d+)/)||[])[1]||0);poseGrille(w,h);
-  const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();
+  const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=r*.0025;
   const cc=bb.getCenter(new T.Vector3());sun.position.set(cc.x+r*1.2,r*2,cc.z+r*.9);sun.target.position.copy(cc);
   lumiere()}
 const tmp=new T.Vector3();let last=performance.now(),tt=0;

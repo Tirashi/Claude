@@ -458,11 +458,11 @@ def site():
     box(.7, .15, .7, ax, B + CH + .04, az, 'graphite', .02, 'socleAnt'); cyl(.11, .9, ax, B + CH + .19, az, 'coqueF', 14, .01, 'matAnt')
     box(.34, .2, .28, ax, B + CH + 1.09, az, 'graphite', .02, 'fourche')
     ea = vide('antenneSuivi', ax, B + CH + 1.29, az)
-    prof = [(.06, 0), (.3, .04), (.55, .13), (.72, .26), (.69, .28), (.53, .16), (.29, .075), (.06, .04)]
-    pa = [tour(prof, 0, 0, 0, 'coque', 32, 'parabole'), cyl(.08, .06, 0, -.05, 0, 'graphite', 12, .01, 'moyeuAnt'), cyl(.015, .58, 0, .04, 0, 'graphite', 6, 0, 'source'),
+    prof = [(.06, 0), (.3, .04), (.55, .13), (.72, .26), (.7, .33), (.5, .21), (.27, .13), (.06, .1)]   # coupelle épaisse : pas de scintillement de loin
+    pa = [tour(prof, 0, 0, 0, 'coque', 32, 'parabole'), cyl(.08, .06, 0, -.05, 0, 'graphite', 12, .01, 'moyeuAnt'), cyl(.02, .52, 0, .1, 0, 'graphite', 6, 0, 'source'),
           cyl(.05, .1, 0, .58, 0, 'graphite', 10, .01, 'cornet')]
     for k in range(3):
-        a = k * 2 * math.pi / 3; pa.append(barre((.67 * math.cos(a), .26, .67 * math.sin(a)), (0, .6, 0), .012, 'graphite', 6, 'haubanAnt'))
+        a = k * 2 * math.pi / 3; pa.append(barre((.66 * math.cos(a), .31, .66 * math.sin(a)), (0, .6, 0), .018, 'graphite', 6, 'haubanAnt'))
     for o_ in pa: o_.parent = ea
     ea.rotation_euler[0] = math.radians(-35)
     voyant(cx - CW / 2 + .2, B + CH + .06, cz - CD / 2 + .2)
