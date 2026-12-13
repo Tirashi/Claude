@@ -531,58 +531,61 @@ def fusee(RX, PY, RZ):
 
 # ---------------------------------------------------------------- rampe solaire (12 × 6, étape 5) : rampe électromagnétique
 def rampe():
-    """pas de tir des satellites solaires : un hall de chargement à l'arrière (deux bouches), une longue rampe inclinée
-       sur pylônes, des anneaux accélérateurs qui s'allument l'un après l'autre (Anneau0..n), une capsule prête au départ,
-       deux condensateurs reliés à la rampe ; on le reconnaît d'un coup d'œil, rien à voir avec la grande fusée"""
-    B = socleC(11.86, 5.86)
-    # ---- hall de chargement
-    hx0, hx1 = -5.2, -2.2; HW, HH = 3.6, 1.9
+    """pas de tir des satellites solaires (16 × 6) : un hall de chargement à l'arrière (deux bouches), une rampe courbe
+       qui part à plat et se redresse comme un tremplin, sur pylônes ; des anneaux accélérateurs qui s'allument l'un après
+       l'autre (Anneau0..n) ; une capsule prête au départ, deux condensateurs ; rien à voir avec la grande fusée"""
+    B = socleC(15.86, 5.86)
+    # ---- hall de chargement, assez large pour ses deux bouches
+    hx0, hx1 = -7.2, -4.2; HW, HH = 4.6, 1.9
     corps(hx1 - hx0, HH, HW, (hx0 + hx1) / 2, B, 0, 'sarcelle', yb=.35)
     box(hx1 - hx0 - .5, .04, HW - .5, (hx0 + hx1) / 2, B + HH, 0, 'graphite', .01, 'toitR')
     for k in range(3):                                     # capsules en attente sur le toit
         x = hx0 + .65 + k * .8
         box(.5, .08, .7, x, B + HH + .04, 0, 'graphite', .02, 'berceau')
         box(.36, .3, .56, x, B + HH + .12, 0, 'coque', .08, 'capsuleS', seg=2); box(.38, .06, .58, x, B + HH + .26, 0, 'sarcelle', .02, 'bandeCap')
-    ouies(hx0 + 1.5, B + .9, HW / 2, 4, 'x', 1.2)
+    for s_ in (-1, 1): ouies((hx0 + hx1) / 2, B + 1.0, s_ * HW / 2, 4, 'x', 1.4)
     voyant(hx1 - .2, B + HH + .06, HW / 2 - .2)
-    bouche(-6, -1.5, '-x', True, 6 + hx0, ('acierC', 'lingot')); bouche(-6, 1.5, '-x', True, 6 + hx0, ('cuivre', 'lingot'))
-    # ---- la rampe : de l'avant du hall jusqu'à la bouche de tir, en pente
-    x0, y0, x1, y1 = hx1 - .3, B + 1.25, 5.65, B + 5.5
-    th = math.atan2(y1 - y0, x1 - x0); L = math.hypot(x1 - x0, y1 - y0)
-    def P(t, dy=0): return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + dy, 0)
-    def yA(x): return y0 + (x - x0) * math.tan(th)
-    poutre(P(0), P(1), .6, .26, 'graphite', 'rail')
-    poutre(P(0, .16), P(1, .16), .26, .08, 'coque', 'glissiere')
-    for o in (-.22, .22): poutre((x0, y0 + .16, o), (x1, y1 + .16, o), .04, .05, 'lumBleu', 'filetRail')
-    # pylônes : base, fût, tête prise dans la poutre
-    for x in (-.6, 1.4, 3.4, 5.1):
-        h = yA(x) - .1 - B
-        box(.9, .18, .9, x, B, 0, 'graphite', .03, 'baseP'); box(.38, h, .48, x, B + .18, 0, 'coque', .04, 'pylone')
-        box(.42, .1, .52, x, B + .18 + h * .45, 0, 'sarcelle', .01, 'bandeP')
-    # anneaux accélérateurs : collier clair autour du rail, anneau lumineux, animés l'un après l'autre
-    n = 7
+    bouche(-8, -1.5, '-x', True, 8 + hx0, ('acierC', 'lingot')); bouche(-8, 1.5, '-x', True, 8 + hx0, ('cuivre', 'lingot'))
+    # ---- la rampe courbe : y = y0 + H u², à plat au départ, raide au bout
+    x0, x1, y0, H = hx1 - .3, 7.55, B + 1.25, 5.8
+    L = x1 - x0
+    def Y(x): u = (x - x0) / L; return y0 + H * u * u
+    def Pu(u, dy=0): x = x0 + L * u; return (x, Y(x) + dy, 0)
+    def th(u): return math.atan(2 * H * u / L)
+    N = 18; us = [i / N for i in range(N + 1)]
+    for (a_, b_) in zip(us, us[1:]):
+        poutre(Pu(a_), Pu(b_), .6, .26, 'graphite', 'rail')
+        poutre(Pu(a_, .16), Pu(b_, .16), .26, .08, 'coque', 'glissiere')
+        for o in (-.22, .22):
+            A, Bq = Pu(a_, .16), Pu(b_, .16); poutre((A[0], A[1], o), (Bq[0], Bq[1], o), .04, .05, 'lumBleu', 'filetRail')
+    # pylônes : fût étroit (pris dans la poutre même où elle est raide), base, bague
+    for x in (-2.2, .8, 3.6, 5.9):
+        h = Y(x) - B
+        box(.9, .18, .9, x, B, 0, 'graphite', .03, 'baseP'); box(.3, h - .18, .48, x, B + .18, 0, 'coque', .04, 'pylone')
+        box(.34, .1, .52, x, B + .18 + (h - .18) * .45, 0, 'sarcelle', .01, 'bandeP')
+    # anneaux accélérateurs le long de la courbe
+    n = 8
     for k in range(n):
-        t = .14 + k * .75 / (n - 1); c = P(t)
-        a_, b_ = P(t - .012), P(t + .012)
-        poutre(a_, b_, .78, .46, 'coque', 'collier')
+        u = .22 + k * .72 / (n - 1); c = Pu(u); t = th(u)
+        poutre(Pu(u - .008), Pu(u + .008), .78, .46, 'coque', 'collier')
         e = vide('Anneau%d' % k, *c)
-        r = tore(.47, .07, *c, 'lumBleu' if k < n - 1 else 'cyan', 32, 8, 'anneau'); r.rotation_euler = (0, math.pi / 2 - th, 0)
-        g = tore(.5, .04, *c, 'graphite', 32, 6, 'cercleA'); g.rotation_euler = (0, math.pi / 2 - th, 0)
+        r = tore(.47, .07, *c, 'lumBleu' if k < n - 1 else 'cyan', 32, 8, 'anneau'); r.rotation_euler = (0, math.pi / 2 - t, 0)
+        g = tore(.5, .04, *c, 'graphite', 32, 6, 'cercleA'); g.rotation_euler = (0, math.pi / 2 - t, 0)
         enfant(r, e); enfant(g, e)
-    # bouche de tir au bout
-    poutre(P(.975), P(1), .9, .6, 'coque', 'canonR'); poutre(P(.985), P(1.002), .94, .64, 'sarcelle', 'bagueR')
-    # capsule prête au départ, posée sur la glissière, panneaux repliés
-    c = P(.06, .2)
-    cap = box(.62, .3, .42, *c, 'coque', .08, 'capsule', seg=2); cap.rotation_euler = (0, -th, 0)
+    # bouche de tir au bout, dans l'axe de la fin de la courbe
+    poutre(Pu(.975), Pu(1), .9, .6, 'coque', 'canonR'); poutre(Pu(.988), Pu(1.002), .94, .64, 'sarcelle', 'bagueR')
+    # capsule prête au départ, sur la partie plate, panneaux repliés
+    c = Pu(.06, .2); t = th(.06)
+    cap = box(.62, .3, .42, *c, 'coque', .08, 'capsule', seg=2); cap.rotation_euler = (0, -t, 0)
     for o in (-.22, .22):
-        pn = box(.46, .2, .03, c[0], c[1] + .04, o, 'bleuV', 0, 'panneauS'); pn.rotation_euler = (0, -th, 0)
+        pn = box(.46, .2, .03, c[0], c[1] + .04, o, 'bleuV', 0, 'panneauS'); pn.rotation_euler = (0, -t, 0)
     # deux condensateurs reliés au premier pylône
     for s_ in (-1, 1):
-        cx_, cz_ = -.6, s_ * 1.95
+        cx_, cz_ = -2.2, s_ * 1.95
         cyl(.5, .12, cx_, B, cz_, 'graphite', 24, .02, 'socleCo')
         cyl(.4, 1.5, cx_, B + .12, cz_, 'coque', 24, .03, 'condensateur')
         cyl(.41, .1, cx_, B + .95, cz_, 'sarcelle', 24, 0, 'bagueCo'); cyl(.3, .06, cx_, B + 1.62, cz_, 'graphite', 20, .01, 'capCo')
-        tuyau([(cx_, B + 1.2, s_ * 1.56), (cx_, B + 1.2, s_ * .23)], .07, 'graphite', brides=False)
+        tuyau([(cx_, B + 1.0, s_ * 1.56), (cx_, B + 1.0, s_ * .23)], .07, 'graphite', brides=False)
 
 # ---------------------------------------------------------------- logistique (13/12) : châssis graphite sur un pied central, bords clairs
 def _chassisSF(L, x=0, z=0, pieds=True):
