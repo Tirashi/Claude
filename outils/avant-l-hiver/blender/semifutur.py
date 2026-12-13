@@ -451,7 +451,7 @@ def site():
     # ---- salle de contrôle et parabole de suivi sur le toit
     cx, cz, CW, CH, CD = -.2, 6.7, 4.0, 1.8, 2.4
     corps(CW, CH, CD, cx, B, cz, 'bleuV', yb=.3)
-    box(3.0, .3, .05, cx, B + 1.0, cz - CD / 2 - .01, 'ecran', 0, 'baieC')
+    box(2.5, .3, .05, cx - .45, B + 1.0, cz - CD / 2 - .01, 'ecran', 0, 'baieC')   # s'arrête avant la porte (plus de chevauchement qui clignote)
     box(.8, 1.1, .05, cx + 1.5, B + .2, cz - CD / 2 - .01, 'graphite', .01, 'porteC')
     box(CW - .4, .04, CD - .4, cx, B + CH, cz, 'graphite', .01, 'toitC')
     ax, az = cx + 1.0, cz + .2
