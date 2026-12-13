@@ -529,6 +529,61 @@ def fusee(RX, PY, RZ):
     dans(e, L)
     fu.location = G(RX, PY + .62, RZ)
 
+# ---------------------------------------------------------------- rampe solaire (12 × 6, étape 5) : rampe électromagnétique
+def rampe():
+    """pas de tir des satellites solaires : un hall de chargement à l'arrière (deux bouches), une longue rampe inclinée
+       sur pylônes, des anneaux accélérateurs qui s'allument l'un après l'autre (Anneau0..n), une capsule prête au départ,
+       deux condensateurs reliés à la rampe ; on le reconnaît d'un coup d'œil, rien à voir avec la grande fusée"""
+    B = socleC(11.86, 5.86)
+    # ---- hall de chargement
+    hx0, hx1 = -5.2, -2.2; HW, HH = 3.6, 1.9
+    corps(hx1 - hx0, HH, HW, (hx0 + hx1) / 2, B, 0, 'sarcelle', yb=.35)
+    box(hx1 - hx0 - .5, .04, HW - .5, (hx0 + hx1) / 2, B + HH, 0, 'graphite', .01, 'toitR')
+    for k in range(3):                                     # capsules en attente sur le toit
+        x = hx0 + .65 + k * .8
+        box(.5, .08, .7, x, B + HH + .04, 0, 'graphite', .02, 'berceau')
+        box(.36, .3, .56, x, B + HH + .12, 0, 'coque', .08, 'capsuleS', seg=2); box(.38, .06, .58, x, B + HH + .26, 0, 'sarcelle', .02, 'bandeCap')
+    ouies(hx0 + 1.5, B + .9, HW / 2, 4, 'x', 1.2)
+    voyant(hx1 - .2, B + HH + .06, HW / 2 - .2)
+    bouche(-6, -1.5, '-x', True, 6 + hx0, ('acierC', 'lingot')); bouche(-6, 1.5, '-x', True, 6 + hx0, ('cuivre', 'lingot'))
+    # ---- la rampe : de l'avant du hall jusqu'à la bouche de tir, en pente
+    x0, y0, x1, y1 = hx1 - .3, B + 1.25, 5.65, B + 5.5
+    th = math.atan2(y1 - y0, x1 - x0); L = math.hypot(x1 - x0, y1 - y0)
+    def P(t, dy=0): return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + dy, 0)
+    def yA(x): return y0 + (x - x0) * math.tan(th)
+    poutre(P(0), P(1), .6, .26, 'graphite', 'rail')
+    poutre(P(0, .16), P(1, .16), .26, .08, 'coque', 'glissiere')
+    for o in (-.22, .22): poutre((x0, y0 + .16, o), (x1, y1 + .16, o), .04, .05, 'lumBleu', 'filetRail')
+    # pylônes : base, fût, tête prise dans la poutre
+    for x in (-.6, 1.4, 3.4, 5.1):
+        h = yA(x) - .1 - B
+        box(.9, .18, .9, x, B, 0, 'graphite', .03, 'baseP'); box(.38, h, .48, x, B + .18, 0, 'coque', .04, 'pylone')
+        box(.42, .1, .52, x, B + .18 + h * .45, 0, 'sarcelle', .01, 'bandeP')
+    # anneaux accélérateurs : collier clair autour du rail, anneau lumineux, animés l'un après l'autre
+    n = 7
+    for k in range(n):
+        t = .14 + k * .75 / (n - 1); c = P(t)
+        a_, b_ = P(t - .012), P(t + .012)
+        poutre(a_, b_, .78, .46, 'coque', 'collier')
+        e = vide('Anneau%d' % k, *c)
+        r = tore(.47, .07, *c, 'lumBleu' if k < n - 1 else 'cyan', 32, 8, 'anneau'); r.rotation_euler = (0, math.pi / 2 - th, 0)
+        g = tore(.5, .04, *c, 'graphite', 32, 6, 'cercleA'); g.rotation_euler = (0, math.pi / 2 - th, 0)
+        enfant(r, e); enfant(g, e)
+    # bouche de tir au bout
+    poutre(P(.975), P(1), .9, .6, 'coque', 'canonR'); poutre(P(.985), P(1.002), .94, .64, 'sarcelle', 'bagueR')
+    # capsule prête au départ, posée sur la glissière, panneaux repliés
+    c = P(.06, .2)
+    cap = box(.62, .3, .42, *c, 'coque', .08, 'capsule', seg=2); cap.rotation_euler = (0, -th, 0)
+    for o in (-.22, .22):
+        pn = box(.46, .2, .03, c[0], c[1] + .04, o, 'bleuV', 0, 'panneauS'); pn.rotation_euler = (0, -th, 0)
+    # deux condensateurs reliés au premier pylône
+    for s_ in (-1, 1):
+        cx_, cz_ = -.6, s_ * 1.95
+        cyl(.5, .12, cx_, B, cz_, 'graphite', 24, .02, 'socleCo')
+        cyl(.4, 1.5, cx_, B + .12, cz_, 'coque', 24, .03, 'condensateur')
+        cyl(.41, .1, cx_, B + .95, cz_, 'sarcelle', 24, 0, 'bagueCo'); cyl(.3, .06, cx_, B + 1.62, cz_, 'graphite', 20, .01, 'capCo')
+        tuyau([(cx_, B + 1.2, s_ * 1.56), (cx_, B + 1.2, s_ * .23)], .07, 'graphite', brides=False)
+
 # ---------------------------------------------------------------- logistique (13/12) : châssis graphite sur un pied central, bords clairs
 def _chassisSF(L, x=0, z=0, pieds=True):
     """tronçon droit le long de x : longerons graphite, bords en coque claire, bande à tasseaux ; un pied central et sa traverse"""
@@ -669,6 +724,7 @@ MODELES = {
     'stockage': (stockage, dict(taille=1024)),
     'canon': (canon, dict(taille=1024)),
     'site': (site, dict(taille=2048, distance=1.6)),
+    'rampe': (rampe, dict(taille=1024)),
     'tapis': (tapis, dict(taille=512)), 'tapis-virage': (tapis_virage, dict(taille=512)),
     'fusionneur': (fusionneur, dict(taille=512)),
     'separateur': (separateur, dict(taille=512)),

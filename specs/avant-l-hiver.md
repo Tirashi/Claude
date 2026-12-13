@@ -427,6 +427,7 @@ On construit dessus : **plateformes pétrolières**, **pompes à eau** pour cert
 - **Étape 5, les satellites solaires** : plutôt qu'un seul lancement, l'étape débloque un **pas de tir spécial**. On l'alimente en ressources par tapis, et il **envoie un satellite dès que la quantité est atteinte**, sans fin. Chaque satellite ajoute un peu de courant intouchable.
   - C'est un débouché sans fin pour l'usine en fin de partie, et un choix : satellites ou fusée du départ et défense.
   - Ces lancements répétés ne déclenchent **pas** de grosse attaque, ils font juste monter un peu la signature (pour ne pas punir le joueur qui réussit) : **confirmé le 12/12**.
+  - **Fin de partie, les deux en même temps** (précisé le 13/12) : le site de lancement continue d'assembler la fusée de l'étape 6 pendant que la **rampe solaire**, un bâtiment à part, envoie ses satellites ; le joueur partage sa production avec des séparateurs (satellites, fusée, défense). Modèle : **rampe électromagnétique** (12 × 6, `semifutur.rampe`, choisie le 13/12 plutôt qu'un petit pas de tir à fusées réutilisables, pour ne pas la confondre avec le site) : hall de chargement à deux bouches (arrière, z ±1,5), rampe inclinée sur quatre pylônes, sept anneaux accélérateurs qui s'allument l'un après l'autre (`Anneau0..6`, animation `anneau` de la vitrine), capsule prête au départ, condensateurs.
 
 ### À trancher
 - Les ressources demandées par chaque lancement.
