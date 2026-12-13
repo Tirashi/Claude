@@ -412,7 +412,7 @@ def site():
     tore(4.3, .06, RX, B + .01, RZ, 'orange', 64, 4, 'cercle').scale = (1, 1, .25)
     o = cyl(3.0, .95, RX, B, RZ, 'graphite', 8, .05, 'pasDeTir'); o.rotation_euler[2] = math.pi / 8
     cyl(2.6, .17, RX, B + .9, RZ, 'coqueF', 40, .02, 'plateau')
-    cyl(2.62, .04, RX, B + .96, RZ, 'lumBleu', 40, 0, 'lisere')
+    cyl(2.7, .06, RX, B + .95, RZ, 'lumBleu', 40, 0, 'lisere')   # dépasse franchement du plateau : pas de scintillement
     cyl(1.08, .02, RX, PY, RZ, 'noir', 24, 0, 'trou')
     cyl(1.1, .58, RX, PY, RZ, 'graphite', 40, .01, 'anneau', ouvert=True); cyl(1.0, .58, RX, PY, RZ, 'graphite', 40, 0, 'anneauI', ouvert=True)
     tore(1.05, .06, RX, PY + .58, RZ, 'coque', 40, 6, 'bordAnneau')
@@ -423,7 +423,7 @@ def site():
     ap = 3.0 * math.cos(math.pi / 8)
     box(.06, .62, 1.9, RX + ap, B + .08, RZ, 'noir', 0, 'sortieFl')
     c0, c1 = RX + ap, 9.75
-    box(c1 - c0, .02, 2.3, (c0 + c1) / 2, B, RZ, 'noir', 0, 'fondCarneau')
+    box(c1 - c0, .03, 2.3, (c0 + c1) / 2, B, RZ, 'noir', 0, 'fondCarneau')
     for o in (-1.3, 1.3): box(c1 - c0, .5, .3, (c0 + c1) / 2, B, RZ + o, 'graphite', .03, 'muretC')
     prisme([(c0, B + .7), (c0, B), (c0 + 1.8, B)], RZ - 1.15, RZ + 1.15, 'coqueF', 'deflecteur', .02)
     # ---- tour de service : colonne claire à nervures graphite, bras vers la fusée
@@ -473,7 +473,7 @@ def site():
         box(.3, .7, 1.2, x, B + 7.6, z, 'graphite', .03, 'rampeProj', ry)
         for o_ in (-.38, 0, .38): box(.05, .28, .3, x + .16 * math.cos(-ry) - o_ * math.sin(-ry), B + 7.8, z + .16 * math.sin(-ry) + o_ * math.cos(-ry), 'lampe', 0, 'projecteur', ry)
     # ---- marquage au sol
-    for i in range(9): box(.9, .01, .22, -1.5 + i * 1.15, B, -8.35, 'orange' if i % 2 == 0 else 'graphite', 0, 'bande')
+    for i in range(9): box(.9, .025, .22, -1.5 + i * 1.15, B, -8.35, 'orange' if i % 2 == 0 else 'graphite', 0, 'bande')
     t = texte('01', 1.2, -.4, B + .005, -6.3, 'graphite', .004, 0, 'numero', 0, 4); t.rotation_euler = (0, 0, math.pi / 2)
     fusee(RX, PY, RZ)
 
