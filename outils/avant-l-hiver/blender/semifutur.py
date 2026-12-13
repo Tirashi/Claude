@@ -508,29 +508,130 @@ def fusee(RX, PY, RZ):
     dans(e, L)
     fu.location = G(RX, PY + .62, RZ)
 
-# ---------------------------------------------------------------- logistique et unités : mêmes formes, nouvelles couleurs
-DRONE = dict(jaune='coque', gris='graphite', acier='graphite', acierC='coqueF')
-def _tapis(f, extra=None):
-    def g():
-        avant = set(bpy.data.objects); f(); nv = [o for o in bpy.data.objects if o not in avant]
-        t = dict(gris='graphite', acier='graphite', jaune='coque', galva='acierC'); t.update(extra or {})
-        repeindre(t, nv)
-    return g
-def drone():
-    import objets
-    avant = set(bpy.data.objects); objets.drone(); nv = [o for o in bpy.data.objects if o not in avant]
-    repeindre(DRONE, nv)
-    box(.52, .04, .38, 0, .37, 0, 'bleuV', .01, 'bandeD'); cyl(.08, .02, 0, .28, 0, 'lumBleu', 16, 0, 'feuDessous')
-def saboteur():
-    import objets
-    avant = set(bpy.data.objects); objets.saboteur(); nv = [o for o in bpy.data.objects if o not in avant]
-    repeindre(dict(acier='graphite', rouille='rouge', jaune='orange'), nv)
-def barge():
-    import objets
-    avant = set(bpy.data.objects); objets.barge(); nv = [o for o in bpy.data.objects if o not in avant]
-    repeindre(dict(rouille='graphite', acier='coqueF', blanc='coque', jaune='orange', gris='graphite', caisseB='bleuV'), nv)
+# ---------------------------------------------------------------- logistique (13/12) : châssis graphite sur un pied central, bords clairs
+def _chassisSF(L, x=0, z=0, pieds=True):
+    """tronçon droit le long de x : longerons graphite, bords en coque claire, bande à tasseaux ; un pied central et sa traverse"""
+    for o in (-.43, .43):
+        box(L, .14, .08, x, BH - .18, z + o, 'graphite', .02, 'longeron')
+        box(L, .05, .07, x, BH - .04, z + o, 'coque', .015, 'rebord')
+    box(L, .025, .76, x, BH - .035, z, 'caout', 0, 'bande')
+    t = box(.03, .008, .72, x - L / 2 + .06, BH - .012, z, 'graphite', 0, 'tasseau'); reseau(t, max(1, int(L / .125)), dx=.125)
+    r = cyl(.04, .78, x - L / 2 + .12, BH - .085, z - .39, 'acierC', 12, 0, 'rouleau', 'z'); reseau(r, max(1, int(L / .25)), dx=.25)
+    if pieds:
+        box(.22, .06, .96, x, BH - .24, z, 'graphite', .015, 'traverse')
+        box(.2, BH - .24, .5, x, 0, z, 'graphite', .03, 'pied')
+        box(.42, .04, .74, x, 0, z, 'coqueF', .015, 'semelle')
+def tapis(): _chassisSF(1.0)
+def tapis_virage():
+    """quart de cercle : entre par -x, sort par +z (centre de l'arc au coin (-.5, .5))"""
+    cx, cz = -.5, .5; N = 10
+    def arc(r, y, h, w, m, nom, n=N):
+        pts = [(cx + r * math.sin(i / n * math.pi / 2), cz - r * math.cos(i / n * math.pi / 2)) for i in range(n + 1)]
+        for (a_, b_) in zip(pts, pts[1:]): poutre((a_[0], y, a_[1]), (b_[0], y, b_[1]), w, h, m, nom)
+    arc(.93, BH - .11, .14, .08, 'graphite', 'longeron'); arc(.93, BH - .015, .05, .07, 'coque', 'rebord')
+    arc(.08, BH - .11, .14, .06, 'graphite', 'longeron', 2); arc(.08, BH - .015, .05, .05, 'coque', 'rebord', 2)   # arc intérieur court : peu de segments
+    bm = bmesh.new(); vs = []
+    for i in range(N + 1):
+        a_ = i / N * math.pi / 2
+        for r in (.1, .9): vs.append(bm.verts.new(G(cx + r * math.sin(a_), BH - .015, cz - r * math.cos(a_))))
+    for i in range(N): bm.faces.new((vs[i * 2], vs[i * 2 + 1], vs[i * 2 + 3], vs[i * 2 + 2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        if f.normal.z < 0: f.normal_flip()
+    o = obj_bm(bm, 'bandeV', M['caout']); m_ = o.modifiers.new('ep', 'SOLIDIFY'); m_.thickness = .03
+    for k in range(5):
+        a_ = (k + .5) / 5 * math.pi / 2
+        barre((cx + .1 * math.sin(a_), BH - .085, cz - .1 * math.cos(a_)), (cx + .9 * math.sin(a_), BH - .085, cz - .9 * math.cos(a_)), .04, 'acierC', 10, 'rouleau')
+    a_ = math.pi / 4; x0, z0 = cx + .03 * math.sin(a_), cz - .03 * math.cos(a_); x1, z1 = cx + .97 * math.sin(a_), cz - .97 * math.cos(a_)
+    poutre((x0, BH - .21, z0), (x1, BH - .21, z1), .22, .06, 'graphite', 'traverse')
+    px, pz = cx + .5 * math.sin(a_), cz - .5 * math.cos(a_)
+    box(.3, BH - .24, .3, px, 0, pz, 'graphite', .03, 'pied'); box(.5, .04, .5, px, 0, pz, 'coqueF', .015, 'semelle')
+def _boitierSF(accent, entrees, sorties):
+    """aiguillage 1 × 1 : carter arrondi traversé par le tapis, bouches sombres sur les quatre côtés, flèches sur le capot"""
+    _chassisSF(1.0)
+    for s_ in (-1, 1):
+        z = s_ * .47; box(.76, .025, .08, 0, BH - .035, z, 'caout', 0, 'bandeC')
+        for o in (-.43, .43): box(.07, .05, .08, o * .9, BH - .04, z, 'coque', .01, 'rebordC')
+    y0, h = BH - .08, .44
+    box(.8, h, .8, 0, y0, 0, 'coque', .08, 'carter', seg=3)
+    box(.88, .2, .88, 0, y0 - .02, 0, 'graphite', .03, 'jupeA')
+    box(.9, .07, .9, 0, y0 + h - .14, 0, accent, .02, 'bandeA')
+    for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        if dx: box(.04, .26, .6, dx * .41, BH - .02, 0, 'noir', 0, 'boucheA')
+        else: box(.6, .26, .04, 0, BH - .02, dz * .41, 'noir', 0, 'boucheA')
+    Y = y0 + h
+    box(.56, .04, .56, 0, Y, 0, 'graphite', .015, 'capot')
+    def chevron(cx_, cz_, ux, uz):
+        px_, pz_ = -uz, ux; tip = (cx_ + ux * .05, Y + .05, cz_ + uz * .05)
+        for s_ in (-1, 1): poutre((cx_ - ux * .05 + px_ * s_ * .065, Y + .05, cz_ - uz * .05 + pz_ * s_ * .065), tip, .035, .015, accent, 'chevron')
+    for (dx, dz) in entrees: chevron(dx * .17, dz * .17, -dx, -dz)
+    for (dx, dz) in sorties: chevron(dx * .17, dz * .17, dx, dz)
+    sphere(.045, 0, Y + .06, 0, 'cyan', 10, 6, 'voyant')
+def fusionneur(): _boitierSF('vert', ((-1, 0), (0, 1), (0, -1)), ((1, 0),))
+def separateur(): _boitierSF('orange', ((-1, 0),), ((1, 0), (0, 1), (0, -1)))
+def passage():
+    _chassisSF(1.0)
+    yU = lambda z: BH + .5 * (1 - (abs(z) / .5) ** 2) ** .6 if abs(z) < .5 else BH
+    zs = [-.5, -.35, -.18, 0, .18, .35, .5]
+    for (a_, b_) in zip(zs, zs[1:]):
+        for o in (-.43, .43): poutre((o, yU(a_) + .04, a_), (o, yU(b_) + .04, b_), .07, .1, 'coque', 'rebordH')
+        poutre((0, yU(a_), a_), (0, yU(b_), b_), .8, .03, 'caout', 'bandeH'); poutre((0, yU(a_) - .06, a_), (0, yU(b_) - .06, b_), .86, .08, 'graphite', 'chassisH')
+    for o in (-.46, .46):
+        for (a_, b_) in zip(zs, zs[1:]): poutre((o, yU(a_) - .09, a_), (o, yU(b_) - .09, b_), .08, .12, 'graphite', 'longeronH')
+        for zz in (-.48, .48): box(.06, BH - .03, .04, o, 0, zz, 'graphite', .005, 'piedH'); box(.12, .02, .1, o, 0, zz, 'coqueF', 0, 'semelleH')
 
-import objets as _o
+# ---------------------------------------------------------------- unités (13/12) : le drone à nous, clair et bleu ; l'ennemi graphite et rouge
+def drone():
+    box(.5, .16, .38, 0, .3, 0, 'coque', .07, 'corps', seg=3)
+    box(.53, .05, .41, 0, .3, 0, 'graphite', .02, 'jupeD'); box(.53, .035, .41, 0, .4, 0, 'bleuV', .012, 'bandeD')
+    box(.3, .06, .24, -.03, .46, 0, 'graphite', .03, 'dos', seg=2)
+    box(.06, .07, .18, .26, .32, 0, 'graphite', .015, 'nez'); cyl(.04, .03, .29, .335, 0, 'lampe', 12, 0, 'phare', 'x')
+    cyl(.09, .02, 0, .28, 0, 'lumBleu', 16, 0, 'feuDessous'); sphere(.03, -.05, .52, 0, 'cyan', 8, 6, 'balise')
+    for i, (sx, sz) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
+        x, z = sx * .38, sz * .36
+        poutre((sx * .15, .38, sz * .12), (x, .4, z), .06, .045, 'graphite', 'bras')
+        tore(.16, .026, x, .4, z, 'coque', 24, 8, 'carene'); tore(.135, .008, x, .4, z, 'lumBleu', 24, 4, 'feuCarene')
+        cyl(.035, .07, x, .37, z, 'graphite', 10, .005, 'moteurR')
+        h = vide('Helice%d' % i, x, .44, z)
+        for k in range(2):
+            p = box(.26, .008, .045, 0, 0, 0, 'graphite', 0, 'pale'); p.parent = h; p.location = (0, 0, 0); p.rotation_euler[2] = k * math.pi / 2 + .3
+    for s_ in (-1, 1):
+        poutre((.12, .3, s_ * .12), (.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe'); poutre((-.12, .3, s_ * .12), (-.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe')
+        box(.42, .03, .04, 0, .02, s_ * .18, 'coqueF', .01, 'patin')
+    for s_ in (-1, 1): poutre((.1, .3, s_ * .06), (.2, .16, s_ * .07), .035, .035, 'graphite', 'pince'); box(.025, .06, .025, .2, .12, s_ * .07, 'bleuV', 0, 'doigt')
+def saboteur():
+    box(.8, .3, .52, -.02, .34, 0, 'graphite', .08, 'carapace', seg=3)
+    box(.62, .1, .42, -.06, .64, 0, 'rouge', .05, 'dos', seg=2)
+    box(.82, .04, .54, -.02, .5, 0, 'feu', .01, 'filetS')
+    box(.16, .14, .24, .42, .42, 0, 'graphite', .04, 'tete', seg=2); sphere(.05, .5, .5, 0, 'feu', 10, 8, 'oeil')
+    for s_ in (-.08, .08): sphere(.02, .5, .55, s_, 'feu', 6, 4, 'oeilS')
+    cyl(.015, .25, -.2, .74, .1, 'graphite', 6, 0, 'antenne'); sphere(.02, -.2, .99, .1, 'feu', 6, 4, 'antenneF')
+    for i in range(3):
+        for s_ in (-1, 1):
+            x = -.25 + i * .25; p = vide('Patte%d' % (i * 2 + (s_ > 0)), x, .42, s_ * .25)
+            for o in (poutre((x, .42, s_ * .25), (x + .04, .52, s_ * .45), .08, .08, 'graphite', 'cuisse'), sphere(.055, x + .04, .52, s_ * .45, 'rouge', 8, 6, 'genou'),
+                      poutre((x + .04, .52, s_ * .45), (x + .06, .0, s_ * .55), .06, .06, 'graphite', 'tibia'), cyl(.05, .04, x + .06, 0, s_ * .55, 'rouge', 8, 0, 'pied')):
+                enfant(o, p)
+    for s_ in (-1, 1): poutre((.3, .4, s_ * .14), (.64, .3, s_ * .2), .04, .04, 'graphite', 'pinceS'); box(.08, .03, .06, .66, .28, s_ * .2, 'rouge', .005, 'machoire')
+    box(.2, .14, .3, -.38, .64, 0, 'graphite', .02, 'charge'); cyl(.04, .16, -.44, .78, .08, 'orange', 10, .005, 'bidonS')
+def barge():
+    prisme([(-2.0, -.1), (1.45, -.1), (1.75, .2), (1.75, .35), (-2.1, .35)], -.85, .85, 'graphite', 'coque', .03)
+    box(3.9, .06, 1.72, -.18, .02, 0, 'noir', .01, 'flottaison')
+    box(3.6, .06, 1.6, -.25, .35, 0, 'coqueF', .01, 'pont')
+    for s_ in (-1, 1): box(3.6, .25, .08, -.25, .35, s_ * .82, 'graphite', .02, 'pavois'); box(3.62, .05, .1, -.25, .5, s_ * .82, 'rouge', .01, 'filetP')
+    prisme([(1.62, .38), (1.78, .38), (1.86, 1.15), (1.74, 1.15)], -.75, .75, 'graphite', 'rampe', .02)
+    for k in range(6): y = .48 + k * .12; box(.04, .03, 1.4, 1.62 + .12 * (y - .38) / .77 - .01, y, 0, 'rouge', 0, 'strie')
+    for s_ in (-.72, .72): barre((1.0, .41, s_), (1.8, 1.1, s_), .02, 'graphite', 6, 'chaine')
+    box(.7, .55, .9, -1.6, .41, 0, 'coqueF', .06, 'cabine', seg=2); box(.74, .06, .94, -1.6, .96, 0, 'graphite', .02, 'toitC')
+    box(.72, .05, .92, -1.6, .78, 0, 'rouge', .01, 'bandeC')
+    box(.03, .14, .6, -1.24, .6, 0, 'feu', 0, 'visiere')
+    cyl(.04, .5, -1.8, .96, .25, 'graphite', 8, 0, 'mat'); sphere(.04, -1.8, 1.47, .25, 'feu', 8, 6, 'feuB')
+    for i in range(5):
+        tore(.1, .04, -1.6 + i * .7, .25, .9, 'caout', 14, 6, 'pneu', 'z'); tore(.1, .04, -1.6 + i * .7, .25, -.9, 'caout', 14, 6, 'pneu', 'z')
+    for (x, z) in ((-.8, -.4), (.2, .4), (-.3, 0)): box(.5, .4, .5, x, .41, z, 'rouge' if z else 'graphite', .04, 'caisse')
+    cyl(.07, .4, -1.82, .99, -.25, 'noir', 12, .01, 'echappement', r2=.06); cyl(.075, .05, -1.82, 1.36, -.25, 'graphite', 12, .005, 'bagueE')
+    vide('Fumee', -1.82, 1.43, -.25)
+
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=1024)),
     'forestiere': (forestiere, dict(taille=1024)),
@@ -547,9 +648,9 @@ MODELES = {
     'stockage': (stockage, dict(taille=1024)),
     'canon': (canon, dict(taille=1024)),
     'site': (site, dict(taille=2048, distance=1.6)),
-    'tapis': (_tapis(_o.tapis), dict(taille=512)), 'tapis-virage': (_tapis(_o.tapis_virage), dict(taille=512)),
-    'fusionneur': (_tapis(_o.fusionneur, dict(grille='graphite', inter='noir', acierC='coqueF')), dict(taille=512)),
-    'separateur': (_tapis(_o.separateur, dict(grille='graphite', inter='noir', acierC='coqueF')), dict(taille=512)),
-    'passage': (_tapis(_o.passage), dict(taille=512)),
+    'tapis': (tapis, dict(taille=512)), 'tapis-virage': (tapis_virage, dict(taille=512)),
+    'fusionneur': (fusionneur, dict(taille=512)),
+    'separateur': (separateur, dict(taille=512)),
+    'passage': (passage, dict(taille=512)),
     'drone': (drone, dict(taille=512, distance=.3)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }
