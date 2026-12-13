@@ -677,16 +677,25 @@ function R3D(){
     [[-2,z0],[2,z0],[-2,z1],[2,z1]].forEach(([a,z])=>box(.4,7,.4,a,0,z,M.yellow,g));box(5,1,2.2,0,7,(z0+z1)/2,M.yellow,g);tbox(2.2,2,2,-1,8,(z0+z1)/2,M.cladL,g,2);
     beam([1.4,8,z0],[1.4,13,(z0+z1)/2],.16,M.yellow,g);beam([1.4,8,z1],[1.4,13,(z0+z1)/2],.16,M.yellow,g);
     box(1,1,12,0,8.6,QZ+5,M.yellow,g);beam([1.4,13,(z0+z1)/2],[0,9.6,QZ+11],.05,M.dark,g);const tr=new T.Group();g.add(tr);box(1.3,.8,1.3,0,7.8,0,M.steelD,tr);box(.6,3.6,.6,0,4.2,0,M.steelD,tr);tr.position.z=QZ+6;g.userData.tr=tr;return g}
-  function buildPort(){if(GAL)return;if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];const t=S.tier;
+  function buildPort(){if(GAL)return;if(window.CALE)return buildCale();if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];const t=S.tier;
     LOADERS.push(loader(DOCK));if(t>=2)LOADERS.push(loader(DOCK-9));if(t>=3)LOADERS.push(loader(DOCK+9));
     const p=S.b.find(b=>b.k==='port'),px=p.x,pz=p.y;
     if(t>=2){tbox(6.4,5,3.4,px+15.2,.1,pz+2.6,M.cladB,portG,3);box(6.6,.25,3.6,px+15.2,5.1,pz+2.6,M.roof,portG);box(2.4,3,.1,px+15.2,.1,pz+4.35,M.steelD,portG)}
     if(t>=3){[[px+20.4,pz+1.6],[px+20.4,pz+3.6]].forEach(([x,z])=>{cyl(.95,3.4,x,.1,z,M.tank,portG,24);add(SPH,M.tank,x,3.5,z,portG).scale.set(.95,.4,.95);cyl(.98,.06,x,1.8,z,M.steel,portG,24)})}
     if(t>=4){const gx=QX0+5;[[-3,QZ-1.6],[3,QZ-1.6]].forEach(([a,z])=>{box(.6,11,.6,gx+a,0,z,M.blue,portG);box(.6,11,.6,gx+a,0,z+1.2,M.blue,portG)});box(7,1,1.8,gx,11,QZ-1,M.blue,portG);box(1.2,1.4,16,gx,11.8,QZ+5,M.blue,portG)}}
+  // maquette 17 : la cale où le navire a débarqué le hangar et les caisses du départ (plus de terminal ni de navire)
+  function buildCale(){if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];const xc=(QX0+QX1)/2,w=QX1-QX0-1.2;
+    obox([xc,0,QZ-.2],[xc,SEA-1.2,QZ+5.5],w,.35,M.concD,portG);// la rampe qui descend dans l'eau
+    [-1,1].forEach(s=>{obox([xc+s*(w/2+.15),.25,QZ-.2],[xc+s*(w/2+.15),SEA-.9,QZ+5.5],.3,.5,M.conc,portG);box(.36,.1,1.6,xc+s*(w/2-.1),.02,QZ-1.2,M.yellow,portG)});
+    for(let k=0;k<6;k++)box(w*.9,.03,.12,xc,.02-k*.01,QZ-.5-k*.5,M.dark,portG);// stries d'arrêt avant la rampe
+    // caisses et palettes laissées par le débarquement, un treuil, un projecteur
+    [[-2.2,-3.2,.9,.7,.9,M.wood],[-1.1,-3.4,.7,.55,.7,M.wood],[-2,-3.1,.6,.45,.6,M.yellow,.7],[2.2,-3.6,1.6,1.1,1,M.steelD],[1.4,-2.4,.8,.6,.8,M.wood]].forEach(([dx,dz,a,h,c,m,y=0])=>crate(portG,xc+dx,y,QZ+dz,a,h,c,m));
+    box(1.2,.12,1,xc+2.6,0,QZ-1.9,M.wood,portG);cyl(.35,.5,xc-3.2,0,QZ-1.2,M.steelD,portG,12);cyl(.42,.1,xc-3.2,.5,QZ-1.2,M.yellow,portG,12);
+    cyl(.07,4.2,xc+3.4,0,QZ-4.6,M.steelD,portG,8);box(.5,.3,.4,xc+3.25,4.1,QZ-4.5,M.steelD,portG);glow(portG,xc+3.1,4.15,QZ-4.3,.7,0xfff1c0)}
   function hullGeo(L,B,h,bow){const g=new T.ExtrudeGeometry(hullShape(L,B,bow),{depth:h,bevelEnabled:false,curveSegments:10});g.rotateX(-Math.PI/2);return g}
   function hullShape(L,B,bow){const s=new T.Shape(),l=L/2,b=B/2;s.moveTo(-l,-b*.82);s.quadraticCurveTo(-l,-b,-l+Math.min(1.2,L*.1),-b);s.lineTo(l-bow,-b);s.quadraticCurveTo(l-.4,-b*.88,l,0);s.quadraticCurveTo(l-.4,b*.88,l-bow,b);s.lineTo(-l+Math.min(1.2,L*.1),b);s.quadraticCurveTo(-l,b,-l,b*.82);s.closePath();return s}
   const SHIPS=[[26,6,4],[34,7,5],[44,8,6],[54,9,7]];
-  function buildShip(){if(GAL)return;if(SHIP)scene.remove(SHIP.g);const[L,B,nh]=SHIPS[S.tier-1],g=new T.Group();scene.add(g);const k=B/9;
+  function buildShip(){if(GAL||window.CALE)return;if(SHIP)scene.remove(SHIP.g);const[L,B,nh]=SHIPS[S.tier-1],g=new T.Group();scene.add(g);const k=B/9;
     add(hullGeo(L,B,6.6*k,L*.18),M.hull,0,SEA-2.6*k,0,g);add(hullGeo(L*1.004,B*1.01,2.95*k,L*.18),M.hullR,0,SEA-2.65*k,0,g);add(hullGeo(L*1.006,B*1.012,.14,L*.18),M.white,0,SEA+.3*k-.02,0,g);// liseré blanc au-dessus de la flottaison, qui suit la coque
     const dy0=SEA+4*k;add(hullGeo(L-.5,B-.4,.25,L*.18-.3),M.deck,0,dy0-.1,0,g);/* le pont a la forme de la coque */const dy=dy0+.1,heaps=[],boxes=[];
     // bastingage : main courante et montants

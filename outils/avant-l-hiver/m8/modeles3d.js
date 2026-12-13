@@ -124,6 +124,8 @@ if(window.B3D&&B3D.ok){
       p.eye={material:{color:new THREE.Color()}};p.saw={rotation:{y:0},material:{emissiveIntensity:0}};return p};
     FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);return p};
     FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);for(const p of this.sabP||[])if(p.pattes&&p.g.visible)p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(t*6+k*1.7)*.3)}}
+  // plus de port : on retire le terminal du départ (la cale de débarquement est dessinée par r3d.js, buildCale)
+  if(window.CALE)newGame=(f=>function(){f();const p=S.b.find(b=>b.k==='port');if(p){for(let j=0;j<p.fh;j++)for(let i=0;i<p.fw;i++){const c=cell(p.x+i,p.y+j);if(c)c.b=null}S.b.splice(S.b.indexOf(p),1);S.ver++}})(newGame);
   // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
   addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){B3D.on=!B3D.on;
     if(R3&&R3.rebuild)R3.rebuild();toast(B3D.on?'Modèles faits dans Blender':'Modèles écrits en code (les unités gardent les leurs)','ok')}})}

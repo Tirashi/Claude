@@ -58,11 +58,12 @@ function fbm(x,y,o=4){let s=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){s+=a*vn(x*f+i*17
 
 /* ---------- relief : côte au sud avec un quai droit, montagnes au nord, crête à l'est percée d'un col ---------- */
 const PORTX=ECH===1?50:46*ECH;// x du terminal du port
-const QX0=40*ECH,QX1=76*ECH,QZ=76*ECH;// le quai (x de 40 à 76, bord à z = 76, en unités de la maquette 8)
+const CALE1=window.CALE||[40,76];// maquette 17 : plus de port, une petite cale de débarquement (x de CALE[0] à CALE[1])
+const QX0=CALE1[0]*ECH,QX1=CALE1[1]*ECH,QZ=76*ECH;// le quai (x de 40 à 76, bord à z = 76, en unités de la maquette 8)
 const PORT=x=>x>QX0&&x<QX1;
 // le relief est décrit en unités de la maquette 8 (suffixe 1) puis agrandi de ECH
-const PORT1=x=>x>40&&x<76;
-const coastZ1=x=>PORT1(x)?76:79+2*Math.sin(x*.11)+1.2*Math.sin(x*.27+2)+(fbm(x*.08,3.1,3)-.5)*4-(x<40?clamp((x-40+8)/8)*3:0)-(x>76?clamp((76+8-x)/8)*3:0);
+const PORT1=x=>x>CALE1[0]&&x<CALE1[1];
+const coastZ1=x=>PORT1(x)?76:79+2*Math.sin(x*.11)+1.2*Math.sin(x*.27+2)+(fbm(x*.08,3.1,3)-.5)*4-(x<CALE1[0]?clamp((x-CALE1[0]+8)/8)*3:0)-(x>CALE1[1]?clamp((CALE1[1]+8-x)/8)*3:0);
 const coastX1=z=>200+34+3*Math.sin(z*.13)+(fbm(5.2,z*.08,3)-.5)*5;
 const landD1=(x,z)=>Math.min(coastZ1(x)-z,coastX1(z)-x,x-(-80+26+(fbm(1.3,z*.05,3)-.5)*20),z-(-70+20+(fbm(x*.05,7.7,3)-.5)*16));
 const edgeN1=x=>(ECH>1?5:8)+(fbm(x*.05,1.7,3)-.5)*(ECH>1?4:6);// montagnes du nord (moins épaisses : plus de place pour construire)
@@ -189,14 +190,14 @@ function newGame(){
   const lay=path=>{for(const[x,y,d]of path){const c=cell(x,y);if(['foret','roche'].includes(c.t))c.t='herbe';place('belt',x,y,d,true)}};
   const link=(a,b)=>{const o=a.P.outs[0],p=route(o.x,o.y,o.d,goalIn(b),{clear:true});if(!p){console.warn('pas d\'itinéraire',a.k,b.k);return}lay(p)};
   const E=v=>Math.round(v*ECH);// le départ de la maquette 8, écarté de ECH (les bâtiments gardent leur taille en cases)
-  const port=P('port',PORTX,QZ-7,0),depot=P('depot',E(30),E(58),0);
+  const port=window.CALE?null:P('port',PORTX,QZ-7,0),depot=P('depot',E(30),E(58),0);
   let mk;if(REF){mk=depot;P('refuge',E(10)+2,E(54)+1,0);S.st.charbon=60}else{
   clear(E(10),E(54),18,13);const z=placeZone(E(10),E(54),E(10)+17,E(54)+12,true);
   mk=P('market',E(12),E(54)+13,0);mk.inv.poisson=40;mk.inv.charbon=40;
   for(let i=0;i<2;i++)growZone(z,true)}
   const dA=P('drill',E(16),E(22),0),gen=ECH>1?P('gen',E(16)+21,E(21)-4,0):P('gen',24,21,0);link(dA,gen);// la centrale à côté du gisement, pas dessus
   const dB=P('drill',E(16),E(28),0);
-  const dF=P('drill',E(27),E(40),0),sm=ECH>1?P('smelter',E(27)+21,E(40)+4,1):P('smelter',36,40,1);link(dF,sm);link(sm,port);
+  const dF=P('drill',E(27),E(40),0),sm=ECH>1?P('smelter',E(27)+21,E(40)+4,1):P('smelter',36,40,1);link(dF,sm);if(port)link(sm,port);
   let sx=E(22),sy=E(49);if(ECH>1){const[fx,fy]=FORESTS[2];let best=null;// la forestière au bord du bois le plus proche, sans le raser
     for(let y=fy-14;y<=fy+14;y++)for(let x=fx-14;x<=fx+14;x++){let ok=!why('saw',x,y,0);for(let j=0;j<4&&ok;j++)for(let i=0;i<4;i++)if(cell(x+i,y+j).t!=='herbe'){ok=false;break}
       const d=Math.hypot(x+2-E(22),y+2-E(49));if(ok&&(!best||d<best[2]))best=[x,y,d]}if(best)[sx,sy]=best}
