@@ -492,7 +492,7 @@ def fusee(RX, PY, RZ):
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         L.append(prisme([(0, 0), (.75, 0), (.75, .35), (0, 1.35)], -.035, .035, 'bleuV', 'aileron'))
-        L[-1].location = G(RX + math.cos(a) * 1.05, PY, RZ + math.sin(a) * 1.05); L[-1].rotation_euler[2] = a
+        L[-1].location = G(RX + math.cos(a) * 1.0, PY, RZ + math.sin(a) * 1.0); L[-1].rotation_euler[2] = -a   # repère du jeu : z vers -Y de Blender
     dans(e, L)
     e = etage(2); L = [cyl(1.0, 4.5, RX, PY + 1.25, RZ, 'coque', 40, .01, 'reservoir1'), cyl(1.012, .3, RX, PY + 1.25, RZ, 'graphite', 40, 0, 'bande')]
     for k in range(2): a = k * math.pi; L.append(box(.04, 1.4, .7, RX + math.cos(a) * 1.0, PY + 3.0, RZ + math.sin(a) * 1.0, 'bleuV', 0, 'panneauF', -a))
