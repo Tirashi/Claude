@@ -27,7 +27,7 @@ PAL = dict(
     # nature et matières
     ecorce=('#5a4130', .95), aiguilles=('#2f5530', .85), aiguillesC=('#476f36', .85), aiguillesF=('#203d26', .9),
     feuille=('#5b8a36', .8), feuilleF=('#3f6a2a', .85), feuilleC=('#7fa646', .8), herbe=('#5f8c3a', .9), herbeF=('#40692b', .9), herbeS=('#9aa654', .9),
-    roche=('#77736c', .9), rocheC=('#8d887f', .9), rocheF=('#55524e', .92), mousse=('#55703a', .95),
+    roche=('#77736c', .9), rocheC=('#8d887f', .9), rocheF=('#55524e', .92), rocheNue=('#6a645d', .9), mousse=('#55703a', .95),
     minFer=('#5a3022', .8, .1), minCuivre=('#2fa08a', .5, .2), cuivreBrut=('#9a5a32', .55, .4), charbon=('#232427', .45, .1), calcaire=('#c4bca8', .9),
     # maquette 16 (semi-futuriste) : coque claire, graphite, accents et lumières
     coque=('#e7e5df', .42, .1), coqueF=('#c9c8c2', .45, .1), graphite=('#3b4046', .5, .3), bleuV=('#2f7fc8', .4, .1), sarcelle=('#2a9d8f', .45, .1),
@@ -344,7 +344,7 @@ RECETTES = {  # nom : (variation, salissure des recoins, coulures, motif)
     'bois': (.12, .45, 0, 'bois'), 'bois2': (.12, .45, 0, 'bois'), 'boisF': (.12, .4, 0, 'bois'), 'carton': (.06, .35, 0, None), 'caisseB': (.06, .4, 0, None),
     'ecorce': (.15, .45, 0, 'bois'), 'aiguilles': (.18, .35, 0, None), 'aiguillesC': (.18, .3, 0, None), 'aiguillesF': (.16, .3, 0, None), 'feuille': (.18, .3, 0, None), 'feuilleF': (.18, .3, 0, None), 'feuilleC': (.18, .3, 0, None), 'cuivreBrut': (.1, .3, 0, None),
     'herbe': (.18, .25, 0, None), 'herbeF': (.18, .25, 0, None), 'herbeS': (.15, .2, 0, None),
-    'roche': (.12, .45, 0, 'mousse'), 'rocheC': (.12, .45, 0, 'mousse'), 'rocheF': (.12, .4, 0, 'mousse'), 'calcaire': (.08, .45, 0, 'strates'),
+    'roche': (.12, .45, 0, 'mousse'), 'rocheC': (.12, .45, 0, 'mousse'), 'rocheF': (.12, .4, 0, 'mousse'), 'rocheNue': (.12, .4, 0, 'mouchete'), 'calcaire': (.08, .45, 0, 'strates'),
     'minFer': (.14, .4, 0, 'mouchete'), 'minCuivre': (.12, .35, 0, 'mouchete'), 'charbon': (.10, .2, 0, None), 'terre': (.14, .25, 0, 'mouchete'), 'sable': (.10, .2, 0, 'mouchete'),
     'coque': (.03, .45, .08, None), 'coqueF': (.03, .45, .06, None), 'graphite': (.05, .3, .03, None), 'bleuV': (.04, .4, .05, None), 'sarcelle': (.04, .4, .05, None),
     'cuivre': (.08, .35, 0, None), 'cuivreFil': (.02, .35, 0, None), 'laiton': (.06, .35, 0, None), 'gravier': (.12, .3, 0, 'mouchete'),

@@ -132,10 +132,41 @@ def gisement_calcaire():
     for i in range(10):
         a = R.random() * 6.3; d = .5 + R.random() * .5; roc(.05 + R.random() * .05, math.cos(a) * d, 0, math.sin(a) * d, 'calcaire', 90 + i, 1)
 
+# affleurements (comparatif de la maquette 18, direction B) : une grande roche à moitié enterrée, le minerai en veines sur ses faces
+def affleurement(base, minerai, seed, veines=8, ep=.35):
+    R = rnd(seed)
+    roc(.9, 0, -.18, 0, base, seed, 2, (1.4, .62, 1.05), 'bloc', .3)
+    roc(.48, .8, -.1, .5, base, seed + 1, 2, (1, .55, 1), 'bloc', .3)
+    for b in range(2):   # deux veines qui serpentent sur la roche, en éclats serrés et à peine saillants
+        z0 = (b - .5) * .55
+        for i in range(veines * 2):
+            t = i / (veines * 2 - 1) - .5; x = t * 1.8 * (1 - b * .3); z = z0 + .15 * math.sin(t * 5 + b * 2) + (R.random() - .5) * .06
+            roc(.11 + R.random() * .04, x, hauteur(x, z, .3) - .045, z, minerai, seed * 5 + i + b * 50, 1, (1.4, ep, .75), 'veine', .25)
+    for i in range(6):
+        a = R.random() * 6.3; d = 1.05 + R.random() * .35
+        roc(.07 + R.random() * .07, math.cos(a) * d, 0, math.sin(a) * d, minerai if i % 2 else base, seed * 9 + i, 1, (1, .7, 1), 'eclat', .3)
+def affleurement_fer(): affleurement('rocheNue', 'minFer', 131, 10, .45)
+def affleurement_cuivre():
+    affleurement('rocheNue', 'minCuivre', 141)
+    R = rnd(143)
+    for i in range(7):
+        a = R.random() * 6.3; d = .1 + R.random() * .6; x, z = math.cos(a) * d, math.sin(a) * d * .7
+        o = cyl(.05 + R.random() * .03, .18 + R.random() * .15, x, hauteur(x, z) - .05, z, 'minCuivre', 6, 0, 'cristal', r2=.01, lisse=False)
+        o.rotation_euler = (R.random() - .5, R.random() - .5, R.random() * 6)
+def affleurement_charbon(): affleurement('rocheNue', 'charbon', 151, 10, .5)
+def affleurement_calcaire():
+    R = rnd(161)
+    for k in range(3):
+        roc(.9 - k * .2, k * .08, -.15 + k * .22, 0, 'calcaire', 161 + k, 2, (1.4, .3, 1.05), 'strate', .14)
+    roc(.45, .85, -.08, .5, 'calcaire', 170, 2, (1.1, .4, 1), 'strate', .15)
+    for i in range(6):
+        a = R.random() * 6.3; d = 1.05 + R.random() * .35; roc(.06 + R.random() * .06, math.cos(a) * d, 0, math.sin(a) * d, 'calcaire', 180 + i, 1)
+
 MODELES = {
     'pin': (pin, dict(taille=1024, distance=.6)), 'pin2': (pin2, dict(taille=512, distance=.6)), 'sapin': (sapin, dict(taille=512, distance=.5)),
     'bouleau': (bouleau, dict(taille=512, distance=.6)), 'buisson': (buisson, dict(taille=512, distance=.4)), 'herbe': (herbe, dict(taille=256, distance=.15)),
     'souche': (souche, dict(taille=512, distance=.3)), 'rochers': (rochers, dict(taille=512, distance=.5)),
     'gisement-fer': (gisement_fer, dict(taille=512, distance=.4)), 'gisement-cuivre': (gisement_cuivre, dict(taille=512, distance=.4)),
     'gisement-charbon': (gisement_charbon, dict(taille=512, distance=.4)), 'gisement-calcaire': (gisement_calcaire, dict(taille=512, distance=.4)),
+    **{'affleurement-' + o: (globals()['affleurement_' + o], dict(taille=512, distance=.5)) for o in ('fer', 'cuivre', 'charbon', 'calcaire')},
 }
