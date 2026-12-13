@@ -354,3 +354,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 13/12 : **Avant l'hiver**, le bandeau de couleur des coques passait devant les bouches : chaque bouche le perce maintenant entre ses montants (`_percer`, booléen Blender dans `bouche()`), 11 machines refabriquées.
 - 13/12 : **Avant l'hiver**, vitrine des modèles 3D (nouvelle DA, tout dans Blender) **validée** par l'utilisateur : « tout est bon ».
 - 13/12 : **Avant l'hiver**, fin de partie : la rampe solaire (étape 5) est un bâtiment à part qui tourne pendant que le site assemble la fusée de l'étape 6 ; modèle **rampe électromagnétique** fait dans Blender (12 × 6, anneaux animés) et ajouté à la vitrine.
+- 13/12 : **Avant l'hiver**, rampe solaire d'après les commentaires : plus longue (16 × 6), rampe courbe en tremplin avec huit anneaux qui suivent la courbe, hall élargi pour que les bouches ne dépassent plus sur les côtés.
