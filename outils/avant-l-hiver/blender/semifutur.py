@@ -18,8 +18,8 @@ def socleC(w, d):
 def corps(w, h, d, x, y, z, accent, m='coque', yb=None):
     """coque arrondie, jupe graphite en bas, bandeau d'accent en haut"""
     box(w, h, d, x, y, z, m, .12, 'coqueC', seg=3)
-    box(w + .04, .2, d + .04, x, y, z, 'graphite', .04, 'jupeC')
-    box(w + .03, .1, d + .03, x, y + h - (yb or .32), z, accent, .02, 'bandeC')
+    box(w + .08, .2, d + .08, x, y, z, 'graphite', .04, 'jupeC')                     # dépassent franchement de la coque :
+    box(w + .1, .1, d + .1, x, y + h - (yb or .32), z, accent, .02, 'bandeC')         # pas de scintillement vu de loin
 
 def bouche(x, z, face, entree, mur, charge=None, fond=True):
     """trappe intégrée : le tapis va du bord de l'empreinte (x, z) jusqu'à la coque, à mur de distance ;
