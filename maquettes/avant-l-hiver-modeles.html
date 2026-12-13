@@ -3821,7 +3821,7 @@ const tmp=new T.Vector3();let last=performance.now(),tt=0;
 function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.idle+=dt;
   if(O.auto&&O.idle>2.5)O.yaw+=dt*.18;
   const k=1-Math.exp(-dt*9);O.cy+=(O.yaw-O.cy)*k;O.cp+=(O.pitch-O.cp)*k;O.cd+=(O.dist-O.cd)*k;O.ctx+=(O.tx-O.ctx)*k;O.cty+=(O.ty-O.cty)*k;O.ctz+=(O.tz-O.ctz)*k;
-  cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.02,O.cd*.01);decale();
+  cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.05,O.cd*.04);decale();
   for(const[a,n,v]of ANIM){if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;else if(a==='spinX')n.rotation.x+=dt*v;
     else if(a==='sweep')n.rotation.y=Math.sin(tt*v)*.9;else if(a==='grue')n.rotation.y=Math.sin(tt*v)*.52;else if(a==='bras')n.rotation.y=Math.sin(tt*1.3+n.id)*.8;
     else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
