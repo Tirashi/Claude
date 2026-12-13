@@ -63,3 +63,22 @@ if(window.RESSENTI){
       RS.sp.forEach((q,j)=>{if(q.a>0){q.a-=dt*.9;q.vy-=dt*9;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<.1){q.y=.1;q.vy*=-.3}
           P.setXYZ(j,q.x,q.y,q.z);Cc.setXYZ(j,q.col[0],q.col[1],q.col[2])}else P.setXYZ(j,0,-50,0)});
       P.needsUpdate=Cc.needsUpdate=true}})}
+/* ---------- le son de l'usine (maquette 17) : un grondement qui grossit avec les machines qui tournent près de la caméra,
+   et des bruits mécaniques (cliquetis, coups de foreuse) d'autant plus fréquents qu'il y en a ---------- */
+if(window.RESSENTI){
+  const SU={g1:null,g2:null};
+  function bruit(ac){const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
+    const s=ac.createBufferSource();s.buffer=b;s.loop=true;return s}
+  function monter(){if(SU.g1||typeof AC==='undefined'||!AC)return;
+    const s1=bruit(AC),f1=AC.createBiquadFilter();f1.type='lowpass';f1.frequency.value=160;SU.g1=AC.createGain();SU.g1.gain.value=0;s1.connect(f1).connect(SU.g1).connect(AC.destination);s1.start();
+    const s2=bruit(AC),f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=820;f2.Q.value=.7;SU.g2=AC.createGain();SU.g2.gain.value=0;s2.connect(f2).connect(SU.g2).connect(AC.destination);s2.start();
+    const o=AC.createOscillator(),go=AC.createGain();o.type='sawtooth';o.frequency.value=55;const fo=AC.createBiquadFilter();fo.type='lowpass';fo.frequency.value=120;go.gain.value=.25;o.connect(fo).connect(go).connect(SU.g1);o.start()}
+  function clic(v){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.setValueAtTime(400+Math.random()*900,t);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.006*v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.05);const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=600;o.connect(f).connect(g).connect(AC.destination);o.start(t);o.stop(t+.08)}
+  setInterval(()=>{if(typeof S==='undefined'||!S||typeof R3==='undefined'||!R3||!R3.cam)return;monter();if(!SU.g1)return;
+    const cm=R3.cam,on=!S.paused&&!muted&&S.view!=='p'&&!document.hidden;let w=0,fo=0;
+    if(on)for(const b of S.b){if(!b.work)continue;const c=ctr(b),d=Math.hypot(c.x-cm.tx,c.y-cm.tz),k=Math.max(0,1-d/70);if(!k)continue;w+=k;if(b.k==='drill')fo+=k}
+    const zoom=Math.max(.15,Math.min(1,1.5-cm.dist/110)),t=AC.currentTime;
+    SU.g1.gain.setTargetAtTime(on?Math.min(.11,.022*Math.sqrt(w))*zoom:0,t,.6);SU.g2.gain.setTargetAtTime(on?Math.min(.035,.006*Math.sqrt(w))*zoom:0,t,.6);
+    if(on&&w>0){if(Math.random()<Math.min(.7,w*.06))clic(zoom*(.6+Math.random()*.6));if(fo>0&&Math.random()<Math.min(.5,fo*.12)&&typeof thud==='function')thud(.12*zoom)}},200);
+}
