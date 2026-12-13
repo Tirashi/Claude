@@ -5989,6 +5989,21 @@ if(FUSEE){
     if(n==='asm1'){const s=S.b.find(b=>b.k==='smelter');if(!s)return null;return findSpot('asm1',s.x+s.fw+3,s.y,12)}
     return f(n)})(tuSpot);
   // bâti ou en chantier (les drones n'ont pas encore fini) : l'outil suivant clignote dès que le joueur a posé la machine
+  // listes à cocher des étapes : [libellé, fait ?, consigne affichée tant que ce n'est pas fait, outil qui clignote]
+  // les plans comptent : un tapis tracé coche sa ligne sans attendre que les drones l'aient bâti
+  const tapisA=(x,y)=>{const t=bAt(x,y);if(t)return t;const c=cell(x,y);return c&&c.gh&&c.gh.k==='belt'?c.gh:null};
+  const outG=p=>{if(outOk(p))return true;const t=tapisA(p.x,p.y);return!!t&&t.gh&&t.d!==opp(p.d)};
+  const inG=p=>{if(inOk(p))return true;const t=tapisA(p.x,p.y);return!!t&&t.gh&&t.d===p.d};
+  const tous=()=>S.b.concat(S.gh);
+  const sortT=k=>tous().some(b=>b.k===k&&ports(b).outs.some(outG)),entreT=k=>tous().some(b=>b.k===k&&ports(b).ins.some(inG));
+  const sortR=(k,r)=>tous().some(b=>b.k===k&&(b.res===r||b.gh&&!b.res)&&ports(b).outs.some(outG));
+  const auCourant=L=>{const B=S.b.filter(L);return B.length>0&&B.every(b=>b.cov)};
+  // la consigne (obj) suit la liste : définie après coup, car la décomposition {...etape()} figerait sa valeur
+  const etape=(L,fin)=>({_L:L,obj:fin,_fin:fin,
+    k:()=>{const e=L.find(x=>!x[1]());return e?e[3]:null},
+    prog:()=>{let vu=false;return L.map(([t,f])=>{const ok=f(),on=!ok&&!vu;if(!ok)vu=true;return`<div class="ck ${ok?'ok':on?'on':''}">${ok?'✓':on?'→':'·'} ${typeof t==='function'?t():t}</div>`}).join('')}});
+  Promise.resolve().then(()=>TUS.forEach(u=>{if(u._L)Object.defineProperty(u,'obj',{get(){const e=S&&u._L.find(x=>!x[1]());return e&&e[2]?e[2]:u._fin},enumerable:true,configurable:true})}));
+  {const st=document.createElement('style');st.textContent='#tut .ck{font-size:12.5px;line-height:1.5;color:var(--mu)}#tut .ck.ok{color:#7fdc9a}#tut .ck.on{color:#fff;font-weight:600}';document.head.appendChild(st)}
   const aK=(k,res)=>nbK(k,res)||S.gh.some(g=>g.k===k&&(!res||!g.res||g.res===res));
   tuLire=(f=>function(i){f(i);const u=TUS[i],b=$('#tugo');if(u&&u.go&&b){const o=b.onclick;b.onclick=()=>{o();u.go()}}})(tuLire);
   const gF=()=>S.b.some(b=>b.k==='gen'&&(b.fuel>0||b.inv.charbon>0));
@@ -6003,16 +6018,16 @@ if(FUSEE){
   {t:'1. Le hangar',k:'depot',at:()=>nbHang()?null:'hangar',obj:'Poser le hangar de stockage',prog:()=>nbHang()?'monté':'à poser',done:()=>nbHang()>=1,lire:()=>`
     <p>Pose le <b>hangar de stockage</b> (touche <b>H</b>) à l'endroit signalé, au milieu des gisements. Le premier est gratuit : il contient les caisses du départ, <b>${LOTF.bois} bois, ${LOTF.lingot} lingots et ${LOTF.beton} béton</b>.</p>
     <p>Tout ce qu'un tapis amène dans un hangar rejoint le <b>stock commun</b>. Tu pourras en poser d'autres plus loin : ils partagent tout.</p>`},
-  {t:'2. Les drones et le bois',k:()=>nbK('saw')?'belt':'saw',at:()=>nbK('saw')||S.gh.some(g=>g.k==='saw')?null:'saw',obj:'Amener 5 bois au hangar',prog:()=>Math.min(5,recu('bois'))+' / 5',done:()=>recu('bois')>=5,lire:()=>`
+  {t:'2. Les drones et le bois',...etape([['Exploitation forestière',()=>aK('saw'),'Poser une exploitation forestière (touche 5)','saw'],['Tapis : forestière → hangar',()=>recu('bois')>0||sortT('saw')&&entreT('depot'),'Tracer un tapis de sa sortie au hangar (touche 1)','belt'],[()=>'5 bois au hangar ('+Math.min(5,recu('bois'))+' / 5)',()=>recu('bois')>=5]],'Amener 5 bois au hangar'),at:()=>nbK('saw')||S.gh.some(g=>g.k==='saw')?null:'saw',done:()=>recu('bois')>=5,lire:()=>`
     <p>Le hangar abrite <b>3 drones de construction</b>, posés sur son toit. Désormais, ce que tu poses est un <b>plan</b>, en bleu : un drone part avec les matériaux et le bâtit sous tes yeux. Ils travaillent dans un <b>rayon de ${DRN.range} cases</b> autour du hangar : le cercle bleu qui s'affiche quand tu tiens un outil.</p>
     <p>Pose une <b>exploitation forestière</b> (touche <b>5</b>) au bord du bois signalé, puis trace un <b>tapis</b> (touche <b>1</b>, en glissant) de sa trappe de sortie, la flèche orange, jusqu'à une trappe du hangar.</p>
     <p class="small">X puis un clic sur un plan l'annule : les matériaux reviennent.</p>`},
   {t:'3. Le vent',k:'wind',at:()=>nbK('wind')>=3?null:'wind',obj:'Bâtir 3 éoliennes',prog:()=>Math.min(3,nbK('wind'))+' / 3',done:()=>nbK('wind')>=3,lire:()=>`
     <p>Les machines ont besoin de courant, et au début il vient du <b>vent</b>. Pose <b>3 éoliennes</b> (touche <b>V</b>, catégorie Énergie) près du gisement de fer, là où iront les premières machines.</p>
     <p>Une éolienne donne jusqu'à ${WIND.kw} kW selon le vent et alimente les machines à ${PW.wind.cov} cases autour. Plus loin, des <b>poteaux</b> (touche <b>P</b>) portent le courant.</p>`},
-  {t:'4. Le fer',k:()=>!aK('drill','fer')?'drill':!aK('smelter')?'smelter':'belt',at:()=>nbK('drill','fer')?(nbK('smelter')?null:'smelter'):'fer',obj:'Amener 5 lingots au hangar',prog:()=>Math.min(5,recu('lingot'))+' / 5',done:()=>recu('lingot')>=5,lire:()=>`
+  {t:'4. Le fer',...etape([['Foreuse sur le fer',()=>aK('drill','fer'),'Poser une foreuse sur le fer (touche 4)','drill'],['Fonderie',()=>aK('smelter'),'Poser une fonderie (touche 6)','smelter'],['Tapis : foreuse → fonderie',()=>recu('lingot')>0||sortR('drill','fer')&&entreT('smelter'),'Tracer un tapis de la foreuse à la fonderie (touche 1)','belt'],['Tapis : fonderie → hangar',()=>recu('lingot')>0||sortT('smelter'),'Tracer un tapis de la fonderie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('lingot')>0||auCourant(b=>b.k==='smelter'||b.k==='drill'&&b.res==='fer'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 lingots au hangar ('+Math.min(5,recu('lingot'))+' / 5)',()=>recu('lingot')>=5]],'Amener 5 lingots au hangar'),at:()=>nbK('drill','fer')?(nbK('smelter')?null:'smelter'):'fer',done:()=>recu('lingot')>=5,lire:()=>`
     <p>Pose une <b>foreuse</b> (touche <b>4</b>) sur le gisement de fer : 30 minerais par minute. Puis une <b>fonderie</b> (touche <b>6</b>) : un tapis de la foreuse à la fonderie, un autre de la fonderie au hangar. Les deux doivent être dans la zone d'une éolienne ou d'un poteau.</p>`},
-  {t:'5. Le béton',k:()=>!aK('drill','calcaire')?'drill':!aK('cim')?'cim':'belt',at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',obj:'Amener 5 béton au hangar',prog:()=>Math.min(5,recu('beton'))+' / 5',done:()=>recu('beton')>=5,lire:()=>`
+  {t:'5. Le béton',...etape([['Foreuse sur le calcaire',()=>aK('drill','calcaire'),'Poser une foreuse sur le calcaire (touche 4)','drill'],['Cimenterie',()=>aK('cim'),'Poser une cimenterie (touche 8)','cim'],['Tapis : foreuse → cimenterie',()=>recu('beton')>0||sortR('drill','calcaire')&&entreT('cim'),'Tracer un tapis de la foreuse à la cimenterie (touche 1)','belt'],['Tapis : cimenterie → hangar',()=>recu('beton')>0||sortT('cim'),'Tracer un tapis de la cimenterie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('beton')>0||auCourant(b=>b.k==='cim'||b.k==='drill'&&b.res==='calcaire'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 béton au hangar ('+Math.min(5,recu('beton'))+' / 5)',()=>recu('beton')>=5]],'Amener 5 béton au hangar'),at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',done:()=>recu('beton')>=5,lire:()=>`
     <p>Le <b>béton</b> sert aux bâtiments solides et à la fusée. Il vient du <b>calcaire</b>, la roche claire signalée : une foreuse dessus, puis une <b>cimenterie</b> (touche <b>8</b>) qui fait 1 béton avec 2 calcaire. Relie-la au hangar, sans oublier le courant.</p>`},
   {t:'6. Le vrai courant',k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
     <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>
