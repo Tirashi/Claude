@@ -272,6 +272,8 @@ if(FUSEE){
       if(!e){const h=S.b.find(b=>b.k==='depot');if(!h)return null;e=ctr(h)}return findSpot('canon',lx+(e.x-lx)*.45-1,lz+(e.y-lz)*.45-1,12)}
     if(n==='asm1'){const s=S.b.find(b=>b.k==='smelter');if(!s)return null;return findSpot('asm1',s.x+s.fw+3,s.y,12)}
     return f(n)})(tuSpot);
+  // bâti ou en chantier (les drones n'ont pas encore fini) : l'outil suivant clignote dès que le joueur a posé la machine
+  const aK=(k,res)=>nbK(k,res)||S.gh.some(g=>g.k===k&&(!res||!g.res||g.res===res));
   tuLire=(f=>function(i){f(i);const u=TUS[i],b=$('#tugo');if(u&&u.go&&b){const o=b.onclick;b.onclick=()=>{o();u.go()}}})(tuLire);
   const gF=()=>S.b.some(b=>b.k==='gen'&&(b.fuel>0||b.inv.charbon>0));
   const viv=()=>S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti').length+S.barges.reduce((s,g)=>s+g.n-g.out,0)+S.drones.filter(d=>d.st!=='chute').length;
@@ -292,9 +294,9 @@ if(FUSEE){
   {t:'3. Le vent',k:'wind',at:()=>nbK('wind')>=3?null:'wind',obj:'Bâtir 3 éoliennes',prog:()=>Math.min(3,nbK('wind'))+' / 3',done:()=>nbK('wind')>=3,lire:()=>`
     <p>Les machines ont besoin de courant, et au début il vient du <b>vent</b>. Pose <b>3 éoliennes</b> (touche <b>V</b>, catégorie Énergie) près du gisement de fer, là où iront les premières machines.</p>
     <p>Une éolienne donne jusqu'à ${WIND.kw} kW selon le vent et alimente les machines à ${PW.wind.cov} cases autour. Plus loin, des <b>poteaux</b> (touche <b>P</b>) portent le courant.</p>`},
-  {t:'4. Le fer',k:()=>nbK('drill','fer')?'smelter':'drill',at:()=>nbK('drill','fer')?(nbK('smelter')?null:'smelter'):'fer',obj:'Amener 5 lingots au hangar',prog:()=>Math.min(5,recu('lingot'))+' / 5',done:()=>recu('lingot')>=5,lire:()=>`
+  {t:'4. Le fer',k:()=>!aK('drill','fer')?'drill':!aK('smelter')?'smelter':'belt',at:()=>nbK('drill','fer')?(nbK('smelter')?null:'smelter'):'fer',obj:'Amener 5 lingots au hangar',prog:()=>Math.min(5,recu('lingot'))+' / 5',done:()=>recu('lingot')>=5,lire:()=>`
     <p>Pose une <b>foreuse</b> (touche <b>4</b>) sur le gisement de fer : 30 minerais par minute. Puis une <b>fonderie</b> (touche <b>6</b>) : un tapis de la foreuse à la fonderie, un autre de la fonderie au hangar. Les deux doivent être dans la zone d'une éolienne ou d'un poteau.</p>`},
-  {t:'5. Le béton',k:()=>nbK('drill','calcaire')?'cim':'drill',at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',obj:'Amener 5 béton au hangar',prog:()=>Math.min(5,recu('beton'))+' / 5',done:()=>recu('beton')>=5,lire:()=>`
+  {t:'5. Le béton',k:()=>!aK('drill','calcaire')?'drill':!aK('cim')?'cim':'belt',at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',obj:'Amener 5 béton au hangar',prog:()=>Math.min(5,recu('beton'))+' / 5',done:()=>recu('beton')>=5,lire:()=>`
     <p>Le <b>béton</b> sert aux bâtiments solides et à la fusée. Il vient du <b>calcaire</b>, la roche claire signalée : une foreuse dessus, puis une <b>cimenterie</b> (touche <b>8</b>) qui fait 1 béton avec 2 calcaire. Relie-la au hangar, sans oublier le courant.</p>`},
   {t:'6. Le vrai courant',k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
     <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>

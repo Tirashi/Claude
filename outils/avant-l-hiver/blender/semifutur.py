@@ -21,6 +21,8 @@ def corps(w, h, d, x, y, z, accent, m='coque', yb=None):
     box(w + .08, .2, d + .08, x, y, z, 'graphite', .04, 'jupeC')                     # dépassent franchement de la coque :
     box(w + .1, .1, d + .1, x, y + h - (yb or .32), z, accent, .02, 'bandeC')         # pas de scintillement vu de loin
 
+# marchandises posées dans les bouches : non, le jeu montre les vraies (retour du 13/12 : « minerai en entrée et fer en sortie, très bizarre »)
+CHARGES = False
 def bouche(x, z, face, entree, mur, charge=None, fond=True):
     """trappe intégrée : le tapis va du bord de l'empreinte (x, z) jusqu'à la coque, à mur de distance ;
        dans la coque, une bouche sombre sous un auvent, liseré vert (entrée) ou orange (sortie) ;
@@ -39,7 +41,7 @@ def bouche(x, z, face, entree, mur, charge=None, fond=True):
     bx(.02, .04, .9, mur - .125, 0, BH + .55, lum, 'lisereB', 0)
     for v in (-.53, .53): bx(.02, .3, .03, mur - .105, v, BH + .1, lum, 'feuB', 0)
     W_ = P(mur, 0); _percer(W_[0], W_[1], ux, 0, BH + .5, 1.06)              # le bandeau de la coque s'arrête aux montants
-    if charge:
+    if charge and CHARGES:
         m, f = charge
         for k, d in enumerate((.3, mur - .35)):
             if d < .2: continue
@@ -373,7 +375,7 @@ def canon():
     box(2.3, .2, 2.2, 0, D, 0, 'graphite', .04, 'dalleC', seg=2)
     trappe(1.0, 0, '+x', False, prof=2.0, cadre=False)
     trappe(-1.5, 0, '-x', True, prof=.5, cadre=False); trappe(1.5, 0, '+x', False, prof=.5, cadre=False)
-    box(.26, .09, .14, -1.28, BH - .01, -.1, 'laiton', .015, 'chargeB')
+    if CHARGES: box(.26, .09, .14, -1.28, BH - .01, -.1, 'laiton', .015, 'chargeB')
     for (x, m) in ((-1.155, 'lumVerte'), (1.155, 'chaud')): box(.02, .05, .9, x, D + .075, 0, m, 0, 'liserePont')
     box(.5, .2, .6, 0, D - .2, 0, 'orange', .02, 'chargeur'); box(.3, .03, .5, 0, D - .23, 0, 'noir', 0, 'fenteC')
     cyl(.72, .1, 0, D + .2, 0, 'coqueF', 32, .01, 'couronne')
@@ -701,9 +703,13 @@ def barge():
     box(3.9, .06, 1.72, -.18, .02, 0, 'noir', .01, 'flottaison')
     box(3.6, .06, 1.6, -.25, .35, 0, 'coqueF', .01, 'pont')
     for s_ in (-1, 1): box(3.6, .25, .08, -.25, .35, s_ * .82, 'graphite', .02, 'pavois'); box(3.62, .05, .1, -.25, .5, s_ * .82, 'rouge', .01, 'filetP')
+    # rampe à part, pivot à sa charnière : le jeu l'abaisse au débarquement (retour du 13/12 : la barge avait deux portes)
+    import bpy
+    avant = set(bpy.data.objects)
     prisme([(1.62, .38), (1.78, .38), (1.86, 1.15), (1.74, 1.15)], -.75, .75, 'graphite', 'rampe', .02)
     for k in range(6): y = .48 + k * .12; box(.04, .03, 1.4, 1.62 + .12 * (y - .38) / .77 - .01, y, 0, 'rouge', 0, 'strie')
-    for s_ in (-.72, .72): barre((1.0, .41, s_), (1.8, 1.1, s_), .02, 'graphite', 6, 'chaine')
+    rp = vide('Rampe', 1.7, .38, 0)
+    for o in [o for o in bpy.data.objects if o not in avant and o is not rp]: enfant(o, rp)
     box(.7, .55, .9, -1.6, .41, 0, 'coqueF', .06, 'cabine', seg=2); box(.74, .06, .94, -1.6, .96, 0, 'graphite', .02, 'toitC')
     box(.72, .05, .92, -1.6, .78, 0, 'rouge', .01, 'bandeC')
     box(.03, .14, .6, -1.24, .6, 0, 'feu', 0, 'visiere')

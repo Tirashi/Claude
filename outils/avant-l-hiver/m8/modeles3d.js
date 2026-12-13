@@ -20,7 +20,7 @@ const B3DM={
       if(/^N[1-6]$/.test(nm))n.visible=nm==='N'+Math.min(6,b.hno||1);
       if(nm==='Foret')A.push(['spinY',dyn(n),4,true]);if(nm==='Lame')A.push(['spinZ',dyn(n),14,true]);if(nm==='Rotor')A.push(['rotor',dyn(n)]);
       if(nm==='Parabole')A.push(['spinY',dyn(n),.35]);if(nm==='Tourelle')A.push(['tourelle',dyn(n)]);if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
-      if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['spinY',dyn(n),.5,true]);if(nm==='Grue')A.push(['grue',dyn(n)]);
+      if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['tete',dyn(n)]);if(nm==='Grue')A.push(['grue',dyn(n)]);
       if(nm==='Manche')A.push(['manche',dyn(n)]);if(nm==='Coulisse')A.push(['coulisse',dyn(n),n.position.y]);if(/^Anneau\d/.test(nm))A.push(['anneau',dyn(n),+nm.slice(6)]);
       if(/^Fumee/.test(nm))em.push({p:this.pos(n,g),rate:k==='gen'?2:.6,s0:.5,s1:k==='gen'?4:2.2,vy:1.4,life:k==='gen'?6:4,dark:k==='gen'?.25:0});
       if(n.isMesh&&n.userData.e0!==undefined&&/^(feu|cyan)/.test(n.material.name))A.push(['clignote',dyn(n),n.userData.e0])});
@@ -32,6 +32,8 @@ const B3DM={
       else if(a==='rotor')n.rotation.x+=dt*(b.staff===false?0:.6+2.8*(typeof windF==='function'?windF():.6));
       else if(a==='tourelle'){const ly=-(b.yaw||0)+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
       else if(a==='bras'){if(b.work)n.rotation.y=Math.sin(t*1.3+v)*.8}
+      // têtes d'éoliennes : toutes face au même vent, qui tourne lentement (retour du 13/12)
+      else if(a==='tete'){const W=.9+.7*Math.sin(t*.021)+.25*Math.sin(t*.057),ly=W+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*2)}
       else if(a==='grue')n.rotation.y=Math.sin(t*.25)*.52;
       else if(a==='manche'){const wf=typeof windF==='function'?windF():.6;n.rotation.y=-.6+.25*Math.sin(t*.7);n.rotation.z=-.5+wf*.42+.05*Math.sin(t*3.1)}
       else if(a==='coulisse'){if(b.work)n.position.y=v-.25*(.5+.5*Math.sin(t*2.2))}
@@ -122,8 +124,10 @@ if(window.B3D&&B3D.ok){
     FZHOOK.mkCD=function(){const p=mkCD.call(this);if(!B3D.sc.drone)return p;const s=B3DM.unite('drone',p.g,p.g,[p.cr]);const R=[];s.traverse(n=>{if(/^Helice/.test(n.name))R.push(n)});if(R.length)p.R=R;return p};
     FZHOOK.mkSab=function(){const p=mkSab.call(this);if(!B3D.sc.saboteur)return p;const s=B3DM.unite('saboteur',p.g,p.body,[]);p.pattes=[];s.traverse(n=>{if(/^Patte/.test(n.name))p.pattes.push(n)});
       p.eye={material:{color:new THREE.Color()}};p.saw={rotation:{y:0},material:{emissiveIntensity:0}};return p};
-    FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);return p};
-    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);for(const p of this.sabP||[])if(p.pattes&&p.g.visible)p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(t*6+k*1.7)*.3)}}
+    FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;const s=B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);
+      // une seule porte : la rampe du modèle Blender s'abaisse ; celle écrite en code reste là pour le calcul mais invisible
+      const R=s.getObjectByName('Rampe');if(R){p.R=R;p.ramp.traverse(o=>{if(o.isMesh)o.visible=false})}return p};
+    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);for(const p of this.sabP||[])if(p.pattes&&p.g.visible)p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(t*6+k*1.7)*.3);for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
   // plus de port : on retire le terminal du départ (la cale de débarquement est dessinée par r3d.js, buildCale)
   if(window.CALE)newGame=(f=>function(){f();const p=S.b.find(b=>b.k==='port');if(p){for(let j=0;j<p.fh;j++)for(let i=0;i<p.fw;i++){const c=cell(p.x+i,p.y+j);if(c)c.b=null}S.b.splice(S.b.indexOf(p),1);S.ver++}})(newGame);
   // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
