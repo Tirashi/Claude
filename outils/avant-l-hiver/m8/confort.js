@@ -85,13 +85,15 @@ if(window.CONFORT){
     const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
       const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
     setInterval(caler,250);}
-  // 5. Canon posé sur un tapis (retour du 14/12) : il prend le sens du tapis survolé et remplace les tapis sous son empreinte
+  // 5. Canon et aire de stockage posés sur un tapis (retours du 14/12) : ils prennent le sens du tapis survolé et remplacent les tapis
+  //    sous leur empreinte (remboursés) ; le tapis entre par une trappe et ressort par l'autre
   if(typeof K!=='undefined'&&K.canon){
-    place=(f=>function(k,x,y,d,free,quiet,du){if(k!=='canon')return f(k,x,y,d,free,quiet,du);if(why(k,x,y,d))return f(k,x,y,d,free,quiet,du);
+    const SUR=['canon','stock'];
+    place=(f=>function(k,x,y,d,free,quiet,du){if(!SUR.includes(k))return f(k,x,y,d,free,quiet,du);if(why(k,x,y,d))return f(k,x,y,d,free,quiet,du);
       const[fw,fh]=dims(k,d),sous=new Set();for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(c&&c.b&&c.b.k==='belt')sous.add(c.b)}
       if(!sous.size)return f(k,x,y,d,free,quiet,du);if(!free&&!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
       for(const b of sous)removeB(b,true);return f(k,x,y,d,free,quiet,du)})(place);
-    let vu=null;setInterval(()=>{if(typeof S==='undefined'||!S||S.tool!=='canon'||!S.hover){vu=null;return}const b=bAt(S.hover.x,S.hover.y);
+    let vu=null;setInterval(()=>{if(typeof S==='undefined'||!S||!SUR.includes(S.tool)||!S.hover){vu=null;return}const b=bAt(S.hover.x,S.hover.y);
       if(b&&b.k==='belt'&&b!==vu){vu=b;S.rot=b.d}else if(!b||b.k!=='belt')vu=null},120)}
   // 6. Alignement (retour du 14/12) : bâtiment en main, une ligne part de chaque trappe ; elle passe au vert quand elle tombe en face
   //    d'une sortie (pour une entrée) ou d'une entrée (pour une sortie) d'un bâtiment, d'un séparateur, d'un fusionneur ou d'un bout de tapis.
@@ -107,7 +109,12 @@ if(window.CONFORT){
     // rayon depuis la case devant une trappe : on avance dans le sens donné tant que la case est libre
     function rayon(x,y,dx,dy,cible,dir){for(let n=0;n<30;n++){const c=cell(x,y);if(!c||(c.b&&!(c.b.k==='belt'&&n===0)))return{x,y,ok:false,n};
         if(cible.get(cle(x,y))===dir)return{x,y,ok:true,n};x+=dx;y+=dy}return{x,y,ok:false,n:30}}
-    function lignes(){const k=S.tool;if(!k||k==='rm'||k==='zone'||isNode({k})||isPole({k})||S.view!=='3d'||!S.hover||!K[k]||(!K[k].in&&!K[k].out))return null;
+    // tapis en main (retour du 14/12) : depuis le début du tracé, en arrière, vers une sortie ; depuis le bout, en avant, vers une entrée
+    function lignesTapis(){const P=S.bprev;if(S.view!=='3d'||!P||!P.length)return null;const f=P[0],l=P[P.length-1],
+        key='belt'+f[0]+','+f[1]+','+f[2]+'|'+l[0]+','+l[1]+','+l[2]+'|'+S.ver;if(key===AL.key)return AL.res;AL.key=key;cartes();
+      const r1=rayon(f[0],f[1],-D[f[2]][0],-D[f[2]][1],AL.outs,f[2]),r2=rayon(l[0],l[1],D[l[2]][0],D[l[2]][1],AL.ins,l[2]);
+      return AL.res=[{x0:f[0],y0:f[1],x1:r1.x,y1:r1.y,ok:r1.ok},{x0:l[0],y0:l[1],x1:r2.x,y1:r2.y,ok:r2.ok}]}
+    function lignes(){const k=S.tool;if(k==='belt')return lignesTapis();if(!k||k==='rm'||k==='zone'||isNode({k})||isPole({k})||S.view!=='3d'||!S.hover||!K[k]||(!K[k].in&&!K[k].out))return null;
       const a=anchor(k,S.hover,S.rot),[fw,fh]=dims(k,S.rot),key=k+a.x+','+a.y+','+S.rot+','+S.ver;if(key===AL.key)return AL.res;AL.key=key;cartes();
       const P=ports({k,x:a.x,y:a.y,d:S.rot,fw,fh}),L=[];
       for(const i of P.ins){const r=rayon(i.x,i.y,-D[i.d][0],-D[i.d][1],AL.outs,i.d);L.push({x0:i.x,y0:i.y,x1:r.x,y1:r.y,ok:r.ok})}

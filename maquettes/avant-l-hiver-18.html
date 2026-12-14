@@ -3929,7 +3929,10 @@ function beltShape(b){let rel=0,fed=false;const fr=[];
 function beltLocal(rel,p){if(rel!==1&&rel!==3)return{x:-.5+p,z:0,tx:1,tz:0};
   const sg=rel===3?1:-1,C=[.5,sg*.5],a=Math.PI+sg*p*Math.PI/2;return{x:C[0]+.5*Math.cos(a),z:C[1]+.5*Math.sin(a),tx:-sg*Math.sin(a),tz:sg*Math.cos(a)}}
 const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c]};
-function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h:(b.over?.32:-.28)*smooth(clamp(u/.4))}}
+function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
+    // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 et la voie du dessous reste à plat
+    const h=typeof B3D!=='undefined'&&B3D.on?(b.over?.5*Math.pow(Math.max(0,1-4*q*q),.6):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
+    return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h}}
   if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
   const rel=(b.from-b.d+4)%4,q=beltLocal(rel,b.p),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
 
@@ -4044,7 +4047,7 @@ function growZone(z,free){const m=marketOf(z),lots=z.lots.filter(l=>!l.b);if(!lo
 
 /* ---------- pose ---------- */
 function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},on=0;
-  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!((ONBELT.includes(k)||k==='canon')&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
+  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!((ONBELT.includes(k)||k==='canon'||k==='stock')&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
     if(c.t==='col'&&!S.col)return'le col est encore fermé';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
@@ -6415,7 +6418,7 @@ const B3DM={
     if(o.material&&/^(feu|cyan|lumBleu|lumVert|lumOrange)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
-  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);g.add(s);g.updateMatrixWorld(true);this.enCours=g;
+  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);// passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12)g.updateMatrixWorld(true);this.enCours=g;
     const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;
@@ -6713,13 +6716,15 @@ if(window.CONFORT){
     const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
       const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
     setInterval(caler,250);}
-  // 5. Canon posé sur un tapis (retour du 14/12) : il prend le sens du tapis survolé et remplace les tapis sous son empreinte
+  // 5. Canon et aire de stockage posés sur un tapis (retours du 14/12) : ils prennent le sens du tapis survolé et remplacent les tapis
+  //    sous leur empreinte (remboursés) ; le tapis entre par une trappe et ressort par l'autre
   if(typeof K!=='undefined'&&K.canon){
-    place=(f=>function(k,x,y,d,free,quiet,du){if(k!=='canon')return f(k,x,y,d,free,quiet,du);if(why(k,x,y,d))return f(k,x,y,d,free,quiet,du);
+    const SUR=['canon','stock'];
+    place=(f=>function(k,x,y,d,free,quiet,du){if(!SUR.includes(k))return f(k,x,y,d,free,quiet,du);if(why(k,x,y,d))return f(k,x,y,d,free,quiet,du);
       const[fw,fh]=dims(k,d),sous=new Set();for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(c&&c.b&&c.b.k==='belt')sous.add(c.b)}
       if(!sous.size)return f(k,x,y,d,free,quiet,du);if(!free&&!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
       for(const b of sous)removeB(b,true);return f(k,x,y,d,free,quiet,du)})(place);
-    let vu=null;setInterval(()=>{if(typeof S==='undefined'||!S||S.tool!=='canon'||!S.hover){vu=null;return}const b=bAt(S.hover.x,S.hover.y);
+    let vu=null;setInterval(()=>{if(typeof S==='undefined'||!S||!SUR.includes(S.tool)||!S.hover){vu=null;return}const b=bAt(S.hover.x,S.hover.y);
       if(b&&b.k==='belt'&&b!==vu){vu=b;S.rot=b.d}else if(!b||b.k!=='belt')vu=null},120)}
   // 6. Alignement (retour du 14/12) : bâtiment en main, une ligne part de chaque trappe ; elle passe au vert quand elle tombe en face
   //    d'une sortie (pour une entrée) ou d'une entrée (pour une sortie) d'un bâtiment, d'un séparateur, d'un fusionneur ou d'un bout de tapis.
@@ -6735,7 +6740,12 @@ if(window.CONFORT){
     // rayon depuis la case devant une trappe : on avance dans le sens donné tant que la case est libre
     function rayon(x,y,dx,dy,cible,dir){for(let n=0;n<30;n++){const c=cell(x,y);if(!c||(c.b&&!(c.b.k==='belt'&&n===0)))return{x,y,ok:false,n};
         if(cible.get(cle(x,y))===dir)return{x,y,ok:true,n};x+=dx;y+=dy}return{x,y,ok:false,n:30}}
-    function lignes(){const k=S.tool;if(!k||k==='rm'||k==='zone'||isNode({k})||isPole({k})||S.view!=='3d'||!S.hover||!K[k]||(!K[k].in&&!K[k].out))return null;
+    // tapis en main (retour du 14/12) : depuis le début du tracé, en arrière, vers une sortie ; depuis le bout, en avant, vers une entrée
+    function lignesTapis(){const P=S.bprev;if(S.view!=='3d'||!P||!P.length)return null;const f=P[0],l=P[P.length-1],
+        key='belt'+f[0]+','+f[1]+','+f[2]+'|'+l[0]+','+l[1]+','+l[2]+'|'+S.ver;if(key===AL.key)return AL.res;AL.key=key;cartes();
+      const r1=rayon(f[0],f[1],-D[f[2]][0],-D[f[2]][1],AL.outs,f[2]),r2=rayon(l[0],l[1],D[l[2]][0],D[l[2]][1],AL.ins,l[2]);
+      return AL.res=[{x0:f[0],y0:f[1],x1:r1.x,y1:r1.y,ok:r1.ok},{x0:l[0],y0:l[1],x1:r2.x,y1:r2.y,ok:r2.ok}]}
+    function lignes(){const k=S.tool;if(k==='belt')return lignesTapis();if(!k||k==='rm'||k==='zone'||isNode({k})||isPole({k})||S.view!=='3d'||!S.hover||!K[k]||(!K[k].in&&!K[k].out))return null;
       const a=anchor(k,S.hover,S.rot),[fw,fh]=dims(k,S.rot),key=k+a.x+','+a.y+','+S.rot+','+S.ver;if(key===AL.key)return AL.res;AL.key=key;cartes();
       const P=ports({k,x:a.x,y:a.y,d:S.rot,fw,fh}),L=[];
       for(const i of P.ins){const r=rayon(i.x,i.y,-D[i.d][0],-D[i.d][1],AL.outs,i.d);L.push({x0:i.x,y0:i.y,x1:r.x,y1:r.y,ok:r.ok})}

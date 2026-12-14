@@ -13,7 +13,7 @@ const B3DM={
     if(o.material&&/^(feu|cyan|lumBleu|lumVert|lumOrange)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
-  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);g.add(s);g.updateMatrixWorld(true);this.enCours=g;
+  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);// passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12)g.updateMatrixWorld(true);this.enCours=g;
     const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;
