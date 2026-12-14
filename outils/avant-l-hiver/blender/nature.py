@@ -32,17 +32,16 @@ def branche(x, y, z, a, L, w, m, seed, tomb=.35):
     for f in o.data.polygons: f.use_smooth = False
     return o
 def resineux(H, R0, n, seed, couleurs=('aiguillesF', 'aiguilles', 'aiguillesC'), tronc=.11):
+    # allégé le 15/12 (performances : ~1 300 → ~600 triangles) : moins de rameaux par étage, étages à 6 pans, plus de racines
     R = rnd(seed)
-    cyl(tronc, H * .92, 0, 0, 0, 'ecorce', 8, 0, 'tronc', r2=tronc * .25)
-    for k in range(3):
-        a = k * 2.1 + seed; poutre((0, .1, 0), (math.cos(a) * .28, 0, math.sin(a) * .28), .07, .05, 'ecorce', 'racine')
+    cyl(tronc, H * .92, 0, 0, 0, 'ecorce', 6, 0, 'tronc', r2=tronc * .25)
     for i in range(n):
-        f = i / (n - 1); y = H * (.2 + .7 * f); L = R0 * (1 - .82 * f) + .08; nb = max(4, int(9 - 4 * f))
+        f = i / (n - 1); y = H * (.2 + .7 * f); L = R0 * (1 - .82 * f) + .08; nb = max(2, int(4.6 - 2.4 * f))
         m = couleurs[min(2, int(f * 2.99))]
         for j in range(nb):
             a = j / nb * 6.283 + R.random() * .5 + i * .7
-            branche(0, y, 0, a, L * (.85 + R.random() * .3), .2 + L * .22, m if R.random() < .75 else couleurs[max(0, min(2, int(f * 2.99) - 1))], seed * 100 + i * 10 + j, .38)
-        etage(L * .55, H * .14, y - H * .03, m, seed * 13 + i, 7, .1)
+            branche(0, y, 0, a, L * (.9 + R.random() * .3), .24 + L * .26, m if R.random() < .75 else couleurs[max(0, min(2, int(f * 2.99) - 1))], seed * 100 + i * 10 + j, .38)
+        etage(L * .62, H * .15, y - H * .03, m, seed * 13 + i, 6, .1)
     etage(.18, H * .16, H * .9, couleurs[2], seed + 77, 6, 0)
 # versions allégées pour le lointain (retour du 14/12 : 20 images/s) : pas de rameaux, des étages pleins ; même silhouette
 def resineux_lod(H, R0, n, seed, couleurs=('aiguillesF', 'aiguilles', 'aiguillesC'), tronc=.11):
@@ -69,13 +68,14 @@ def feuillage(r, x, y, z, m, seed, nom='feuillage'):
     o = obj_bm(bm, nom, M[m]); o.location = G(x, y, z); o.scale = (1, 1, .82)
     return o
 def bouleau():
-    cyl(.07, 2.6, 0, 0, 0, 'blanc', 10, 0, 'tronc', r2=.04)
-    for (y, h) in ((.4, .06), (.85, .04), (1.3, .05), (1.75, .04), (2.1, .03)): cyl(.072 - y * .011, h, 0, y, 0, 'noir', 10, 0, 'marque', r2=.07 - y * .011)
+    # allégé le 15/12 (performances : ~1 600 → ~700 triangles) : 8 touffes plus grosses au lieu de 16, tronc et marques à 6 pans
+    cyl(.07, 2.6, 0, 0, 0, 'blanc', 6, 0, 'tronc', r2=.04)
+    for (y, h) in ((.4, .06), (.85, .04), (1.3, .05), (1.75, .04), (2.1, .03)): cyl(.072 - y * .011, h, 0, y, 0, 'noir', 6, 0, 'marque', r2=.07 - y * .011, ouvert=True)
     for (a, y, L) in ((.5, 1.4, .6), (2.6, 1.7, .5), (4.4, 1.2, .55)): poutre((0, y, 0), (math.cos(a) * L, y + .5, math.sin(a) * L), .04, .04, 'blanc', 'branche')
     R = rnd(5)
-    for i in range(16):
-        a = R.random() * 6.3; d = R.random() * .55; y = 1.7 + R.random() * 1.1 - d * .4
-        feuillage(.22 + R.random() * .16, math.cos(a) * d, y, math.sin(a) * d, ('feuille', 'feuilleF', 'feuilleC')[i % 3], 50 + i)
+    for i in range(8):
+        a = i / 8 * 6.283 + R.random() * .6; d = .15 + R.random() * .4; y = 1.75 + R.random() * 1.0 - d * .4
+        feuillage(.3 + R.random() * .16, math.cos(a) * d, y, math.sin(a) * d, ('feuille', 'feuilleF', 'feuilleC')[i % 3], 50 + i)
     for (a, y, L) in ((1.2, 2.0, .45), (3.3, 2.2, .4), (5.3, 1.9, .45)): poutre((0, y, 0), (math.cos(a) * L, y + .4, math.sin(a) * L), .025, .025, 'blanc', 'rameau')
 def buisson():
     for i, (x, z, r) in enumerate(((0, 0, .45), (.5, .25, .35), (-.4, .3, .3), (.2, -.45, .32), (1.2, -.6, .28), (-1.0, -.6, .3))):

@@ -605,8 +605,16 @@ def _chassisSF(L, x=0, z=0, pieds=True):
         box(.22, .06, .96, x, BH - .24, z, 'graphite', .015, 'traverse')
         box(.2, BH - .24, .5, x, 0, z, 'graphite', .03, 'pied')
         box(.42, .04, .74, x, 0, z, 'coqueF', .015, 'semelle')
-def tapis(): _chassisSF(1.0)
-def tapis_virage():
+def tapis():
+    """allégé le 15/12 (performances : 590 → ~90 triangles) : la bande, ses tasseaux et les rouleaux sont cachés sous la bande animée du jeu ;
+       restent longerons, rebords clairs, traverse, pied et semelle, sans chanfreins"""
+    for o in (-.43, .43):
+        box(1.0, .14, .08, 0, BH - .18, o, 'graphite', 0, 'longeron')
+        box(1.0, .05, .07, 0, BH - .04, o, 'coque', 0, 'rebord')
+    box(.22, .06, .96, 0, BH - .24, 0, 'graphite', 0, 'traverse')
+    box(.2, BH - .24, .5, 0, 0, 0, 'graphite', 0, 'pied')
+    box(.42, .04, .74, 0, 0, 0, 'coqueF', 0, 'semelle')
+def tapis_virage_detail():
     """quart de cercle : entre par -x, sort par +z (centre de l'arc au coin (-.5, .5))"""
     cx, cz = -.5, .5; N = 10
     def arc(r, y, h, w, m, nom, n=N):
@@ -630,6 +638,18 @@ def tapis_virage():
     poutre((x0, BH - .21, z0), (x1, BH - .21, z1), .22, .06, 'graphite', 'traverse')
     px, pz = cx + .5 * math.sin(a_), cz - .5 * math.cos(a_)
     box(.3, BH - .24, .3, px, 0, pz, 'graphite', .03, 'pied'); box(.5, .04, .5, px, 0, pz, 'coqueF', .015, 'semelle')
+def tapis_virage():
+    """allégé le 15/12 (650 → ~200 triangles) : arcs à 6 pans, sans bande ni rouleaux (la bande du jeu est posée dessus), sans chanfreins"""
+    cx, cz = -.5, .5; N = 6
+    def arc(r, y, h, w, m, nom, n=N):
+        pts = [(cx + r * math.sin(i / n * math.pi / 2), cz - r * math.cos(i / n * math.pi / 2)) for i in range(n + 1)]
+        for (a_, b_) in zip(pts, pts[1:]): poutre((a_[0], y, a_[1]), (b_[0], y, b_[1]), w, h, m, nom)
+    arc(.93, BH - .11, .14, .08, 'graphite', 'longeron'); arc(.93, BH - .015, .05, .07, 'coque', 'rebord')
+    arc(.08, BH - .11, .14, .06, 'graphite', 'longeron', 1); arc(.08, BH - .015, .05, .05, 'coque', 'rebord', 1)
+    a_ = math.pi / 4; x0, z0 = cx + .03 * math.sin(a_), cz - .03 * math.cos(a_); x1, z1 = cx + .97 * math.sin(a_), cz - .97 * math.cos(a_)
+    poutre((x0, BH - .21, z0), (x1, BH - .21, z1), .22, .06, 'graphite', 'traverse')
+    px, pz = cx + .5 * math.sin(a_), cz - .5 * math.cos(a_)
+    box(.3, BH - .24, .3, px, 0, pz, 'graphite', 0, 'pied'); box(.5, .04, .5, px, 0, pz, 'coqueF', 0, 'semelle')
 def _boitierSF(accent, entrees, sorties):
     """aiguillage 1 × 1 : carter arrondi traversé par le tapis, bouches sombres sur les quatre côtés, flèches sur le capot"""
     _chassisSF(1.0)
