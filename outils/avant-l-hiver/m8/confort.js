@@ -144,7 +144,7 @@ if(window.CONFORT){
       const att=Math.max(0,M.fr-M.sim-M.dr);
       el.textContent='';el.innerHTML='<b>'+Math.round(1000/M.fr)+' images/s</b>  ('+M.fr.toFixed(1)+' ms par image)\n'+
         'simulation       '+M.sim.toFixed(2)+' ms\n'+'préparer l\'image  '+M.dr.toFixed(2)+' ms\n'+'carte graphique  ~'+att.toFixed(1)+' ms (attente)\n'+
-        'dessins          '+(i.calls||0)+'\n'+'triangles        '+((i.triangles||0)/1e6).toFixed(2)+' M\n'+
+        'dessins          '+(i.calls||0)+'\n'+'triangles        '+((i.triangles||0)/1e6).toFixed(2)+' M\n'+'résolution       ×'+(window.AH_PRD||1).toFixed(2)+'\n'+
         'bâtiments '+nb+' · tapis '+nt+' · objets '+no+'\n<span style="opacity:.6">F9 pour fermer</span>'}
     const bascule=()=>{M.on=!M.on;el.hidden=!M.on;if(M.on)montre()};
     addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();bascule()}});
@@ -155,17 +155,21 @@ if(window.CONFORT){
   // 14/12 (lot de performances) : ombres recalculées une image sur 4 / 6 / 12 quand rien ne bouge, tout de suite quand la caméra bouge
   //    (sauf en Basse) ; rayons du détail (arbres, tapis, objets sur les tapis, animations) ; en Basse, sans anticrénelage (au chargement)
   //    et les arbres lointains sans ombre
-  {const Q=[['Haute',4096,1.5,4],['Moyenne',2048,1,6],['Basse',1024,.8,12]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0;
+  {const Q=[['Haute',4096,1.5,4],['Moyenne',2048,1,6],['Basse',1024,.8,12]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0,prD=1;
     const bt=document.createElement('button');bt.id='qual';bt.title='Qualité du rendu : moins d\'ombres et une résolution plus basse vont plus vite';
     const pose=()=>{const v=document.getElementById('spd');if(v&&!v.contains(bt))v.appendChild(bt)};setInterval(pose,1000);
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
-      R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
+      prD=Math.min(devicePixelRatio||1,pr);R.ren.setPixelRatio(prD);R.ren.setSize(innerWidth,innerHeight);window.AH_PRD=prD;
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi];window.AH_TAPL=[30,22,14][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[22,16,11][qi];window.AH_TAPL=[30,22,14][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
     bt.onclick=()=>{const a=qi;qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer();if((a===2)!==(qi===2))toast('L\'anticrénelage (bords lissés) '+(qi===2?'sera coupé':'reviendra')+' au prochain chargement de la page.','ok')};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};
     window.R3HOOK=Object.assign({},base3,{init(o){if(base3.init)base3.init(o);R=o;appliquer()},
-      draw(dt,t,o){if(base3.draw)base3.draw(dt,t,o);n++;const now=performance.now();if(now-t0>1000){fps=Math.round(n*1000/(now-t0));n=0;t0=now;bt.querySelector('.kk').textContent=fps+' i/s'}
+      draw(dt,t,o){if(base3.draw)base3.draw(dt,t,o);n++;const now=performance.now();if(now-t0>1000){fps=Math.round(n*1000/(now-t0));n=0;t0=now;bt.querySelector('.kk').textContent=fps+' i/s';
+          // résolution automatique (15/12, la carte graphique limite) : sous 28 i/s, la finesse baisse par pas jusqu'aux deux tiers du réglage ;
+          // au-dessus de 45 i/s, elle remonte. Changée au plus une fois par seconde, sans toucher au reste du réglage
+          const pr=Math.min(devicePixelRatio||1,Q[qi][2]),lo=pr*.67;let v=prD;if(fps<28&&prD>lo+.01)v=Math.max(lo,prD-.1);else if(fps>45&&prD<pr-.01)v=Math.min(pr,prD+.1);
+          if(v!==prD&&R){prD=v;window.AH_PRD=v;R.ren.setPixelRatio(v);R.ren.setSize(innerWidth,innerHeight)}}
 }})}
 }

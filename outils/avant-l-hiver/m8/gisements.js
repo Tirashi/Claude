@@ -62,7 +62,11 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
       cells.forEach(([x,y],i)=>{let nv=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const c=cell(x+i,y+j);if(c&&c.t===ore)nv++}const s=1.1+nv/9*1.3+hash(x,y)*.4,a=GZ.dir==='B'?.8:1,jx=x+.5+(hash(x*3,y*7)-.5)*.8,jz=y+.5+(hash(x*5,y*3)-.5)*.8;o.position.set(jx,hAt(jx,jz)+.02+hash(x,y*9)*.004,jz);o.rotation.set(0,hash(y,x)*6.28,0);o.scale.set(s*a+.1,1,s*a+.1);o.updateMatrix();dec.setMatrixAt(i,o.matrix);
         for(let k=0;k<pk;k++){if(hash(x*7+k,y*3)>.7)continue;const px=x+.15+hash(x+k,y*5)*.7,pz=y+.15+hash(x*3,y+k)*.7,ss=.5+hash(x+k*3,y)*.9;
           o.position.set(px,hAt(px,pz)+.015,pz);o.rotation.set(0,hash(k,x+y)*6.28,0);o.scale.set(ss,ss*(ore==='calcaire'?.7:1),ss);o.updateMatrix();pe.setMatrixAt(np,o.matrix);pe.setColorAt(np,col.setHex(PAL[ore].peb[(hash(x,y+k)*3)|0]));np++}});
-      pe.count=np;if(pe.instanceColor)pe.instanceColor.needsUpdate=true;world.add(dec,pe);GZ.ims.push(dec,pe)}
+      pe.count=np;if(pe.instanceColor)pe.instanceColor.needsUpdate=true;
+      // sphère englobante du gisement (15/12) : sans elle, la plaque et les cailloux se rangeaient sur le coin (0,0) de la carte
+      if(cells.length){const bx=new T.Box3();cells.forEach(([x,y])=>{bx.expandByPoint(new T.Vector3(x-1,-1,y-1));bx.expandByPoint(new T.Vector3(x+2,2,y+2))});const sp=bx.getBoundingSphere(new T.Sphere());
+        dec.geometry=pl.clone();dec.geometry.boundingSphere=sp.clone();pe.geometry=peb.clone();pe.geometry.boundingSphere=sp.clone()}
+      world.add(dec,pe);GZ.ims.push(dec,pe)}
     // B : grandes roches veinées (modèles Blender « affleurement-… »), une toutes les 6 à 7 cases, sur les cases du milieu des gisements
     if(GZ.dir==='B')for(const ore of ORES()){const f=B3DM.fusion('affleurement-'+ore);if(!f)continue;B3DM.norme(f.g,2.2);
       const L=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const c=S.g[y*W+x];if(c.t!==ore||c.b)continue;let n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(S.g[(y+j)*W+x+i].t===ore)n++;if(n===9&&hash(x*11,y*13)<.05)L.push([x,y])}
