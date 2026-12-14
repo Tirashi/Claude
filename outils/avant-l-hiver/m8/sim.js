@@ -425,7 +425,7 @@ function step(dt){
   const sp=BELT*(s===3?.85:1);S.bphase=(S.bphase+dt*sp)%1;
   for(const b of NODES())b.moved=false;
   const wait=[];
-  for(const b of NODES()){if(!b.item)continue;if(b.p<1)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
+  for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
   // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
   // « bouché » : une case qui n'avance plus depuis 6 s ; une ligne pleine qui avance au pas de la machine d'aval n'est pas bouchée (retour du 14/12)

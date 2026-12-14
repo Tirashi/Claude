@@ -161,7 +161,7 @@ if(window.CONFORT){
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
       R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi];window.AH_TAPL=[45,32,20][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi];window.AH_TAPL=[30,22,14][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
     bt.onclick=()=>{const a=qi;qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer();if((a===2)!==(qi===2))toast('L\'anticrénelage (bords lissés) '+(qi===2?'sera coupé':'reviendra')+' au prochain chargement de la page.','ok')};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};

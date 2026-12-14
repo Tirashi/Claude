@@ -38,7 +38,7 @@ function R3D(){
     roof:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#cfcfcf';x.fillRect(0,0,w,h);for(let i=0;i<h;i+=6){x.fillStyle='#e6e6e6';x.fillRect(0,i,w,2);x.fillStyle='#a8a8a8';x.fillRect(0,i+2,w,1)}}),
     conc:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#d8d8d8';x.fillRect(0,0,w,h);for(let k=0;k<2400;k++){const v=180+Math.random()*70|0;x.fillStyle=`rgba(${v},${v},${v},.35)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=2;x.strokeRect(0,0,w,h);for(let k=0;k<6;k++){x.fillStyle='rgba(80,70,60,.06)';x.beginPath();x.arc(Math.random()*w,Math.random()*h,20+Math.random()*40,0,7);x.fill()}}),
     rust:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#7a5a44';x.fillRect(0,0,w,h);for(let k=0;k<180;k++){const c=['#8f5a36','#6a4632','#a56a3e','#5a4a40','#7d6a5c'][k%5];x.fillStyle=c;x.globalAlpha=.35;x.beginPath();x.arc(Math.random()*w,Math.random()*h,3+Math.random()*12,0,7);x.fill()}x.globalAlpha=1;for(let i=0;i<w;i+=16){x.fillStyle='rgba(0,0,0,.15)';x.fillRect(i,0,1,h)}}),
-    beltS:null,belt:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#23262a';x.fillRect(0,0,w,h);x.fillStyle='#2e3237';for(let i=0;i<w;i+=8)x.fillRect(i,0,3,h);x.strokeStyle='rgba(230,180,70,.45)';x.lineWidth=5;x.beginPath();x.moveTo(22,14);x.lineTo(42,32);x.lineTo(22,50);x.stroke()}),
+    beltS:null,belt:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#23262a';x.fillRect(0,0,w,h);for(let k=0;k<500;k++){const v=34+Math.random()*12|0;x.fillStyle=`rgb(${v},${v+2},${v+5})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.fillStyle='#16181b';x.fillRect(0,0,2,h);x.strokeStyle='rgba(235,185,70,.75)';x.lineWidth=6;x.beginPath();x.moveTo(22,14);x.lineTo(42,32);x.lineTo(22,50);x.stroke()}),
   };
   TX.beltS=TX.belt.clone();TX.beltS.needsUpdate=true;
   const MC={};function mat(c,o={}){const k=c+JSON.stringify(o,(k,v)=>v&&v.isTexture?v.uuid:v);return MC[k]||(MC[k]=new T.MeshStandardMaterial(Object.assign({color:C(c),roughness:.75,metalness:0},o)))}
@@ -103,7 +103,12 @@ function R3D(){
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=xs[i],z=zs[j];P[k*3]=x;P[k*3+1]=hAt(x,z);P[k*3+2]=z;U[k*2]=(x-X0)/DW;U[k*2+1]=1-(z-Z0)/DH}
     for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;I.push(a,c,b,b,c,d)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g})();
-  const terrain=add(tg,new T.MeshStandardMaterial({map:terrTex,roughness:.95}),0,0,0,world,false);
+  // le sol en pièces de 64 unités, qui partagent les sommets : ce qui sort de l'écran n'est plus dessiné (275 000 triangles d'un bloc, 15/12)
+  {const tm=new T.MeshStandardMaterial({map:terrTex,roughness:.95}),P=tg.attributes.position.array,I=tg.index.array,TQ=64,Q=new Map();
+    for(let t=0;t<I.length;t+=3){const a=I[t]*3,k=Math.floor(P[a]/TQ)+','+Math.floor(P[a+2]/TQ);if(!Q.has(k))Q.set(k,[]);const q=Q.get(k);q.push(I[t],I[t+1],I[t+2])}
+    for(const q of Q.values()){const g=new T.BufferGeometry();for(const n in tg.attributes)g.setAttribute(n,tg.attributes[n]);g.setIndex(q);
+      const bx=new T.Box3(),v=new T.Vector3();for(const i of q)bx.expandByPoint(v.fromArray(P,i*3));g.boundingBox=bx;g.boundingSphere=bx.getBoundingSphere(new T.Sphere());
+      add(g,tm,0,0,0,world,false)}}
   // neige : la même surface, blanche, de plus en plus opaque avec l'hiver
   const snowA=canvasTex(512,512,(x,w,h)=>{const im=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=clamp((fbm(i*.03,j*.03,4)-.3)*2.2),k=(j*w+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=v*255;im.data[k+3]=255}x.putImageData(im,0,0)},false);
   snowA.repeat.set(DW/40/ECH,DH/40/ECH);
@@ -138,10 +143,10 @@ function R3D(){
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
   {const o=new T.Object3D(),col=new T.Color();
-    // par quartiers de 32 cases (retour du 14/12 : 20 images/s) : chaque quartier a sa sphère englobante, et ce qui sort de l'écran
+    // par quartiers de 64 cases (32 le 14/12 : trop d'appels de dessin, 15/12) : chaque quartier a sa sphère englobante, et ce qui sort de l'écran
     // (ou de la carte des ombres) n'est plus dessiné ; les matrices de tous les quartiers partagent un seul tableau, que le modèle
     // Blender des arbres (HK.trees) modifie comme avant, par numéro d'arbre
-    const QT=32,qk=t=>Math.floor(t[2]/QT)*1000+Math.floor(t[0]/QT);TREES.sort((a,b)=>qk(a)-qk(b));
+    const QT=64,qk=t=>Math.floor(t[2]/QT)*1000+Math.floor(t[0]/QT);TREES.sort((a,b)=>qk(a)-qk(b));
     const QS=[];for(let i=0;i<TREES.length;){const k=qk(TREES[i]);let j=i;while(j<TREES.length&&qk(TREES[j])===k)j++;QS.push([i,j]);i=j}
     const mk=(geo,m,list,f,tint,sh=true)=>{const A=new Float32Array(list.length*16),ims=[];
       for(const[a,b]of QS){const g=geo.clone();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=0;for(let i=a;i<b;i++){const t=list[i];x0=Math.min(x0,t[0]);x1=Math.max(x1,t[0]);z0=Math.min(z0,t[2]);z1=Math.max(z1,t[2]);y1=Math.max(y1,t[1])}
@@ -150,9 +155,14 @@ function R3D(){
         for(let i=a;i<b;i++){f(o,list[i]);o.updateMatrix();im.setMatrixAt(i-a,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i-a,col)}}
         im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=true;world.add(im);ims.push(im)}
       return{ims,instanceMatrix:{array:A,set needsUpdate(v){if(v)for(const im of ims)im.instanceMatrix.needsUpdate=true}}}};
-    TREEI.push(mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false));// le tronc ne porte pas d'ombre (caché par les branches)
-    const cone=new T.ConeGeometry(1,1,8,1,true),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
-    [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
+    // tronc et cônes fondus en une seule géométrie, le tronc teinté par couleur de sommet : un appel de dessin par quartier (15/12)
+    const cone=new T.ConeGeometry(1,1,8,1,true),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85,vertexColors:true});
+    // les trois cônes fondus en une seule géométrie : un appel de dessin par quartier au lieu de trois (15/12)
+    const cg=(()=>{const L=[new T.CylinderGeometry(.6,1,1,6,1,true).toNonIndexed().scale(.18,1.2,.18).translate(0,.6,0),...[[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].map(([r,h,y])=>cone.clone().toNonIndexed().scale(r,h,r).translate(0,y,0))],n=L.reduce((a,q)=>a+q.attributes.position.count,0);
+      const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),CO=new Float32Array(n*3).fill(1);let k=0;
+      for(const[j,q]of L.entries()){const c=q.attributes.position.count;P.set(q.attributes.position.array,k*3);N.set(q.attributes.normal.array,k*3);U.set(q.attributes.uv.array,k*2);if(!j)for(let i=k;i<k+c;i++)CO.set([1.1,.55,.3],i*3);k+=c}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(CO,3));return g})();
+    TREEI.push(mk(cg,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy,z);o.scale.set(s,s,s);o.rotation.y=x},1,true))}
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
@@ -611,7 +621,7 @@ function R3D(){
     return out}
   /* ---- les pièces immobiles de tous les bâtiments posés sont regroupées par zone de la carte (CHK × CHK cases) :
      un maillage par matériau et par zone, refait seulement quand un bâtiment de la zone apparaît ou disparaît ---- */
-  const CHK=32,CH=new Map(),GI=new T.Matrix4(),GM=new T.Matrix4();
+  const CHK=64,CH=new Map(),GI=new T.Matrix4(),GM=new T.Matrix4();
   function commit(o){const g=o.g;g.updateMatrixWorld(true);o.box=new T.Box3().setFromObject(g).expandByScalar(.1);if(GAL)return;
     const c=ctr(o.b),ck=Math.floor(c.x/CHK)+','+Math.floor(c.y/CHK),list=[];
     for(const m of[...g.children])if(m.userData.st){const geo=m.geometry;geo.applyMatrix4(m.matrixWorld);list.push({key:m.material.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':''),mt:m.material,cs:m.castShadow,rs:m.receiveShadow,geo});g.remove(m)}

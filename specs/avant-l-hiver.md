@@ -541,4 +541,11 @@ D'après des retours de joueurs, critiques et billets de Wube (Factorio, Satisfa
 - **Tapis allégés au loin** : au-delà de 45 / 32 / 20 cases du centre de la vue, le châssis écrit en code (40 à 120 triangles au lieu de 590) ; les tapis sont redessinés quand la vue change de zone de 8 cases.
 - **Animations** : les machines hors de l'écran ne sont plus animées, celles au-delà de 55 / 40 / 25 cases une image sur quatre (avec le temps cumulé).
 - **Objets sur les tapis** : seulement ceux à l'écran ; au-delà de 45 / 32 / 20 cases, un petit cube de la couleur de la ressource.
-- Reste à faire : regrouper les bâtiments d'un même type, version simple des bâtiments au loin, rochers et buissons par quartiers, sol plus léger, résolution automatique.
+- ~~Reste à faire~~ (voir le lot du 15/12) : version simple des bâtiments au loin, sol plus léger, résolution automatique.
+
+**Retours du 15/12** (« les performances n'ont pas beaucoup été améliorées ») :
+- **Caissettes plus rapides que le tapis** : une marchandise entrée sur une case pendant un pas avançait une seconde fois dans le même pas quand cette case était traitée après (≈ +10 % à vitesse normale, plus en accéléré) ; elle n'avance plus si elle vient d'entrer (`sim.js`, `!b.moved`). La bande n'a plus ses fines rayures (8 par case, qui défilaient presque au rythme des images et semblaient figées) : grain de caoutchouc et chevron plus franc.
+- **Caissettes de minerai** encore agrandies (×1,65 au lieu de ×1,35).
+- **Appels de dessin** (mesurés : 806 en vue d'ensemble, l'essentiel du coût) : arbres simples en un seul maillage (tronc teinté par couleur de sommet + trois cônes) et quartiers de 64 cases (564 maillages → 100 puis ≈ 40) ; matériaux de simple couleur mis en commun entre les modèles et matériaux du corps ramenés à deux familles par modèle (métal, mat), pour que la fusion des bâtiments par zone en fasse moins de morceaux ; zones de fusion des bâtiments de 64 cases au lieu de 32 ; les « lum… » ne sont plus copiés par bâtiment. Vue d'ensemble 806 → 514 appels, vue de jeu 255 → 208.
+- **Triangles** : sol découpé en pièces de 64 unités et rochers en quartiers de 48 cases, chacun avec sa sphère englobante (ils étaient dessinés en entier même hors de l'écran) ; tapis simples au-delà de 30 / 22 / 14 cases. Vue de jeu (distance 60) 1,42 → 1,02 million de triangles.
+- Erreur corrigée : un commentaire `//` ajouté le 14/12 masquait la fin de la ligne de `B3DM.batiment` (les trappes du jeu se dessinaient par-dessus les bouches des modèles).

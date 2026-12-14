@@ -9,11 +9,19 @@ if(window.B3D&&B3D.ok){PADS.splice(0,3,[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3]);ROOFY=
 const B3DM={
   enCours:null,
   // copie d'un modèle ; matériaux propres pour ce qui clignote ou change de lueur
-  copie(nom){const s=B3D.sc[nom].clone(true);s.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
-    if(o.material&&/^(feu|cyan|lumBleu|lumVert|lumOrange)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
+  // matériaux de simple couleur mis en commun entre les modèles (chaque fichier avait les siens) : les bâtiments d'une zone se fondent
+  // par matériau en bien moins de morceaux, donc moins d'appels de dessin (15/12) ; le corps garde la texture cuite de son modèle
+  MU:new Map(),
+  partage(sc){if(sc.userData.partage)return;sc.userData.partage=1;const h=c=>c?c.getHexString():'';
+    sc.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||/^(feu|cyan)/.test(m.name))return;
+      // le corps (texture cuite) : ses matériaux ne diffèrent que par la brillance ; deux familles suffisent, métal et mat
+      const k=m.map?['T',m.map.uuid,m.metalness>=.3,h(m.emissive),m.emissiveIntensity,m.side,m.transparent,m.opacity].join('|'):[m.type,m.name,h(m.color),h(m.emissive),m.emissiveIntensity,m.roughness,m.metalness,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading].join('|');
+      if(!this.MU.has(k))this.MU.set(k,m);o.material=this.MU.get(k)})},
+  copie(nom){this.partage(B3D.sc[nom]);const s=B3D.sc[nom].clone(true);s.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
+    if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
-  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);// passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12)g.updateMatrixWorld(true);this.enCours=g;
+  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */g.updateMatrixWorld(true);this.enCours=g;
     const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;
@@ -86,14 +94,24 @@ const B3DM={
       V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true;v.il.castShadow=window.AH_LODOMB!==false}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
       // les arbres écrits en code s'effacent là où pousse un arbre Blender
       TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
-  rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);return false}
+  rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);if(this.rq)this.rq.forEach(q=>q.count=0);return false}
     if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
       this.rochT={roche:mk('rochers',1),col:null};this.rochT.col=this.rochT.roche;for(const o of new Set([...ORE,'calcaire'])){const im=this.rochT[o]=mk('gisement-'+o,.95);if(im){im.material=im.material.clone();if(im.material.color)im.material.color.multiplyScalar(.82);if(im.material.emissive)im.material.emissive.multiplyScalar(.4)}}this.roch=[...new Set(Object.values(this.rochT).filter(Boolean))]}
     const o=new T.Object3D(),n=new Map();this.roch.forEach(im=>n.set(im,0));
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,im=this.rochT[t];if(!im)continue;if(t!=='roche'&&t!=='col'&&hash(x,y)>=.3)continue;// gisements discrets (retour du 13/12 : « ça saute trop aux yeux ») : un bloc sur 3 cases environif(t==='col'&&hash(x*3,y)>.5)continue;
       const k=n.get(im);if(k>=6000)continue;const s=t==='roche'?.75+hash(x,y)*.45:t==='col'?1+hash(x,y)*.6:.62+hash(y,x)*.3;
       o.position.set(x+.5+(hash(x,y*3)-.5)*.3,t==='roche'||t==='col'?0:-.05*s,y+.5+(hash(x*5,y)-.5)*.3);o.rotation.set(0,hash(y,x*7)*6.28,0);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(k,o.matrix);n.set(im,k+1)}
-    for(const[im,k]of n){im.count=k;im.instanceMatrix.needsUpdate=true}rocks.count=0;rocks.instanceMatrix.needsUpdate=true;return true},
+    for(const[im,k]of n){im.count=k;im.instanceMatrix.needsUpdate=true}rocks.count=0;rocks.instanceMatrix.needsUpdate=true;
+    // les rochers ordinaires en quartiers de 48 cases, chacun sa sphère englobante : hors de l'écran, ils ne sont plus dessinés (190 000 triangles d'un bloc, 15/12)
+    {const R=this.rochT.roche,RQ=48,L=new Map(),M4=new T.Matrix4(),A=R.instanceMatrix.array;
+      for(let i=0;i<R.count;i++){M4.fromArray(A,i*16);const k=Math.floor(M4.elements[12]/RQ)+','+Math.floor(M4.elements[14]/RQ);if(!L.has(k))L.set(k,[]);L.get(k).push(i)}
+      this.rq=this.rq||new Map();for(const[k,q]of this.rq)if(!L.has(k))q.count=0;
+      for(const[k,l]of L){let q=this.rq.get(k);if(!q||q.instanceMatrix.count<l.length){if(q)world.remove(q);const g=new T.BufferGeometry();for(const a in R.geometry.attributes)g.setAttribute(a,R.geometry.attributes[a]);if(R.geometry.index)g.setIndex(R.geometry.index);
+          const[cx,cz]=k.split(',').map(Number);g.boundingSphere=new T.Sphere(new T.Vector3((cx+.5)*RQ,1,(cz+.5)*RQ),RQ*.75+3);
+          q=new T.InstancedMesh(g,R.material,Math.ceil(l.length*1.3)+16);q.castShadow=false;q.receiveShadow=true;q.frustumCulled=true;world.add(q);this.rq.set(k,q)}
+        l.forEach((i,j)=>{for(let c=0;c<16;c++)q.instanceMatrix.array[j*16+c]=A[i*16+c]});q.count=l.length;q.instanceMatrix.needsUpdate=true}
+      R.count=0;R.instanceMatrix.needsUpdate=true}
+    return true},
   // une unité (drone, saboteur, barge) : le modèle Blender prend la place et la taille des pièces écrites en code, qu'on cache
   unite(nom,root,par,garder){const T=THREE;root.updateMatrixWorld(true);const bx=new T.Box3(),keep=new Set();garder.forEach(o=>o&&o.traverse(x=>keep.add(x)));
     root.traverse(o=>{if(o.isMesh&&!keep.has(o)&&o.visible){o.geometry.computeBoundingBox();bx.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
@@ -120,7 +138,7 @@ if(window.B3D&&B3D.ok){
           put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
-        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.35:1.05),'max',true);/* caissettes de minerai un peu plus grandes (14/12) */RM[k]=f.mat}},
+        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},
       // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
       trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
       // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)

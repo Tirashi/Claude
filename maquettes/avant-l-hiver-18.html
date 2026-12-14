@@ -4223,7 +4223,7 @@ function step(dt){
   const sp=BELT*(s===3?.85:1);S.bphase=(S.bphase+dt*sp)%1;
   for(const b of NODES())b.moved=false;
   const wait=[];
-  for(const b of NODES()){if(!b.item)continue;if(b.p<1)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
+  for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
   // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
   // « bouché » : une case qui n'avance plus depuis 6 s ; une ligne pleine qui avance au pas de la machine d'aval n'est pas bouchée (retour du 14/12)
@@ -4378,7 +4378,7 @@ function R3D(){
     roof:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#cfcfcf';x.fillRect(0,0,w,h);for(let i=0;i<h;i+=6){x.fillStyle='#e6e6e6';x.fillRect(0,i,w,2);x.fillStyle='#a8a8a8';x.fillRect(0,i+2,w,1)}}),
     conc:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#d8d8d8';x.fillRect(0,0,w,h);for(let k=0;k<2400;k++){const v=180+Math.random()*70|0;x.fillStyle=`rgba(${v},${v},${v},.35)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=2;x.strokeRect(0,0,w,h);for(let k=0;k<6;k++){x.fillStyle='rgba(80,70,60,.06)';x.beginPath();x.arc(Math.random()*w,Math.random()*h,20+Math.random()*40,0,7);x.fill()}}),
     rust:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#7a5a44';x.fillRect(0,0,w,h);for(let k=0;k<180;k++){const c=['#8f5a36','#6a4632','#a56a3e','#5a4a40','#7d6a5c'][k%5];x.fillStyle=c;x.globalAlpha=.35;x.beginPath();x.arc(Math.random()*w,Math.random()*h,3+Math.random()*12,0,7);x.fill()}x.globalAlpha=1;for(let i=0;i<w;i+=16){x.fillStyle='rgba(0,0,0,.15)';x.fillRect(i,0,1,h)}}),
-    beltS:null,belt:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#23262a';x.fillRect(0,0,w,h);x.fillStyle='#2e3237';for(let i=0;i<w;i+=8)x.fillRect(i,0,3,h);x.strokeStyle='rgba(230,180,70,.45)';x.lineWidth=5;x.beginPath();x.moveTo(22,14);x.lineTo(42,32);x.lineTo(22,50);x.stroke()}),
+    beltS:null,belt:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#23262a';x.fillRect(0,0,w,h);for(let k=0;k<500;k++){const v=34+Math.random()*12|0;x.fillStyle=`rgb(${v},${v+2},${v+5})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.fillStyle='#16181b';x.fillRect(0,0,2,h);x.strokeStyle='rgba(235,185,70,.75)';x.lineWidth=6;x.beginPath();x.moveTo(22,14);x.lineTo(42,32);x.lineTo(22,50);x.stroke()}),
   };
   TX.beltS=TX.belt.clone();TX.beltS.needsUpdate=true;
   const MC={};function mat(c,o={}){const k=c+JSON.stringify(o,(k,v)=>v&&v.isTexture?v.uuid:v);return MC[k]||(MC[k]=new T.MeshStandardMaterial(Object.assign({color:C(c),roughness:.75,metalness:0},o)))}
@@ -4478,10 +4478,10 @@ function R3D(){
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
   {const o=new T.Object3D(),col=new T.Color();
-    // par quartiers de 32 cases (retour du 14/12 : 20 images/s) : chaque quartier a sa sphère englobante, et ce qui sort de l'écran
+    // par quartiers de 64 cases (32 le 14/12 : trop d'appels de dessin, 15/12) : chaque quartier a sa sphère englobante, et ce qui sort de l'écran
     // (ou de la carte des ombres) n'est plus dessiné ; les matrices de tous les quartiers partagent un seul tableau, que le modèle
     // Blender des arbres (HK.trees) modifie comme avant, par numéro d'arbre
-    const QT=32,qk=t=>Math.floor(t[2]/QT)*1000+Math.floor(t[0]/QT);TREES.sort((a,b)=>qk(a)-qk(b));
+    const QT=64,qk=t=>Math.floor(t[2]/QT)*1000+Math.floor(t[0]/QT);TREES.sort((a,b)=>qk(a)-qk(b));
     const QS=[];for(let i=0;i<TREES.length;){const k=qk(TREES[i]);let j=i;while(j<TREES.length&&qk(TREES[j])===k)j++;QS.push([i,j]);i=j}
     const mk=(geo,m,list,f,tint,sh=true)=>{const A=new Float32Array(list.length*16),ims=[];
       for(const[a,b]of QS){const g=geo.clone();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=0;for(let i=a;i<b;i++){const t=list[i];x0=Math.min(x0,t[0]);x1=Math.max(x1,t[0]);z0=Math.min(z0,t[2]);z1=Math.max(z1,t[2]);y1=Math.max(y1,t[1])}
@@ -4492,7 +4492,11 @@ function R3D(){
       return{ims,instanceMatrix:{array:A,set needsUpdate(v){if(v)for(const im of ims)im.instanceMatrix.needsUpdate=true}}}};
     TREEI.push(mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false));// le tronc ne porte pas d'ombre (caché par les branches)
     const cone=new T.ConeGeometry(1,1,8,1,true),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
-    [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
+    // les trois cônes fondus en une seule géométrie : un appel de dessin par quartier au lieu de trois (15/12)
+    const cg=(()=>{const L=[[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].map(([r,h,y])=>cone.clone().toNonIndexed().scale(r,h,r).translate(0,y,0)),n=L.reduce((a,q)=>a+q.attributes.position.count,0);
+      const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let k=0;for(const q of L){const c=q.attributes.position.count;P.set(q.attributes.position.array,k*3);N.set(q.attributes.normal.array,k*3);U.set(q.attributes.uv.array,k*2);k+=c}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));return g})();
+    TREEI.push(mk(cg,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy,z);o.scale.set(s,s,s);o.rotation.y=x},1,true))}
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
@@ -6431,7 +6435,7 @@ const B3DM={
     if(o.material&&/^(feu|cyan|lumBleu|lumVert|lumOrange)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
-  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);// passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12)g.updateMatrixWorld(true);this.enCours=g;
+  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */g.updateMatrixWorld(true);this.enCours=g;
     const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;
@@ -6538,7 +6542,7 @@ if(window.B3D&&B3D.ok){
           put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
-        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.35:1.05),'max',true);/* caissettes de minerai un peu plus grandes (14/12) */RM[k]=f.mat}},
+        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},
       // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
       trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
       // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)
