@@ -47,7 +47,7 @@ function styleHook(s){
     frame({hemi,sun,scene,C,cam}){
       if(s==='A'){const w=S.snow||0;// plein jour : soleil haut et presque blanc (un soleil bas et orangé donnait une impression de soir)
         hemi.color.copy(C('#d4e4f6'));hemi.groundColor.copy(C('#75684f')).lerp(C('#c9d0d8'),w);hemi.intensity=.9-w*.05;sun.color.copy(C('#fff4e4')).lerp(C('#e6eeff'),w);sun.intensity=2.75-w*.25;
-        sun.position.set(cam.tx+115,165,cam.tz+75);scene.fog.color.copy(C('#cfdbe4')).lerp(C('#dfe5ea'),w);scene.fog.near=150;scene.fog.far=430}
+        sun.position.set(cam.tx+115,165,cam.tz+75);scene.fog.color.copy(C('#cfdbe4')).lerp(C('#dfe5ea'),w);scene.fog.near=230;scene.fog.far=640}
       else{hemi.color.copy(C('#93a8d6'));hemi.groundColor.copy(C('#262b36'));hemi.intensity=.5;sun.color.copy(C('#eef3ff'));sun.intensity=3.3;
         sun.position.set(cam.tx-90,75,cam.tz+160);
         if(PLAN){const cp=Math.cos(cam.pitch),ex=cam.tx+Math.sin(cam.yaw)*cp*cam.dist,ey=(cam.ty||0)+Math.sin(cam.pitch)*cam.dist,ez=cam.tz+Math.cos(cam.yaw)*cp*cam.dist,a=cam.yaw+.04,D=1150;
