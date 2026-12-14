@@ -74,20 +74,20 @@ const B3DM={
     if(!V.length||!TREEI.length)return null;const CAP=2600,o=new T.Object3D();
     const mkI=m=>{const im=new T.InstancedMesh(m.g,m.mat,CAP);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
     V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||.74);v.il=mkI(v.l)}else v.il=v.im});
-    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
+    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
     const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
     const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
-    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off';if(k===cle)return;cle=k;
+    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=window.AH_LODOMB+':'+(on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off');if(k===cle)return;cle=k;
       const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i],dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
       if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
       for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||v.il===v.im,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
         o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();(pres?v.im:v.il).setMatrixAt(cnt[q]++,o.matrix);
         const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();deco[j].setMatrixAt(nd[j]++,o.matrix)}}}
-      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
+      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true;v.il.castShadow=window.AH_LODOMB!==false}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
       // les arbres écrits en code s'effacent là où pousse un arbre Blender
       TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
   rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);return false}
-    if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
+    if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
       this.rochT={roche:mk('rochers',1),col:null};this.rochT.col=this.rochT.roche;for(const o of new Set([...ORE,'calcaire'])){const im=this.rochT[o]=mk('gisement-'+o,.95);if(im){im.material=im.material.clone();if(im.material.color)im.material.color.multiplyScalar(.82);if(im.material.emissive)im.material.emissive.multiplyScalar(.4)}}this.roch=[...new Set(Object.values(this.rochT).filter(Boolean))]}
     const o=new T.Object3D(),n=new Map();this.roch.forEach(im=>n.set(im,0));
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,im=this.rochT[t];if(!im)continue;if(t!=='roche'&&t!=='col'&&hash(x,y)>=.3)continue;// gisements discrets (retour du 13/12 : « ça saute trop aux yeux ») : un bloc sur 3 cases environif(t==='col'&&hash(x*3,y)>.5)continue;
@@ -114,7 +114,10 @@ if(window.B3D&&B3D.ok){
         // le virage du modèle entre par -x et sort par +z ; celui du jeu (rel 3) entre par +z et sort par +x : quart de tour ; rel 1 : son miroir
         const g3=v.g.clone().rotateY(Math.PI/2);BP.b3v3=[g3,v.mat];BP.b3v1=[B3DM.miroirZ(g3),v.mat];
         for(const[r,sg]of[[3,1],[1,-1]]){const g=arcGeo(sg,.12,.88,BH-.045,BH-.005,true);BP['b3c'+r]=[g,BP['ct'+r][1]];BP['b3cS'+r]=[g,BP['ctS'+r][1]]}
-        return{put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
+        // au-delà de window.AH_TAPL cases du centre de la vue, le châssis écrit en code (40 à 120 triangles au lieu de 590 ; retour du 14/12)
+        const LC={x:0,z:0,R:0};
+        return{key(cam){if(!B3D.on)return'off';const R=window.AH_TAPL===undefined?40:window.AH_TAPL,k=Math.round(cam.tx/8)+','+Math.round(cam.tz/8)+','+R;if(k!==LC.k){LC.k=k;LC.x=Math.round(cam.tx/8)*8;LC.z=Math.round(cam.tz/8)*8;LC.R=R}return k},
+          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
         RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*1.05,'max',true);RM[k]=f.mat}},

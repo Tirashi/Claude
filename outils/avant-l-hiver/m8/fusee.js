@@ -621,7 +621,7 @@ const FZHOOK={
     for(;i<this.sabP.length;i++)this.sabP[i].g.visible=false;
     for(const f of S.fzfx.splice(0)){if(f.k==='etin')for(let k=0;k<3;k++)this.spawn(true,f.x,1.1,f.z,{vx:(Math.random()-.5)*6,vy:2+Math.random()*3,vz:(Math.random()-.5)*6,g:-14,life:.35,s0:.3,s1:.05,op:1,col:0xffc070})}
     // barges
-    i=0;for(const g of S.barges){if(g.t<0)continue;const p=this.bgP[i]||(this.bgP[i]=this.mkBarge());i++;p.g.visible=true;p.g.position.set(g.x,SEA+.05+Math.sin(t*1.3+g.id)*.08,g.z);p.g.rotation.set(Math.sin(t*1.1)*.02,Math.PI/2,0);
+    i=0;for(const g of S.barges){if(g.t<0)continue;const p=this.bgP[i]||(this.bgP[i]=this.mkBarge(),this.bgP[i].g.traverse(o=>o.castShadow=false),this.bgP[i]);i++;p.g.visible=true;p.g.position.set(g.x,SEA+.05+Math.sin(t*1.3+g.id)*.08,g.z);p.g.rotation.set(Math.sin(t*1.1)*.02,Math.PI/2,0);
       p.ramp.rotation.z=-g.ramp*1.75;p.bots.forEach((s,k)=>s.visible=k<g.n-g.out);p.wk.visible=false;p.l1.material.color.setHex((t%1)<.5?0xff3a2a:0x401010);
       if(g.v>.5){const m=this.acc('bg'+g.id,dt*g.v*3);for(let k=0;k<m;k++){const sd=Math.random()<.5?-1:1;this.spawn(false,g.x+sd*(1.7+Math.random()*.6),SEA+.15,g.z+3.4+Math.random()*1.5,{vx:sd*.8,vy:.15,vz:1.2,life:2.2,s0:.7,s1:2.6,op:.55,col:0xf4f8fa})}}}
     for(;i<this.bgP.length;i++)this.bgP[i].g.visible=false;

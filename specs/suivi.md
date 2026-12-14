@@ -371,3 +371,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 14/12 · Avant l'hiver, maquette 17 : bouton « Usine du tutoriel déjà bâtie » dans la fenêtre d'accueil (tout ce que font poser les étapes 1 à 7, puis reprise à l'attaque), pour les essais.
 - 14/12 · Avant l'hiver, maquette 17 : fluidité, arbres allégés au loin et arbres simples rangés par quartiers (3,5 → 1,5 million de triangles par image).
 - 14/12 · Avant l'hiver, maquette 17 : stockage sur un tapis, guides d'alignement en traçant un tapis, passage corrigé (ressources du dessous qui traversaient le pont).
+- 14/12 · Avant l'hiver, maquette 17 : barges sans ombre sous l'eau, minerais en caissette, rotation des minerais, 49 modèles refaits (la foreuse était en retard) ; lot de performances (mesure F9, anticrénelage en Basse, ombres, tapis et objets allégés au loin, animations éloignées).

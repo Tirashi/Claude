@@ -4364,7 +4364,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 const GAL=typeof GALERIE!=='undefined'&&!!GALERIE;// galerie des modèles : sans la carte
 function R3D(){
   const T=THREE,HK=window.R3HOOK||null;// HK : crochets de style (maquette de comparaison), absent ailleurs
-  const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setClearColor(0,0);ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=GAL;let shF=0,shK='';ren.shadowMap.type=T.PCFSoftShadowMap;
+  const ren=new T.WebGLRenderer({antialias:+(localStorage.getItem('ah.qualite')||0)!==2,alpha:true});ren.setClearColor(0,0);ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=GAL;let shF=0,shK='';ren.shadowMap.type=T.PCFSoftShadowMap;
   const el=ren.domElement;$('#scene').appendChild(el);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,1,1600*ECH);
   scene.fog=new T.Fog(0xbfd4e6,170*ECH,470*ECH);
@@ -4495,7 +4495,7 @@ function R3D(){
     [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
-  let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
+  let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
   const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
   function buildRocks(){if(HK&&HK.rocks&&HK.rocks({T,world,W,H,hash,ORE,rocks}))return;const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
@@ -4987,7 +4987,8 @@ function R3D(){
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
   const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
-  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!k.startsWith('top')&&!k.startsWith('ct');im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
+  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr|b3c)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
+    im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
   function buildBelts(){const L=S.b.filter(b=>b.k==='belt');ensureBelts(L.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
@@ -5003,7 +5004,8 @@ function R3D(){
   const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
   if(HK&&HK.items)HK.items(RG,RM,{T});// maquette 17 : marchandises faites dans Blender
-  const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=true;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
+  const ITL={},BXL=new T.BoxGeometry(.3,.2,.3);function mkITL(k){const im=new T.InstancedMesh(BXL,new T.MeshStandardMaterial({color:RESCOL[k]||'#9aa3ab',roughness:.8}),3000);im.frustumCulled=false;im.count=0;world.add(im);return im}
+  const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=false;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
   IT.poisson.geometry.scale(1.5,.6,.8);
 
   /* ---- quartiers : rues, lots viabilisés, lampadaires, arbres ---- */
@@ -5158,11 +5160,12 @@ function R3D(){
   const bxOf=b=>{const o=BR.get(b.id);if(o&&o.box)return o.box;return null};
 
   /* ---- boucle de rendu ---- */
-  const dmy=new T.Object3D();let mapv=-1,tierV=-1,zv=-1,linkKey='',stuckV=-1,stuckT=0,tutoN=-1;
+  const dmy=new T.Object3D(),FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere(),FV=new T.Vector3();let beltK='',fc=0,mapv=-1,tierV=-1,zv=-1,linkKey='',stuckV=-1,stuckT=0,tutoN=-1;
   function draw(dt,t){
     if(S.mapv!==mapv){mapv=S.mapv;buildGrid();if(S.col)paintBase();terrTex.needsUpdate=true}
     if(S.ver!==bVer){bVer=S.ver;syncBuildings();buildBelts();buildRocks();stuckV=S.stuckV}
     stuckT-=dt;if(S.stuckV!==stuckV&&stuckT<=0){stuckV=S.stuckV;stuckT=.2;buildBelts()}
+    {const k=BXH&&BXH.key?BXH.key(cam):'';if(k!==beltK){beltK=k;buildBelts()}}
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
@@ -5174,10 +5177,20 @@ function R3D(){
     // marchandises sur les tapis, fusionneurs et séparateurs
     const n={};for(const k in IT)n[k]=0;
     dmy.scale.set(1,1,1);// les aperçus (poteaux, rangées) laissent leur échelle sur dmy : sans ça, les objets des tapis en héritaient
-    for(const b of NODES())if(b.item){const p=beltItemPos(b),im=IT[b.item];if(n[b.item]>=3000)continue;dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a+(ORE.includes(b.item)?b.x*1.3+b.y:0),0);dmy.updateMatrix();im.setMatrixAt(n[b.item]++,dmy.matrix)}
-    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}
+    // (retour du 14/12, performances) : seulement ce qui est à l'écran ; au-delà de window.AH_OBJL cases du centre de la vue, un petit
+    // cube de la couleur de la ressource ; machines éloignées animées une image sur quatre, rien pour celles hors de l'écran
+    fc++;camera.updateMatrixWorld();FM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);FR.setFromProjectionMatrix(FM);
+    const RL=window.AH_OBJL===undefined?40:window.AH_OBJL,RL2=RL*RL,nl={};for(const k in ITL)nl[k]=0;
+    for(const b of NODES())if(b.item){const p=beltItemPos(b);FV.set(p.x,BH,p.y);if(!FR.containsPoint(FV))continue;const dx=p.x-cam.tx,dz=p.y-cam.tz,loin=dx*dx+dz*dz>RL2;
+      let im=IT[b.item],cn=n;if(loin){im=ITL[b.item]||(ITL[b.item]=mkITL(b.item));nl[b.item]=nl[b.item]||0;cn=nl}if(cn[b.item]>=3000)continue;
+      dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
+    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}
     // machines : animation et sortie de terre
-    for(const o of BR.values()){if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null;if(o.rise>=1){o.g.scale.set(1,1,1);commit(o)}}if(o.anim)o.anim(dt,t);if(o.IG.length){o.g.updateMatrixWorld(true);GI.copy(o.g.matrixWorld).invert();for(const{im,list}of o.IG){let n=0;for(const q of list){let v=true;for(let a=q;a&&a!==o.g;a=a.parent)if(!a.visible){v=false;break}if(v){GM.multiplyMatrices(GI,q.matrixWorld);im.setMatrixAt(n++,GM)}}im.count=n;im.instanceMatrix.needsUpdate=true}}}rebuildChunks();
+    const RA=window.AH_ANIM===undefined?45:window.AH_ANIM,RA2=RA*RA;
+    for(const o of BR.values()){if(o.b&&o.rise>=1){const c=ctr(o.b),dx=c.x-cam.tx,dz=c.y-cam.tz;FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+3;
+        o.adt=(o.adt||0)+dt;if(!FR.intersectsSphere(FS))continue;if(dx*dx+dz*dz>RA2&&(fc+o.b.id)%4)continue}
+      const dtA=o.b&&o.adt?o.adt:dt;o.adt=0;
+      if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null;if(o.rise>=1){o.g.scale.set(1,1,1);commit(o)}}if(o.anim)o.anim(dtA,t);if(o.IG.length){o.g.updateMatrixWorld(true);GI.copy(o.g.matrixWorld).invert();for(const{im,list}of o.IG){let n=0;for(const q of list){let v=true;for(let a=q;a&&a!==o.g;a=a.parent)if(!a.visible){v=false;break}if(v){GM.multiplyMatrices(GI,q.matrixWorld);im.setMatrixAt(n++,GM)}}im.count=n;im.instanceMatrix.needsUpdate=true}}}rebuildChunks();
     // chargeurs et navire
     const atQ=S.ship.state==='quai'||S.ship.state==='charge';
     LOADERS.forEach((g,i)=>{g.userData.tr.position.z=atQ?QZ+5+Math.sin(t*.4+i*2)*2:QZ+1.5});
@@ -6368,7 +6381,7 @@ const FZHOOK={
     for(;i<this.sabP.length;i++)this.sabP[i].g.visible=false;
     for(const f of S.fzfx.splice(0)){if(f.k==='etin')for(let k=0;k<3;k++)this.spawn(true,f.x,1.1,f.z,{vx:(Math.random()-.5)*6,vy:2+Math.random()*3,vz:(Math.random()-.5)*6,g:-14,life:.35,s0:.3,s1:.05,op:1,col:0xffc070})}
     // barges
-    i=0;for(const g of S.barges){if(g.t<0)continue;const p=this.bgP[i]||(this.bgP[i]=this.mkBarge());i++;p.g.visible=true;p.g.position.set(g.x,SEA+.05+Math.sin(t*1.3+g.id)*.08,g.z);p.g.rotation.set(Math.sin(t*1.1)*.02,Math.PI/2,0);
+    i=0;for(const g of S.barges){if(g.t<0)continue;const p=this.bgP[i]||(this.bgP[i]=this.mkBarge(),this.bgP[i].g.traverse(o=>o.castShadow=false),this.bgP[i]);i++;p.g.visible=true;p.g.position.set(g.x,SEA+.05+Math.sin(t*1.3+g.id)*.08,g.z);p.g.rotation.set(Math.sin(t*1.1)*.02,Math.PI/2,0);
       p.ramp.rotation.z=-g.ramp*1.75;p.bots.forEach((s,k)=>s.visible=k<g.n-g.out);p.wk.visible=false;p.l1.material.color.setHex((t%1)<.5?0xff3a2a:0x401010);
       if(g.v>.5){const m=this.acc('bg'+g.id,dt*g.v*3);for(let k=0;k<m;k++){const sd=Math.random()<.5?-1:1;this.spawn(false,g.x+sd*(1.7+Math.random()*.6),SEA+.15,g.z+3.4+Math.random()*1.5,{vx:sd*.8,vy:.15,vz:1.2,life:2.2,s0:.7,s1:2.6,op:.55,col:0xf4f8fa})}}}
     for(;i<this.bgP.length;i++)this.bgP[i].g.visible=false;
@@ -6479,20 +6492,20 @@ const B3DM={
     if(!V.length||!TREEI.length)return null;const CAP=2600,o=new T.Object3D();
     const mkI=m=>{const im=new T.InstancedMesh(m.g,m.mat,CAP);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
     V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||.74);v.il=mkI(v.l)}else v.il=v.im});
-    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
+    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
     const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
     const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
-    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off';if(k===cle)return;cle=k;
+    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=window.AH_LODOMB+':'+(on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off');if(k===cle)return;cle=k;
       const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i],dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
       if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
       for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||v.il===v.im,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
         o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();(pres?v.im:v.il).setMatrixAt(cnt[q]++,o.matrix);
         const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();deco[j].setMatrixAt(nd[j]++,o.matrix)}}}
-      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
+      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true;v.il.castShadow=window.AH_LODOMB!==false}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
       // les arbres écrits en code s'effacent là où pousse un arbre Blender
       TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
   rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);return false}
-    if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
+    if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
       this.rochT={roche:mk('rochers',1),col:null};this.rochT.col=this.rochT.roche;for(const o of new Set([...ORE,'calcaire'])){const im=this.rochT[o]=mk('gisement-'+o,.95);if(im){im.material=im.material.clone();if(im.material.color)im.material.color.multiplyScalar(.82);if(im.material.emissive)im.material.emissive.multiplyScalar(.4)}}this.roch=[...new Set(Object.values(this.rochT).filter(Boolean))]}
     const o=new T.Object3D(),n=new Map();this.roch.forEach(im=>n.set(im,0));
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,im=this.rochT[t];if(!im)continue;if(t!=='roche'&&t!=='col'&&hash(x,y)>=.3)continue;// gisements discrets (retour du 13/12 : « ça saute trop aux yeux ») : un bloc sur 3 cases environif(t==='col'&&hash(x*3,y)>.5)continue;
@@ -6519,7 +6532,10 @@ if(window.B3D&&B3D.ok){
         // le virage du modèle entre par -x et sort par +z ; celui du jeu (rel 3) entre par +z et sort par +x : quart de tour ; rel 1 : son miroir
         const g3=v.g.clone().rotateY(Math.PI/2);BP.b3v3=[g3,v.mat];BP.b3v1=[B3DM.miroirZ(g3),v.mat];
         for(const[r,sg]of[[3,1],[1,-1]]){const g=arcGeo(sg,.12,.88,BH-.045,BH-.005,true);BP['b3c'+r]=[g,BP['ct'+r][1]];BP['b3cS'+r]=[g,BP['ctS'+r][1]]}
-        return{put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
+        // au-delà de window.AH_TAPL cases du centre de la vue, le châssis écrit en code (40 à 120 triangles au lieu de 590 ; retour du 14/12)
+        const LC={x:0,z:0,R:0};
+        return{key(cam){if(!B3D.on)return'off';const R=window.AH_TAPL===undefined?40:window.AH_TAPL,k=Math.round(cam.tx/8)+','+Math.round(cam.tz/8)+','+R;if(k!==LC.k){LC.k=k;LC.x=Math.round(cam.tx/8)*8;LC.z=Math.round(cam.tz/8)*8;LC.R=R}return k},
+          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
         RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*1.05,'max',true);RM[k]=f.mat}},
@@ -6760,16 +6776,40 @@ if(window.CONFORT){
         const seg=(x0,z0,x1,z1,mat,w)=>{const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);if(len<.01)return;const me=new AL.T.Mesh(AL.box,mat);me.renderOrder=12;me.scale.set(len,1,w);me.position.set((x0+x1)/2,.4,(z0+z1)/2);me.rotation.y=-Math.atan2(dz,dx);AL.grp.add(me)};
         for(const l of L){const ax=l.x0+.5,az=l.y0+.5,bx=l.x1+.5,bz=l.y1+.5;if(l.ok){seg(ax,az,bx,bz,AL.mv,1.6);seg(bx-.45,bz-.45,bx+.45,bz+.45,AL.mv,1.6);seg(bx-.45,bz+.45,bx+.45,bz-.45,AL.mv,1.6)}
           else seg(ax,az,bx,bz,AL.mg,.7)}}})}
+  // 8. Mesure (retour du 14/12) : F9 ou un clic sur le compteur d'images affiche ce que coûte chaque image : simulation, préparation
+  //    du rendu (processeur), attente de la carte graphique, dessins et triangles, et ce qu'il y a sur la carte
+  {const M={on:false,sim:0,dr:0,fr:0,n:0,last:performance.now(),acc:{sim:0,dr:0,fr:0,n:0}};CF.mes=M;
+    const el=document.createElement('div');el.id='mesure';el.hidden=true;document.body.appendChild(el);
+    const st=document.createElement('style');st.textContent='#mesure{position:fixed;right:12px;top:150px;z-index:30;background:rgba(12,16,20,.86);color:#dfe7ee;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px 11px;border-radius:6px;pointer-events:none;white-space:pre}#mesure b{color:#f2b431}#qual .kk{cursor:pointer}';document.head.appendChild(st);
+    const bas=()=>{if(typeof R3==='undefined'||!R3||!R3.draw||R3._mes){setTimeout(bas,300);return}R3._mes=1;const d0=R3.draw;
+      R3.draw=function(dt,t){const a=performance.now();const r=d0.apply(this,arguments);M.acc.dr+=performance.now()-a;return r};
+      step=(f=>function(dt){const a=performance.now();const r=f(dt);M.acc.sim+=performance.now()-a;return r})(step);
+      (function boucle(now){const A=M.acc;A.fr+=now-M.last;A.n++;M.last=now;
+        if(A.fr>=1000){const k=1/A.n;M.sim=A.sim*k;M.dr=A.dr*k;M.fr=A.fr*k;A.sim=A.dr=A.fr=0;A.n=0;if(M.on)montre()}requestAnimationFrame(boucle)})(performance.now())};
+    setTimeout(bas,500);
+    function montre(){const i=R3.info?R3.info():{},nb=S.b.filter(b=>b.k!=='belt').length,nt=S.b.length-nb;let no=0;for(const b of S.b)if(b.item)no++;
+      const att=Math.max(0,M.fr-M.sim-M.dr);
+      el.textContent='';el.innerHTML='<b>'+Math.round(1000/M.fr)+' images/s</b>  ('+M.fr.toFixed(1)+' ms par image)\n'+
+        'simulation       '+M.sim.toFixed(2)+' ms\n'+'préparer l\'image  '+M.dr.toFixed(2)+' ms\n'+'carte graphique  ~'+att.toFixed(1)+' ms (attente)\n'+
+        'dessins          '+(i.calls||0)+'\n'+'triangles        '+((i.triangles||0)/1e6).toFixed(2)+' M\n'+
+        'bâtiments '+nb+' · tapis '+nt+' · objets '+no+'\n<span style="opacity:.6">F9 pour fermer</span>'}
+    const bascule=()=>{M.on=!M.on;el.hidden=!M.on;if(M.on)montre()};
+    addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();bascule()}});
+    addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#qual .kk')){e.stopPropagation();e.preventDefault();bascule()}},true);
+  }
   // 7. Qualité du rendu (retour du 14/12 : ralentissements) : Haute (ombres 4096, résolution ×1,5), Moyenne (2048, ×1), Basse (1024, ×0,8,
   //    ombres moins souvent) ; compteur d'images par seconde à côté. Gardé dans localStorage.
-  {const Q=[['Haute',4096,1.5,3],['Moyenne',2048,1,4],['Basse',1024,.8,8]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0;
+  // 14/12 (lot de performances) : ombres recalculées une image sur 4 / 6 / 12 quand rien ne bouge, tout de suite quand la caméra bouge
+  //    (sauf en Basse) ; rayons du détail (arbres, tapis, objets sur les tapis, animations) ; en Basse, sans anticrénelage (au chargement)
+  //    et les arbres lointains sans ombre
+  {const Q=[['Haute',4096,1.5,4],['Moyenne',2048,1,6],['Basse',1024,.8,12]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0;
     const bt=document.createElement('button');bt.id='qual';bt.title='Qualité du rendu : moins d\'ombres et une résolution plus basse vont plus vite';
     const pose=()=>{const v=document.getElementById('spd');if(v&&!v.contains(bt))v.appendChild(bt)};setInterval(pose,1000);
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
       R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi]};
-    bt.onclick=()=>{qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer()};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi];window.AH_TAPL=[45,32,20][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
+    bt.onclick=()=>{const a=qi;qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer();if((a===2)!==(qi===2))toast('L\'anticrénelage (bords lissés) '+(qi===2?'sera coupé':'reviendra')+' au prochain chargement de la page.','ok')};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};
     window.R3HOOK=Object.assign({},base3,{init(o){if(base3.init)base3.init(o);R=o;appliquer()},

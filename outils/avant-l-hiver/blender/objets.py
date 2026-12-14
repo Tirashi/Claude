@@ -94,18 +94,25 @@ def passage():
 def r_bois():
     for (y, z) in ((.06, -.065), (.06, .065), (.17, 0)): cyl(.06, .34, -.17, y, z, 'bois2', 10, .008, 'rondin', 'x'); cyl(.05, .005, .171, y, z, 'bois', 10, 0, 'cerne', 'x'); cyl(.05, .005, -.176, y, z, 'bois', 10, 0, 'cerne', 'x')
     for x in (-.09, .09): tore(.12, .008, x, .1, 0, 'acier', 16, 4, 'lien', 'x').scale = (1.0, 1.0, 1.0)
-def _morceaux(m, n, seed, r=.08, m2=None):
+def _morceaux(m, n, seed, r=.08, m2=None, y0=0, ex=1):
     R = rnd(seed)
     for i in range(n):
-        a = i / n * 6.28 + R.random(); d = .05 + R.random() * .05
-        roc(r * (.7 + R.random() * .5), math.cos(a) * d, 0, math.sin(a) * d, m2 if (m2 and i % 2) else m, seed * 10 + i, 1, (1, .75, 1), 'morceau', .35)
-    roc(r * 1.1, 0, .06, 0, m, seed + 99, 1, (1, .8, 1), 'morceau', .35)
-def r_fer(): _morceaux('minFer', 4, 3, .08, 'rocheF')
-def r_cuivre(): _morceaux('minCuivre', 4, 5, .08, 'rocheF')
-def r_charbon(): _morceaux('charbon', 5, 7, .08)
+        a = i / n * 6.28 + R.random(); d = (.05 + R.random() * .05) * ex
+        roc(r * (.7 + R.random() * .5), math.cos(a) * d * 1.2, y0, math.sin(a) * d, m2 if (m2 and i % 2) else m, seed * 10 + i, 1, (1, .75, 1), 'morceau', .35)
+    roc(r * 1.1, 0, y0 + .06, 0, m, seed + 99, 1, (1, .8, 1), 'morceau', .35)
+# retour du 14/12 : le minerai se voyait mal sur le tapis ; il voyage dans une caissette jaune, en tas qui dépasse du bord
+def _caisse(L=.36, P=.28, H=.1, e=.022):
+    box(L, .02, P, 0, 0, 0, 'jaune', .006, 'fondC')
+    for z in (-1, 1): box(L, H, e, 0, 0, z * (P - e) / 2, 'jaune', .006, 'bordC')
+    for x in (-1, 1): box(e, H, P - 2 * e, x * (L - e) / 2, 0, 0, 'jaune', .006, 'bordC')
+    for x in (-1, 1): box(.02, .03, P + .01, x * (L / 2 - .07), .03, 0, 'graphite', .004, 'nervureC')
+def r_fer(): _caisse(); _morceaux('minFer', 6, 3, .07, 'rocheF', .05)
+def r_cuivre(): _caisse(); _morceaux('minCuivre', 6, 5, .07, 'cuivreBrut', .05)
+def r_charbon(): _caisse(); _morceaux('charbon', 7, 7, .07, None, .05)
 def r_calcaire():
-    for (x, z, ry) in ((-.06, -.05, .2), (.07, .04, -.4)): box(.16, .1, .12, x, 0, z, 'calcaire', .02, 'bloc', ry)
-    box(.13, .08, .1, 0, .1, 0, 'calcaire', .02, 'bloc', .9)
+    _caisse()
+    for (x, z, ry) in ((-.07, -.04, .2), (.07, .04, -.4)): box(.13, .09, .1, x, .03, z, 'calcaire', .02, 'bloc', ry)
+    box(.11, .07, .09, 0, .11, 0, 'calcaire', .02, 'bloc', .9)
 def _lingot(m):
     prisme([(-.15, 0), (.15, 0), (.12, .08), (-.12, .08)], -.07, .07, m, 'lingot', .01)
     box(.1, .005, .05, 0, .08, 0, 'acier' if m == 'acierC' else 'bois2', 0, 'poincon')

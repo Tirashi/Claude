@@ -24,7 +24,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
 const GAL=typeof GALERIE!=='undefined'&&!!GALERIE;// galerie des modèles : sans la carte
 function R3D(){
   const T=THREE,HK=window.R3HOOK||null;// HK : crochets de style (maquette de comparaison), absent ailleurs
-  const ren=new T.WebGLRenderer({antialias:true,alpha:true});ren.setClearColor(0,0);ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=GAL;let shF=0,shK='';ren.shadowMap.type=T.PCFSoftShadowMap;
+  const ren=new T.WebGLRenderer({antialias:+(localStorage.getItem('ah.qualite')||0)!==2,alpha:true});ren.setClearColor(0,0);ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=GAL;let shF=0,shK='';ren.shadowMap.type=T.PCFSoftShadowMap;
   const el=ren.domElement;$('#scene').appendChild(el);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,1,1600*ECH);
   scene.fog=new T.Fog(0xbfd4e6,170*ECH,470*ECH);
@@ -155,7 +155,7 @@ function R3D(){
     [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
-  let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=rocks.receiveShadow=true;world.add(rocks);
+  let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
   const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
   function buildRocks(){if(HK&&HK.rocks&&HK.rocks({T,world,W,H,hash,ORE,rocks}))return;const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
@@ -647,7 +647,8 @@ function R3D(){
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
   const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
-  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!k.startsWith('top')&&!k.startsWith('ct');im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
+  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr|b3c)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
+    im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
   function buildBelts(){const L=S.b.filter(b=>b.k==='belt');ensureBelts(L.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
@@ -663,7 +664,8 @@ function R3D(){
   const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
   if(HK&&HK.items)HK.items(RG,RM,{T});// maquette 17 : marchandises faites dans Blender
-  const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=true;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
+  const ITL={},BXL=new T.BoxGeometry(.3,.2,.3);function mkITL(k){const im=new T.InstancedMesh(BXL,new T.MeshStandardMaterial({color:RESCOL[k]||'#9aa3ab',roughness:.8}),3000);im.frustumCulled=false;im.count=0;world.add(im);return im}
+  const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=false;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
   IT.poisson.geometry.scale(1.5,.6,.8);
 
   /* ---- quartiers : rues, lots viabilisés, lampadaires, arbres ---- */
@@ -818,11 +820,12 @@ function R3D(){
   const bxOf=b=>{const o=BR.get(b.id);if(o&&o.box)return o.box;return null};
 
   /* ---- boucle de rendu ---- */
-  const dmy=new T.Object3D();let mapv=-1,tierV=-1,zv=-1,linkKey='',stuckV=-1,stuckT=0,tutoN=-1;
+  const dmy=new T.Object3D(),FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere(),FV=new T.Vector3();let beltK='',fc=0,mapv=-1,tierV=-1,zv=-1,linkKey='',stuckV=-1,stuckT=0,tutoN=-1;
   function draw(dt,t){
     if(S.mapv!==mapv){mapv=S.mapv;buildGrid();if(S.col)paintBase();terrTex.needsUpdate=true}
     if(S.ver!==bVer){bVer=S.ver;syncBuildings();buildBelts();buildRocks();stuckV=S.stuckV}
     stuckT-=dt;if(S.stuckV!==stuckV&&stuckT<=0){stuckV=S.stuckV;stuckT=.2;buildBelts()}
+    {const k=BXH&&BXH.key?BXH.key(cam):'';if(k!==beltK){beltK=k;buildBelts()}}
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
@@ -834,10 +837,20 @@ function R3D(){
     // marchandises sur les tapis, fusionneurs et séparateurs
     const n={};for(const k in IT)n[k]=0;
     dmy.scale.set(1,1,1);// les aperçus (poteaux, rangées) laissent leur échelle sur dmy : sans ça, les objets des tapis en héritaient
-    for(const b of NODES())if(b.item){const p=beltItemPos(b),im=IT[b.item];if(n[b.item]>=3000)continue;dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a+(ORE.includes(b.item)?b.x*1.3+b.y:0),0);dmy.updateMatrix();im.setMatrixAt(n[b.item]++,dmy.matrix)}
-    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}
+    // (retour du 14/12, performances) : seulement ce qui est à l'écran ; au-delà de window.AH_OBJL cases du centre de la vue, un petit
+    // cube de la couleur de la ressource ; machines éloignées animées une image sur quatre, rien pour celles hors de l'écran
+    fc++;camera.updateMatrixWorld();FM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);FR.setFromProjectionMatrix(FM);
+    const RL=window.AH_OBJL===undefined?40:window.AH_OBJL,RL2=RL*RL,nl={};for(const k in ITL)nl[k]=0;
+    for(const b of NODES())if(b.item){const p=beltItemPos(b);FV.set(p.x,BH,p.y);if(!FR.containsPoint(FV))continue;const dx=p.x-cam.tx,dz=p.y-cam.tz,loin=dx*dx+dz*dz>RL2;
+      let im=IT[b.item],cn=n;if(loin){im=ITL[b.item]||(ITL[b.item]=mkITL(b.item));nl[b.item]=nl[b.item]||0;cn=nl}if(cn[b.item]>=3000)continue;
+      dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
+    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}
     // machines : animation et sortie de terre
-    for(const o of BR.values()){if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null;if(o.rise>=1){o.g.scale.set(1,1,1);commit(o)}}if(o.anim)o.anim(dt,t);if(o.IG.length){o.g.updateMatrixWorld(true);GI.copy(o.g.matrixWorld).invert();for(const{im,list}of o.IG){let n=0;for(const q of list){let v=true;for(let a=q;a&&a!==o.g;a=a.parent)if(!a.visible){v=false;break}if(v){GM.multiplyMatrices(GI,q.matrixWorld);im.setMatrixAt(n++,GM)}}im.count=n;im.instanceMatrix.needsUpdate=true}}}rebuildChunks();
+    const RA=window.AH_ANIM===undefined?45:window.AH_ANIM,RA2=RA*RA;
+    for(const o of BR.values()){if(o.b&&o.rise>=1){const c=ctr(o.b),dx=c.x-cam.tx,dz=c.y-cam.tz;FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+3;
+        o.adt=(o.adt||0)+dt;if(!FR.intersectsSphere(FS))continue;if(dx*dx+dz*dz>RA2&&(fc+o.b.id)%4)continue}
+      const dtA=o.b&&o.adt?o.adt:dt;o.adt=0;
+      if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null;if(o.rise>=1){o.g.scale.set(1,1,1);commit(o)}}if(o.anim)o.anim(dtA,t);if(o.IG.length){o.g.updateMatrixWorld(true);GI.copy(o.g.matrixWorld).invert();for(const{im,list}of o.IG){let n=0;for(const q of list){let v=true;for(let a=q;a&&a!==o.g;a=a.parent)if(!a.visible){v=false;break}if(v){GM.multiplyMatrices(GI,q.matrixWorld);im.setMatrixAt(n++,GM)}}im.count=n;im.instanceMatrix.needsUpdate=true}}}rebuildChunks();
     // chargeurs et navire
     const atQ=S.ship.state==='quai'||S.ship.state==='charge';
     LOADERS.forEach((g,i)=>{g.userData.tr.position.z=atQ?QZ+5+Math.sin(t*.4+i*2)*2:QZ+1.5});

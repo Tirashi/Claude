@@ -129,16 +129,40 @@ if(window.CONFORT){
         const seg=(x0,z0,x1,z1,mat,w)=>{const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);if(len<.01)return;const me=new AL.T.Mesh(AL.box,mat);me.renderOrder=12;me.scale.set(len,1,w);me.position.set((x0+x1)/2,.4,(z0+z1)/2);me.rotation.y=-Math.atan2(dz,dx);AL.grp.add(me)};
         for(const l of L){const ax=l.x0+.5,az=l.y0+.5,bx=l.x1+.5,bz=l.y1+.5;if(l.ok){seg(ax,az,bx,bz,AL.mv,1.6);seg(bx-.45,bz-.45,bx+.45,bz+.45,AL.mv,1.6);seg(bx-.45,bz+.45,bx+.45,bz-.45,AL.mv,1.6)}
           else seg(ax,az,bx,bz,AL.mg,.7)}}})}
+  // 8. Mesure (retour du 14/12) : F9 ou un clic sur le compteur d'images affiche ce que coûte chaque image : simulation, préparation
+  //    du rendu (processeur), attente de la carte graphique, dessins et triangles, et ce qu'il y a sur la carte
+  {const M={on:false,sim:0,dr:0,fr:0,n:0,last:performance.now(),acc:{sim:0,dr:0,fr:0,n:0}};CF.mes=M;
+    const el=document.createElement('div');el.id='mesure';el.hidden=true;document.body.appendChild(el);
+    const st=document.createElement('style');st.textContent='#mesure{position:fixed;right:12px;top:150px;z-index:30;background:rgba(12,16,20,.86);color:#dfe7ee;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px 11px;border-radius:6px;pointer-events:none;white-space:pre}#mesure b{color:#f2b431}#qual .kk{cursor:pointer}';document.head.appendChild(st);
+    const bas=()=>{if(typeof R3==='undefined'||!R3||!R3.draw||R3._mes){setTimeout(bas,300);return}R3._mes=1;const d0=R3.draw;
+      R3.draw=function(dt,t){const a=performance.now();const r=d0.apply(this,arguments);M.acc.dr+=performance.now()-a;return r};
+      step=(f=>function(dt){const a=performance.now();const r=f(dt);M.acc.sim+=performance.now()-a;return r})(step);
+      (function boucle(now){const A=M.acc;A.fr+=now-M.last;A.n++;M.last=now;
+        if(A.fr>=1000){const k=1/A.n;M.sim=A.sim*k;M.dr=A.dr*k;M.fr=A.fr*k;A.sim=A.dr=A.fr=0;A.n=0;if(M.on)montre()}requestAnimationFrame(boucle)})(performance.now())};
+    setTimeout(bas,500);
+    function montre(){const i=R3.info?R3.info():{},nb=S.b.filter(b=>b.k!=='belt').length,nt=S.b.length-nb;let no=0;for(const b of S.b)if(b.item)no++;
+      const att=Math.max(0,M.fr-M.sim-M.dr);
+      el.textContent='';el.innerHTML='<b>'+Math.round(1000/M.fr)+' images/s</b>  ('+M.fr.toFixed(1)+' ms par image)\n'+
+        'simulation       '+M.sim.toFixed(2)+' ms\n'+'préparer l\'image  '+M.dr.toFixed(2)+' ms\n'+'carte graphique  ~'+att.toFixed(1)+' ms (attente)\n'+
+        'dessins          '+(i.calls||0)+'\n'+'triangles        '+((i.triangles||0)/1e6).toFixed(2)+' M\n'+
+        'bâtiments '+nb+' · tapis '+nt+' · objets '+no+'\n<span style="opacity:.6">F9 pour fermer</span>'}
+    const bascule=()=>{M.on=!M.on;el.hidden=!M.on;if(M.on)montre()};
+    addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();bascule()}});
+    addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#qual .kk')){e.stopPropagation();e.preventDefault();bascule()}},true);
+  }
   // 7. Qualité du rendu (retour du 14/12 : ralentissements) : Haute (ombres 4096, résolution ×1,5), Moyenne (2048, ×1), Basse (1024, ×0,8,
   //    ombres moins souvent) ; compteur d'images par seconde à côté. Gardé dans localStorage.
-  {const Q=[['Haute',4096,1.5,3],['Moyenne',2048,1,4],['Basse',1024,.8,8]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0;
+  // 14/12 (lot de performances) : ombres recalculées une image sur 4 / 6 / 12 quand rien ne bouge, tout de suite quand la caméra bouge
+  //    (sauf en Basse) ; rayons du détail (arbres, tapis, objets sur les tapis, animations) ; en Basse, sans anticrénelage (au chargement)
+  //    et les arbres lointains sans ombre
+  {const Q=[['Haute',4096,1.5,4],['Moyenne',2048,1,6],['Basse',1024,.8,12]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0;
     const bt=document.createElement('button');bt.id='qual';bt.title='Qualité du rendu : moins d\'ombres et une résolution plus basse vont plus vite';
     const pose=()=>{const v=document.getElementById('spd');if(v&&!v.contains(bt))v.appendChild(bt)};setInterval(pose,1000);
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
       R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi]};
-    bt.onclick=()=>{qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer()};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi];window.AH_TAPL=[45,32,20][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
+    bt.onclick=()=>{const a=qi;qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer();if((a===2)!==(qi===2))toast('L\'anticrénelage (bords lissés) '+(qi===2?'sera coupé':'reviendra')+' au prochain chargement de la page.','ok')};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};
     window.R3HOOK=Object.assign({},base3,{init(o){if(base3.init)base3.init(o);R=o;appliquer()},
