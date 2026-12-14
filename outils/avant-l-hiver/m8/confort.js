@@ -130,7 +130,7 @@ if(window.CONFORT){
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
       R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi]};
     bt.onclick=()=>{qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer()};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};

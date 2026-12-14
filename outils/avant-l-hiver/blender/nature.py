@@ -44,6 +44,21 @@ def resineux(H, R0, n, seed, couleurs=('aiguillesF', 'aiguilles', 'aiguillesC'),
             branche(0, y, 0, a, L * (.85 + R.random() * .3), .2 + L * .22, m if R.random() < .75 else couleurs[max(0, min(2, int(f * 2.99) - 1))], seed * 100 + i * 10 + j, .38)
         etage(L * .55, H * .14, y - H * .03, m, seed * 13 + i, 7, .1)
     etage(.18, H * .16, H * .9, couleurs[2], seed + 77, 6, 0)
+# versions allégées pour le lointain (retour du 14/12 : 20 images/s) : pas de rameaux, des étages pleins ; même silhouette
+def resineux_lod(H, R0, n, seed, couleurs=('aiguillesF', 'aiguilles', 'aiguillesC'), tronc=.11):
+    cyl(tronc, H * .92, 0, 0, 0, 'ecorce', 5, 0, 'tronc', r2=tronc * .25)
+    for i in range(0, n, 2 if n > 5 else 1):
+        f = i / (n - 1); y = H * (.2 + .7 * f); L = R0 * (1 - .82 * f) + .08
+        etage(L * 1.02, H * .24, y - H * .1, couleurs[min(2, int(f * 2.99))], seed * 13 + i, 7, .2)
+    etage(.18, H * .16, H * .9, couleurs[2], seed + 77, 5, 0)
+def bouleau_lod():
+    cyl(.07, 2.6, 0, 0, 0, 'blanc', 5, 0, 'tronc', r2=.04)
+    R = rnd(5)
+    for i, (x, y, z, r) in enumerate(((0, 2.2, 0, .5), (.25, 1.95, .2, .38), (-.25, 2.5, -.15, .36), (.1, 2.75, .2, .3))):
+        o = feuillage(r, x, y, z, ('feuille', 'feuilleF', 'feuilleC')[i % 3], 50 + i)
+def pin_lod(): resineux_lod(4.4, 1.15, 8, 1)
+def pin2_lod(): resineux_lod(3.4, 1.35, 7, 2, tronc=.13)
+def sapin_lod(): resineux_lod(1.9, .72, 5, 3, ('aiguilles', 'aiguillesC', 'aiguillesC'), .07)
 def pin(): resineux(4.4, 1.15, 8, 1)
 def pin2(): resineux(3.4, 1.35, 7, 2, tronc=.13)
 def sapin(): resineux(1.9, .72, 5, 3, ('aiguilles', 'aiguillesC', 'aiguillesC'), .07)
@@ -165,6 +180,8 @@ def affleurement_calcaire():
 MODELES = {
     'pin': (pin, dict(taille=1024, distance=.6)), 'pin2': (pin2, dict(taille=512, distance=.6)), 'sapin': (sapin, dict(taille=512, distance=.5)),
     'bouleau': (bouleau, dict(taille=512, distance=.6)), 'buisson': (buisson, dict(taille=512, distance=.4)), 'herbe': (herbe, dict(taille=256, distance=.15)),
+    'pin-lod': (pin_lod, dict(taille=256, distance=.6)), 'pin2-lod': (pin2_lod, dict(taille=256, distance=.6)), 'sapin-lod': (sapin_lod, dict(taille=256, distance=.5)),
+    'bouleau-lod': (bouleau_lod, dict(taille=256, distance=.6)),
     'souche': (souche, dict(taille=512, distance=.3)), 'rochers': (rochers, dict(taille=512, distance=.5)),
     'gisement-fer': (gisement_fer, dict(taille=512, distance=.4)), 'gisement-cuivre': (gisement_cuivre, dict(taille=512, distance=.4)),
     'gisement-charbon': (gisement_charbon, dict(taille=512, distance=.4)), 'gisement-calcaire': (gisement_calcaire, dict(taille=512, distance=.4)),

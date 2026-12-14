@@ -3784,7 +3784,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 
 
 window.B3D={sc:{},on:true,ok:false};
-(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","stockage","canon","site","fusionneur","separateur","passage","drone","saboteur","barge","tapis","tapis-virage","pin","pin2","sapin","bouleau","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","affleurement-fer","affleurement-cuivre","affleurement-charbon","affleurement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
+(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","stockage","canon","site","fusionneur","separateur","passage","drone","saboteur","barge","tapis","tapis-virage","pin","pin2","sapin","bouleau","pin-lod","pin2-lod","sapin-lod","bouleau-lod","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","affleurement-fer","affleurement-cuivre","affleurement-charbon","affleurement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
   const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+N.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
@@ -4475,7 +4475,18 @@ function R3D(){
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
   {const o=new T.Object3D(),col=new T.Color();
-    const mk=(geo,m,list,f,tint,sh=true)=>{const im=new T.InstancedMesh(geo,m,list.length);list.forEach((t,i)=>{f(o,t);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i,col)}});im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im};
+    // par quartiers de 32 cases (retour du 14/12 : 20 images/s) : chaque quartier a sa sphère englobante, et ce qui sort de l'écran
+    // (ou de la carte des ombres) n'est plus dessiné ; les matrices de tous les quartiers partagent un seul tableau, que le modèle
+    // Blender des arbres (HK.trees) modifie comme avant, par numéro d'arbre
+    const QT=32,qk=t=>Math.floor(t[2]/QT)*1000+Math.floor(t[0]/QT);TREES.sort((a,b)=>qk(a)-qk(b));
+    const QS=[];for(let i=0;i<TREES.length;){const k=qk(TREES[i]);let j=i;while(j<TREES.length&&qk(TREES[j])===k)j++;QS.push([i,j]);i=j}
+    const mk=(geo,m,list,f,tint,sh=true)=>{const A=new Float32Array(list.length*16),ims=[];
+      for(const[a,b]of QS){const g=geo.clone();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=0;for(let i=a;i<b;i++){const t=list[i];x0=Math.min(x0,t[0]);x1=Math.max(x1,t[0]);z0=Math.min(z0,t[2]);z1=Math.max(z1,t[2]);y1=Math.max(y1,t[1])}
+        g.boundingSphere=new T.Sphere(new T.Vector3((x0+x1)/2,y1/2+3,(z0+z1)/2),Math.hypot(x1-x0,z1-z0)/2+y1/2+8);
+        const im=new T.InstancedMesh(g,m,b-a);im.instanceMatrix=new T.InstancedBufferAttribute(A.subarray(a*16,b*16),16);
+        for(let i=a;i<b;i++){f(o,list[i]);o.updateMatrix();im.setMatrixAt(i-a,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i-a,col)}}
+        im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=true;world.add(im);ims.push(im)}
+      return{ims,instanceMatrix:{array:A,set needsUpdate(v){if(v)for(const im of ims)im.instanceMatrix.needsUpdate=true}}}};
     TREEI.push(mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false));// le tronc ne porte pas d'ombre (caché par les branches)
     const cone=new T.ConeGeometry(1,1,8,1,true),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
     [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
@@ -6073,7 +6084,39 @@ if(FUSEE){
     <p>${S.atk?'Grosse attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' et '+(S.raid?0:S.atk.air)+' pillards au tapis. ':''}C'est la fin de ce qu'on voulait faire sentir : le hangar et ses drones, l'usine qui grandit, une menace qui vise l'énergie, et le site de lancement comme grand projet.</p>
     <p>La suite, dans le jeu : le satellite d'alerte (étape 2), les frappes orbitales (3 et 4), le pas de tir solaire qui lance en continu (5), puis la fusée du départ (6). Et l'arbre de recherche, qui s'ouvre une portion à chaque lancement.</p>
     <p class="small">Tu peux continuer à bâtir librement.</p>`});
+  // retour du 14/12 : pour les essais, partir directement de l'usine du tutoriel (étapes 1 à 7 bâties d'un coup), puis reprendre à l'attaque
+  tuLire=(f=>function(i){f(i);if(i!==0)return;const a=document.querySelector('#mbox .acts');if(!a||$('#tuusine'))return;
+    const b=document.createElement('button');b.id='tuusine';b.textContent='Usine du tutoriel déjà bâtie';b.title='Commencer avec tout ce que le tutoriel fait construire, jusqu\'au canon chargé, puis reprendre à l\'attaque';
+    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(7)}})(tuLire);
 }
+// bâtit d'un coup ce que les étapes 1 à 7 font poser, aux places que la balise aurait conseillées ; renvoie le nombre d'objets posés
+function usineTuto(){const n0=S.b.length;S.fz.free=true;
+  try{
+    const P=(k,spot,d=0)=>{if(!spot)return null;const b=placeRaw(k,spot[0],spot[1],d,true,true);if(!b)console.warn('usine du tuto : pas de place pour',k);return b};
+    const link=(a,b)=>{if(!a||!b)return;for(const o of a.P.outs){const p=route(o.x,o.y,o.d,goalIn(b),{clear:true});
+      if(p){for(const[x,y,d]of p){const c=cell(x,y);if(c.t==='foret'||c.t==='roche'){c.t='herbe';S.mapv++}placeRaw('belt',x,y,d,true,true)}return}}console.warn('usine du tuto : pas d\'itinéraire',a.k,'→',b.k)};
+    const h=P('depot',tuSpot('hangar'));if(!h)return 0;premierHangar(h);
+    const saw=P('saw',tuSpot('saw'));link(saw,h);
+    const dF=P('drill',tuSpot('fer'));
+    for(let i=0;i<3;i++)P('wind',tuSpot('wind'));
+    const sm=P('smelter',tuSpot('smelter'));link(dF,sm);link(sm,h);
+    const dC=P('drill',tuSpot('calc')),cim=P('cim',tuSpot('cim'));link(dC,cim);link(cim,h);
+    const dK=P('drill',tuSpot('charbon')),gen=P('gen',tuSpot('gen'));link(dK,gen);if(gen){gen.inv.charbon=6;gen.fuel=10}
+    // les obus : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
+    const sm2=dF&&P('smelter',findSpot('smelter',dF.x+dF.fw+4,dF.y-6,14));
+    const pa=sm2&&findSpot('asm1',sm2.x+sm2.fw+3,sm2.y,12),as=pa&&P('asm1',pa);
+    if(dF&&sm2){const dF2=P('drill',findSpot('drill',dF.x,dF.y,10));link(dF2||dF,sm2)}link(sm2,as);
+    const ca=P('canon',tuSpot('canon'));link(as,ca);if(ca)ca.ammo=4;
+    // le courant : des poteaux depuis le réseau le plus proche jusqu'à chaque machine
+    const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
+    for(const m of S.b.filter(b=>(isMach(b)||b.k==='cim')&&b.k!=='saw'&&b.k!=='gen')){const c=ctr(m);let q=nodes[0];if(!q)break;
+      for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
+      if(Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
+      for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}
+    // les étapes faites comptent comme livrées
+    S.recu=Object.assign(S.recu||{},{bois:5,lingot:5,beton:5,charbon:10});
+  }finally{S.fz.free=false}
+  S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
 
 /* ---------- styles ---------- */
 if(FUSEE){const st=document.createElement('style');st.textContent=`
@@ -6427,19 +6470,22 @@ const B3DM={
   // posée au sol, centrée, ramenée à une taille (plus grande dimension horizontale ou hauteur)
   norme(g,taille,axe='h',centrer=false){g.computeBoundingBox();const b=g.boundingBox,sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
     const k=taille/(axe==='y'?sz.y:axe==='max'?Math.max(sz.x,sz.y,sz.z):Math.max(sz.x,sz.z));g.translate(-c.x,centrer?-c.y:-b.min.y,-c.z);g.scale(k,k,k);g.computeBoundingBox();return g},
-  mkArbres({T,world,TREES,TREEI}){const V=[['pin',.45,1],['pin2',.25,.95],['sapin',.2,.7],['bouleau',.1,.9]].map(([n,p,f])=>({f,p,m:B3DM.fusion(n)})).filter(v=>v.m);
+  // arbres : modèle complet près du centre de la vue, version allégée (« -lod », 140 à 340 triangles au lieu de 900 à 1 600) plus loin
+  // (retour du 14/12 : 20 images/s, les arbres faisaient 3,4 des 3,5 millions de triangles) ; rayon du détail : window.AH_ARB (réglage de qualité)
+  mkArbres({T,world,TREES,TREEI}){const V=[['pin',.45,1],['pin2',.25,.95],['sapin',.2,.7],['bouleau',.1,.9]].map(([n,p,f])=>({f,p,m:B3DM.fusion(n),l:B3DM.fusion(n+'-lod')})).filter(v=>v.m);
     if(!V.length||!TREEI.length)return null;const CAP=2600,o=new T.Object3D();
-    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=new T.InstancedMesh(v.m.g,v.m.mat,CAP);v.im.castShadow=v.im.receiveShadow=true;v.im.frustumCulled=false;v.im.count=0;world.add(v.im)});
+    const mkI=m=>{const im=new T.InstancedMesh(m.g,m.mat,CAP);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
+    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||.74);v.il=mkI(v.l)}else v.il=v.im});
     const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
     const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
     const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
-    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),k=on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)):'off';if(k===cle)return;cle=k;
+    return{lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off';if(k===cle)return;cle=k;
       const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i],dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
-      if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length);
-      for(const[,i]of L){const v=V[vi[i]];if(n[vi[i]]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
-        o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();v.im.setMatrixAt(n[vi[i]]++,o.matrix);
+      if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
+      for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||v.il===v.im,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
+        o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();(pres?v.im:v.il).setMatrixAt(cnt[q]++,o.matrix);
         const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();deco[j].setMatrixAt(nd[j]++,o.matrix)}}}
-      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
+      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
       // les arbres écrits en code s'effacent là où pousse un arbre Blender
       TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
   rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);return false}
@@ -6712,7 +6758,7 @@ if(window.CONFORT){
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
       R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[40,26,14][qi]};
     bt.onclick=()=>{qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer()};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};

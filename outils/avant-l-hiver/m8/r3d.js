@@ -138,7 +138,18 @@ function R3D(){
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
   {const o=new T.Object3D(),col=new T.Color();
-    const mk=(geo,m,list,f,tint,sh=true)=>{const im=new T.InstancedMesh(geo,m,list.length);list.forEach((t,i)=>{f(o,t);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i,col)}});im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=false;world.add(im);return im};
+    // par quartiers de 32 cases (retour du 14/12 : 20 images/s) : chaque quartier a sa sphère englobante, et ce qui sort de l'écran
+    // (ou de la carte des ombres) n'est plus dessiné ; les matrices de tous les quartiers partagent un seul tableau, que le modèle
+    // Blender des arbres (HK.trees) modifie comme avant, par numéro d'arbre
+    const QT=32,qk=t=>Math.floor(t[2]/QT)*1000+Math.floor(t[0]/QT);TREES.sort((a,b)=>qk(a)-qk(b));
+    const QS=[];for(let i=0;i<TREES.length;){const k=qk(TREES[i]);let j=i;while(j<TREES.length&&qk(TREES[j])===k)j++;QS.push([i,j]);i=j}
+    const mk=(geo,m,list,f,tint,sh=true)=>{const A=new Float32Array(list.length*16),ims=[];
+      for(const[a,b]of QS){const g=geo.clone();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y1=0;for(let i=a;i<b;i++){const t=list[i];x0=Math.min(x0,t[0]);x1=Math.max(x1,t[0]);z0=Math.min(z0,t[2]);z1=Math.max(z1,t[2]);y1=Math.max(y1,t[1])}
+        g.boundingSphere=new T.Sphere(new T.Vector3((x0+x1)/2,y1/2+3,(z0+z1)/2),Math.hypot(x1-x0,z1-z0)/2+y1/2+8);
+        const im=new T.InstancedMesh(g,m,b-a);im.instanceMatrix=new T.InstancedBufferAttribute(A.subarray(a*16,b*16),16);
+        for(let i=a;i<b;i++){f(o,list[i]);o.updateMatrix();im.setMatrixAt(i-a,o.matrix);if(tint){col.copy(C(['#2f5a2e','#3a6a34','#2a4f2c','#45743a'][i%4]));im.setColorAt(i-a,col)}}
+        im.castShadow=sh;im.receiveShadow=true;im.frustumCulled=true;world.add(im);ims.push(im)}
+      return{ims,instanceMatrix:{array:A,set needsUpdate(v){if(v)for(const im of ims)im.instanceMatrix.needsUpdate=true}}}};
     TREEI.push(mk(new T.CylinderGeometry(.6,1,1,6,1,true),M.brown,TREES,(o,[x,y,z,s])=>{o.position.set(x,y+.6*s,z);o.scale.set(.18*s,1.2*s,.18*s)},0,false));// le tronc ne porte pas d'ombre (caché par les branches)
     const cone=new T.ConeGeometry(1,1,8,1,true),pm=new T.MeshStandardMaterial({color:0xffffff,roughness:.85});
     [[1.15,2.1,1.6],[.85,1.8,2.7],[.5,1.4,3.7]].forEach(([r,h,y],i)=>TREEI.push(mk(cone,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy+y*s,z);o.scale.set(r*s,h*s,r*s);o.rotation.y=x},1,i<2)))}
