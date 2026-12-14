@@ -140,12 +140,14 @@ if(window.CONFORT){
       (function boucle(now){const A=M.acc;A.fr+=now-M.last;A.n++;M.last=now;
         if(A.fr>=1000){const k=1/A.n;M.sim=A.sim*k;M.dr=A.dr*k;M.fr=A.fr*k;A.sim=A.dr=A.fr=0;A.n=0;if(M.on)montre()}requestAnimationFrame(boucle)})(performance.now())};
     setTimeout(bas,500);
+    // la carte graphique réellement utilisée (15/12 : sur un portable à deux puces, le navigateur prend souvent la puce intégrée)
+    let GPU=null;const gpu=()=>{if(GPU!==null)return GPU;GPU='?';try{const c=document.querySelector('canvas'),gl=c&&(c.getContext('webgl2')||c.getContext('webgl'));if(gl){const x=gl.getExtension('WEBGL_debug_renderer_info');GPU=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}}catch(e){}return GPU};
     function montre(){const i=R3.info?R3.info():{},nb=S.b.filter(b=>b.k!=='belt').length,nt=S.b.length-nb;let no=0;for(const b of S.b)if(b.item)no++;
       const att=Math.max(0,M.fr-M.sim-M.dr);
       el.textContent='';el.innerHTML='<b>'+Math.round(1000/M.fr)+' images/s</b>  ('+M.fr.toFixed(1)+' ms par image)\n'+
         'simulation       '+M.sim.toFixed(2)+' ms\n'+'préparer l\'image  '+M.dr.toFixed(2)+' ms\n'+'carte graphique  ~'+att.toFixed(1)+' ms (attente)\n'+
         'dessins          '+(i.calls||0)+'\n'+'triangles        '+((i.triangles||0)/1e6).toFixed(2)+' M\n'+'résolution       ×'+(window.AH_PRD||1).toFixed(2)+'\n'+
-        'bâtiments '+nb+' · tapis '+nt+' · objets '+no+'\n<span style="opacity:.6">F9 pour fermer</span>'}
+        'bâtiments '+nb+' · tapis '+nt+' · objets '+no+'\n'+'carte : '+gpu().replace(/^ANGLE \(|\)$/g,'').replace(/Direct3D.*$/,'').slice(0,46)+(/Intel|UHD|Iris|SwiftShader|Basic Render/i.test(gpu())?'\n<b style="color:#ff8a6a">puce intégrée : voir la carte graphique du PC</b>':'')+'\n<span style="opacity:.6">F9 pour fermer</span>'}
     const bascule=()=>{M.on=!M.on;el.hidden=!M.on;if(M.on)montre()};
     addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();bascule()}});
     addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#qual .kk')){e.stopPropagation();e.preventDefault();bascule()}},true);
