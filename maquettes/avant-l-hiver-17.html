@@ -6538,7 +6538,7 @@ if(window.B3D&&B3D.ok){
           put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
-        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.35:1.05),'max',true);// les caissettes de minerai un peu plus grandes (14/12)RM[k]=f.mat}},
+        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.35:1.05),'max',true);/* caissettes de minerai un peu plus grandes (14/12) */RM[k]=f.mat}},
       // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
       trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
       // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)
