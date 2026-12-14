@@ -375,3 +375,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 15/12 · Avant l'hiver, maquette 17 : caissettes au pas du tapis (double avance au changement de case) et plus grandes, bande sans rayures ; performances : arbres simples d'un seul maillage, matériaux mis en commun, sol et rochers découpés (806 → 514 appels de dessin en vue d'ensemble, 1,42 → 1,02 million de triangles en vue de jeu).
 - 15/12 · Avant l'hiver, maquette 17 : d'après les mesures F9 (la carte graphique limite, les images/s suivent les triangles) : arbres détaillés moins loin, résolution automatique, gisements avec leur sphère englobante.
 - 15/12 · Avant l'hiver, maquette 17 : arbres et tapis allégés dans Blender (arbres ÷ 2, tapis droit ÷ 7), aspect quasi identique.
+- 15/12 · Avant l'hiver : la lenteur venait de la puce Intel utilisée par Chrome ; sur la carte NVIDIA, 60 images/s en Haute (carte graphique affichée dans F9).
