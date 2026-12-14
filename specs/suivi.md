@@ -376,3 +376,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 15/12 · Avant l'hiver, maquette 17 : d'après les mesures F9 (la carte graphique limite, les images/s suivent les triangles) : arbres détaillés moins loin, résolution automatique, gisements avec leur sphère englobante.
 - 15/12 · Avant l'hiver, maquette 17 : arbres et tapis allégés dans Blender (arbres ÷ 2, tapis droit ÷ 7), aspect quasi identique.
 - 15/12 · Avant l'hiver : la lenteur venait de la puce Intel utilisée par Chrome ; sur la carte NVIDIA, 60 images/s en Haute (carte graphique affichée dans F9).
+- 15/12 · Avant l'hiver, maquette 17 : bouton « Grande usine (essai de charge) » dans la fenêtre d'accueil (`grandeUsine()` : chaînes complètes sur tous les gisements, ~30 foreuses et 1 000 tapis, cuivre débloqué) pour mesurer la charge avec F9.

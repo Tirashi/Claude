@@ -6113,7 +6113,10 @@ if(FUSEE){
   // retour du 14/12 : pour les essais, partir directement de l'usine du tutoriel (étapes 1 à 7 bâties d'un coup), puis reprendre à l'attaque
   tuLire=(f=>function(i){f(i);if(i!==0)return;const a=document.querySelector('#mbox .acts');if(!a||$('#tuusine'))return;
     const b=document.createElement('button');b.id='tuusine';b.textContent='Usine du tutoriel déjà bâtie';b.title='Commencer avec tout ce que le tutoriel fait construire, jusqu\'au canon chargé, puis reprendre à l\'attaque';
-    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(7)}})(tuLire);
+    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(7)}
+    // retour du 15/12 : une grande usine sur toute la carte, pour voir la charge (images/s dans F9)
+    const g=document.createElement('button');g.id='tugrande';g.textContent='Grande usine (essai de charge)';g.title='L\'usine du tutoriel, plus des foreuses, fonderies, assembleuses, cimenteries, centrales, éoliennes et hangars sur les gisements de toute la carte';
+    b.after(g);g.onclick=()=>{audioInit();closeModal();const n=usineTuto()+grandeUsine();S.paused=false;toast('Grande usine bâtie : '+n+' bâtiments et tapis. F9 pour mesurer.','ok');tuLire(7)}})(tuLire);
 }
 // bâtit d'un coup ce que les étapes 1 à 7 font poser, aux places que la balise aurait conseillées ; renvoie le nombre d'objets posés
 function usineTuto(){const n0=S.b.length;S.fz.free=true;
@@ -6142,6 +6145,35 @@ function usineTuto(){const n0=S.b.length;S.fz.free=true;
     // les étapes faites comptent comme livrées
     S.recu=Object.assign(S.recu||{},{bois:5,lingot:5,beton:5,charbon:10});
   }finally{S.fz.free=false}
+  S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
+
+// essai de charge (15/12) : sur chaque gisement de la carte, un hangar, des foreuses, leurs usines, des éoliennes et les poteaux ;
+// fer → fonderies → assembleuse → hangar ; cuivre → fonderie → hangar ; calcaire → cimenterie → hangar ; charbon → centrale
+function grandeUsine(){const n0=S.b.length;S.fz.free=true;S.tech.cuivre=true;
+  try{
+    const P=(k,spot,d=0)=>spot?placeRaw(k,spot[0],spot[1],d,true,true):null;
+    const link=(a,b)=>{if(!a||!b)return;for(const o of a.P.outs){const p=route(o.x,o.y,o.d,goalIn(b),{clear:true});
+      if(p){for(const[x,y,d]of p){const c=cell(x,y);if(c.t==='foret'||c.t==='roche'){c.t='herbe';S.mapv++}placeRaw('belt',x,y,d,true,true)}return true}}return false};
+    for(const[t,gx,gy,gr]of BLOBS){if(!['fer','cuivre','charbon','calcaire'].includes(t))continue;
+      // le gisement de départ est déjà exploité par l'usine du tutoriel : on garde les autres
+      if(S.b.some(b=>b.k==='drill'&&Math.hypot(b.x-gx,b.y-gy)<gr+4))continue;
+      const R=Math.ceil(gr)+3,dr=[];for(let i=0;i<3;i++){const d=P('drill',findSpot('drill',gx-2,gy-2,R));if(d)dr.push(d)}if(!dr.length)continue;
+      const ox=gx+gr+7,h=P('depot',findSpot('depot',ox,gy-2,14));
+      const machines=[];
+      // une centrale par gisement de charbon ; le reste du charbon part au hangar
+      if(t==='charbon'){const g=P('gen',findSpot('gen',dr[0].x+6,dr[0].y,10));if(g){g.inv.charbon=6;g.fuel=10;machines.push(g)}
+        dr.forEach((d,i)=>{(i===0&&link(d,g))||link(d,h)})}
+      else{const k=t==='calcaire'?'cim':'smelter',us=[];
+        for(const d of dr){const u=P(k,findSpot(k,d.x+d.fw+4,d.y,10));if(u&&link(d,u)){us.push(u);machines.push(u)}else link(d,h)}
+        let as=null;if(t==='fer'&&us.length>=2){as=P('asm1',findSpot('asm1',us[0].x+us[0].fw+5,us[0].y,12));if(as){machines.push(as);link(as,h)}}
+        us.forEach((u,i)=>{(as&&i<2&&link(u,as))||link(u,h)})}
+      for(let i=0;i<3;i++)P('wind',findSpot('wind',gx,gy-gr-6,12));
+      // le courant : des poteaux depuis l'éolienne la plus proche
+      const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
+      for(const m of machines.concat(dr)){if(m.k==='gen')continue;const c=ctr(m);let q=nodes[0];for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
+        if(!q||Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
+        for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}}
+  }catch(e){console.error('grande usine',e)}finally{S.fz.free=false}
   S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
 
 /* ---------- styles ---------- */
