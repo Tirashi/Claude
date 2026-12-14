@@ -34,7 +34,7 @@ if(FUSEE){
   K.depot=Object.assign({},K.depot,{nom:'Hangar de stockage',court:'Hangar',cost:{},desc:'Huit trappes, deux par côté. Tout ce qui y entre rejoint le stock commun de tous les hangars, qui sert à construire. Ses 3 drones bâtissent les plans posés à moins de 44 cases et réparent ce qui tombe en panne. Le premier contient les caisses du départ.'});
   K.site={nom:'Site de lancement',court:'Site',w:20,h:18,cost:{},in:[[2,4],[2,9],[2,13],[1,5],[3,5]],desc:'L\'ancien pas de tir de l\'île. Chaque étape demande ses pièces, livrées par tapis dans les trémies (les cinq trappes). Quand tout est à bord, on lance : un satellite part en orbite. Six lancements, et le dernier emporte tout le monde.'};
   TOOLS.unshift({k:'depot',key:'H'});
-  CATS.find(c=>c.id==='log').ks=['depot','belt','merge','split','cross','stock'];
+  CATS.find(c=>c.id==='log').ks=['belt','merge','split','cross','stock','depot'];// le hangar à la fin (retour du 14/12)
   ICON.depot='<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7M7 17.5h10"/><circle cx="12" cy="9.5" r="1.3"/>';
   ICON.site='<path d="M12 2c3 3 4 7 3 12H9C8 9 9 5 12 2z"/><path d="M9 14l-3 4h4M15 14l3 4h-4M11 18l1 4 1-4"/>';
   LBL.depot='HANGAR';LBL.site='SITE DE LANCEMENT';

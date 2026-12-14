@@ -512,6 +512,14 @@ D'après des retours de joueurs, critiques et billets de Wube (Factorio, Satisfa
      - **menu de construction en bas au centre** (façon *Captain of Industry*, *Dyson Sphere Program*) : catégories sur une rangée, pièces en tuiles au-dessus, consigne au-dessus du menu ;
      - **portée du hangar visible avant de le poser** : anneau qui suit le curseur et fiche « Couvre : … / Hors de portée : … » ;
      - **à faire plus tard** : améliorer les hangars (stock, drones, portée) dans l'arbre des technologies.
+   - **Retours de partie du 14/12 (2)** :
+     - tutoriel : l'emplacement conseillé laisse 2 cases libres autour des autres bâtiments (la fonderie n'est plus collée aux éoliennes) ; l'éolienne se place d'après la foreuse du joueur ; la balise se tait quand le bâtiment de l'étape est déjà en chantier ; la balise n'est recalculée que si la carte change ;
+     - tirs du canon : ils partent des bouts des deux tubes du modèle Blender (repères ajoutés sous la `Tourelle`) ;
+     - câbles : ils se posent sur les isolateurs du poteau Blender (bouts de la traverse, calculés sur le modèle affiché) ;
+     - Logistique : le hangar en dernier ; « Assembleuse II » en toutes lettres, noms sur deux lignes dans les tuiles ;
+     - **canon posé sur un tapis** : survolé, le tapis donne son sens au canon, et les tapis sous l'empreinte sont remplacés (remboursés) ;
+     - **aide d'alignement** : bâtiment en main, une ligne part de chaque trappe ; verte, avec une croix, quand elle tombe en face d'une sortie (pour une entrée) ou d'une entrée (pour une sortie) d'un bâtiment, d'un séparateur, d'un fusionneur ou d'un bout de tapis ;
+     - **qualité du rendu** (bouton à côté de la vitesse, avec les images par seconde) : Haute (ombres 4096, résolution × 1,5, ombres une image sur 3), Moyenne (2048, × 1, une sur 4), Basse (1024, × 0,8, une sur 8 et pas à chaque mouvement de caméra) ; gardée dans `ah.qualite`.
 3. **Plus de corvée au début** : une ou deux minutes de récolte à la main avant la première foreuse.
 4. **Débloquages qui changent le jeu** : tapis rapides, plans enregistrés, drones de livraison, tapis empilés, plutôt que des bonus chiffrés.
 5. **Le son de l'usine** : ambiance qui grossit avec l'usine, machines entendues de près.

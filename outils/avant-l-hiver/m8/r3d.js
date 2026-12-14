@@ -734,7 +734,10 @@ function R3D(){
   for(let i=0;i<60;i++)zones.push(mkZone());
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
-  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole')return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]];const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
+  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){// poteau fait dans Blender : les câbles se posent sur ses isolateurs (bouts de la traverse, à 84 % de sa demi-longueur)
+      const o=BR.get(n.id);if(o&&window.B3D&&B3D.on){o.g.updateMatrixWorld(true);const bx=new T.Box3();o.g.traverse(m=>{if(!m.isMesh)return;for(let p=m;p;p=p.parent)if(!p.visible)return;m.geometry.computeBoundingBox();bx.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});const sz=bx.getSize(new T.Vector3()),y=bx.max.y-.03;
+        if(sz.x>sz.z)return[[c.x-sz.x*.42,y,c.y],[c.x+sz.x*.42,y,c.y]];return[[c.x,y,c.y-sz.z*.42],[c.x,y,c.y+sz.z*.42]]}
+      return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   function buildWires(){if(wires)world.remove(wires);wires=null;const pts=[];
     for(const[a,b]of S.links||[]){const A=topOf(a),B=topOf(b);
       for(let s=0;s<2;s++){const pa=A[s],pb=B[s];for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*.8,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}}}
@@ -812,7 +815,7 @@ function R3D(){
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
-    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size;if(lk!==linkKey){linkKey=lk;buildWires()}
+    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on);if(lk!==linkKey){linkKey=lk;buildWires()}
     updCam();
     snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});
@@ -889,7 +892,7 @@ function R3D(){
     if(tutoI){tutoI.visible=tutoL.visible=S.tuto;const k=Math.min(1.9,cam.dist*.016);tutoL.scale.set(k*7.5,k,1);tutoL.position.y=2+k}tutoM.opacity=.55+.35*Math.sin(t*4);
     // l'ombre portée n'est recalculée qu'une image sur trois, ou tout de suite si la caméra a bougé
     if(HK&&HK.draw)HK.draw(dt,t,{burst,cam,camera});
-    {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%3;ren.shadowMap.needsUpdate=!shF||ck!==shK;shK=ck}
+    {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)

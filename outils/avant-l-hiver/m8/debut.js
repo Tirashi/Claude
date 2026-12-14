@@ -31,7 +31,10 @@ if(DEBUT){
   refugeIntro=function(){tuLire(0)};
 }
 // une place libre pour k, au plus près de (cx, cy)
-function findSpot(k,cx,cy,R){let best=null,bd=1e9;for(let y=Math.round(cy-R);y<=cy+R;y++)for(let x=Math.round(cx-R);x<=cx+R;x++){const d=Math.hypot(x-cx,y-cy);if(d<bd&&!why(k,x,y,0)){const[fw,fh]=dims(k,0);best=[x,y,fw,fh];bd=d}}return best}
+// emplacement conseillé : libre, et à 2 cases au moins des autres bâtiments et chantiers (retour du 14/12 : fonderie collée aux éoliennes)
+function libreAutour(x,y,fw,fh,m){for(let j=-m;j<fh+m;j++)for(let i=-m;i<fw+m;i++){const c=cell(x+i,y+j);if(c&&(c.gh||c.b&&!isNode(c.b)))return false}return true}
+function findSpot(k,cx,cy,R){let best=null,bd=1e9,best2=null,bd2=1e9;const[fw,fh]=dims(k,0);for(let y=Math.round(cy-R);y<=cy+R;y++)for(let x=Math.round(cx-R);x<=cx+R;x++){const d=Math.hypot(x-cx,y-cy);if(d>=bd&&d>=bd2)continue;if(why(k,x,y,0))continue;
+    if(d<bd2){best2=[x,y,fw,fh];bd2=d}if(d<bd&&libreAutour(x,y,fw,fh,2)){best=[x,y,fw,fh];bd=d}}return best||best2}
 const nbK=(k,res)=>S.b.filter(b=>b.k===k&&(!res||b.res===res)).length;
 const recu=r=>Math.floor(S.recu&&S.recu[r]||0);
 const besoinHiver=()=>Math.round((S.ref?S.ref.pop:40)*HEATR[3]*SEASON/60);
@@ -43,7 +46,7 @@ function tuSpot(n){const first=(k,res)=>S.b.find(b=>b.k===k&&(!res||b.res===res)
   if(n==='saw'){const s=S.tu.sp.saw;return s&&findSpot('saw',s[0],s[1],8)}
   if(n==='fer'||n==='charbon'||n==='charbon2')return ore(n==='charbon2'?'charbon':n);
   if(n==='calc')return ore('calcaire');
-  if(n==='wind'){const g=gisement('fer');if(!g)return null;const[x,y]=versDep(g[1],g[2],.3);return findSpot('wind',x,y,12)}
+  if(n==='wind'){const d=first('drill','fer'),g=gisement('fer');if(!d&&!g)return null;const[x,y]=versDep(d?d.x:g[1],d?d.y:g[2],.3);return findSpot('wind',x,y,12)}
   if(n==='smelter'){const d=first('drill','fer'),g=gisement('fer');if(!d&&!g)return null;const[x,y]=versDep(d?d.x:g[1],d?d.y:g[2],.4);return findSpot('smelter',x-2,y-2,12)}
   if(n==='cim'){const d=first('drill','calcaire'),g=gisement('calcaire');if(!d&&!g)return null;const[x,y]=versDep(d?d.x:g[1],d?d.y:g[2],.45);return findSpot('cim',x-3,y-2,12)}
   if(n==='gen'){const d=first('drill','charbon');const g=gisement('charbon');if(!g)return null;const[x,y]=versDep(d?d.x:g[1],d?d.y:g[2],.3);return findSpot('gen',x-3,y-3,12)}
@@ -87,7 +90,12 @@ const TUS=[
 const val=v=>typeof v==='function'?v():v;
 function tuCur(){const T=S&&S.tu;return T&&!T.off?TUS[T.i]:null}
 function tuCible(){return S&&S.tu&&!S.modal?S.tu.cible:null}
-function tuCalc(){const u=tuCur(),n=u&&u.at?val(u.at):null;S.tu.cible=n?tuSpot(n):null}
+// la balise se tait quand le bâtiment de l'étape est déjà en chantier (le joueur croyait devoir en bâtir un second), et n'est recalculée
+// que si la carte a changé
+const TU_K={fer:'drill',charbon:'drill',charbon2:'drill',calc:'drill',hangar:'depot',hangar2:'depot'};
+function tuCalc(){const u=tuCur(),n=u&&u.at?val(u.at):null;const k=n&&(TU_K[n]||n);
+  if(n&&S.gh&&S.gh.some(g=>g.k===k&&!g.gone)){S.tu.cible=null;S.tu.ck='';return}
+  const ck=n+'|'+S.ver+'|'+(S.ghv||0)+'|'+(S.tu.i||0);if(ck===S.tu.ck)return;S.tu.ck=ck;S.tu.cible=n?tuSpot(n):null}
 function tuMontrer(){const c=tuCible();if(!c||!R3||!R3.cam)return;R3.cam.tx=c[0]+c[2]/2;R3.cam.tz=c[1]+c[3]/2-2;R3.cam.dist=Math.min(R3.cam.dist,95)}
 function tuLire(i){const T=S.tu,u=TUS[i];T.i=i;S.paused=true;S.modal='tuto';
   modal(`<h2>${u.t}</h2>${u.lire()}${u.obj?`<p class="tuobj">Objectif : <b>${u.obj}</b></p>`:''}<div class="acts">${i===0?'<button id="tuskip">Passer le tutoriel</button>':''}<button class="on" id="tugo">${u.but||'Compris'}</button></div>`);

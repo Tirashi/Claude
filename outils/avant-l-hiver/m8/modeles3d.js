@@ -19,7 +19,8 @@ const B3DM={
       if(nm==='DronePose')n.visible=false;
       if(/^N[1-6]$/.test(nm))n.visible=nm==='N'+Math.min(6,b.hno||1);
       if(nm==='Foret')A.push(['spinY',dyn(n),4,true]);if(nm==='Lame')A.push(['spinZ',dyn(n),14,true]);if(nm==='Rotor')A.push(['rotor',dyn(n)]);
-      if(nm==='Parabole')A.push(['spinY',dyn(n),.35]);if(nm==='Tourelle')A.push(['tourelle',dyn(n)]);if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
+      if(nm==='Parabole')A.push(['spinY',dyn(n),.35]);if(nm==='Tourelle'){A.push(['tourelle',dyn(n)]);// bouches des deux tubes (même place que dans semifutur.py) : les tirs en partent
+        const mz=[-.13,.13].map(z=>{const o=new THREE.Object3D();o.position.set(1.9,.23,z);n.add(o);return o});A.push(['bouches',mz])}if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
       if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['tete',dyn(n)]);if(nm==='Grue')A.push(['grue',dyn(n)]);
       if(nm==='Manche')A.push(['manche',dyn(n)]);if(nm==='Coulisse')A.push(['coulisse',dyn(n),n.position.y]);if(/^Anneau\d/.test(nm))A.push(['anneau',dyn(n),+nm.slice(6)]);
       if(/^Fumee/.test(nm))em.push({p:this.pos(n,g),rate:k==='gen'?2:.6,s0:.5,s1:k==='gen'?4:2.2,vy:1.4,life:k==='gen'?6:4,dark:k==='gen'?.25:0});
@@ -30,6 +31,7 @@ const B3DM={
     for(const[a,n,v,trav]of A){if(trav&&!b.work)continue;
       if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;
       else if(a==='rotor')n.rotation.x+=dt*(b.staff===false?0:.6+2.8*(typeof windF==='function'?windF():.6));
+      else if(a==='bouches'){if(typeof MUZ!=='undefined'&&MUZ[b.id]!==n)MUZ[b.id]=n}
       else if(a==='tourelle'){const ly=-(b.yaw||0)+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
       else if(a==='bras'){if(b.work)n.rotation.y=Math.sin(t*1.3+v)*.8}
       // têtes d'éoliennes : toutes face au même vent, qui tourne lentement (retour du 13/12)

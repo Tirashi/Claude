@@ -75,7 +75,7 @@ if(window.CONFORT){
 #tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 680px);min-width:520px;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
 #tools #cats{order:3;flex-basis:100%;display:flex;justify-content:center;gap:4px;border-bottom:0;margin:0;padding:0}
 #tools #cats button{width:78px;flex:0 0 auto}#cats .tt{display:none}
-#tools>button[data-k]{order:1;width:128px;flex:0 0 auto}
+#tools>button[data-k]{order:1;width:136px;flex:0 0 auto}#tools>button[data-k] span:nth-of-type(1){white-space:normal;overflow:visible;line-height:1.1;font-size:12.5px}
 #tools #cats:not(:only-child){border-top:0}
 #tools .rot{order:2;flex-basis:100%;padding:1px 4px 3px;border-bottom:1px solid var(--ln);margin-bottom:2px}
 #tools #clip{order:4;flex-basis:100%;display:flex;justify-content:center;gap:4px}#tools #clip:empty{display:none}
@@ -85,4 +85,56 @@ if(window.CONFORT){
     const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
       const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
     setInterval(caler,250);}
+  // 5. Canon posé sur un tapis (retour du 14/12) : il prend le sens du tapis survolé et remplace les tapis sous son empreinte
+  if(typeof K!=='undefined'&&K.canon){
+    place=(f=>function(k,x,y,d,free,quiet,du){if(k!=='canon')return f(k,x,y,d,free,quiet,du);if(why(k,x,y,d))return f(k,x,y,d,free,quiet,du);
+      const[fw,fh]=dims(k,d),sous=new Set();for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(c&&c.b&&c.b.k==='belt')sous.add(c.b)}
+      if(!sous.size)return f(k,x,y,d,free,quiet,du);if(!free&&!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
+      for(const b of sous)removeB(b,true);return f(k,x,y,d,free,quiet,du)})(place);
+    let vu=null;setInterval(()=>{if(typeof S==='undefined'||!S||S.tool!=='canon'||!S.hover){vu=null;return}const b=bAt(S.hover.x,S.hover.y);
+      if(b&&b.k==='belt'&&b!==vu){vu=b;S.rot=b.d}else if(!b||b.k!=='belt')vu=null},120)}
+  // 6. Alignement (retour du 14/12) : bâtiment en main, une ligne part de chaque trappe ; elle passe au vert quand elle tombe en face
+  //    d'une sortie (pour une entrée) ou d'une entrée (pour une sortie) d'un bâtiment, d'un séparateur, d'un fusionneur ou d'un bout de tapis.
+  {const AL={key:'',mapK:-1,outs:null,ins:null,lv:null,lg:null};CF.al=AL;
+    const cle=(x,y)=>x+','+y;
+    function cartes(){if(AL.mapK===S.ver)return;AL.mapK=S.ver;const O=new Map(),I=new Map();
+      for(const b of S.b){if(b.k==='belt'){const nx=b.x+D[b.d][0],ny=b.y+D[b.d][1];if(!bAt(nx,ny))O.set(cle(nx,ny),b.d);
+          const px=b.x-D[b.d][0],py=b.y-D[b.d][1];if(!bAt(px,py))I.set(cle(px,py),b.d);continue}
+        if(b.k==='split'){for(const d of splitDirs(b))O.set(cle(b.x+D[d][0],b.y+D[d][1]),d);I.set(cle(b.x-D[b.d][0],b.y-D[b.d][1]),b.d);continue}
+        if(b.k==='merge'){O.set(cle(b.x+D[b.d][0],b.y+D[b.d][1]),b.d);for(const d of[b.d,(b.d+1)%4,(b.d+3)%4])I.set(cle(b.x-D[d][0],b.y-D[d][1]),d);continue}
+        if(b.k==='cross'||!K[b.k]||(!K[b.k].in&&!K[b.k].out))continue;const P=ports(b);for(const o of P.outs)O.set(cle(o.x,o.y),o.d);for(const i of P.ins)I.set(cle(i.x,i.y),i.d)}
+      AL.outs=O;AL.ins=I}
+    // rayon depuis la case devant une trappe : on avance dans le sens donné tant que la case est libre
+    function rayon(x,y,dx,dy,cible,dir){for(let n=0;n<30;n++){const c=cell(x,y);if(!c||(c.b&&!(c.b.k==='belt'&&n===0)))return{x,y,ok:false,n};
+        if(cible.get(cle(x,y))===dir)return{x,y,ok:true,n};x+=dx;y+=dy}return{x,y,ok:false,n:30}}
+    function lignes(){const k=S.tool;if(!k||k==='rm'||k==='zone'||isNode({k})||isPole({k})||S.view!=='3d'||!S.hover||!K[k]||(!K[k].in&&!K[k].out))return null;
+      const a=anchor(k,S.hover,S.rot),[fw,fh]=dims(k,S.rot),key=k+a.x+','+a.y+','+S.rot+','+S.ver;if(key===AL.key)return AL.res;AL.key=key;cartes();
+      const P=ports({k,x:a.x,y:a.y,d:S.rot,fw,fh}),L=[];
+      for(const i of P.ins){const r=rayon(i.x,i.y,-D[i.d][0],-D[i.d][1],AL.outs,i.d);L.push({x0:i.x,y0:i.y,x1:r.x,y1:r.y,ok:r.ok})}
+      for(const o of P.outs){const r=rayon(o.x,o.y,D[o.d][0],D[o.d][1],AL.ins,o.d);L.push({x0:o.x,y0:o.y,x1:r.x,y1:r.y,ok:r.ok})}
+      return AL.res=L}
+    const base2=window.R3HOOK||{};
+    window.R3HOOK=Object.assign({},base2,{
+      init(o){if(base2.init)base2.init(o);const T=o.T;AL.T=T;AL.grp=new T.Group();AL.grp.renderOrder=12;o.scene.add(AL.grp);AL.box=new T.BoxGeometry(1,.05,.16);
+        const m=(c,op)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthTest:false,toneMapped:false,fog:false});AL.mv=m(0x5dff8a,.95);AL.mg=m(0xffffff,.35)},
+      draw(dt,t,o){if(base2.draw)base2.draw(dt,t,o);if(!AL.grp)return;const L=lignes();AL.grp.visible=!!L;if(L)AL.mv.opacity=.7+.3*Math.sin(t*6);if(!L||L===AL.vu)return;AL.vu=L;
+        while(AL.grp.children.length)AL.grp.remove(AL.grp.children[0]);
+        const seg=(x0,z0,x1,z1,mat,w)=>{const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);if(len<.01)return;const me=new AL.T.Mesh(AL.box,mat);me.renderOrder=12;me.scale.set(len,1,w);me.position.set((x0+x1)/2,.4,(z0+z1)/2);me.rotation.y=-Math.atan2(dz,dx);AL.grp.add(me)};
+        for(const l of L){const ax=l.x0+.5,az=l.y0+.5,bx=l.x1+.5,bz=l.y1+.5;if(l.ok){seg(ax,az,bx,bz,AL.mv,1.6);seg(bx-.45,bz-.45,bx+.45,bz+.45,AL.mv,1.6);seg(bx-.45,bz+.45,bx+.45,bz-.45,AL.mv,1.6)}
+          else seg(ax,az,bx,bz,AL.mg,.7)}}})}
+  // 7. Qualité du rendu (retour du 14/12 : ralentissements) : Haute (ombres 4096, résolution ×1,5), Moyenne (2048, ×1), Basse (1024, ×0,8,
+  //    ombres moins souvent) ; compteur d'images par seconde à côté. Gardé dans localStorage.
+  {const Q=[['Haute',4096,1.5,3],['Moyenne',2048,1,4],['Basse',1024,.8,8]];let qi=+(localStorage.getItem('ah.qualite')||0)||0,R=null,n=0,t0=performance.now(),fps=0;
+    const bt=document.createElement('button');bt.id='qual';bt.title='Qualité du rendu : moins d\'ombres et une résolution plus basse vont plus vite';
+    const pose=()=>{const v=document.getElementById('spd');if(v&&!v.contains(bt))v.appendChild(bt)};setInterval(pose,1000);
+    const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
+      R.ren.setPixelRatio(Math.min(devicePixelRatio||1,pr));R.ren.setSize(innerWidth,innerHeight);
+      if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2};
+    bt.onclick=()=>{qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer()};
+    addEventListener('resize',()=>setTimeout(appliquer,0));
+    const base3=window.R3HOOK||{};
+    window.R3HOOK=Object.assign({},base3,{init(o){if(base3.init)base3.init(o);R=o;appliquer()},
+      draw(dt,t,o){if(base3.draw)base3.draw(dt,t,o);n++;const now=performance.now();if(now-t0>1000){fps=Math.round(n*1000/(now-t0));n=0;t0=now;bt.querySelector('.kk').textContent=fps+' i/s'}
+}})}
 }

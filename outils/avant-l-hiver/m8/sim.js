@@ -23,7 +23,7 @@ const K={
   smelter:{nom:'Fonderie',w:5,h:5,cost:{bois:8,lingot:6},kw:4,colon:1,cad:15,in:[[2,2]],out:[[0,2]],desc:'1 minerai donne 1 lingot (15 / min). Elle fond le premier minerai qu\'elle reçoit : fer, ou cuivre avec le pack Cuivre.'},
   wire:{nom:'Tréfilerie',w:5,h:5,cost:{bois:6,lingot:8},kw:3,colon:1,inp:{lcuivre:1},outR:'fil',n:2,cad:30,tech:'cuivre',in:[[2,2]],out:[[0,2]],desc:'1 lingot de cuivre donne 2 bobines de fil (30 / min).'},
   press:{nom:'Presse',w:6,h:5,cost:{lingot:14},kw:5,colon:1,inp:{lingot:3},outR:'plaque',n:2,cad:10,tech:'usinage',in:[[2,2]],out:[[0,2]],desc:'3 lingots de fer donnent 2 plaques (10 plaques / min) : plus c\'est élaboré, plus il en faut.'},
-  asm:{nom:'Assembleuse',w:6,h:6,cost:{lingot:10,plaque:8},kw:6,colon:1,inp:{plaque:1,fil:4},outR:'moteur',cad:5,tech:'usinage',in:[[2,1],[2,4]],out:[[0,3]],desc:'1 plaque et 4 bobines de fil donnent 1 moteur (5 / min). Deux trappes d\'entrée à l\'arrière.'},
+  asm:{nom:'Assembleuse II',court:'Assembleuse II',w:6,h:6,cost:{lingot:10,plaque:8},kw:6,colon:1,inp:{plaque:1,fil:4},outR:'moteur',cad:5,tech:'usinage',in:[[2,1],[2,4]],out:[[0,3]],desc:'1 plaque et 4 bobines de fil donnent 1 moteur (5 / min). Deux trappes d\'entrée à l\'arrière.'},
   fishery:{nom:'Pêcherie',w:4,h:4,cost:{bois:8},kw:0,colon:1,outR:'poisson',cad:12,out:[[0,2]],desc:'Se pose au bord de l\'eau ; ses barques vont pêcher au large. L\'hiver, la glace la ralentit de moitié.'},
   gen:{nom:'Centrale au charbon',court:'Centrale',w:6,h:6,cost:{bois:10,lingot:10},colon:1,inp:{charbon:1},in:[[2,3]],desc:'Brûle du charbon (6 / min à pleine charge) et donne 20 kW. Alimente les machines à 9 cases autour.'},
   pole:{nom:'Poteau électrique',court:'Poteau',w:1,h:1,cost:{bois:1},desc:'Un poteau de bois : il se relie à un autre poteau ou à une centrale à moins de 12 cases, et alimente les machines à 7 cases autour.'},
@@ -246,7 +246,7 @@ function growZone(z,free){const m=marketOf(z),lots=z.lots.filter(l=>!l.b);if(!lo
 
 /* ---------- pose ---------- */
 function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},on=0;
-  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!(ONBELT.includes(k)&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
+  for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!((ONBELT.includes(k)||k==='canon')&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
     if(c.t==='col'&&!S.col)return'le col est encore fermé';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
