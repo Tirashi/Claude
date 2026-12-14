@@ -6073,7 +6073,39 @@ if(FUSEE){
     <p>${S.atk?'Grosse attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' et '+(S.raid?0:S.atk.air)+' pillards au tapis. ':''}C'est la fin de ce qu'on voulait faire sentir : le hangar et ses drones, l'usine qui grandit, une menace qui vise l'énergie, et le site de lancement comme grand projet.</p>
     <p>La suite, dans le jeu : le satellite d'alerte (étape 2), les frappes orbitales (3 et 4), le pas de tir solaire qui lance en continu (5), puis la fusée du départ (6). Et l'arbre de recherche, qui s'ouvre une portion à chaque lancement.</p>
     <p class="small">Tu peux continuer à bâtir librement.</p>`});
+  // retour du 14/12 : pour les essais, partir directement de l'usine du tutoriel (étapes 1 à 7 bâties d'un coup), puis reprendre à l'attaque
+  tuLire=(f=>function(i){f(i);if(i!==0)return;const a=document.querySelector('#mbox .acts');if(!a||$('#tuusine'))return;
+    const b=document.createElement('button');b.id='tuusine';b.textContent='Usine du tutoriel déjà bâtie';b.title='Commencer avec tout ce que le tutoriel fait construire, jusqu\'au canon chargé, puis reprendre à l\'attaque';
+    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(7)}})(tuLire);
 }
+// bâtit d'un coup ce que les étapes 1 à 7 font poser, aux places que la balise aurait conseillées ; renvoie le nombre d'objets posés
+function usineTuto(){const n0=S.b.length;S.fz.free=true;
+  try{
+    const P=(k,spot,d=0)=>{if(!spot)return null;const b=placeRaw(k,spot[0],spot[1],d,true,true);if(!b)console.warn('usine du tuto : pas de place pour',k);return b};
+    const link=(a,b)=>{if(!a||!b)return;for(const o of a.P.outs){const p=route(o.x,o.y,o.d,goalIn(b),{clear:true});
+      if(p){for(const[x,y,d]of p){const c=cell(x,y);if(c.t==='foret'||c.t==='roche'){c.t='herbe';S.mapv++}placeRaw('belt',x,y,d,true,true)}return}}console.warn('usine du tuto : pas d\'itinéraire',a.k,'→',b.k)};
+    const h=P('depot',tuSpot('hangar'));if(!h)return 0;premierHangar(h);
+    const saw=P('saw',tuSpot('saw'));link(saw,h);
+    const dF=P('drill',tuSpot('fer'));
+    for(let i=0;i<3;i++)P('wind',tuSpot('wind'));
+    const sm=P('smelter',tuSpot('smelter'));link(dF,sm);link(sm,h);
+    const dC=P('drill',tuSpot('calc')),cim=P('cim',tuSpot('cim'));link(dC,cim);link(cim,h);
+    const dK=P('drill',tuSpot('charbon')),gen=P('gen',tuSpot('gen'));link(dK,gen);if(gen){gen.inv.charbon=6;gen.fuel=10}
+    // les obus : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
+    const sm2=dF&&P('smelter',findSpot('smelter',dF.x+dF.fw+4,dF.y-6,14));
+    const pa=sm2&&findSpot('asm1',sm2.x+sm2.fw+3,sm2.y,12),as=pa&&P('asm1',pa);
+    if(dF&&sm2){const dF2=P('drill',findSpot('drill',dF.x,dF.y,10));link(dF2||dF,sm2)}link(sm2,as);
+    const ca=P('canon',tuSpot('canon'));link(as,ca);if(ca)ca.ammo=4;
+    // le courant : des poteaux depuis le réseau le plus proche jusqu'à chaque machine
+    const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
+    for(const m of S.b.filter(b=>(isMach(b)||b.k==='cim')&&b.k!=='saw'&&b.k!=='gen')){const c=ctr(m);let q=nodes[0];if(!q)break;
+      for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
+      if(Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
+      for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}
+    // les étapes faites comptent comme livrées
+    S.recu=Object.assign(S.recu||{},{bois:5,lingot:5,beton:5,charbon:10});
+  }finally{S.fz.free=false}
+  S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
 
 /* ---------- styles ---------- */
 if(FUSEE){const st=document.createElement('style');st.textContent=`

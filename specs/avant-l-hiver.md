@@ -524,3 +524,6 @@ D'après des retours de joueurs, critiques et billets de Wube (Factorio, Satisfa
 4. **Débloquages qui changent le jeu** : tapis rapides, plans enregistrés, drones de livraison, tapis empilés, plutôt que des bonus chiffrés.
 5. **Le son de l'usine** : ambiance qui grossit avec l'usine, machines entendues de près.
 6. **De quoi rendre l'usine belle** : chemins, lampes, clôtures, décorations.
+
+
+**Raccourci d'essai (14/12)** : la fenêtre d'accueil du tutoriel (maquette 17) a un bouton « Usine du tutoriel déjà bâtie » : `usineTuto()` (`m8/fusee.js`) pose d'un coup, aux places conseillées par la balise, le hangar, la forestière, 3 éoliennes, le fer et sa fonderie, le calcaire et la cimenterie, le charbon et la centrale, une 2e fonderie qui nourrit l'assembleuse I et le canon (4 obus), les poteaux et les tapis (itinéraire `route`), puis reprend le tutoriel à l'étape 7 (le radar, l'attaque).
