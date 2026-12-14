@@ -502,7 +502,7 @@ D'après des retours de joueurs, critiques et billets de Wube (Factorio, Satisfa
      - **A « Sol minéralisé »** (façon *Factorio*, *Captain of Industry*) : rien ne dépasse, le minerai est peint dans le sol en éclats plats, une couleur et un motif par ressource (fer rouille et gris-bleu, cuivre orangé à taches turquoise, charbon noir brillant, calcaire en dalles fissurées), petits cailloux ras ; bords fondus ;
      - **B « Affleurements »** (façon *Satisfactory*, *Dyson Sphere Program*) : le sol de A plus léger et quelques grandes roches à moitié enterrées (une case sur 20 au cœur des taches), veinées du minerai ; modèles Blender `affleurement-*` dans `nature.py` (roche nue sans mousse, cristaux de malachite pour le cuivre, strates pour le calcaire) ;
      - **C « Filons »** (semi-futuriste) : le sol de A et des fissures qui luisent doucement de la couleur du minerai (lueur qui respire) ;
-     - commun : **fiche au survol** d'une case de gisement (ressource, taille de la tache en cases, ce qu'on en fait et avec quoi). À choisir avant de l'appliquer à la 17.
+     - commun : **fiche au survol** d'une case de gisement (ressource, taille de la tache en cases, ce qu'on en fait et avec quoi). **A choisie le 14/12** et appliquée à la 17 (`window.GIS_A` : direction A sans le panneau du comparatif, fiche au survol gardée).
 3. **Plus de corvée au début** : une ou deux minutes de récolte à la main avant la première foreuse.
 4. **Débloquages qui changent le jeu** : tapis rapides, plans enregistrés, drones de livraison, tapis empilés, plutôt que des bonus chiffrés.
 5. **Le son de l'usine** : ambiance qui grossit avec l'usine, machines entendues de près.

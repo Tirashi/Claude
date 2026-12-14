@@ -6,7 +6,7 @@
      en veines sur leurs faces ; le sol minéralisé de A autour, plus léger.
    C « Filons » (dans l'esprit semi-futuriste) : le sol de A, et des fissures qui luisent faiblement de la couleur du minerai.
    Commun : une fiche au survol d'une case de gisement (ressource, taille, ce qu'on en fait). */
-if(window.GIS_MAQ){
+if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, sans le panneau du comparatif
   const GZ={dir:'A',ims:[],mats:[],tex:{},peb:null};window.GZ=GZ;
   const ORES=()=>[...new Set([...ORE,'calcaire'])];
   // palettes : [fond, éclats foncés, éclats clairs, reflets] ; la couleur de la lueur (C)
@@ -74,10 +74,10 @@ if(window.GIS_MAQ){
   const pn=document.createElement('div');pn.id='gzp';pn.className='pn';
   pn.innerHTML='<b>Gisements</b><div class="r">'+[['actuel','Actuel'],['A','A · Sol minéralisé'],['B','B · Affleurements'],['C','C · Filons']].map(([k,t])=>`<button data-d="${k}">${t}</button>`).join('')+'</div>'+
     '<div class="r">'+['fer','cuivre','charbon','calcaire'].map(o=>`<button data-o="${o}">${o==='calcaire'?'Calcaire':RN[o]||o}</button>`).join('')+'</div><p>Survole une case de gisement : sa fiche s\'affiche.</p>';
-  document.body.appendChild(pn);
+  if(window.GIS_MAQ)document.body.appendChild(pn);
   const st=document.createElement('style');st.textContent=`#gzp{position:fixed;right:12px;top:165px;width:300px;padding:10px 12px;font-size:12.5px;z-index:6}#gzp b{font-size:14px;color:var(--ac)}
 #gzp .r{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#gzp button{padding:4px 7px;font-size:12px}#gzp button.on{background:#f2b431;color:#1b1d20;border-color:#f2b431}#gzp p{margin:6px 0 0;color:var(--mu);font-size:11.5px}
-#gzt{position:fixed;pointer-events:none;z-index:8;width:240px;padding:8px 11px;font-size:12.5px;border-radius:6px;background:rgba(20,24,30,.92);color:#fff;border-left:4px solid #888}#gzt[hidden]{display:none}
+#gzt{position:fixed;pointer-events:none;z-index:8;width:270px;padding:8px 11px;font-size:12.5px;border-radius:6px;background:rgba(20,24,30,.92);color:#fff;border-left:4px solid #888}#gzt[hidden]{display:none}
 #gzt b{display:block;font-size:13.5px;margin-bottom:2px}#gzt .l{color:#c3cad2}#gzt .k{color:#ffd76a}`;document.head.appendChild(st);
   function choisir(d){GZ.dir=d;pn.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));if(S)S.ver++}
   pn.addEventListener('click',e=>{const d=e.target.dataset.d,o=e.target.dataset.o;if(d)choisir(d);if(o)aller(o)});
@@ -100,6 +100,6 @@ if(window.GIS_MAQ){
     if(S.tool||!c||!USAGE[c.t]||c.b||S.view==='p'&&false){tip.hidden=true;return}
     const u=USAGE[c.t],n=taille(h.x,h.y,c.t);tip.style.borderLeftColor=PAL[c.t].c[2];
     tip.innerHTML=`<b>Gisement · ${u[0]}</b><div class="l">${n} cases · une foreuse en couvre 16</div><div class="k">${u[1]}</div>`;
-    tip.hidden=false;tip.style.left=Math.min(innerWidth-260,mx+18)+'px';tip.style.top=(my+16)+'px'},90);
+    tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px'},90);
   GZ.choisir=choisir;GZ.aller=aller;setTimeout(()=>choisir('A'),0);
 }

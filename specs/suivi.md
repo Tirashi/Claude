@@ -364,3 +364,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 13/12 : **Avant l'hiver**, maquette 17, lot 1 du confort et du ressenti (`m8/confort.js`) : démolir avec un filtre et par zone (Maj + glisser), R pour pivoter la sélection de la vue plan, part du gisement sous la foreuse, son de l'usine. À juger.
 - 13/12 : **Avant l'hiver**, maquette 17 : gisements plus discrets (moins de blocs, plus petits, enfoncés, couleurs éteintes).
 - 13/12 : **Avant l'hiver**, [maquette 18](https://claude.ai/artifact/7PqyMMDaPJqovfBVJgcHRA) « les gisements » : trois directions (A sol minéralisé façon Factorio, B affleurements veinés façon Satisfactory, C filons lumineux) et fiche au survol ; affleurements faits dans Blender ; à choisir.
+- 14/12 : **Avant l'hiver**, gisements : direction A « sol minéralisé » choisie et appliquée à la [maquette 17](https://claude.ai/artifact/WAwj7kBUXxzMF4uLyhZcz2), avec la fiche au survol.
