@@ -43,10 +43,13 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     const t=new T.CanvasTexture(c);t.anisotropy=8;t.encoding=T.sRGBEncoding;const te=em?new T.CanvasTexture(em):null;if(te)te.encoding=T.sRGBEncoding;return{t,te}}
   // dessin : remplace les rochers et gisements (crochet rocks), selon la direction choisie
   function dessiner({T,world,W,H,hash,rocks}){
-    GZ.ims.forEach(im=>world.remove(im));GZ.ims=[];GZ.mats=[];
-    if(GZ.dir==='actuel')return false;
     // rochers ordinaires : placés par modeles3d (crochet de base) ; on retire seulement les blocs de gisement
     if(B3DM.rochT)for(const o of ORES())if(B3DM.rochT[o]){B3DM.rochT[o].count=0;B3DM.rochT[o].instanceMatrix.needsUpdate=true}
+    // on ne refait le sol que si une case de gisement a changé (bâtie ou libérée) : chaque pose relançait tout (lags)
+    let sig=GZ.dir+':';for(let i=0;i<W*H;i++){const c=S.g[i];if(c.b&&USAGE[c.t])sig+=i+','}
+    if(sig===GZ.sig&&GZ.ims.length){rocks.count=0;rocks.instanceMatrix.needsUpdate=true;return true}GZ.sig=sig;
+    const vus=new Set();GZ.ims.forEach(im=>{world.remove(im);if(!vus.has(im.geometry)){vus.add(im.geometry);im.geometry.dispose()}if(!vus.has(im.material)){vus.add(im.material);im.material.dispose()}});GZ.ims=[];GZ.mats=[];
+    if(GZ.dir==='actuel')return false;
     const pl=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),o=new T.Object3D(),col=new T.Color();
     const peb=new T.IcosahedronGeometry(.1,0);peb.scale(1,.38,1);
     for(const ore of ORES()){const key=ore+(GZ.dir==='C'?'L':'');if(!GZ.tex[key])GZ.tex[key]=texCase(T,ore,GZ.dir==='C');const{t,te}=GZ.tex[key];
@@ -96,7 +99,13 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     while(q.length&&seen.size<4000){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,kk=nx+','+ny;const c=cell(nx,ny);if(c&&c.t===ore&&!seen.has(kk)){seen.add(kk);q.push([nx,ny])}}}
     TAILLE.set(seen,seen.size);return seen.size}
   let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
+  // hangar en main : les gisements que couvriront ses drones
+  let pk='',pt='';function portee(h){const[fw,fh]=dims('depot',S.rot||0),cx=h.x+fw/2,cy=h.y+fh/2,R=DRN.range,k=cx+','+cy;if(k===pk)return pt;pk=k;const vu={};
+    for(let y=Math.floor(cy-R);y<=cy+R;y+=2)for(let x=Math.floor(cx-R);x<=cx+R;x+=2){if(Math.hypot(x+.5-cx,y+.5-cy)>R)continue;const c=cell(x,y);if(c&&USAGE[c.t])vu[c.t]=1}
+    const L=Object.keys(USAGE),oui=L.filter(o=>vu[o]),non=L.filter(o=>!vu[o]&&(o!=='calcaire'||ORES().includes('calcaire')));
+    return pt=`<b>Portée des drones · ${R} cases</b><div class="l">${oui.length?'Couvre : '+oui.map(o=>USAGE[o][0]).join(', '):'Aucun gisement dans la portée'}</div>${non.length?`<div class="k">Hors de portée : ${non.map(o=>USAGE[o][0]).join(', ')}</div>`:''}`}
   setInterval(()=>{if(typeof S==='undefined'||!S)return;const h=S.hover,c=h&&cell(h.x,h.y);
+    if(S.tool==='depot'&&h&&typeof DRN!=='undefined'){tip.innerHTML=portee(h);tip.style.borderLeftColor='#5fd4ff';tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px';return}
     if(S.tool||!c||!USAGE[c.t]||c.b||S.view==='p'&&false){tip.hidden=true;return}
     const u=USAGE[c.t],n=taille(h.x,h.y,c.t);tip.style.borderLeftColor=PAL[c.t].c[2];
     tip.innerHTML=`<b>Gisement · ${u[0]}</b><div class="l">${n} cases · une foreuse en couvre 16</div><div class="k">${u[1]}</div>`;

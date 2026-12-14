@@ -503,6 +503,15 @@ D'après des retours de joueurs, critiques et billets de Wube (Factorio, Satisfa
      - **B « Affleurements »** (façon *Satisfactory*, *Dyson Sphere Program*) : le sol de A plus léger et quelques grandes roches à moitié enterrées (une case sur 20 au cœur des taches), veinées du minerai ; modèles Blender `affleurement-*` dans `nature.py` (roche nue sans mousse, cristaux de malachite pour le cuivre, strates pour le calcaire) ;
      - **C « Filons »** (semi-futuriste) : le sol de A et des fissures qui luisent doucement de la couleur du minerai (lueur qui respire) ;
      - commun : **fiche au survol** d'une case de gisement (ressource, taille de la tache en cases, ce qu'on en fait et avec quoi). **A choisie le 14/12** et appliquée à la 17 (`window.GIS_A` : direction A sans le panneau du comparatif, fiche au survol gardée).
+   - **Retours de partie du 14/12** (captures d'une ligne foreuse → séparateurs → 2 fonderies « bouchée ») :
+     - **ce n'était pas un vrai bouchon** : 30 / min pour 2 × 15 / min, l'équilibre est exact, donc la moindre seconde perdue remplit le tapis, qui reste plein et avance au pas des fonderies (c'est normal, comme dans *Satisfactory*). Le tapis ne rougeoie plus que si une case n'a pas bougé depuis 6 s ;
+     - **« 14 / 15 par min »** venait de la mesure (7,5 lingots par 30 s se lisaient 7 ou 8) : le débit compte maintenant l'avancement du cycle en cours ;
+     - **lags** : sur une ligne pleine, l'état « bouché » changeait sans cesse et les tapis étaient redessinés 5 fois par seconde (et la recherche des cases bloquées coûtait n² cases) ; le sol des gisements n'est plus refait à chaque pose ;
+     - **Échap** met en pause quand rien n'est en cours (sinon il annule, comme avant) ;
+     - **séparateur sur un virage** : il prend le sens d'arrivée, la sortie du virage devient l'un de ses côtés ;
+     - **menu de construction en bas au centre** (façon *Captain of Industry*, *Dyson Sphere Program*) : catégories sur une rangée, pièces en tuiles au-dessus, consigne au-dessus du menu ;
+     - **portée du hangar visible avant de le poser** : anneau qui suit le curseur et fiche « Couvre : … / Hors de portée : … » ;
+     - **à faire plus tard** : améliorer les hangars (stock, drones, portée) dans l'arbre des technologies.
 3. **Plus de corvée au début** : une ou deux minutes de récolte à la main avant la première foreuse.
 4. **Débloquages qui changent le jeu** : tapis rapides, plans enregistrés, drones de livraison, tapis empilés, plutôt que des bonus chiffrés.
 5. **Le son de l'usine** : ambiance qui grossit avec l'usine, machines entendues de près.

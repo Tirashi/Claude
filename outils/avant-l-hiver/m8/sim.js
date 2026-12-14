@@ -259,6 +259,8 @@ const canPlace=(k,x,y,d=S.rot)=>!why(k,x,y,d);
 // fusionneur, séparateur et passage se posent aussi sur un tapis : ils le remplacent et prennent son sens
 const ONBELT=['merge','split','cross'];
 function nodeDir(k,x,y,d){const ex=ONBELT.includes(k)&&bAt(x,y);if(!ex||ex.k!=='belt')return{d,du:k==='cross'?(d+1)%4:undefined};
+  // séparateur sur un virage : il regarde dans le sens d'arrivée, la sortie du virage devient l'un de ses côtés (retour du 14/12)
+  if(k==='split'){const sh=beltShape(ex);return{d:sh.rel&&!sh.start?(ex.d+sh.rel)%4:ex.d}}
   if(k!=='cross')return{d:ex.d};return{d:d%2!==ex.d%2?d:(ex.d+1)%4,du:ex.d}}
 function treesNear(x,y,fw,fh){let n=0;for(let j=-3;j<fh+3;j++)for(let i=-3;i<fw+3;i++){const c=cell(x+i,y+j);if(c&&c.t==='foret')n++}return n}
 const cost=k=>K[k].cost;
@@ -423,13 +425,17 @@ function step(dt){
   for(const b of NODES()){if(!b.item)continue;if(b.p<1)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
   // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
-  for(const b of NODES()){const st=!!b.item&&wait.includes(b);if(st!==b.stuck){b.stuck=st;S.stuckV++}}
+  // « bouché » : une case qui n'avance plus depuis 6 s ; une ligne pleine qui avance au pas de la machine d'aval n'est pas bouchée (retour du 14/12)
+  for(const b of wait)b.wf=1;
+  for(const b of NODES()){if(b.item&&b.wf)b.wt=(b.wt||0)+dt;else b.wt=0;b.wf=0;const st=b.wt>6;if(st!==b.stuck){b.stuck=st;S.stuckV++}}
   // les machines et les aires poussent leur production une fois les tapis avancés, avec l'avance de la case libérée
   for(const b of S.b){if(b.k==='stock'){if(b.n>0&&push(b,b.res)){b.n--;if(!b.n)b.res=null}}else if((isMach(b)||b.k==='canon')&&b.out.length&&push(b,b.out[0])){b.out.shift();b.stuck=b.out.length>=2}}
   for(const b of NODES())b.vac=0;
   S.statT+=dt;if(S.statT>=5){S.statT-=5;S.hist.push(S.fl);if(S.hist.length>12)S.hist.shift();S.fl={p:{},c:{},e:{}};
-    for(const b of S.b)if(b.ra){b.hw.push({ra:b.ra,po:b.po});if(b.hw.length>6)b.hw.shift();b.ra={};b.po=0}}
+    for(const b of S.b)if(b.ra){b.hw.push({ra:b.ra,po:b.po,t:b.t||0});if(b.hw.length>6)b.hw.shift();b.ra={};b.po=0}}
 }
 function flow(kind,r){const n=S.hist.length;if(!n)return 0;let s=0;for(const h of S.hist)s+=h[kind][r]||0;return s*12/n}
-function bFlow(b,r){const n=b.hw.length;if(!n)return null;let s=0;for(const h of b.hw)s+=r?(h.ra[r]||0):h.po;return s*12/n}
+// débit d'une machine : on compte aussi l'avancement du cycle en cours, sinon 7,5 objets par 30 s se lisent 7 ou 8 (« 14 / 15 »)
+function bFlow(b,r){const n=b.hw.length;if(!n)return null;if(r||n<2){let s=0;for(const h of b.hw)s+=r?(h.ra[r]||0):h.po;return s*12/n}
+  let s=0;for(let i=1;i<n;i++)s+=b.hw[i].po;const per=isMach(b)?perOf(b):1;s+=(b.hw[n-1].t-b.hw[0].t)*per;return Math.max(0,s)*12/(n-1)}
 function mOut(b){const m=bFlow(b);return m===null?null:Math.min(m,cadence(b))}

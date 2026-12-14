@@ -266,7 +266,8 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   else if(k==='j'){openRecettes()}
   else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
   else if(k==='r'){if(S.paste)rotClip();else if(S.sel&&!S.tool&&!['depot','port','house','refuge'].includes(S.sel.k))rotateSel(e.shiftKey?3:1);else S.rot=(S.rot+(e.shiftKey?3:1))%4}
-  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}
+  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.selR&&!S.paste&&!S.catOpen&&!drag)S.paused=!S.paused;// rien en cours : Échap met en pause (retour du 14/12)
+    if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}
   else if(k==='delete'||k==='backspace'){if(S.selR)delSel();else if(S.sel){removeB(S.sel);S.sel=null}}
   else if(k==='x'){S.tool=S.tool==='rm'?null:'rm';S.paste=false}
   else if(tool)pickTool(tool.k)

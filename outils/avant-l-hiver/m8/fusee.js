@@ -557,6 +557,9 @@ const FZHOOK={
     const hs=S.b.filter(b=>b.k==='depot'),showR=(S.tool&&S.tool!=='rm'&&S.view==='3d')||(S.hovB&&S.hovB.k==='depot')||(S.sel&&S.sel.k==='depot');let ri=0;
     if(showR)for(const h of hs){const p=this.ringP[ri]||(this.ringP[ri]=(()=>{const a=new T.Mesh(this.ringG,this.ringM),b=new T.Mesh(this.diskG,this.diskM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ri++;const c=ctr(h);
       p.a.visible=p.b.visible=true;p.a.position.set(c.x,.16,c.y);p.b.position.set(c.x,.12,c.y)}
+    // hangar en main : son rayon suit le curseur (retour du 14/12 : voir avant de poser quels gisements il couvrira)
+    if(S.tool==='depot'&&S.hover&&S.view==='3d'){const p=this.ringP[ri]||(this.ringP[ri]=(()=>{const a=new T.Mesh(this.ringG,this.ringM),b=new T.Mesh(this.diskG,this.diskM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ri++;
+      const[fw,fh]=dims('depot',S.rot||0);p.a.visible=p.b.visible=true;p.a.position.set(S.hover.x+fw/2,.16,S.hover.y+fh/2);p.b.position.set(S.hover.x+fw/2,.12,S.hover.y+fh/2)}
     for(;ri<this.ringP.length;ri++)this.ringP[ri].a.visible=this.ringP[ri].b.visible=false;this.ringM.opacity=.55+.2*Math.sin(t*3);
     // plans
     const dm=new T.Object3D();let nb=0;const seen=new Set();

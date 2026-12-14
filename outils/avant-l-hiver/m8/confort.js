@@ -69,4 +69,20 @@ if(window.CONFORT){
       CF.edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff5a46,toneMapped:false}));CF.box.visible=CF.edge.visible=false;o.scene.add(CF.box,CF.edge)},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!CF.box)return;const r=CF.rect;CF.box.visible=CF.edge.visible=!!r;if(!r)return;
       const w=r.x1-r.x0+1,h=r.y1-r.y0+1;CF.box.scale.set(w,1.2,h);CF.box.position.set(r.x0+w/2,.6,r.y0+h/2);CF.edge.scale.copy(CF.box.scale);CF.edge.position.copy(CF.box.position)}});
+  // 4. Menu de construction en bas au centre (retour du 14/12, façon Captain of Industry / Dyson Sphere Program) :
+  //    les catégories sur une rangée, les pièces de la catégorie ouverte en tuiles juste au-dessus ; consigne et filtre au-dessus du menu.
+  {const st=document.createElement('style');st.textContent=`
+#tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 680px);min-width:520px;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
+#tools #cats{order:3;flex-basis:100%;display:flex;justify-content:center;gap:4px;border-bottom:0;margin:0;padding:0}
+#tools #cats button{width:78px;flex:0 0 auto}#cats .tt{display:none}
+#tools>button[data-k]{order:1;width:128px;flex:0 0 auto}
+#tools #cats:not(:only-child){border-top:0}
+#tools .rot{order:2;flex-basis:100%;padding:1px 4px 3px;border-bottom:1px solid var(--ln);margin-bottom:2px}
+#tools #clip{order:4;flex-basis:100%;display:flex;justify-content:center;gap:4px}#tools #clip:empty{display:none}
+#tut{left:12px!important;top:186px!important}
+#bilan{bottom:auto!important;top:186px}`;document.head.appendChild(st);
+    // la consigne (#hint) et le filtre de démolition se posent juste au-dessus du menu, quelle que soit sa hauteur
+    const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
+      const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
+    setInterval(caler,250);}
 }

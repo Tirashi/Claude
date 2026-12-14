@@ -4057,6 +4057,8 @@ const canPlace=(k,x,y,d=S.rot)=>!why(k,x,y,d);
 // fusionneur, séparateur et passage se posent aussi sur un tapis : ils le remplacent et prennent son sens
 const ONBELT=['merge','split','cross'];
 function nodeDir(k,x,y,d){const ex=ONBELT.includes(k)&&bAt(x,y);if(!ex||ex.k!=='belt')return{d,du:k==='cross'?(d+1)%4:undefined};
+  // séparateur sur un virage : il regarde dans le sens d'arrivée, la sortie du virage devient l'un de ses côtés (retour du 14/12)
+  if(k==='split'){const sh=beltShape(ex);return{d:sh.rel&&!sh.start?(ex.d+sh.rel)%4:ex.d}}
   if(k!=='cross')return{d:ex.d};return{d:d%2!==ex.d%2?d:(ex.d+1)%4,du:ex.d}}
 function treesNear(x,y,fw,fh){let n=0;for(let j=-3;j<fh+3;j++)for(let i=-3;i<fw+3;i++){const c=cell(x+i,y+j);if(c&&c.t==='foret')n++}return n}
 const cost=k=>K[k].cost;
@@ -4221,15 +4223,19 @@ function step(dt){
   for(const b of NODES()){if(!b.item)continue;if(b.p<1)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
   // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
-  for(const b of NODES()){const st=!!b.item&&wait.includes(b);if(st!==b.stuck){b.stuck=st;S.stuckV++}}
+  // « bouché » : une case qui n'avance plus depuis 6 s ; une ligne pleine qui avance au pas de la machine d'aval n'est pas bouchée (retour du 14/12)
+  for(const b of wait)b.wf=1;
+  for(const b of NODES()){if(b.item&&b.wf)b.wt=(b.wt||0)+dt;else b.wt=0;b.wf=0;const st=b.wt>6;if(st!==b.stuck){b.stuck=st;S.stuckV++}}
   // les machines et les aires poussent leur production une fois les tapis avancés, avec l'avance de la case libérée
   for(const b of S.b){if(b.k==='stock'){if(b.n>0&&push(b,b.res)){b.n--;if(!b.n)b.res=null}}else if((isMach(b)||b.k==='canon')&&b.out.length&&push(b,b.out[0])){b.out.shift();b.stuck=b.out.length>=2}}
   for(const b of NODES())b.vac=0;
   S.statT+=dt;if(S.statT>=5){S.statT-=5;S.hist.push(S.fl);if(S.hist.length>12)S.hist.shift();S.fl={p:{},c:{},e:{}};
-    for(const b of S.b)if(b.ra){b.hw.push({ra:b.ra,po:b.po});if(b.hw.length>6)b.hw.shift();b.ra={};b.po=0}}
+    for(const b of S.b)if(b.ra){b.hw.push({ra:b.ra,po:b.po,t:b.t||0});if(b.hw.length>6)b.hw.shift();b.ra={};b.po=0}}
 }
 function flow(kind,r){const n=S.hist.length;if(!n)return 0;let s=0;for(const h of S.hist)s+=h[kind][r]||0;return s*12/n}
-function bFlow(b,r){const n=b.hw.length;if(!n)return null;let s=0;for(const h of b.hw)s+=r?(h.ra[r]||0):h.po;return s*12/n}
+// débit d'une machine : on compte aussi l'avancement du cycle en cours, sinon 7,5 objets par 30 s se lisent 7 ou 8 (« 14 / 15 »)
+function bFlow(b,r){const n=b.hw.length;if(!n)return null;if(r||n<2){let s=0;for(const h of b.hw)s+=r?(h.ra[r]||0):h.po;return s*12/n}
+  let s=0;for(let i=1;i<n;i++)s+=b.hw[i].po;const per=isMach(b)?perOf(b):1;s+=(b.hw[n-1].t-b.hw[0].t)*per;return Math.max(0,s)*12/(n-1)}
 function mOut(b){const m=bFlow(b);return m===null?null:Math.min(m,cadence(b))}
 
 /* ---------- vue plan (plan d'ingénieur) sur la grille fine : copier-coller ---------- */
@@ -6273,6 +6279,9 @@ const FZHOOK={
     const hs=S.b.filter(b=>b.k==='depot'),showR=(S.tool&&S.tool!=='rm'&&S.view==='3d')||(S.hovB&&S.hovB.k==='depot')||(S.sel&&S.sel.k==='depot');let ri=0;
     if(showR)for(const h of hs){const p=this.ringP[ri]||(this.ringP[ri]=(()=>{const a=new T.Mesh(this.ringG,this.ringM),b=new T.Mesh(this.diskG,this.diskM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ri++;const c=ctr(h);
       p.a.visible=p.b.visible=true;p.a.position.set(c.x,.16,c.y);p.b.position.set(c.x,.12,c.y)}
+    // hangar en main : son rayon suit le curseur (retour du 14/12 : voir avant de poser quels gisements il couvrira)
+    if(S.tool==='depot'&&S.hover&&S.view==='3d'){const p=this.ringP[ri]||(this.ringP[ri]=(()=>{const a=new T.Mesh(this.ringG,this.ringM),b=new T.Mesh(this.diskG,this.diskM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ri++;
+      const[fw,fh]=dims('depot',S.rot||0);p.a.visible=p.b.visible=true;p.a.position.set(S.hover.x+fw/2,.16,S.hover.y+fh/2);p.b.position.set(S.hover.x+fw/2,.12,S.hover.y+fh/2)}
     for(;ri<this.ringP.length;ri++)this.ringP[ri].a.visible=this.ringP[ri].b.visible=false;this.ringM.opacity=.55+.2*Math.sin(t*3);
     // plans
     const dm=new T.Object3D();let nb=0;const seen=new Set();
@@ -6629,6 +6638,22 @@ if(window.CONFORT){
       CF.edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff5a46,toneMapped:false}));CF.box.visible=CF.edge.visible=false;o.scene.add(CF.box,CF.edge)},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!CF.box)return;const r=CF.rect;CF.box.visible=CF.edge.visible=!!r;if(!r)return;
       const w=r.x1-r.x0+1,h=r.y1-r.y0+1;CF.box.scale.set(w,1.2,h);CF.box.position.set(r.x0+w/2,.6,r.y0+h/2);CF.edge.scale.copy(CF.box.scale);CF.edge.position.copy(CF.box.position)}});
+  // 4. Menu de construction en bas au centre (retour du 14/12, façon Captain of Industry / Dyson Sphere Program) :
+  //    les catégories sur une rangée, les pièces de la catégorie ouverte en tuiles juste au-dessus ; consigne et filtre au-dessus du menu.
+  {const st=document.createElement('style');st.textContent=`
+#tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 680px);min-width:520px;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
+#tools #cats{order:3;flex-basis:100%;display:flex;justify-content:center;gap:4px;border-bottom:0;margin:0;padding:0}
+#tools #cats button{width:78px;flex:0 0 auto}#cats .tt{display:none}
+#tools>button[data-k]{order:1;width:128px;flex:0 0 auto}
+#tools #cats:not(:only-child){border-top:0}
+#tools .rot{order:2;flex-basis:100%;padding:1px 4px 3px;border-bottom:1px solid var(--ln);margin-bottom:2px}
+#tools #clip{order:4;flex-basis:100%;display:flex;justify-content:center;gap:4px}#tools #clip:empty{display:none}
+#tut{left:12px!important;top:186px!important}
+#bilan{bottom:auto!important;top:186px}`;document.head.appendChild(st);
+    // la consigne (#hint) et le filtre de démolition se posent juste au-dessus du menu, quelle que soit sa hauteur
+    const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
+      const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
+    setInterval(caler,250);}
 }
 
 /* ---------- maquette 18 : trois façons de montrer les gisements (comparatif) ----------
@@ -6676,10 +6701,13 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     const t=new T.CanvasTexture(c);t.anisotropy=8;t.encoding=T.sRGBEncoding;const te=em?new T.CanvasTexture(em):null;if(te)te.encoding=T.sRGBEncoding;return{t,te}}
   // dessin : remplace les rochers et gisements (crochet rocks), selon la direction choisie
   function dessiner({T,world,W,H,hash,rocks}){
-    GZ.ims.forEach(im=>world.remove(im));GZ.ims=[];GZ.mats=[];
-    if(GZ.dir==='actuel')return false;
     // rochers ordinaires : placés par modeles3d (crochet de base) ; on retire seulement les blocs de gisement
     if(B3DM.rochT)for(const o of ORES())if(B3DM.rochT[o]){B3DM.rochT[o].count=0;B3DM.rochT[o].instanceMatrix.needsUpdate=true}
+    // on ne refait le sol que si une case de gisement a changé (bâtie ou libérée) : chaque pose relançait tout (lags)
+    let sig=GZ.dir+':';for(let i=0;i<W*H;i++){const c=S.g[i];if(c.b&&USAGE[c.t])sig+=i+','}
+    if(sig===GZ.sig&&GZ.ims.length){rocks.count=0;rocks.instanceMatrix.needsUpdate=true;return true}GZ.sig=sig;
+    const vus=new Set();GZ.ims.forEach(im=>{world.remove(im);if(!vus.has(im.geometry)){vus.add(im.geometry);im.geometry.dispose()}if(!vus.has(im.material)){vus.add(im.material);im.material.dispose()}});GZ.ims=[];GZ.mats=[];
+    if(GZ.dir==='actuel')return false;
     const pl=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),o=new T.Object3D(),col=new T.Color();
     const peb=new T.IcosahedronGeometry(.1,0);peb.scale(1,.38,1);
     for(const ore of ORES()){const key=ore+(GZ.dir==='C'?'L':'');if(!GZ.tex[key])GZ.tex[key]=texCase(T,ore,GZ.dir==='C');const{t,te}=GZ.tex[key];
@@ -6729,7 +6757,13 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     while(q.length&&seen.size<4000){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,kk=nx+','+ny;const c=cell(nx,ny);if(c&&c.t===ore&&!seen.has(kk)){seen.add(kk);q.push([nx,ny])}}}
     TAILLE.set(seen,seen.size);return seen.size}
   let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
+  // hangar en main : les gisements que couvriront ses drones
+  let pk='',pt='';function portee(h){const[fw,fh]=dims('depot',S.rot||0),cx=h.x+fw/2,cy=h.y+fh/2,R=DRN.range,k=cx+','+cy;if(k===pk)return pt;pk=k;const vu={};
+    for(let y=Math.floor(cy-R);y<=cy+R;y+=2)for(let x=Math.floor(cx-R);x<=cx+R;x+=2){if(Math.hypot(x+.5-cx,y+.5-cy)>R)continue;const c=cell(x,y);if(c&&USAGE[c.t])vu[c.t]=1}
+    const L=Object.keys(USAGE),oui=L.filter(o=>vu[o]),non=L.filter(o=>!vu[o]&&(o!=='calcaire'||ORES().includes('calcaire')));
+    return pt=`<b>Portée des drones · ${R} cases</b><div class="l">${oui.length?'Couvre : '+oui.map(o=>USAGE[o][0]).join(', '):'Aucun gisement dans la portée'}</div>${non.length?`<div class="k">Hors de portée : ${non.map(o=>USAGE[o][0]).join(', ')}</div>`:''}`}
   setInterval(()=>{if(typeof S==='undefined'||!S)return;const h=S.hover,c=h&&cell(h.x,h.y);
+    if(S.tool==='depot'&&h&&typeof DRN!=='undefined'){tip.innerHTML=portee(h);tip.style.borderLeftColor='#5fd4ff';tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px';return}
     if(S.tool||!c||!USAGE[c.t]||c.b||S.view==='p'&&false){tip.hidden=true;return}
     const u=USAGE[c.t],n=taille(h.x,h.y,c.t);tip.style.borderLeftColor=PAL[c.t].c[2];
     tip.innerHTML=`<b>Gisement · ${u[0]}</b><div class="l">${n} cases · une foreuse en couvre 16</div><div class="k">${u[1]}</div>`;
@@ -7005,7 +7039,8 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   else if(k==='j'){openRecettes()}
   else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
   else if(k==='r'){if(S.paste)rotClip();else if(S.sel&&!S.tool&&!['depot','port','house','refuge'].includes(S.sel.k))rotateSel(e.shiftKey?3:1);else S.rot=(S.rot+(e.shiftKey?3:1))%4}
-  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}
+  else if(k==='escape'){if(!S.tool&&!S.sel&&!S.selR&&!S.paste&&!S.catOpen&&!drag)S.paused=!S.paused;// rien en cours : Échap met en pause (retour du 14/12)
+    if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}
   else if(k==='delete'||k==='backspace'){if(S.selR)delSel();else if(S.sel){removeB(S.sel);S.sel=null}}
   else if(k==='x'){S.tool=S.tool==='rm'?null:'rm';S.paste=false}
   else if(tool)pickTool(tool.k)
