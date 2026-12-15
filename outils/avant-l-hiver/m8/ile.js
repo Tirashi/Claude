@@ -4,7 +4,7 @@
    reliée par des tours longue portée ; collines à aplanir ; vent d'ouest, fort sur les côtes, les crêtes et le plateau.
    Les coordonnées sont celles du plan (1 unité = 1 case). Les formes reprennent le bruit de la maquette 19 tel quel. */
 const ILE_T=window.ILE?(()=>{
-  const W=660,H=320,X0=-60,Z0=-60,X1=W+60,Z1=H+60;
+  const W=780,H=320,X0=-60,Z0=-60,X1=W+60,Z1=H+60;
   const clampI=(v,a=0,b=1)=>v<a?a:v>b?b:v,smoothI=t=>t*t*(3-2*t);
   // le bruit de la maquette 19 (pour retrouver la même île)
   function hashP(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)}
@@ -13,7 +13,7 @@ const ILE_T=window.ILE?(()=>{
   function fbmP(x,y,o=4){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noiseP(x*f,y*f);a*=.5;f*=2}return s}
   const fbmN=(x,y,o)=>fbmP(x,y,o)/(1-Math.pow(.5,o));// ramené entre 0 et 1
   const sdEll=(x,y,cx,cy,rx,ry)=>Math.hypot((x-cx)/rx,(y-cy)/ry)-1;
-  const ILOT=[616,262,34,25],RELAIS=[[505,205],[566,236],[606,254]];
+  const ILOT=[712,250,52,38],RELAIS=[[548,214],[614,234],[662,246]];// 15/12 : l'île au large, plus grande et plus loin (115 cases de mer)
   const COLS=[150,390],COLLINES=[[300,128,46,16],[470,150,26,14],[120,170,22,12],[372,236,20,11]];
   const DEPART=[200,228];
   const eIle=(x,y)=>sdEll(x,y,282,166,262,146)+(fbmP(x*.022,y*.022,4)-.5)*.62+(fbmP(x*.08,y*.08,2)-.5)*.08;
@@ -45,7 +45,7 @@ const ILE_T=window.ILE?(()=>{
     let h=PORT(x)?0:-2.6+2.6*smoothI(clampI(d/5));
     if(eIle(x,z)<.2){const m=clampI((montY(x)-z)/11)*(1-colK(x));
       if(m>0){let mh=m*(7+fbmN(x*.02,z*.02,4)*26)+(fbmN(x*.1,z*.1,2)-.5)*1.6*m;mh=Math.max(0,mh)*smoothI(clampI(d/28));const st=2.6;mh=Math.floor(mh/st)*st+Math.pow((mh%st)/st,3)*st;h+=mh*1.2}}
-    if(Math.hypot(x-628,z-255)<7){const k=smoothI(clampI((7-Math.hypot(x-628,z-255))/4));h+=k*(4+fbmN(x*.2,z*.2,2)*3)}// le piton de l'île au large
+    if(Math.hypot(x-728,z-240)<9){const k=smoothI(clampI((9-Math.hypot(x-728,z-240))/5));h+=k*(4+fbmN(x*.2,z*.2,2)*3)}// le piton de l'île au large
     const q=colline(x,z);if(q<0&&h>=0)h+=smoothI(clampI(-q*3))*(.22+fbmN(x*.14,z*.14,3)*.5);// bosses sous 0,8 : terrain en pente, à aplanir
     return h}
   // les forêts et bosquets du plan
@@ -55,7 +55,7 @@ const ILE_T=window.ILE?(()=>{
   // les gisements : ceux du jeu (fer, charbon, cuivre, calcaire) et ceux des paliers suivants, dessinés au sol mais pas encore exploitables
   const DEP=[['fer',205,214,7],['charbon',178,240,6],['calcaire',236,248,5],['fer',300,170,8],['charbon',335,205,7],['cuivre',255,150,7],['calcaire',120,262,7],
     ['cuivre',430,180,9],['calcaire',452,214,5],['fer',470,236,9],['charbon',410,262,8],['charbon',95,120,8],['silice',40,215,10],['silice',92,268,8],['cuivre',350,118,8],
-    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['terres',604,270,6],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
+    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['terres',700,262,8],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
   const JEU=['fer','charbon','cuivre','calcaire'];
   const depots=DEP.filter(d=>JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*1.7]);
   const FUT=DEP.filter(d=>!JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*(t==='petrole'?1.2:1.7)]);

@@ -777,8 +777,16 @@ function R3D(){
         if(sz.x>sz.z)return[[c.x-sz.x*.42,y,c.y],[c.x+sz.x*.42,y,c.y]];return[[c.x,y,c.y-sz.z*.42],[c.x,y,c.y+sz.z*.42]]}
       return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   function buildWires(){if(wires)world.remove(wires);wires=null;const pts=[];
-    for(const[a,b]of S.links||[]){const A=topOf(a),B=topOf(b);
-      for(let s=0;s<2;s++){const pa=A[s],pb=B[s];for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*.8,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}}}
+    // 15/12 : les fils ne vont que d'un poteau à l'autre ; une éolienne ou une centrale reçoit un seul câble bas, venu de son poteau le plus proche
+    // (avant, chaque liaison logique faisait un fil : les éoliennes voisines se reliaient par le haut de leur mât)
+    const seg=(pa,pb,sag)=>{for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*sag,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}};
+    const best=new Map();
+    for(const[a,b]of S.links||[]){const pa=isPole(a),pb=isPole(b);
+      if(pa&&pb){const A=topOf(a),B=topOf(b);for(let s=0;s<2;s++)seg(A[s],B[s],.8);continue}
+      if(!pa&&!pb)continue;const pr=pa?b:a,po=pa?a:b,c1=ctr(pr),c2=ctr(po),d=Math.hypot(c1.x-c2.x,c1.y-c2.y);
+      const cur=best.get(pr);if(!cur||d<cur.d)best.set(pr,{po,d})}
+    for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T0=topOf(po)[0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
+      r=Math.min(pr.fw||2,pr.fh||2)*.5,e=[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}
     if(pts.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));wires=new T.LineSegments(g,wireM);world.add(wires)}}
 
   /* ---- pictogrammes d'état, étiquettes de débit, icônes qui montent ---- */
@@ -912,7 +920,7 @@ function R3D(){
     for(const[id,L]of LABS){if(!seen.has(id))L.sp.visible=false;if(!S.b.some(b=>b.id===id)){scene.remove(L.sp);LABS.delete(id)}}
     // fantôme, flèches des trappes, aperçu des tapis
     const hv=S.hover;ghost.visible=false;hovBox.visible=false;zbox.visible=zedge.visible=false;ARR.forEach(a=>a.visible=false);prevBox.count=prevChev.count=0;
-    grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;if(ventP)ventP.visible=S.tool==='wind';
+    grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;if(ventP)ventP.visible=S.tool==='wind'||S.ov==='w';
     prevBox.material.opacity=S.lprev&&S.lprev.length?.6:.38;
     if(S.tool==='belt'&&S.bprev&&S.bprev.length){const col=new T.Color(),o=dmy;S.bprev.forEach(([x,y,d,ok],i)=>{if(i>=400)return;o.position.set(x+.5,.5,y+.5);o.rotation.set(0,0,0);o.scale.set(.92,1,.92);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(!ok?0xff6b5a:S.bprev[i][4]?0xffd15c:0x7cff9a));
         o.position.set(x+.5,1.04,y+.5);o.rotation.set(0,-d*Math.PI/2,0);o.scale.set(1,1,1);o.updateMatrix();prevChev.setMatrixAt(i,o.matrix);prevChev.setColorAt(i,col.set(ok?0xeaffef:0xffd0c8))});

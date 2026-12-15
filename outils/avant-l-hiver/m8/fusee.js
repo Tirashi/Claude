@@ -5,8 +5,8 @@
    posés dans leur rayon. Les machines pillardes visent l'énergie : des saboteurs débarquent sur la plage, les canons les abattent.
    Tous les fichiers sont concaténés dans un seul script : les fonctions des autres fichiers sont emballées par réaffectation. */
 const FUSEE=!!window.FUSEE;
-const DRN={range:44,n:3,v:21,alt:7.5,belt:.16,rep:14,abat:.5,lot:6};// abat : secondes par case d'arbres ; lot : cases par voyage (1 bois chacune)// drones de construction : rayon (cases), par hangar, vitesse, altitude, temps par tapis, PV réparés / s
-const SABK={v:4.4,hp:4,dps:9};// saboteurs : vitesse (cases / s), points de vie, dégâts / s
+const DRN={range:64,n:3,v:21,alt:7.5,belt:.16,rep:14,abat:.5,lot:6};// abat : secondes par case d'arbres ; lot : cases par voyage (1 bois chacune)// drones de construction : rayon (cases), par hangar, vitesse, altitude, temps par tapis, PV réparés / s
+const SABK={v:3.4,hp:4,dps:9,but:.5};// saboteurs : vitesse (cases / s), points de vie, dégâts / s, but (repli quand la signature tombe à cette part de celle du début de l'attaque)
 const HPMAX={gen:120,wind:70};
 const LOTF={bois:150,lingot:40,beton:12};// les caisses du premier hangar
 const SITEXY=IL?IL.SITE:[132,118];// l'ancien site de lancement, près de la côte
@@ -149,12 +149,12 @@ function fzLand(x){x=Math.round(x);let z=H-1;while(z>0&&cell(x,z)&&cell(x,z).t==
 function startAtk(nom,plan,air,t){S.atk={nom,ph:'annonce',t,air,kills:0,pannes:0,fuite:0,plan:plan.map(p=>({x:p.x,n:p.n,lz:fzLand(p.x)})),tot:plan.reduce((s,p)=>s+p.n,0)+air};
   tone(880,.18,'square',.05);tone(660,.18,'square',.05,null,.25);tone(880,.18,'square',.05,null,.5)}
 function atkStep(dt){const A=S.atk;if(!A)return;
-  if(A.ph==='annonce'){A.t-=dt;if(A.t<=0){A.ph='cours';A.t=0;A.plan.forEach((p,i)=>S.barges.push({id:++S.nid,x:p.x+.5,z:H+60,lx:p.x,lz:p.lz,st:'app',t:-i*4,n:p.n,out:0,ramp:0,v:0}));
+  if(A.ph==='annonce'){A.t-=dt;if(A.t<=0){A.ph='cours';A.t=0;A.sig0=Math.max(S.sig,4);A.sigBut=A.sig0*SABK.but;A.plan.forEach((p,i)=>S.barges.push({id:++S.nid,x:p.x+.5,z:H+60,lx:p.x,lz:p.lz,st:'app',t:-i*4,n:p.n,out:0,ramp:0,v:0}));
       if(A.air){S.raid={ph:'vol',n:A.air,tot:A.air,abat:0,vole:{}};for(let i=0;i<A.air;i++)S.drones.push(newDrone(i))}
       toast(A.nom+' : '+(A.plan.length>1?'les barges arrivent':'la barge arrive')+(A.air?', et des pillards volants foncent sur les hangars':'')+' !','warn');
       tone(440,.3,'sawtooth',.04,220);tone(440,.3,'sawtooth',.04,220,.35)}}
   else if(A.ph==='cours'){A.t+=dt;if(!S.barges.length&&!S.sab.some(r=>r.st!=='mort'&&r.st!=='parti')&&!S.raid){A.ph='fini';S.atkN++;
-    toast('Attaque repoussée : '+A.kills+' saboteur'+(A.kills>1?'s':'')+' détruit'+(A.kills>1?'s':'')+(A.fuite?', '+A.fuite+' en fuite':'')+(A.pannes?', '+A.pannes+' panne'+(A.pannes>1?'s':'')+' (les drones réparent)':', aucune panne')+'.','ok')}}}
+    toast((A.repli?'Les robots sont repartis, mission remplie : ':'Attaque repoussée : ')+A.kills+' saboteur'+(A.kills>1?'s':'')+' détruit'+(A.kills>1?'s':'')+(A.fuite?', '+A.fuite+' en fuite':'')+(A.pannes?', '+A.pannes+' panne'+(A.pannes>1?'s':'')+' (les drones réparent)':', aucune panne')+'.','ok')}}}
 function bargeStep(dt){for(const g of S.barges){g.t+=dt;if(g.t<0)continue;const sz=g.lz+3.6;
     if(g.st==='app'){const L=g.z-sz,v=Math.min(7,.5+L*.3);g.v=v;g.z-=v*dt;if(L<=.04){g.z=sz;g.st='ramp';g.t=0;g.v=0;thud(.7)}}
     else if(g.st==='ramp'){g.ramp=Math.min(1,g.t/1.6);if(g.ramp>=1){g.st='unload';g.t=0}}
@@ -176,13 +176,15 @@ function fieldFor(key,seeds){const c=FIELDS[key],now=performance.now();if(c&&(c.
 function followF(r,F,dt){const cx=Math.floor(r.x),cz=Math.floor(r.z);let bv=cx>=0&&cz>=0&&cx<W&&cz<H?F[cz*W+cx]:1e9,bx=null,bz=null;if(!(bv<1e9))bv=1e9;
   for(const[ax,az]of NB8){const nx=cx+ax,nz=cz+az;if(nx<0||nz<0||nx>=W||nz>=H)continue;const v=F[nz*W+nx];if(v<bv){bv=v;bx=nx+.5;bz=nz+.5}}
   if(bx===null)return;const dx=bx-r.x,dz=bz-r.z,L=Math.hypot(dx,dz)||1,sp=Math.min(SABK.v*dt,L+.2);r.x+=dx/L*sp;r.z+=dz/L*sp;
-  const ya=Math.atan2(dz,dx);r.yaw+=((ya-r.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);r.ph+=dt*SABK.v*2.2}
+  const ya=Math.atan2(dz,dx);r.yaw+=((ya-r.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);r.ph+=dt*SABK.v*3.2}
 function sabStep(dt){
   for(const r of S.sab){r.hit=Math.max(0,r.hit-dt);r.cut=0;
     if(r.st==='mort'){r.t+=dt;continue}
-    if(r.st==='debarque'){r.z-=SABK.v*.8*dt;r.ph+=dt*7;r.yaw=-Math.PI/2;const c=cell(Math.floor(r.x),Math.floor(r.z));if(c&&c.t!=='mer'&&r.z<r.lz+.7)r.st='marche';continue}
+    if(r.st==='debarque'){r.z-=SABK.v*.8*dt;r.ph+=dt*SABK.v*2.6;r.yaw=-Math.PI/2;const c=cell(Math.floor(r.x),Math.floor(r.z));if(c&&c.t!=='mer'&&r.z<r.lz+.7)r.st='marche';continue}
     if(r.st==='retraite'){if(Math.hypot(r.x-r.lx-.5,r.z-r.lz-.5)<1.6)r.st='fuite';else followF(r,fieldFor('R'+r.lx+','+r.lz,[[r.lx,r.lz]]),dt);continue}
-    if(r.st==='fuite'){r.z+=SABK.v*dt;r.ph+=dt*7;r.yaw=Math.PI/2;if(r.z>r.lz+5){r.st='parti';if(S.atk)S.atk.fuite++}continue}
+    if(r.st==='fuite'){r.z+=SABK.v*dt;r.ph+=dt*SABK.v*3.2;r.yaw=Math.PI/2;if(r.z>r.lz+5){r.st='parti';if(S.atk)S.atk.fuite++}continue}
+    // 15/12 : leur mission est de faire tomber la signature ; une fois tombée sous le but, ils retournent à la barge
+    if(S.atk&&S.atk.sigBut&&S.sig<=S.atk.sigBut&&r.st!=='retraite'){r.st='retraite';r.tgt=null;if(!S.atk.repli){S.atk.repli=1;toast('La signature est tombée : les robots ont rempli leur mission et retournent vers la mer.','warn')}continue}
     let b=r.tgt&&S.b.find(q=>q.id===r.tgt);
     if(!b||b.broken){b=fzCible(r);if(!b){r.st='retraite';r.tgt=null;continue}r.tgt=b.id;r.st='marche'}
     if(r.st==='attaque'){if(footDist(b,r.x,r.z)>1.9){r.st='marche';continue}if(b.hp===undefined)b.hp=hpMax(b);b.hp-=SABK.dps*dt;r.cut=1;r.ph+=dt*2;
@@ -217,7 +219,7 @@ function siteStep(dt){const s=S.site;
 /* ---------- interface : bandeau, objectif du site, fiches ---------- */
 function fzHud(){const A=S.atk,libre=S.cd.filter(d=>d.st==='dock').length,viv=S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti').length+S.barges.reduce((s,g)=>s+g.n-g.out,0)+S.drones.filter(d=>d.st!=='chute').length;
   const radar=!A||A.ph==='fini'?`<div>Radar<b>calme</b>${S.atkN?S.atkN+' attaque'+(S.atkN>1?'s':'')+' repoussée'+(S.atkN>1?'s':''):'rien en vue'}</div>`
-    :A.ph==='annonce'?`<div class="bad">${A.nom}<b>dans ${mmss(A.t)}</b>${A.tot} robots</div>`:`<div class="bad">${A.nom}<b>${viv} robot${viv>1?'s':''}</b>${A.kills} détruit${A.kills>1?'s':''}</div>`;
+    :A.ph==='annonce'?`<div class="bad">${A.nom}<b>dans ${mmss(A.t)}</b>${A.tot} robots</div>`:`<div class="bad" title="Leur mission : faire tomber la signature à ${Math.round(A.sigBut||0)} (la moitié de celle du début de l'attaque) en cassant éoliennes et centrales. Ensuite ils repartent.">${A.nom}<b>${viv} robot${viv>1?'s':''}</b>${A.repli?'en repli':A.kills+' détruit'+(A.kills>1?'s':'')}</div>`;
   return`<i>Défense<small>drones</small></i><div title="Drones de construction posés sur les toits des hangars">Drones<b>${libre} / ${S.cd.length}</b>au hangar</div>`+
     `<div class="${S.gh.length?'warn':''}" title="Plans posés qui attendent un drone">Chantiers<b>${S.gh.length}</b>en attente</div>`+
     `<div class="${S.sig>=30?'warn':''}" title="Ce que l'usine trahit aux machines : fumées, machines, courant. Plus elle est forte, plus les attaques sont grosses.">Signature<b>${Math.round(S.sig)}</b>${sigNiv(S.sig)}</div>`+radar+
@@ -420,7 +422,12 @@ function grandeUsine(){const n0=S.b.length;S.fz.free=true;S.tech.cuivre=true;
       const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
       for(const m of machines.concat(dr)){if(m.k==='gen')continue;const c=ctr(m);let q=nodes[0];for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
         if(!q||Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
+        if(Math.hypot(q[0]-c.x,q[1]-c.y)>40){const w=P('wind',findSpot('wind',m.x-4,m.y-4,10));if(w){const cw=ctr(w);nodes.push([cw.x,cw.y]);q=[cw.x,cw.y]}}// pas de poteaux à travers l'île
         for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}}
+    // 15/12 : tout ce qui a été bâti doit être à portée d'un hangar ; sinon un hangar de plus à côté
+    const sans=new Set();
+    for(let k=0;k<60;k++){const o=S.b.find(b=>b.k!=='depot'&&!sans.has(b)&&!inRange(ctr(b).x,ctr(b).y));if(!o)break;const c=ctr(o);
+      if(!P('depot',findSpot('depot',Math.round(c.x)-2,Math.round(c.y)-2,20))){console.warn('grande usine : pas de hangar possible près de',o.k);sans.add(o)}}
   }catch(e){console.error('grande usine',e)}finally{S.fz.free=false}
   S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
 
@@ -643,6 +650,15 @@ const FZHOOK={
     if(S.tool==='depot'&&S.hover&&S.view==='3d'){const p=this.ringP[ri]||(this.ringP[ri]=(()=>{const a=new T.Mesh(this.ringG,this.ringM),b=new T.Mesh(this.diskG,this.diskM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ri++;
       const[fw,fh]=dims('depot',S.rot||0);p.a.visible=p.b.visible=true;p.a.position.set(S.hover.x+fw/2,.16,S.hover.y+fh/2);p.b.position.set(S.hover.x+fw/2,.12,S.hover.y+fh/2)}
     for(;ri<this.ringP.length;ri++)this.ringP[ri].a.visible=this.ringP[ri].b.visible=false;this.ringM.opacity=.55+.2*Math.sin(t*3);
+    // portée des canons (15/12) : celle du canon qu'on va poser suit le curseur, et celles des canons déjà là ; aussi au survol d'un canon
+    if(typeof CANON!=='undefined'){if(!this.cRG){this.cRG=new T.RingGeometry(CANON.range-.4,CANON.range,128).rotateX(-Math.PI/2);this.cDG=new T.CircleGeometry(CANON.range,96).rotateX(-Math.PI/2);
+        this.cRM=new T.MeshBasicMaterial({color:0xff7a5a,transparent:true,opacity:.75,depthWrite:false,fog:false,toneMapped:false});this.cDM=new T.MeshBasicMaterial({color:0xff7a5a,transparent:true,opacity:.07,depthWrite:false,fog:false,toneMapped:false});this.cP=[]}
+      const sel=b=>b&&b.k==='canon',showC=S.view==='3d'&&(S.tool==='canon'||sel(S.hovB)||sel(S.sel)),pts=[];
+      if(showC){for(const b of S.b)if(b.k==='canon'){const c=ctr(b);pts.push([c.x,c.y])}
+        if(S.tool==='canon'&&S.hover){const[fw,fh]=dims('canon',S.rot||0);pts.push([S.hover.x+fw/2,S.hover.y+fh/2])}}
+      let ci=0;for(const[x,y]of pts){const p=this.cP[ci]||(this.cP[ci]=(()=>{const a=new T.Mesh(this.cRG,this.cRM),b=new T.Mesh(this.cDG,this.cDM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ci++;
+        p.a.visible=p.b.visible=true;p.a.position.set(x,.18,y);p.b.position.set(x,.13,y)}
+      for(;ci<this.cP.length;ci++)this.cP[ci].a.visible=this.cP[ci].b.visible=false}
     // plans
     const dm=new T.Object3D();let nb=0;const seen=new Set();
     for(const g of S.gh){if(fzPetit(g.k)){if(nb>=3000)continue;const y=g.k==='belt'||NODE.includes(g.k)?.5:1;dm.position.set(g.x+.5,y,g.y+.5);dm.rotation.set(0,-g.d*Math.PI/2,0);dm.scale.set(1,isPole(g)?20:1,1);

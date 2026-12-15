@@ -146,7 +146,7 @@ function openPack(L){S.paused=true;S.modal='pack';const nx=LIVRAISONS[S.liv];
 function intro(){if(REF)return refugeIntro();S.modal='intro';modal(`<h2>Avant l'hiver · maquette ${ECH>1?10:8}</h2>${ECH>1?'<p><b>Essai d\'échelle :</b> la même carte que la maquette 8, mais tout ce qui est posé dessus (bâtiments, arbres, navires, tapis) est deux fois plus petit : une ancienne case en vaut quatre.</p>':''}<p>À l'échelle et dans la direction artistique de la maquette 7 : une case vaut à peu près un mètre, les machines prennent plusieurs cases et les tapis sont fins, sur pilotis.</p>
   <p><b>Les recettes</b>, comme dans les grands jeux d'usine : plus c'est élaboré, plus il en faut. Fonderie : 1 minerai → 1 lingot. Tréfilerie : 1 lingot de cuivre → 2 fils. Presse : 3 lingots → 2 plaques. Assembleuse : 1 plaque + 4 fils → 1 moteur. Le charbon chauffe le village et fait tourner la centrale. Chaque machine a ses <b>trappes</b> : vertes pour entrer, orange pour sortir (R pour tourner).</p>
   <p><b>Le village</b> : trace une <b>zone d'habitation</b> (H) ; rues et immeubles y poussent tout seuls si son <b>marché</b> (M), collé au quartier, a du poisson et du charbon, et si l'entrepôt a de quoi bâtir. <b>Les livraisons</b> n'ont pas de date limite et débloquent des packs.</p>
-  <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ; <b>recettes</b> : J ; <b>vue plan</b> et copier-coller : Tab.</p>
+  <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ;${IL?' <b>vents</b> : U ;':''} <b>recettes</b> : J ; <b>vue plan</b> et copier-coller : Tab.</p>
   <p><b>Construire</b> : les pièces sont rangées par catégorie à gauche. Un tapis tracé en travers d'un autre pose un <b>passage</b> (l'un enjambe l'autre) ; un séparateur ou un fusionneur se pose directement sur un tapis ; les poteaux se tirent en ligne en glissant (le pylône haute tension, plus tard, porte le courant bien plus loin).</p>
   <p>Pour commencer : touche <b>1</b>, puis trace des tapis le long des chevrons jaunes pour amener le charbon de la deuxième foreuse au marché aux vivres.</p>
   <div class="acts"><button class="on" id="go">Commencer</button></div>`);$('#go').onclick=()=>{audioInit();closeModal();S.paused=false}}
@@ -180,13 +180,14 @@ function updHint(){const h=hintTxt();if(h!==hintKey){hintKey=h;$('#hint').innerH
 /* ---------- vues ---------- */
 let R3=null,R2=null,R=null;
 function updViewBtns(){document.querySelectorAll('#views button').forEach(b=>{const v=b.dataset.v;b.classList.toggle('on',v==='p'?S.view==='p':v==='b'?!$('#bilan').hidden:S.ov===v)})}
-function setOv(o){S.ov=o;if(S.view==='p'&&o==='r')setView('3d');updViewBtns()}
+function setOv(o){S.ov=o;if(S.view==='p'&&(o==='r'||o==='w'))setView('3d');updViewBtns()}
+if(IL)$('#ventB').hidden=false;// carte des vents (15/12), seulement sur l'île
 function setView(v){if(v==='3d'&&!R3){toast('La 3D n\'a pas pu se charger (réseau).','warn');v='p'}
   S.view=v;document.body.dataset.v=v;if(v==='3d'){S.paste=false;S.selR=null}
   if(v==='p'&&!R2)R2=R2D();if(R3)R3.el.style.display=v==='3d'?'block':'none';if(R2)R2.el.style.display=v==='p'?'block':'none';R=v==='p'?R2:R3;R.resize();
   if(v==='p'&&R3){R2.pc.x=R3.cam.tx;R2.pc.y=R3.cam.tz}else if(v==='3d'&&R2&&R3){R3.cam.tx=R2.pc.x;R3.cam.tz=R2.pc.y}
 $('#planB').textContent=v==='p'?'Retour 3D · Tab':'Plan · Tab';updViewBtns();if($('#cpy'))updClip()}
-document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{audioInit();const v=b.dataset.v;if(v==='j'){openRecettes();return}if(v==='p')setView(S.view==='p'?'3d':'p');else if(v==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey=''}else{if(S.view==='p'&&v==='r')setView('3d');setOv(S.ov===v?null:v)}updViewBtns()});
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{audioInit();const v=b.dataset.v;if(v==='j'){openRecettes();return}if(v==='p')setView(S.view==='p'?'3d':'p');else if(v==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey=''}else{if(S.view==='p'&&(v==='r'||v==='w'))setView('3d');setOv(S.ov===v?null:v)}updViewBtns()});
 addEventListener('resize',()=>R&&R.resize());
 
 /* ---------- tracé des tapis : ligne droite, un coude au plus ---------- */
@@ -264,7 +265,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();S.paused=!S.paused}
   else if(k==='tab'){e.preventDefault();setView(S.view==='p'?'3d':'p')}
   else if(k==='j'){openRecettes()}
-  else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
+  else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='u'&&IL){setOv(S.ov==='w'?null:'w')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
   else if(k==='r'){if(S.paste)rotClip();else if(S.sel&&!S.tool&&!['depot','port','house','refuge'].includes(S.sel.k))rotateSel(e.shiftKey?3:1);else S.rot=(S.rot+(e.shiftKey?3:1))%4}
   else if(k==='escape'){if(!S.tool&&!S.sel&&!S.selR&&!S.paste&&!S.catOpen&&!drag)S.paused=!S.paused;// rien en cours : Échap met en pause (retour du 14/12)
     if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}

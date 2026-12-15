@@ -81,6 +81,12 @@ button:disabled{opacity:.4;cursor:default}
 body[data-v=p] #clip{display:grid}
 #tools #clip button{display:block;padding:6px 8px;text-align:left;font-size:12.5px}
 #insp{position:fixed;right:12px;top:186px;width:320px;padding:13px 15px;font-size:13px;max-height:calc(100vh - 250px);overflow:auto}
+/* barres de défilement aux couleurs de l'interface (15/12) : fine, translucide, couleur d'accent au survol */
+#insp,#modal .box,#bilan{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+#insp::-webkit-scrollbar,#modal .box::-webkit-scrollbar,#bilan::-webkit-scrollbar{width:8px;height:8px}
+#insp::-webkit-scrollbar-track,#modal .box::-webkit-scrollbar-track,#bilan::-webkit-scrollbar-track{background:transparent;margin:8px 0}
+#insp::-webkit-scrollbar-thumb,#modal .box::-webkit-scrollbar-thumb,#bilan::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+#insp::-webkit-scrollbar-thumb:hover,#modal .box::-webkit-scrollbar-thumb:hover,#bilan::-webkit-scrollbar-thumb:hover{background:var(--ac);background-clip:padding-box}
 #insp h2{margin:0 0 2px;font-size:17px;line-height:1.15}
 #insp p{margin:4px 0;color:var(--mu)}#insp p b{color:var(--ink)}
 #insp .small{font-size:12px;margin-top:10px}
@@ -133,7 +139,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 <div id="scene"></div>
 <header id="top">
   <div class="brand pn"><h1>Avant l'hiver</h1><small>Maquette 20 · l'île entière</small>
-    <nav id="views"><button data-v="r">Débits<span class="kk">F</span></button><button data-v="e">Énergie<span class="kk">N</span></button><button data-v="b">Bilan<span class="kk">B</span></button><button data-v="p" id="planB">Plan<span class="kk">Tab</span></button><button data-v="j" id="recB">Recettes<span class="kk">J</span></button></nav></div>
+    <nav id="views"><button data-v="r">Débits<span class="kk">F</span></button><button data-v="e">Énergie<span class="kk">N</span></button><button data-v="w" id="ventB" hidden>Vents<span class="kk">U</span></button><button data-v="b">Bilan<span class="kk">B</span></button><button data-v="p" id="planB">Plan<span class="kk">Tab</span></button><button data-v="j" id="recB">Recettes<span class="kk">J</span></button></nav></div>
   <div class="goal pn">
     <div class="row"><span id="seasL">Printemps · an 1</span><span id="seasR"></span></div>
     <div class="seas" id="seas"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
@@ -3795,14 +3801,14 @@ window.B3D={sc:{},on:true,ok:false};
         if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});
       B3D.sc[nom]=sc;n++;maj();ok()},undefined,e=>{console.error('modèle',nom,e);n++;maj();ok()})}))).then(()=>{B3D.ok=Object.keys(B3D.sc).length>0;el.remove();DEMARRER()})})();
 function DEMARRER(){
-window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;
+window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;window.CHASSE=true;
 /* ---------- Avant l'hiver, maquette 20 : la carte de l'île entière (window.ILE, chargé AVANT sim.js) ----------
    Le plan A de la maquette 19, validé le 15/12 : toute l'île est jouable, la mer autour ; départ au sud-ouest ; montagnes du
    nord percées de deux cols (uranium, stockage des déchets) ; site de lancement sur le cap est ; l'île au large (terres rares)
    reliée par des tours longue portée ; collines à aplanir ; vent d'ouest, fort sur les côtes, les crêtes et le plateau.
    Les coordonnées sont celles du plan (1 unité = 1 case). Les formes reprennent le bruit de la maquette 19 tel quel. */
 const ILE_T=window.ILE?(()=>{
-  const W=660,H=320,X0=-60,Z0=-60,X1=W+60,Z1=H+60;
+  const W=780,H=320,X0=-60,Z0=-60,X1=W+60,Z1=H+60;
   const clampI=(v,a=0,b=1)=>v<a?a:v>b?b:v,smoothI=t=>t*t*(3-2*t);
   // le bruit de la maquette 19 (pour retrouver la même île)
   function hashP(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)}
@@ -3811,7 +3817,7 @@ const ILE_T=window.ILE?(()=>{
   function fbmP(x,y,o=4){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noiseP(x*f,y*f);a*=.5;f*=2}return s}
   const fbmN=(x,y,o)=>fbmP(x,y,o)/(1-Math.pow(.5,o));// ramené entre 0 et 1
   const sdEll=(x,y,cx,cy,rx,ry)=>Math.hypot((x-cx)/rx,(y-cy)/ry)-1;
-  const ILOT=[616,262,34,25],RELAIS=[[505,205],[566,236],[606,254]];
+  const ILOT=[712,250,52,38],RELAIS=[[548,214],[614,234],[662,246]];// 15/12 : l'île au large, plus grande et plus loin (115 cases de mer)
   const COLS=[150,390],COLLINES=[[300,128,46,16],[470,150,26,14],[120,170,22,12],[372,236,20,11]];
   const DEPART=[200,228];
   const eIle=(x,y)=>sdEll(x,y,282,166,262,146)+(fbmP(x*.022,y*.022,4)-.5)*.62+(fbmP(x*.08,y*.08,2)-.5)*.08;
@@ -3843,7 +3849,7 @@ const ILE_T=window.ILE?(()=>{
     let h=PORT(x)?0:-2.6+2.6*smoothI(clampI(d/5));
     if(eIle(x,z)<.2){const m=clampI((montY(x)-z)/11)*(1-colK(x));
       if(m>0){let mh=m*(7+fbmN(x*.02,z*.02,4)*26)+(fbmN(x*.1,z*.1,2)-.5)*1.6*m;mh=Math.max(0,mh)*smoothI(clampI(d/28));const st=2.6;mh=Math.floor(mh/st)*st+Math.pow((mh%st)/st,3)*st;h+=mh*1.2}}
-    if(Math.hypot(x-628,z-255)<7){const k=smoothI(clampI((7-Math.hypot(x-628,z-255))/4));h+=k*(4+fbmN(x*.2,z*.2,2)*3)}// le piton de l'île au large
+    if(Math.hypot(x-728,z-240)<9){const k=smoothI(clampI((9-Math.hypot(x-728,z-240))/5));h+=k*(4+fbmN(x*.2,z*.2,2)*3)}// le piton de l'île au large
     const q=colline(x,z);if(q<0&&h>=0)h+=smoothI(clampI(-q*3))*(.22+fbmN(x*.14,z*.14,3)*.5);// bosses sous 0,8 : terrain en pente, à aplanir
     return h}
   // les forêts et bosquets du plan
@@ -3853,7 +3859,7 @@ const ILE_T=window.ILE?(()=>{
   // les gisements : ceux du jeu (fer, charbon, cuivre, calcaire) et ceux des paliers suivants, dessinés au sol mais pas encore exploitables
   const DEP=[['fer',205,214,7],['charbon',178,240,6],['calcaire',236,248,5],['fer',300,170,8],['charbon',335,205,7],['cuivre',255,150,7],['calcaire',120,262,7],
     ['cuivre',430,180,9],['calcaire',452,214,5],['fer',470,236,9],['charbon',410,262,8],['charbon',95,120,8],['silice',40,215,10],['silice',92,268,8],['cuivre',350,118,8],
-    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['terres',604,270,6],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
+    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['terres',700,262,8],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
   const JEU=['fer','charbon','cuivre','calcaire'];
   const depots=DEP.filter(d=>JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*1.7]);
   const FUT=DEP.filter(d=>!JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*(t==='petrole'?1.2:1.7)]);
@@ -5203,8 +5209,16 @@ function R3D(){
         if(sz.x>sz.z)return[[c.x-sz.x*.42,y,c.y],[c.x+sz.x*.42,y,c.y]];return[[c.x,y,c.y-sz.z*.42],[c.x,y,c.y+sz.z*.42]]}
       return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   function buildWires(){if(wires)world.remove(wires);wires=null;const pts=[];
-    for(const[a,b]of S.links||[]){const A=topOf(a),B=topOf(b);
-      for(let s=0;s<2;s++){const pa=A[s],pb=B[s];for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*.8,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}}}
+    // 15/12 : les fils ne vont que d'un poteau à l'autre ; une éolienne ou une centrale reçoit un seul câble bas, venu de son poteau le plus proche
+    // (avant, chaque liaison logique faisait un fil : les éoliennes voisines se reliaient par le haut de leur mât)
+    const seg=(pa,pb,sag)=>{for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*sag,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}};
+    const best=new Map();
+    for(const[a,b]of S.links||[]){const pa=isPole(a),pb=isPole(b);
+      if(pa&&pb){const A=topOf(a),B=topOf(b);for(let s=0;s<2;s++)seg(A[s],B[s],.8);continue}
+      if(!pa&&!pb)continue;const pr=pa?b:a,po=pa?a:b,c1=ctr(pr),c2=ctr(po),d=Math.hypot(c1.x-c2.x,c1.y-c2.y);
+      const cur=best.get(pr);if(!cur||d<cur.d)best.set(pr,{po,d})}
+    for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T0=topOf(po)[0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
+      r=Math.min(pr.fw||2,pr.fh||2)*.5,e=[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}
     if(pts.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));wires=new T.LineSegments(g,wireM);world.add(wires)}}
 
   /* ---- pictogrammes d'état, étiquettes de débit, icônes qui montent ---- */
@@ -5338,7 +5352,7 @@ function R3D(){
     for(const[id,L]of LABS){if(!seen.has(id))L.sp.visible=false;if(!S.b.some(b=>b.id===id)){scene.remove(L.sp);LABS.delete(id)}}
     // fantôme, flèches des trappes, aperçu des tapis
     const hv=S.hover;ghost.visible=false;hovBox.visible=false;zbox.visible=zedge.visible=false;ARR.forEach(a=>a.visible=false);prevBox.count=prevChev.count=0;
-    grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;if(ventP)ventP.visible=S.tool==='wind';
+    grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;if(ventP)ventP.visible=S.tool==='wind'||S.ov==='w';
     prevBox.material.opacity=S.lprev&&S.lprev.length?.6:.38;
     if(S.tool==='belt'&&S.bprev&&S.bprev.length){const col=new T.Color(),o=dmy;S.bprev.forEach(([x,y,d,ok],i)=>{if(i>=400)return;o.position.set(x+.5,.5,y+.5);o.rotation.set(0,0,0);o.scale.set(.92,1,.92);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(!ok?0xff6b5a:S.bprev[i][4]?0xffd15c:0x7cff9a));
         o.position.set(x+.5,1.04,y+.5);o.rotation.set(0,-d*Math.PI/2,0);o.scale.set(1,1,1);o.updateMatrix();prevChev.setMatrixAt(i,o.matrix);prevChev.setColorAt(i,col.set(ok?0xeaffef:0xffd0c8))});
@@ -5879,8 +5893,8 @@ if(DEBUT)window.AH_DEB={removeB,findSpot,tuSpot,tuCalc,tuTick,recu,goalIn,route,
    posés dans leur rayon. Les machines pillardes visent l'énergie : des saboteurs débarquent sur la plage, les canons les abattent.
    Tous les fichiers sont concaténés dans un seul script : les fonctions des autres fichiers sont emballées par réaffectation. */
 const FUSEE=!!window.FUSEE;
-const DRN={range:44,n:3,v:21,alt:7.5,belt:.16,rep:14,abat:.5,lot:6};// abat : secondes par case d'arbres ; lot : cases par voyage (1 bois chacune)// drones de construction : rayon (cases), par hangar, vitesse, altitude, temps par tapis, PV réparés / s
-const SABK={v:4.4,hp:4,dps:9};// saboteurs : vitesse (cases / s), points de vie, dégâts / s
+const DRN={range:64,n:3,v:21,alt:7.5,belt:.16,rep:14,abat:.5,lot:6};// abat : secondes par case d'arbres ; lot : cases par voyage (1 bois chacune)// drones de construction : rayon (cases), par hangar, vitesse, altitude, temps par tapis, PV réparés / s
+const SABK={v:3.4,hp:4,dps:9,but:.5};// saboteurs : vitesse (cases / s), points de vie, dégâts / s, but (repli quand la signature tombe à cette part de celle du début de l'attaque)
 const HPMAX={gen:120,wind:70};
 const LOTF={bois:150,lingot:40,beton:12};// les caisses du premier hangar
 const SITEXY=IL?IL.SITE:[132,118];// l'ancien site de lancement, près de la côte
@@ -6023,12 +6037,12 @@ function fzLand(x){x=Math.round(x);let z=H-1;while(z>0&&cell(x,z)&&cell(x,z).t==
 function startAtk(nom,plan,air,t){S.atk={nom,ph:'annonce',t,air,kills:0,pannes:0,fuite:0,plan:plan.map(p=>({x:p.x,n:p.n,lz:fzLand(p.x)})),tot:plan.reduce((s,p)=>s+p.n,0)+air};
   tone(880,.18,'square',.05);tone(660,.18,'square',.05,null,.25);tone(880,.18,'square',.05,null,.5)}
 function atkStep(dt){const A=S.atk;if(!A)return;
-  if(A.ph==='annonce'){A.t-=dt;if(A.t<=0){A.ph='cours';A.t=0;A.plan.forEach((p,i)=>S.barges.push({id:++S.nid,x:p.x+.5,z:H+60,lx:p.x,lz:p.lz,st:'app',t:-i*4,n:p.n,out:0,ramp:0,v:0}));
+  if(A.ph==='annonce'){A.t-=dt;if(A.t<=0){A.ph='cours';A.t=0;A.sig0=Math.max(S.sig,4);A.sigBut=A.sig0*SABK.but;A.plan.forEach((p,i)=>S.barges.push({id:++S.nid,x:p.x+.5,z:H+60,lx:p.x,lz:p.lz,st:'app',t:-i*4,n:p.n,out:0,ramp:0,v:0}));
       if(A.air){S.raid={ph:'vol',n:A.air,tot:A.air,abat:0,vole:{}};for(let i=0;i<A.air;i++)S.drones.push(newDrone(i))}
       toast(A.nom+' : '+(A.plan.length>1?'les barges arrivent':'la barge arrive')+(A.air?', et des pillards volants foncent sur les hangars':'')+' !','warn');
       tone(440,.3,'sawtooth',.04,220);tone(440,.3,'sawtooth',.04,220,.35)}}
   else if(A.ph==='cours'){A.t+=dt;if(!S.barges.length&&!S.sab.some(r=>r.st!=='mort'&&r.st!=='parti')&&!S.raid){A.ph='fini';S.atkN++;
-    toast('Attaque repoussée : '+A.kills+' saboteur'+(A.kills>1?'s':'')+' détruit'+(A.kills>1?'s':'')+(A.fuite?', '+A.fuite+' en fuite':'')+(A.pannes?', '+A.pannes+' panne'+(A.pannes>1?'s':'')+' (les drones réparent)':', aucune panne')+'.','ok')}}}
+    toast((A.repli?'Les robots sont repartis, mission remplie : ':'Attaque repoussée : ')+A.kills+' saboteur'+(A.kills>1?'s':'')+' détruit'+(A.kills>1?'s':'')+(A.fuite?', '+A.fuite+' en fuite':'')+(A.pannes?', '+A.pannes+' panne'+(A.pannes>1?'s':'')+' (les drones réparent)':', aucune panne')+'.','ok')}}}
 function bargeStep(dt){for(const g of S.barges){g.t+=dt;if(g.t<0)continue;const sz=g.lz+3.6;
     if(g.st==='app'){const L=g.z-sz,v=Math.min(7,.5+L*.3);g.v=v;g.z-=v*dt;if(L<=.04){g.z=sz;g.st='ramp';g.t=0;g.v=0;thud(.7)}}
     else if(g.st==='ramp'){g.ramp=Math.min(1,g.t/1.6);if(g.ramp>=1){g.st='unload';g.t=0}}
@@ -6050,13 +6064,15 @@ function fieldFor(key,seeds){const c=FIELDS[key],now=performance.now();if(c&&(c.
 function followF(r,F,dt){const cx=Math.floor(r.x),cz=Math.floor(r.z);let bv=cx>=0&&cz>=0&&cx<W&&cz<H?F[cz*W+cx]:1e9,bx=null,bz=null;if(!(bv<1e9))bv=1e9;
   for(const[ax,az]of NB8){const nx=cx+ax,nz=cz+az;if(nx<0||nz<0||nx>=W||nz>=H)continue;const v=F[nz*W+nx];if(v<bv){bv=v;bx=nx+.5;bz=nz+.5}}
   if(bx===null)return;const dx=bx-r.x,dz=bz-r.z,L=Math.hypot(dx,dz)||1,sp=Math.min(SABK.v*dt,L+.2);r.x+=dx/L*sp;r.z+=dz/L*sp;
-  const ya=Math.atan2(dz,dx);r.yaw+=((ya-r.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);r.ph+=dt*SABK.v*2.2}
+  const ya=Math.atan2(dz,dx);r.yaw+=((ya-r.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);r.ph+=dt*SABK.v*3.2}
 function sabStep(dt){
   for(const r of S.sab){r.hit=Math.max(0,r.hit-dt);r.cut=0;
     if(r.st==='mort'){r.t+=dt;continue}
-    if(r.st==='debarque'){r.z-=SABK.v*.8*dt;r.ph+=dt*7;r.yaw=-Math.PI/2;const c=cell(Math.floor(r.x),Math.floor(r.z));if(c&&c.t!=='mer'&&r.z<r.lz+.7)r.st='marche';continue}
+    if(r.st==='debarque'){r.z-=SABK.v*.8*dt;r.ph+=dt*SABK.v*2.6;r.yaw=-Math.PI/2;const c=cell(Math.floor(r.x),Math.floor(r.z));if(c&&c.t!=='mer'&&r.z<r.lz+.7)r.st='marche';continue}
     if(r.st==='retraite'){if(Math.hypot(r.x-r.lx-.5,r.z-r.lz-.5)<1.6)r.st='fuite';else followF(r,fieldFor('R'+r.lx+','+r.lz,[[r.lx,r.lz]]),dt);continue}
-    if(r.st==='fuite'){r.z+=SABK.v*dt;r.ph+=dt*7;r.yaw=Math.PI/2;if(r.z>r.lz+5){r.st='parti';if(S.atk)S.atk.fuite++}continue}
+    if(r.st==='fuite'){r.z+=SABK.v*dt;r.ph+=dt*SABK.v*3.2;r.yaw=Math.PI/2;if(r.z>r.lz+5){r.st='parti';if(S.atk)S.atk.fuite++}continue}
+    // 15/12 : leur mission est de faire tomber la signature ; une fois tombée sous le but, ils retournent à la barge
+    if(S.atk&&S.atk.sigBut&&S.sig<=S.atk.sigBut&&r.st!=='retraite'){r.st='retraite';r.tgt=null;if(!S.atk.repli){S.atk.repli=1;toast('La signature est tombée : les robots ont rempli leur mission et retournent vers la mer.','warn')}continue}
     let b=r.tgt&&S.b.find(q=>q.id===r.tgt);
     if(!b||b.broken){b=fzCible(r);if(!b){r.st='retraite';r.tgt=null;continue}r.tgt=b.id;r.st='marche'}
     if(r.st==='attaque'){if(footDist(b,r.x,r.z)>1.9){r.st='marche';continue}if(b.hp===undefined)b.hp=hpMax(b);b.hp-=SABK.dps*dt;r.cut=1;r.ph+=dt*2;
@@ -6091,7 +6107,7 @@ function siteStep(dt){const s=S.site;
 /* ---------- interface : bandeau, objectif du site, fiches ---------- */
 function fzHud(){const A=S.atk,libre=S.cd.filter(d=>d.st==='dock').length,viv=S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti').length+S.barges.reduce((s,g)=>s+g.n-g.out,0)+S.drones.filter(d=>d.st!=='chute').length;
   const radar=!A||A.ph==='fini'?`<div>Radar<b>calme</b>${S.atkN?S.atkN+' attaque'+(S.atkN>1?'s':'')+' repoussée'+(S.atkN>1?'s':''):'rien en vue'}</div>`
-    :A.ph==='annonce'?`<div class="bad">${A.nom}<b>dans ${mmss(A.t)}</b>${A.tot} robots</div>`:`<div class="bad">${A.nom}<b>${viv} robot${viv>1?'s':''}</b>${A.kills} détruit${A.kills>1?'s':''}</div>`;
+    :A.ph==='annonce'?`<div class="bad">${A.nom}<b>dans ${mmss(A.t)}</b>${A.tot} robots</div>`:`<div class="bad" title="Leur mission : faire tomber la signature à ${Math.round(A.sigBut||0)} (la moitié de celle du début de l'attaque) en cassant éoliennes et centrales. Ensuite ils repartent.">${A.nom}<b>${viv} robot${viv>1?'s':''}</b>${A.repli?'en repli':A.kills+' détruit'+(A.kills>1?'s':'')}</div>`;
   return`<i>Défense<small>drones</small></i><div title="Drones de construction posés sur les toits des hangars">Drones<b>${libre} / ${S.cd.length}</b>au hangar</div>`+
     `<div class="${S.gh.length?'warn':''}" title="Plans posés qui attendent un drone">Chantiers<b>${S.gh.length}</b>en attente</div>`+
     `<div class="${S.sig>=30?'warn':''}" title="Ce que l'usine trahit aux machines : fumées, machines, courant. Plus elle est forte, plus les attaques sont grosses.">Signature<b>${Math.round(S.sig)}</b>${sigNiv(S.sig)}</div>`+radar+
@@ -6294,7 +6310,12 @@ function grandeUsine(){const n0=S.b.length;S.fz.free=true;S.tech.cuivre=true;
       const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
       for(const m of machines.concat(dr)){if(m.k==='gen')continue;const c=ctr(m);let q=nodes[0];for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
         if(!q||Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
+        if(Math.hypot(q[0]-c.x,q[1]-c.y)>40){const w=P('wind',findSpot('wind',m.x-4,m.y-4,10));if(w){const cw=ctr(w);nodes.push([cw.x,cw.y]);q=[cw.x,cw.y]}}// pas de poteaux à travers l'île
         for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}}
+    // 15/12 : tout ce qui a été bâti doit être à portée d'un hangar ; sinon un hangar de plus à côté
+    const sans=new Set();
+    for(let k=0;k<60;k++){const o=S.b.find(b=>b.k!=='depot'&&!sans.has(b)&&!inRange(ctr(b).x,ctr(b).y));if(!o)break;const c=ctr(o);
+      if(!P('depot',findSpot('depot',Math.round(c.x)-2,Math.round(c.y)-2,20))){console.warn('grande usine : pas de hangar possible près de',o.k);sans.add(o)}}
   }catch(e){console.error('grande usine',e)}finally{S.fz.free=false}
   S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
 
@@ -6517,6 +6538,15 @@ const FZHOOK={
     if(S.tool==='depot'&&S.hover&&S.view==='3d'){const p=this.ringP[ri]||(this.ringP[ri]=(()=>{const a=new T.Mesh(this.ringG,this.ringM),b=new T.Mesh(this.diskG,this.diskM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ri++;
       const[fw,fh]=dims('depot',S.rot||0);p.a.visible=p.b.visible=true;p.a.position.set(S.hover.x+fw/2,.16,S.hover.y+fh/2);p.b.position.set(S.hover.x+fw/2,.12,S.hover.y+fh/2)}
     for(;ri<this.ringP.length;ri++)this.ringP[ri].a.visible=this.ringP[ri].b.visible=false;this.ringM.opacity=.55+.2*Math.sin(t*3);
+    // portée des canons (15/12) : celle du canon qu'on va poser suit le curseur, et celles des canons déjà là ; aussi au survol d'un canon
+    if(typeof CANON!=='undefined'){if(!this.cRG){this.cRG=new T.RingGeometry(CANON.range-.4,CANON.range,128).rotateX(-Math.PI/2);this.cDG=new T.CircleGeometry(CANON.range,96).rotateX(-Math.PI/2);
+        this.cRM=new T.MeshBasicMaterial({color:0xff7a5a,transparent:true,opacity:.75,depthWrite:false,fog:false,toneMapped:false});this.cDM=new T.MeshBasicMaterial({color:0xff7a5a,transparent:true,opacity:.07,depthWrite:false,fog:false,toneMapped:false});this.cP=[]}
+      const sel=b=>b&&b.k==='canon',showC=S.view==='3d'&&(S.tool==='canon'||sel(S.hovB)||sel(S.sel)),pts=[];
+      if(showC){for(const b of S.b)if(b.k==='canon'){const c=ctr(b);pts.push([c.x,c.y])}
+        if(S.tool==='canon'&&S.hover){const[fw,fh]=dims('canon',S.rot||0);pts.push([S.hover.x+fw/2,S.hover.y+fh/2])}}
+      let ci=0;for(const[x,y]of pts){const p=this.cP[ci]||(this.cP[ci]=(()=>{const a=new T.Mesh(this.cRG,this.cRM),b=new T.Mesh(this.cDG,this.cDM);a.renderOrder=3;b.renderOrder=2;this.scene.add(a,b);return{a,b}})());ci++;
+        p.a.visible=p.b.visible=true;p.a.position.set(x,.18,y);p.b.position.set(x,.13,y)}
+      for(;ci<this.cP.length;ci++)this.cP[ci].a.visible=this.cP[ci].b.visible=false}
     // plans
     const dm=new T.Object3D();let nb=0;const seen=new Set();
     for(const g of S.gh){if(fzPetit(g.k)){if(nb>=3000)continue;const y=g.k==='belt'||NODE.includes(g.k)?.5:1;dm.position.set(g.x+.5,y,g.y+.5);dm.rotation.set(0,-g.d*Math.PI/2,0);dm.scale.set(1,isPole(g)?20:1,1);
@@ -6739,7 +6769,8 @@ if(window.B3D&&B3D.ok){
     FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;const s=B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);
       // une seule porte : la rampe du modèle Blender s'abaisse ; celle écrite en code reste là pour le calcul mais invisible
       const R=s.getObjectByName('Rampe');if(R){p.R=R;p.ramp.traverse(o=>{if(o.isMesh)o.visible=false})}return p};
-    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);for(const p of this.sabP||[])if(p.pattes&&p.g.visible)p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(t*6+k*1.7)*.3);for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
+    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);(this.sabP||[]).forEach((p,i)=>{const r=S.sab[i];if(!p.pattes||!p.g.visible||!r||r.st==='mort')return;// 15/12 : les pattes suivent le chemin parcouru (r.ph), en trépied alterné, plus de glissade
+      p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(r.ph*2+(k%2?Math.PI:0))*.42)});for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
   // plus de port : on retire le terminal du départ (la cale de débarquement est dessinée par r3d.js, buildCale)
   if(window.CALE)newGame=(f=>function(){f();const p=S.b.find(b=>b.k==='port');if(p){for(let j=0;j<p.fh;j++)for(let i=0;i<p.fw;i++){const c=cell(p.x+i,p.y+j);if(c)c.b=null}S.b.splice(S.b.indexOf(p),1);S.ver++}})(newGame);
   // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
@@ -7133,6 +7164,89 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
   GZ.choisir=choisir;GZ.aller=aller;setTimeout(()=>choisir('A'),0);
 }
 
+/* ======================================================================
+   Maquette 20 (retour du 15/12) : la base de chasseurs, première défense mobile.
+   Deux petits chasseurs à soufflantes, posés sur la base. On la nourrit par tapis
+   d'obus (1 obus = 3 tirs) et de charbon (le carburant : 1 charbon = 20 s de vol).
+   Dès qu'un robot entre dans son rayon de patrouille, un chasseur plein décolle,
+   tourne autour de lui en tirant, et rentre se ravitailler quand il n'a plus
+   de munitions ou juste assez de carburant pour revenir. Peu puissants : 6 tirs,
+   une chance sur deux et demie de rater, un robot a 4 points de vie.
+   ====================================================================== */
+const CH={n:2,patrol:55,v:15,alt:8,range:7,rate:.9,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
+if(window.CHASSE){
+  K.nid={nom:'Base de chasseurs',court:'Chasseurs',w:4,h:4,cost:{bois:8,lingot:8},in:[[2,1],[2,2]],
+    desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des obus (munitions) et du charbon (carburant).'};
+  TOOLS.splice(TOOLS.findIndex(t=>t.k==='rm'),0,{k:'nid',key:'Y'});
+  {const c=CATS.find(c=>c.id==='def');if(c&&!c.ks.includes('nid'))c.ks.push('nid')}
+  ICON.nid='<path d="M4 13l8-3 8 3-8 2z"/><path d="M12 10V6M9 18h6"/>';LBL.nid='CHASSEURS';
+  accept=(f=>function(t,it,m){if(t.k!=='nid')return f(t,it,m);
+    if(it==='obus'&&(t.ob||0)<CH.stock){t.ob=(t.ob||0)+1;cnt(S.fl.c,'obus');return true}
+    if(it==='charbon'&&(t.chb||0)<CH.stock){t.chb=(t.chb||0)+1;cnt(S.fl.c,'charbon');return true}
+    return false})(accept);
+  causeOf=(f=>function(b){if(b.k!=='nid')return f(b);const P=chOf(b);if(P.some(c=>c.fuel<8&&!(b.chb>0)))return'plus de charbon : les chasseurs ne peuvent pas décoller';
+    if(P.some(c=>c.ammo<1&&!(b.ob>0)))return'plus d\'obus : les chasseurs n\'ont rien à tirer';return null})(causeOf);
+  RINSP.nid=(b,L)=>{const P=chOf(b),et={dock:'au sol',decol:'décolle',vol:'en chasse',retour:'rentre'};
+    return L('Obus en réserve',(b.ob||0)+' / '+CH.stock,(b.ob||0)<1?'bad':'ok')+L('Charbon en réserve',(b.chb||0)+' / '+CH.stock,(b.chb||0)<1?'bad':'ok')+L('Patrouille',CH.patrol+' cases')+
+      P.map((c,i)=>L('Chasseur '+(i+1),et[c.st]+' · '+Math.floor(c.fuel)+' s · '+c.ammo+' tirs',c.st==='dock'&&(c.fuel<8||c.ammo<1)?'bad':'')).join('')+
+      `<div class="tip">Un obus donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
+}
+function chOf(b){return(S.ch||[]).filter(c=>c.b===b.id)}
+function chPad(b,i){const c=ctr(b),a=-b.d*Math.PI/2,lx=i?.95:-.95,lz=.45;return{x:c.x+lx*Math.cos(a)+lz*Math.sin(a),z:c.y-lx*Math.sin(a)+lz*Math.cos(a),y:.62}}
+function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
+  for(const b of S.b)if(b.k==='nid'&&!b.chn){b.chn=1;for(let i=0;i<CH.n;i++){const p=chPad(b,i);L.push({id:++S.nid,b:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',fuel:0,ammo:0,cd:0,tgt:null,ref:0,a:i*Math.PI})}}
+  const vivants=S.sab?S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti'):[];
+  for(const c of L){const b=S.b.find(q=>q.id===c.b);if(!b){c.gone=1;continue}const bc=ctr(b),pad=chPad(b,c.pad);
+    const près=r=>Math.hypot(r.x-bc.x,r.z-bc.y)<=CH.patrol+(c.st==='dock'?0:10);
+    if(c.st==='dock'){c.x=pad.x;c.y=pad.y;c.z=pad.z;c.ref-=dt;
+      if(c.ref<=0){c.ref=1;if(c.fuel<=CH.fuel-CH.parCharbon&&b.chb>0){b.chb--;c.fuel+=CH.parCharbon}else if(c.ammo<=CH.tirs-CH.parObus&&b.ob>0){b.ob--;c.ammo+=CH.parObus}}
+      if(c.fuel>=8&&c.ammo>=1&&vivants.some(près)){c.st='decol';try{tone(260,.5,'sawtooth',.018,520)}catch(e){}}continue}
+    c.fuel=Math.max(0,c.fuel-dt);c.cd-=dt;
+    if(c.st==='decol'){c.y+=dt*5;if(c.y>=CH.alt){c.y=CH.alt;c.st='vol'}continue}
+    const dB=Math.hypot(c.x-bc.x,c.z-bc.y);
+    if(c.st==='vol'){let r=c.tgt&&vivants.find(q=>q.id===c.tgt);if(!r||!près(r)){r=null;let bd=1e9;for(const q of vivants){if(!près(q))continue;const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;r=q}}c.tgt=r&&r.id}
+      if(!r||c.ammo<1||c.fuel<=dB/CH.v+3){c.st='retour';c.tgt=null}
+      else{c.a+=dt*.9;const gx=r.x+Math.cos(c.a)*4.5,gz=r.z+Math.sin(c.a)*4.5;chVole(c,gx,gz,dt);
+        const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<=CH.range&&c.cd<=0){c.cd=CH.rate;c.ammo--;const ok=Math.random()<CH.hit;
+          (S.chfx||(S.chfx=[])).push({x0:c.x,y0:c.y-.2,z0:c.z,x1:r.x+(ok?0:(Math.random()-.5)*2.5),z1:r.z+(ok?0:(Math.random()-.5)*2.5),t:.14});try{tone(1300,.04,'square',.012,700)}catch(e){}
+          if(ok){r.hp-=CH.dmg;r.hit=.25;if(r.hp<=0)sabMort(r)}}}}
+    if(c.st==='retour'){const ty=dB<3?Math.max(pad.y,c.y-dt*4):CH.alt;chVole(c,pad.x,pad.z,dt);c.y+=(ty-c.y)*Math.min(1,dt*3);
+      if(Math.hypot(c.x-pad.x,c.z-pad.z)<.15&&c.y<=pad.y+.05){c.st='dock';c.yaw=-b.d*Math.PI/2;c.ref=.5}
+      else if(c.fuel<=0&&dB>2){c.fuel=0}// en panne sèche, il plane jusqu'à la base (on ne perd pas l'appareil dans la maquette)
+    }}
+  S.ch=L.filter(c=>!c.gone)}
+function chVole(c,x,z,dt){const dx=x-c.x,dz=z-c.z,L=Math.hypot(dx,dz);if(L<1e-3)return;const s=Math.min(CH.v*dt,L);c.x+=dx/L*s;c.z+=dz/L*s;
+  const ya=Math.atan2(dz,dx);c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*6)}
+if(window.CHASSE){
+  refugeStep=(f=>function(dt){f(dt);if(S.gh)chStep(dt)})(refugeStep);// fusee.js a déjà mis fuseeStep à la place de refugeStep
+  newGame=(f=>function(){f();S.ch=[];S.chfx=[]})(newGame);
+  const base=window.R3HOOK||{};
+  window.R3HOOK=Object.assign({},base,{
+    models(M,H){if(base.models)base.models(M,H);const{T,mat,box,cyl,slab,glow}=H;
+      const conc=mat('#9a9890',{roughness:.95}),dark=mat('#2a2e33',{roughness:.6}),yel=mat('#e2ad2b',{roughness:.5}),wall=mat('#d3d6d4',{roughness:.6,metalness:.12}),
+        blue=mat('#2f5f86',{roughness:.5,metalness:.3}),stl=mat('#8a939b',{roughness:.42,metalness:.6}),org=mat('#d8682a',{roughness:.55});
+      // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses d'obus aux entrées
+      M.nid=(g,b)=>{const B=.16;slab(g,4,4,conc);
+        for(const x of[-.95,.95]){cyl(.82,.05,x,B,.45,dark,g,28);cyl(.86,.03,x,B,.45,yel,g,28);cyl(.74,.06,x,B,.45,dark,g,28);box(.5,.065,.08,x,B,.45,yel,g);box(.08,.065,.42,x-.2,B,.45,yel,g);box(.08,.065,.42,x+.2,B,.45,yel,g)}
+        box(3.4,1.0,.9,0,B,-1.35,wall,g);box(3.5,.14,1.0,0,B+1.0,-1.35,blue,g);box(.9,.75,.05,-.9,B+.05,-.88,dark,g);box(.9,.75,.05,.9,B+.05,-.88,dark,g);
+        cyl(.32,.9,1.55,B,1.5,org,g,16);cyl(.34,.06,1.55,B+.9,1.5,stl,g,16);for(let i=0;i<2;i++)box(.45,.3,.35,-1.5+i*.5,B,1.55,mat('#5a6650',{roughness:.6}),g);
+        cyl(.05,1.6,-1.6,B+1.1,-1.35,stl,g,6);glow(g,-1.6,B+2.75,-1.35,.5,0xff5040);return{}};
+      this.mkCh=()=>{const g=new T.Group(),wh=mat('#e8e6df',{roughness:.45,metalness:.1});
+        box(1.3,.26,.36,0,-.13,0,wh,g);box(.38,.16,.28,.28,.1,0,mat('#3a6f95',{roughness:.2,metalness:.5}),g);box(.42,.05,1.7,-.12,-.02,0,wh,g);
+        box(.26,.32,.05,-.55,.1,0,org,g);box(.22,.04,.7,-.55,.0,0,wh,g);box(.12,.06,1.72,-.12,.03,0,org,g);
+        const R=[];for(const z of[-.92,.92]){cyl(.3,.14,-.12,-.08,z,dark,g,18);const r=box(.5,.02,.06,-.12,0,z,stl,g);R.push(r)}
+        const lg=glow(g,-.68,-.02,0,.45,0x9ae6ff);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,R,lg}}},
+    init(o){if(base.init)base.init(o);this.T=o.T;this.sc=o.scene;this.P=[];this.tr=[]},
+    draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!window.CHASSE||!this.mkCh)return;const T=this.T;let i=0;
+      for(const c of S.ch||[]){const p=this.P[i]||(this.P[i]=(()=>{const q=this.mkCh();this.sc.add(q.g);return q})());i++;p.g.visible=true;
+        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol?Math.sin(t*2+i)*.1:0),c.z);p.g.rotation.y=-c.yaw;p.g.rotation.z=c.st==='vol'?-.12:0;p.g.rotation.x=c.st==='vol'?.28*Math.sign(Math.sin(c.a)):0;
+        p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
+      for(;i<this.P.length;i++)this.P[i].g.visible=false;
+      // traçantes : un trait jaune très bref
+      let j=0;for(const f of S.chfx||[]){f.t-=dt;if(f.t<=0)continue;const m=this.tr[j]||(this.tr[j]=(()=>{const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xffe27a,transparent:true,fog:false,toneMapped:false}));this.sc.add(l);return l})());j++;
+        const a=m.geometry.attributes.position;a.setXYZ(0,f.x0,f.y0,f.z0);a.setXYZ(1,f.x1,hAt(f.x1,f.z1)+.6,f.z1);a.needsUpdate=true;m.visible=true;m.material.opacity=Math.min(1,f.t*9)}
+      for(;j<this.tr.length;j++)this.tr[j].visible=false;if(S.chfx)S.chfx=S.chfx.filter(f=>f.t>0)}})}
+
 /* ---------- son ---------- */
 let AC=null,muted=false,lastDing=0;
 function audioInit(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
@@ -7281,7 +7395,7 @@ function openPack(L){S.paused=true;S.modal='pack';const nx=LIVRAISONS[S.liv];
 function intro(){if(REF)return refugeIntro();S.modal='intro';modal(`<h2>Avant l'hiver · maquette ${ECH>1?10:8}</h2>${ECH>1?'<p><b>Essai d\'échelle :</b> la même carte que la maquette 8, mais tout ce qui est posé dessus (bâtiments, arbres, navires, tapis) est deux fois plus petit : une ancienne case en vaut quatre.</p>':''}<p>À l'échelle et dans la direction artistique de la maquette 7 : une case vaut à peu près un mètre, les machines prennent plusieurs cases et les tapis sont fins, sur pilotis.</p>
   <p><b>Les recettes</b>, comme dans les grands jeux d'usine : plus c'est élaboré, plus il en faut. Fonderie : 1 minerai → 1 lingot. Tréfilerie : 1 lingot de cuivre → 2 fils. Presse : 3 lingots → 2 plaques. Assembleuse : 1 plaque + 4 fils → 1 moteur. Le charbon chauffe le village et fait tourner la centrale. Chaque machine a ses <b>trappes</b> : vertes pour entrer, orange pour sortir (R pour tourner).</p>
   <p><b>Le village</b> : trace une <b>zone d'habitation</b> (H) ; rues et immeubles y poussent tout seuls si son <b>marché</b> (M), collé au quartier, a du poisson et du charbon, et si l'entrepôt a de quoi bâtir. <b>Les livraisons</b> n'ont pas de date limite et débloquent des packs.</p>
-  <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ; <b>recettes</b> : J ; <b>vue plan</b> et copier-coller : Tab.</p>
+  <p><b>Caméra</b> : glisser pour déplacer, clic droit glissé pour tourner, molette pour zoomer, ZQSD et A / E. <b>Débits</b> : F ; <b>énergie</b> : N ; <b>bilan</b> : B ;${IL?' <b>vents</b> : U ;':''} <b>recettes</b> : J ; <b>vue plan</b> et copier-coller : Tab.</p>
   <p><b>Construire</b> : les pièces sont rangées par catégorie à gauche. Un tapis tracé en travers d'un autre pose un <b>passage</b> (l'un enjambe l'autre) ; un séparateur ou un fusionneur se pose directement sur un tapis ; les poteaux se tirent en ligne en glissant (le pylône haute tension, plus tard, porte le courant bien plus loin).</p>
   <p>Pour commencer : touche <b>1</b>, puis trace des tapis le long des chevrons jaunes pour amener le charbon de la deuxième foreuse au marché aux vivres.</p>
   <div class="acts"><button class="on" id="go">Commencer</button></div>`);$('#go').onclick=()=>{audioInit();closeModal();S.paused=false}}
@@ -7315,13 +7429,14 @@ function updHint(){const h=hintTxt();if(h!==hintKey){hintKey=h;$('#hint').innerH
 /* ---------- vues ---------- */
 let R3=null,R2=null,R=null;
 function updViewBtns(){document.querySelectorAll('#views button').forEach(b=>{const v=b.dataset.v;b.classList.toggle('on',v==='p'?S.view==='p':v==='b'?!$('#bilan').hidden:S.ov===v)})}
-function setOv(o){S.ov=o;if(S.view==='p'&&o==='r')setView('3d');updViewBtns()}
+function setOv(o){S.ov=o;if(S.view==='p'&&(o==='r'||o==='w'))setView('3d');updViewBtns()}
+if(IL)$('#ventB').hidden=false;// carte des vents (15/12), seulement sur l'île
 function setView(v){if(v==='3d'&&!R3){toast('La 3D n\'a pas pu se charger (réseau).','warn');v='p'}
   S.view=v;document.body.dataset.v=v;if(v==='3d'){S.paste=false;S.selR=null}
   if(v==='p'&&!R2)R2=R2D();if(R3)R3.el.style.display=v==='3d'?'block':'none';if(R2)R2.el.style.display=v==='p'?'block':'none';R=v==='p'?R2:R3;R.resize();
   if(v==='p'&&R3){R2.pc.x=R3.cam.tx;R2.pc.y=R3.cam.tz}else if(v==='3d'&&R2&&R3){R3.cam.tx=R2.pc.x;R3.cam.tz=R2.pc.y}
 $('#planB').textContent=v==='p'?'Retour 3D · Tab':'Plan · Tab';updViewBtns();if($('#cpy'))updClip()}
-document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{audioInit();const v=b.dataset.v;if(v==='j'){openRecettes();return}if(v==='p')setView(S.view==='p'?'3d':'p');else if(v==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey=''}else{if(S.view==='p'&&v==='r')setView('3d');setOv(S.ov===v?null:v)}updViewBtns()});
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{audioInit();const v=b.dataset.v;if(v==='j'){openRecettes();return}if(v==='p')setView(S.view==='p'?'3d':'p');else if(v==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey=''}else{if(S.view==='p'&&(v==='r'||v==='w'))setView('3d');setOv(S.ov===v?null:v)}updViewBtns()});
 addEventListener('resize',()=>R&&R.resize());
 
 /* ---------- tracé des tapis : ligne droite, un coude au plus ---------- */
@@ -7399,7 +7514,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();S.paused=!S.paused}
   else if(k==='tab'){e.preventDefault();setView(S.view==='p'?'3d':'p')}
   else if(k==='j'){openRecettes()}
-  else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
+  else if(k==='n'){setOv(S.ov==='e'?null:'e')}else if(k==='u'&&IL){setOv(S.ov==='w'?null:'w')}else if(k==='f'){setOv(S.ov==='r'?null:'r')}else if(k==='b'){$('#bilan').hidden=!$('#bilan').hidden;bilKey='';updViewBtns()}
   else if(k==='r'){if(S.paste)rotClip();else if(S.sel&&!S.tool&&!['depot','port','house','refuge'].includes(S.sel.k))rotateSel(e.shiftKey?3:1);else S.rot=(S.rot+(e.shiftKey?3:1))%4}
   else if(k==='escape'){if(!S.tool&&!S.sel&&!S.selR&&!S.paste&&!S.catOpen&&!drag)S.paused=!S.paused;// rien en cours : Échap met en pause (retour du 14/12)
     if(!S.tool&&!S.sel&&!S.paste&&S.catOpen){S.catOpen=false;buildTools();updTools()}S.tool=null;S.sel=null;S.selR=null;S.paste=false;S.bprev=S.zprev=S.pprev=S.lprev=null;drag=null;updClip()}

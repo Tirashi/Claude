@@ -1,0 +1,82 @@
+/* ======================================================================
+   Maquette 20 (retour du 15/12) : la base de chasseurs, première défense mobile.
+   Deux petits chasseurs à soufflantes, posés sur la base. On la nourrit par tapis
+   d'obus (1 obus = 3 tirs) et de charbon (le carburant : 1 charbon = 20 s de vol).
+   Dès qu'un robot entre dans son rayon de patrouille, un chasseur plein décolle,
+   tourne autour de lui en tirant, et rentre se ravitailler quand il n'a plus
+   de munitions ou juste assez de carburant pour revenir. Peu puissants : 6 tirs,
+   une chance sur deux et demie de rater, un robot a 4 points de vie.
+   ====================================================================== */
+const CH={n:2,patrol:55,v:15,alt:8,range:7,rate:.9,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
+if(window.CHASSE){
+  K.nid={nom:'Base de chasseurs',court:'Chasseurs',w:4,h:4,cost:{bois:8,lingot:8},in:[[2,1],[2,2]],
+    desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des obus (munitions) et du charbon (carburant).'};
+  TOOLS.splice(TOOLS.findIndex(t=>t.k==='rm'),0,{k:'nid',key:'Y'});
+  {const c=CATS.find(c=>c.id==='def');if(c&&!c.ks.includes('nid'))c.ks.push('nid')}
+  ICON.nid='<path d="M4 13l8-3 8 3-8 2z"/><path d="M12 10V6M9 18h6"/>';LBL.nid='CHASSEURS';
+  accept=(f=>function(t,it,m){if(t.k!=='nid')return f(t,it,m);
+    if(it==='obus'&&(t.ob||0)<CH.stock){t.ob=(t.ob||0)+1;cnt(S.fl.c,'obus');return true}
+    if(it==='charbon'&&(t.chb||0)<CH.stock){t.chb=(t.chb||0)+1;cnt(S.fl.c,'charbon');return true}
+    return false})(accept);
+  causeOf=(f=>function(b){if(b.k!=='nid')return f(b);const P=chOf(b);if(P.some(c=>c.fuel<8&&!(b.chb>0)))return'plus de charbon : les chasseurs ne peuvent pas décoller';
+    if(P.some(c=>c.ammo<1&&!(b.ob>0)))return'plus d\'obus : les chasseurs n\'ont rien à tirer';return null})(causeOf);
+  RINSP.nid=(b,L)=>{const P=chOf(b),et={dock:'au sol',decol:'décolle',vol:'en chasse',retour:'rentre'};
+    return L('Obus en réserve',(b.ob||0)+' / '+CH.stock,(b.ob||0)<1?'bad':'ok')+L('Charbon en réserve',(b.chb||0)+' / '+CH.stock,(b.chb||0)<1?'bad':'ok')+L('Patrouille',CH.patrol+' cases')+
+      P.map((c,i)=>L('Chasseur '+(i+1),et[c.st]+' · '+Math.floor(c.fuel)+' s · '+c.ammo+' tirs',c.st==='dock'&&(c.fuel<8||c.ammo<1)?'bad':'')).join('')+
+      `<div class="tip">Un obus donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
+}
+function chOf(b){return(S.ch||[]).filter(c=>c.b===b.id)}
+function chPad(b,i){const c=ctr(b),a=-b.d*Math.PI/2,lx=i?.95:-.95,lz=.45;return{x:c.x+lx*Math.cos(a)+lz*Math.sin(a),z:c.y-lx*Math.sin(a)+lz*Math.cos(a),y:.62}}
+function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
+  for(const b of S.b)if(b.k==='nid'&&!b.chn){b.chn=1;for(let i=0;i<CH.n;i++){const p=chPad(b,i);L.push({id:++S.nid,b:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',fuel:0,ammo:0,cd:0,tgt:null,ref:0,a:i*Math.PI})}}
+  const vivants=S.sab?S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti'):[];
+  for(const c of L){const b=S.b.find(q=>q.id===c.b);if(!b){c.gone=1;continue}const bc=ctr(b),pad=chPad(b,c.pad);
+    const près=r=>Math.hypot(r.x-bc.x,r.z-bc.y)<=CH.patrol+(c.st==='dock'?0:10);
+    if(c.st==='dock'){c.x=pad.x;c.y=pad.y;c.z=pad.z;c.ref-=dt;
+      if(c.ref<=0){c.ref=1;if(c.fuel<=CH.fuel-CH.parCharbon&&b.chb>0){b.chb--;c.fuel+=CH.parCharbon}else if(c.ammo<=CH.tirs-CH.parObus&&b.ob>0){b.ob--;c.ammo+=CH.parObus}}
+      if(c.fuel>=8&&c.ammo>=1&&vivants.some(près)){c.st='decol';try{tone(260,.5,'sawtooth',.018,520)}catch(e){}}continue}
+    c.fuel=Math.max(0,c.fuel-dt);c.cd-=dt;
+    if(c.st==='decol'){c.y+=dt*5;if(c.y>=CH.alt){c.y=CH.alt;c.st='vol'}continue}
+    const dB=Math.hypot(c.x-bc.x,c.z-bc.y);
+    if(c.st==='vol'){let r=c.tgt&&vivants.find(q=>q.id===c.tgt);if(!r||!près(r)){r=null;let bd=1e9;for(const q of vivants){if(!près(q))continue;const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;r=q}}c.tgt=r&&r.id}
+      if(!r||c.ammo<1||c.fuel<=dB/CH.v+3){c.st='retour';c.tgt=null}
+      else{c.a+=dt*.9;const gx=r.x+Math.cos(c.a)*4.5,gz=r.z+Math.sin(c.a)*4.5;chVole(c,gx,gz,dt);
+        const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<=CH.range&&c.cd<=0){c.cd=CH.rate;c.ammo--;const ok=Math.random()<CH.hit;
+          (S.chfx||(S.chfx=[])).push({x0:c.x,y0:c.y-.2,z0:c.z,x1:r.x+(ok?0:(Math.random()-.5)*2.5),z1:r.z+(ok?0:(Math.random()-.5)*2.5),t:.14});try{tone(1300,.04,'square',.012,700)}catch(e){}
+          if(ok){r.hp-=CH.dmg;r.hit=.25;if(r.hp<=0)sabMort(r)}}}}
+    if(c.st==='retour'){const ty=dB<3?Math.max(pad.y,c.y-dt*4):CH.alt;chVole(c,pad.x,pad.z,dt);c.y+=(ty-c.y)*Math.min(1,dt*3);
+      if(Math.hypot(c.x-pad.x,c.z-pad.z)<.15&&c.y<=pad.y+.05){c.st='dock';c.yaw=-b.d*Math.PI/2;c.ref=.5}
+      else if(c.fuel<=0&&dB>2){c.fuel=0}// en panne sèche, il plane jusqu'à la base (on ne perd pas l'appareil dans la maquette)
+    }}
+  S.ch=L.filter(c=>!c.gone)}
+function chVole(c,x,z,dt){const dx=x-c.x,dz=z-c.z,L=Math.hypot(dx,dz);if(L<1e-3)return;const s=Math.min(CH.v*dt,L);c.x+=dx/L*s;c.z+=dz/L*s;
+  const ya=Math.atan2(dz,dx);c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*6)}
+if(window.CHASSE){
+  refugeStep=(f=>function(dt){f(dt);if(S.gh)chStep(dt)})(refugeStep);// fusee.js a déjà mis fuseeStep à la place de refugeStep
+  newGame=(f=>function(){f();S.ch=[];S.chfx=[]})(newGame);
+  const base=window.R3HOOK||{};
+  window.R3HOOK=Object.assign({},base,{
+    models(M,H){if(base.models)base.models(M,H);const{T,mat,box,cyl,slab,glow}=H;
+      const conc=mat('#9a9890',{roughness:.95}),dark=mat('#2a2e33',{roughness:.6}),yel=mat('#e2ad2b',{roughness:.5}),wall=mat('#d3d6d4',{roughness:.6,metalness:.12}),
+        blue=mat('#2f5f86',{roughness:.5,metalness:.3}),stl=mat('#8a939b',{roughness:.42,metalness:.6}),org=mat('#d8682a',{roughness:.55});
+      // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses d'obus aux entrées
+      M.nid=(g,b)=>{const B=.16;slab(g,4,4,conc);
+        for(const x of[-.95,.95]){cyl(.82,.05,x,B,.45,dark,g,28);cyl(.86,.03,x,B,.45,yel,g,28);cyl(.74,.06,x,B,.45,dark,g,28);box(.5,.065,.08,x,B,.45,yel,g);box(.08,.065,.42,x-.2,B,.45,yel,g);box(.08,.065,.42,x+.2,B,.45,yel,g)}
+        box(3.4,1.0,.9,0,B,-1.35,wall,g);box(3.5,.14,1.0,0,B+1.0,-1.35,blue,g);box(.9,.75,.05,-.9,B+.05,-.88,dark,g);box(.9,.75,.05,.9,B+.05,-.88,dark,g);
+        cyl(.32,.9,1.55,B,1.5,org,g,16);cyl(.34,.06,1.55,B+.9,1.5,stl,g,16);for(let i=0;i<2;i++)box(.45,.3,.35,-1.5+i*.5,B,1.55,mat('#5a6650',{roughness:.6}),g);
+        cyl(.05,1.6,-1.6,B+1.1,-1.35,stl,g,6);glow(g,-1.6,B+2.75,-1.35,.5,0xff5040);return{}};
+      this.mkCh=()=>{const g=new T.Group(),wh=mat('#e8e6df',{roughness:.45,metalness:.1});
+        box(1.3,.26,.36,0,-.13,0,wh,g);box(.38,.16,.28,.28,.1,0,mat('#3a6f95',{roughness:.2,metalness:.5}),g);box(.42,.05,1.7,-.12,-.02,0,wh,g);
+        box(.26,.32,.05,-.55,.1,0,org,g);box(.22,.04,.7,-.55,.0,0,wh,g);box(.12,.06,1.72,-.12,.03,0,org,g);
+        const R=[];for(const z of[-.92,.92]){cyl(.3,.14,-.12,-.08,z,dark,g,18);const r=box(.5,.02,.06,-.12,0,z,stl,g);R.push(r)}
+        const lg=glow(g,-.68,-.02,0,.45,0x9ae6ff);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,R,lg}}},
+    init(o){if(base.init)base.init(o);this.T=o.T;this.sc=o.scene;this.P=[];this.tr=[]},
+    draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!window.CHASSE||!this.mkCh)return;const T=this.T;let i=0;
+      for(const c of S.ch||[]){const p=this.P[i]||(this.P[i]=(()=>{const q=this.mkCh();this.sc.add(q.g);return q})());i++;p.g.visible=true;
+        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol?Math.sin(t*2+i)*.1:0),c.z);p.g.rotation.y=-c.yaw;p.g.rotation.z=c.st==='vol'?-.12:0;p.g.rotation.x=c.st==='vol'?.28*Math.sign(Math.sin(c.a)):0;
+        p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
+      for(;i<this.P.length;i++)this.P[i].g.visible=false;
+      // traçantes : un trait jaune très bref
+      let j=0;for(const f of S.chfx||[]){f.t-=dt;if(f.t<=0)continue;const m=this.tr[j]||(this.tr[j]=(()=>{const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xffe27a,transparent:true,fog:false,toneMapped:false}));this.sc.add(l);return l})());j++;
+        const a=m.geometry.attributes.position;a.setXYZ(0,f.x0,f.y0,f.z0);a.setXYZ(1,f.x1,hAt(f.x1,f.z1)+.6,f.z1);a.needsUpdate=true;m.visible=true;m.material.opacity=Math.min(1,f.t*9)}
+      for(;j<this.tr.length;j++)this.tr[j].visible=false;if(S.chfx)S.chfx=S.chfx.filter(f=>f.t>0)}})}

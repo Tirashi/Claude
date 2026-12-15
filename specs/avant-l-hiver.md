@@ -612,6 +612,17 @@ Plan A validé (« ça me va ») et programmé : [maquette 20](https://claude.ai
 - Hangar conseillé, débarquements (plages au sud) et caméra recalés sur le départ ; les deux boutons de lancement (usine du tutoriel, grande usine) marchent.
 - Pas encore : nids, tours longue portée, stockage des déchets, outil Aplanir (paliers suivants). **À revoir** : l'étape 9 du tutoriel (le site est à ~290 cases du départ ; le « deuxième hangar à mi-chemin » ne suffit plus).
 
+### Retours sur la maquette 20 (15/12)
+Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
+- **Câbles** : les fils ne vont plus que d'un poteau à l'autre ; une éolienne ou une centrale reçoit un seul câble bas, venu de son poteau le plus proche (avant, chaque liaison logique faisait un fil, et les éoliennes voisines se reliaient par le haut du mât).
+- **Île au large** plus grande (104 × 76 cases) et plus loin (environ 115 cases de mer) ; la carte passe à **780 × 320** cases.
+- **Hangar** : rayon des drones de 44 à **64 cases**. **Grande usine** : un hangar de plus près de tout bâtiment hors de portée, pas de poteaux à travers l'île (une éolienne sur place si le réseau est à plus de 40 cases).
+- **Canon** : sa portée (cercle rouge) suit le curseur pendant la pose, avec celles des canons déjà là ; aussi au survol ou à la sélection d'un canon.
+- **Robots** : les pattes du modèle Blender suivent le chemin parcouru (plus de glissade), vitesse de 4,4 à 3,4 cases/s. Ils ont maintenant une **mission** : faire tomber la signature à la moitié de celle du début de l'attaque (`SABK.but`) en cassant éoliennes et centrales ; ensuite ils retournent à la barge (« en repli » dans le bandeau).
+- **Base de chasseurs** (`m8/chasse.js`, touche Y, catégorie Défense, `window.CHASSE`) : première défense mobile, deux petits chasseurs à soufflantes. On la nourrit par tapis d'**obus** (1 obus = 3 tirs) et de **charbon** (carburant, 1 charbon = 20 s de vol) ; un chasseur emporte 6 tirs et 40 s. Ils décollent quand un robot entre dans le rayon de patrouille (55 cases), tournent autour en tirant (60 % de chances de toucher, 1 dégât, un robot a 4 PV), rentrent quand ils n'ont plus de munitions ou juste assez de carburant pour revenir. Peu puissants exprès ; modèle écrit en code (pas encore dans Blender).
+- **Filtre Vents** (touche U) à côté de Débits, Énergie et Bilan : la carte des vents sur tout le terrain.
+- Barres de défilement de la fiche, du bilan et des fenêtres fines et aux couleurs de l'interface.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

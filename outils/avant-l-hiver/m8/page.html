@@ -81,6 +81,12 @@ button:disabled{opacity:.4;cursor:default}
 body[data-v=p] #clip{display:grid}
 #tools #clip button{display:block;padding:6px 8px;text-align:left;font-size:12.5px}
 #insp{position:fixed;right:12px;top:186px;width:320px;padding:13px 15px;font-size:13px;max-height:calc(100vh - 250px);overflow:auto}
+/* barres de défilement aux couleurs de l'interface (15/12) : fine, translucide, couleur d'accent au survol */
+#insp,#modal .box,#bilan{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+#insp::-webkit-scrollbar,#modal .box::-webkit-scrollbar,#bilan::-webkit-scrollbar{width:8px;height:8px}
+#insp::-webkit-scrollbar-track,#modal .box::-webkit-scrollbar-track,#bilan::-webkit-scrollbar-track{background:transparent;margin:8px 0}
+#insp::-webkit-scrollbar-thumb,#modal .box::-webkit-scrollbar-thumb,#bilan::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+#insp::-webkit-scrollbar-thumb:hover,#modal .box::-webkit-scrollbar-thumb:hover,#bilan::-webkit-scrollbar-thumb:hover{background:var(--ac);background-clip:padding-box}
 #insp h2{margin:0 0 2px;font-size:17px;line-height:1.15}
 #insp p{margin:4px 0;color:var(--mu)}#insp p b{color:var(--ink)}
 #insp .small{font-size:12px;margin-top:10px}
@@ -133,7 +139,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 <div id="scene"></div>
 <header id="top">
   <div class="brand pn"><h1>Avant l'hiver</h1><small>Maquette 8 · jouable à l'échelle de la 7</small>
-    <nav id="views"><button data-v="r">Débits<span class="kk">F</span></button><button data-v="e">Énergie<span class="kk">N</span></button><button data-v="b">Bilan<span class="kk">B</span></button><button data-v="p" id="planB">Plan<span class="kk">Tab</span></button><button data-v="j" id="recB">Recettes<span class="kk">J</span></button></nav></div>
+    <nav id="views"><button data-v="r">Débits<span class="kk">F</span></button><button data-v="e">Énergie<span class="kk">N</span></button><button data-v="w" id="ventB" hidden>Vents<span class="kk">U</span></button><button data-v="b">Bilan<span class="kk">B</span></button><button data-v="p" id="planB">Plan<span class="kk">Tab</span></button><button data-v="j" id="recB">Recettes<span class="kk">J</span></button></nav></div>
   <div class="goal pn">
     <div class="row"><span id="seasL">Printemps · an 1</span><span id="seasR"></span></div>
     <div class="seas" id="seas"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>

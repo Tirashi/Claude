@@ -153,7 +153,8 @@ if(window.B3D&&B3D.ok){
     FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;const s=B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);
       // une seule porte : la rampe du modèle Blender s'abaisse ; celle écrite en code reste là pour le calcul mais invisible
       const R=s.getObjectByName('Rampe');if(R){p.R=R;p.ramp.traverse(o=>{if(o.isMesh)o.visible=false})}return p};
-    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);for(const p of this.sabP||[])if(p.pattes&&p.g.visible)p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(t*6+k*1.7)*.3);for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
+    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);(this.sabP||[]).forEach((p,i)=>{const r=S.sab[i];if(!p.pattes||!p.g.visible||!r||r.st==='mort')return;// 15/12 : les pattes suivent le chemin parcouru (r.ph), en trépied alterné, plus de glissade
+      p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(r.ph*2+(k%2?Math.PI:0))*.42)});for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
   // plus de port : on retire le terminal du départ (la cale de débarquement est dessinée par r3d.js, buildCale)
   if(window.CALE)newGame=(f=>function(){f();const p=S.b.find(b=>b.k==='port');if(p){for(let j=0;j<p.fh;j++)for(let i=0;i<p.fw;i++){const c=cell(p.x+i,p.y+j);if(c)c.b=null}S.b.splice(S.b.indexOf(p),1);S.ver++}})(newGame);
   // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
