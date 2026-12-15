@@ -7,9 +7,9 @@
    de munitions ou juste assez de carburant pour revenir. Peu puissants : 6 tirs,
    une chance sur deux et demie de rater, un robot a 4 points de vie.
    ====================================================================== */
-const CH={n:2,patrol:55,v:15,alt:8,range:7,rate:.9,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
+const CH={n:2,patrol:70,v:15,alt:8,range:7,rate:.9,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
 if(window.CHASSE){
-  K.nid={nom:'Base de chasseurs',court:'Chasseurs',w:4,h:4,cost:{bois:8,lingot:8},in:[[2,1],[2,2]],
+  K.nid={nom:'Base de chasseurs',court:'Chasseurs',w:7,h:7,cost:{bois:10,lingot:10},in:[[2,1],[2,5]],
     desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des obus (munitions) et du charbon (carburant).'};
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='rm'),0,{k:'nid',key:'Y'});
   {const c=CATS.find(c=>c.id==='def');if(c&&!c.ks.includes('nid'))c.ks.push('nid')}
@@ -26,7 +26,8 @@ if(window.CHASSE){
       `<div class="tip">Un obus donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
 }
 function chOf(b){return(S.ch||[]).filter(c=>c.b===b.id)}
-function chPad(b,i){const c=ctr(b),a=-b.d*Math.PI/2,lx=i?.95:-.95,lz=.45;return{x:c.x+lx*Math.cos(a)+lz*Math.sin(a),z:c.y-lx*Math.sin(a)+lz*Math.cos(a),y:.62}}
+// les aires du modèle Blender (semifutur.basechasseurs : x = 1,4, z = ±1,65, dessus à 0,27)
+function chPad(b,i){const c=ctr(b),a=-b.d*Math.PI/2,lx=1.4,lz=i?1.65:-1.65;return{x:c.x+lx*Math.cos(a)+lz*Math.sin(a),z:c.y-lx*Math.sin(a)+lz*Math.cos(a),y:.48}}
 function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
   for(const b of S.b)if(b.k==='nid'&&!b.chn){b.chn=1;for(let i=0;i<CH.n;i++){const p=chPad(b,i);L.push({id:++S.nid,b:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',fuel:0,ammo:0,cd:0,tgt:null,ref:0,a:i*Math.PI})}}
   const vivants=S.sab?S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti'):[];
@@ -60,22 +61,35 @@ if(window.CHASSE){
       const conc=mat('#9a9890',{roughness:.95}),dark=mat('#2a2e33',{roughness:.6}),yel=mat('#e2ad2b',{roughness:.5}),wall=mat('#d3d6d4',{roughness:.6,metalness:.12}),
         blue=mat('#2f5f86',{roughness:.5,metalness:.3}),stl=mat('#8a939b',{roughness:.42,metalness:.6}),org=mat('#d8682a',{roughness:.55});
       // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses d'obus aux entrées
-      M.nid=(g,b)=>{const B=.16;slab(g,4,4,conc);
+      const bl=M.nid;// déjà branché sur le modèle Blender par modeles3d.js (chargé avant) : on garde le code pour la touche M
+      const code=(g,b)=>{const B=.16;slab(g,4,4,conc);
         for(const x of[-.95,.95]){cyl(.82,.05,x,B,.45,dark,g,28);cyl(.86,.03,x,B,.45,yel,g,28);cyl(.74,.06,x,B,.45,dark,g,28);box(.5,.065,.08,x,B,.45,yel,g);box(.08,.065,.42,x-.2,B,.45,yel,g);box(.08,.065,.42,x+.2,B,.45,yel,g)}
         box(3.4,1.0,.9,0,B,-1.35,wall,g);box(3.5,.14,1.0,0,B+1.0,-1.35,blue,g);box(.9,.75,.05,-.9,B+.05,-.88,dark,g);box(.9,.75,.05,.9,B+.05,-.88,dark,g);
         cyl(.32,.9,1.55,B,1.5,org,g,16);cyl(.34,.06,1.55,B+.9,1.5,stl,g,16);for(let i=0;i<2;i++)box(.45,.3,.35,-1.5+i*.5,B,1.55,mat('#5a6650',{roughness:.6}),g);
         cyl(.05,1.6,-1.6,B+1.1,-1.35,stl,g,6);glow(g,-1.6,B+2.75,-1.35,.5,0xff5040);return{}};
+      M.nid=bl?(g,b)=>B3D.on&&!b.vueCode?bl(g,b):code(g,b):code;
       this.mkCh=()=>{const g=new T.Group(),wh=mat('#e8e6df',{roughness:.45,metalness:.1});
         box(1.3,.26,.36,0,-.13,0,wh,g);box(.38,.16,.28,.28,.1,0,mat('#3a6f95',{roughness:.2,metalness:.5}),g);box(.42,.05,1.7,-.12,-.02,0,wh,g);
         box(.26,.32,.05,-.55,.1,0,org,g);box(.22,.04,.7,-.55,.0,0,wh,g);box(.12,.06,1.72,-.12,.03,0,org,g);
         const R=[];for(const z of[-.92,.92]){cyl(.3,.14,-.12,-.08,z,dark,g,18);const r=box(.5,.02,.06,-.12,0,z,stl,g);R.push(r)}
-        const lg=glow(g,-.68,-.02,0,.45,0x9ae6ff);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,R,lg}}},
+        const lg=glow(g,-.68,-.02,0,.45,0x9ae6ff);g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+        // le modèle Blender (semifutur.chasseur) prend la place et la taille des pièces écrites en code ; ses soufflantes tournent
+        if(window.B3D&&B3D.sc&&B3D.sc.chasseur&&typeof B3DM!=='undefined'){const sc=B3DM.unite('chasseur',g,g,[lg]);const H=[];sc.traverse(n=>{if(/^Helice/.test(n.name))H.push(n)});if(H.length)return{g,R:H,lg,b3:1}}
+        return{g,R,lg}}},
     init(o){if(base.init)base.init(o);this.T=o.T;this.sc=o.scene;this.P=[];this.tr=[]},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!window.CHASSE||!this.mkCh)return;const T=this.T;let i=0;
       for(const c of S.ch||[]){const p=this.P[i]||(this.P[i]=(()=>{const q=this.mkCh();this.sc.add(q.g);return q})());i++;p.g.visible=true;
         const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol?Math.sin(t*2+i)*.1:0),c.z);p.g.rotation.y=-c.yaw;p.g.rotation.z=c.st==='vol'?-.12:0;p.g.rotation.x=c.st==='vol'?.28*Math.sign(Math.sin(c.a)):0;
-        p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
+        p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k*.6);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
       for(;i<this.P.length;i++)this.P[i].g.visible=false;
+      // rayon de patrouille (cercle bleu ciel) : celui de la base qu'on va poser suit le curseur ; ceux des bases posées, au survol ou à la sélection
+      if(!this.rRG){this.rRG=new T.RingGeometry(CH.patrol-.6,CH.patrol,160).rotateX(-Math.PI/2);this.rDG=new T.CircleGeometry(CH.patrol,120).rotateX(-Math.PI/2);
+        this.rRM=new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.8,depthWrite:false,fog:false,toneMapped:false});this.rDM=new T.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.05,depthWrite:false,fog:false,toneMapped:false});this.rP=[]}
+      {const nid=q=>q&&q.k==='nid',show=S.view==='3d'&&(S.tool==='nid'||nid(S.hovB)||nid(S.sel)),pts=[];
+        if(show){for(const b of S.b)if(b.k==='nid'){const c=ctr(b);pts.push([c.x,c.y])}if(S.tool==='nid'&&S.hover){const[fw,fh]=dims('nid',S.rot||0);pts.push([S.hover.x+fw/2,S.hover.y+fh/2])}}
+        let ri=0;for(const[x,y]of pts){const p=this.rP[ri]||(this.rP[ri]=(()=>{const a=new T.Mesh(this.rRG,this.rRM),b=new T.Mesh(this.rDG,this.rDM);a.renderOrder=3;b.renderOrder=2;this.sc.add(a,b);return{a,b}})());ri++;
+          p.a.visible=p.b.visible=true;p.a.position.set(x,.2,y);p.b.position.set(x,.14,y)}
+        for(;ri<this.rP.length;ri++)this.rP[ri].a.visible=this.rP[ri].b.visible=false;this.rRM.opacity=.6+.2*Math.sin(t*3)}
       // traçantes : un trait jaune très bref
       let j=0;for(const f of S.chfx||[]){f.t-=dt;if(f.t<=0)continue;const m=this.tr[j]||(this.tr[j]=(()=>{const l=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xffe27a,transparent:true,fog:false,toneMapped:false}));this.sc.add(l);return l})());j++;
         const a=m.geometry.attributes.position;a.setXYZ(0,f.x0,f.y0,f.z0);a.setXYZ(1,f.x1,hAt(f.x1,f.z1)+.6,f.z1);a.needsUpdate=true;m.visible=true;m.material.opacity=Math.min(1,f.t*9)}

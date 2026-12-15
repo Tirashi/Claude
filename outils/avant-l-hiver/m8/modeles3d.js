@@ -3,7 +3,7 @@
    avant le lancement de la partie. Touche M : revenir aux modèles écrits en code pour comparer.
    Repère des modèles : +x devant, y en haut, 1 case = 1 unité, origine au centre de l'emprise (le même que le jeu). */
 const B3D_K={drill:'foreuse',saw:'forestiere',smelter:'fonderie',cim:'cimenterie',asm1:'assembleuse1',asm:'assembleuse',wind:'eolienne',gen:'centrale',
-  pole:'poteau',hv:'pylone',depot:'hangar',stock:'stockage',canon:'canon',site:'site',merge:'fusionneur',split:'separateur',cross:'passage'};
+  pole:'poteau',hv:'pylone',depot:'hangar',stock:'stockage',canon:'canon',nid:'basechasseurs',site:'site',merge:'fusionneur',split:'separateur',cross:'passage'};
 // les aires des drones sur le toit du hangar Blender (semifutur.hangar : aires à ±1,3, toit à 2,82, aire épaisse de 5 cm)
 if(window.B3D&&B3D.ok){PADS.splice(0,3,[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3]);ROOFY=2.87}
 const B3DM={

@@ -623,6 +623,11 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - **Filtre Vents** (touche U) à côté de Débits, Énergie et Bilan : la carte des vents sur tout le terrain.
 - Barres de défilement de la fiche, du bilan et des fenêtres fines et aux couleurs de l'interface.
 
+### Retours sur la maquette 20, deuxième tour (15/12)
+- **Câbles** : entre poteaux, seulement un arbre de longueur minimale (chaque poteau à ses voisins) ; avant, le fil allait du premier au troisième poteau en passant à côté du deuxième.
+- **Base de chasseurs et chasseur refaits dans Blender** (`semifutur.basechasseurs`, `semifutur.chasseur`) : base de **7 × 7** (bloc bas orange à l'arrière avec deux bouches côté -x, obus et charbon, portes face aux aires, tour de contrôle à radar tournant, cuves et râtelier d'obus sur le toit ; deux aires rondes à l'avant, H peint, cercle lumineux, balisage) ; chasseur à fuselage effilé, verrière, ailes en flèche percées de deux soufflantes qui tournent, dérives orange. Le modèle écrit en code reste pour la touche M.
+- **Rayon de patrouille** porté à **70 cases** et affiché (cercle bleu ciel) quand on tient l'outil, au survol ou à la sélection d'une base.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

@@ -740,6 +740,66 @@ def barge():
     cyl(.07, .4, -1.82, .99, -.25, 'noir', 12, .01, 'echappement', r2=.06); cyl(.075, .05, -1.82, 1.36, -.25, 'graphite', 12, .005, 'bagueE')
     vide('Fumee', -1.82, 1.43, -.25)
 
+# ---------------------------------------------------------------- base de chasseurs (7 × 7, retour du 15/12) : deux aires à l'avant,
+# un bloc bas à l'arrière (bouches d'obus et de charbon côté -x, portes face aux aires), tour de contrôle à radar, cuves et caisses sur le toit
+def basechasseurs():
+    B = socleC(6.86, 6.86)
+    box(3.9, .02, 6.2, 1.25, B, 0, 'graphite', .01, 'tarmac')
+    W, H = 1.6, 1.5
+    corps(W, H, 6.0, -2.0, B, 0, 'orange', yb=.34)
+    Y = B + H
+    for z in (-1.65, 1.65):                                                     # portes du hangar, face aux aires
+        box(.04, 1.0, 1.5, -1.19, B + .05, z, 'noir', 0, 'porteCh')
+        for k in range(5): box(.05, .03, 1.5, -1.17, B + .2 + k * .19, z, 'graphite', 0, 'lamePorte')
+        box(.08, .1, 1.7, -1.17, B + 1.08, z, 'orange', .01, 'linteauPorte')
+        box(2.4, .012, .1, .2, B + .005, z, 'peinture', 0, 'ligneRoulage')
+    for (x, z) in ((1.4, -1.65), (1.4, 1.65)):                                  # les aires : disque graphite, cercle lumineux, H peint
+        cyl(1.22, .05, x, B, z, 'graphite', 40, .01, 'aireCh'); tore(1.08, .03, x, B + .055, z, 'lumBleu', 40, 4, 'cercleAireCh')
+        for s_ in (-1, 1): box(.1, .012, .62, x + s_ * .22, B + .05, z, 'peinture', 0, 'marqueH')
+        box(.44, .012, .1, x, B + .05, z, 'peinture', 0, 'marqueH')
+        for a in range(4):
+            ang = a * math.pi / 2 + math.pi / 4
+            box(.1, .06, .1, x + math.cos(ang) * 1.3, B, z + math.sin(ang) * 1.3, 'feu', 0, 'feuAire')
+    for k in range(7): box(.12, .03, .12, 3.15, B, -2.7 + k * .9, 'lumBleu', 0, 'balisage')
+    # toit du bloc : cuve de carburant (côté charbon), râtelier d'obus (côté obus), tour de contrôle au milieu
+    for dz in (1.75, 2.45): cyl(.28, .9, -2.0, Y + .3, dz, 'orange', 18, .02, 'cuveCh')
+    box(1.2, .3, 1.5, -2.0, Y, 2.1, 'graphite', .02, 'berceauCuve')
+    box(1.1, .35, 1.3, -2.0, Y, -2.05, 'graphite', .02, 'ratelier')
+    for i in range(3):
+        for j in range(2): cyl(.07, .32, -2.3 + j * .55, Y + .35, -2.5 + i * .42, 'laiton', 10, .005, 'obusR')
+    cyl(.32, 1.2, -2.0, Y, 0, 'coque', 20, .02, 'tourCh'); cyl(.42, .38, -2.0, Y + 1.2, 0, 'vitre', 20, .01, 'vigieCh')
+    cyl(.48, .08, -2.0, Y + 1.58, 0, 'graphite', 20, .01, 'toitVigieCh')
+    par = vide('Parabole', -2.0, Y + 1.66, 0)
+    for o in (cyl(.04, .3, -2.0, Y + 1.66, 0, 'graphite', 8, 0, 'matRadar'), box(.14, .5, .9, -2.0, Y + 1.9, 0, 'coqueF', .02, 'radar'),
+              box(.08, .08, .3, -1.9, Y + 2.1, 0, 'graphite', 0, 'cornet'), sphere(.04, -2.0, Y + 2.2, .45, 'feu', 8, 6, 'feuRadar')): enfant(o, par)
+    voyant(-1.25, Y + .06, -2.85)
+    bouche(-3.5, -2, '-x', True, 3.5 - 2.8, ('laiton', 'bloc'))
+    bouche(-3.5, 2, '-x', True, 3.5 - 2.8, ('charbon', 'roc'))
+
+# ---------------------------------------------------------------- chasseur (unité volante) : fuselage effilé vers +x, verrière, ailes en flèche
+# percées de deux soufflantes (Helice0 et 1, que le jeu fait tourner), dérives orange, patins
+def chasseur():
+    cyl(.14, .95, -.55, .32, 0, 'coque', 18, .01, 'fuselage', 'x', r2=.13)
+    cyl(.13, .42, .4, .32, 0, 'coque', 18, .005, 'nez', 'x', r2=.025)
+    sphere(.12, .2, .43, 0, 'vitre', 18, 10, 'verriere', ech=(2.1, .9, 1))
+    box(.95, .02, .07, -.12, .455, 0, 'orange', 0, 'bandeDos')
+    for s_ in (-1, 1):
+        box(.55, .045, .62, -.18, .28, s_ * .42, 'coque', .015, 'aile', ry=s_ * .32)
+        box(.2, .05, .08, -.3, .28, s_ * .82, 'orange', .01, 'saumon')
+        z = s_ * .76
+        tore(.19, .035, -.2, .3, z, 'coqueF', 28, 8, 'carene'); tore(.165, .008, -.2, .33, z, 'lumBleu', 28, 4, 'feuCarene')
+        cyl(.04, .08, -.2, .26, z, 'graphite', 10, .005, 'moyeu')
+        h = vide('Helice%d' % (s_ > 0), -.2, .3, z)
+        for k in range(3):
+            p = box(.3, .008, .05, 0, 0, 0, 'graphite', 0, 'pale'); p.parent = h; p.location = (0, 0, 0); p.rotation_euler[2] = k * math.pi / 3 + .2
+        box(.24, .22, .03, -.52, .38, s_ * .1, 'coqueF', .01, 'derive', ry=0)
+        box(.1, .06, .035, -.6, .56, s_ * .1, 'orange', .005, 'deriveOr')
+        cyl(.03, .26, .18, .2, s_ * .1, 'graphite', 8, 0, 'canonCh', 'x')
+        poutre((.15, .2, s_ * .08), (.17, .02, s_ * .16), .03, .03, 'graphite', 'jambe'); poutre((-.3, .2, s_ * .08), (-.32, .02, s_ * .16), .03, .03, 'graphite', 'jambe')
+        box(.62, .03, .04, -.08, .01, s_ * .16, 'coqueF', .01, 'patin')
+    cyl(.1, .1, -.66, .32, 0, 'graphite', 16, .01, 'tuyere', 'x'); cyl(.075, .02, -.68, .32, 0, 'lumBleu', 16, 0, 'flamme', 'x')
+    sphere(.025, -.1, .21, 0, 'feu', 8, 6, 'feuVentral')
+
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=1024)),
     'forestiere': (forestiere, dict(taille=1024)),
@@ -761,5 +821,5 @@ MODELES = {
     'fusionneur': (fusionneur, dict(taille=512)),
     'separateur': (separateur, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
-    'drone': (drone, dict(taille=512, distance=.3)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
+    'drone': (drone, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }

@@ -781,8 +781,13 @@ function R3D(){
     // (avant, chaque liaison logique faisait un fil : les éoliennes voisines se reliaient par le haut de leur mât)
     const seg=(pa,pb,sag)=>{for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*sag,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}};
     const best=new Map();
+    // 15/12 (2) : entre poteaux, seulement les liaisons d'un arbre de longueur minimale (un poteau se relie à ses voisins, pas à tous ceux à portée :
+    // avant, le fil allait du premier au troisième en passant à côté du deuxième)
+    const pp=(S.links||[]).filter(([a,b])=>isPole(a)&&isPole(b)).map(([a,b])=>{const c1=ctr(a),c2=ctr(b);return[a,b,Math.hypot(c1.x-c2.x,c1.y-c2.y)]}).sort((u,v)=>u[2]-v[2]);
+    const par=new Map(),rac=n=>{while(par.has(n)&&par.get(n)!==n)n=par.get(n);return n};
+    for(const[a,b]of pp){const ra=rac(a),rb=rac(b);if(ra===rb)continue;par.set(ra,rb);const A=topOf(a),B=topOf(b);for(let s=0;s<2;s++)seg(A[s],B[s],.8)}
     for(const[a,b]of S.links||[]){const pa=isPole(a),pb=isPole(b);
-      if(pa&&pb){const A=topOf(a),B=topOf(b);for(let s=0;s<2;s++)seg(A[s],B[s],.8);continue}
+      if(pa&&pb)continue;
       if(!pa&&!pb)continue;const pr=pa?b:a,po=pa?a:b,c1=ctr(pr),c2=ctr(po),d=Math.hypot(c1.x-c2.x,c1.y-c2.y);
       const cur=best.get(pr);if(!cur||d<cur.d)best.set(pr,{po,d})}
     for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T0=topOf(po)[0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
