@@ -250,7 +250,7 @@ if(FUSEE){
 }
 
 /* ---------- la mini-carte (le satellite d'observation) ---------- */
-const MINIC={herbe:'#4f6b3c',foret:'#2b4429',roche:'#6f706b',fer:'#8e4a2c',charbon:'#25272b',cuivre:'#a46a3a',calcaire:'#bdb7a6',sable:'#b9a77c',mer:'#173f50',greve:'#857b64',mont:'#77786f',quai:'#77776f',col:'#8e8a78'};
+const MINIC={herbe:'#4f6b3c',foret:'#2b4429',roche:'#6f706b',fer:'#6a7d92',charbon:'#25272b',cuivre:'#a46a3a',calcaire:'#bdb7a6',sable:'#b9a77c',mer:'#173f50',greve:'#857b64',mont:'#77786f',quai:'#77776f',col:'#8e8a78'};
 let miniEl=null,miniTerr=null,miniV=-1;
 function miniInit(){if(miniEl||!FUSEE)return;miniEl=document.createElement('div');miniEl.id='fzmini';miniEl.className='pn';
   miniEl.innerHTML='<div class="h"><b>Mini-carte</b><span id="fzmS"></span></div><canvas width="400" height="176"></canvas>';document.body.appendChild(miniEl);

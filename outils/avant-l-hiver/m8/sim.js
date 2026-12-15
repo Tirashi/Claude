@@ -425,10 +425,10 @@ function step(dt){
     const kw=kwOf(b),pf=kw?(b.cov?S.pw.r:0):1,room=b.out.length<2;b.pf=pf;
     if(b.staff&&room&&pf>0){const{inp}=recipe(b);
       const ok=!inp||Object.entries(inp).every(([r,n])=>(b.inv[r]||0)>=n);
-      const slow=b.k==='fishery'&&s===3?.5:REF&&s===3&&(b.k==='drill'||b.k==='saw')?.6:1;
+      const slow=1;// 16/12 : l'hiver ne ralentit plus rien (reste de l'ancien concept du Refuge, malus invisible)
       if(ok){b.work=true;const per=perOf(b);b.t+=dt*pf*slow*cadence(b)/60/per;if(b.t>=1){b.t-=1;if(inp)for(const[r,n]of Object.entries(inp)){b.inv[r]-=n;cnt(S.fl.c,r,n)}const it=MAKES(b);for(let i=0;i<per;i++)b.out.push(it);cnt(S.fl.p,it,per);b.po+=per}}}
     b.stuck=b.out.length>=2}
-  const sp=BELT*(s===3?.85:1);S.bphase=(S.bphase+dt*sp)%1;
+  const sp=BELT;S.bphase=(S.bphase+dt*sp)%1;
   for(const b of NODES())b.moved=false;
   const wait=[];
   for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}

@@ -387,3 +387,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 15/12 · Avant l'hiver : câbles de poteau en poteau voisin ; base de chasseurs (7 × 7) et chasseur refaits dans Blender ; rayon de patrouille à 70 cases, affiché
 - 15/12 · Avant l'hiver : obus renommés munitions, en caissette sur les tapis ; vol des chasseurs refait (passes de mitraillage, virages inclinés, atterrissage rapide)
 - 15/12 · Avant l'hiver : icône de la ressource sur le toit du stockage, câbles de la grande usine rétablis (NaN des poteaux pas encore chargés), inclinaison des chasseurs corrigée
+- 16/12 · Avant l'hiver : malus de l'hiver retirés (reste du Refuge), chasseur refait (ailes en flèche), câbles attachés aux isolateurs même sur la grande usine, fer gris bleuté

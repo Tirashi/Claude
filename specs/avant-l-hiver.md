@@ -638,6 +638,12 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - Chasseurs : l'aile tournée vers le centre du virage s'abaisse (signe corrigé).
 - Centrale : 1 charbon pour 10 s à pleine charge (6 / min), moins si le réseau ne demande pas tout ; une foreuse (30 / min) en nourrit 5 à pleine charge, 3 l'hiver (×0,6).
 
+### Plus d'hiver, chasseur refait, fer gris bleuté (16/12)
+- L'hiver ne change plus aucun chiffre (option 1, après l'audit) : les foreuses et scieries ne tournent plus à 60 %, les tapis à 85 %, les bateaux deux fois moins vite. C'était un reste du concept du Refuge, sans aucun message. Les saisons du calendrier et la neige restent pour le décor.
+- Chasseur refait dans Blender : fuselage effilé, ailes en flèche (nouvelle aide `plaque` dans `semifutur.py`), deux dérives, entrées d'air, soufflantes de décollage vertical dans les ailes.
+- Câbles : le point d'attache se lit sur le modèle même quand le poteau est caché au loin. Avant, la grande usine gardait des fils de repli (4,3 de haut, ±0,62), à côté des isolateurs. Un poteau sans modèle chargé relance le tracé chaque seconde.
+- Fer en gris bleuté, partout : icône, sol minéralisé, minerai des caissettes et des modèles, mini-carte, vue plan. La couleur rouille se confondait avec le cuivre.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

@@ -9,7 +9,7 @@ function planBelt(c,b,ghost){const sh=ghost?{rel:0,start:0,end:0}:beltShape(b),d
   if(sh.end&&!ghost){c.strokeStyle=PY;c.lineWidth=.08;const px=D[b.d][1]*.3,py=-D[b.d][0]*.3,ex=cx+D[b.d][0]*.48,ey=cy+D[b.d][1]*.48;c.beginPath();c.moveTo(ex-px,ey-py);c.lineTo(ex+px,ey+py);c.stroke()}
   const q=(S.bphase+.5)%1-.5,ax=cx+D[b.d][0]*q*.6,ay=cy+D[b.d][1]*q*.6,tx=D[b.d][0],ty=D[b.d][1];
   c.strokeStyle='rgba(255,209,92,.7)';c.lineWidth=.06;c.beginPath();c.moveTo(ax-tx*.1-ty*.16,ay-ty*.1+tx*.16);c.lineTo(ax+tx*.08,ay+ty*.08);c.lineTo(ax-tx*.1+ty*.16,ay-ty*.1-tx*.16);c.stroke()}
-function planItem(c,it,x,y){c.save();c.translate(x,y);c.strokeStyle='#eaf2ff';c.lineWidth=.03;c.fillStyle={fer:'#ff9a62',cuivre:'#7fe0b8',charbon:'#0b1f36',bois:'#e8cc94',lingot:'#ffd34d',lcuivre:'#ff9a52',plaque:'#cfe0f0',fil:'#ff8a3a',moteur:'#b8c8d8',poisson:'#9fd8ff'}[it];c.beginPath();
+function planItem(c,it,x,y){c.save();c.translate(x,y);c.strokeStyle='#eaf2ff';c.lineWidth=.03;c.fillStyle={fer:'#a9c8ea',cuivre:'#7fe0b8',charbon:'#0b1f36',bois:'#e8cc94',lingot:'#ffd34d',lcuivre:'#ff9a52',plaque:'#cfe0f0',fil:'#ff8a3a',moteur:'#b8c8d8',poisson:'#9fd8ff'}[it];c.beginPath();
   if(it==='fer'||it==='cuivre')c.arc(0,0,.16,0,7);else if(it==='charbon')c.rect(-.14,-.14,.28,.28);else if(it==='plaque')c.rect(-.2,-.14,.4,.28);else if(it==='moteur'){c.rect(-.17,-.13,.34,.26);c.moveTo(.17,0);c.lineTo(.24,0)}else if(it==='fil'){c.arc(0,0,.16,0,7);c.moveTo(.06,0);c.arc(0,0,.06,0,7)}else if(it==='bois')c.rect(-.22,-.09,.44,.18);
   else if(it==='poisson'){c.ellipse(-.03,0,.16,.09,0,0,7)}else{c.moveTo(-.2,.1);c.lineTo(.2,.1);c.lineTo(.14,-.1);c.lineTo(-.14,-.1);c.closePath()}
   c.fill();c.stroke();c.restore()}

@@ -10,7 +10,7 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
   const GZ={dir:'A',ims:[],mats:[],tex:{},peb:null};window.GZ=GZ;
   const ORES=()=>[...new Set([...ORE,'calcaire'])];
   // palettes : [fond, éclats foncés, éclats clairs, reflets] ; la couleur de la lueur (C)
-  const PAL={fer:{f:'#644838',c:['#4a2a1e','#74402a','#93583a','#aeb6bf'],lu:'#ff7a3c',peb:[0x6a3a26,0x8a4a2e,0x4e3a30]},
+  const PAL={fer:{f:'#4e5864',c:['#38404a','#56636f','#7a8ea2','#c2d6ea'],lu:'#9fdcff',peb:[0x58636f,0x73849a,0x434b56]}/* 16/12 : fer gris bleuté (le rouille se confondait avec le cuivre) */,
     cuivre:{f:'#6a5440',c:['#6e4628','#9c6a3e','#3a9c80','#8fd8c0'],lu:'#38e0b0',peb:[0xa8683a,0x3c9c80,0x8a5530]},
     charbon:{f:'#38373a',c:['#141518','#24262b','#3a3e46','#9aa4b4'],lu:'#ffb040',peb:[0x1b1c20,0x2c2f35,0x15161a]},
     calcaire:{f:'#a49c88',c:['#bfb7a2','#d2cab4','#8e8775','#ece4cc'],lu:'#fff0c0',peb:[0xe6e0cc,0xcfc8b2,0xf2ecda]}};

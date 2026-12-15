@@ -9,7 +9,7 @@ function iconRes(c,it,x,y,r){c.save();c.translate(x,y);
   const ingot=(d,m,l)=>{c.fillStyle=d;c.beginPath();c.moveTo(-r*.95,r*.45);c.lineTo(r*.95,r*.45);c.lineTo(r*.65,-r*.35);c.lineTo(-r*.65,-r*.35);c.closePath();c.fill();
     c.fillStyle=m;c.beginPath();c.moveTo(-r*.65,-r*.35);c.lineTo(r*.65,-r*.35);c.lineTo(r*.5,-r*.05);c.lineTo(-r*.5,-r*.05);c.closePath();c.fill();c.fillStyle=l;c.fillRect(-r*.4,-r*.28,r*.5,r*.08)};
   if(it==='calcaire')rocks(['#9d978a','#d8d3c4','#f6f2e6']);else if(it==='beton'){c.fillStyle='#6f716e';c.fillRect(-r*.8,-r*.1,r*1.6,r*.6);c.fillStyle='#a9aaa5';c.beginPath();c.moveTo(-r*.8,-r*.1);c.lineTo(-r*.45,-r*.55);c.lineTo(r*1.05,-r*.55);c.lineTo(r*.8,-r*.1);c.closePath();c.fill();c.fillStyle='#8b8d88';c.beginPath();c.moveTo(r*.8,-r*.1);c.lineTo(r*1.05,-r*.55);c.lineTo(r*1.05,r*.05);c.lineTo(r*.8,r*.5);c.closePath();c.fill();c.fillStyle='#5a5c59';[[-.5,.2],[.1,.25],[.45,.12]].forEach(([a,b])=>{c.beginPath();c.arc(r*a,r*b,r*.05,0,7);c.fill()})}
-  else if(it==='fer')rocks(['#8e4526','#c4683a','#f0a066']);else if(it==='charbon')rocks(['#16181c','#30343b','#8a95a6']);else if(it==='cuivre')rocks(['#8a4a2a','#c8763c','#5fd0a8']);
+  else if(it==='fer')rocks(['#46525f','#8296ac','#d4e6f6']);else if(it==='charbon')rocks(['#16181c','#30343b','#8a95a6']);else if(it==='cuivre')rocks(['#8a4a2a','#c8763c','#5fd0a8']);
   else if(it==='bois'){c.rotate(-.35);c.fillStyle='#6b4628';c.fillRect(-r*.9,-r*.42,r*1.3,r*.84);c.fillStyle='#e2b878';c.beginPath();c.ellipse(r*.4,0,r*.34,r*.44,0,0,7);c.fill();c.strokeStyle='#a87a44';c.lineWidth=r*.08;c.beginPath();c.ellipse(r*.4,0,r*.18,r*.24,0,0,7);c.stroke()}
   else if(it==='lingot')ingot('#6d7680','#b8c2cc','#eef3f7');else if(it==='lcuivre')ingot('#9a4a22','#e08850','#ffd2b0');
   else if(it==='plaque'){c.rotate(-.2);[[r*.3,'#5d6670'],[0,'#8a949e'],[-r*.3,'#b6c0ca']].forEach(([o,cl])=>{c.fillStyle=cl;c.fillRect(-r*.85,o-r*.18,r*1.7,r*.3)});c.fillStyle='#e8eef4';c.fillRect(-r*.7,-r*.44,r*.9,r*.06)}
@@ -174,7 +174,7 @@ function R3D(){
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
-  const ROCKC={roche:'#8a8680',fer:'#7a5040',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
+  const ROCKC={roche:'#8a8680',fer:'#5f6b78',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
   function buildRocks(){if(HK&&HK.rocks&&HK.rocks({T,world,W,H,hash,ORE,rocks}))return;const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
       for(let i=0;i<k&&n<RMAX;i++){const s=t==='roche'?.35+hash(x+i,y)*.3:t==='col'?.5+hash(x,y+i)*.5:.14+hash(y,x+i)*.14;o.position.set(x+.2+hash(x,y*3+i)*.6,s*.4,y+.2+hash(x*5+i,y)*.6);o.scale.set(s,s*.8,s);o.rotation.set(hash(i,x),hash(y,i)*6,0);o.updateMatrix();rocks.setMatrixAt(n,o.matrix);col.copy(C(ROCKC[t]));col.offsetHSL(0,0,(hash(x+i,y-i)-.5)*.08);rocks.setColorAt(n,col);n++}}
@@ -198,7 +198,7 @@ function R3D(){
 
 
   /* ---- modèles des bâtiments (repère local : centre de l'empreinte, avant vers +x) ---- */
-  const ORECOL={fer:'#9c4c2a',charbon:'#26292e',cuivre:'#b8743e',calcaire:'#d2ccbc'};
+  const ORECOL={fer:'#6f8195',charbon:'#26292e',cuivre:'#b8743e',calcaire:'#d2ccbc'};
   const RESCOL={beton:'#9a9b96',obus:'#c9952e',bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
   // tas de vrac : un dôme bosselé et aplati, base au sol (plus de cône pointu)
   const MOUND={};function moundG(r,h){const key=r+'/'+h;if(MOUND[key])return MOUND[key];const q=new T.SphereGeometry(r,11,5,0,Math.PI*2,0,Math.PI/2),a=q.attributes.position;
@@ -325,7 +325,7 @@ function R3D(){
       if(!sea)sea=[dock[0],dock[1]+8];
       const boats=[0,1].map(i=>{const bg=new T.Group();world.add(bg);add(hullGeo(2.8,1.1,.7,.7),i?M.red:M.blue,0,-.35,0,bg);box(2.3,.06,.9,0,.36,0,M.wood,bg);box(.7,.6,.7,-.5,.36,0,M.white,bg);box(.72,.08,.72,-.5,.96,0,M.red,bg);beam([.5,.36,0],[.5,1.9,0],.04,M.wood,bg,5);beam([.5,1.8,0],[1.4,.8,0],.025,M.dark,bg,4);bg.traverse(o=>{if(o.isMesh)o.castShadow=false});const sh=new T.Mesh(blobG,blobM);sh.rotation.x=-Math.PI/2;sh.position.set(-.15,.03,0);sh.renderOrder=2;bg.add(sh);bg.position.set(dock[0],SEA,dock[1]);return{g:bg,t:i*12}});
       return{extra:boats.map(q=>q.g),em:[{p:[-1.5,B+3.6,-1.4],rate:.6,s0:.4,s1:2,vy:1.2,life:4}],
-        anim(dt,t){const sp=S.paused?0:dt*S.speed*(winter()?.5:1);boats.forEach((q,i)=>{if(b.work||q.t%24>.5)q.t+=sp;const c=q.t%24;let x,z,h;
+        anim(dt,t){const sp=S.paused?0:dt*S.speed;boats.forEach((q,i)=>{if(b.work||q.t%24>.5)q.t+=sp;const c=q.t%24;let x,z,h;
           const lerp=(f)=>[dock[0]+(sea[0]-dock[0])*f,dock[1]+(sea[1]-dock[1])*f];
           if(c<8){const f=smooth(c/8);[x,z]=lerp(f);h=Math.atan2(sea[1]-dock[1],sea[0]-dock[0])}
           else if(c<16){const a=(c-8)/8*Math.PI*2,r=2.6,o=i?1:-1;x=sea[0]+Math.cos(a*o)*r-r;z=sea[1]+Math.sin(a*o)*r;h=a*o+Math.PI/2*o}
@@ -773,11 +773,12 @@ function R3D(){
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
   const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){// poteau fait dans Blender : les câbles se posent sur ses isolateurs (bouts de la traverse, à 84 % de sa demi-longueur)
-      const o=BR.get(n.id);if(o&&window.B3D&&B3D.on){o.g.updateMatrixWorld(true);const bx=new T.Box3();o.g.traverse(m=>{if(!m.isMesh)return;for(let p=m;p;p=p.parent)if(!p.visible)return;m.geometry.computeBoundingBox();bx.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});if(bx.isEmpty()||!isFinite(bx.max.y))return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]];// modèle pas encore là ou caché (loin de la caméra) : sans ça, des NaN et plus aucun fil (grande usine, 15/12)
+      const o=BR.get(n.id);if(o&&window.B3D&&B3D.on){o.g.updateMatrixWorld(true);const bx=new T.Box3();o.g.traverse(m=>{if(!m.isMesh||!m.geometry)return;m.geometry.computeBoundingBox();if(m.geometry.boundingBox.isEmpty())return;bx.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});if(bx.isEmpty()||!isFinite(bx.max.y)){wiresStale=true;return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}/* 16/12 : la visibilité ne compte plus (un poteau caché au loin gardait des fils de repli à côté des isolateurs) */// modèle pas encore là ou caché (loin de la caméra) : sans ça, des NaN et plus aucun fil (grande usine, 15/12)
         const sz=bx.getSize(new T.Vector3()),y=bx.max.y-.03;
         if(sz.x>sz.z)return[[c.x-sz.x*.42,y,c.y],[c.x+sz.x*.42,y,c.y]];return[[c.x,y,c.y-sz.z*.42],[c.x,y,c.y+sz.z*.42]]}
       return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
-  function buildWires(){if(wires)world.remove(wires);wires=null;const pts=[];
+  let wiresStale=false,wiresT=0;
+  function buildWires(){wiresStale=false;if(wires)world.remove(wires);wires=null;const pts=[];
     // 15/12 : les fils ne vont que d'un poteau à l'autre ; une éolienne ou une centrale reçoit un seul câble bas, venu de son poteau le plus proche
     // (avant, chaque liaison logique faisait un fil : les éoliennes voisines se reliaient par le haut de leur mât)
     const seg=(pa,pb,sag)=>{for(let i=0;i<10;i++){const p=f=>[pa[0]+(pb[0]-pa[0])*f,pa[1]+(pb[1]-pa[1])*f-Math.sin(f*Math.PI)*sag,pa[2]+(pb[2]-pa[2])*f];pts.push(...p(i/10),...p((i+1)/10))}};
@@ -868,7 +869,7 @@ function R3D(){
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
-    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on);if(lk!==linkKey){linkKey=lk;buildWires()}
+    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
     updCam();
     snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});

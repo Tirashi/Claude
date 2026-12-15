@@ -778,27 +778,49 @@ def basechasseurs():
 
 # ---------------------------------------------------------------- chasseur (unité volante) : fuselage effilé vers +x, verrière, ailes en flèche
 # percées de deux soufflantes (Helice0 et 1, que le jeu fait tourner), dérives orange, patins
+def plaque(pts, y0, y1, m, nom='plaque', bev=0):
+    """polygone (x, z) du jeu, épaisseur de y0 à y1 (ailes, empennages à plat)"""
+    from lib import _obj, _m
+    bm = bmesh.new(); a = [bm.verts.new(G(x, y0, z)) for (x, z) in pts]; b = [bm.verts.new(G(x, y1, z)) for (x, z) in pts]
+    n = len(pts); bm.faces.new(a); bm.faces.new(list(reversed(b)))
+    for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = _obj(bm, nom, _m(m))
+    if bev: bevel(o, bev)
+    return o
+
 def chasseur():
-    cyl(.14, .95, -.55, .32, 0, 'coque', 18, .01, 'fuselage', 'x', r2=.13)
-    cyl(.13, .42, .4, .32, 0, 'coque', 18, .005, 'nez', 'x', r2=.025)
-    sphere(.12, .2, .43, 0, 'vitre', 18, 10, 'verriere', ech=(2.1, .9, 1))
-    box(.95, .02, .07, -.12, .455, 0, 'orange', 0, 'bandeDos')
+    # 16/12 : refait (« ailes en plaques ») : fuselage effilé, ailes en flèche, deux dérives, entrées d'air, soufflantes de
+    # décollage vertical noyées dans les ailes (nœuds Helice0/1, que le jeu fait tourner), nez vers +x
+    Y = .32
+    cyl(.12, .5, -.5, Y, 0, 'coque', 20, .005, 'fuselageAr', 'x', r2=.13)
+    cyl(.13, .42, 0, Y, 0, 'coque', 20, .005, 'fuselage', 'x', r2=.12)
+    cyl(.12, .42, .42, Y, 0, 'coque', 20, .005, 'nez', 'x', r2=.012)
+    cyl(.04, .06, .84, Y, 0, 'graphite', 10, 0, 'sonde', 'x', r2=.008)
+    sphere(.1, .28, Y + .09, 0, 'vitre', 20, 10, 'verriere', ech=(2.4, .85, .9))
+    box(.5, .015, .05, -.2, Y + .13, 0, 'orange', 0, 'bandeDos')
     for s_ in (-1, 1):
-        box(.55, .045, .62, -.18, .28, s_ * .42, 'coque', .015, 'aile', ry=s_ * .32)
-        box(.2, .05, .08, -.3, .28, s_ * .82, 'orange', .01, 'saumon')
-        z = s_ * .76
-        tore(.19, .035, -.2, .3, z, 'coqueF', 28, 8, 'carene'); tore(.165, .008, -.2, .33, z, 'lumBleu', 28, 4, 'feuCarene')
-        cyl(.04, .08, -.2, .26, z, 'graphite', 10, .005, 'moyeu')
-        h = vide('Helice%d' % (s_ > 0), -.2, .3, z)
+        # aile en flèche : bord d'attaque oblique, saumon court, bord de fuite droit
+        plaque([(.22, s_ * .1), (-.32, s_ * .86), (-.5, s_ * .86), (-.5, s_ * .1)], Y - .03, Y + .015, 'coque', 'aile', .006)
+        plaque([(-.29, s_ * .78), (-.32, s_ * .86), (-.5, s_ * .86), (-.5, s_ * .78)], Y + .015, Y + .022, 'orange', 'saumon')
+        cyl(.012, .34, -.45, Y - .01, s_ * .86, 'graphite', 8, 0, 'canonCh', 'x')
+        # soufflante dans l'aile
+        z = s_ * .42
+        tore(.15, .022, -.3, Y + .002, z, 'coqueF', 28, 8, 'carene'); tore(.13, .006, -.3, Y + .02, z, 'lumBleu', 28, 4, 'feuCarene')
+        cyl(.035, .05, -.3, Y - .03, z, 'graphite', 10, .004, 'moyeu')
+        h = vide('Helice%d' % (s_ > 0), -.3, Y, z)
         for k in range(3):
-            p = box(.3, .008, .05, 0, 0, 0, 'graphite', 0, 'pale'); p.parent = h; p.location = (0, 0, 0); p.rotation_euler[2] = k * math.pi / 3 + .2
-        box(.24, .22, .03, -.52, .38, s_ * .1, 'coqueF', .01, 'derive', ry=0)
-        box(.1, .06, .035, -.6, .56, s_ * .1, 'orange', .005, 'deriveOr')
-        cyl(.03, .26, .18, .2, s_ * .1, 'graphite', 8, 0, 'canonCh', 'x')
-        poutre((.15, .2, s_ * .08), (.17, .02, s_ * .16), .03, .03, 'graphite', 'jambe'); poutre((-.3, .2, s_ * .08), (-.32, .02, s_ * .16), .03, .03, 'graphite', 'jambe')
-        box(.62, .03, .04, -.08, .01, s_ * .16, 'coqueF', .01, 'patin')
-    cyl(.1, .1, -.66, .32, 0, 'graphite', 16, .01, 'tuyere', 'x'); cyl(.075, .02, -.68, .32, 0, 'lumBleu', 16, 0, 'flamme', 'x')
-    sphere(.025, -.1, .21, 0, 'feu', 8, 6, 'feuVentral')
+            p = box(.24, .006, .045, 0, 0, 0, 'graphite', 0, 'pale'); p.parent = h; p.location = (0, 0, 0); p.rotation_euler[2] = k * math.pi / 3 + .2
+        # entrée d'air sur le flanc
+        box(.3, .12, .07, .02, Y - .01, s_ * .14, 'coqueF', .02, 'entree')
+        box(.02, .09, .05, .17, Y - .01, s_ * .14, 'graphite', 0, 'bouchEntree')
+        # dérive inclinée vers l'extérieur et empennage
+        prisme([(-.6, Y + .08), (-.4, Y + .08), (-.53, Y + .38), (-.62, Y + .38)], s_ * .1 - .012, s_ * .1 + .012, 'coqueF', 'derive', .004)
+        box(.08, .02, .03, -.59, Y + .37, s_ * .1, 'orange', 0, 'deriveOr')
+        plaque([(-.46, s_ * .12), (-.6, s_ * .34), (-.68, s_ * .34), (-.66, s_ * .12)], Y - .01, Y + .01, 'coque', 'empennage')
+        poutre((.15, Y - .1, s_ * .07), (.16, .02, s_ * .15), .025, .025, 'graphite', 'jambe'); poutre((-.35, Y - .1, s_ * .07), (-.36, .02, s_ * .15), .025, .025, 'graphite', 'jambe')
+        box(.62, .025, .035, -.1, .012, s_ * .15, 'coqueF', .008, 'patin')
+    cyl(.1, .1, -.6, Y, 0, 'graphite', 16, .01, 'tuyere', 'x', r2=.09); cyl(.07, .02, -.62, Y, 0, 'lumBleu', 16, 0, 'flamme', 'x')
+    sphere(.02, -.1, Y - .13, 0, 'feu', 8, 6, 'feuVentral')
 
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=1024)),

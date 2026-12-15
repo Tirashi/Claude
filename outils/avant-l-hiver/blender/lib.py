@@ -28,7 +28,7 @@ PAL = dict(
     ecorce=('#5a4130', .95), aiguilles=('#2f5530', .85), aiguillesC=('#476f36', .85), aiguillesF=('#203d26', .9),
     feuille=('#5b8a36', .8), feuilleF=('#3f6a2a', .85), feuilleC=('#7fa646', .8), herbe=('#5f8c3a', .9), herbeF=('#40692b', .9), herbeS=('#9aa654', .9),
     roche=('#77736c', .9), rocheC=('#8d887f', .9), rocheF=('#55524e', .92), rocheNue=('#6a645d', .9), mousse=('#55703a', .95),
-    minFer=('#5a3022', .8, .1), minCuivre=('#2fa08a', .5, .2), cuivreBrut=('#9a5a32', .55, .4), charbon=('#232427', .45, .1), calcaire=('#c4bca8', .9),
+    minFer=('#6c7f94', .55, .35), minCuivre=('#2fa08a', .5, .2), cuivreBrut=('#9a5a32', .55, .4), charbon=('#232427', .45, .1), calcaire=('#c4bca8', .9),
     # maquette 16 (semi-futuriste) : coque claire, graphite, accents et lumières
     coque=('#e7e5df', .42, .1), coqueF=('#c9c8c2', .45, .1), graphite=('#3b4046', .5, .3), bleuV=('#2f7fc8', .4, .1), sarcelle=('#2a9d8f', .45, .1),
     lumBleu=('#bfe6ff', .3, 0, '#5ab8ff', 3.), lumVerte=('#bff5d8', .3, 0, '#3fe08a', 3.),
