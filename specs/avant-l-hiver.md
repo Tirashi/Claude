@@ -632,6 +632,12 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - **« Obus » renommés « munitions »** partout à l'écran (la clé interne reste `obus`) ; sur les tapis, elles voyagent dans la **caissette jaune** des minerais (`objets.r_obus` : 8 cartouches debout, laiton et cuivre, bande graphite ; 632 triangles).
 - **Vol des chasseurs refait** (`chVol`) : vraie vitesse (19 cases/s) et virages limités (ils tracent des courbes, s'inclinent, cabrent ou piquent) ; **passes de mitraillage** : approche en piqué à 3,5 de haut, rafale de 4 balles traçantes quand la cible est dans le nez (1 munition = 1 rafale), dégagement en montée, demi-tour, nouvelle passe ; **atterrissage rapide** (le bug : la descente était multipliée deux fois par le pas de temps) : retour à pleine vitesse, freinage à 7 cases, stationnaire au-dessus de l'aire et descente franche en 2 à 3 s.
 
+### Stockage, câbles de la grande usine, inclinaison (15/12)
+- Un stockage qui ne contient qu'une ressource montre son icône sur l'écran noir du toit (plan éclairé, bord cyan, texture mise en cache par ressource).
+- Grande usine sans câbles : les poteaux dont le modèle Blender n'était pas encore là donnaient une boîte vide, donc des coordonnées NaN qui faisaient disparaître tous les fils ; repli sur la hauteur du poteau codé.
+- Chasseurs : l'aile tournée vers le centre du virage s'abaisse (signe corrigé).
+- Centrale : 1 charbon pour 10 s à pleine charge (6 / min), moins si le réseau ne demande pas tout ; une foreuse (30 / min) en nourrit 5 à pleine charge, 3 l'hiver (×0,6).
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 
