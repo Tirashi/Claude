@@ -6,9 +6,9 @@ const DEBIT={drill:()=>K.drill.cad+' minerais / min (moins 40 % l\'hiver)',saw:(
   smelter:()=>K.smelter.cad+' lingots / min',asm1:()=>'selon la recette : '+Object.values(R1).map(R=>R.cad+' '+R.nom.toLowerCase()).join(', ')+' / min',
   gen:()=>'20 kW stables (6 charbon / min à pleine charge)',wind:()=>'jusqu\'à '+(window.WIND?WIND.kw:8)+' kW selon le vent',
   pole:()=>'alimente à '+PW.pole.cov+' cases, se relie à '+PW.pole.link,hv:()=>'alimente à '+PW.hv.cov+' cases, se relie à '+PW.hv.link,
-  belt:()=>Math.round(BELT*60)+' objets / min',canon:()=>'portée '+CANON.range+' cases, '+CANON.cap+' obus en réserve',stock:()=>SCAP+' ressources d\'une seule sorte'};
+  belt:()=>Math.round(BELT*60)+' objets / min',canon:()=>'portée '+CANON.range+' cases, '+CANON.cap+' munitions en réserve',stock:()=>SCAP+' ressources d\'une seule sorte'};
 const NOURRIT={drill:'la fonderie (fer), la cimenterie (calcaire), la centrale et le Refuge (charbon)',saw:'presque toutes les constructions',
-  smelter:'les constructions et l\'assembleuse I (obus, plaques)',cim:'les bâtiments solides : centrale, fonderies, canons',asm1:'les canons (obus)',
+  smelter:'les constructions et l\'assembleuse I (munitions, plaques)',cim:'les bâtiments solides : centrale, fonderies, canons',asm1:'les canons (munitions)',
   gen:'les machines à portée du réseau',wind:'les machines à portée',pole:'les machines à portée',hv:'les machines à portée',asm:'les livraisons au port (moteurs)'};
 const OU={bois:'forestière (Extraction)',lingot:'fonderie (Usines)',beton:'cimenterie (Usines)',plaque:'assembleuse I sur les plaques (Usines)',fil:'assembleuse I sur le fil (Usines)',lcuivre:'fonderie sur du cuivre (Usines)'};
 function ficheHTML(k){const Kk=K[k],h=[];

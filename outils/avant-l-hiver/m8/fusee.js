@@ -336,13 +336,13 @@ if(FUSEE){
   {t:'6. Le vrai courant',k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
     <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>
     <p><b>Attention</b> : elle fume. Chaque cheminée fait monter la <b>signature</b> de l'usine (en haut à droite)… et quelque chose l'écoute.</p>`},
-  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon d\'obus',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
-    prog:()=>S.atk&&S.atk.ph==='annonce'?'barge dans '+mmss(S.atk.t):nbK('canon')?'amène-lui des obus':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1)||!!(S.atk&&S.atk.ph!=='annonce'),lire:()=>`
+  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon de munitions',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
+    prog:()=>S.atk&&S.atk.ph==='annonce'?'barge dans '+mmss(S.atk.t):nbK('canon')?'amène-lui des munitions':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1)||!!(S.atk&&S.atk.ph!=='annonce'),lire:()=>`
     <p>« Une barge approche ! » Le radar capte une <b>barge de débarquement</b>, au sud-ouest : elle accostera sur la plage dans <b>2 min 30</b> avec des <b>saboteurs</b>, des robots qui courent droit sur tes <b>éoliennes et ta centrale</b> pour les mettre en panne. Ils ne touchent pas aux tapis.</p>
-    <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>obus</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>`},
+    <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>munitions</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>`},
   {t:'8. Le débarquement',obj:'Repousser le débarquement',prog:()=>{const A=S.atk;return!A?'':A.ph==='annonce'?'barge dans '+mmss(A.t):viv()+' robot'+(viv()>1?'s':'')+' · '+A.kills+' détruit'+(A.kills>1?'s':'')},done:()=>S.atkN>=1,lire:()=>`
     <p>${S.atk&&S.atk.ph==='annonce'?'La barge arrive dans '+mmss(S.atk.t)+'.':'La barge est là !'} Si un saboteur atteint une éolienne ou la centrale, il la met <b>en panne</b> : elle s'arrête. Une fois la zone sûre, les <b>drones du hangar</b> viendront la réparer.</p>
-    <p>Un deuxième canon, ou plus d'obus, ne seraient pas de trop. Les vitesses ×2 et ×4 sont en haut à droite.</p>`},
+    <p>Un deuxième canon, ou plus de munitions, ne seraient pas de trop. Les vitesses ×2 et ×4 sont en haut à droite.</p>`},
   {t:'9. Le site de lancement',k:()=>siteLoin()?'depot':'asm1',at:()=>siteLoin()?'hangar2':'site',obj:'Livrer le satellite au site de lancement',
     prog:()=>Object.entries(siteNeed()).map(([r,q])=>Math.min(q,Math.floor(S.site.have[r]||0))+'/'+q+' '+rn(r)).join(' · '),done:()=>S.site.ph!=='charge',lire:()=>`
     <p>${S.atk?'Attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' détruit'+(S.atk.kills>1?'s':'')+'. ':''}Cap sur la fusée ! Le <b>site de lancement</b> attend le premier satellite : <b>20 plaques, 20 béton et 20 lingots</b>, livrés par tapis dans ses <b>trémies</b> (ses cinq trappes, côté ouest et sur les côtés).</p>
@@ -381,7 +381,7 @@ function usineTuto(){const n0=S.b.length;S.fz.free=true;
     const sm=P('smelter',tuSpot('smelter'));link(dF,sm);link(sm,h);
     const dC=P('drill',tuSpot('calc')),cim=P('cim',tuSpot('cim'));link(dC,cim);link(cim,h);
     const dK=P('drill',tuSpot('charbon')),gen=P('gen',tuSpot('gen'));link(dK,gen);if(gen){gen.inv.charbon=6;gen.fuel=10}
-    // les obus : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
+    // les munitions : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
     const sm2=dF&&P('smelter',findSpot('smelter',dF.x+dF.fw+4,dF.y-6,14));
     const pa=sm2&&findSpot('asm1',sm2.x+sm2.fw+3,sm2.y,12),as=pa&&P('asm1',pa);
     if(dF&&sm2){const dF2=P('drill',findSpot('drill',dF.x,dF.y,10));link(dF2||dF,sm2)}link(sm2,as);

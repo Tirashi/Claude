@@ -4215,7 +4215,7 @@ function accept(t,it,m){
     if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
     t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
   if(t.k==='depot'){S.st[it]+=1;cnt(S.recu||(S.recu={}),it);fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
-  if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : l'obus continue vers la sortie
+  if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : la munition continue vers la sortie
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
     if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
@@ -4233,7 +4233,7 @@ const missOf=k=>Object.entries(K[k].cost).filter(([r,q])=>(S.st[r]||0)<q).map(([
 const missTxt=k=>missOf(k).map(([r,n])=>n+' '+rn(r)).join(' et ');
 const inOk=p=>{const t=bAt(p.x,p.y);return!!t&&feeds(t,p.x+D[p.d][0],p.y+D[p.d][1])===p.d};
 const outOk=p=>{const t=bAt(p.x,p.y);return!!t&&isNode(t)&&!(t.k==='belt'&&t.d===opp(p.d))};
-function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus d\'obus : amène-lui un tapis d\'obus':null;
+function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus de munitions : amène-lui un tapis de munitions':null;
   if(!isMach(b))return null;if(b.k==='gen')return b.inv.charbon>0||b.fuel>0?null:'plus de charbon';
   if(kwOf(b)&&!b.cov)return'pas de courant : poteau ou éolienne à moins de 7 cases';
   if(b.out.length>=2)return'sortie bouchée : rien ne prend sa production';
@@ -5471,22 +5471,22 @@ window.R3HOOK=styleHook('A');
 
 /* ---------- Avant l'hiver, maquette 11 : le Refuge, l'hiver et les raids (chargé après style.js, avant ui.js) ----------
    Le village est remplacé par un seul bâtiment, le Refuge, chauffé au charbon de l'entrepôt central. L'hiver ralentit
-   les foreuses ; à l'automne, des drones viennent voler les réserves (charbon d'abord) ; les canons, nourris d'obus fabriqués par l'assembleuse I,
+   les foreuses ; à l'automne, des drones viennent voler les réserves (charbon d'abord) ; les canons, nourris de munitions fabriqués par l'assembleuse I,
    les abattent. Chaleur à zéro = partie perdue ; hiver tenu = des survivants arrivent. */
 const HEATR=[.22,.1,.45,1.2];// charbon brûlé par habitant et par minute, selon la saison
-const CANON={cap:20,range:26,rate:.8,hit:.75};// obus en réserve, portée (cases), cadence (s), chance de toucher
+const CANON={cap:20,range:26,rate:.8,hit:.75};// munitions en réserve, portée (cases), cadence (s), chance de toucher
 const DRONE={v:10,alt:11,low:4.2,loot:8,hp:3};
 // l'assembleuse I : une entrée, une sortie, une recette au choix (cad = objets sortis par minute)
-const R1={obus:{nom:'Obus',inp:{lingot:1},out:'obus',n:2,cad:20,txt:'1 lingot de fer → 2 obus'},
+const R1={obus:{nom:'Munitions',inp:{lingot:1},out:'obus',n:2,cad:20,txt:'1 lingot de fer → 2 munitions'},
   fil:{nom:'Fil de cuivre',inp:{lcuivre:1},out:'fil',n:2,cad:30,tech:'cuivre',txt:'1 lingot de cuivre → 2 fils'},
   plaque:{nom:'Plaques de fer',inp:{lingot:3},out:'plaque',n:2,cad:10,tech:'usinage',txt:'3 lingots de fer → 2 plaques'}};
 if(REF){
-  RES.push('obus');RN.obus='Obus';RC.obus='Obus';
+  RES.push('obus');RN.obus='Munitions';RC.obus='Munitions';
   // premier équilibrage, façon Satisfactory : une foreuse (30 / min) nourrit deux fonderies (15 / min)
   K.drill.cad=30;K.drill.desc='Se pose sur un gisement (au moins la moitié de l\'empreinte) : 30 minerais / min, de quoi nourrir deux fonderies. Fer, charbon, puis cuivre avec le pack Cuivre.';
   K.refuge={nom:'Le Refuge',w:12,h:9,cost:{},desc:'La ville fortifiée des derniers humains. Un seul besoin : la chaleur. Elle brûle le charbon de l\'entrepôt central (conduite enterrée), beaucoup plus l\'hiver. Si la chaleur tombe à zéro, la partie est perdue.'};
-  K.canon={nom:'Canon de défense',court:'Canon',w:3,h:3,cost:{bois:6,lingot:6},in:[[2,1]],out:[[0,1]],desc:'Abat les drones à portée (26 cases). Il tire des obus, qu\'une assembleuse I fabrique et qu\'un tapis lui amène. Plein, il laisse passer les obus par sa sortie : on enchaîne plusieurs canons sur une même ligne.'};
-  K.asm1={nom:'Assembleuse I',court:'Assembleuse I',w:6,h:5,cost:{bois:6,lingot:8},kw:3,colon:1,in:[[2,2]],out:[[0,2]],desc:'Une entrée, une sortie, une recette au choix (dans sa fiche) : obus, fil de cuivre (pack Cuivre) ou plaques de fer (pack Usinage). Remplace la tréfilerie et la presse.'};
+  K.canon={nom:'Canon de défense',court:'Canon',w:3,h:3,cost:{bois:6,lingot:6},in:[[2,1]],out:[[0,1]],desc:'Abat les drones à portée (26 cases). Il tire des munitions, qu\'une assembleuse I fabrique et qu\'un tapis lui amène. Plein, il laisse passer les munitions par sa sortie : on enchaîne plusieurs canons sur une même ligne.'};
+  K.asm1={nom:'Assembleuse I',court:'Assembleuse I',w:6,h:5,cost:{bois:6,lingot:8},kw:3,colon:1,in:[[2,2]],out:[[0,2]],desc:'Une entrée, une sortie, une recette au choix (dans sa fiche) : munitions, fil de cuivre (pack Cuivre) ou plaques de fer (pack Usinage). Remplace la tréfilerie et la presse.'};
   K.asm.nom='Assembleuse II';K.asm.court='Assembleuse II';
   for(const k of['fishery','zone','market','wire','press']){const i=TOOLS.findIndex(t=>t.k===k);if(i>=0)TOOLS.splice(i,1)}
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='asm'),0,{k:'asm1',key:'7'});
@@ -5507,7 +5507,7 @@ function refugeRecs(RECS,SUPPLY,RECETTE){
   for(let i=RECS.length-1;i>=0;i--)if(['fishery','wire','press'].includes(RECS[i].by))RECS.splice(i,1);
   const j=RECS.findIndex(x=>x.by==='asm');
   RECS.splice(j,0,...['obus','fil','plaque'].map(r=>({r:R1[r].out,by:'asm1',inp:R1[r].inp,n:R1[r].n,rate:R1[r].cad,tech:R1[r].tech})));
-  for(const r of['fer','cuivre','charbon'])SUPPLY[r][1]=K.drill.cad;SUPPLY.fil=['assembleuse I sur le fil',30];SUPPLY.plaque=['assembleuse I sur les plaques',10];SUPPLY.obus=['assembleuse I sur les obus',20];
+  for(const r of['fer','cuivre','charbon'])SUPPLY[r][1]=K.drill.cad;SUPPLY.fil=['assembleuse I sur le fil',30];SUPPLY.plaque=['assembleuse I sur les plaques',10];SUPPLY.obus=['assembleuse I sur les munitions',20];
   RECETTE.asm1='selon la recette choisie'}
 function refInit(){if(!S.ref){S.ref={pop:40,heat:100,use:0,cold:false,saved:0};S.drones=[];S.fxq=[];S.sig=0;S.raid=null;S.vole={};S.abattus=0;S.over=false}}
 const durR=m=>m>=90?'longtemps':m*60<90?Math.round(m*60)+' s':String(+m.toFixed(1)).replace('.',',')+' min';// la saison ne dure que 1 min 30
@@ -5518,7 +5518,7 @@ function refugeSeason(s,si){refInit();if(S.seasonLast<0)return;
   if(s===0){S.ref.pop+=12;S.ref.saved++;toast('Le printemps ! Un bateau de survivants accoste : +12 habitants ('+S.ref.pop+' au Refuge). Il faudra plus de chaleur l\'hiver prochain.','ok');sfx('plan')}
   else if(s===1)toast('L\'été : tout tourne à fond… mais chaque cheminée fait monter la signature que repèrent les robots.','ok');
   else if(s===2){const n=raidSize();S.raid={t:40,n,ph:'annonce',tot:n,abat:0,vole:{}};
-    toast('L\'automne. Radar : '+n+' drones en approche, arrivée dans 40 s. Ils viennent voler les réserves de l\'entrepôt (charbon d\'abord) : un canon (K), nourri d\'obus par tapis, les abat. Les obus sortent d\'une assembleuse I (touche 7).','warn');
+    toast('L\'automne. Radar : '+n+' drones en approche, arrivée dans 40 s. Ils viennent voler les réserves de l\'entrepôt (charbon d\'abord) : un canon (K), nourri de munitions par tapis, les abat. Les munitions sortent d\'une assembleuse I (touche 7).','warn');
     if(typeof tone==='function'){tone(880,.18,'square',.05);tone(660,.18,'square',.05,null,.25);tone(880,.18,'square',.05,null,.5)}}
   else if(s===3)toast('L\'hiver : les foreuses tournent 40 % moins vite et le Refuge brûle '+nf(+(S.ref.pop*HEATR[3]).toFixed(1))+' charbon par minute.','warn')}
 function refugeStep(dt,s){refInit();const R=S.ref;
@@ -5572,8 +5572,8 @@ const RINSP={
   refuge(b,L){const R=S.ref;return L('Habitants',R.pop)+L('Chaleur',Math.round(R.heat)+' %',R.heat<35?'bad':'ok')+L('Brûle ('+SAISONS[S.season].toLowerCase()+')',nf(+R.use.toFixed(1))+' charbon / min')+
     L('Brûlera l\'hiver',nf(+(R.pop*HEATR[3]).toFixed(1))+' charbon / min')+L('Réserve (entrepôt)',Math.floor(S.st.charbon)+' charbon',S.st.charbon<1?'bad':'ok')+
     `<div class="tip">Chaque hiver tenu, des survivants arrivent au printemps : la consommation monte. Dans le vrai jeu, ils font tourner les laboratoires.</div>`},
-  canon(b,L){const t=b.tgt&&S.drones.find(d=>d.id===b.tgt);return L('Obus',Math.floor(b.ammo)+' / '+CANON.cap,b.ammo<1?'bad':'ok')+L('Portée',CANON.range+' cases')+L('Cadence','1 tir / '+nf(CANON.rate)+' s')+
-    `<div class="st ${t?b.ammo>=1?'ok':'bad':''}">${t?b.ammo>=1?'Fait feu !':'Une cible, mais plus d\'obus !':'Veille'}</div><div class="tip">Une <b>assembleuse I</b> réglée sur les obus (1 lingot de fer → 2 obus) et un tapis jusqu\'à sa trappe d\'entrée. Plein, le canon laisse passer les obus par sa sortie : enchaîne plusieurs canons sur la même ligne.</div>`},
+  canon(b,L){const t=b.tgt&&S.drones.find(d=>d.id===b.tgt);return L('Munitions',Math.floor(b.ammo)+' / '+CANON.cap,b.ammo<1?'bad':'ok')+L('Portée',CANON.range+' cases')+L('Cadence','1 tir / '+nf(CANON.rate)+' s')+
+    `<div class="st ${t?b.ammo>=1?'ok':'bad':''}">${t?b.ammo>=1?'Fait feu !':'Une cible, mais plus de munitions !':'Veille'}</div><div class="tip">Une <b>assembleuse I</b> réglée sur les munitions (1 lingot de fer → 2 munitions) et un tapis jusqu\'à sa trappe d\'entrée. Plein, le canon laisse passer les munitions par sa sortie : enchaîne plusieurs canons sur la même ligne.</div>`},
   depot(b,L){return RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le charbon d'ici chauffe le <b>Refuge</b>. C'est la cible des drones à l'automne : place des canons à côté.</div>`}};
 // choix de la recette : une tuile par recette, ce qui entre et ce qui sort en icônes, le débit ; cadenas si le pack manque
 function recChooser(b){return`<div class="recs">${Object.entries(R1).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],[r,n]=Object.entries(R.inp)[0];
@@ -5583,7 +5583,7 @@ function refugeIntro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette 11 :
   <p>Pour sentir le rythme de la boucle retenue. <b>Nouveau</b> : une foreuse sort 30 minerais / min (de quoi nourrir deux fonderies), l'assembleuse I a des recettes, Maj + glisser pose une rangée de bâtiments. Une saison dure <b>1 min 30</b> (le jeu en aurait 8 à 10) ; les vitesses ×2 et ×4 en haut à droite.</p>
   <p><b>Le Refuge</b> (à gauche de l'entrepôt) remplace le village : un seul besoin, <b>la chaleur</b>. Il brûle le charbon de l'<b>entrepôt central</b>, un peu au printemps, beaucoup en automne, énormément l'hiver. Chaleur à zéro : la partie est perdue. Hiver tenu : des survivants arrivent au printemps… et il faudra plus de charbon.</p>
   <p><b>L'hiver</b> ralentit les foreuses de 40 % : il faut avoir rempli la réserve avant.</p>
-  <p><b>À l'automne, un raid</b> : des drones viennent voler les réserves de l'entrepôt, le charbon d'abord. Le <b>canon</b> (touche K, catégorie Défense) les abat s'il a des obus : amène-lui des <b>obus</b> par tapis. Ils sortent d'une <b>assembleuse I</b> (touche 7) réglée sur les obus : 1 lingot de fer → 2 obus. Plein, un canon laisse passer les obus vers le suivant. Plus ton usine fume et consomme (la <b>signature</b>), plus le raid est gros. Dans le jeu, il n'y aurait pas de raid la première année.</p>
+  <p><b>À l'automne, un raid</b> : des drones viennent voler les réserves de l'entrepôt, le charbon d'abord. Le <b>canon</b> (touche K, catégorie Défense) les abat s'il a des munitions : amène-lui des <b>munitions</b> par tapis. Ils sortent d'une <b>assembleuse I</b> (touche 7) réglée sur les munitions : 1 lingot de fer → 2 munitions. Plein, un canon laisse passer les munitions vers le suivant. Plus ton usine fume et consomme (la <b>signature</b>), plus le raid est gros. Dans le jeu, il n'y aurait pas de raid la première année.</p>
   <p>Les livraisons au port restent là pour débloquer le cuivre, en attendant les laboratoires. Plus de pêche ni de marché.</p>
   <p>Pour commencer : touche <b>1</b>, puis trace des tapis le long des chevrons jaunes pour amener le charbon de la deuxième foreuse à l'entrepôt.</p>
   <div class="acts"><button class="on" id="go">Commencer</button></div>`);$('#go').onclick=()=>{audioInit();closeModal();S.paused=false}}
@@ -5617,7 +5617,7 @@ const REFHOOK={
       return{anim(dt,t){const h=S.ref?S.ref.heat/100:1;win.emissiveIntensity=.15+.9*h;win.color.setRGB(.55+.45*h,.6+.22*h,.75-.27*h);coal.visible=S.st.charbon>=1;fl.rotation.y=Math.sin(t*1.7)*.25},
         em:[{p:[4.6,B+6.8,1.9],rate:.9,s0:.5,s1:2.2,vy:1.2,life:4,heat:1},{p:[-3.6,B+2.9,-2.2],rate:.25,s0:.3,s1:1,vy:.8,life:2.5,heat:1}]}};
     MODEL.asm1=(g,b)=>MODEL.press(g,b);// l'assembleuse I reprend la presse (même empreinte)
-    // le canon antiaérien : fosse octogonale en béton (ouverte côté trappes), coffres à obus, plateforme tournante,
+    // le canon antiaérien : fosse octogonale en béton (ouverte côté trappes), coffres à munitions, plateforme tournante,
     // affût blindé à bouclier incliné, deux tubes à frein de bouche qui reculent au tir
     MODEL.canon=(g,b)=>{const B=.16,gm=mat('#5a6650',{roughness:.6,metalness:.35}),gmD=mat('#3d463a',{roughness:.55,metalness:.45}),cz=mat('#8f8b82',{roughness:.95}),
         brass=mat('#c9952e',{roughness:.35,metalness:.75}),hz=mat('#d9a520',{roughness:.6});
@@ -5823,9 +5823,9 @@ const TUS=[
     ${S.st.charbon<besoinHiver()?`<p class="tuobj"><b>Attention</b> : la réserve (${Math.floor(S.st.charbon)} charbon) ne tiendra pas tout l'hiver. Vite, une foreuse de charbon de plus !</p>`:''}<p>Le tutoriel s'arrête là : tu as tout ce qu'il faut. Si la réserve tient l'hiver, des survivants accosteront au printemps… et il faudra plus de chaleur.</p>
     <p>Quelques outils : <b>Maj + glisser</b> pose une rangée de bâtiments ; <b>Tab</b> ouvre la vue plan (copier-coller) ; <b>J</b> les recettes ; <b>B</b> le bilan des flux ; <b>I</b> la pipette. Une flèche de trappe <b>verte</b> touche déjà un tapis dans le bon sens ; une pastille au-dessus d'une machine dit ce qui lui manque.</p>
     <p>Le radar reste muet… pour l'instant.</p>`},
-  {t:'Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',obj:'Charger un canon d\'obus avant l\'automne',prog:()=>nbK('canon')?'amène-lui des obus':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1),lire:()=>`
+  {t:'Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',obj:'Charger un canon de munitions avant l\'automne',prog:()=>nbK('canon')?'amène-lui des munitions':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1),lire:()=>`
     <p>« Ils nous ont trouvés. » À l'automne, des drones viendront voler les réserves de l'entrepôt, le charbon d'abord. Ils ne détruisent rien… mais un hiver sans charbon suffit.</p>
-    <p>Le <b>canon</b> (touche <b>K</b>) les abat s'il a des <b>obus</b>. Les obus sortent d'une <b>assembleuse I</b> (touche <b>7</b>) : 1 lingot donne 2 obus. Relie l'assembleuse au canon par un tapis ; plein, un canon laisse passer les obus vers le suivant.</p>`}];
+    <p>Le <b>canon</b> (touche <b>K</b>) les abat s'il a des <b>munitions</b>. Les munitions sortent d'une <b>assembleuse I</b> (touche <b>7</b>) : 1 lingot donne 2 munitions. Relie l'assembleuse au canon par un tapis ; plein, un canon laisse passer les munitions vers le suivant.</p>`}];
 const val=v=>typeof v==='function'?v():v;
 function tuCur(){const T=S&&S.tu;return T&&!T.off?TUS[T.i]:null}
 function tuCible(){return S&&S.tu&&!S.modal?S.tu.cible:null}
@@ -6229,13 +6229,13 @@ if(FUSEE){
   {t:'6. Le vrai courant',k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
     <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>
     <p><b>Attention</b> : elle fume. Chaque cheminée fait monter la <b>signature</b> de l'usine (en haut à droite)… et quelque chose l'écoute.</p>`},
-  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon d\'obus',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
-    prog:()=>S.atk&&S.atk.ph==='annonce'?'barge dans '+mmss(S.atk.t):nbK('canon')?'amène-lui des obus':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1)||!!(S.atk&&S.atk.ph!=='annonce'),lire:()=>`
+  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon de munitions',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
+    prog:()=>S.atk&&S.atk.ph==='annonce'?'barge dans '+mmss(S.atk.t):nbK('canon')?'amène-lui des munitions':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1)||!!(S.atk&&S.atk.ph!=='annonce'),lire:()=>`
     <p>« Une barge approche ! » Le radar capte une <b>barge de débarquement</b>, au sud-ouest : elle accostera sur la plage dans <b>2 min 30</b> avec des <b>saboteurs</b>, des robots qui courent droit sur tes <b>éoliennes et ta centrale</b> pour les mettre en panne. Ils ne touchent pas aux tapis.</p>
-    <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>obus</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>`},
+    <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>munitions</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>`},
   {t:'8. Le débarquement',obj:'Repousser le débarquement',prog:()=>{const A=S.atk;return!A?'':A.ph==='annonce'?'barge dans '+mmss(A.t):viv()+' robot'+(viv()>1?'s':'')+' · '+A.kills+' détruit'+(A.kills>1?'s':'')},done:()=>S.atkN>=1,lire:()=>`
     <p>${S.atk&&S.atk.ph==='annonce'?'La barge arrive dans '+mmss(S.atk.t)+'.':'La barge est là !'} Si un saboteur atteint une éolienne ou la centrale, il la met <b>en panne</b> : elle s'arrête. Une fois la zone sûre, les <b>drones du hangar</b> viendront la réparer.</p>
-    <p>Un deuxième canon, ou plus d'obus, ne seraient pas de trop. Les vitesses ×2 et ×4 sont en haut à droite.</p>`},
+    <p>Un deuxième canon, ou plus de munitions, ne seraient pas de trop. Les vitesses ×2 et ×4 sont en haut à droite.</p>`},
   {t:'9. Le site de lancement',k:()=>siteLoin()?'depot':'asm1',at:()=>siteLoin()?'hangar2':'site',obj:'Livrer le satellite au site de lancement',
     prog:()=>Object.entries(siteNeed()).map(([r,q])=>Math.min(q,Math.floor(S.site.have[r]||0))+'/'+q+' '+rn(r)).join(' · '),done:()=>S.site.ph!=='charge',lire:()=>`
     <p>${S.atk?'Attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' détruit'+(S.atk.kills>1?'s':'')+'. ':''}Cap sur la fusée ! Le <b>site de lancement</b> attend le premier satellite : <b>20 plaques, 20 béton et 20 lingots</b>, livrés par tapis dans ses <b>trémies</b> (ses cinq trappes, côté ouest et sur les côtés).</p>
@@ -6274,7 +6274,7 @@ function usineTuto(){const n0=S.b.length;S.fz.free=true;
     const sm=P('smelter',tuSpot('smelter'));link(dF,sm);link(sm,h);
     const dC=P('drill',tuSpot('calc')),cim=P('cim',tuSpot('cim'));link(dC,cim);link(cim,h);
     const dK=P('drill',tuSpot('charbon')),gen=P('gen',tuSpot('gen'));link(dK,gen);if(gen){gen.inv.charbon=6;gen.fuel=10}
-    // les obus : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
+    // les munitions : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
     const sm2=dF&&P('smelter',findSpot('smelter',dF.x+dF.fw+4,dF.y-6,14));
     const pa=sm2&&findSpot('asm1',sm2.x+sm2.fw+3,sm2.y,12),as=pa&&P('asm1',pa);
     if(dF&&sm2){const dF2=P('drill',findSpot('drill',dF.x,dF.y,10));link(dF2||dF,sm2)}link(sm2,as);
@@ -6759,7 +6759,7 @@ if(window.B3D&&B3D.ok){
           put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
-        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},
+        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},
       // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
       trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
       // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)
@@ -7172,16 +7172,16 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
 /* ======================================================================
    Maquette 20 (retour du 15/12) : la base de chasseurs, première défense mobile.
    Deux petits chasseurs à soufflantes, posés sur la base. On la nourrit par tapis
-   d'obus (1 obus = 3 tirs) et de charbon (le carburant : 1 charbon = 20 s de vol).
+   de munitions (1 munition = 3 tirs) et de charbon (le carburant : 1 charbon = 20 s de vol).
    Dès qu'un robot entre dans son rayon de patrouille, un chasseur plein décolle,
    tourne autour de lui en tirant, et rentre se ravitailler quand il n'a plus
    de munitions ou juste assez de carburant pour revenir. Peu puissants : 6 tirs,
    une chance sur deux et demie de rater, un robot a 4 points de vie.
    ====================================================================== */
-const CH={n:2,patrol:70,v:15,alt:8,range:7,rate:.9,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
+const CH={n:2,patrol:70,v:19,vz:7,vire:2.4,alt:9,altTir:3.5,degage:1.1,rafale0:4,rafale:4,cadRafale:.09,range:11,rate:1.6,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
 if(window.CHASSE){
   K.nid={nom:'Base de chasseurs',court:'Chasseurs',w:7,h:7,cost:{bois:10,lingot:10},in:[[2,1],[2,5]],
-    desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des obus (munitions) et du charbon (carburant).'};
+    desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des munitions et du charbon (carburant).'};
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='rm'),0,{k:'nid',key:'Y'});
   {const c=CATS.find(c=>c.id==='def');if(c&&!c.ks.includes('nid'))c.ks.push('nid')}
   ICON.nid='<path d="M4 13l8-3 8 3-8 2z"/><path d="M12 10V6M9 18h6"/>';LBL.nid='CHASSEURS';
@@ -7190,11 +7190,11 @@ if(window.CHASSE){
     if(it==='charbon'&&(t.chb||0)<CH.stock){t.chb=(t.chb||0)+1;cnt(S.fl.c,'charbon');return true}
     return false})(accept);
   causeOf=(f=>function(b){if(b.k!=='nid')return f(b);const P=chOf(b);if(P.some(c=>c.fuel<8&&!(b.chb>0)))return'plus de charbon : les chasseurs ne peuvent pas décoller';
-    if(P.some(c=>c.ammo<1&&!(b.ob>0)))return'plus d\'obus : les chasseurs n\'ont rien à tirer';return null})(causeOf);
+    if(P.some(c=>c.ammo<1&&!(b.ob>0)))return'plus de munitions : les chasseurs n\'ont rien à tirer';return null})(causeOf);
   RINSP.nid=(b,L)=>{const P=chOf(b),et={dock:'au sol',decol:'décolle',vol:'en chasse',retour:'rentre'};
-    return L('Obus en réserve',(b.ob||0)+' / '+CH.stock,(b.ob||0)<1?'bad':'ok')+L('Charbon en réserve',(b.chb||0)+' / '+CH.stock,(b.chb||0)<1?'bad':'ok')+L('Patrouille',CH.patrol+' cases')+
+    return L('Munitions en réserve',(b.ob||0)+' / '+CH.stock,(b.ob||0)<1?'bad':'ok')+L('Charbon en réserve',(b.chb||0)+' / '+CH.stock,(b.chb||0)<1?'bad':'ok')+L('Patrouille',CH.patrol+' cases')+
       P.map((c,i)=>L('Chasseur '+(i+1),et[c.st]+' · '+Math.floor(c.fuel)+' s · '+c.ammo+' tirs',c.st==='dock'&&(c.fuel<8||c.ammo<1)?'bad':'')).join('')+
-      `<div class="tip">Un obus donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
+      `<div class="tip">Une munition donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
 }
 function chOf(b){return(S.ch||[]).filter(c=>c.b===b.id)}
 // les aires du modèle Blender (semifutur.basechasseurs : x = 1,4, z = ±1,65, dessus à 0,27)
@@ -7208,21 +7208,38 @@ function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
       if(c.ref<=0){c.ref=1;if(c.fuel<=CH.fuel-CH.parCharbon&&b.chb>0){b.chb--;c.fuel+=CH.parCharbon}else if(c.ammo<=CH.tirs-CH.parObus&&b.ob>0){b.ob--;c.ammo+=CH.parObus}}
       if(c.fuel>=8&&c.ammo>=1&&vivants.some(près)){c.st='decol';try{tone(260,.5,'sawtooth',.018,520)}catch(e){}}continue}
     c.fuel=Math.max(0,c.fuel-dt);c.cd-=dt;
-    if(c.st==='decol'){c.y+=dt*5;if(c.y>=CH.alt){c.y=CH.alt;c.st='vol'}continue}
+    // décollage : à la verticale, vite, puis il part en avant
+    if(c.st==='decol'){c.y=Math.min(CH.alt,c.y+dt*CH.vz);c.sp=0;c.climb=1;if(c.y>=CH.alt-.3){c.st='vol';c.ph='approche'}continue}
     const dB=Math.hypot(c.x-bc.x,c.z-bc.y);
     if(c.st==='vol'){let r=c.tgt&&vivants.find(q=>q.id===c.tgt);if(!r||!près(r)){r=null;let bd=1e9;for(const q of vivants){if(!près(q))continue;const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;r=q}}c.tgt=r&&r.id}
-      if(!r||c.ammo<1||c.fuel<=dB/CH.v+3){c.st='retour';c.tgt=null}
-      else{c.a+=dt*.9;const gx=r.x+Math.cos(c.a)*4.5,gz=r.z+Math.sin(c.a)*4.5;chVole(c,gx,gz,dt);
-        const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<=CH.range&&c.cd<=0){c.cd=CH.rate;c.ammo--;const ok=Math.random()<CH.hit;
-          (S.chfx||(S.chfx=[])).push({x0:c.x,y0:c.y-.2,z0:c.z,x1:r.x+(ok?0:(Math.random()-.5)*2.5),z1:r.z+(ok?0:(Math.random()-.5)*2.5),t:.14});try{tone(1300,.04,'square',.012,700)}catch(e){}
-          if(ok){r.hp-=CH.dmg;r.hit=.25;if(r.hp<=0)sabMort(r)}}}}
-    if(c.st==='retour'){const ty=dB<3?Math.max(pad.y,c.y-dt*4):CH.alt;chVole(c,pad.x,pad.z,dt);c.y+=(ty-c.y)*Math.min(1,dt*3);
-      if(Math.hypot(c.x-pad.x,c.z-pad.z)<.15&&c.y<=pad.y+.05){c.st='dock';c.yaw=-b.d*Math.PI/2;c.ref=.5}
-      else if(c.fuel<=0&&dB>2){c.fuel=0}// en panne sèche, il plane jusqu'à la base (on ne perd pas l'appareil dans la maquette)
-    }}
+      if(!r||(c.ammo<1&&!c.rafale)||c.fuel<=dB/CH.v+3){c.st='retour';c.tgt=null}
+      else{const d=Math.hypot(r.x-c.x,r.z-c.z),cap=Math.atan2(r.z-c.z,r.x-c.x),ecart=Math.abs((cap-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI);
+        // passe de mitraillage : il fonce sur la cible en piquant, tire une rafale quand il l'a dans le nez, la dépasse
+        // en remontant, s'éloigne un peu, puis fait demi-tour pour la passe suivante
+        if(c.ph==='approche'){chVol(c,r.x,r.z,d<16?CH.altTir:CH.alt,CH.v,dt);
+          if(d<=CH.range&&ecart<.45&&c.cd<=0&&c.ammo>=1&&!c.rafale){c.rafale=CH.rafale;c.cd=CH.rate;c.ammo--}
+          if(d<2.5||(c.rafale===0&&d<CH.range*.6)){c.ph='degage';c.tph=CH.degage}}
+        else{chVol(c,c.x+Math.cos(c.yaw)*10,c.z+Math.sin(c.yaw)*10,CH.alt,CH.v*1.1,dt);c.tph-=dt;if(c.tph<=0)c.ph='approche'}
+        // la rafale : quelques balles à la suite, en traçantes, depuis les deux canons
+        if(c.rafale>0){c.tr=(c.tr||0)-dt;if(c.tr<=0){c.tr=CH.cadRafale;c.rafale--;const ok=ecart<.6&&d<=CH.range+2&&Math.random()<CH.hit;
+          const sd=c.rafale%2?1:-1,ox=-Math.sin(c.yaw)*.12*sd,oz=Math.cos(c.yaw)*.12*sd;
+          (S.chfx||(S.chfx=[])).push({x0:c.x+Math.cos(c.yaw)*.4+ox,y0:c.y-.15,z0:c.z+Math.sin(c.yaw)*.4+oz,x1:r.x+(ok?(Math.random()-.5)*.4:(Math.random()-.5)*3),z1:r.z+(ok?(Math.random()-.5)*.4:(Math.random()-.5)*3),t:.09});
+          try{tone(1500+Math.random()*200,.03,'square',.01,800)}catch(e){}
+          if(ok){r.hp-=CH.dmg/CH.rafale0;r.hit=.25;if(r.hp<=0&&r.st!=='mort')sabMort(r)}}}}}
+    if(c.st==='retour'){c.rafale=0;const dp=Math.hypot(c.x-pad.x,c.z-pad.z);
+      // de loin : il revient à pleine vitesse ; à l'approche, il freine et se met en stationnaire au-dessus de l'aire, puis descend franchement
+      if(dp>7)chVol(c,pad.x,pad.z,CH.alt,CH.v,dt);
+      else{const v=Math.max(2,Math.min(CH.v,dp*2.2)),k=Math.min(1,v*dt/Math.max(dp,1e-3));c.x+=(pad.x-c.x)*k;c.z+=(pad.z-c.z)*k;c.sp=v;c.bank*=.9;
+        const ya=-b.d*Math.PI/2;c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*3);
+        const ty=dp<.8?pad.y:Math.max(pad.y+2,CH.alt*Math.min(1,dp/7));c.climb=Math.sign(ty-c.y);c.y+=Math.sign(ty-c.y)*Math.min(Math.abs(ty-c.y),dt*CH.vz)}
+      if(dp<.08&&c.y<=pad.y+.02){c.st='dock';c.x=pad.x;c.z=pad.z;c.y=pad.y;c.yaw=-b.d*Math.PI/2;c.ref=.5;c.bank=0;c.sp=0}}}
   S.ch=L.filter(c=>!c.gone)}
-function chVole(c,x,z,dt){const dx=x-c.x,dz=z-c.z,L=Math.hypot(dx,dz);if(L<1e-3)return;const s=Math.min(CH.v*dt,L);c.x+=dx/L*s;c.z+=dz/L*s;
-  const ya=Math.atan2(dz,dx);c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*6)}
+// vol d'avion : virage au taux maximal (il trace des courbes, ne pivote pas sur place), vitesse qui monte et descend, altitude qui suit,
+// roulis tiré du taux de virage (pour l'affichage)
+function chVol(c,x,z,ty,v,dt){const cap=Math.atan2(z-c.z,x-c.x),dif=(cap-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI,tr=Math.max(-CH.vire*dt,Math.min(CH.vire*dt,dif));
+  c.yaw+=tr;c.bank=(c.bank||0)+(Math.max(-.9,Math.min(.9,tr/dt*.45))-(c.bank||0))*Math.min(1,dt*5);
+  const vv=Math.abs(dif)>1.6?v*.75:v;c.sp=(c.sp||0)+(vv-(c.sp||0))*Math.min(1,dt*2.5);c.x+=Math.cos(c.yaw)*c.sp*dt;c.z+=Math.sin(c.yaw)*c.sp*dt;
+  const dy=ty-c.y;c.climb=Math.sign(dy)*Math.min(1,Math.abs(dy)/2);c.y+=Math.sign(dy)*Math.min(Math.abs(dy),dt*CH.vz)}
 if(window.CHASSE){
   refugeStep=(f=>function(dt){f(dt);if(S.gh)chStep(dt)})(refugeStep);// fusee.js a déjà mis fuseeStep à la place de refugeStep
   newGame=(f=>function(){f();S.ch=[];S.chfx=[]})(newGame);
@@ -7231,7 +7248,7 @@ if(window.CHASSE){
     models(M,H){if(base.models)base.models(M,H);const{T,mat,box,cyl,slab,glow}=H;
       const conc=mat('#9a9890',{roughness:.95}),dark=mat('#2a2e33',{roughness:.6}),yel=mat('#e2ad2b',{roughness:.5}),wall=mat('#d3d6d4',{roughness:.6,metalness:.12}),
         blue=mat('#2f5f86',{roughness:.5,metalness:.3}),stl=mat('#8a939b',{roughness:.42,metalness:.6}),org=mat('#d8682a',{roughness:.55});
-      // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses d'obus aux entrées
+      // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses de munitions aux entrées
       const bl=M.nid;// déjà branché sur le modèle Blender par modeles3d.js (chargé avant) : on garde le code pour la touche M
       const code=(g,b)=>{const B=.16;slab(g,4,4,conc);
         for(const x of[-.95,.95]){cyl(.82,.05,x,B,.45,dark,g,28);cyl(.86,.03,x,B,.45,yel,g,28);cyl(.74,.06,x,B,.45,dark,g,28);box(.5,.065,.08,x,B,.45,yel,g);box(.08,.065,.42,x-.2,B,.45,yel,g);box(.08,.065,.42,x+.2,B,.45,yel,g)}
@@ -7250,7 +7267,7 @@ if(window.CHASSE){
     init(o){if(base.init)base.init(o);this.T=o.T;this.sc=o.scene;this.P=[];this.tr=[]},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!window.CHASSE||!this.mkCh)return;const T=this.T;let i=0;
       for(const c of S.ch||[]){const p=this.P[i]||(this.P[i]=(()=>{const q=this.mkCh();this.sc.add(q.g);return q})());i++;p.g.visible=true;
-        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol?Math.sin(t*2+i)*.1:0),c.z);p.g.rotation.y=-c.yaw;p.g.rotation.z=c.st==='vol'?-.12:0;p.g.rotation.x=c.st==='vol'?.28*Math.sign(Math.sin(c.a)):0;
+        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol&&(c.sp||0)<4?Math.sin(t*2+i)*.08:0),c.z);p.g.rotation.order='YZX';p.g.rotation.y=-c.yaw;p.g.rotation.x=vol?-(c.bank||0):0;p.g.rotation.z=vol?(c.climb||0)*.18-Math.min(1,(c.sp||0)/CH.v)*.1:0;
         p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k*.6);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
       for(;i<this.P.length;i++)this.P[i].g.visible=false;
       // rayon de patrouille (cercle bleu ciel) : celui de la base qu'on va poser suit le curseur ; ceux des bases posées, au survol ou à la sélection
@@ -7576,9 +7593,9 @@ const DEBIT={drill:()=>K.drill.cad+' minerais / min (moins 40 % l\'hiver)',saw:(
   smelter:()=>K.smelter.cad+' lingots / min',asm1:()=>'selon la recette : '+Object.values(R1).map(R=>R.cad+' '+R.nom.toLowerCase()).join(', ')+' / min',
   gen:()=>'20 kW stables (6 charbon / min à pleine charge)',wind:()=>'jusqu\'à '+(window.WIND?WIND.kw:8)+' kW selon le vent',
   pole:()=>'alimente à '+PW.pole.cov+' cases, se relie à '+PW.pole.link,hv:()=>'alimente à '+PW.hv.cov+' cases, se relie à '+PW.hv.link,
-  belt:()=>Math.round(BELT*60)+' objets / min',canon:()=>'portée '+CANON.range+' cases, '+CANON.cap+' obus en réserve',stock:()=>SCAP+' ressources d\'une seule sorte'};
+  belt:()=>Math.round(BELT*60)+' objets / min',canon:()=>'portée '+CANON.range+' cases, '+CANON.cap+' munitions en réserve',stock:()=>SCAP+' ressources d\'une seule sorte'};
 const NOURRIT={drill:'la fonderie (fer), la cimenterie (calcaire), la centrale et le Refuge (charbon)',saw:'presque toutes les constructions',
-  smelter:'les constructions et l\'assembleuse I (obus, plaques)',cim:'les bâtiments solides : centrale, fonderies, canons',asm1:'les canons (obus)',
+  smelter:'les constructions et l\'assembleuse I (munitions, plaques)',cim:'les bâtiments solides : centrale, fonderies, canons',asm1:'les canons (munitions)',
   gen:'les machines à portée du réseau',wind:'les machines à portée',pole:'les machines à portée',hv:'les machines à portée',asm:'les livraisons au port (moteurs)'};
 const OU={bois:'forestière (Extraction)',lingot:'fonderie (Usines)',beton:'cimenterie (Usines)',plaque:'assembleuse I sur les plaques (Usines)',fil:'assembleuse I sur le fil (Usines)',lcuivre:'fonderie sur du cuivre (Usines)'};
 function ficheHTML(k){const Kk=K[k],h=[];

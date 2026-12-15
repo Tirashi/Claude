@@ -138,8 +138,14 @@ def r_beton():
         box(.15, .1, .2, x, y, 0, 'betonC', .008, 'parpaing')
         for dz in (-.05, .05): box(.07, .102, .06, x, y - .001, dz, 'betonF', 0, 'alveole')
 def r_obus():
-    box(.36, .02, .18, 0, 0, 0, 'bois', .004, 'berceau')
-    for z in (-.05, .05): cyl(.04, .2, -.12, .06, z, 'laiton', 14, .004, 'douille', 'x'); cyl(.039, .1, .08, .06, z, 'vertF', 14, 0, 'ogive', 'x', r2=.008)
+    """munitions (retour du 15/12 : « obus » renommé) : la caissette jaune des minerais, pleine de cartouches debout
+       (douille laiton, pointe cuivre), rangées serrées qui dépassent du bord, une bande graphite qui les tient"""
+    _caisse()
+    for i in range(4):
+        for j in range(2):
+            x, z = -.105 + i * .07, -.05 + j * .1
+            cyl(.03, .11, x, .02, z, 'laiton', 6, 0, 'douille', lisse=False); cyl(.03, .05, x, .13, z, 'cuivre', 6, 0, 'pointe', r2=.007, lisse=False)
+    box(.3, .022, .22, 0, .065, 0, 'graphite', .003, 'bandeM')
 
 # ---------------------------------------------------------------- unités
 def drone():

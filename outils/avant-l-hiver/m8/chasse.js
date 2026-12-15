@@ -1,16 +1,16 @@
 /* ======================================================================
    Maquette 20 (retour du 15/12) : la base de chasseurs, première défense mobile.
    Deux petits chasseurs à soufflantes, posés sur la base. On la nourrit par tapis
-   d'obus (1 obus = 3 tirs) et de charbon (le carburant : 1 charbon = 20 s de vol).
+   de munitions (1 munition = 3 tirs) et de charbon (le carburant : 1 charbon = 20 s de vol).
    Dès qu'un robot entre dans son rayon de patrouille, un chasseur plein décolle,
    tourne autour de lui en tirant, et rentre se ravitailler quand il n'a plus
    de munitions ou juste assez de carburant pour revenir. Peu puissants : 6 tirs,
    une chance sur deux et demie de rater, un robot a 4 points de vie.
    ====================================================================== */
-const CH={n:2,patrol:70,v:15,alt:8,range:7,rate:.9,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
+const CH={n:2,patrol:70,v:19,vz:7,vire:2.4,alt:9,altTir:3.5,degage:1.1,rafale0:4,rafale:4,cadRafale:.09,range:11,rate:1.6,hit:.6,dmg:1,tirs:6,parObus:3,fuel:40,parCharbon:20,stock:6};
 if(window.CHASSE){
   K.nid={nom:'Base de chasseurs',court:'Chasseurs',w:7,h:7,cost:{bois:10,lingot:10},in:[[2,1],[2,5]],
-    desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des obus (munitions) et du charbon (carburant).'};
+    desc:'Deux petits chasseurs volants. Ils décollent dès qu\'un robot entre dans leur rayon de patrouille ('+CH.patrol+' cases), tirent, puis rentrent se ravitailler. Amène-leur par tapis des munitions et du charbon (carburant).'};
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='rm'),0,{k:'nid',key:'Y'});
   {const c=CATS.find(c=>c.id==='def');if(c&&!c.ks.includes('nid'))c.ks.push('nid')}
   ICON.nid='<path d="M4 13l8-3 8 3-8 2z"/><path d="M12 10V6M9 18h6"/>';LBL.nid='CHASSEURS';
@@ -19,11 +19,11 @@ if(window.CHASSE){
     if(it==='charbon'&&(t.chb||0)<CH.stock){t.chb=(t.chb||0)+1;cnt(S.fl.c,'charbon');return true}
     return false})(accept);
   causeOf=(f=>function(b){if(b.k!=='nid')return f(b);const P=chOf(b);if(P.some(c=>c.fuel<8&&!(b.chb>0)))return'plus de charbon : les chasseurs ne peuvent pas décoller';
-    if(P.some(c=>c.ammo<1&&!(b.ob>0)))return'plus d\'obus : les chasseurs n\'ont rien à tirer';return null})(causeOf);
+    if(P.some(c=>c.ammo<1&&!(b.ob>0)))return'plus de munitions : les chasseurs n\'ont rien à tirer';return null})(causeOf);
   RINSP.nid=(b,L)=>{const P=chOf(b),et={dock:'au sol',decol:'décolle',vol:'en chasse',retour:'rentre'};
-    return L('Obus en réserve',(b.ob||0)+' / '+CH.stock,(b.ob||0)<1?'bad':'ok')+L('Charbon en réserve',(b.chb||0)+' / '+CH.stock,(b.chb||0)<1?'bad':'ok')+L('Patrouille',CH.patrol+' cases')+
+    return L('Munitions en réserve',(b.ob||0)+' / '+CH.stock,(b.ob||0)<1?'bad':'ok')+L('Charbon en réserve',(b.chb||0)+' / '+CH.stock,(b.chb||0)<1?'bad':'ok')+L('Patrouille',CH.patrol+' cases')+
       P.map((c,i)=>L('Chasseur '+(i+1),et[c.st]+' · '+Math.floor(c.fuel)+' s · '+c.ammo+' tirs',c.st==='dock'&&(c.fuel<8||c.ammo<1)?'bad':'')).join('')+
-      `<div class="tip">Un obus donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
+      `<div class="tip">Une munition donne ${CH.parObus} tirs, un charbon ${CH.parCharbon} s de vol. Un chasseur emporte ${CH.tirs} tirs et ${CH.fuel} s de carburant. Ils ne sont pas très puissants : à soutenir par des canons.</div>`};
 }
 function chOf(b){return(S.ch||[]).filter(c=>c.b===b.id)}
 // les aires du modèle Blender (semifutur.basechasseurs : x = 1,4, z = ±1,65, dessus à 0,27)
@@ -37,21 +37,38 @@ function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
       if(c.ref<=0){c.ref=1;if(c.fuel<=CH.fuel-CH.parCharbon&&b.chb>0){b.chb--;c.fuel+=CH.parCharbon}else if(c.ammo<=CH.tirs-CH.parObus&&b.ob>0){b.ob--;c.ammo+=CH.parObus}}
       if(c.fuel>=8&&c.ammo>=1&&vivants.some(près)){c.st='decol';try{tone(260,.5,'sawtooth',.018,520)}catch(e){}}continue}
     c.fuel=Math.max(0,c.fuel-dt);c.cd-=dt;
-    if(c.st==='decol'){c.y+=dt*5;if(c.y>=CH.alt){c.y=CH.alt;c.st='vol'}continue}
+    // décollage : à la verticale, vite, puis il part en avant
+    if(c.st==='decol'){c.y=Math.min(CH.alt,c.y+dt*CH.vz);c.sp=0;c.climb=1;if(c.y>=CH.alt-.3){c.st='vol';c.ph='approche'}continue}
     const dB=Math.hypot(c.x-bc.x,c.z-bc.y);
     if(c.st==='vol'){let r=c.tgt&&vivants.find(q=>q.id===c.tgt);if(!r||!près(r)){r=null;let bd=1e9;for(const q of vivants){if(!près(q))continue;const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;r=q}}c.tgt=r&&r.id}
-      if(!r||c.ammo<1||c.fuel<=dB/CH.v+3){c.st='retour';c.tgt=null}
-      else{c.a+=dt*.9;const gx=r.x+Math.cos(c.a)*4.5,gz=r.z+Math.sin(c.a)*4.5;chVole(c,gx,gz,dt);
-        const d=Math.hypot(r.x-c.x,r.z-c.z);if(d<=CH.range&&c.cd<=0){c.cd=CH.rate;c.ammo--;const ok=Math.random()<CH.hit;
-          (S.chfx||(S.chfx=[])).push({x0:c.x,y0:c.y-.2,z0:c.z,x1:r.x+(ok?0:(Math.random()-.5)*2.5),z1:r.z+(ok?0:(Math.random()-.5)*2.5),t:.14});try{tone(1300,.04,'square',.012,700)}catch(e){}
-          if(ok){r.hp-=CH.dmg;r.hit=.25;if(r.hp<=0)sabMort(r)}}}}
-    if(c.st==='retour'){const ty=dB<3?Math.max(pad.y,c.y-dt*4):CH.alt;chVole(c,pad.x,pad.z,dt);c.y+=(ty-c.y)*Math.min(1,dt*3);
-      if(Math.hypot(c.x-pad.x,c.z-pad.z)<.15&&c.y<=pad.y+.05){c.st='dock';c.yaw=-b.d*Math.PI/2;c.ref=.5}
-      else if(c.fuel<=0&&dB>2){c.fuel=0}// en panne sèche, il plane jusqu'à la base (on ne perd pas l'appareil dans la maquette)
-    }}
+      if(!r||(c.ammo<1&&!c.rafale)||c.fuel<=dB/CH.v+3){c.st='retour';c.tgt=null}
+      else{const d=Math.hypot(r.x-c.x,r.z-c.z),cap=Math.atan2(r.z-c.z,r.x-c.x),ecart=Math.abs((cap-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI);
+        // passe de mitraillage : il fonce sur la cible en piquant, tire une rafale quand il l'a dans le nez, la dépasse
+        // en remontant, s'éloigne un peu, puis fait demi-tour pour la passe suivante
+        if(c.ph==='approche'){chVol(c,r.x,r.z,d<16?CH.altTir:CH.alt,CH.v,dt);
+          if(d<=CH.range&&ecart<.45&&c.cd<=0&&c.ammo>=1&&!c.rafale){c.rafale=CH.rafale;c.cd=CH.rate;c.ammo--}
+          if(d<2.5||(c.rafale===0&&d<CH.range*.6)){c.ph='degage';c.tph=CH.degage}}
+        else{chVol(c,c.x+Math.cos(c.yaw)*10,c.z+Math.sin(c.yaw)*10,CH.alt,CH.v*1.1,dt);c.tph-=dt;if(c.tph<=0)c.ph='approche'}
+        // la rafale : quelques balles à la suite, en traçantes, depuis les deux canons
+        if(c.rafale>0){c.tr=(c.tr||0)-dt;if(c.tr<=0){c.tr=CH.cadRafale;c.rafale--;const ok=ecart<.6&&d<=CH.range+2&&Math.random()<CH.hit;
+          const sd=c.rafale%2?1:-1,ox=-Math.sin(c.yaw)*.12*sd,oz=Math.cos(c.yaw)*.12*sd;
+          (S.chfx||(S.chfx=[])).push({x0:c.x+Math.cos(c.yaw)*.4+ox,y0:c.y-.15,z0:c.z+Math.sin(c.yaw)*.4+oz,x1:r.x+(ok?(Math.random()-.5)*.4:(Math.random()-.5)*3),z1:r.z+(ok?(Math.random()-.5)*.4:(Math.random()-.5)*3),t:.09});
+          try{tone(1500+Math.random()*200,.03,'square',.01,800)}catch(e){}
+          if(ok){r.hp-=CH.dmg/CH.rafale0;r.hit=.25;if(r.hp<=0&&r.st!=='mort')sabMort(r)}}}}}
+    if(c.st==='retour'){c.rafale=0;const dp=Math.hypot(c.x-pad.x,c.z-pad.z);
+      // de loin : il revient à pleine vitesse ; à l'approche, il freine et se met en stationnaire au-dessus de l'aire, puis descend franchement
+      if(dp>7)chVol(c,pad.x,pad.z,CH.alt,CH.v,dt);
+      else{const v=Math.max(2,Math.min(CH.v,dp*2.2)),k=Math.min(1,v*dt/Math.max(dp,1e-3));c.x+=(pad.x-c.x)*k;c.z+=(pad.z-c.z)*k;c.sp=v;c.bank*=.9;
+        const ya=-b.d*Math.PI/2;c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*3);
+        const ty=dp<.8?pad.y:Math.max(pad.y+2,CH.alt*Math.min(1,dp/7));c.climb=Math.sign(ty-c.y);c.y+=Math.sign(ty-c.y)*Math.min(Math.abs(ty-c.y),dt*CH.vz)}
+      if(dp<.08&&c.y<=pad.y+.02){c.st='dock';c.x=pad.x;c.z=pad.z;c.y=pad.y;c.yaw=-b.d*Math.PI/2;c.ref=.5;c.bank=0;c.sp=0}}}
   S.ch=L.filter(c=>!c.gone)}
-function chVole(c,x,z,dt){const dx=x-c.x,dz=z-c.z,L=Math.hypot(dx,dz);if(L<1e-3)return;const s=Math.min(CH.v*dt,L);c.x+=dx/L*s;c.z+=dz/L*s;
-  const ya=Math.atan2(dz,dx);c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*6)}
+// vol d'avion : virage au taux maximal (il trace des courbes, ne pivote pas sur place), vitesse qui monte et descend, altitude qui suit,
+// roulis tiré du taux de virage (pour l'affichage)
+function chVol(c,x,z,ty,v,dt){const cap=Math.atan2(z-c.z,x-c.x),dif=(cap-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI,tr=Math.max(-CH.vire*dt,Math.min(CH.vire*dt,dif));
+  c.yaw+=tr;c.bank=(c.bank||0)+(Math.max(-.9,Math.min(.9,tr/dt*.45))-(c.bank||0))*Math.min(1,dt*5);
+  const vv=Math.abs(dif)>1.6?v*.75:v;c.sp=(c.sp||0)+(vv-(c.sp||0))*Math.min(1,dt*2.5);c.x+=Math.cos(c.yaw)*c.sp*dt;c.z+=Math.sin(c.yaw)*c.sp*dt;
+  const dy=ty-c.y;c.climb=Math.sign(dy)*Math.min(1,Math.abs(dy)/2);c.y+=Math.sign(dy)*Math.min(Math.abs(dy),dt*CH.vz)}
 if(window.CHASSE){
   refugeStep=(f=>function(dt){f(dt);if(S.gh)chStep(dt)})(refugeStep);// fusee.js a déjà mis fuseeStep à la place de refugeStep
   newGame=(f=>function(){f();S.ch=[];S.chfx=[]})(newGame);
@@ -60,7 +77,7 @@ if(window.CHASSE){
     models(M,H){if(base.models)base.models(M,H);const{T,mat,box,cyl,slab,glow}=H;
       const conc=mat('#9a9890',{roughness:.95}),dark=mat('#2a2e33',{roughness:.6}),yel=mat('#e2ad2b',{roughness:.5}),wall=mat('#d3d6d4',{roughness:.6,metalness:.12}),
         blue=mat('#2f5f86',{roughness:.5,metalness:.3}),stl=mat('#8a939b',{roughness:.42,metalness:.6}),org=mat('#d8682a',{roughness:.55});
-      // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses d'obus aux entrées
+      // la base : dalle, deux aires rondes marquées, abri bas à l'arrière, cuve de carburant et caisses de munitions aux entrées
       const bl=M.nid;// déjà branché sur le modèle Blender par modeles3d.js (chargé avant) : on garde le code pour la touche M
       const code=(g,b)=>{const B=.16;slab(g,4,4,conc);
         for(const x of[-.95,.95]){cyl(.82,.05,x,B,.45,dark,g,28);cyl(.86,.03,x,B,.45,yel,g,28);cyl(.74,.06,x,B,.45,dark,g,28);box(.5,.065,.08,x,B,.45,yel,g);box(.08,.065,.42,x-.2,B,.45,yel,g);box(.08,.065,.42,x+.2,B,.45,yel,g)}
@@ -79,7 +96,7 @@ if(window.CHASSE){
     init(o){if(base.init)base.init(o);this.T=o.T;this.sc=o.scene;this.P=[];this.tr=[]},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!window.CHASSE||!this.mkCh)return;const T=this.T;let i=0;
       for(const c of S.ch||[]){const p=this.P[i]||(this.P[i]=(()=>{const q=this.mkCh();this.sc.add(q.g);return q})());i++;p.g.visible=true;
-        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol?Math.sin(t*2+i)*.1:0),c.z);p.g.rotation.y=-c.yaw;p.g.rotation.z=c.st==='vol'?-.12:0;p.g.rotation.x=c.st==='vol'?.28*Math.sign(Math.sin(c.a)):0;
+        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol&&(c.sp||0)<4?Math.sin(t*2+i)*.08:0),c.z);p.g.rotation.order='YZX';p.g.rotation.y=-c.yaw;p.g.rotation.x=vol?-(c.bank||0):0;p.g.rotation.z=vol?(c.climb||0)*.18-Math.min(1,(c.sp||0)/CH.v)*.1:0;
         p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k*.6);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
       for(;i<this.P.length;i++)this.P[i].g.visible=false;
       // rayon de patrouille (cercle bleu ciel) : celui de la base qu'on va poser suit le curseur ; ceux des bases posées, au survol ou à la sélection

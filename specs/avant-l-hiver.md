@@ -628,6 +628,10 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - **Base de chasseurs et chasseur refaits dans Blender** (`semifutur.basechasseurs`, `semifutur.chasseur`) : base de **7 × 7** (bloc bas orange à l'arrière avec deux bouches côté -x, obus et charbon, portes face aux aires, tour de contrôle à radar tournant, cuves et râtelier d'obus sur le toit ; deux aires rondes à l'avant, H peint, cercle lumineux, balisage) ; chasseur à fuselage effilé, verrière, ailes en flèche percées de deux soufflantes qui tournent, dérives orange. Le modèle écrit en code reste pour la touche M.
 - **Rayon de patrouille** porté à **70 cases** et affiché (cercle bleu ciel) quand on tient l'outil, au survol ou à la sélection d'une base.
 
+### Munitions et vol des chasseurs (15/12)
+- **« Obus » renommés « munitions »** partout à l'écran (la clé interne reste `obus`) ; sur les tapis, elles voyagent dans la **caissette jaune** des minerais (`objets.r_obus` : 8 cartouches debout, laiton et cuivre, bande graphite ; 632 triangles).
+- **Vol des chasseurs refait** (`chVol`) : vraie vitesse (19 cases/s) et virages limités (ils tracent des courbes, s'inclinent, cabrent ou piquent) ; **passes de mitraillage** : approche en piqué à 3,5 de haut, rafale de 4 balles traçantes quand la cible est dans le nez (1 munition = 1 rafale), dégagement en montée, demi-tour, nouvelle passe ; **atterrissage rapide** (le bug : la descente était multipliée deux fois par le pas de temps) : retour à pleine vitesse, freinage à 7 cases, stationnaire au-dessus de l'aire et descente franche en 2 à 3 s.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

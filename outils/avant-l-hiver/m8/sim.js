@@ -331,7 +331,7 @@ function accept(t,it,m){
     if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
     t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
   if(t.k==='depot'){S.st[it]+=1;cnt(S.recu||(S.recu={}),it);fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
-  if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : l'obus continue vers la sortie
+  if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : la munition continue vers la sortie
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
     if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
@@ -349,7 +349,7 @@ const missOf=k=>Object.entries(K[k].cost).filter(([r,q])=>(S.st[r]||0)<q).map(([
 const missTxt=k=>missOf(k).map(([r,n])=>n+' '+rn(r)).join(' et ');
 const inOk=p=>{const t=bAt(p.x,p.y);return!!t&&feeds(t,p.x+D[p.d][0],p.y+D[p.d][1])===p.d};
 const outOk=p=>{const t=bAt(p.x,p.y);return!!t&&isNode(t)&&!(t.k==='belt'&&t.d===opp(p.d))};
-function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus d\'obus : amène-lui un tapis d\'obus':null;
+function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus de munitions : amène-lui un tapis de munitions':null;
   if(!isMach(b))return null;if(b.k==='gen')return b.inv.charbon>0||b.fuel>0?null:'plus de charbon';
   if(kwOf(b)&&!b.cov)return'pas de courant : poteau ou éolienne à moins de 7 cases';
   if(b.out.length>=2)return'sortie bouchée : rien ne prend sa production';

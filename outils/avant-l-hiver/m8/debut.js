@@ -87,9 +87,9 @@ const TUS=[
     ${S.st.charbon<besoinHiver()?`<p class="tuobj"><b>Attention</b> : la réserve (${Math.floor(S.st.charbon)} charbon) ne tiendra pas tout l'hiver. Vite, une foreuse de charbon de plus !</p>`:''}<p>Le tutoriel s'arrête là : tu as tout ce qu'il faut. Si la réserve tient l'hiver, des survivants accosteront au printemps… et il faudra plus de chaleur.</p>
     <p>Quelques outils : <b>Maj + glisser</b> pose une rangée de bâtiments ; <b>Tab</b> ouvre la vue plan (copier-coller) ; <b>J</b> les recettes ; <b>B</b> le bilan des flux ; <b>I</b> la pipette. Une flèche de trappe <b>verte</b> touche déjà un tapis dans le bon sens ; une pastille au-dessus d'une machine dit ce qui lui manque.</p>
     <p>Le radar reste muet… pour l'instant.</p>`},
-  {t:'Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',obj:'Charger un canon d\'obus avant l\'automne',prog:()=>nbK('canon')?'amène-lui des obus':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1),lire:()=>`
+  {t:'Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',obj:'Charger un canon de munitions avant l\'automne',prog:()=>nbK('canon')?'amène-lui des munitions':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1),lire:()=>`
     <p>« Ils nous ont trouvés. » À l'automne, des drones viendront voler les réserves de l'entrepôt, le charbon d'abord. Ils ne détruisent rien… mais un hiver sans charbon suffit.</p>
-    <p>Le <b>canon</b> (touche <b>K</b>) les abat s'il a des <b>obus</b>. Les obus sortent d'une <b>assembleuse I</b> (touche <b>7</b>) : 1 lingot donne 2 obus. Relie l'assembleuse au canon par un tapis ; plein, un canon laisse passer les obus vers le suivant.</p>`}];
+    <p>Le <b>canon</b> (touche <b>K</b>) les abat s'il a des <b>munitions</b>. Les munitions sortent d'une <b>assembleuse I</b> (touche <b>7</b>) : 1 lingot donne 2 munitions. Relie l'assembleuse au canon par un tapis ; plein, un canon laisse passer les munitions vers le suivant.</p>`}];
 const val=v=>typeof v==='function'?v():v;
 function tuCur(){const T=S&&S.tu;return T&&!T.off?TUS[T.i]:null}
 function tuCible(){return S&&S.tu&&!S.modal?S.tu.cible:null}
