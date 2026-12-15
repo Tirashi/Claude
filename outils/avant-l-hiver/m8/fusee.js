@@ -5,7 +5,7 @@
    posés dans leur rayon. Les machines pillardes visent l'énergie : des saboteurs débarquent sur la plage, les canons les abattent.
    Tous les fichiers sont concaténés dans un seul script : les fonctions des autres fichiers sont emballées par réaffectation. */
 const FUSEE=!!window.FUSEE;
-const DRN={range:44,n:3,v:21,alt:7.5,belt:.16,rep:14};// drones de construction : rayon (cases), par hangar, vitesse, altitude, temps par tapis, PV réparés / s
+const DRN={range:44,n:3,v:21,alt:7.5,belt:.16,rep:14,abat:.5,lot:6};// abat : secondes par case d'arbres ; lot : cases par voyage (1 bois chacune)// drones de construction : rayon (cases), par hangar, vitesse, altitude, temps par tapis, PV réparés / s
 const SABK={v:4.4,hp:4,dps:9};// saboteurs : vitesse (cases / s), points de vie, dégâts / s
 const HPMAX={gen:120,wind:70};
 const LOTF={bois:150,lingot:40,beton:12};// les caisses du premier hangar
@@ -44,7 +44,7 @@ if(FUSEE){
     for(const r of RES)S.st[r]=0;S.tech.usinage=true;S.liv=LIVRAISONS.length;
     const[sx,sy]=SITEXY;for(let j=-1;j<=K.site.h;j++)for(let i=-1;i<=K.site.w;i++){const c=cell(sx+i,sy+j);if(c&&c.t!=='mer'&&c.t!=='quai'){c.t='herbe';c.b=null}}
     placeRaw('site',sx,sy,0,true,true);K.depot.cost={};
-    Object.assign(S,{site:{stage:0,have:{},ph:'charge',t:0},gh:[],cd:[],sab:[],barges:[],atk:null,atkN:0,orb:0,drones:[],fxq:[],fzfx:[],sig:0,raid:null,vole:{},abattus:0,fz:{free:false},ghv:0,mini:0});
+    Object.assign(S,{site:{stage:0,have:{},ph:'charge',t:0},gh:[],cd:[],sab:[],barges:[],atk:null,atkN:0,orb:0,drones:[],fxq:[],fzfx:[],sig:0,raid:null,vole:{},abattus:0,fz:{free:false},ab:[],abV:0,abT:0,ghv:0,mini:0});
     S.tu.freeze=false;S.mapv++;S.ver++})(newGame);
   // le temps du calendrier ne compte plus : pas de saisons (le vent garde son propre temps, S.wt)
   step=(f=>function(dt){const t0=S.time;f(dt);S.time=t0})(step);
@@ -94,6 +94,7 @@ function fuseeStep(dt){if(!S.gh)return;
   let sg=S.pw.sup/5;for(const b of S.b)if(b.work)sg+=SIGK[b.k]||0;S.sig+=(sg-S.sig)*Math.min(1,dt*.5);
   for(const b of S.b)if(b.k==='depot'&&!b.drn){b.drn=1;for(let i=0;i<DRN.n;i++){const p=padPos(b,i);S.cd.push({id:++S.nid,h:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',task:[],ti:0})}}
   cdStep(dt);atkStep(dt);bargeStep(dt);sabStep(dt);
+  if(S.abT>0){S.abT-=dt;if(S.abT<=0)S.mapv++}// carte (plan, mini-carte, grille) redessinée par paquets, pas à chaque case
   if(S.raid){droneStep(dt);if(!S.drones.length)raidFin()}
   defStep(dt);siteStep(dt)}
 
@@ -104,19 +105,23 @@ function nextTask(d,hc){let best=null,bd=1e9;
     if(fzPetit(best.k)){let cur=best;while(L.length<16){let nb=null,nd=5.5;for(const g of S.gh){if(g.st!=='att'||!fzPetit(g.k))continue;const q=Math.hypot(g.x-cur.x,g.y-cur.y);if(q<nd&&Math.hypot(g.x+.5-hc.x,g.y+.5-hc.y)<=DRN.range+.5){nd=q;nb=g}}if(!nb)break;nb.st='as';L.push(nb);cur=nb}}
     return L}
   let rb=null;bd=1e9;for(const b of S.b){if(b.hp===undefined||b.hp>=hpMax(b)||b.rep)continue;const c=ctr(b);if(Math.hypot(c.x-hc.x,c.y-hc.y)>DRN.range||fzDanger(c.x,c.y))continue;const L=Math.hypot(c.x-d.x,c.y-d.z);if(L<bd){bd=L;rb=b}}
-  if(rb){rb.rep=d.id;return[{rep:1,b:rb}]}return null}
-function taskPt(g){if(g.rep){const c=ctr(g.b);return{x:c.x,z:c.y,y:(g.b.k==='wind'?7.6:g.b.k==='gen'?7:5)+.8}}
+  if(rb){rb.rep=d.id;return[{rep:1,b:rb}]}
+  // abattre : les cases marquées les plus proches, par lots voisins
+  let ab=null;bd=1e9;for(const a of S.ab){if(a.st!=='att'||Math.hypot(a.x+.5-hc.x,a.y+.5-hc.y)>DRN.range+.5)continue;const L=Math.hypot(a.x+.5-d.x,a.y+.5-d.z);if(L<bd){bd=L;ab=a}}
+  if(ab){const L=[ab];ab.st='as';let cur=ab;while(L.length<DRN.lot){let nb=null,nd=3.2;for(const a of S.ab){if(a.st!=='att')continue;const q=Math.hypot(a.x-cur.x,a.y-cur.y);if(q<nd&&Math.hypot(a.x+.5-hc.x,a.y+.5-hc.y)<=DRN.range+.5){nd=q;nb=a}}if(!nb)break;nb.st='as';L.push(nb);cur=nb}return L}
+  return null}
+function taskPt(g){if(g.ab)return{x:g.x+.5,z:g.y+.5,y:5.4};if(g.rep){const c=ctr(g.b);return{x:c.x,z:c.y,y:(g.b.k==='wind'?7.6:g.b.k==='gen'?7:5)+.8}}
   return{x:g.x+g.fw/2,z:g.y+g.fh/2,y:fzPetit(g.k)?(PW[g.k]?PW[g.k].top+1.3:1.9):(GH_H[g.k]||4)+1.7}}
 const buildT=g=>fzPetit(g.k)?DRN.belt:clamp(.5+.04*g.fw*g.fh,.6,2.6);
 function cdStep(dt){
   for(const d of S.cd){const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
-    const suite=()=>{d.ti++;if(d.ti<d.task.length){d.st='go';return}const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}else{d.task=[];d.st='back'}};
+    const suite=()=>{d.ti++;if(d.ti<d.task.length){d.st='go';return}if(d.load){d.task=[];d.st='back';return}const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}else{d.task=[];d.st='back'}};
     if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}continue}
     if(d.st==='back'){const p=padPos(h,d.pad),dx=p.x-d.x,dz=p.z-d.z,L=Math.hypot(dx,dz),v=DRN.v*dt;d.y+=((L<2.5?p.y:DRN.alt)-d.y)*Math.min(1,dt*3);
-      if(L<=v){d.x=p.x;d.z=p.z;if(Math.abs(d.y-p.y)<.12){d.y=p.y;d.st='dock'}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}
-      if(L>3){const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}}continue}
+      if(L<=v){d.x=p.x;d.z=p.z;if(Math.abs(d.y-p.y)<.12){d.y=p.y;d.st='dock';if(d.load){S.st.bois+=d.load;S.ev.push({r:'bois',id:h.id});d.load=0}}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}
+      if(L>3&&!d.load){const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}}continue}
     const g=d.task[d.ti];
-    if(!g||g.gone||(g.rep&&(!S.b.includes(g.b)||g.b.hp>=hpMax(g.b)))){if(g&&g.rep&&g.b)g.b.rep=null;suite();continue}
+    if(!g||g.gone||(g.ab&&!g.c.cut)||(g.rep&&(!S.b.includes(g.b)||g.b.hp>=hpMax(g.b)))){if(g&&g.rep&&g.b)g.b.rep=null;suite();continue}
     if(g.rep&&fzDanger(d.x,d.z)){g.b.rep=null;d.task=[];d.st='back';continue}
     const tp=taskPt(g),dx=tp.x-d.x,dz=tp.z-d.z,L=Math.hypot(dx,dz);
     if(d.st==='go'){const v=DRN.v*dt;d.y+=((L<4?tp.y:Math.max(DRN.alt,tp.y))-d.y)*Math.min(1,dt*3.5);
@@ -124,7 +129,20 @@ function cdStep(dt){
     // au travail
     d.wk=true;d.y+=(tp.y-d.y)*Math.min(1,dt*4);
     if(g.gh){g.p+=dt/buildT(g);if(g.p>=1){ghostDone(g);suite()}}
+    else if(g.ab){g.p=(g.p||0)+dt/DRN.abat;if(g.p>=1){abatFin(g,d);suite()}}
     else{const b=g.b;b.hp=Math.min(hpMax(b),b.hp+DRN.rep*dt);if(b.hp>=hpMax(b)){b.rep=null;if(b.broken){b.broken=false;b.staff=true;toast(K[b.k].nom+' réparée par les drones.','ok')}suite()}}}}
+
+/* ---- abattre des arbres (15/12) : Démolir → Arbres, puis clic ou glisser ; les drones coupent et rapportent le bois au hangar ---- */
+function abatFin(a,d){const c=a.c;if(c.cut&&c.t==='foret'){c.t='herbe';d.load=(d.load||0)+1;if(R3&&R3.couper)R3.couper(a.x,a.y);S.abT=S.abT>0?S.abT:1.2;
+    if(FZHOOK.T)for(let k=0;k<5;k++)FZHOOK.spawn(false,a.x+Math.random(),1+Math.random()*3,a.y+Math.random(),{vy:.8,vx:(Math.random()-.5),life:1.1,s0:.7,s1:1.6,op:.55,col:k<3?0x6f8f4a:0x8a6a44})}
+  c.cut=false;const i=S.ab.indexOf(a);if(i>=0)S.ab.splice(i,1);S.abV++}
+function marquerArbres(r){const L=[];for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++){const c=cell(x,y);if(c&&c.t==='foret')L.push([x,y,c])}
+  if(!L.length){toast('Pas d\'arbres dans cette zone.','warn');sfx('non');return 0}
+  const H_=S.b.filter(b=>b.k==='depot').map(ctr),loin=(x,y)=>!H_.some(h=>Math.hypot(x+.5-h.x,y+.5-h.y)<=DRN.range+.5);
+  if(L.every(([,,c])=>c.cut)){// tout est déjà marqué : on retire les marques
+    for(const[,,c]of L)c.cut=false;S.ab=S.ab.filter(a=>{if(a.c.cut)return true;a.gone=true;return false});S.abV++;toast(L.length+' case'+(L.length>1?'s':'')+' d\'arbres démarquée'+(L.length>1?'s':'')+'.','ok');sfx('rm');return L.length}
+  let n=0,hp=0;for(const[x,y,c]of L){if(c.cut)continue;c.cut=true;S.ab.push({ab:1,x,y,c,st:'att',p:0});n++;if(loin(x,y))hp++}S.abV++;
+  toast(n+' case'+(n>1?'s':'')+' d\'arbres à abattre'+(hp?' ('+hp+' hors de portée des drones : pose un hangar plus près)':' : les drones y vont.'),hp?'warn':'ok');sfx('pose');return n}
 
 /* ---- attaques : annonce au radar, barges de débarquement, saboteurs, pillards volants ---- */
 function fzLand(x){x=Math.round(x);let z=H-1;while(z>0&&cell(x,z)&&cell(x,z).t==='mer')z--;return z}// la première case de terre en remontant de la mer
@@ -635,13 +653,17 @@ const FZHOOK={
     this.gb.count=this.gc.count=nb;this.gb.instanceMatrix.needsUpdate=this.gc.instanceMatrix.needsUpdate=true;this.holo.opacity=.3+.07*Math.sin(t*3);this.scanM.opacity=.55+.3*Math.sin(t*14);
     for(const[id,q]of this.gm)if(!seen.has(id)){this.scene.remove(q.o);q.o.traverse(m=>{if(m.geometry&&m.isLineSegments)m.geometry.dispose()});this.gm.delete(id);
       const g0=ctr({x:0,y:0,fw:0,fh:0});void g0;for(let k=0;k<10;k++)this.spawn(true,q.o.position.x+(Math.random()-.5)*3,1+Math.random()*q.h,q.o.position.z+(Math.random()-.5)*3,{vy:1.5,life:.6,s0:.6,s1:.1,op:.9,col:0x9ae6ff})}
+    // cases d'arbres marquées : un losange orange au-dessus des arbres
+    if(!this.abM){const m=new T.InstancedMesh(new T.OctahedronGeometry(.32,0),new T.MeshBasicMaterial({color:0xffa020,toneMapped:false}),8000);m.count=0;m.frustumCulled=false;this.scene.add(m);this.abM=m;this.abV=-1}
+    if(this.abV!==S.abV){this.abV=S.abV;const o=new T.Object3D(),m=this.abM;let n=0;for(const a of S.ab){if(n>=8000)break;o.position.set(a.x+.5,5.6,a.y+.5);o.scale.set(1,1.5,1);o.updateMatrix();m.setMatrixAt(n++,o.matrix)}m.count=n;m.instanceMatrix.needsUpdate=true}
+    this.abM.position.y=Math.sin(t*2.5)*.18;
     // drones de construction
     let i=0;for(const d of S.cd){const p=this.cdP[i]||(this.cdP[i]=this.mkCD());i++;p.g.visible=true;const vx=(d.x-p.px)/Math.max(dt,1e-3),vz=(d.z-p.pz)/Math.max(dt,1e-3);p.px=d.x;p.pz=d.z;
       p.g.position.set(d.x,d.y+(d.st==='dock'?0:Math.sin(t*2.3+i)*.08),d.z);p.g.rotation.y=-d.yaw;const sp=Math.min(1,Math.hypot(vx,vz)/DRN.v);p.g.rotation.z=d.st==='go'||d.st==='back'?-.22*sp:0;
       p.R.forEach((r,k)=>r.rotation.y=d.st==='dock'?k:t*45+k);const g=d.task&&d.task[d.ti];p.cr.visible=d.st==='go'&&!!g&&!!g.gh;
-      p.beam.visible=d.wk;if(d.wk&&g){const tp=g.gh?{x:g.x+g.fw/2+(Math.sin(t*7)*g.fw*.3),y:(GH_H[g.k]||1)*clamp(g.p)*(fzPetit(g.k)?.3:1)+.2,z:g.y+g.fh/2+Math.cos(t*5.3)*g.fh*.3}:{x:ctr(g.b).x+Math.sin(t*6)*1.2,y:3+Math.sin(t*3),z:ctr(g.b).y+Math.cos(t*5)*1.2};
+      p.beam.visible=d.wk;if(d.wk&&g){const tp=g.gh?{x:g.x+g.fw/2+(Math.sin(t*7)*g.fw*.3),y:(GH_H[g.k]||1)*clamp(g.p)*(fzPetit(g.k)?.3:1)+.2,z:g.y+g.fh/2+Math.cos(t*5.3)*g.fh*.3}:g.ab?{x:g.x+.5+Math.sin(t*8)*.35,y:3.2-2.6*clamp(g.p),z:g.y+.5+Math.cos(t*6)*.35}:{x:ctr(g.b).x+Math.sin(t*6)*1.2,y:3+Math.sin(t*3),z:ctr(g.b).y+Math.cos(t*5)*1.2};
         const a=new T.Vector3(d.x,d.y-.36,d.z),b=new T.Vector3(tp.x,tp.y,tp.z);p.beam.position.copy(a);p.beam.lookAt(b);const L=a.distanceTo(b),w=.05+.03*Math.sin(t*30);p.beam.scale.set(w,w,L);
-        if(Math.random()<dt*14)this.spawn(true,tp.x,tp.y,tp.z,{vx:(Math.random()-.5)*3,vy:1+Math.random()*2,vz:(Math.random()-.5)*3,g:-6,life:.45,s0:.35,s1:.05,op:1,col:g.gh?0x9ae6ff:0xffd27a})}}
+        if(Math.random()<dt*14)this.spawn(true,tp.x,tp.y,tp.z,{vx:(Math.random()-.5)*3,vy:1+Math.random()*2,vz:(Math.random()-.5)*3,g:-6,life:.45,s0:.35,s1:.05,op:1,col:g.gh?0x9ae6ff:g.ab?0xffb347:0xffd27a})}}
     for(;i<this.cdP.length;i++){this.cdP[i].g.visible=false;this.cdP[i].beam.visible=false}
     // saboteurs
     i=0;for(const r of S.sab){const p=this.sabP[i]||(this.sabP[i]=this.mkSab());i++;p.g.visible=true;const gy=Math.max(hAt(r.x,r.z),SEA-.55);p.g.position.set(r.x,gy,r.z);p.g.rotation.y=-r.yaw;
@@ -686,4 +708,4 @@ const FZHOOK={
       p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.vx*=1-dt*.8;p.vz*=1-dt*.8;if(!p.add)p.vy*=1-dt*.3;p.s.scale.set(sz,sz,1);p.s.material.opacity=p.op*Math.min(1,age*6)*(1-age)}}};
 if(FUSEE){const base=window.R3HOOK||{};window.R3HOOK=Object.assign({},base,{models(M,H){if(base.models)base.models(M,H);FZHOOK.models(M,H)},
   init(o){if(base.init)base.init(o);FZHOOK.init(o)},draw(dt,t,o){if(base.draw)base.draw(dt,t,o);FZHOOK.draw(dt,t,o)}})}
-if(FUSEE)window.AH_FZ={FZV,get S(){return S},get step(){return step},place,why,ghostDone,startAtk,lancer,inRange,FZHOOK,tuSpot,fieldFor,siteFrac,miniDraw,get R3(){return R3}};// pour les essais
+if(FUSEE)window.AH_FZ={FZV,get S(){return S},get step(){return step},place,why,ghostDone,startAtk,lancer,inRange,FZHOOK,tuSpot,fieldFor,siteFrac,miniDraw,marquerArbres,get R3(){return R3}};// pour les essais

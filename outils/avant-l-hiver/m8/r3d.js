@@ -139,7 +139,7 @@ function R3D(){
   if(!GAL)for(let x=X0+.5;x<X1;x+=1.25)for(let z=Z0+.5;z<Z1;z+=1.25){const px=x+(hash(x,z)-.5)*1,pz=z+(hash(z,x)-.5)*1;
     const inG=px>=0&&pz>=0&&px<W&&pz<H;let ok=false;const h=hAt(px,pz);
     if(inG){const c=S.g[(pz|0)*W+(px|0)];ok=c.t==='foret'||(c.t==='mont'&&h>ECH&&hash(px*3,pz)<.18)}
-    else{const d=landD(px,pz),gx=hAt(px+.5,pz)-hAt(px-.5,pz),gz=hAt(px,pz+.5)-hAt(px,pz-.5),sl=Math.hypot(gx,gz);ok=d>3*ECH&&h>-.2&&(sl<.6&&fbm(px*.09/ECH,pz*.09/ECH,3)>.42||h>ECH&&sl<.35&&hash(px*3,pz)<.22)}
+    else{const d=landD(px,pz),gx=hAt(px+.5,pz)-hAt(px-.5,pz),gz=hAt(px,pz+.5)-hAt(px,pz-.5),sl=Math.hypot(gx,gz);ok=d>3*ECH&&h>-.2&&(sl<.6&&fbm(px*.15/ECH,pz*.15/ECH,3)>.56||h>ECH&&sl<.35&&hash(px*3,pz)<.22)}
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
   {const o=new T.Object3D(),col=new T.Color();
@@ -163,6 +163,10 @@ function R3D(){
       for(const[j,q]of L.entries()){const c=q.attributes.position.count;P.set(q.attributes.position.array,k*3);N.set(q.attributes.normal.array,k*3);U.set(q.attributes.uv.array,k*2);if(!j)for(let i=k;i<k+c;i++)CO.set([1.1,.55,.3],i*3);k+=c}
       const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(CO,3));return g})();
     TREEI.push(mk(cg,pm,TREES,(o,[x,yy,z,s])=>{o.position.set(x,yy,z);o.scale.set(s,s,s);o.rotation.y=x},1,true))}
+  // abattre (15/12) : les arbres d'une case disparaissent (marqués dans TREES[i][4], que le modèle Blender des arbres respecte)
+  let CT=null;function couper(x,y){if(!CT){CT=new Map();TREES.forEach((t,i)=>{if(t[0]<0||t[2]<0||t[0]>=W||t[2]>=H)return;const k=(t[2]|0)*W+(t[0]|0);if(!CT.has(k))CT.set(k,[]);CT.get(k).push(i)})}
+    const L=CT.get(y*W+x)||[];for(const i of L){TREES[i][4]=1;for(const im of TREEI){im.instanceMatrix.array.fill(0,i*16,i*16+16);im.instanceMatrix.needsUpdate=true}}
+    if(L.length&&typeof B3DM!=='undefined'&&B3DM.arbres&&B3DM.arbres.raz)B3DM.arbres.raz();return L.length}
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
@@ -931,6 +935,6 @@ function R3D(){
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)
   function rebuild(){for(const[id,o]of BR){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e))}BR.clear();firstSync=true;syncBuildings()}
-  return{el,resize,pick,pickB,draw,cam,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
+  return{el,resize,pick,pickB,draw,cam,couper,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}

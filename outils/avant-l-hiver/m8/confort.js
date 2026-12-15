@@ -4,9 +4,9 @@
    3. Part du gisement sous la foreuse, affichée près du curseur avant de la poser. */
 if(window.CONFORT){
   const CF={rect:null,box:null,edge:null};window.CF=CF;
-  const FILTRES=[['tout','Tout'],['tapis','Tapis'],['poteaux','Poteaux'],['machines','Machines']];
+  const FILTRES=[['tout','Tout'],['tapis','Tapis'],['poteaux','Poteaux'],['machines','Machines']].concat(typeof marquerArbres==='function'?[['arbres','Arbres']]:[]);
   const garde=b=>['depot','port','house','refuge','site'].includes(b.k);
-  const rmOk=b=>{const f=S.rmF||'tout';if(f==='tout')return true;if(f==='tapis')return isNode(b);if(f==='poteaux')return isPole(b);return!isNode(b)&&!isPole(b)};
+  const rmOk=b=>{const f=S.rmF||'tout';if(f==='tout')return true;if(f==='arbres')return false;if(f==='tapis')return isNode(b);if(f==='poteaux')return isPole(b);return!isNode(b)&&!isPole(b)};
   // le filtre s'applique aussi à la démolition au pinceau et à l'annulation des plans
   removeB=(f=>function(b,q){if(b&&S&&S.tool==='rm'&&!rmOk(b))return;return f(b,q)})(removeB);
   if(typeof ghostCancel==='function')ghostCancel=(f=>function(g){if(g&&S&&S.tool==='rm'&&!rmOk(g))return;return f(g)})(ghostCancel);
@@ -21,7 +21,7 @@ if(window.CONFORT){
 #rmf em{font-style:normal;color:var(--mu);font-size:11.5px;margin-left:5px}
 #gis{position:fixed;pointer-events:none;z-index:7;padding:4px 8px;font-size:12.5px;font-weight:600;border-radius:4px;background:rgba(20,24,30,.88);color:#fff;white-space:nowrap}
 #gis[hidden]{display:none}#gis.ko{color:#ff9a8a}#gis i{font-style:normal;font-weight:400;color:#b8c0c8}`;document.head.appendChild(st);
-  function majBar(){const f=S.rmF||'tout';bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f))}
+  function majBar(){const f=S.rmF||'tout';bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));bar.querySelector('em').textContent=f==='arbres'?'clic ou glisser : arbres à abattre':'Maj + glisser : une zone'}
   // part du gisement sous la foreuse
   const gis=document.createElement('div');gis.id='gis';gis.hidden=true;document.body.appendChild(gis);
   let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
@@ -37,12 +37,12 @@ if(window.CONFORT){
   // démolir une zone : Maj + glisser avec l'outil Démolir (3D et vue plan)
   const caseSous=e=>{if(!R||e.target.tagName!=='CANVAS')return null;const p=R.pick(e.clientX,e.clientY);return p?{x:Math.floor(p.x),y:Math.floor(p.y)}:null};
   let z0=null;
-  addEventListener('pointerdown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||!e.shiftKey||e.button!==0)return;const c=caseSous(e);if(!c)return;
+  addEventListener('pointerdown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||!(e.shiftKey||S.rmF==='arbres')||e.button!==0)return;const c=caseSous(e);if(!c)return;
     z0=c;CF.rect={x0:c.x,y0:c.y,x1:c.x,y1:c.y};e.stopImmediatePropagation();e.preventDefault()},true);
   addEventListener('pointermove',e=>{if(!z0)return;e.stopImmediatePropagation();const c=caseSous(e);if(!c)return;
     CF.rect={x0:Math.min(z0.x,c.x),y0:Math.min(z0.y,c.y),x1:Math.max(z0.x,c.x),y1:Math.max(z0.y,c.y)};if(S.view==='p')S.selR=CF.rect},true);
   addEventListener('pointerup',e=>{if(!z0)return;e.stopImmediatePropagation();const r=CF.rect;z0=null;CF.rect=null;if(S.view==='p')S.selR=null;if(r)CF.demolir(r)},true);
-  CF.demolir=r=>{
+  CF.demolir=r=>{if(S.rmF==='arbres')return marquerArbres(r);
     const dans=b=>b.x+b.fw-1>=r.x0&&b.x<=r.x1&&b.y+b.fh-1>=r.y0&&b.y<=r.y1;
     const L=S.b.filter(b=>dans(b)&&!garde(b)&&rmOk(b)),G=(S.gh||[]).filter(g=>dans(g)&&rmOk(g));
     L.forEach(b=>removeB(b,true));if(typeof ghostCancel==='function')G.forEach(g=>ghostCancel(g));

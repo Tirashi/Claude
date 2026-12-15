@@ -378,3 +378,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 15/12 · Avant l'hiver : la lenteur venait de la puce Intel utilisée par Chrome ; sur la carte NVIDIA, 60 images/s en Haute (carte graphique affichée dans F9).
 - 15/12 · Avant l'hiver, maquette 17 : bouton « Grande usine (essai de charge) » dans la fenêtre d'accueil (`grandeUsine()` : chaînes complètes sur tous les gisements, ~30 foreuses et 1 000 tapis, cuivre débloqué) pour mesurer la charge avec F9. Essai de l'utilisateur : 60 images/s en Haute.
 - 15/12 · Avant l'hiver, maquette 17 : brouillard repoussé (style A : de 150–430 à 230–640).
+- 15/12 · Avant l'hiver, maquette 17 : abattre des arbres (Démolir → Arbres, clic ou zone ; les drones coupent et rapportent 1 bois par case au hangar) ; décor hors carte en bosquets. La grande forêt signalée par l'utilisateur est dans le décor à l'ouest, hors de la carte jouable.

@@ -221,7 +221,7 @@ function newGame(){
 const ZMIN=[9,7],ZMAX=40;
 function zoneWhy(x0,y0,x1,y1){const w=x1-x0+1,h=y1-y0+1;if(w<ZMIN[0]||h<ZMIN[1])return'trop petite (9 × 7 cases au moins)';if(w>ZMAX||h>ZMAX)return'trop grande (40 × 40 au plus)';
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=cell(x,y);if(!c)return'hors de la carte';if(c.b)return'la place est prise';if(c.zone)return'déjà une zone ici';if(c.lock&&!S.col)return'derrière le col, encore fermé';
-    if(!['herbe','sable','roche'].includes(c.t))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port',col:'le col',fer:'sur un gisement',charbon:'sur un gisement',cuivre:'sur un gisement'}[c.t]||'terrain impossible'}
+    if(!['herbe','sable','roche'].includes(c.t))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre (Démolir → Arbres)',roche:'rochers',quai:'le quai est réservé au port',col:'le col',fer:'sur un gisement',charbon:'sur un gisement',cuivre:'sur un gisement'}[c.t]||'terrain impossible'}
   return null}
 function placeZone(x0,y0,x1,y1,free){if(zoneWhy(x0,y0,x1,y1))return null;
   const z={id:++S.nid,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,lots:[],roads:[],lamps:[],trees:[]};
@@ -250,7 +250,7 @@ function growZone(z,free){const m=marketOf(z),lots=z.lots.filter(l=>!l.b);if(!lo
 /* ---------- pose ---------- */
 function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},on=0;
   for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!((ONBELT.includes(k)||k==='canon'||k==='stock')&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
-    if(c.t==='col'&&!S.col)return'le col est encore fermé';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
+    if(c.t==='col'&&!S.col)return'le col est encore fermé';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre (Démolir → Arbres)',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
   if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend le pack Cuivre';return null}
