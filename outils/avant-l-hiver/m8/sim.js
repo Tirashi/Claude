@@ -1,8 +1,9 @@
 /* ---------- Avant l'hiver, maquette 8 : simulation sur la grille fine (1 case ≈ 1 m) ---------- */
 const $=s=>document.querySelector(s);
+const IL=typeof ILE_T!=='undefined'?ILE_T:null;// maquette 20 : la carte de l'île entière (ile.js)
 const ECH=window.ECHELLE||1;// échelle de la carte : 2 = mêmes terres, cases deux fois plus fines (maquette 10)
 const REF=!!window.REFUGE;// maquette 11 : le Refuge, l'hiver et les raids (refuge.js)
-const W=200*ECH,H=88*ECH,SEASON=REF?90:180,BELT=3,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
+const W=IL?IL.W:200*ECH,H=IL?IL.H:88*ECH,SEASON=REF?90:180,BELT=3,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
 const D=[[1,0],[0,1],[-1,0],[0,-1]],opp=d=>(d+2)%4;
 const SAISONS=['Printemps','Été','Automne','Hiver'];
 const RES=['bois','fer','cuivre','charbon','lingot','lcuivre','plaque','fil','moteur','poisson'];
@@ -59,8 +60,8 @@ function fbm(x,y,o=4){let s=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){s+=a*vn(x*f+i*17
 /* ---------- relief : côte au sud avec un quai droit, montagnes au nord, crête à l'est percée d'un col ---------- */
 const PORTX=ECH===1?50:46*ECH;// x du terminal du port
 const CALE1=window.CALE||[40,76];// maquette 17 : plus de port, une petite cale de débarquement (x de CALE[0] à CALE[1])
-const QX0=CALE1[0]*ECH,QX1=CALE1[1]*ECH,QZ=76*ECH;// le quai (x de 40 à 76, bord à z = 76, en unités de la maquette 8)
-const PORT=x=>x>QX0&&x<QX1;
+const QX0=IL?IL.QX0:CALE1[0]*ECH,QX1=IL?IL.QX1:CALE1[1]*ECH,QZ=IL?IL.QZ:76*ECH;// le quai (x de 40 à 76, bord à z = 76, en unités de la maquette 8)
+const PORT=IL?IL.PORT:x=>x>QX0&&x<QX1;
 // le relief est décrit en unités de la maquette 8 (suffixe 1) puis agrandi de ECH
 const PORT1=x=>x>CALE1[0]&&x<CALE1[1];
 const coastZ1=x=>PORT1(x)?76:79+2*Math.sin(x*.11)+1.2*Math.sin(x*.27+2)+(fbm(x*.08,3.1,3)-.5)*4-(x<CALE1[0]?clamp((x-CALE1[0]+8)/8)*3:0)-(x>CALE1[1]?clamp((CALE1[1]+8-x)/8)*3:0);
@@ -76,10 +77,10 @@ function rawH1(x,z){const d=landD1(x,z);
   const k=Math.max(m,r);
   if(k>0){let mh=k*(7+fbm(x*.04,z*.04,4)*26+Math.max(0,-z)*.3)+(fbm(x*.2,z*.2,2)-.5)*1.6*k;mh=Math.max(0,mh)*smooth(clamp(d/14));const st=2.6;mh=Math.floor(mh/st)*st+Math.pow((mh%st)/st,3)*st;h+=mh}
   return h}
-const coastZ=x=>ECH*coastZ1(x/ECH),coastX=z=>ECH*coastX1(z/ECH),landD=(x,z)=>ECH*landD1(x/ECH,z/ECH),edgeN=x=>ECH*edgeN1(x/ECH),ridgeX=z=>ECH*ridgeX1(z/ECH);
+const coastZ=x=>ECH*coastZ1(x/ECH),coastX=z=>ECH*coastX1(z/ECH),landD=IL?IL.landD:(x,z)=>ECH*landD1(x/ECH,z/ECH),edgeN=x=>ECH*edgeN1(x/ECH),ridgeX=IL?()=>1e9:z=>ECH*ridgeX1(z/ECH);
 // à l'échelle 2, les montagnes ne montent que de 1,2 fois (et non 2) : elles écrasent moins le décor
-const rawH=(x,z)=>{const h=rawH1(x/ECH,z/ECH);return ECH>1&&h>0?h*1.2:ECH*h};
-const X0=-80*ECH,Z0=-70*ECH,X1=W+60*ECH,Z1=H+50*ECH;
+const rawH=IL?IL.rawH:(x,z)=>{const h=rawH1(x/ECH,z/ECH);return ECH>1&&h>0?h*1.2:ECH*h};
+const X0=IL?IL.X0:-80*ECH,Z0=IL?IL.Z0:-70*ECH,X1=IL?IL.X1:W+60*ECH,Z1=IL?IL.Z1:H+50*ECH;
 const COL0=37*ECH,COL1=47*ECH;// le col
 const DW=X1-X0,DH=Z1-Z0,HS=2/ECH,NX=DW*HS+1,NZ=DH*HS+1,HM=new Float32Array(NX*NZ);// échantillons tous les .5 × ECH
 for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)HM[j*NX+i]=rawH(X0+i/HS,Z0+j/HS);
@@ -153,11 +154,11 @@ function route(sx,sy,m0,goal,opt={}){const pen=opt.pen||3,N=W*H*4,dist=new Float
 const goalIn=t=>(x,y,d)=>t.P.ins.some(p=>p.x===x&&p.y===y&&p.d===d);
 
 /* ---------- la carte ---------- */
-const BLOBS1=[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
+const BLOBS1=IL?IL.depots.map(([t,x,y,r])=>[t,x/ECH,y/ECH,r/ECH]):[['fer',30,42,5.6],['fer',64,24,4.6],['charbon',18,27,6],['charbon',84,46,4.8],['cuivre',56,54,5.2],['cuivre',90,62,4.2],['fer',112,24,5.2],['charbon',124,52,5],['cuivre',136,30,4.8],
   ['fer',169,26,5.5],['charbon',176,52,5],['cuivre',166,68,5.4]].concat(window.BETON?[['calcaire',20,68,4.6],['calcaire',46,47,4.4]]:[]).concat(window.DEBUT?[['charbon',24,50,3.2]]:[]);// maquette 12 : deux gisements de calcaire près du départ
 const FORESTS8=[[4,40,9],[2,62,8],[19,46,4.6],[46,64,3.4],[94,20,5],[96,64,4],[70,40,3.2],[108,44,4],[134,66,5],[140,14,4],[166,44,4.5],[180,70,4],[182,20,4]];
 // à l'échelle 2 : des forêts moins vastes et des bosquets un peu partout, pour le bois
-const FORESTS1=ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)]).concat((()=>{const o=[];
+const FORESTS1=IL?[]:ECH===1?FORESTS8:FORESTS8.map(([x,y,r])=>[x,y,Math.max(2.4,r*.55)]).concat((()=>{const o=[];
   for(let i=0;o.length<34&&i<400;i++){const x=6+hash(i,3.1)*136,y=12+hash(7.7,i)*60,r=1.2+hash(i,i*.37)*1.1;
     if(x>8&&x<62&&y>20&&y<74&&hash(i,9)<.75||Math.hypot(x-34,y-62)<9)continue;// peu de bosquets dans la région de départ
     if(BLOBS1.some(([,bx,by,br])=>Math.hypot(x-bx,y-by)<br+3)||o.some(([a,b])=>Math.hypot(x-a,y-b)<7))continue;o.push([x,y,r])}return o})());
@@ -170,7 +171,7 @@ const NEAR={};function nearOf(L,x,z,key){const i=Math.floor(x/6),j=Math.floor(z/
   const x0=i*6,z0=j*6;return NEAR[k]=L.filter(f=>{const cx=f[f.length-3],cy=f[f.length-2],r=f[f.length-1],dx=Math.max(x0-cx,0,cx-x0-6),dz=Math.max(z0-cy,0,cy-z0-6);return Math.hypot(dx,dz)-r<=6})}
 function blobD(t,x,z){x/=ECH;z/=ECH;const L=nearOf(BLOBS1,x,z,'b'+t);let lo=99,best=99;for(const[k,cx,cy,r]of L)if(k===t)lo=Math.min(lo,Math.hypot(x-cx,z-cy)-r);
   for(const[k,cx,cy,r]of L){if(k!==t)continue;const d=Math.hypot(x-cx,z-cy)-r;if(d-1.2>lo+1.2)continue;const n=(fbm(x*.35+cx,z*.35,2)-.5)*2.4;best=Math.min(best,d+n)}return best*ECH}
-function forestD(x,z){x/=ECH;z/=ECH;const L=nearOf(FORESTS1,x,z,'f');let lo=99,best=99;for(const[cx,cy,r]of L)lo=Math.min(lo,Math.hypot(x-cx,z-cy)-r);
+function forestD(x,z){if(IL){const c=cell(Math.floor(x),Math.floor(z));return c&&c.t==='foret'?-1:3}x/=ECH;z/=ECH;const L=nearOf(FORESTS1,x,z,'f');let lo=99,best=99;for(const[cx,cy,r]of L)lo=Math.min(lo,Math.hypot(x-cx,z-cy)-r);
   for(const[cx,cy,r]of L){const d=Math.hypot(x-cx,z-cy)-r;if(d-2>lo+2)continue;const n=(fbm(x*.2+cy,z*.2,3)-.5)*4*(ECH>1?Math.min(1,r/5):1);best=Math.min(best,d+n)}return best*ECH}
 function newGame(){
   seed=7;
@@ -185,13 +186,18 @@ function newGame(){
     if(t==='herbe'&&Math.abs(x+.5-ridgeX(y+.5))<6*ECH&&y+.5>COL0-ECH&&y+.5<COL1+ECH)t='col';
     S.g.push({t,b:null,v:hash(x*.7,y*.9),lock:x+.5>ridgeX(y+.5)-1})}
   for(const[t,cx,cy,r]of BLOBS)for(let y=Math.floor(cy-r-2*ECH);y<=cy+r+2*ECH;y++)for(let x=Math.floor(cx-r-2*ECH);x<=cx+r+2*ECH;x++){const c=cell(x,y);if(!c||c.t!=='herbe')continue;if(blobD(t,x+.5,y+.5)<0)c.t=t}
+  if(IL)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.t==='herbe'&&IL.foret(x+.5,y+.5))c.t='foret'}
   for(const[cx,cy,r]of FORESTS)for(let y=Math.floor(cy-r-3*ECH);y<=cy+r+3*ECH;y++)for(let x=Math.floor(cx-r-3*ECH);x<=cx+r+3*ECH;x++){const c=cell(x,y);if(!c||c.t!=='herbe')continue;if(forestD(x+.5,y+.5)<0)c.t='foret'}
-  for(let i=0;i<120*ECH*ECH;i++){const x=(rnd()*W)|0,y=(rnd()*H)|0;const c=cell(x,y);if(c.t==='herbe'&&!(x>8*ECH&&x<62*ECH&&y>20*ECH&&y<74*ECH))c.t='roche'}
+  for(let i=0;i<120*ECH*ECH*(IL?3:1);i++){const x=(rnd()*W)|0,y=(rnd()*H)|0;const c=cell(x,y);if(c.t==='herbe'&&!(IL?Math.hypot(x-IL.DEPART[0],y-IL.DEPART[1])<50:x>8*ECH&&x<62*ECH&&y>20*ECH&&y<74*ECH))c.t='roche'}
   // bâtiments du départ (les cases sont dégagées dessous), reliés par des tapis tracés par l'itinéraire
   const clear=(x,y,fw,fh,keepOre)=>{for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)continue;if(['foret','roche','greve'].includes(c.t)||(!keepOre&&ORE.includes(c.t)))c.t='herbe'}};
   const P=(k,x,y,d)=>{const[fw,fh]=dims(k,d);clear(x,y,fw,fh,k==='drill');const b=place(k,x,y,d,true);if(!b)console.warn('départ impossible',k,x,y,why(k,x,y,d));return b};
   const lay=path=>{for(const[x,y,d]of path){const c=cell(x,y);if(['foret','roche'].includes(c.t))c.t='herbe';place('belt',x,y,d,true)}};
   const link=(a,b)=>{const o=a.P.outs[0],p=route(o.x,o.y,o.d,goalIn(b),{clear:true});if(!p){console.warn('pas d\'itinéraire',a.k,b.k);return}lay(p)};
+  if(IL){const[hx,hy]=IL.HANGAR;P('depot',hx,hy,0);let best=null;const[dx,dy]=IL.DEPART;
+    for(let y=dy-40;y<=dy+40;y++)for(let x=dx-40;x<=dx+40;x++){const d=Math.hypot(x+2-dx,y+2-dy);if(best&&d>=best[2]||d<14)continue;if(why('saw',x,y,0))continue;let ok=true,f=0;
+      for(let j=0;j<4&&ok;j++)for(let i=0;i<4;i++)if(cell(x+i,y+j).t!=='herbe'){ok=false;break}if(!ok)continue;for(let j=-3;j<7;j++)for(let i=-3;i<7;i++){const c=cell(x+i,y+j);if(c&&c.t==='foret')f++}if(f>=12)best=[x,y,d]}
+    if(best)P('saw',best[0],best[1],0);S.ver++;S.mapv++;return}
   const E=v=>Math.round(v*ECH);// le départ de la maquette 8, écarté de ECH (les bâtiments gardent leur taille en cases)
   const port=window.CALE?null:P('port',PORTX,QZ-7,0),depot=P('depot',E(30),E(58),0);
   let mk;if(REF){mk=depot;P('refuge',E(10)+2,E(54)+1,0);S.st.charbon=60}else{
@@ -250,7 +256,7 @@ function growZone(z,free){const m=marketOf(z),lots=z.lots.filter(l=>!l.b);if(!lo
 /* ---------- pose ---------- */
 function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},on=0;
   for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!((ONBELT.includes(k)||k==='canon'||k==='stock')&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
-    if(c.t==='col'&&!S.col)return'le col est encore fermé';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre (Démolir → Arbres)',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
+    if(c.t==='col'&&!S.col)return'le col est encore fermé';if(IL&&c.t==='greve'&&IL.colline(x+i+.5,y+j+.5)<0)return'colline à aplanir (outil à venir)';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre (Démolir → Arbres)',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
   if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend le pack Cuivre';return null}
@@ -362,7 +368,7 @@ function power(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
   for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=netLink(nodes[i],nodes[j]))links.push([nodes[i],nodes[j]])}
   let ch=true;while(ch){ch=false;for(const[a,b]of links){if(on.has(a)!==on.has(b)){on.add(a);on.add(b);ch=true}}}
   S.links=links;S.nodes=nodes;S.on=on;let sup=0,dem=0;
-  for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}if(b.k==='wind'){b.cov=true;if(b.staff)sup+=windKW();continue}
+  for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}if(b.k==='wind'){b.cov=true;if(b.staff)sup+=windKW(b);continue}
     const kw=kwOf(b);if(!kw){b.cov=true;continue}
     b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=PW[n.k].cov});if(b.cov&&b.staff)dem+=kw}
   S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}

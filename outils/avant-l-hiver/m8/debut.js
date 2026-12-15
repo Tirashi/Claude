@@ -6,7 +6,10 @@ const DEBUT=!!window.DEBUT;
 const WIND={kw:8};// puissance d'une éolienne par bon vent
 // le vent : deux houles lentes sur un temps qui avance même quand le calendrier est arrêté ; plus fort l'hiver
 function windF(){const t=S&&S.wt||0,s=S?S.season:0,v=.62+.22*Math.sin(t/19)+.1*Math.sin(t/6.1+1.3);return Math.max(.12,Math.min(1.15,v))*[1,.85,1.1,1.3][s]}
-function windKW(){return WIND.kw*windF()}
+// maquette 20 : chaque case a son vent (côtes, crêtes et plateau ventés ; creux et abri des forêts calmes) : × 0,4 à × 2
+function ventIci(x,y,fw=4,fh=4){if(!IL)return 1;let s=0,n=0;for(let j=0;j<fh;j+=1.5)for(let i=0;i<fw;i+=1.5){s+=IL.vent(x+i+.5,y+j+.5);n++}return IL.ventX(s/n)}
+const ventLib=m=>(m<.75?'abrité':m<1.1?'moyen':m<1.5?'venté':'très venté')+' (× '+String(m).replace('.',',')+')';
+function windKW(b){let m=1;if(IL&&b&&b.x!==undefined){if(b.vx===undefined)b.vx=ventIci(b.x,b.y,b.fw,b.fh);m=b.vx}return WIND.kw*windF()*m}
 const windTxt=w=>(w<.35?'faible':w<.7?'moyen':w<1?'bon':'fort')+' ('+Math.round(w*100)+' %)';
 const LOT={bois:150,lingot:34,beton:10,charbon:40};// les caisses du navire
 if(DEBUT){

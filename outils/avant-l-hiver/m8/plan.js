@@ -64,7 +64,7 @@ function planTerrain(c){c.clearRect(0,0,W,H);
   lab('Mer du Nord',90,82,8);lab(S.col?'Région 2':'Région 2 — col fermé',128,10,S.col?6:11)}
 function R2D(){
   const cv=document.createElement('canvas'),ctx=cv.getContext('2d');$('#scene').appendChild(cv);
-  const TP=ECH>1?8:12,terr=document.createElement('canvas');terr.width=W*TP;terr.height=H*TP;const tc=terr.getContext('2d');
+  const TP=IL?6:ECH>1?8:12,terr=document.createElement('canvas');terr.width=W*TP;terr.height=H*TP;const tc=terr.getContext('2d');
   const pc={x:40*ECH,y:50*ECH,z:ECH>1?.6:1};let dpr=1,cw=1,ch=1,base=10,tKey='';const k=()=>base*pc.z;
   function resize(){dpr=Math.min(devicePixelRatio||1,2);cw=innerWidth;ch=innerHeight;cv.width=cw*dpr;cv.height=ch*dpr;cv.style.width=cw+'px';cv.style.height=ch+'px';base=Math.min(cw/70,ch/45)}
   function pick(cx,cy){const z=k();return{x:(cx-cw/2)/z+pc.x,y:(cy-ch/2)/z+pc.y}}

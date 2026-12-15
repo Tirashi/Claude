@@ -85,14 +85,18 @@ function R3D(){
     for(let py=0;py<terrCv.height;py++)for(let px=0;px<terrCv.width;px++){const x=X0+(px+.5)/TPX,z=Z0+(py+.5)/TPX,h=hAt(x,z),ho=h/ECH,xo=x/ECH,zo=z/ECH,gr=Math.hypot(hAt(x+.5,z)-hAt(x-.5,z),hAt(x,z+.5)-hAt(x,z-.5));
       const n=vn(xo*.12,zo*.12)*.55+vn(xo*.5,zo*.5)*.3+vn(x*2.2,z*2.2)*.15,sp=hash(px,py);let col;
       const inG=x>=0&&z>=0&&x<W&&z<H,c=inG?S.g[(z|0)*W+(x|0)]:null;
-      if(h<SEA){col=mix([150,146,116],[16,48,58],clamp((SEA-h)/4/ECH))}
+      const fu=IL&&IL.futAt(x,z);
+      if(h<SEA){col=mix([150,146,116],[16,48,58],clamp((SEA-h)/4/ECH));if(fu&&fu[0]==='petrole'&&fu[1]<1){col=mix(col,[14,16,20],clamp((1-fu[1])/2.5)*.85);if(vn(x*.9,z*.9)>.7)col=mix(col,[90,70,110],.35)}}
       else if(gr>.55||ho>.5){col=mix([124,106,84],[178,156,122],n);const f=(ho*1.7)%1;if(f<.16)col=mix(col,[88,74,60],.5);if(gr<.3&&ho>.6)col=mix(col,[98,120,60],.75)}
       else if(PORT(x)&&z>QZ-2.2*ECH){col=mix([150,148,140],[176,174,166],n);if(((x-QX0)%4)<.08||((z-QZ)%2+2)%2<.06)col=mix(col,[90,90,90],.5)}
       else if(landD(x,z)<5.6*ECH){col=mix([150,142,124],[192,180,150],n)}
       else{col=mix([66,110,38],[122,156,60],n);if(vn(xo*.05+9,zo*.05)>.68)col=mix(col,[150,150,84],.25);
         const fd=forestD(x-.5,z-.5)/ECH;if(fd<1.5)col=mix(col,[44,70,34],clamp((1.5-fd)/2)*.8);
         for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]],['calcaire',[178,174,160],[214,210,194]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
-        if(c&&c.t==='col')col=mix(col,[150,140,120],.6)}
+        if(c&&c.t==='col')col=mix(col,[150,140,120],.6);
+      }
+      if(h>=SEA&&fu&&fu[0]!=='petrole'&&fu[1]<.6){const k=clamp((.6-fu[1])/1.2),P={silice:[[214,198,150],[238,226,186]],uranium:[[92,104,70],[124,140,84]],terres:[[118,84,130],[156,112,170]]}[fu[0]];let oc=mix(P[0],P[1],n);
+          if(fu[0]==='uranium'&&sp<.12)oc=mix(oc,[150,240,90],.7);if(fu[0]==='terres'&&sp>.85)oc=mix(oc,[230,170,255],.6);col=mix(col,oc,k*.85)}
       if(sp<.07)col=mix(col,[0,0,0],.12);else if(sp>.95)col=mix(col,[255,255,220],.06);
       const k=(py*terrCv.width+px)*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
     g.putImageData(im,0,0);baseImg=im}
@@ -138,7 +142,7 @@ function R3D(){
   const TREES=[];
   if(!GAL)for(let x=X0+.5;x<X1;x+=1.25)for(let z=Z0+.5;z<Z1;z+=1.25){const px=x+(hash(x,z)-.5)*1,pz=z+(hash(z,x)-.5)*1;
     const inG=px>=0&&pz>=0&&px<W&&pz<H;let ok=false;const h=hAt(px,pz);
-    if(inG){const c=S.g[(pz|0)*W+(px|0)];ok=c.t==='foret'||(c.t==='mont'&&h>ECH&&hash(px*3,pz)<.18)}
+    if(inG){const c=S.g[(pz|0)*W+(px|0)];ok=c.t==='foret'||(c.t==='mont'&&h>ECH&&hash(px*3,pz)<.18&&!(IL&&(f=>f&&f[1]<1.5)(IL.futAt(px,pz))))}
     else{const d=landD(px,pz),gx=hAt(px+.5,pz)-hAt(px-.5,pz),gz=hAt(px,pz+.5)-hAt(px,pz-.5),sl=Math.hypot(gx,gz);ok=d>3*ECH&&h>-.2&&(sl<.6&&fbm(px*.15/ECH,pz*.15/ECH,3)>.56||h>ECH&&sl<.35&&hash(px*3,pz)<.22)}
     if(ok&&(inG||hash(px*7,pz*3)<(ECH>1?.4:.6)))TREES.push([px,h,pz,.8+hash(pz,px)*.6])}
   const TREEI=[];// les arbres écrits en code (tronc + 3 cônes) : la maquette 17 les remplace près de la caméra (HK.trees)
@@ -177,12 +181,19 @@ function R3D(){
     rocks.count=n;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true}
 
   /* ---- grille de construction (sur le terrain constructible seulement) ---- */
-  const gridCv=document.createElement('canvas');gridCv.width=W*8;gridCv.height=H*8;const gridTex=new T.CanvasTexture(gridCv);gridTex.anisotropy=8;
-  function buildGrid(){const x=gridCv.getContext('2d'),im=x.createImageData(gridCv.width,gridCv.height),s=8;
+  const GS=IL?6:8,gridCv=document.createElement('canvas');gridCv.width=W*GS;gridCv.height=H*GS;const gridTex=new T.CanvasTexture(gridCv);gridTex.anisotropy=8;
+  function buildGrid(){const x=gridCv.getContext('2d'),im=x.createImageData(gridCv.width,gridCv.height),s=GS;
     for(let py=0;py<gridCv.height;py++)for(let px=0;px<gridCv.width;px++){const cx=(px/s)|0,cy=(py/s)|0,c=S.g[cy*W+cx];if(!(FLAT.includes(c.t)||(c.t==='col'&&S.col))||(c.lock&&!S.col))continue;
       const lx=px%s===0,lz=py%s===0;if(!lx&&!lz)continue;const big=(lx&&cx%10===0)||(lz&&cy%10===0),k=(py*gridCv.width+px)*4;im.data[k]=240;im.data[k+1]=250;im.data[k+2]=255;im.data[k+3]=big?150:70}
     x.putImageData(im,0,0);gridTex.needsUpdate=true}
   const grid=add(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:gridTex,transparent:true,depthWrite:false}),W/2,.06,H/2,world,false);grid.rotation.x=-Math.PI/2;grid.visible=false;grid.renderOrder=2;
+  // maquette 20 : la carte des vents, posée sur le terrain quand on tient l'outil Éolienne
+  let ventP=null;if(IL){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H);
+    const ram=[[40,60,170],[60,150,190],[90,200,110],[245,215,60],[255,110,50]];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=S.g[y*W+x].t,k=(y*W+x)*4;if(t==='mer')continue;const v=IL.vent(x+.5,y+.5),q=v*(ram.length-1),i=Math.min(ram.length-2,q|0),f=q-i,co=ram[i].map((a,j)=>a+(ram[i+1][j]-a)*f);
+      im.data[k]=co[0];im.data[k+1]=co[1];im.data[k+2]=co[2];im.data[k+3]=175}
+    g.putImageData(im,0,0);const tx=new T.CanvasTexture(c);tx.magFilter=T.LinearFilter;tx.encoding=T.sRGBEncoding;
+    ventP=add(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,fog:false,toneMapped:false}),W/2,.07,H/2,world,false);ventP.rotation.x=-Math.PI/2;ventP.visible=false;ventP.renderOrder=2}
   if(GAL)world.children.forEach(c=>c.visible=false);
 
 
@@ -788,7 +799,7 @@ function R3D(){
     else if(b.k==='stock'){need=[];rate=b.n+' / '+SCAP;ok=true}
     else if(b.k==='refuge'){need=[];mk=null;rate='chaleur '+Math.round(S.ref?S.ref.heat:100)+' %';ok=!S.ref||S.ref.heat>35}
     else if(b.k==='canon'){need=[];mk=null;rate=Math.floor(b.ammo)+' obus';ok=b.ammo>=1}
-    else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':b.k==='wind'?nf(+windKW().toFixed(1))+' kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
+    else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':b.k==='wind'?nf(+windKW(b).toFixed(1))+' kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
     const cause=causeOf(b);if(cause)ok=false;const key=[mk,b.staff,b.cov,need.map(([r])=>r+Math.floor(b.inv[r]||0)).join(','),rate,ok,cause].join('|');if(key===L.key)return;L.key=key;
     const c=L.c.getContext('2d');c.clearRect(0,0,256,128);const w=Math.max(150,need.length*48+(mk?64:40)+24),x0=128-w/2;
     c.fillStyle='rgba(20,26,32,.88)';rr(c,x0,6,w,86,10);c.fill();c.strokeStyle=ok?'rgba(242,180,49,.9)':'rgba(255,107,90,.8)';c.lineWidth=3;c.stroke();
@@ -819,7 +830,7 @@ function R3D(){
   buildTuto();
 
   /* ---- caméra ---- */
-  const cam={tx:34*ECH,tz:50*ECH,dist:130*(ECH>1?1.3:1),yaw:.42,pitch:.86};
+  const cam={tx:IL?IL.CAM[0]:34*ECH,tz:IL?IL.CAM[1]:50*ECH,dist:130*(ECH>1?1.3:1),yaw:.42,pitch:.86};
   function updCam(){const cp=Math.cos(cam.pitch);const ty=cam.ty||0;camera.position.set(cam.tx+Math.sin(cam.yaw)*cp*cam.dist,ty+Math.sin(cam.pitch)*cam.dist,cam.tz+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(cam.tx,ty,cam.tz);camera.updateMatrixWorld();
     const s=Math.max(50,cam.dist*.75);sun.position.set(cam.tx+.55*200,.8*200,cam.tz+.35*200);sun.target.position.set(cam.tx,0,cam.tz);Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s});sun.shadow.camera.updateProjectionMatrix()}
   function resize(){ren.setPixelRatio(Math.min(devicePixelRatio||1,GAL?2:1.5));ren.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
@@ -901,7 +912,7 @@ function R3D(){
     for(const[id,L]of LABS){if(!seen.has(id))L.sp.visible=false;if(!S.b.some(b=>b.id===id)){scene.remove(L.sp);LABS.delete(id)}}
     // fantôme, flèches des trappes, aperçu des tapis
     const hv=S.hover;ghost.visible=false;hovBox.visible=false;zbox.visible=zedge.visible=false;ARR.forEach(a=>a.visible=false);prevBox.count=prevChev.count=0;
-    grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;
+    grid.visible=!!S.tool&&S.tool!=='rm'||S.paste;if(ventP)ventP.visible=S.tool==='wind';
     prevBox.material.opacity=S.lprev&&S.lprev.length?.6:.38;
     if(S.tool==='belt'&&S.bprev&&S.bprev.length){const col=new T.Color(),o=dmy;S.bprev.forEach(([x,y,d,ok],i)=>{if(i>=400)return;o.position.set(x+.5,.5,y+.5);o.rotation.set(0,0,0);o.scale.set(.92,1,.92);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(!ok?0xff6b5a:S.bprev[i][4]?0xffd15c:0x7cff9a));
         o.position.set(x+.5,1.04,y+.5);o.rotation.set(0,-d*Math.PI/2,0);o.scale.set(1,1,1);o.updateMatrix();prevChev.setMatrixAt(i,o.matrix);prevChev.setColorAt(i,col.set(ok?0xeaffef:0xffd0c8))});

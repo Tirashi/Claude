@@ -110,6 +110,11 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     return pt=`<b>Portée des drones · ${R} cases</b><div class="l">${oui.length?'Couvre : '+oui.map(o=>USAGE[o][0]).join(', '):'Aucun gisement dans la portée'}</div>${non.length?`<div class="k">Hors de portée : ${non.map(o=>USAGE[o][0]).join(', ')}</div>`:''}`}
   setInterval(()=>{if(typeof S==='undefined'||!S)return;const h=S.hover,c=h&&cell(h.x,h.y);
     if(S.tool==='depot'&&h&&typeof DRN!=='undefined'){tip.innerHTML=portee(h);tip.style.borderLeftColor='#5fd4ff';tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px';return}
+    // maquette 20 : les gisements des paliers suivants (peints au sol, pas encore exploitables) et les collines
+    if(IL&&!S.tool&&c&&!c.b&&!USAGE[c.t]){const f=c.t==='mer'||c.t==='herbe'||c.t==='sable'||c.t==='greve'?IL.futAt(h.x+.5,h.y+.5):null,col=c.t==='greve'&&IL.colline(h.x+.5,h.y+.5)<0;
+      if(f&&f[1]<0||col){tip.innerHTML=f&&f[1]<0?`<b>Gisement · ${IL.FUTN[f[0]]}</b><div class="l">Palier ${IL.FUTP[f[0]]}</div><div class="k">${{silice:'Silicium, puis ordinateurs',uranium:'Centrale nucléaire',terres:'Aimants (seulement sur l\'île au large)',petrole:'Plateformes en mer : plastique, carburant'}[f[0]]} : pas encore exploitable</div>`
+        :`<b>Colline</b><div class="l">Terrain bosselé : on n'y construit pas</div><div class="k">Les drones pourront l'aplanir (outil à venir)</div>`;
+        tip.style.borderLeftColor=f&&f[1]<0?{silice:'#efe2b0',uranium:'#8be04e',terres:'#c77dff',petrole:'#555'}[f[0]]:'#b9a77e';tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px';return}}
     if(S.tool||!c||!USAGE[c.t]||c.b||S.view==='p'&&false){tip.hidden=true;return}
     const u=USAGE[c.t],n=taille(h.x,h.y,c.t);tip.style.borderLeftColor=PAL[c.t].c[2];
     tip.innerHTML=`<b>Gisement · ${u[0]}</b><div class="l">${n} cases · une foreuse en couvre 16</div><div class="k">${u[1]}</div>`;

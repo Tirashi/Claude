@@ -9,7 +9,7 @@ const DRN={range:44,n:3,v:21,alt:7.5,belt:.16,rep:14,abat:.5,lot:6};// abat : se
 const SABK={v:4.4,hp:4,dps:9};// saboteurs : vitesse (cases / s), points de vie, dégâts / s
 const HPMAX={gen:120,wind:70};
 const LOTF={bois:150,lingot:40,beton:12};// les caisses du premier hangar
-const SITEXY=[132,118];// l'ancien site de lancement, près de la côte
+const SITEXY=IL?IL.SITE:[132,118];// l'ancien site de lancement, près de la côte
 const ETAPES=[
   {nom:'Satellite d\'observation',court:'Observation',need:{plaque:20,beton:20,lingot:20},don:'la mini-carte et une première portion de l\'arbre de recherche'},
   {nom:'Satellite d\'alerte',court:'Alerte',don:'les attaques annoncées plus tôt, et une autre portion de recherche'},
@@ -50,7 +50,7 @@ if(FUSEE){
   step=(f=>function(dt){const t0=S.time;f(dt);S.time=t0})(step);
   refugeSeason=function(){};refugeStep=fuseeStep;refugeHud=fzHud;
   tuPasser=function(){S.tu.off=true;tuPanel(true);toast(nbHang()?'Tutoriel passé.':'Tutoriel passé : pose d\'abord le hangar de stockage (touche H).','ok')};
-  depC=(f=>function(){return nbHang()?f():[64,121]})(depC);
+  depC=(f=>function(){return nbHang()?f():IL?[IL.HANGAR[0]+4,IL.HANGAR[1]+4]:[64,121]})(depC);
   causeOf=(f=>function(b){if(b.broken)return'en panne : les drones la réparent dès que la zone est sûre';return f(b)})(causeOf);
   accept=(f=>function(t,it,m){if(t.k==='site')return siteAccept(t,it);return f(t,it,m)})(accept);
   removeB=(f=>function(b,q){if(b&&b.k==='site')return;return f(b,q)})(removeB);
@@ -278,12 +278,12 @@ function miniDraw(){if(!FUSEE)return;miniInit();const cv=miniEl.querySelector('c
   $('#fzmS').textContent=A&&A.ph!=='fini'?'menace en vue':'en orbite'}
 
 /* ---------- le tutoriel de la maquette 14 (remplace les étapes de la 13) ---------- */
-const atkLz=()=>{const p=S.atk&&S.atk.plan[0];return p?[p.x,p.lz]:[74,fzLand(74)]};
+const atkLz=()=>{const p=S.atk&&S.atk.plan[0];const x0=IL?IL.ATK1:74;return p?[p.x,p.lz]:[x0,fzLand(x0)]};
 function siteOuest(){const s=S.b.find(b=>b.k==='site');return s?[s.x-1,s.y+s.fh/2]:SITEXY}
 const siteLoin=()=>{const[x,y]=siteOuest();return!inRange(x,y)};
 if(FUSEE){
   tuSpot=(f=>function(n){
-    if(n==='hangar')return findSpot('depot',58,112,14);
+    if(n==='hangar')return findSpot('depot',...(IL?IL.HANGAR:[58,112]),14);
     if(n==='site'){const s=S.b.find(b=>b.k==='site');return s?[s.x,s.y,s.fw,s.fh]:null}
     if(n==='hangar2'){const h=S.b.find(b=>b.k==='depot');if(!h)return null;const c=ctr(h),[sx,sy]=siteOuest(),L=Math.hypot(sx-c.x,sy-c.y),k=Math.min(1,36/L);return findSpot('depot',c.x+(sx-c.x)*k-4,c.y+(sy-c.y)*k-4,12)}
     if(n==='canon'){const[lx,lz]=atkLz();let e=null,bd=1e9;for(const b of S.b)if(b.k==='gen'||b.k==='wind'){const c=ctr(b),L=Math.hypot(c.x-lx,c.y-lz);if(L<bd){bd=L;e=c}}
@@ -334,7 +334,7 @@ if(FUSEE){
   {t:'6. Le vrai courant',k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
     <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>
     <p><b>Attention</b> : elle fume. Chaque cheminée fait monter la <b>signature</b> de l'usine (en haut à droite)… et quelque chose l'écoute.</p>`},
-  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon d\'obus',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:74,n:5}],0,150)},
+  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon d\'obus',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
     prog:()=>S.atk&&S.atk.ph==='annonce'?'barge dans '+mmss(S.atk.t):nbK('canon')?'amène-lui des obus':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1)||!!(S.atk&&S.atk.ph!=='annonce'),lire:()=>`
     <p>« Une barge approche ! » Le radar capte une <b>barge de débarquement</b>, au sud-ouest : elle accostera sur la plage dans <b>2 min 30</b> avec des <b>saboteurs</b>, des robots qui courent droit sur tes <b>éoliennes et ta centrale</b> pour les mettre en panne. Ils ne touchent pas aux tapis.</p>
     <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>obus</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>`},
@@ -349,7 +349,7 @@ if(FUSEE){
   {t:'10. Le lancement',at:'site',obj:'Lancer le satellite',prog:()=>S.site.ph==='pret'?'bouton « Lancer » en haut':S.site.ph==='compte'?'T − '+Math.ceil(S.site.t)+' s':'décollage !',done:()=>S.site.ph==='fait',lire:()=>`
     <p>Tout est à bord. Appuie sur <b>Lancer le satellite</b>, en haut au centre (ou dans la fiche du site). Compte à rebours de 10 secondes.</p>
     <p><b>Attention</b> : un lancement fait un bruit énorme. Toute l'île va l'entendre.</p>`},
-  {t:'Le satellite est en orbite',but:'Continuer',obj:'Repousser la grosse attaque',go:()=>{if(S.atkN<2&&(!S.atk||S.atk.ph==='fini'))startAtk('Grosse attaque',[{x:74,n:5},{x:232,n:6}],7,90)},
+  {t:'Le satellite est en orbite',but:'Continuer',obj:'Repousser la grosse attaque',go:()=>{if(S.atkN<2&&(!S.atk||S.atk.ph==='fini'))startAtk('Grosse attaque',IL?[{x:IL.ATK2[0],n:5},{x:IL.ATK2[1],n:6}]:[{x:74,n:5},{x:232,n:6}],7,90)},
     prog:()=>{const A=S.atk;return!A?'':A.ph==='annonce'?'arrivée dans '+mmss(A.t):A.ph==='fini'?'repoussée':viv()+' robot'+(viv()>1?'s':'')+' · '+A.kills+' détruit'+(A.kills>1?'s':'')},done:()=>S.atkN>=2,lire:()=>`
     <p>Le <b>satellite d'observation</b> est en orbite. La <b>mini-carte</b> s'allume en bas à droite : toute l'île, tes chantiers, et les machines dès qu'elles approchent. Un clic dessus y emmène la caméra.</p>
     <p>Dans le jeu, chaque lancement ouvrirait aussi une <b>portion de l'arbre de recherche</b>. Ici, la suite est seulement montrée : le prochain lancement, le satellite d'alerte, annoncera les attaques plus tôt.</p>
