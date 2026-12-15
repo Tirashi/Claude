@@ -1,8 +1,18 @@
-# Avant l'hiver (nom provisoire) — colonie + usine, jeu pour ordinateur
+# Avant l'hiver (nom provisoire, titre à changer) — usine et défense, jeu pour ordinateur
 
 Chantier ouvert le 07/12/2026 après un brainstorm avec l'utilisateur.
 
-> **12/12 : nouveau concept** (fusée, entrepôts et drones, machines pillardes ; le Refuge, le chauffage et l'hiver comme menace sont abandonnés) : voir la dernière section, « Nouveau concept du 12/12 ».
+> **Ce qui fait foi** : la dernière section, « Vue d'ensemble du jeu (cadre du 15/12) ». Le reste du fichier est l'**historique** des maquettes et des concepts successifs, gardé tel quel : beaucoup d'idées qu'on y lit sont **abandonnées**.
+>
+> **Idées abandonnées** (audit du 15/12 ; ne pas les reprendre sans en reparler avec l'utilisateur) :
+> - ❌ **Habitants et colons** : colons qui marchent (08/12), village, zone d'habitation, immeubles, magasin, marché aux vivres, chaufferie, métiers, **bonheur** par paliers (09/12 → abandonnés le 11/12) ; plus personne à gérer.
+> - ❌ **Nourriture et pêche** : poisson, pêcherie, barques, lieu de pêche (abandonnés le 11/12).
+> - ❌ **Le Refuge**, le chauffage, la jauge de chaleur, les survivants qui arrivent (11/12 → abandonnés le 12/12).
+> - ❌ **L'hiver et les saisons** comme règle : mer gelée, foreuses ralenties, chauffage ×3,6, année en 4 saisons (abandonnés le 12/12 ; le titre changera).
+> - ❌ **Le port, le navire et les livraisons** : contrats, compte à rebours de la Couronne, col qui ferme, packs débloqués par livraison, port qui grandit, chantier naval (livraisons abandonnées le 11/12, port retiré le 13/12 : il ne reste qu'une petite cale de décor).
+> - ❌ **Le bouclier géant** comme but (11/12 → remplacé le 12/12 par la fusée et ses six lancements).
+> - ❌ La **pierre** comme ressource, les **sources chaudes**, les **trains**, **camions** et engins de chantier (15/12) ; les bateaux, peut-être plus tard.
+> - ❌ Un **robot piloté** par le joueur, les **bâtiments à fabriquer** avant de les poser (12/12) ; le style **low poly** (09/12) ; les packs de modèles du commerce (08/12, tout est fait dans Blender).
 
 ## Demande
 - Jeu **exclusivement PC** (clavier, souris, grand écran), **très soigné**, qu'on peaufine à fond.
@@ -11,6 +21,8 @@ Chantier ouvert le 07/12/2026 après un brainstorm avec l'utilisateur.
 - Graphismes **gratuits** pour les maquettes et la démo ; un pack payant plus soigné ensuite si le jeu est amusant.
 
 ## Idée retenue : fusion « colonie en sursis » + « usine et automatisation »
+> *Dépassé* : la colonie (habitants, village, nourriture) et le compte à rebours avant l'hiver sont abandonnés ; voir l'encadré en haut du fichier.
+
 On débarque sur une terre hostile avec une mission et un compte à rebours (ex. livrer des lingots à la Couronne avant que l'hiver ne ferme le col). On pose extracteurs, tapis et machines, on voit circuler les ressources, on règle les goulets ; quelques colons à chauffer et à loger (une machine = un colon). Pression : météo (blizzard), demandes, plus tard créatures aux bords. Une run = 20 à 30 min ; à chaque palier, un plan à choisir parmi trois (côté rogue-lite). Entre les runs : biomes, machines de départ, missions plus dures.
 Différence avec les maquettes d'usine d'octobre (`IDEES.md`, « La petite usine ») : usine libre sur grand écran, glisser-déposer, survol, raccourcis, au lieu de puzzles fermés sur téléphone.
 
@@ -68,6 +80,8 @@ Retour : la 3D est **très prometteuse** ; la vue plan dessine mal les virages (
 **Décisions de l'utilisateur (08/12)** : **côte du Nord avec un col** qui ouvre une deuxième région ; énergie **simple dès le début** (générateur au charbon) ; longues distances plus tard (**train ou camions**).
 
 ## Maquette 8 « jouable à l'échelle de la 7 » (09/12)
+> *Historique* : le village, la pêche, les saisons, le port et les livraisons de cette maquette sont abandonnés (encadré en haut du fichier).
+
 [Maquette 8](https://claude.ai/artifact/6fsscaCqTmrZEFoPTgunRN) (`maquettes/avant-l-hiver-8.html`, fabriquée par `node outils/avant-l-hiver/fabriquer-8.js` à partir de `outils/avant-l-hiver/m8/` : `sim.js`, `plan.js`, `r3d.js`, `ui.js`, `page.html`) : la partie de la maquette 6, refaite à l'échelle, dans la DA et la lumière de jour de la maquette 7.
 - **Carte** 144 × 88 cases (1 case ≈ 1 m) : côte au sud avec un quai droit (x 40 à 76), montagnes en strates au nord, crête à l'est percée d'un **col** (fermé par des éboulis jusqu'au pack Usinage), deuxième région derrière ; gisements de fer, charbon et cuivre peints au sol avec leurs cailloux, forêts, rochers, plage et grève.
 - **Bâtiments sur plusieurs cases**, chacun avec une sortie (goulotte jaune, à tourner avec R) et des entrées par tous les côtés : foreuse 4 × 4 (au moins la moitié sur un gisement), forestière 4 × 4, pêcherie 4 × 4 (au bord de l'eau), fonderie 5 × 5, tréfilerie 5 × 5, presse 6 × 5, centrale 6 × 6 avec cheminée, pylône 1 × 1, silo tampon 3 × 3, immeuble ouvrier 6 × 5 (8 ouvriers), entrepôt 8 × 8, terminal du port 22 × 5. Modèles faits main comme la maquette 7 (chevalement de la foreuse, four à arc, toits en dents de scie, bobines de cuivre, presse qui frappe, vapeur et fumée quand la machine tourne).
@@ -133,6 +147,8 @@ Retours sur la maquette 5 (08/12) : grande carte « pas mal » mais il faut plus
 Questions à juger : quelle direction (ou un mélange) ; la taille de la carte ; le rythme des livraisons et des packs ; le port et les navires.
 
 ## Maquette 5 « la côte du Nord » (08/12)
+> *Historique* : le village, la pêche, les saisons, le port et les livraisons de cette maquette sont abandonnés (encadré en haut du fichier).
+
 [Maquette 5](https://claude.ai/artifact/J5Jt28x1XWDjWDZvoF6m8w) (`maquettes/avant-l-hiver-5.html`, fabriquée par `node outils/avant-l-hiver/fabriquer-5.js` à partir de `outils/avant-l-hiver/m5/` : `page.html`, `sim.js` simulation, `plan.js` vue plan, `r3d.js` 3D, `ui.js` interface).
 - Carte 44 × 28 : mer au nord (grève, port), rivière à l'ouest, chaîne de montagnes en pics enneigés à l'est, **col fermé** (barrière, brouillard sur la région 2 : grand gisement de fer, forêt) ; il s'ouvre au **contrat de l'été** réussi.
 - **Saisons** de 100 s (une année ≈ 7 min à ×1) ; neige à la fin de l'automne ; **hiver** : mer gelée (pas de pêche ni de navire), chauffage ×1,8, tapis à 75 %.
@@ -197,6 +213,8 @@ Demande : remplacer le pylône par un **poteau plus simple**, et garder le pylô
 - **Ombre des bateaux** (11/12) : l'ombre portée des barques tombait sur le fond, sous l'eau transparente, donc décalée ; les barques n'en portent plus et ont une tache d'ombre douce posée sur l'eau ; le navire ne porte son ombre qu'à quai (sur le quai), tache sur l'eau au large.
 
 ## Concept du 11/12 : le dernier refuge (tri des idées)
+> *Dépassé le 12/12* : Refuge, hiver, port et bouclier géant abandonnés (concept de la fusée). Restent valables : pillards, assembleuses à recettes, paliers (repris dans la vue d'ensemble).
+
 Idées de l'utilisateur des 10 et 11/12, triées. **À relire et valider** avant toute programmation.
 
 ### Histoire et but
@@ -253,6 +271,8 @@ La carte devra offrir les nouveaux gisements : pétrole (côte et large), pierre
 3. Ensuite seulement : Assembleuse I à recettes, Refuge + laboratoire.
 
 ## Boucle de jeu retenue (11/12) — remplace en partie le tri ci-dessus
+> *Dépassé le 12/12* : cette boucle (Refuge à chauffer, saisons) a été remplacée par celle de la fusée.
+
 Discussion du 11/12 après une recherche sur les jeux d'usine à ennemis (*Factorio*, *Mindustry*, *Dyson Sphere Program*, *The Riftbreaker*, *They Are Billions*, et sans ennemis *Timberborn*, *Captain of Industry*, *Frostpunk*) : presque tous ont **un cœur à protéger** (la défaite = sa perte), des ennemis **attirés par la croissance** (pollution, bruit, énergie), une **victoire par un grand chantier** (fusée, sphère, station), et seuls ceux qui ont une **population** font stocker. Des ennemis qui volent sans détruire : aucun, c'est notre originalité.
 
 **Décisions de l'utilisateur (11/12)** : une partie de **plusieurs heures avec sauvegarde** ; **une seule progression, la recherche** (les livraisons au navire ne débloquent plus rien) ; le port devient défense de la mer, chantier naval et plus tard expéditions ; **plus de pêche ni de nourriture** ; les habitants réduits au strict nécessaire.
@@ -580,6 +600,10 @@ Idées en vrac de l'utilisateur (15/12), avis proposé puis **validé le 15/12**
 - **Résultat** (15/12) : Chrome utilisait la puce Intel ; forcé sur la RTX 2000 Ada (Paramètres Windows → Affichage → Graphiques → Hautes performances) : **60 images/s** (plafond de l'écran) en Haute sur l'usine du tutoriel, carte graphique ≈ 13 ms par image, 1,3 à 1,4 M de triangles. Leçon : sur un portable à deux puces, regarder la ligne « carte » de F9 avant de chercher plus loin.
 - Reste possible : version simple des bâtiments au loin, ombres des arbres détaillés faites avec la version simple, ombres figées du décor, sol plus léger.
 
+### Plan A mis à jour (15/12)
+Même lien que la maquette 19, onglet A : **plus de pierre** (ses gisements deviennent charbon et cuivre) ; **l'île au large** à l'est du cap (terres rares, gros nid) reliée par trois **tours longue portée** (site, relais sur un îlot, île) ; **stockage des déchets** dans la montagne du nord, entre les deux cols ; **collines à aplanir** (hachures : le plateau, l'arrière du site, deux buttes) ; bouton **Vents** : vent d'ouest dominant, fort sur les côtes, les crêtes et le plateau, faible dans les creux et à l'abri des forêts (éolienne de × 0,4 à × 2 selon la case). Carte 660 × 320 avec l'île. À valider avant de programmer la carte.
+Audit des docs le même jour : encadré des idées abandonnées en haut de ce fichier (habitants, bonheur, poisson, Refuge, hiver, port…), notes « dépassé » sur les anciennes sections ; IDEES.md, la revue des modèles et CLAUDE.md alignés. Le code des maquettes (`m8/`) garde encore des restes (pêcherie, village, saisons) que les modules suivants recouvrent : le vrai jeu repartira propre.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 
@@ -599,5 +623,5 @@ Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront
 
 **Les ennemis** : saboteur (au sol, vise l'énergie), pillard (vole, pille les entrepôts), broyeur (abat les murailles), artilleur, essaim ; boss avant le départ. Ils arrivent par les cols, les plages et les airs, et visent aussi les vaisseaux des tours.
 
-**Écarté** : trains, camions, engins de chantier, sources chaudes, pierre ; bateaux seulement peut-être plus tard.
+**Écarté** : trains, camions, engins de chantier, sources chaudes, pierre ; bateaux seulement peut-être plus tard. Et toujours : habitants, bonheur, nourriture et pêche, Refuge, hiver et saisons, port et livraisons (liste complète dans l'encadré en haut du fichier).
 

@@ -18,6 +18,7 @@ aside{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:
 aside h2{margin:0 0 4px;font-size:18px}aside .sous{color:var(--ac);font-weight:600;margin:0 0 10px}
 aside h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);margin:14px 0 4px}
 aside ul{margin:0;padding-left:18px}aside li{margin:2px 0}.plus li::marker{content:"+ ";color:#8fdc9a}.moins li::marker{content:"− ";color:#ff9a8a}
+.bvent{position:absolute;left:18px;top:16px;background:#1d2630;color:#e8eef4;border:1px solid #5ad1ff;border-radius:5px;padding:5px 12px;font:600 13px system-ui;cursor:pointer}.bvent.on{background:#5ad1ff;color:#0d1a24}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--mu)}
 .leg span{display:inline-flex;align-items:center;gap:5px}.leg i{display:inline-block;width:13px;height:13px;border-radius:3px}
 .q{max-width:1280px;margin:0 auto;padding:0 20px 30px;color:var(--mu);font-size:14px}.q b{color:var(--ink)}
@@ -35,8 +36,8 @@ function noise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf
   const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 function fbm(x,y,o=4){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*noise(x*f,y*f);a*=.5;f*=2}return s}
 const COL={mer:'#3f6f8f',merP:'#35617f',sable:'#d6c8a0',herbe:'#8cb068',herbe2:'#83a862',foret:'#3e683c',mont:'#958f86',neige:'#e6e9ec',falaise:'#7d776f',
-  fer:'#a05a46',charbon:'#323236',cuivre:'#c8783c',calcaire:'#e1ddcc',pierre:'#a9a49a',silice:'#efe2b0',uranium:'#8be04e',petrole:'#1d1d22',lock:'rgba(10,14,20,.42)',riv:'#4f86a8'};
-const RNOM={fer:'Fer',charbon:'Charbon',cuivre:'Cuivre',calcaire:'Calcaire',pierre:'Pierre',silice:'Sable siliceux',uranium:'Uranium',petrole:'Pétrole'};
+  fer:'#a05a46',charbon:'#323236',cuivre:'#c8783c',calcaire:'#e1ddcc',pierre:'#a9a49a',silice:'#efe2b0',uranium:'#8be04e',terres:'#c77dff',colline:'#7f9b52',petrole:'#1d1d22',lock:'rgba(10,14,20,.42)',riv:'#4f86a8'};
+const RNOM={fer:'Fer',charbon:'Charbon',cuivre:'Cuivre',calcaire:'Calcaire',pierre:'Pierre',silice:'Sable siliceux',uranium:'Uranium',terres:'Terres rares',petrole:'Pétrole'};
 /* ---------- peintre commun ---------- */
 // d = {W,H, terre(x,y)->'mer'|'sable'|'herbe'|'mont'|'falaise', foret(x,y)->bool, depots:[[type,x,y,r]], lock(x,y)->bool, riv(x,y)->bool, marques:[...]}
 function peindre(cv,d){const W=d.W,H=d.H;cv.width=W*2;cv.height=H*2;const x=cv.getContext('2d');const im=x.createImageData(W,H);const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -46,7 +47,7 @@ function peindre(cv,d){const W=d.W,H=d.H;cv.width=W*2;cv.height=H*2;const x=cv.g
     if(t==='herbe'){for(const[k,cx,cy,r0]of d.depots){if(k==='petrole')continue;const r=r0*1.7,n=(fbm(X*.12+cx,y*.12,2)-.5)*r*.8;if(Math.hypot(X-cx,y-cy)<r+n){t=k;break}}}
     if(t==='herbe'&&d.foret(X,y))t='foret';
     c=t==='riv'?C.riv:C[t]||C.herbe;
-    let sh=1;if(t==='mont'){const h=fbm(X*.05,y*.05,5);sh=.8+h*.4;if(h>.6){const k=Math.min(1,(h-.6)*6);c=c.map((v,i)=>v+(C.neige[i]-v)*k*.75)}}else if(t==='herbe'){sh=.93+fbm(X*.03,y*.03,3)*.14}else if(t==='mer'){sh=.9+fbm(X*.02,y*.02,2)*.15}else if(t==='foret'){sh=.85+hash(X,y)*.25}
+    let sh=1;if(t==='mont'){const h=fbm(X*.05,y*.05,5);sh=.8+h*.4;if(h>.6){const k=Math.min(1,(h-.6)*6);c=c.map((v,i)=>v+(C.neige[i]-v)*k*.75)}}else if(t==='colline'){sh=.78+fbm(X*.16,y*.16,3)*.5}else if(t==='herbe'){sh=.93+fbm(X*.03,y*.03,3)*.14}else if(t==='mer'){sh=.9+fbm(X*.02,y*.02,2)*.15}else if(t==='foret'){sh=.85+hash(X,y)*.25}
     let r=c[0]*sh,g=c[1]*sh,b=c[2]*sh;if(d.lock&&d.lock(X,y)&&t!=='mer'){r*=.62;g*=.64;b*=.7}
     im.data.set([r,g,b,255],(y*W+X)*4)}
   const t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);x.imageSmoothingEnabled=false;x.drawImage(t,0,0,W*2,H*2);
@@ -55,7 +56,7 @@ function peindre(cv,d){const W=d.W,H=d.H;cv.width=W*2;cv.height=H*2;const x=cv.g
   for(const[k,cx,cy,r]of d.depots)if(k==='petrole'){x.fillStyle='rgba(20,20,26,.55)';x.beginPath();x.ellipse(cx,cy,r*1.3,r*.9,0,0,7);x.fill();x.fillStyle='#111';for(let i=0;i<3;i++){x.beginPath();x.arc(cx+(i-1)*r*.45,cy+(i%2)*2-1,1.6,0,7);x.fill()}}
   // étiquettes des gisements
   x.font='600 8px system-ui';x.textAlign='center';x.textBaseline='middle';
-  for(const[k,cx,cy,r]of d.depots){const s={fer:'Fe',charbon:'C',cuivre:'Cu',calcaire:'Ca',pierre:'Pi',silice:'Si',uranium:'U',petrole:'Pé'}[k];x.lineWidth=2.4;x.strokeStyle='rgba(0,0,0,.55)';x.strokeText(s,cx,cy);x.fillStyle=k==='uranium'?'#d9ffb0':'#fff';x.fillText(s,cx,cy)}
+  for(const[k,cx,cy,r]of d.depots){const s={fer:'Fe',charbon:'C',cuivre:'Cu',calcaire:'Ca',pierre:'Pi',silice:'Si',uranium:'U',petrole:'Pé',terres:'TR'}[k];x.lineWidth=2.4;x.strokeStyle='rgba(0,0,0,.55)';x.strokeText(s,cx,cy);x.fillStyle=k==='uranium'?'#d9ffb0':k==='terres'?'#f3dcff':'#fff';x.fillText(s,cx,cy)}
   // marques
   d_W=d.W;for(const m of d.marques||[])MARQ[m[0]](x,...m.slice(1));
   x.restore()}
@@ -69,6 +70,13 @@ let d_W=0;const MARQ={
   att(x,x0,y0,x1,y1){fleche(x,x0,y0,x1,y1,'#ff8a3a',true)},
   porte(x,cx,cy,txt){x.fillStyle='#1d232a';x.strokeStyle='#ffd25a';x.lineWidth=1.2;x.beginPath();x.arc(cx,cy,6,0,7);x.fill();x.stroke();x.fillStyle='#ffd25a';x.font='700 8px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,cx,cy+.5)},
   pont(x,cx,cy,a=0){x.save();x.translate(cx,cy);x.rotate(a);x.fillStyle='#c9b48a';x.fillRect(-6,-2,12,4);x.strokeStyle='#5a4a30';x.lineWidth=.8;x.strokeRect(-6,-2,12,4);x.restore()},
+  grosnid(x,cx,cy){x.fillStyle='rgba(255,60,40,.25)';x.beginPath();x.arc(cx,cy,18,0,7);x.fill();MARQ.nid(x,cx,cy);x.lineWidth=1.4;x.strokeStyle='#ff4a3a';x.beginPath();x.arc(cx,cy,10,0,7);x.stroke();MARQ.zone(x,cx-6,cy+32,'GROS NID','#ff8a7a')},
+  tour(x,cx,cy){x.fillStyle='#d8dde4';x.strokeStyle='#1a2128';x.lineWidth=1;x.beginPath();x.moveTo(cx-4,cy+5);x.lineTo(cx-2,cy-7);x.lineTo(cx+2,cy-7);x.lineTo(cx+4,cy+5);x.closePath();x.fill();x.stroke();x.fillStyle='#5ad1ff';x.beginPath();x.arc(cx,cy-8,2.2,0,7);x.fill()},
+  route(x){const R=RELAIS;x.strokeStyle='#5ad1ff';x.lineWidth=1.6;x.setLineDash([5,3]);x.beginPath();x.moveTo(R[0][0],R[0][1]);for(const p of R.slice(1))x.lineTo(p[0],p[1]);x.stroke();x.setLineDash([]);
+    for(const p of R)MARQ.tour(x,p[0],p[1]);MARQ.zone(x,528,258,'TOURS LONGUE PORTÉE','#5ad1ff')},
+  dechets(x,cx,cy){x.fillStyle='#ffd400';x.strokeStyle='#111';x.lineWidth=1;x.beginPath();x.arc(cx,cy,7,0,7);x.fill();x.stroke();x.fillStyle='#111';for(let i=0;i<3;i++){const a=-Math.PI/2+i*2.094;x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,6,a-.5,a+.5);x.closePath();x.fill()}x.fillStyle='#ffd400';x.beginPath();x.arc(cx,cy,1.8,0,7);x.fill();MARQ.zone(x,cx+62,cy+4,'STOCKAGE DES DÉCHETS','#ffe36a')},
+  aplanir(x){for(const[cx,cy,rx,ry]of COLLINES){x.save();x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.clip();x.strokeStyle='rgba(255,236,170,.55)';x.lineWidth=1;for(let k=-rx-ry;k<rx+ry;k+=5){x.beginPath();x.moveTo(cx+k,cy-ry);x.lineTo(cx+k+ry*2,cy+ry);x.stroke()}x.restore()}
+    MARQ.zone(x,470,132,'À APLANIR','#ffe6a0')},
   cadre(x,x0,y0,w,h,txt){x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;x.setLineDash([5,4]);x.strokeRect(x0,y0,w,h);x.setLineDash([]);x.font='600 9px system-ui';x.textAlign='left';x.fillStyle='rgba(255,255,255,.7)';x.fillText(txt,x0+4,y0+10)}};
 function etoile(x,cx,cy,r,c){x.fillStyle=c;x.strokeStyle='#3a2a00';x.lineWidth=1;x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;x.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}x.closePath();x.fill();x.stroke()}
 function fleche(x,x0,y0,x1,y1,c,pointille){const a=Math.atan2(y1-y0,x1-x0);x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2.2;if(pointille)x.setLineDash([4,3]);x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-Math.cos(a)*5,y1-Math.sin(a)*5);x.stroke();x.setLineDash([]);
@@ -78,18 +86,47 @@ const sdEll=(x,y,cx,cy,rx,ry)=>Math.hypot((x-cx)/rx,(y-cy)/ry)-1;// < 0 dedans
 function bosquets(x,y,dens=.6,f=.09){return fbm(x*f,y*f,3)>dens&&hash(Math.floor(x/3),Math.floor(y/3))>.08}
 function bois(x,y,L){for(const[cx,cy,r]of L){const n=(fbm(x*.08+cx,y*.08,3)-.5)*r*.9;if(Math.hypot(x-cx,y-cy)<r+n)return true}return false}
 
-/* ---------- A : l'île entière ---------- */
-const A={W:560,H:320,nom:'A · L\'île entière',sous:'Toute l\'île est jouable, rien n\'est fermé',
+/* ---------- A : l'île entière (plan du 15/12) ---------- */
+const ILE=[616,262,34,25];// l'île au large (terres rares)
+const RELAIS=[[505,205],[566,236],[606,254]];// tour longue portée : départ, relais en mer, arrivée
+const A={W:660,H:320,nom:'A · L\'île entière',sous:'Plan du 15/12 : l\'île au large, les vents, le stockage des déchets, les terrains à aplanir',
   terre(x,y){const e=sdEll(x,y,282,166,262,146)+(fbm(x*.022,y*.022,4)-.5)*.62+(fbm(x*.08,y*.08,2)-.5)*.08;
-    if(e>0)return'mer';const m=y<92+(fbm(x*.03,3,3)-.5)*46&&!(Math.abs(x-150)<12&&y>40)&&!(Math.abs(x-390)<12&&y>44);
-    if(m)return'mont';if(e>-.06)return'sable';return'herbe'},
-  foret(x,y){return bois(x,y,[[70,170,26],[460,120,22],[300,250,14]])||bosquets(x,y,.66)},
+    const ei=sdEll(x,y,...ILE)+(fbm(x*.07,y*.07,3)-.5)*.5;
+    if(e>0){if(ei<0)return ei>-.08?'sable':(Math.hypot(x-630,y-254)<7?'mont':'herbe');if(Math.hypot(x-566,y-236)<4.5+(fbm(x*.3,y*.3,2)-.5)*3)return'sable';return'mer'}
+    const m=y<92+(fbm(x*.03,3,3)-.5)*46&&!(Math.abs(x-150)<12&&y>40)&&!(Math.abs(x-390)<12&&y>44);
+    if(m)return'mont';if(e>-.06)return'sable';if(this.colline(x,y))return'colline';return'herbe'},
+  // terrain bosselé : à aplanir par les drones avant d'y poser une grande usine
+  colline(x,y){for(const[cx,cy,rx,ry]of COLLINES)if(sdEll(x,y,cx,cy,rx,ry)+(fbm(x*.09,y*.09,3)-.5)*.5<0)return true;return false},
+  foret(x,y){if(sdEll(x,y,...ILE)<-.2)return bosquets(x,y,.5,.15);return bois(x,y,[[70,170,26],[460,120,22],[300,250,14]])||bosquets(x,y,.66)},
   depots:[['fer',205,214,7],['charbon',178,240,6],['calcaire',236,248,5],['fer',300,170,8],['charbon',335,205,7],['cuivre',255,150,7],['calcaire',120,262,7],
-    ['cuivre',430,180,9],['fer',470,236,9],['charbon',410,262,8],['pierre',95,120,9],['silice',40,215,10],['silice',92,268,8],['pierre',350,120,8],
-    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]],
+    ['cuivre',430,180,9],['fer',470,236,9],['charbon',410,262,8],['charbon',95,120,8],['silice',40,215,10],['silice',92,268,8],['cuivre',350,118,8],
+    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['terres',604,270,6],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]],
   marques:[['depart',200,228],['site',505,170],['col',150,80],['col',390,84],['att',150,30,150,72],['att',390,30,390,76],['deb',230,330,240,305],['deb',-8,190,18,200],['deb',470,330,460,300],
-    ['nid',230,78],['nid',430,74],['nid',470,236],['zone',280,46,'MONTAGNES DU NORD (uranium)'],['zone',60,250,'DUNES'],['zone',285,128,'PLATEAU']]};
-
+    ['nid',230,78],['nid',430,74],['nid',470,236],['grosnid',632,262],['route'],['dechets',318,56],['aplanir'],
+    ['zone',300,20,'MONTAGNES DU NORD (uranium)'],['zone',60,250,'DUNES'],['zone',290,112,'PLATEAU'],['zone',616,228,'L\'ÎLE AU LARGE','#e9b6ff']]};
+const COLLINES=[[300,128,46,16],[470,150,26,14],[120,170,22,12],[372,236,20,11]];
+// le vent : vent d'ouest dominant ; fort sur les côtes, les crêtes et le plateau ; faible dans les creux et à l'abri des forêts
+function vent(d,x,y){const t=d.terre(x,y);if(t==='mer')return -1;
+  let v=.38;const e=sdEll(x,y,282,166,262,146)+(fbm(x*.022,y*.022,4)-.5)*.62;
+  if(e>-.14)v+=(1-Math.min(1,-e/.14))*.4;// côte
+  if(t==='mont'){const h=fbm(x*.05,y*.05,5);v=.25+h*.95}// crêtes fortes, vallons abrités
+  v+=Math.max(0,-sdEll(x,y,295,124,70,26))*.55;// le plateau
+  const c=fbm(x*.02+7,y*.02+3,3);if(c<.42)v-=(.42-c)*1.4;// les creux
+  for(let k=3;k<=15;k+=3)if(d.foret(x-k,y)){v-=.32*(1-k/18);break}// à l'abri d'une forêt
+  if(sdEll(x,y,...ILE)<.3)v+=.25;
+  return Math.max(0,Math.min(1,v))}
+function peindreVent(cv,d){const W=d.W,H=d.H;cv.width=W*2;cv.height=H*2;const x=cv.getContext('2d');const im=x.createImageData(W,H);
+  const ram=[[58,52,74],[96,96,110],[120,160,140],[110,210,225],[235,252,255]];
+  for(let y=0;y<H;y++)for(let X=0;X<W;X++){const v=vent(d,X,y);let c;
+    if(v<0){c=[18,30,44]}else{const q=v*(ram.length-1),i=Math.min(ram.length-2,Math.floor(q)),f=q-i;c=ram[i].map((a,j)=>a+(ram[i+1][j]-a)*f)}
+    im.data.set([c[0],c[1],c[2],255],(y*W+X)*4)}
+  const t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);x.imageSmoothingEnabled=true;x.drawImage(t,0,0,W*2,H*2);
+  x.save();x.scale(2,2);
+  // flèches du vent d'ouest
+  x.globalAlpha=.55;for(let y=30;y<H;y+=48)for(let X=20+((y/48)%2)*30;X<W;X+=70){fleche(x,X,y,X+22,y+2,'#0d1a24')}x.globalAlpha=1;
+  d_W=d.W;MARQ.zone(x,285,112,'PLATEAU : TRÈS VENTÉ','#ffffff');MARQ.zone(x,120,300,'CÔTES : VENTÉES','#ffffff');MARQ.zone(x,250,200,'CREUX ET ABRIS : PEU DE VENT','#ffe08a');
+  MARQ.zone(x,300,20,'CRÊTES DU NORD','#ffffff');etoile(x,200,228,6,'#ffd25a');
+  x.restore()}
 /* ---------- B : les terres qui s'ouvrent ---------- */
 const B={W:600,H:300,nom:'B · Les terres qui s\'ouvrent',sous:'Une vallée de départ, puis trois régions débloquées par les lancements',
   terre(x,y){const e=sdEll(x,y,300,158,286,140)+(fbm(x*.02,y*.02,4)-.5)*.6;if(e>0)return'mer';if(e>-.05)return'sable';
@@ -125,20 +162,22 @@ const ACT={nom:'Carte actuelle',sous:'Pour comparer : 400 × 176 cases jouables 
 const VUES=[['act',ACT],['A',A],['B',B],['C',C]];
 const TXT={
   act:{info:['Rectangle pointillé : la zone jouable (400 × 176). Tout autour, l\'île n\'est qu\'un décor : la bande de forêt de l\'ouest, la montagne du nord, la pointe est.','À l\'est de la crête : la région du col, fermée au début.'],plus:['Le départ marche bien (tutoriel réglé dessus).'],moins:['Une partie de l\'île qu\'on voit et où l\'on ne peut rien faire.','Gisements semés au hasard, sans « plus loin = plus riche ».','Pas encore de place pour la pierre, le sable, le pétrole, l\'uranium ni les nids.'],taille:'400 × 176 jouables'},
-  A:{info:['L\'île entière est la carte : la mer tout autour, plus de décor hors jeu.','Départ au sud-ouest, au calme, avec fer, charbon et calcaire tout près.','Plus on s\'éloigne, plus c\'est riche : cuivre et fer en grands gisements à l\'est, sable siliceux dans les dunes de l\'ouest, pierre sur le plateau, uranium dans les montagnes du nord.','Site de lancement sur le cap est : il faut traverser l\'île pour le livrer (hangars relais).','Attaques : deux cols au nord, débarquements sur trois plages. Nids qui gardent l\'uranium et le grand fer de l\'est.','Pétrole au large, sur trois côtes.'],
-    plus:['Simple à comprendre : tout ce qu\'on voit est à soi.','Belle progression du centre vers les bords.','La mer partout : les plateformes pétrolières et les débarquements ont toute leur place.'],moins:['Surface jouable × 2,5 : plus à dessiner (encore 60 i/s attendus sur ton PC, à vérifier).','Rien ne guide l\'expansion : on peut se disperser.'],taille:'560 × 320 · surface jouable × 2,5'},
+  A:{info:['L\'île entière est la carte : la mer tout autour, plus de décor hors jeu. Plus de pierre : le calcaire suffit (béton).','Départ au sud-ouest, au calme, avec fer, charbon et calcaire tout près.','Plus on s\'éloigne, plus c\'est riche : cuivre et fer en grands gisements à l\'est, sable siliceux dans les dunes de l\'ouest, uranium dans les montagnes du nord.','<b>L\'île au large</b> (violet), à l\'est du cap : seule source des <b>terres rares</b> (palier 4), gardée par un gros nid. On la relie par les <b>tours longue portée</b> (tirets bleus) : une tour au site, un relais sur un îlot, une tour sur l\'île ; les vaisseaux de transport peuvent être attaqués en route.','<b>Stockage des déchets</b> (palier 5) : un site creusé dans la montagne du nord, entre les deux cols ; les déchets des centrales nucléaires y montent par tapis ou par tour.','<b>À aplanir</b> (hachures) : collines bosselées où une grande usine ne tient pas ; les drones les aplanissent, contre un peu de temps et de courant (le plateau, l\'arrière du site, deux buttes).','<b>Vents</b> (bouton au-dessus de la carte) : vent d\'ouest dominant, fort sur les côtes, les crêtes et le plateau, faible dans les creux et à l\'abri des forêts. Une éolienne rend selon la case où elle est posée.','Site de lancement sur le cap est. Attaques : deux cols au nord, trois plages, et en mer vers l\'île.','Pétrole au large, sur trois côtes.'],
+    plus:['Simple à comprendre : tout ce qu\'on voit est à soi.','Belle progression du centre vers les bords, puis la mer pour finir.','Le plateau venté est aussi une colline à aplanir : bon endroit pour les éoliennes, mauvais pour une usine, un vrai choix.'],moins:['Surface jouable × 2,5 : plus à dessiner (60 i/s à vérifier).','Rien ne guide l\'expansion : on peut se disperser.'],taille:'660 × 320 · île comprise'},
   B:{info:['Le départ est une vallée fermée par des falaises, avec trois portes.','Chaque lancement ouvre une région (comme le col d\'aujourd\'hui) : 1 « la Lande » à l\'ouest (sable siliceux, pierre, cuivre), 2 « le Cap » à l\'est derrière la rivière (pétrole, charbon, fer ; un pont), 3 « les Hauts » au nord (uranium, nids).','Site de lancement dans la vallée, près de la porte est.','Attaques par la porte qui vient de s\'ouvrir, et par la mer.'],
     plus:['Le rythme est guidé : chaque lancement apporte une nouvelle terre, une vraie récompense.','La vallée protège le début : le tutoriel reste petit et lisible.','Les portes sont des points à défendre bien clairs.'],moins:['Moins de liberté au début.','Les falaises et la rivière demandent des règles (ponts, portes) à programmer.'],taille:'600 × 300 · surface jouable × 2,6'},
   C:{info:['Une très large bande de terre : la mer au sud tout du long, la montagne au nord avec trois cols.','Départ au milieu ; deux directions d\'expansion, ouest (sable, pierre, cuivre) et est (fer, charbon).','Site de lancement au sud du départ, sur la côte.','Attaques : trois cols au nord et quatre plages. Nids au bout de chaque aile et dans la montagne.'],
     plus:['Lignes de tapis longues et droites : des grandes usines « en ruban ».','Le front nord est facile à lire (trois cols).'],moins:['Moins « île » : la carte ressemble à une bande.','Les deux ailes éloignées du centre demandent beaucoup de hangars relais.'],taille:'720 × 230 · surface jouable × 2,4'}};
 const tabs=document.getElementById('tabs'),vues=document.getElementById('vues');
-const LEG=[['herbe','Prairie'],['foret','Forêt et bosquets'],['sable','Plage'],['mont','Montagne'],['fer','Fer'],['charbon','Charbon'],['cuivre','Cuivre'],['calcaire','Calcaire'],['pierre','Pierre'],['silice','Sable siliceux'],['uranium','Uranium'],['petrole','Pétrole']];
+const LEG=[['herbe','Prairie'],['foret','Forêt et bosquets'],['sable','Plage'],['mont','Montagne'],['fer','Fer'],['charbon','Charbon'],['cuivre','Cuivre'],['calcaire','Calcaire'],['silice','Sable siliceux'],['uranium','Uranium'],['petrole','Pétrole'],['terres','Terres rares'],['colline','Colline à aplanir']];
 VUES.forEach(([k,d],i)=>{const b=document.createElement('button');b.textContent=d.nom;b.onclick=()=>montrer(k);b.dataset.k=k;tabs.appendChild(b);
   const v=document.createElement('section');v.className='vue';v.id='v'+k;const t=TXT[k];
-  v.innerHTML=`<div class="carte">${k==='act'?`<img src="${IMG_ACTUELLE}" alt="carte actuelle">`:'<canvas></canvas>'}<div class="taille">${t.taille}</div>
+  v.innerHTML=`<div class="carte">${k==='act'?`<img src="${IMG_ACTUELLE}" alt="carte actuelle">`:'<canvas></canvas>'}<div class="taille">${t.taille}</div>${k==='A'?'<button class="bvent">Vents</button><div class="leg lvent" style="display:none"><span><i style="background:#3a344a"></i>Peu de vent (éolienne × 0,4)</span><span><i style="background:#78a08c"></i>Moyen (× 1)</span><span><i style="background:#6ed2e1"></i>Fort (× 1,6)</span><span><i style="background:#ebfcff"></i>Très fort (× 2)</span><span>→ vent d\'ouest dominant</span></div>':''}
     <div class="leg">${LEG.map(([c,n])=>`<span><i style="background:${COL[c]}"></i>${n}</span>`).join('')}<span><i style="background:#ffd25a;border-radius:50%"></i>Départ</span><span><i style="background:#ff4a3a;border-radius:50%"></i>Nid</span><span><i style="background:#ff5a46"></i>Débarquement</span><span><i style="background:#ff8a3a"></i>Attaque par un col</span>${k==='B'?'<span><i style="background:rgba(40,40,50,.9)"></i>Région fermée au début</span>':''}</div></div>
     <aside><h2>${d.nom}</h2><p class="sous">${d.sous}</p><ul>${t.info.map(s=>`<li>${s}</li>`).join('')}</ul><h3>Points forts</h3><ul class="plus">${t.plus.map(s=>`<li>${s}</li>`).join('')}</ul><h3>Points faibles</h3><ul class="moins">${t.moins.map(s=>`<li>${s}</li>`).join('')}</ul></aside>`;
-  vues.appendChild(v);if(k!=='act')peindre(v.querySelector('canvas'),d)});
+  vues.appendChild(v);if(k!=='act')peindre(v.querySelector('canvas'),d);
+  if(k==='A'){const c0=v.querySelector('canvas'),c1=document.createElement('canvas');c1.style.display='none';c0.after(c1);peindreVent(c1,d);const b=v.querySelector('.bvent');
+    b.onclick=()=>{const on=c1.style.display==='none';c1.style.display=on?'block':'none';c0.style.display=on?'none':'block';b.classList.toggle('on',on);b.textContent=on?'Carte':'Vents';v.querySelector('.lvent').style.display=on?'flex':'none'}}});
 function montrer(k){document.querySelectorAll('.vue').forEach(v=>v.classList.toggle('on',v.id==='v'+k));tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))}
 montrer('A');
 </script></body></html>

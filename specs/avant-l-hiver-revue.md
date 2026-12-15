@@ -1,5 +1,7 @@
 # Avant l'hiver — revue des modèles (09/12)
 
+> *Historique (audit du 15/12)* : la pêcherie, le marché aux vivres, les immeubles, le port et la piste « avant l'hiver » sont abandonnés ; tous les modèles ont été refaits dans Blender (12-13/12). Voir l'encadré en haut de [`avant-l-hiver.md`](avant-l-hiver.md).
+
 Revue honnête de tous les modèles de la galerie et du rendu de la maquette 8, demandée par l'utilisateur le 09/12, avant un grand polissage ou un changement de direction. La chaufferie est retirée le même jour : le **marché aux vivres** reçoit seul le poisson et le charbon.
 
 ## Forces
