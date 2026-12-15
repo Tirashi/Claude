@@ -546,7 +546,7 @@ Ressources prévues par le concept (pierre, sable siliceux, pétrole, uranium) e
 - **L'île au large** : petite île visible dès le début dans la brume, seule source des **terres rares**, obligatoires pour les dernières étapes (bouclier, fusée du départ) ; gardée par un gros nid que les **frappes orbitales** (étape 3) permettent de détruire ; transport et défense à prévoir (voir ci-dessous).
 - **Le transport des ressources** est à prévoir en même temps (demande de l'utilisateur).
 
-Idées en vrac de l'utilisateur (15/12), avis proposé, **à trancher** :
+Idées en vrac de l'utilisateur (15/12), avis proposé puis **validé le 15/12** (« ça trie bien mes idées ») :
 - **Tours logistiques** façon *Dyson Sphere Program* (souhait de l'utilisateur) : on dit à chaque tour ce qu'elle fournit et ce qu'elle demande, de petits vaisseaux volent de tour en tour. Proposé : **oui**, c'est le transport à distance du jeu (palier 2 ou 3) ; les vaisseaux sont des cibles des pillards (DCA le long des routes) ; une **tour longue portée** (plus tard) traverse la mer jusqu'à l'île des terres rares, ce qui évite d'avoir à programmer des bateaux.
 - **Trains et camions** : proposé **non** (rails, signaux, routes et circulation : beaucoup de travail et de gestion pour ce que les tours font déjà).
 - **Murailles** : proposé **oui** (palier 2) : elles dévient les saboteurs (le champ de distances existe déjà), le broyeur les abat ; **pas de portes** (rien de ce qui est à nous ne circule au sol), mais une **arche** où passent les tapis.
@@ -579,3 +579,25 @@ Idées en vrac de l'utilisateur (15/12), avis proposé, **à trancher** :
 - **Carte graphique dans F9** (15/12) : le PC de l'utilisateur est un portable i9-13950HX (donc avec une carte NVIDIA dédiée en plus de la puce Intel) ; F9 affiche la carte réellement utilisée par le navigateur et prévient si c'est une puce intégrée.
 - **Résultat** (15/12) : Chrome utilisait la puce Intel ; forcé sur la RTX 2000 Ada (Paramètres Windows → Affichage → Graphiques → Hautes performances) : **60 images/s** (plafond de l'écran) en Haute sur l'usine du tutoriel, carte graphique ≈ 13 ms par image, 1,3 à 1,4 M de triangles. Leçon : sur un portable à deux puces, regarder la ligne « carte » de F9 avant de chercher plus loin.
 - Reste possible : version simple des bâtiments au loin, ombres des arbres détaillés faites avec la version simple, ombres figées du décor, sol plus léger.
+
+## Vue d'ensemble du jeu (cadre du 15/12)
+Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
+
+**Le monde** : une île entière jouable (carte A de la maquette 19, environ 560 × 320 cases), la mer tout autour ; départ au calme au sud-ouest ; plus riche en s'éloignant ; site de lancement sur le cap est ; montagnes du nord (uranium, deux cols) ; trois plages de débarquement ; nids sur les meilleurs gisements ; une **petite île au large** (terres rares, gros nid). Zones de vent sur toute la carte.
+
+**Le but** : six lancements depuis le site (satellite d'observation, d'alerte, de frappe, frappe renforcée, satellites solaires sur la rampe, fusée du départ) ; chaque grand lancement débloque une portion de la recherche et attire une grosse attaque.
+
+| Palier | Énergie | Transport | Défense | Matières et pièces |
+|---|---|---|---|---|
+| 1 | éolienne (suit le vent et sa zone) | tapis ; hangars et drones de construction | radar, canon (obus) | bois, fer, cuivre, charbon, calcaire : lingots, plaques, fil, béton |
+| 2 | centrale à bois, puis au charbon | tours logistiques (vaisseaux entre tours) | murailles (arches pour les tapis), DCA, batterie côtière | moteur, câble, tôle renforcée ; eau pompée |
+| 3 | centrale au pétrole | tours plus grandes | missiles, frappes orbitales (lancement 3) | pétrole : plastique, carburant ; circuits |
+| 4 | solaire, satellites solaires | **tour longue portée** vers l'île | lasers, boucliers | sable siliceux : silicium, ordinateurs ; **terres rares** : aimants |
+| 5 | nucléaire (déchets vers un **site de stockage** creusé dans la montagne) | — | bouclier local | uranium ; bobines supraconductrices → fusée du départ |
+
+**Outils du joueur** (sans unité à piloter) : poser des plans que les drones bâtissent, démolir, **abattre** les arbres, **aplanir** le terrain (drones), pépinière pour replanter.
+
+**Les ennemis** : saboteur (au sol, vise l'énergie), pillard (vole, pille les entrepôts), broyeur (abat les murailles), artilleur, essaim ; boss avant le départ. Ils arrivent par les cols, les plages et les airs, et visent aussi les vaisseaux des tours.
+
+**Écarté** : trains, camions, engins de chantier, sources chaudes, pierre ; bateaux seulement peut-être plus tard.
+
