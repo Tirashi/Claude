@@ -681,6 +681,10 @@ Retour de l'utilisateur (captures façon *Captain of Industry*) : une **bande no
 - **Annuler / refaire** (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, 60 gestes) : un geste = tout ce qui se pose ou se démolit entre l'appui et le relâché (tracé de tapis, zone démolie, pivotement…), suivi dès `sim.js` (`GESTE`) parce que d'autres écouteurs arrêtent l'événement. Annuler une pose rend le prix (plan annulé, ou bâtiment démoli s'il est bâti) ; annuler une démolition repose un plan au même endroit, même sens, même recette.
 - **Menu Échap** : réglage du **volume** (gain général branché à la place de la sortie du contexte audio, `ah.vol`) et **Recommencer la partie** (confirmation en deux clics) ; liste des touches complétée.
 
+### Retours du 16/12 (soir), lot C : sauvegarde et amélioration sur place
+- **Sauvegarde** (`m8/sauvegarde.js`, `localStorage` `ah.partie.20` / `.17`) : automatique toutes les 30 s (hors pause), en quittant la page ou en changeant d'onglet ; stocks, bâtiments (sens, recette, contenu, inventaire), plans en attente, arbres marqués, terrain modifié (différence avec la carte de départ : arbres abattus), fusée, signature, temps, tutoriel. Pas gardés : objets sur les tapis, drones en vol, attaque en cours. La première fenêtre propose **Continuer la partie** (date, nombre de bâtiments) ; **Recommencer la partie** efface la sauvegarde. Rien n'est sauvé avant le premier hangar.
+- **Améliorer sur place** : bouton dans la fiche d'un bâtiment qui a un niveau supérieur (table `UPG`, aujourd'hui assembleuse I → II) : on paie la différence, un plan du niveau II remplace le I au même endroit et dans le même sens (annulable par Ctrl+Z) ; s'il n'y a pas la place, le I est remis.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

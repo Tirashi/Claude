@@ -1,0 +1,73 @@
+/* ---------- sauvegarde.js : sauvegarde de la partie et amélioration sur place (retours du 16/12, lot C) ----------
+   1. Sauvegarde automatique toutes les 30 s et en quittant la page (localStorage ah.partie.20 ou .17) : stocks, bâtiments
+      (sens, recette, contenu des aires de stockage, inventaires), plans en attente, arbres marqués, terrain modifié
+      (arbres abattus : la différence avec la carte de départ), fusée (étape, chargement, satellites), signature, temps,
+      tutoriel. Pas gardés : les objets sur les tapis, les drones en vol, les attaques en cours (elles reprennent du radar).
+      Au lancement, la première fenêtre propose « Continuer la partie » ; « Recommencer la partie » (menu Échap) efface tout.
+   2. Améliorer sur place : un bouton dans la fiche d'un bâtiment qui a un niveau supérieur (UPG ; aujourd'hui l'assembleuse
+      I donne l'assembleuse II) : on paie la différence, un plan du niveau II remplace le I au même endroit, même sens. */
+{
+  const CLE='ah.partie.'+(IL?'20':'17'),T0=S.g.map(c=>c.t);
+  let charge=false,derniere=0;
+
+  function etat(){
+    const terr=[];for(let i=0;i<S.g.length;i++)if(S.g[i].t!==T0[i])terr.push(i,S.g[i].t);
+    const site=S.site?{stage:S.site.stage,have:S.site.have,ph:S.site.ph==='compte'||S.site.ph==='vol'?'pret':S.site.ph}:null;
+    return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
+      b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno]),
+      gh:(S.gh||[]).map(g=>[g.k,g.x,g.y,g.d,g.du,g.rec]),ab:(S.ab||[]).filter(a=>!a.gone).map(a=>[a.x,a.y]),terr,
+      tu:S.tu?{i:S.tu.i,off:S.tu.off,freeze:S.tu.freeze}:null}}
+  function sauver(){if(!S||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
+  const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE)||'null')}catch(e){return null}};
+  window.AH_EFFACER=()=>{localStorage.removeItem(CLE);arret=true};let arret=false;
+  setInterval(()=>{if(!arret&&!S.paused)sauver()},30000);
+  addEventListener('beforeunload',()=>{if(!arret)sauver()});
+  addEventListener('visibilitychange',()=>{if(document.hidden&&!arret)sauver()});
+
+  function charger(P){
+    // on vide la carte (sauf le site de lancement), puis on repose tout tel quel
+    for(const b of S.b.slice()){if(b.k==='site')continue;for(let j=0;j<b.fh;j++)for(let i=0;i<b.fw;i++){const c=cell(b.x+i,b.y+j);if(c&&c.b===b)c.b=null}S.b.splice(S.b.indexOf(b),1)}
+    for(const g of (S.gh||[]).slice())ghostCancel(g);
+    for(let i=0;i<P.terr.length;i+=2){const c=S.g[P.terr[i]];if(!c)continue;const av=c.t;c.t=P.terr[i+1];
+      if(av==='foret'&&c.t!=='foret'&&R3&&R3.couper){const n=P.terr[i];R3.couper(n%W,(n/W)|0)}}
+    if(P.dep&&K.depot)K.depot.cost=P.dep;
+    for(const[k,x,y,d,du,rec,res,n,inv,hno]of P.b){if(!K[k])continue;const b=placeRaw(k,x,y,d,true,true,du);if(!b)continue;
+      if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno}
+    // les plans en attente : leur prix est déjà dans les stocks sauvegardés
+    const st0=Object.assign({},S.st);for(const r in S.st)S.st[r]=1e9;
+    for(const[k,x,y,d,du,rec]of P.gh){if(!K[k])continue;const g=place(k,x,y,d,false,true,du);if(g&&rec!==undefined)g.rec=rec}
+    for(const r in st0)S.st[r]=0;Object.assign(S.st,P.st);
+    for(const[x,y]of P.ab){const c=cell(x,y);if(c&&c.t==='foret'&&!c.cut){c.cut=true;S.ab.push({ab:1,x,y,c,st:'att',p:0})}}
+    if(P.site&&S.site){Object.assign(S.site,{stage:P.site.stage,have:P.site.have||{},ph:P.site.ph,t:0})}
+    S.orb=P.orb;if(S.orb)S.mini=performance.now()-5000;S.sig=P.sig;S.atkN=P.atkN;S.time=P.time||0;
+    if(P.tu&&S.tu){S.tu.off=P.tu.off;S.tu.freeze=P.tu.freeze;S.tu.i=P.tu.i}
+    S.abV=(S.abV||0)+1;S.ghv=(S.ghv||0)+1;S.mapv++;S.ver++;charge=true;try{buildTools();updTools()}catch(e){}}
+
+  const quand=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
+  // la première fenêtre (tutoriel, étape 0) : bouton « Continuer la partie » en tête
+  function boutonCont(){if(charge)return;const P=lire();const a=document.querySelector('#mbox .acts');if(!P||!a||$('#tucont'))return;
+    const b=document.createElement('button');b.id='tucont';b.className='on';b.innerHTML='Continuer la partie <small style="opacity:.75;font-weight:400">('+quand(P.date)+' · '+P.b.length+' bâtiments)</small>';
+    a.insertBefore(b,a.firstChild);b.onclick=()=>{audioInit();closeModal();try{charger(P);toast('Partie reprise : '+P.b.length+' bâtiments, '+P.gh.length+' plans en attente.','ok')}catch(e){console.error(e);toast('La sauvegarde n\'a pas pu être relue.','warn')}
+      S.paused=false;if(S.tu&&!S.tu.off&&S.tu.i>0)tuLire(S.tu.i)}}
+  if(typeof tuLire==='function')tuLire=(f=>function(i){f(i);if(i===0)boutonCont()})(tuLire);
+  if(S.modal==='tuto'&&S.tu&&S.tu.i===0)boutonCont();// la fenêtre est déjà ouverte (ui.js l'ouvre avant ce fichier)
+  window.AH_SAUVE={sauver,lire,charger,etat};// pour les essais
+
+  /* ---- 2. améliorer sur place ---- */
+  const UPG={asm1:'asm'};
+  const diff=(a,b)=>{const o={};for(const[r,n]of Object.entries(K[b].cost||{})){const v=n-((K[a].cost||{})[r]||0);if(v>0)o[r]=v}return o};
+  function ameliorer(b){const k2=UPG[b.k];if(!k2||!K[k2])return;if(typeof locked==='function'&&locked(k2)){toast(K[k2].nom+' : pas encore débloquée.','warn');sfx('non');return}
+    const need=diff(b.k,k2),manque=Object.entries(need).filter(([r,n])=>(S.st[r]||0)+((K[b.k].cost||{})[r]||0)<(K[k2].cost[r]||0));
+    if(manque.length){toast('Pour l\'améliorer, il manque '+manque.map(([r,n])=>n+' '+rn(r)).join(', ')+'.','warn');sfx('non');return}
+    const{x,y,d,k}=b,rec=b.rec;GESTE.n++;GESTE.actif=true;
+    removeB(b,true);let o=place(k2,x,y,d,false,true);
+    if(!o){const w=why(k2,x,y,d);o=place(k,x,y,d,false,true);if(o&&rec!==undefined)o.rec=rec;toast('Impossible de l\'améliorer ici'+(w?' : '+w:'')+'.','warn');sfx('non')}
+    else{toast(K[k].nom+' → '+K[k2].nom+' : un drone vient faire la transformation.','ok');sfx('pose');S.sel=null}
+    setTimeout(()=>GESTE.actif=false,0)}
+  let ikey='';
+  updInsp=(f=>function(){f();const b=S.sel;const box=$('#insp');if(!box||box.hidden||!b||b.gh||!UPG[b.k]||!S.b.includes(b)){ikey='';return}
+    if(box.querySelector('#upgB'))return;const k2=UPG[b.k],need=diff(b.k,k2);
+    box.insertAdjacentHTML('beforeend',`<div class="acts" style="margin-top:10px"><button id="upgB" class="on" title="Remplacé sur place, même sens ; ${K[k2].w}×${K[k2].h} au lieu de ${K[b.k].w}×${K[b.k].h}">Améliorer en ${K[k2].court||K[k2].nom} · ${Object.entries(need).map(([r,n])=>icoHTML(r)+' '+n).join(' ')||'gratuit'}</button></div>`);
+    fillIcons(box);box.querySelector('#upgB').onclick=()=>{audioInit();ameliorer(b)}})(updInsp);
+  window.AH_UPG={ameliorer,UPG};
+}

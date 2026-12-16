@@ -396,3 +396,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 16/12 · Avant l'hiver : bandeau noir du haut (fusée à gauche, recherche au centre, état, vues, recettes, vitesses et menu à droite) et panneau des hangars repliable avec mini-courbes.
 - 16/12 · Avant l'hiver : lot A des retours du soir (stockage sur tapis calé, étiquettes, bande du passage, infobulle sous le bandeau, plan net et dézoomable).
 - 16/12 · Avant l'hiver : lot B (favoris, recherche par nom, annuler / refaire, volume et Recommencer dans le menu).
+- 16/12 · Avant l'hiver : lot C (sauvegarde automatique et « Continuer la partie », amélioration sur place assembleuse I → II).
