@@ -74,8 +74,8 @@ if(FUSEE){
   rotateSel=(f=>function(dir){f(dir);if(S.sel&&S.sel.gh)S.sel=null})(rotateSel);
   // démolir un plan : il disparaît, les matériaux reviennent
   const gAt=e=>{if(!R||!e.target||e.target.tagName!=='CANVAS')return null;const c=cellOf(R.pick(e.clientX,e.clientY)),q=c&&cell(c.x,c.y);return q&&q.gh||null};
-  addEventListener('pointerdown',e=>{if(!S||S.tool!=='rm'||e.button!==0)return;const g=gAt(e);if(g){ghostCancel(g);sfx('rm');toast('Plan annulé : matériaux rendus.');e.stopPropagation()}},true);
-  addEventListener('pointermove',e=>{if(!S||S.tool!=='rm'||!(e.buttons&1))return;const g=gAt(e);if(g){ghostCancel(g);sfx('rm')}},true);
+  addEventListener('pointerdown',e=>{if(!S||S.tool!=='rm'||e.button!==0)return;window.AH_GRM=gAt(e)||null},true);// 16/12 : annulé au relâcher (ui.js), si on n'a pas tracé de zone
+  addEventListener('pointermove',e=>{if(!S||S.tool!=='rm'||!(e.buttons&1)||(window.CF&&CF.rect))return;const g=gAt(e);if(g){ghostCancel(g);sfx('rm')}},true);
   addEventListener('click',e=>{if(e.target&&e.target.id==='fzGo'){audioInit();lancer()}});
 }
 function premierHangar(b){b.hno=1;K.depot.cost={bois:20,lingot:8,beton:6};Object.assign(S.st,LOTF);
@@ -600,7 +600,7 @@ const FZHOOK={
   acc(k,v){const a=(this._a||(this._a={}));a[k]=(a[k]||0)+v;const n=Math.floor(a[k]);a[k]-=n;return n},
   spawn(add,x,y,z,o){const p=this.P.find(q=>q.a<=0&&q.add===add);if(!p)return;p.a=1;p.s.visible=true;p.s.position.set(x,y,z);Object.assign(p,{vx:0,vy:1,vz:0,life:2,s0:1,s1:3,op:.7,col:0xffffff,g:0},o);p.s.material.color.set(p.col);p.s.material.rotation=Math.random()*6},
   // un plan : le modèle du bâtiment en hologramme, son contour, le plan de balayage qui monte quand un drone le bâtit
-  mkHolo(g){const T=this.T,o=new T.Group(),inner=new T.Group();o.position.set(g.x+g.fw/2,0,g.y+g.fh/2);o.rotation.y=-g.d*Math.PI/2;o.add(inner);this.scene.add(o);
+  mkHolo(g){const T=this.T,o=new T.Group(),inner=new T.Group();o.position.set(g.x+g.fw/2,0,g.y+g.fh/2);o.rotation.y=g.k==='wind'?0:-g.d*Math.PI/2;o.add(inner);this.scene.add(o);
     const fake={k:g.k,x:g.x,y:g.y,d:g.d,du:g.du,fw:g.fw,fh:g.fh,id:-g.id,inv:{},out:[],res:'fer',n:12,staff:true,work:false,cov:true,rec:g.rec,ammo:0,fuel:0,hno:nbHang()+1,hw:[],ra:{}};
     try{fake.P=ports(fake);if(this.MODEL[g.k])this.MODEL[g.k](inner,fake)}catch(e){}
     inner.traverse(m=>{if(m.isMesh){m.material=this.holo;m.castShadow=m.receiveShadow=false}else if(m.isSprite||m.isLine||m.isPoints)m.visible=false});

@@ -4031,7 +4031,9 @@ function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
     const h=typeof B3D!=='undefined'&&B3D.on?(b.over?(sg==='m'?.5:sg==='d'?.5*smP(b.p):sg==='f'?.5*smP(1-b.p):.5*Math.pow(Math.max(0,1-4*q*q),.6)):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
     return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h}}
   if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
-  const rel=(b.from-b.d+4)%4,q=beltLocal(rel,b.p),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
+  // 16/12 : devant un séparateur ou un fusionneur occupé, la caissette qui attend s'arrête avant la boîte au lieu d'y entrer à moitié
+  let pp=b.p;if(pp>.6){const n=bAt(b.x+D[b.d][0],b.y+D[b.d][1]);if(n&&n.item&&(n.k==='split'||n.k==='merge'))pp=Math.min(pp,.66)}
+  const rel=(b.from-b.d+4)%4,q=beltLocal(rel,pp),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
 
 /* ---------- itinéraire de tapis (Dijkstra, les coudes coûtent plus cher) ---------- */
 function route(sx,sy,m0,goal,opt={}){const pen=opt.pen||3,N=W*H*4,dist=new Float32Array(N).fill(1e9),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N);
@@ -4436,6 +4438,7 @@ function R2D(){
       if(S.tool&&S.tool!=='rm'&&S.tool!=='belt'&&S.tool!=='zone'){const a=anchor(S.tool,hv,S.rot),f=fake(S.tool,a.x,a.y,S.rot),ok=!why(S.tool,a.x,a.y,S.rot)&&afford(S.tool);ctx.globalAlpha=.6;planMach(ctx,f,now,1);ctx.globalAlpha=1;ctx.fillStyle=ok?'rgba(234,242,255,.16)':'rgba(255,120,100,.45)';ctx.fillRect(f.x,f.y,f.fw,f.fh);
         if(isNet({k:S.tool})){const c=ctr(f);ctx.strokeStyle=PY;ctx.setLineDash([.4,.3]);ctx.lineWidth=.1;ctx.beginPath();ctx.arc(c.x,c.y,PW[S.tool].cov+(S.tool==='gen'?3:.5),0,7);ctx.stroke();ctx.setLineDash([])}}
       else if(b){ctx.strokeStyle=S.tool==='rm'?'#ff6b5a':PY;ctx.lineWidth=.15;ctx.strokeRect(b.x+.05,b.y+.05,b.fw-.1,b.fh-.1)}}
+    if(S.tool==='rm'&&window.CF&&CF.rect&&CF.vis&&CF.vis.length){ctx.fillStyle='rgba(255,59,42,.35)';ctx.strokeStyle='#ff3b2a';ctx.lineWidth=.12;for(const q of CF.vis){ctx.fillRect(q.x,q.y,q.fw,q.fh);ctx.strokeRect(q.x+.06,q.y+.06,q.fw-.12,q.fh-.12)}}
     if(S.selR){const r=S.selR;ctx.strokeStyle=PY;ctx.lineWidth=.15;ctx.setLineDash([.5,.3]);ctx.lineDashOffset=-now*.004;ctx.strokeRect(r.x0,r.y0,r.x1-r.x0+1,r.y1-r.y0+1);ctx.setLineDash([]);ctx.fillStyle='rgba(255,209,92,.07)';ctx.fillRect(r.x0,r.y0,r.x1-r.x0+1,r.y1-r.y0+1)}
     if(S.paste&&hv&&S.clip){ctx.globalAlpha=.55;for(const p of S.clip){const f=fake(p.k,hv.x+p.dx,hv.y+p.dy,p.d);p.k==='belt'?planBelt(ctx,f,1):planMach(ctx,f,now,1);if(why(p.k,f.x,f.y,p.d)){ctx.fillStyle='rgba(255,120,100,.6)';ctx.fillRect(f.x,f.y,f.fw,f.fh)}}ctx.globalAlpha=1}
     if(S.sel){const b=S.sel;ctx.strokeStyle=PY;ctx.lineWidth=.2;ctx.setLineDash([.4,.25]);ctx.strokeRect(b.x-.1,b.y-.1,b.fw+.2,b.fh+.2);ctx.setLineDash([])}}
@@ -5029,7 +5032,7 @@ function R3D(){
 
   /* ---- bâtiments posés : création, suppression, animation (ils sortent de terre) ---- */
   const BR=new Map();let bVer=-1,firstSync=true;
-  function mkBuilding(b){const g=new T.Group(),c=ctr(b);g.position.set(c.x,0,c.y);g.rotation.y=-b.d*Math.PI/2;world.add(g);
+  function mkBuilding(b){const g=new T.Group(),c=ctr(b);g.position.set(c.x,0,c.y);g.rotation.y=b.k==='wind'?0:-b.d*Math.PI/2;world.add(g);// 16/12 : toutes les éoliennes face au même vent
     const r=MODEL[b.k]?MODEL[b.k](g,b)||{}:{};
     if(b.P&&b.k!=='belt'){b.P.ins.forEach(p=>trap(g,b.k,p.s,p.i,false));b.P.outs.forEach(p=>trap(g,b.k,p.s,p.i,true))}
     g.updateMatrixWorld(true);const IG=bake(g,b,r.anim)||[];
@@ -5986,8 +5989,8 @@ if(FUSEE){
   rotateSel=(f=>function(dir){f(dir);if(S.sel&&S.sel.gh)S.sel=null})(rotateSel);
   // démolir un plan : il disparaît, les matériaux reviennent
   const gAt=e=>{if(!R||!e.target||e.target.tagName!=='CANVAS')return null;const c=cellOf(R.pick(e.clientX,e.clientY)),q=c&&cell(c.x,c.y);return q&&q.gh||null};
-  addEventListener('pointerdown',e=>{if(!S||S.tool!=='rm'||e.button!==0)return;const g=gAt(e);if(g){ghostCancel(g);sfx('rm');toast('Plan annulé : matériaux rendus.');e.stopPropagation()}},true);
-  addEventListener('pointermove',e=>{if(!S||S.tool!=='rm'||!(e.buttons&1))return;const g=gAt(e);if(g){ghostCancel(g);sfx('rm')}},true);
+  addEventListener('pointerdown',e=>{if(!S||S.tool!=='rm'||e.button!==0)return;window.AH_GRM=gAt(e)||null},true);// 16/12 : annulé au relâcher (ui.js), si on n'a pas tracé de zone
+  addEventListener('pointermove',e=>{if(!S||S.tool!=='rm'||!(e.buttons&1)||(window.CF&&CF.rect))return;const g=gAt(e);if(g){ghostCancel(g);sfx('rm')}},true);
   addEventListener('click',e=>{if(e.target&&e.target.id==='fzGo'){audioInit();lancer()}});
 }
 function premierHangar(b){b.hno=1;K.depot.cost={bois:20,lingot:8,beton:6};Object.assign(S.st,LOTF);
@@ -6512,7 +6515,7 @@ const FZHOOK={
   acc(k,v){const a=(this._a||(this._a={}));a[k]=(a[k]||0)+v;const n=Math.floor(a[k]);a[k]-=n;return n},
   spawn(add,x,y,z,o){const p=this.P.find(q=>q.a<=0&&q.add===add);if(!p)return;p.a=1;p.s.visible=true;p.s.position.set(x,y,z);Object.assign(p,{vx:0,vy:1,vz:0,life:2,s0:1,s1:3,op:.7,col:0xffffff,g:0},o);p.s.material.color.set(p.col);p.s.material.rotation=Math.random()*6},
   // un plan : le modèle du bâtiment en hologramme, son contour, le plan de balayage qui monte quand un drone le bâtit
-  mkHolo(g){const T=this.T,o=new T.Group(),inner=new T.Group();o.position.set(g.x+g.fw/2,0,g.y+g.fh/2);o.rotation.y=-g.d*Math.PI/2;o.add(inner);this.scene.add(o);
+  mkHolo(g){const T=this.T,o=new T.Group(),inner=new T.Group();o.position.set(g.x+g.fw/2,0,g.y+g.fh/2);o.rotation.y=g.k==='wind'?0:-g.d*Math.PI/2;o.add(inner);this.scene.add(o);
     const fake={k:g.k,x:g.x,y:g.y,d:g.d,du:g.du,fw:g.fw,fh:g.fh,id:-g.id,inv:{},out:[],res:'fer',n:12,staff:true,work:false,cov:true,rec:g.rec,ammo:0,fuel:0,hno:nbHang()+1,hw:[],ra:{}};
     try{fake.P=ports(fake);if(this.MODEL[g.k])this.MODEL[g.k](inner,fake)}catch(e){}
     inner.traverse(m=>{if(m.isMesh){m.material=this.holo;m.castShadow=m.receiveShadow=false}else if(m.isSprite||m.isLine||m.isPoints)m.visible=false});
@@ -6923,16 +6926,20 @@ if(window.CONFORT){
   if(typeof ghostCancel==='function')ghostCancel=(f=>function(g){if(g&&S&&S.tool==='rm'&&!rmOk(g))return;return f(g)})(ghostCancel);
   // barre du filtre, sous le menu, quand l'outil Démolir est pris
   const bar=document.createElement('div');bar.id='rmf';bar.className='pn';bar.hidden=true;
-  bar.innerHTML='<span>Démolir</span>'+FILTRES.map(([k,t])=>`<button data-f="${k}">${t}</button>`).join('')+'<em>Maj + glisser : une zone</em>';
+  bar.innerHTML='<span>Démolir</span>'+FILTRES.map(([k,t])=>`<button data-f="${k}">${t}<b></b></button>`).join('')+'<em></em>';
   document.body.appendChild(bar);
   bar.addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f){S.rmF=f;majBar()}});
   const st=document.createElement('style');st.textContent=`
 #rmf{position:fixed;left:12px;top:256px;display:flex;align-items:center;gap:5px;padding:7px 9px;font-size:12.5px;z-index:6}#rmf[hidden]{display:none}
 #rmf span{font-weight:700;margin-right:3px}#rmf button{padding:3px 8px;font-size:12px}#rmf button.on{background:#f2b431;color:#1b1d20;border-color:#f2b431}
+#rmf button b{font-weight:700;opacity:.75}
+#rmc{position:fixed;pointer-events:none;z-index:7;padding:5px 9px;font-size:12.5px;font-weight:600;border-radius:4px;background:rgba(60,14,10,.92);color:#fff;white-space:nowrap;border:1px solid #ff6b5a}#rmc[hidden]{display:none}#rmc i{font-style:normal;font-weight:400;color:#f3c9c2;display:block;font-size:11.5px}
 #rmf em{font-style:normal;color:var(--mu);font-size:11.5px;margin-left:5px}
 #gis{position:fixed;pointer-events:none;z-index:7;padding:4px 8px;font-size:12.5px;font-weight:600;border-radius:4px;background:rgba(20,24,30,.88);color:#fff;white-space:nowrap}
 #gis[hidden]{display:none}#gis.ko{color:#ff9a8a}#gis i{font-style:normal;font-weight:400;color:#b8c0c8}`;document.head.appendChild(st);
-  function majBar(){const f=S.rmF||'tout';bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));bar.querySelector('em').textContent=f==='arbres'?'clic ou glisser : arbres à abattre':'Maj + glisser : une zone'}
+  function majBar(){const f=S.rmF||'tout',n=CF.rect?compter(CF.rect):null;
+    bar.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.f===f);const q=b.querySelector('b');q.textContent=n&&n[b.dataset.f]!==undefined?' '+n[b.dataset.f]:''});
+    bar.querySelector('em').textContent=f==='arbres'?'clic ou glisser : arbres à abattre':'F : filtre suivant'}
   // part du gisement sous la foreuse
   const gis=document.createElement('div');gis.id='gis';gis.hidden=true;document.body.appendChild(gis);
   let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
@@ -6948,14 +6955,30 @@ if(window.CONFORT){
   // démolir une zone : Maj + glisser avec l'outil Démolir (3D et vue plan)
   const caseSous=e=>{if(!R||e.target.tagName!=='CANVAS')return null;const p=R.pick(e.clientX,e.clientY);return p?{x:Math.floor(p.x),y:Math.floor(p.y)}:null};
   let z0=null;
-  addEventListener('pointerdown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||!(e.shiftKey||S.rmF==='arbres')||e.button!==0)return;const c=caseSous(e);if(!c)return;
+  addEventListener('pointerdown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||S.rmF!=='arbres'||e.button!==0)return;const c=caseSous(e);if(!c)return;
     z0=c;CF.rect={x0:c.x,y0:c.y,x1:c.x,y1:c.y};e.stopImmediatePropagation();e.preventDefault()},true);
   addEventListener('pointermove',e=>{if(!z0)return;e.stopImmediatePropagation();const c=caseSous(e);if(!c)return;
     CF.rect={x0:Math.min(z0.x,c.x),y0:Math.min(z0.y,c.y),x1:Math.max(z0.x,c.x),y1:Math.max(z0.y,c.y)};if(S.view==='p')S.selR=CF.rect},true);
   addEventListener('pointerup',e=>{if(!z0)return;e.stopImmediatePropagation();const r=CF.rect;z0=null;CF.rect=null;if(S.view==='p')S.selR=null;if(r)CF.demolir(r)},true);
+  // 16/12 : glisser (sans Maj) trace la zone ; ce qui sera démoli s'allume en rouge, un compteur suit le curseur,
+  // la barre du filtre compte chaque sorte ; clic droit ou Échap abandonne la zone, F change de filtre
+  const dansR=(b,r)=>b.x+b.fw-1>=r.x0&&b.x<=r.x1&&b.y+b.fh-1>=r.y0&&b.y<=r.y1;
+  const sorte=b=>isNode(b)?'tapis':isPole(b)?'poteaux':'machines';
+  function compter(r){const n={tout:0,tapis:0,poteaux:0,machines:0};for(const b of S.b.concat(S.gh||[]))if(dansR(b,r)&&!garde(b)){n.tout++;n[sorte(b)]++}return n}
+  function cibles(r){const L=S.b.filter(b=>dansR(b,r)&&!garde(b)&&rmOk(b)),G=(S.gh||[]).filter(g=>dansR(g,r)&&rmOk(g));return[L,G]}
+  const rmc=document.createElement('div');rmc.id='rmc';rmc.hidden=true;document.body.appendChild(rmc);
+  let cleR='';CF.vis=[];
+  setInterval(()=>{if(typeof S==='undefined'||!S)return;const r=CF.rect;if(!r||S.tool!=='rm'||S.rmF==='arbres'){rmc.hidden=true;CF.vis=[];cleR='';return}
+    const k=[r.x0,r.y0,r.x1,r.y1,S.rmF,S.ver].join();if(k!==cleR){cleR=k;const[L,G]=cibles(r);CF.vis=L.concat(G);const n=CF.vis.length;
+      rmc.innerHTML=n?`${n} pièce${n>1?'s':''} à démolir<i>relâcher pour démolir · clic droit : abandonner</i>`:`Rien à démolir ici${S.rmF&&S.rmF!=='tout'?' avec ce filtre':''}<i>clic droit : abandonner</i>`;majBar()}
+    rmc.hidden=false;rmc.style.left=(mx+18)+'px';rmc.style.top=(my+16)+'px'},60);
+  const abandon=()=>{CF.rect=null;if(S.view==='p')S.selR=null;if(typeof drag!=='undefined'&&drag&&drag.rm)drag=null;z0=null;toast('Zone abandonnée.')};
+  for(const ev of['pointerdown','mousedown'])addEventListener(ev,e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||e.button!==2||!CF.rect)return;e.stopImmediatePropagation();e.preventDefault();abandon()},true);// un 2e bouton pendant un glisser n'envoie pas de pointerdown
+  addEventListener('keydown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+    if(e.key==='Escape'&&CF.rect){e.stopImmediatePropagation();e.preventDefault();abandon();return}
+    if((e.key==='f'||e.key==='F')&&!e.ctrlKey){e.stopImmediatePropagation();e.preventDefault();const i=FILTRES.findIndex(([k])=>k===(S.rmF||'tout'));S.rmF=FILTRES[(i+1)%FILTRES.length][0];majBar();toast('Filtre : '+FILTRES[(i+1)%FILTRES.length][1]+'.')}},true);
   CF.demolir=r=>{if(S.rmF==='arbres')return marquerArbres(r);
-    const dans=b=>b.x+b.fw-1>=r.x0&&b.x<=r.x1&&b.y+b.fh-1>=r.y0&&b.y<=r.y1;
-    const L=S.b.filter(b=>dans(b)&&!garde(b)&&rmOk(b)),G=(S.gh||[]).filter(g=>dans(g)&&rmOk(g));
+    const[L,G]=cibles(r);
     L.forEach(b=>removeB(b,true));if(typeof ghostCancel==='function')G.forEach(g=>ghostCancel(g));
     const n=L.length+G.length;if(n){sfx('rm');toast(n+' pièce'+(n>1?'s':'')+' démolie'+(n>1?'s':'')+' (prix rendu).','ok')}else toast('Rien à démolir dans cette zone'+(S.rmF&&S.rmF!=='tout'?' avec ce filtre':'')+'.','warn');return n};
   // R : faire pivoter la sélection de la vue plan sur place
@@ -6976,26 +6999,32 @@ if(window.CONFORT){
   // rectangle de la zone dans la 3D
   const base=window.R3HOOK||{};
   window.R3HOOK=Object.assign({},base,{
-    init(o){if(base.init)base.init(o);const T=o.T;CF.box=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xff5a46,transparent:true,opacity:.18,depthWrite:false,toneMapped:false}));
-      CF.edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff5a46,toneMapped:false}));CF.box.visible=CF.edge.visible=false;o.scene.add(CF.box,CF.edge)},
-    draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!CF.box)return;const r=CF.rect;CF.box.visible=CF.edge.visible=!!r;if(!r)return;
+    init(o){if(base.init)base.init(o);const T=o.T;CF.T=T;CF.box=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xff5a46,transparent:true,opacity:.18,depthWrite:false,toneMapped:false}));
+      CF.edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff5a46,toneMapped:false}));CF.box.visible=CF.edge.visible=false;o.scene.add(CF.box,CF.edge);
+      CF.inst=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xff3b2a,transparent:true,opacity:.42,depthWrite:false,toneMapped:false}),600);CF.inst.count0=600;CF.inst.count=0;CF.inst.visible=false;CF.inst.frustumCulled=false;o.scene.add(CF.inst)},
+    draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!CF.box)return;const r=CF.rect;CF.box.visible=CF.edge.visible=!!r;if(!r){if(CF.inst)CF.inst.visible=false;return}
+      if(CF.inst){const l=CF.vis||[],m=CF.inst,M=CF.M||(CF.M=new CF.T.Matrix4()),n=Math.min(l.length,m.count0);
+        for(let i=0;i<n;i++){const b=l[i],hh=isNode(b)?.9:isPole(b)?3:2.6;M.makeScale(b.fw+.1,hh,b.fh+.1);M.setPosition(b.x+b.fw/2,hh/2,b.y+b.fh/2);m.setMatrixAt(i,M)}
+        m.count=n;m.instanceMatrix.needsUpdate=true;m.visible=n>0}
+      CF.box.material.opacity=CF.vis&&CF.vis.length?.07:.18;
       const w=r.x1-r.x0+1,h=r.y1-r.y0+1;CF.box.scale.set(w,1.2,h);CF.box.position.set(r.x0+w/2,.6,r.y0+h/2);CF.edge.scale.copy(CF.box.scale);CF.edge.position.copy(CF.box.position)}});
   // 4. Menu de construction en bas au centre (retour du 14/12, façon Captain of Industry / Dyson Sphere Program) :
   //    les catégories sur une rangée, les pièces de la catégorie ouverte en tuiles juste au-dessus ; consigne et filtre au-dessus du menu.
   {const st=document.createElement('style');st.textContent=`
-#tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 680px);min-width:520px;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
+#tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:600px;max-width:calc(100vw - 360px);box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
 #tools #cats{order:3;flex-basis:100%;display:flex;justify-content:center;gap:4px;border-bottom:0;margin:0;padding:0}
 #tools #cats button{width:78px;flex:0 0 auto}#cats .tt{display:none}
 #tools>button[data-k]{order:1;width:136px;flex:0 0 auto}#tools>button[data-k] span:nth-of-type(1){white-space:normal;overflow:visible;line-height:1.1;font-size:12.5px}
 #tools #cats:not(:only-child){border-top:0}
 #tools .rot{order:2;flex-basis:100%;padding:1px 4px 3px;border-bottom:1px solid var(--ln);margin-bottom:2px}
 #tools #clip{order:4;flex-basis:100%;display:flex;justify-content:center;gap:4px}#tools #clip:empty{display:none}
+body:not([data-v="p"]) #tools #clip{display:none!important}/* 16/12 : caché d'emblée hors de la vue plan (il apparaissait un instant à chaque ouverture de catégorie) */
 #tut{left:12px!important;top:186px!important}
 #bilan{bottom:auto!important;top:186px}`;document.head.appendChild(st);
     // la consigne (#hint) et le filtre de démolition se posent juste au-dessus du menu, quelle que soit sa hauteur
-    const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
+    const caler=()=>{const t=$('#tools');if(!t)return;const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
       const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
-    setInterval(caler,250);}
+    setInterval(caler,250);buildTools=(f=>function(){f();caler()})(buildTools);}
   // 5. Canon et aire de stockage posés sur un tapis (retours du 14/12) : ils prennent le sens du tapis survolé et remplacent les tapis
   //    sous leur empreinte (remboursés) ; le tapis entre par une trappe et ressort par l'autre
   if(typeof K!=='undefined'&&K.canon){
@@ -7514,7 +7543,7 @@ function hintTxt(){const t=S.tool,P=S.view==='p';
   if(t==='belt')return'<b>Glisser</b> tracer · <b>R</b> sens · en travers d\'un tapis : passage · <b>Échap</b> annuler';
   if(isPole({k:t}))return'<b>Clic</b> un '+(t==='hv'?'pylône':'poteau')+' · <b>glisser</b> une ligne · <b>Échap</b> annuler';
   if(t==='zone')return'<b>Glisser</b> tracer le quartier · <b>Échap</b> annuler';
-  if(t==='rm')return'<b>Clic</b> ou <b>glisser</b> démolir · <b>Échap</b> annuler';
+  if(t==='rm')return'<b>Clic</b> une pièce · <b>glisser</b> une zone · <b>F</b> filtre · <b>clic droit</b> annuler';
   if(t)return'<b>Clic</b> poser · <b>R</b> tourner · <b>Échap</b> annuler';
   if(P&&S.selR)return'<b>Ctrl+C</b> copier · <b>Suppr</b> démolir · <b>R</b> tourner · <b>Échap</b>';
   if(S.sel)return'<b>Suppr</b> démolir'+(S.sel.k!=='belt'&&S.sel.k!=='house'&&S.sel.k!=='depot'&&S.sel.k!=='port'&&S.sel.k!=='refuge'?' · <b>R</b> tourner':'')+' · <b>Échap</b>';
@@ -7565,7 +7594,7 @@ sc.addEventListener('pointerdown',e=>{audioInit();const p=R.pick(e.clientX,e.cli
   if(e.button===2||e.button===1){e.preventDefault();drag={cam:1,btn:e.button,sx:e.clientX,sy:e.clientY,moved:false,c0:S.view==='p'?{x:R2.pc.x,y:R2.pc.y}:{yaw:R3.cam.yaw,pitch:R3.cam.pitch},g0:p};return}
   if(e.button!==0||!c)return;
   if(S.paste){if(cell(c.x,c.y))pasteAt(c.x,c.y);return}
-  if(S.tool==='rm'){drag={rm:1};const b=target(c);if(b)removeB(b);else{const z=zoneAt(c.x,c.y);if(z){removeZone(z);toast('Quartier effacé (prix des immeubles rendu).')}}return}
+  if(S.tool==='rm'){drag={rm:1,x0:c.x,y0:c.y,c};return}
   if(S.tool==='belt'){drag={belt:1,x0:c.x,y0:c.y,axis:null};S.bprev=beltPath(c.x,c.y,c.x,c.y);return}
   if(isPole({k:S.tool})){drag={pole:S.tool,x0:c.x,y0:c.y};S.pprev=polePath(c.x,c.y,c.x,c.y,S.tool);return}
   if(S.tool==='zone'){drag={zone:1,x0:c.x,y0:c.y};S.zprev={x0:c.x,y0:c.y,x1:c.x,y1:c.y,ok:false};return}
@@ -7584,12 +7613,15 @@ addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!drag)
     if(!drag.g0)return;const q=R3.pick(e.clientX,e.clientY);if(!q)return;cm.tx=clamp(cm.tx+drag.g0.x-q.x,0,W);cm.tz=clamp(cm.tz+drag.g0.y-q.y,0,H+10);return}
   const c=cellOf(R.pick(e.clientX,e.clientY));if(!c)return;const x=clamp(c.x,0,W-1),y=clamp(c.y,0,H-1);
   if(drag.sel){if(Math.abs(dx)+Math.abs(dy)>6){S.sel=null;S.selR={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};updClip()}return}
-  if(drag.rm){const b=target(c);if(b)removeB(b);return}
+  if(drag.rm){if(window.CF&&(x!==drag.x0||y!==drag.y0||CF.rect)){CF.rect={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};if(S.view==='p')S.selR=CF.rect}return}
   if(drag.belt){if(!drag.axis&&(x!==drag.x0||y!==drag.y0))drag.axis=Math.abs(x-drag.x0)>=Math.abs(y-drag.y0)?'x':'y';S.bprev=beltPath(drag.x0,drag.y0,x,y,drag.axis);return}
   if(drag.pole){S.pprev=polePath(drag.x0,drag.y0,x,y,drag.pole);return}
   if(drag.line){S.lprev=linePath(drag.line,drag.a0,anchor(drag.line,c,S.rot));return}
   if(drag.zone){const r={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};r.ok=!zoneWhy(r.x0,r.y0,r.x1,r.y1);S.zprev=r}});
 addEventListener('pointerup',e=>{if(!drag)return;
+  if(drag.rm){const gR=window.AH_GRM;window.AH_GRM=null;if(window.CF&&CF.rect){const r=CF.rect;CF.rect=null;if(S.view==='p')S.selR=null;CF.demolir(r)}
+    else if(gR&&typeof ghostCancel==='function'){ghostCancel(gR);sfx('rm');toast('Plan annulé : matériaux rendus.')}
+    else{const c=drag.c,b=target(c);if(b)removeB(b);else{const z=zoneAt(c.x,c.y);if(z){removeZone(z);toast('Quartier effacé (prix des immeubles rendu).')}}}}
   if(drag.cam&&!drag.moved&&drag.btn===2){if(S.tool||S.paste){S.tool=null;S.paste=false;S.bprev=S.zprev=null;updClip()}else{S.sel=null;S.selR=null;updClip()}}
   if(drag.pan3&&!drag.moved){S.sel=drag.hit}
   if(drag.belt&&S.bprev){layBelts(S.bprev);S.bprev=null}
@@ -8000,8 +8032,9 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
       (arbres abattus : la différence avec la carte de départ), fusée (étape, chargement, satellites), signature, temps,
       tutoriel. Pas gardés : les objets sur les tapis, les drones en vol, les attaques en cours (elles reprennent du radar).
       Au lancement, la première fenêtre propose « Continuer la partie » ; « Recommencer la partie » (menu Échap) efface tout.
-   2. Améliorer sur place : un bouton dans la fiche d'un bâtiment qui a un niveau supérieur (UPG ; aujourd'hui l'assembleuse
-      I donne l'assembleuse II) : on paie la différence, un plan du niveau II remplace le I au même endroit, même sens. */
+   2. Améliorer sur place : un bouton dans la fiche d'un bâtiment qui a un niveau supérieur (UPG) : on paie la différence,
+      un plan du niveau II remplace le I au même endroit, même sens. Seulement entre bâtiments de même empreinte, mêmes trappes
+      et mêmes recettes (16/12) : aucun pour l'instant (foreuse II et stockage II à venir). */
 {
   const CLE='ah.partie.'+(IL?'20':'17'),T0=S.g.map(c=>c.t);
   let charge=false,derniere=0;
@@ -8050,7 +8083,13 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
   window.AH_SAUVE={sauver,lire,charger,etat};// pour les essais
 
   /* ---- 2. améliorer sur place ---- */
-  const UPG={asm1:'asm'};
+  // 16/12 : seulement si le niveau supérieur garde la même empreinte, les mêmes trappes et les mêmes recettes (sinon c'est un autre
+  // bâtiment, pas une amélioration : l'assembleuse I → assembleuse est donc retirée). Candidats à venir : foreuse II, stockage II.
+  const CAND={drill:'drill2',stock:'stock2'};
+  const recs=k=>(typeof RECS!=='undefined'?RECS.filter(r=>r.by===k).map(r=>r.r).sort().join():'');
+  const memeP=(a,b)=>JSON.stringify(a||[])===JSON.stringify(b||[]);
+  const compatible=(a,b)=>K[a]&&K[b]&&K[a].w===K[b].w&&K[a].h===K[b].h&&memeP(K[a].in,K[b].in)&&memeP(K[a].out,K[b].out)&&recs(a)===recs(b);
+  const UPG={};for(const[a,b]of Object.entries(CAND))if(compatible(a,b))UPG[a]=b;
   const diff=(a,b)=>{const o={};for(const[r,n]of Object.entries(K[b].cost||{})){const v=n-((K[a].cost||{})[r]||0);if(v>0)o[r]=v}return o};
   function ameliorer(b){const k2=UPG[b.k];if(!k2||!K[k2])return;if(typeof locked==='function'&&locked(k2)){toast(K[k2].nom+' : pas encore débloquée.','warn');sfx('non');return}
     const need=diff(b.k,k2),manque=Object.entries(need).filter(([r,n])=>(S.st[r]||0)+((K[b.k].cost||{})[r]||0)<(K[k2].cost[r]||0));
@@ -8065,7 +8104,7 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
     if(box.querySelector('#upgB'))return;const k2=UPG[b.k],need=diff(b.k,k2);
     box.insertAdjacentHTML('beforeend',`<div class="acts" style="margin-top:10px"><button id="upgB" class="on" title="Remplacé sur place, même sens ; ${K[k2].w}×${K[k2].h} au lieu de ${K[b.k].w}×${K[b.k].h}">Améliorer en ${K[k2].court||K[k2].nom} · ${Object.entries(need).map(([r,n])=>icoHTML(r)+' '+n).join(' ')||'gratuit'}</button></div>`);
     fillIcons(box);box.querySelector('#upgB').onclick=()=>{audioInit();ameliorer(b)}})(updInsp);
-  window.AH_UPG={ameliorer,UPG};
+  window.AH_UPG={ameliorer,UPG,compatible};
 }
 
 }

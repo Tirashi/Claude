@@ -12,16 +12,20 @@ if(window.CONFORT){
   if(typeof ghostCancel==='function')ghostCancel=(f=>function(g){if(g&&S&&S.tool==='rm'&&!rmOk(g))return;return f(g)})(ghostCancel);
   // barre du filtre, sous le menu, quand l'outil Démolir est pris
   const bar=document.createElement('div');bar.id='rmf';bar.className='pn';bar.hidden=true;
-  bar.innerHTML='<span>Démolir</span>'+FILTRES.map(([k,t])=>`<button data-f="${k}">${t}</button>`).join('')+'<em>Maj + glisser : une zone</em>';
+  bar.innerHTML='<span>Démolir</span>'+FILTRES.map(([k,t])=>`<button data-f="${k}">${t}<b></b></button>`).join('')+'<em></em>';
   document.body.appendChild(bar);
   bar.addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f){S.rmF=f;majBar()}});
   const st=document.createElement('style');st.textContent=`
 #rmf{position:fixed;left:12px;top:256px;display:flex;align-items:center;gap:5px;padding:7px 9px;font-size:12.5px;z-index:6}#rmf[hidden]{display:none}
 #rmf span{font-weight:700;margin-right:3px}#rmf button{padding:3px 8px;font-size:12px}#rmf button.on{background:#f2b431;color:#1b1d20;border-color:#f2b431}
+#rmf button b{font-weight:700;opacity:.75}
+#rmc{position:fixed;pointer-events:none;z-index:7;padding:5px 9px;font-size:12.5px;font-weight:600;border-radius:4px;background:rgba(60,14,10,.92);color:#fff;white-space:nowrap;border:1px solid #ff6b5a}#rmc[hidden]{display:none}#rmc i{font-style:normal;font-weight:400;color:#f3c9c2;display:block;font-size:11.5px}
 #rmf em{font-style:normal;color:var(--mu);font-size:11.5px;margin-left:5px}
 #gis{position:fixed;pointer-events:none;z-index:7;padding:4px 8px;font-size:12.5px;font-weight:600;border-radius:4px;background:rgba(20,24,30,.88);color:#fff;white-space:nowrap}
 #gis[hidden]{display:none}#gis.ko{color:#ff9a8a}#gis i{font-style:normal;font-weight:400;color:#b8c0c8}`;document.head.appendChild(st);
-  function majBar(){const f=S.rmF||'tout';bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));bar.querySelector('em').textContent=f==='arbres'?'clic ou glisser : arbres à abattre':'Maj + glisser : une zone'}
+  function majBar(){const f=S.rmF||'tout',n=CF.rect?compter(CF.rect):null;
+    bar.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.f===f);const q=b.querySelector('b');q.textContent=n&&n[b.dataset.f]!==undefined?' '+n[b.dataset.f]:''});
+    bar.querySelector('em').textContent=f==='arbres'?'clic ou glisser : arbres à abattre':'F : filtre suivant'}
   // part du gisement sous la foreuse
   const gis=document.createElement('div');gis.id='gis';gis.hidden=true;document.body.appendChild(gis);
   let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
@@ -37,14 +41,30 @@ if(window.CONFORT){
   // démolir une zone : Maj + glisser avec l'outil Démolir (3D et vue plan)
   const caseSous=e=>{if(!R||e.target.tagName!=='CANVAS')return null;const p=R.pick(e.clientX,e.clientY);return p?{x:Math.floor(p.x),y:Math.floor(p.y)}:null};
   let z0=null;
-  addEventListener('pointerdown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||!(e.shiftKey||S.rmF==='arbres')||e.button!==0)return;const c=caseSous(e);if(!c)return;
+  addEventListener('pointerdown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||S.rmF!=='arbres'||e.button!==0)return;const c=caseSous(e);if(!c)return;
     z0=c;CF.rect={x0:c.x,y0:c.y,x1:c.x,y1:c.y};e.stopImmediatePropagation();e.preventDefault()},true);
   addEventListener('pointermove',e=>{if(!z0)return;e.stopImmediatePropagation();const c=caseSous(e);if(!c)return;
     CF.rect={x0:Math.min(z0.x,c.x),y0:Math.min(z0.y,c.y),x1:Math.max(z0.x,c.x),y1:Math.max(z0.y,c.y)};if(S.view==='p')S.selR=CF.rect},true);
   addEventListener('pointerup',e=>{if(!z0)return;e.stopImmediatePropagation();const r=CF.rect;z0=null;CF.rect=null;if(S.view==='p')S.selR=null;if(r)CF.demolir(r)},true);
+  // 16/12 : glisser (sans Maj) trace la zone ; ce qui sera démoli s'allume en rouge, un compteur suit le curseur,
+  // la barre du filtre compte chaque sorte ; clic droit ou Échap abandonne la zone, F change de filtre
+  const dansR=(b,r)=>b.x+b.fw-1>=r.x0&&b.x<=r.x1&&b.y+b.fh-1>=r.y0&&b.y<=r.y1;
+  const sorte=b=>isNode(b)?'tapis':isPole(b)?'poteaux':'machines';
+  function compter(r){const n={tout:0,tapis:0,poteaux:0,machines:0};for(const b of S.b.concat(S.gh||[]))if(dansR(b,r)&&!garde(b)){n.tout++;n[sorte(b)]++}return n}
+  function cibles(r){const L=S.b.filter(b=>dansR(b,r)&&!garde(b)&&rmOk(b)),G=(S.gh||[]).filter(g=>dansR(g,r)&&rmOk(g));return[L,G]}
+  const rmc=document.createElement('div');rmc.id='rmc';rmc.hidden=true;document.body.appendChild(rmc);
+  let cleR='';CF.vis=[];
+  setInterval(()=>{if(typeof S==='undefined'||!S)return;const r=CF.rect;if(!r||S.tool!=='rm'||S.rmF==='arbres'){rmc.hidden=true;CF.vis=[];cleR='';return}
+    const k=[r.x0,r.y0,r.x1,r.y1,S.rmF,S.ver].join();if(k!==cleR){cleR=k;const[L,G]=cibles(r);CF.vis=L.concat(G);const n=CF.vis.length;
+      rmc.innerHTML=n?`${n} pièce${n>1?'s':''} à démolir<i>relâcher pour démolir · clic droit : abandonner</i>`:`Rien à démolir ici${S.rmF&&S.rmF!=='tout'?' avec ce filtre':''}<i>clic droit : abandonner</i>`;majBar()}
+    rmc.hidden=false;rmc.style.left=(mx+18)+'px';rmc.style.top=(my+16)+'px'},60);
+  const abandon=()=>{CF.rect=null;if(S.view==='p')S.selR=null;if(typeof drag!=='undefined'&&drag&&drag.rm)drag=null;z0=null;toast('Zone abandonnée.')};
+  for(const ev of['pointerdown','mousedown'])addEventListener(ev,e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||e.button!==2||!CF.rect)return;e.stopImmediatePropagation();e.preventDefault();abandon()},true);// un 2e bouton pendant un glisser n'envoie pas de pointerdown
+  addEventListener('keydown',e=>{if(typeof S==='undefined'||!S||S.tool!=='rm'||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+    if(e.key==='Escape'&&CF.rect){e.stopImmediatePropagation();e.preventDefault();abandon();return}
+    if((e.key==='f'||e.key==='F')&&!e.ctrlKey){e.stopImmediatePropagation();e.preventDefault();const i=FILTRES.findIndex(([k])=>k===(S.rmF||'tout'));S.rmF=FILTRES[(i+1)%FILTRES.length][0];majBar();toast('Filtre : '+FILTRES[(i+1)%FILTRES.length][1]+'.')}},true);
   CF.demolir=r=>{if(S.rmF==='arbres')return marquerArbres(r);
-    const dans=b=>b.x+b.fw-1>=r.x0&&b.x<=r.x1&&b.y+b.fh-1>=r.y0&&b.y<=r.y1;
-    const L=S.b.filter(b=>dans(b)&&!garde(b)&&rmOk(b)),G=(S.gh||[]).filter(g=>dans(g)&&rmOk(g));
+    const[L,G]=cibles(r);
     L.forEach(b=>removeB(b,true));if(typeof ghostCancel==='function')G.forEach(g=>ghostCancel(g));
     const n=L.length+G.length;if(n){sfx('rm');toast(n+' pièce'+(n>1?'s':'')+' démolie'+(n>1?'s':'')+' (prix rendu).','ok')}else toast('Rien à démolir dans cette zone'+(S.rmF&&S.rmF!=='tout'?' avec ce filtre':'')+'.','warn');return n};
   // R : faire pivoter la sélection de la vue plan sur place
@@ -65,26 +85,32 @@ if(window.CONFORT){
   // rectangle de la zone dans la 3D
   const base=window.R3HOOK||{};
   window.R3HOOK=Object.assign({},base,{
-    init(o){if(base.init)base.init(o);const T=o.T;CF.box=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xff5a46,transparent:true,opacity:.18,depthWrite:false,toneMapped:false}));
-      CF.edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff5a46,toneMapped:false}));CF.box.visible=CF.edge.visible=false;o.scene.add(CF.box,CF.edge)},
-    draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!CF.box)return;const r=CF.rect;CF.box.visible=CF.edge.visible=!!r;if(!r)return;
+    init(o){if(base.init)base.init(o);const T=o.T;CF.T=T;CF.box=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xff5a46,transparent:true,opacity:.18,depthWrite:false,toneMapped:false}));
+      CF.edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xff5a46,toneMapped:false}));CF.box.visible=CF.edge.visible=false;o.scene.add(CF.box,CF.edge);
+      CF.inst=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xff3b2a,transparent:true,opacity:.42,depthWrite:false,toneMapped:false}),600);CF.inst.count0=600;CF.inst.count=0;CF.inst.visible=false;CF.inst.frustumCulled=false;o.scene.add(CF.inst)},
+    draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!CF.box)return;const r=CF.rect;CF.box.visible=CF.edge.visible=!!r;if(!r){if(CF.inst)CF.inst.visible=false;return}
+      if(CF.inst){const l=CF.vis||[],m=CF.inst,M=CF.M||(CF.M=new CF.T.Matrix4()),n=Math.min(l.length,m.count0);
+        for(let i=0;i<n;i++){const b=l[i],hh=isNode(b)?.9:isPole(b)?3:2.6;M.makeScale(b.fw+.1,hh,b.fh+.1);M.setPosition(b.x+b.fw/2,hh/2,b.y+b.fh/2);m.setMatrixAt(i,M)}
+        m.count=n;m.instanceMatrix.needsUpdate=true;m.visible=n>0}
+      CF.box.material.opacity=CF.vis&&CF.vis.length?.07:.18;
       const w=r.x1-r.x0+1,h=r.y1-r.y0+1;CF.box.scale.set(w,1.2,h);CF.box.position.set(r.x0+w/2,.6,r.y0+h/2);CF.edge.scale.copy(CF.box.scale);CF.edge.position.copy(CF.box.position)}});
   // 4. Menu de construction en bas au centre (retour du 14/12, façon Captain of Industry / Dyson Sphere Program) :
   //    les catégories sur une rangée, les pièces de la catégorie ouverte en tuiles juste au-dessus ; consigne et filtre au-dessus du menu.
   {const st=document.createElement('style');st.textContent=`
-#tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 680px);min-width:520px;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
+#tools{left:50%;top:auto;bottom:10px;transform:translateX(-50%);width:600px;max-width:calc(100vw - 360px);box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:4px;padding:6px 7px}
 #tools #cats{order:3;flex-basis:100%;display:flex;justify-content:center;gap:4px;border-bottom:0;margin:0;padding:0}
 #tools #cats button{width:78px;flex:0 0 auto}#cats .tt{display:none}
 #tools>button[data-k]{order:1;width:136px;flex:0 0 auto}#tools>button[data-k] span:nth-of-type(1){white-space:normal;overflow:visible;line-height:1.1;font-size:12.5px}
 #tools #cats:not(:only-child){border-top:0}
 #tools .rot{order:2;flex-basis:100%;padding:1px 4px 3px;border-bottom:1px solid var(--ln);margin-bottom:2px}
 #tools #clip{order:4;flex-basis:100%;display:flex;justify-content:center;gap:4px}#tools #clip:empty{display:none}
+body:not([data-v="p"]) #tools #clip{display:none!important}/* 16/12 : caché d'emblée hors de la vue plan (il apparaissait un instant à chaque ouverture de catégorie) */
 #tut{left:12px!important;top:186px!important}
 #bilan{bottom:auto!important;top:186px}`;document.head.appendChild(st);
     // la consigne (#hint) et le filtre de démolition se posent juste au-dessus du menu, quelle que soit sa hauteur
-    const caler=()=>{const t=$('#tools');if(!t)return;const cl=$('#clip');if(cl)cl.style.display=S&&S.view==='p'?'flex':'none';const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
+    const caler=()=>{const t=$('#tools');if(!t)return;const h=t.getBoundingClientRect().height+18;const hi=$('#hint');if(hi)hi.style.bottom=h+'px';
       const f=$('#rmf');if(f){f.style.top='auto';f.style.left='50%';f.style.transform='translateX(-50%)';f.style.bottom=(h+(hi&&!hi.hidden?38:0))+'px'}};
-    setInterval(caler,250);}
+    setInterval(caler,250);buildTools=(f=>function(){f();caler()})(buildTools);}
   // 5. Canon et aire de stockage posés sur un tapis (retours du 14/12) : ils prennent le sens du tapis survolé et remplacent les tapis
   //    sous leur empreinte (remboursés) ; le tapis entre par une trappe et ressort par l'autre
   if(typeof K!=='undefined'&&K.canon){

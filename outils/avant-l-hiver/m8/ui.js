@@ -169,7 +169,7 @@ function hintTxt(){const t=S.tool,P=S.view==='p';
   if(t==='belt')return'<b>Glisser</b> tracer · <b>R</b> sens · en travers d\'un tapis : passage · <b>Échap</b> annuler';
   if(isPole({k:t}))return'<b>Clic</b> un '+(t==='hv'?'pylône':'poteau')+' · <b>glisser</b> une ligne · <b>Échap</b> annuler';
   if(t==='zone')return'<b>Glisser</b> tracer le quartier · <b>Échap</b> annuler';
-  if(t==='rm')return'<b>Clic</b> ou <b>glisser</b> démolir · <b>Échap</b> annuler';
+  if(t==='rm')return'<b>Clic</b> une pièce · <b>glisser</b> une zone · <b>F</b> filtre · <b>clic droit</b> annuler';
   if(t)return'<b>Clic</b> poser · <b>R</b> tourner · <b>Échap</b> annuler';
   if(P&&S.selR)return'<b>Ctrl+C</b> copier · <b>Suppr</b> démolir · <b>R</b> tourner · <b>Échap</b>';
   if(S.sel)return'<b>Suppr</b> démolir'+(S.sel.k!=='belt'&&S.sel.k!=='house'&&S.sel.k!=='depot'&&S.sel.k!=='port'&&S.sel.k!=='refuge'?' · <b>R</b> tourner':'')+' · <b>Échap</b>';
@@ -220,7 +220,7 @@ sc.addEventListener('pointerdown',e=>{audioInit();const p=R.pick(e.clientX,e.cli
   if(e.button===2||e.button===1){e.preventDefault();drag={cam:1,btn:e.button,sx:e.clientX,sy:e.clientY,moved:false,c0:S.view==='p'?{x:R2.pc.x,y:R2.pc.y}:{yaw:R3.cam.yaw,pitch:R3.cam.pitch},g0:p};return}
   if(e.button!==0||!c)return;
   if(S.paste){if(cell(c.x,c.y))pasteAt(c.x,c.y);return}
-  if(S.tool==='rm'){drag={rm:1};const b=target(c);if(b)removeB(b);else{const z=zoneAt(c.x,c.y);if(z){removeZone(z);toast('Quartier effacé (prix des immeubles rendu).')}}return}
+  if(S.tool==='rm'){drag={rm:1,x0:c.x,y0:c.y,c};return}
   if(S.tool==='belt'){drag={belt:1,x0:c.x,y0:c.y,axis:null};S.bprev=beltPath(c.x,c.y,c.x,c.y);return}
   if(isPole({k:S.tool})){drag={pole:S.tool,x0:c.x,y0:c.y};S.pprev=polePath(c.x,c.y,c.x,c.y,S.tool);return}
   if(S.tool==='zone'){drag={zone:1,x0:c.x,y0:c.y};S.zprev={x0:c.x,y0:c.y,x1:c.x,y1:c.y,ok:false};return}
@@ -239,12 +239,15 @@ addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!drag)
     if(!drag.g0)return;const q=R3.pick(e.clientX,e.clientY);if(!q)return;cm.tx=clamp(cm.tx+drag.g0.x-q.x,0,W);cm.tz=clamp(cm.tz+drag.g0.y-q.y,0,H+10);return}
   const c=cellOf(R.pick(e.clientX,e.clientY));if(!c)return;const x=clamp(c.x,0,W-1),y=clamp(c.y,0,H-1);
   if(drag.sel){if(Math.abs(dx)+Math.abs(dy)>6){S.sel=null;S.selR={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};updClip()}return}
-  if(drag.rm){const b=target(c);if(b)removeB(b);return}
+  if(drag.rm){if(window.CF&&(x!==drag.x0||y!==drag.y0||CF.rect)){CF.rect={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};if(S.view==='p')S.selR=CF.rect}return}
   if(drag.belt){if(!drag.axis&&(x!==drag.x0||y!==drag.y0))drag.axis=Math.abs(x-drag.x0)>=Math.abs(y-drag.y0)?'x':'y';S.bprev=beltPath(drag.x0,drag.y0,x,y,drag.axis);return}
   if(drag.pole){S.pprev=polePath(drag.x0,drag.y0,x,y,drag.pole);return}
   if(drag.line){S.lprev=linePath(drag.line,drag.a0,anchor(drag.line,c,S.rot));return}
   if(drag.zone){const r={x0:Math.min(drag.x0,x),y0:Math.min(drag.y0,y),x1:Math.max(drag.x0,x),y1:Math.max(drag.y0,y)};r.ok=!zoneWhy(r.x0,r.y0,r.x1,r.y1);S.zprev=r}});
 addEventListener('pointerup',e=>{if(!drag)return;
+  if(drag.rm){const gR=window.AH_GRM;window.AH_GRM=null;if(window.CF&&CF.rect){const r=CF.rect;CF.rect=null;if(S.view==='p')S.selR=null;CF.demolir(r)}
+    else if(gR&&typeof ghostCancel==='function'){ghostCancel(gR);sfx('rm');toast('Plan annulé : matériaux rendus.')}
+    else{const c=drag.c,b=target(c);if(b)removeB(b);else{const z=zoneAt(c.x,c.y);if(z){removeZone(z);toast('Quartier effacé (prix des immeubles rendu).')}}}}
   if(drag.cam&&!drag.moved&&drag.btn===2){if(S.tool||S.paste){S.tool=null;S.paste=false;S.bprev=S.zprev=null;updClip()}else{S.sel=null;S.selR=null;updClip()}}
   if(drag.pan3&&!drag.moved){S.sel=drag.hit}
   if(drag.belt&&S.bprev){layBelts(S.bprev);S.bprev=null}

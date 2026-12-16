@@ -685,6 +685,15 @@ Retour de l'utilisateur (captures façon *Captain of Industry*) : une **bande no
 - **Sauvegarde** (`m8/sauvegarde.js`, `localStorage` `ah.partie.20` / `.17`) : automatique toutes les 30 s (hors pause), en quittant la page ou en changeant d'onglet ; stocks, bâtiments (sens, recette, contenu, inventaire), plans en attente, arbres marqués, terrain modifié (différence avec la carte de départ : arbres abattus), fusée, signature, temps, tutoriel. Pas gardés : objets sur les tapis, drones en vol, attaque en cours. La première fenêtre propose **Continuer la partie** (date, nombre de bâtiments) ; **Recommencer la partie** efface la sauvegarde. Rien n'est sauvé avant le premier hangar.
 - **Améliorer sur place** : bouton dans la fiche d'un bâtiment qui a un niveau supérieur (table `UPG`, aujourd'hui assembleuse I → II) : on paie la différence, un plan du niveau II remplace le I au même endroit et dans le même sens (annulable par Ctrl+Z) ; s'il n'y a pas la place, le I est remis.
 
+### Retours du 16/12 (nuit), lot E
+- **Menu qui sautait** : à chaque catégorie, le bouton « copier / coller » de la vue plan s'affichait un instant et la largeur changeait ; menu à largeur fixe (600 px), copier / coller caché d'emblée hors de la vue plan.
+- **Démolition revue** : glisser (sans Maj) trace une zone ; tout ce qui sera démoli s'allume en rouge (3D et plan), un compteur suit le curseur, la barre du filtre compte chaque sorte (Tout · Tapis · Poteaux · Machines), **F** change de filtre, **clic droit** ou **Échap** abandonne la zone ; un simple clic démolit une pièce (ou annule un plan) au relâcher.
+- **Éoliennes** : toutes face au même vent, quelle que soit la rotation de pose (celles de la grande usine étaient posées sens 0).
+- **Caissettes** : devant un séparateur ou un fusionneur occupé, la caissette qui attend s'arrête avant la boîte au lieu d'y entrer à moitié (toutes les ressources : même caisse).
+- **Amélioration sur place** limitée aux bâtiments de même empreinte, mêmes trappes et mêmes recettes : l'assembleuse I → II est retirée (c'est un autre bâtiment) ; candidats à venir : foreuse II, stockage II.
+- **Grande usine** : le plan est orthogonal (la vue tournée de 45° le fait paraître en biais) ; à revoir selon ce qui gêne.
+- **Idées retirées** (16/12) : emplacements aimantés, couverture électrique au survol, calculateur de ratios, alerte de réserve.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

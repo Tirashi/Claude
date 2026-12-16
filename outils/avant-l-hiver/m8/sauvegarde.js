@@ -4,8 +4,9 @@
       (arbres abattus : la différence avec la carte de départ), fusée (étape, chargement, satellites), signature, temps,
       tutoriel. Pas gardés : les objets sur les tapis, les drones en vol, les attaques en cours (elles reprennent du radar).
       Au lancement, la première fenêtre propose « Continuer la partie » ; « Recommencer la partie » (menu Échap) efface tout.
-   2. Améliorer sur place : un bouton dans la fiche d'un bâtiment qui a un niveau supérieur (UPG ; aujourd'hui l'assembleuse
-      I donne l'assembleuse II) : on paie la différence, un plan du niveau II remplace le I au même endroit, même sens. */
+   2. Améliorer sur place : un bouton dans la fiche d'un bâtiment qui a un niveau supérieur (UPG) : on paie la différence,
+      un plan du niveau II remplace le I au même endroit, même sens. Seulement entre bâtiments de même empreinte, mêmes trappes
+      et mêmes recettes (16/12) : aucun pour l'instant (foreuse II et stockage II à venir). */
 {
   const CLE='ah.partie.'+(IL?'20':'17'),T0=S.g.map(c=>c.t);
   let charge=false,derniere=0;
@@ -54,7 +55,13 @@
   window.AH_SAUVE={sauver,lire,charger,etat};// pour les essais
 
   /* ---- 2. améliorer sur place ---- */
-  const UPG={asm1:'asm'};
+  // 16/12 : seulement si le niveau supérieur garde la même empreinte, les mêmes trappes et les mêmes recettes (sinon c'est un autre
+  // bâtiment, pas une amélioration : l'assembleuse I → assembleuse est donc retirée). Candidats à venir : foreuse II, stockage II.
+  const CAND={drill:'drill2',stock:'stock2'};
+  const recs=k=>(typeof RECS!=='undefined'?RECS.filter(r=>r.by===k).map(r=>r.r).sort().join():'');
+  const memeP=(a,b)=>JSON.stringify(a||[])===JSON.stringify(b||[]);
+  const compatible=(a,b)=>K[a]&&K[b]&&K[a].w===K[b].w&&K[a].h===K[b].h&&memeP(K[a].in,K[b].in)&&memeP(K[a].out,K[b].out)&&recs(a)===recs(b);
+  const UPG={};for(const[a,b]of Object.entries(CAND))if(compatible(a,b))UPG[a]=b;
   const diff=(a,b)=>{const o={};for(const[r,n]of Object.entries(K[b].cost||{})){const v=n-((K[a].cost||{})[r]||0);if(v>0)o[r]=v}return o};
   function ameliorer(b){const k2=UPG[b.k];if(!k2||!K[k2])return;if(typeof locked==='function'&&locked(k2)){toast(K[k2].nom+' : pas encore débloquée.','warn');sfx('non');return}
     const need=diff(b.k,k2),manque=Object.entries(need).filter(([r,n])=>(S.st[r]||0)+((K[b.k].cost||{})[r]||0)<(K[k2].cost[r]||0));
@@ -69,5 +76,5 @@
     if(box.querySelector('#upgB'))return;const k2=UPG[b.k],need=diff(b.k,k2);
     box.insertAdjacentHTML('beforeend',`<div class="acts" style="margin-top:10px"><button id="upgB" class="on" title="Remplacé sur place, même sens ; ${K[k2].w}×${K[k2].h} au lieu de ${K[b.k].w}×${K[b.k].h}">Améliorer en ${K[k2].court||K[k2].nom} · ${Object.entries(need).map(([r,n])=>icoHTML(r)+' '+n).join(' ')||'gratuit'}</button></div>`);
     fillIcons(box);box.querySelector('#upgB').onclick=()=>{audioInit();ameliorer(b)}})(updInsp);
-  window.AH_UPG={ameliorer,UPG};
+  window.AH_UPG={ameliorer,UPG,compatible};
 }

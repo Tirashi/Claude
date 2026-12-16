@@ -585,7 +585,7 @@ function R3D(){
 
   /* ---- bâtiments posés : création, suppression, animation (ils sortent de terre) ---- */
   const BR=new Map();let bVer=-1,firstSync=true;
-  function mkBuilding(b){const g=new T.Group(),c=ctr(b);g.position.set(c.x,0,c.y);g.rotation.y=-b.d*Math.PI/2;world.add(g);
+  function mkBuilding(b){const g=new T.Group(),c=ctr(b);g.position.set(c.x,0,c.y);g.rotation.y=b.k==='wind'?0:-b.d*Math.PI/2;world.add(g);// 16/12 : toutes les éoliennes face au même vent
     const r=MODEL[b.k]?MODEL[b.k](g,b)||{}:{};
     if(b.P&&b.k!=='belt'){b.P.ins.forEach(p=>trap(g,b.k,p.s,p.i,false));b.P.outs.forEach(p=>trap(g,b.k,p.s,p.i,true))}
     g.updateMatrixWorld(true);const IG=bake(g,b,r.anim)||[];
