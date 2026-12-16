@@ -21,7 +21,14 @@ const B3DM={
     if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
-  batiment(k,g,b,H){const sg=k==='cross'&&typeof crossSeg==='function'?crossSeg(b):'',nm=sg&&B3D.sc['passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]]?'passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]:B3D_K[k];const s=this.copie(nm);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */g.updateMatrixWorld(true);this.enCours=g;
+  batiment(k,g,b,H){const sg=k==='cross'&&typeof crossSeg==='function'?crossSeg(b):'',nm=sg&&B3D.sc['passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]]?'passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]:B3D_K[k];const s=this.copie(nm);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */
+    // 16/12 : la bande qui défile (chevrons du jeu) posée sur le tablier du pont, même profil que dans Blender (semifutur.py)
+    if(k==='cross'&&H&&H.M&&H.M.belt){const bh=typeof BH!=='undefined'?BH:.78,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+      const yU=sg==='d'?z=>bh+.5*sm(z+.5):sg==='m'?()=>bh+.5:sg==='f'?z=>bh+.5*sm(.5-z):z=>Math.abs(z)<.5?bh+.5*Math.pow(1-(Math.abs(z)/.5)**2,.6):bh;
+      const N=sg==='m'?1:14,P=[],U=[],I=[];for(let i=0;i<=N;i++){const z=-.5+i/N,y=yU(z)+.022;P.push(-.36,y,z,.36,y,z);U.push(i/N,0,i/N,1)}
+      for(let i=0;i<N;i++){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
+      const bd=new THREE.Mesh(geo,H.M.belt);bd.receiveShadow=true;s.add(bd)}g.updateMatrixWorld(true);this.enCours=g;
     const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;

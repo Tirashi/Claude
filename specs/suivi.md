@@ -394,3 +394,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 16/12 · Avant l'hiver : icônes des ressources = photos des modèles 3D partout (stockages, menus, recettes), minerais photographiés en tas sans caissette.
 - 16/12 · Avant l'hiver : barre du haut sans année, saisons ni navire ; menu Échap (pause) avec paramètres (son, qualité, compteur d'images) et liste des touches.
 - 16/12 · Avant l'hiver : bandeau noir du haut (fusée à gauche, recherche au centre, état, vues, recettes, vitesses et menu à droite) et panneau des hangars repliable avec mini-courbes.
+- 16/12 · Avant l'hiver : lot A des retours du soir (stockage sur tapis calé, étiquettes, bande du passage, infobulle sous le bandeau, plan net et dézoomable).

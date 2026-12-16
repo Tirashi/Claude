@@ -668,6 +668,13 @@ Retour de l'utilisateur : plus d'année, de saisons ni de navire de la Couronne 
 ### Bandeau noir du haut et panneau des hangars (16/12)
 Retour de l'utilisateur (captures façon *Captain of Industry*) : une **bande noire** sur toute la largeur en haut (`m8/bandeau.js`, l'ancien en-tête est caché). À gauche, les **ressources de la fusée** (étape, pastilles, bouton Lancer) ; au centre, la **progression de la recherche** (en attendant l'arbre : la portion ouverte par les satellites) ; à droite, l'état en icônes (électricité, drones, chantiers, signature, radar, satellites), les vues (débits, énergie, vents, bilan, plan), les **recettes débloquées**, les vitesses et le **menu**. À droite sous la bande, le **panneau des hangars**, repliable (`ah.hangars`) : chaque ressource avec sa photo, une mini-courbe en bâtons (12 relevés, un toutes les 4 s ; vert si le stock monte, rouge s'il baisse) et la quantité. La fiche d'un bâtiment s'ouvre à gauche du panneau.
 
+### Retours du 16/12 (soir), lot A : corrections
+- **Aire de stockage (et canon) posée sur un tapis** : pour un tapis vers le sud ou l'ouest, l'empreinte se décalait d'une case et les trappes manquaient le tapis ; l'empreinte est maintenant calée sur la ligne du tapis survolé (`confort.js` § 5), vérifié dans les quatre sens.
+- **Étiquettes de production** seulement au-dessus des bâtiments qui produisent ou consomment (plus rien sur la base de chasseurs, le site, le passage…) ; la boîte s'élargit au texte (« 26 / 30 par min » débordait).
+- **Passage** : la bande qui défile, avec ses chevrons, posée sur le tablier du pont Blender.
+- **Bandeau et panneau des hangars** : pas d'infobulle du terrain quand la souris est dessus.
+- **Vue plan** : textes écrits à l'échelle de l'écran en pixels entiers (nets), cachés quand ils seraient illisibles ; dézoom jusqu'à voir l'île entière (zoom mini 0,06 au lieu de 0,4).
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

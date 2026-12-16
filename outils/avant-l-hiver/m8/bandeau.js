@@ -45,7 +45,8 @@
 #hg .r b{font-weight:600;min-width:26px;text-align:right}
 #insp{top:54px!important;right:230px!important}
 #gzp{right:230px!important;top:104px!important}#mesure{right:230px!important;top:104px!important}
-#toast{top:64px!important}`;document.head.appendChild(st);
+#toast{top:64px!important}
+body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChild(st);
 
   const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const IC={
@@ -111,5 +112,7 @@
     // courbes des hangars : un relevé toutes les 4 s, 12 relevés
     const now=performance.now();if(now-histT>4000){histT=now;for(const r of LST()){const h=HIST[r]||(HIST[r]=[]);h.push(Math.floor(S.st[r]||0));if(h.length>12)h.shift()}}
     majH()}
+  // 16/12 : souris sur le bandeau ou le panneau : pas d'infobulle du terrain caché derrière
+  for(const el of[bnd,hg]){el.addEventListener('pointerenter',()=>document.body.classList.add('surUI'));el.addEventListener('pointerleave',()=>document.body.classList.remove('surUI'))}
   updHud=(f=>function(){f();majB()})(updHud);
 }

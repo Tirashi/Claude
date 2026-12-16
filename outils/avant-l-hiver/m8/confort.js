@@ -93,6 +93,13 @@ if(window.CONFORT){
       const[fw,fh]=dims(k,d),sous=new Set();for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(c&&c.b&&c.b.k==='belt')sous.add(c.b)}
       if(!sous.size)return f(k,x,y,d,free,quiet,du);if(!free&&!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
       for(const b of sous)removeB(b,true);return f(k,x,y,d,free,quiet,du)})(place);
+    // 16/12 : sur un tapis vertical ou allant vers l'ouest, l'empreinte se décalait d'une case et les trappes manquaient le tapis :
+    // on cale l'empreinte pour que l'entrée et la sortie tombent sur la ligne du tapis survolé
+    anchor=(f=>function(k,p,d){const a=f(k,p,d);if(!SUR.includes(k)||!p)return a;const cx=Math.floor(p.x),cy=Math.floor(p.y),c=cell(cx,cy);
+      if(!c||!c.b||c.b.k!=='belt')return a;const[fw,fh]=dims(k,d);
+      for(const[ox,oy]of[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]]){const b={k,x:a.x+ox,y:a.y+oy,d,fw,fh},P=ports(b);
+        if(P.ins.concat(P.outs).every(q=>d%2?q.x===cx:q.y===cy))return{x:b.x,y:b.y}}return a})(anchor);
+    window.AH_CF={anchor:(...a)=>anchor(...a),place:(...a)=>place(...a),ports:b=>ports(b),cell:(x,y)=>cell(x,y)};// pour les essais
     let vu=null;setInterval(()=>{if(typeof S==='undefined'||!S||!SUR.includes(S.tool)||!S.hover){vu=null;return}const b=bAt(S.hover.x,S.hover.y);
       if(b&&b.k==='belt'&&b!==vu){vu=b;S.rot=b.d}else if(!b||b.k!=='belt')vu=null},120)}
   // 6. Alignement (retour du 14/12) : bâtiment en main, une ligne part de chaque trappe ; elle passe au vert quand elle tombe en face

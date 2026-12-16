@@ -821,12 +821,12 @@ function R3D(){
     else if(b.k==='canon'){need=[];mk=null;rate=Math.floor(b.ammo)+' obus';ok=b.ammo>=1}
     else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':b.k==='wind'?nf(+windKW(b).toFixed(1))+' kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
     const cause=causeOf(b);if(cause)ok=false;const key=[mk,b.staff,b.cov,need.map(([r])=>r+Math.floor(b.inv[r]||0)).join(','),rate,ok,cause].join('|');if(key===L.key)return;L.key=key;
-    const c=L.c.getContext('2d');c.clearRect(0,0,256,128);const w=Math.max(150,need.length*48+(mk?64:40)+24),x0=128-w/2;
+    const c=L.c.getContext('2d');c.clearRect(0,0,256,128);c.font='700 21px Outfit,system-ui';const tw=c.measureText(rate).width;const w=Math.min(252,Math.max(150,need.length*48+(mk?64:40)+24,tw+40)),x0=128-w/2;// 16/12 : la boîte s'élargit au texte
     c.fillStyle='rgba(20,26,32,.88)';rr(c,x0,6,w,86,10);c.fill();c.strokeStyle=ok?'rgba(242,180,49,.9)':'rgba(255,107,90,.8)';c.lineWidth=3;c.stroke();
     let x=x0+14;need.forEach(([r,max])=>{const n=b.inv[r]||0;iconRes(c,r,x+18,32,15);const seg=Math.min(max,8);for(let i=0;i<seg;i++){c.fillStyle=i<Math.ceil(n/max*seg)?'#8fdc9a':'rgba(255,255,255,.18)';c.fillRect(x+2+i*(34/seg),50,34/seg-3,4)}x+=44});
     c.font='800 26px Outfit,system-ui';c.textAlign='center';c.textBaseline='middle';
     if(mk){if(need.length){c.fillStyle='#f2b431';c.fillText('→',x+10,32);x+=26}else x=128-18;iconRes(c,mk,x+18,32,17)}else if(b.k==='gen'){c.fillStyle='#f2b431';c.fillText('→ ⚡',x+28,32)}
-    c.font='700 21px Outfit,system-ui';c.fillStyle=ok?'#f2b431':'#ffb3a8';c.fillText(rate,128,74);
+    c.font=(tw>212?'700 18px':'700 21px')+' Outfit,system-ui';c.fillStyle=ok?'#f2b431':'#ffb3a8';c.fillText(rate,128,74);
     if(cause){c.font='600 17px Outfit,system-ui';const t=cause.length>34?cause.split(' : ')[0]:cause,tw=Math.min(250,c.measureText(t).width+20);c.fillStyle='rgba(150,40,30,.92)';rr(c,128-tw/2,96,tw,28,8);c.fill();c.fillStyle='#fff';c.fillText(t,128,111)}L.tx.needsUpdate=true}
 
   /* ---- fantôme de construction, flèches des trappes, aperçu des tapis, sélection, chemin du tutoriel ---- */
@@ -927,7 +927,7 @@ function R3D(){
       else if(b.k==='market'&&(b.inv.poisson<1||b.inv.charbon<1))ic='wait';else if(b.k==='stock'&&b.n>=SCAP)ic='block';
       if(ic&&!GAL&&ii<ICS.length){const s=ICS[ii++];s.visible=true;s.material.map=icoT(ic);s.position.set(c.x,hh+1.2,c.y);const k=Math.min(2.6,cam.dist*.016);s.scale.set(k,k,1)}
       const hov=S.hovB===b;
-      if(showR||S.sel===b||hov){const L=label(b);drawLabel(L,b);L.sp.visible=true;L.sp.position.set(c.x,hh+(ic?3.2:1.8),c.y);const k=Math.min(8,cam.dist*.047);L.sp.scale.set(k*2,k,1);seen.add(b.id)}}
+      if((showR||S.sel===b||hov)&&(MAKES(b)||NEEDS(b).length||['gen','wind','stock','canon','market','refuge'].includes(b.k))){const L=label(b);drawLabel(L,b);L.sp.visible=true;L.sp.position.set(c.x,hh+(ic?3.2:1.8),c.y);const k=Math.min(8,cam.dist*.047);L.sp.scale.set(k*2,k,1);seen.add(b.id)}}
     for(;ii<ICS.length;ii++)ICS[ii].visible=false;
     for(const[id,L]of LABS){if(!seen.has(id))L.sp.visible=false;if(!S.b.some(b=>b.id===id)){scene.remove(L.sp);LABS.delete(id)}}
     // fantôme, flèches des trappes, aperçu des tapis

@@ -1,5 +1,7 @@
 /* ---------- vue plan (plan d'ingénieur) sur la grille fine : copier-coller ---------- */
-function txt(c,s,x,y,size,col,font,align='center'){c.save();c.translate(x,y);c.scale(.01,.01);c.font=size*100+'px '+font;c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(s,0,0);c.restore()}
+// 16/12 (« textes trop flous ») : le texte est écrit à l'échelle de l'écran, en pixels entiers, et plus du tout quand il serait illisible (dézoom)
+function txt(c,s,x,y,size,col,font,align='center'){const m=c.getTransform(),px=size*Math.hypot(m.a,m.b);if(px<7)return;c.save();c.setTransform(1,0,0,1,0,0);
+  c.font=Math.round(px)+'px '+font;c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(s,Math.round(m.a*x+m.c*y+m.e),Math.round(m.b*x+m.d*y+m.f));c.restore()}
 const PF='Architects Daughter',PL='rgba(234,242,255,.92)',PY='#ffd15c',PT='#7fe6d2',PO='#ffab5c';
 const LBL={drill:'FOREUSE',saw:'FORESTIÈRE',smelter:'FONDERIE',wire:'TRÉFILERIE',press:'PRESSE',asm:'ASSEMBLEUSE',fishery:'PÊCHERIE',gen:'CENTRALE',stock:'STOCKAGE',market:'MARCHÉ',house:'IMMEUBLE',depot:'ENTREPÔT',port:'PORT',pole:'',merge:'',split:''};
 const PI_='#5fe8cf';
