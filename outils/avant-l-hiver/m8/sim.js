@@ -1,5 +1,11 @@
 /* ---------- Avant l'hiver, maquette 8 : simulation sur la grille fine (1 case ≈ 1 m) ---------- */
 const $=s=>document.querySelector(s);
+// gestes du joueur (16/12, pour annuler / refaire dans raccourcis.js) : écoutés ici, avant tous les autres écouteurs en capture
+// (plusieurs arrêtent l'événement : démolir un plan, démolir par zone)
+const GESTE={n:0,actif:false};
+addEventListener('pointerdown',e=>{if(e.target&&e.target.tagName==='CANVAS'){GESTE.n++;GESTE.actif=true}},true);
+addEventListener('pointerup',()=>setTimeout(()=>GESTE.actif=false,0),true);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;GESTE.n++;GESTE.actif=true;setTimeout(()=>GESTE.actif=false,0)},true);
 const IL=typeof ILE_T!=='undefined'?ILE_T:null;// maquette 20 : la carte de l'île entière (ile.js)
 const ECH=window.ECHELLE||1;// échelle de la carte : 2 = mêmes terres, cases deux fois plus fines (maquette 10)
 const REF=!!window.REFUGE;// maquette 11 : le Refuge, l'hiver et les raids (refuge.js)

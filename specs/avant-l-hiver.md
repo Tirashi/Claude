@@ -675,6 +675,12 @@ Retour de l'utilisateur (captures façon *Captain of Industry*) : une **bande no
 - **Bandeau et panneau des hangars** : pas d'infobulle du terrain quand la souris est dessus.
 - **Vue plan** : textes écrits à l'échelle de l'écran en pixels entiers (nets), cachés quand ils seraient illisibles ; dézoom jusqu'à voir l'île entière (zoom mini 0,06 au lieu de 0,4).
 
+### Retours du 16/12 (soir), lot B : confort
+- **Favoris** (`m8/raccourcis.js`) : colonne en bas à gauche, 8 places gardées (`ah.fav`) ; clic droit sur une pièce du menu de construction pour l'ajouter ou la retirer, clic pour la prendre, clic droit sur le favori pour l'enlever.
+- **Recherche par nom** juste dessous (Ctrl+F) : sans tenir compte des accents, flèches et Entrée ; les touches tapées ne déclenchent pas les raccourcis du jeu.
+- **Annuler / refaire** (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z, 60 gestes) : un geste = tout ce qui se pose ou se démolit entre l'appui et le relâché (tracé de tapis, zone démolie, pivotement…), suivi dès `sim.js` (`GESTE`) parce que d'autres écouteurs arrêtent l'événement. Annuler une pose rend le prix (plan annulé, ou bâtiment démoli s'il est bâti) ; annuler une démolition repose un plan au même endroit, même sens, même recette.
+- **Menu Échap** : réglage du **volume** (gain général branché à la place de la sortie du contexte audio, `ah.vol`) et **Recommencer la partie** (confirmation en deux clics) ; liste des touches complétée.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

@@ -29,6 +29,11 @@ body.mnuO #tip,body.mnuO #gzt,body.mnuO #gis{display:none!important}
 
   // son et compteur gardés d'une partie à l'autre
   if(localStorage.getItem('ah.son')==='0')muted=true;
+  // volume (16/12) : un gain général entre tous les sons et la sortie ; les sons du jeu se branchent sur AC.destination,
+  // que l'on remplace sur ce contexte par ce gain (dès la création du contexte, avant le premier son)
+  let VOL=+(localStorage.getItem('ah.vol')||70);if(!(VOL>=0&&VOL<=100))VOL=70;let MG=null;
+  const gainVol=v=>Math.pow(v/100,1.6)*1.4;
+  audioInit=(f=>function(){const neuf=!AC;f();if(AC&&neuf&&!MG){try{MG=AC.createGain();MG.gain.value=gainVol(VOL);MG.connect(AC.destination);Object.defineProperty(AC,'destination',{value:MG,configurable:true})}catch(e){MG=null}}})(audioInit);
   if(localStorage.getItem('ah.ips')==='1')document.body.classList.add('ips');
 
   const bt=document.createElement('button');bt.id='mnB';bt.innerHTML='Menu<span class="kk">Échap</span>';bt.onclick=()=>ouvrir();
@@ -46,7 +51,7 @@ body.mnuO #tip,body.mnuO #gzt,body.mnuO #gis{display:none!important}
       ['Caméra',[['Avancer · reculer','Z / S / ↑ / ↓'],['Gauche · droite','Q / D / ← / →'],['Tourner','A / E'],['Tourner · incliner','clic droit + glisser'],
         ['Déplacer la vue','clic gauche + glisser'],['Zoom','molette / + / -']]],
       ['Construction',[['Pivoter (sens inverse avec Maj)','R / Maj + R'],['Poser','clic gauche'],['Poser en ligne','Maj + glisser'],['Tracer tapis et poteaux','glisser'],
-        ['Démolir','X'],['Démolir une zone (avec X)','Maj + glisser'],['Supprimer la sélection','Suppr'],['Copier · coller (vue plan)','Ctrl + C / V'],['Lâcher l\'outil','clic droit / Échap']]]];
+        ['Démolir','X'],['Démolir une zone (avec X)','Maj + glisser'],['Supprimer la sélection','Suppr'],['Copier · coller (vue plan)','Ctrl + C / V'],['Annuler · refaire','Ctrl + Z / Ctrl + Y'],['Chercher un bâtiment','Ctrl + F'],['Mettre en favori (menu de construction)','clic droit'],['Lâcher l\'outil','clic droit / Échap']]]];
     const outils=[];for(const c of CATS)for(const k of c.ks){const t=TOOLS.find(t=>t.k===k);if(t&&t.key&&K[k])outils.push([c.nom+' · '+K[k].nom,t.key])}
     if(outils.length)g.push(['Pièces du menu de construction',outils]);
     return`<div class="tch">${g.map(([h,L])=>`<h3>${h}</h3>`+L.map(([t,k])=>ligne(t,k)).join('')).join('')}</div>`}
@@ -54,6 +59,7 @@ body.mnuO #tip,body.mnuO #gzt,body.mnuO #gis{display:none!important}
   function param(){const q=qual();return`
     <div class="lg"><div><b>Son</b><small>Bruits des machines, des tirs et de l'interface.</small></div>
       <div class="seg"><button data-son="1" class="${muted?'':'on'}">Activé</button><button data-son="0" class="${muted?'on':''}">Coupé</button></div></div>
+    <div class="lg"><div><b>Volume</b><small>${VOL} %</small></div><input type="range" id="mnV" min="0" max="100" step="5" value="${VOL}" style="width:220px;accent-color:var(--ac)"></div>
     <div class="lg"><div><b>Qualité graphique</b><small>Ombres et finesse de l'image, distance des arbres et des tapis détaillés. Plus bas va plus vite ; la finesse baisse aussi toute seule sous 28 images par seconde.${q===2?' Sans anticrénelage (bords lissés) en Basse, au prochain chargement.':''}</small></div>
       <div class="seg">${['Haute','Moyenne','Basse'].map((n,i)=>`<button data-q="${i}" class="${q===i?'on':''}">${n}</button>`).join('')}</div></div>
     <div class="lg"><div><b>Images par seconde</b><small>Petit compteur en haut à droite${ips()?' (en ce moment : '+ips()+')':''}.</small></div>
@@ -61,9 +67,12 @@ body.mnuO #tip,body.mnuO #gzt,body.mnuO #gis{display:none!important}
 
   function dessiner(){
     modal(`<h2>Pause</h2><div class="tabs"><button data-t="param" class="${onglet==='param'?'on':''}">Paramètres</button><button data-t="touches" class="${onglet==='touches'?'on':''}">Touches</button></div>`+
-      (onglet==='param'?param():touches())+`<div class="pied"><button id="mnR" class="on">Reprendre</button></div>`);
+      (onglet==='param'?param():touches())+`<div class="pied"><button id="mnRec" title="Repartir de zéro sur une nouvelle partie" style="margin-right:auto">Recommencer la partie</button><button id="mnR" class="on">Reprendre</button></div>`);
     const box=$('#mbox');box.classList.add('mnu');
     box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{onglet=b.dataset.t;dessiner()});
+    const rv=$('#mnV');if(rv){rv.oninput=()=>{VOL=+rv.value;localStorage.setItem('ah.vol',VOL);if(MG)MG.gain.value=gainVol(VOL);rv.parentNode.querySelector('small').textContent=VOL+' %'};rv.onchange=()=>{audioInit();if(!muted)sfx('pose')}}
+    const rc=$('#mnRec');if(rc)rc.onclick=()=>{if(!rc.dataset.ok){rc.dataset.ok=1;rc.textContent='Sûr ? Tout sera perdu';rc.classList.add('on');return}
+      try{if(typeof window.AH_EFFACER==='function')window.AH_EFFACER()}catch(e){}location.reload()};
     box.querySelectorAll('[data-son]').forEach(b=>b.onclick=()=>{muted=b.dataset.son==='0';localStorage.setItem('ah.son',muted?'0':'1');audioInit();if(!muted)sfx('pose');dessiner()});
     box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const v=+b.dataset.q,q=document.getElementById('qual');for(let i=0;i<3&&qual()!==v&&q;i++)q.click();dessiner()});
     box.querySelectorAll('[data-ips]').forEach(b=>b.onclick=()=>{const on=b.dataset.ips==='1';document.body.classList.toggle('ips',on);localStorage.setItem('ah.ips',on?'1':'0');dessiner()});
@@ -78,6 +87,7 @@ body.mnuO #tip,body.mnuO #gzt,body.mnuO #gis{display:none!important}
   $('#modal').addEventListener('pointerdown',e=>{if(S.modal==='menu'&&e.target.id==='modal')fermer()});
   // Échap passe avant le raccourci de ui.js (qui mettait en pause) : en capture sur la fenêtre
   addEventListener('keydown',e=>{if(e.key!=='Escape'||typeof S==='undefined'||!S)return;
+    if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=='range')return;
     if(S.modal==='menu'){e.stopImmediatePropagation();e.preventDefault();fermer();return}
     if(S.modal)return;
     if(!S.tool&&!S.sel&&!S.selR&&!S.paste&&!S.catOpen&&!drag){e.stopImmediatePropagation();e.preventDefault();ouvrir()}},true);
