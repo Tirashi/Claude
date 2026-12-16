@@ -388,3 +388,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 15/12 · Avant l'hiver : obus renommés munitions, en caissette sur les tapis ; vol des chasseurs refait (passes de mitraillage, virages inclinés, atterrissage rapide)
 - 15/12 · Avant l'hiver : icône de la ressource sur le toit du stockage, câbles de la grande usine rétablis (NaN des poteaux pas encore chargés), inclinaison des chasseurs corrigée
 - 16/12 · Avant l'hiver : malus de l'hiver retirés (reste du Refuge), chasseur refait (ailes en flèche), câbles attachés aux isolateurs même sur la grande usine, fer gris bleuté
+- 16/12 · Avant l'hiver : lot 1 des retours de parties (câbles calculés, atterrissage des chasseurs, sol repeint après abattage, décollage de la fusée, mini-carte de toute l'île)

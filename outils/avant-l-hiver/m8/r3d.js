@@ -80,9 +80,9 @@ function R3D(){
   const terrCv=document.createElement('canvas');terrCv.width=DW*TPX;terrCv.height=DH*TPX;
   const terrTex=new T.CanvasTexture(terrCv);terrTex.encoding=T.sRGBEncoding;terrTex.anisotropy=8;
   let baseImg=null;
-  function paintBase(){if(GAL)return;const g=terrCv.getContext('2d'),im=g.createImageData(terrCv.width,terrCv.height),Dd=im.data;
+  function paintBase(r){if(GAL)return;const R=r||[0,0,terrCv.width,terrCv.height],g=terrCv.getContext('2d'),im=g.createImageData(R[2]-R[0],R[3]-R[1]),Dd=im.data;// r : rectangle en pixels (repeint après un abattage, 16/12)
     const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-    for(let py=0;py<terrCv.height;py++)for(let px=0;px<terrCv.width;px++){const x=X0+(px+.5)/TPX,z=Z0+(py+.5)/TPX,h=hAt(x,z),ho=h/ECH,xo=x/ECH,zo=z/ECH,gr=Math.hypot(hAt(x+.5,z)-hAt(x-.5,z),hAt(x,z+.5)-hAt(x,z-.5));
+    for(let py=R[1];py<R[3];py++)for(let px=R[0];px<R[2];px++){const x=X0+(px+.5)/TPX,z=Z0+(py+.5)/TPX,h=hAt(x,z),ho=h/ECH,xo=x/ECH,zo=z/ECH,gr=Math.hypot(hAt(x+.5,z)-hAt(x-.5,z),hAt(x,z+.5)-hAt(x,z-.5));
       const n=vn(xo*.12,zo*.12)*.55+vn(xo*.5,zo*.5)*.3+vn(x*2.2,z*2.2)*.15,sp=hash(px,py);let col;
       const inG=x>=0&&z>=0&&x<W&&z<H,c=inG?S.g[(z|0)*W+(x|0)]:null;
       const fu=IL&&IL.futAt(x,z);
@@ -98,8 +98,8 @@ function R3D(){
       if(h>=SEA&&fu&&fu[0]!=='petrole'&&fu[1]<.6){const k=clamp((.6-fu[1])/1.2),P={silice:[[214,198,150],[238,226,186]],uranium:[[92,104,70],[124,140,84]],terres:[[118,84,130],[156,112,170]]}[fu[0]];let oc=mix(P[0],P[1],n);
           if(fu[0]==='uranium'&&sp<.12)oc=mix(oc,[150,240,90],.7);if(fu[0]==='terres'&&sp>.85)oc=mix(oc,[230,170,255],.6);col=mix(col,oc,k*.85)}
       if(sp<.07)col=mix(col,[0,0,0],.12);else if(sp>.95)col=mix(col,[255,255,220],.06);
-      const k=(py*terrCv.width+px)*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
-    g.putImageData(im,0,0);baseImg=im}
+      const k=((py-R[1])*im.width+(px-R[0]))*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
+    g.putImageData(im,R[0],R[1]);if(!r)baseImg=im;else terrTex.needsUpdate=true}
   paintBase();
   // relief : maillage fin (une demi-case) sur la carte jouable et ses abords, deux fois plus grossier au loin
   const axis=(a0,a1,i0,i1)=>{const v=[];let x=a0;while(x<i0){v.push(x);x+=2*ECH}x=i0;while(x<i1){v.push(x);x+=.5*ECH}x=i1;while(x<a1){v.push(x);x+=2*ECH}v.push(a1);return v};
@@ -170,7 +170,10 @@ function R3D(){
   // abattre (15/12) : les arbres d'une case disparaissent (marqués dans TREES[i][4], que le modèle Blender des arbres respecte)
   let CT=null;function couper(x,y){if(!CT){CT=new Map();TREES.forEach((t,i)=>{if(t[0]<0||t[2]<0||t[0]>=W||t[2]>=H)return;const k=(t[2]|0)*W+(t[0]|0);if(!CT.has(k))CT.set(k,[]);CT.get(k).push(i)})}
     const L=CT.get(y*W+x)||[];for(const i of L){TREES[i][4]=1;for(const im of TREEI){im.instanceMatrix.array.fill(0,i*16,i*16+16);im.instanceMatrix.needsUpdate=true}}
-    if(L.length&&typeof B3DM!=='undefined'&&B3DM.arbres&&B3DM.arbres.raz)B3DM.arbres.raz();return L.length}
+    if(L.length&&typeof B3DM!=='undefined'&&B3DM.arbres&&B3DM.arbres.raz)B3DM.arbres.raz();
+    // le sol de forêt (vert sombre) redevient de l'herbe : sans ça, l'« ombre » de l'arbre coupé restait peinte (retour du 16/12)
+    {const cl=(v,m)=>Math.max(0,Math.min(m,Math.round(v)));paintBase([cl((x-1-X0)*TPX,terrCv.width),cl((y-1-Z0)*TPX,terrCv.height),cl((x+2-X0)*TPX,terrCv.width),cl((y+2-Z0)*TPX,terrCv.height)])}
+    return L.length}
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
@@ -772,10 +775,9 @@ function R3D(){
   for(let i=0;i<60;i++)zones.push(mkZone());
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
-  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){// poteau fait dans Blender : les câbles se posent sur ses isolateurs (bouts de la traverse, à 84 % de sa demi-longueur)
-      const o=BR.get(n.id);if(o&&window.B3D&&B3D.on){o.g.updateMatrixWorld(true);const bx=new T.Box3();o.g.traverse(m=>{if(!m.isMesh||!m.geometry)return;m.geometry.computeBoundingBox();if(m.geometry.boundingBox.isEmpty())return;bx.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))});if(bx.isEmpty()||!isFinite(bx.max.y)){wiresStale=true;return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}/* 16/12 : la visibilité ne compte plus (un poteau caché au loin gardait des fils de repli à côté des isolateurs) */// modèle pas encore là ou caché (loin de la caméra) : sans ça, des NaN et plus aucun fil (grande usine, 15/12)
-        const sz=bx.getSize(new T.Vector3()),y=bx.max.y-.03;
-        if(sz.x>sz.z)return[[c.x-sz.x*.42,y,c.y],[c.x+sz.x*.42,y,c.y]];return[[c.x,y,c.y-sz.z*.42],[c.x,y,c.y+sz.z*.42]]}
+  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){// poteau fait dans Blender, posé à l'échelle du jeu : isolateurs en (0, 4.12, ±0.42) dans son repère (semifutur.py), tournés avec le poteau
+      // 16/12 : calcul direct ; avant, on lisait la boîte du modèle dans la scène, fausse tant qu'il n'était pas chargé ou qu'il était caché (fils à côté des isolateurs)
+      if(window.B3D&&B3D.on&&!n.vueCode&&B3D.sc&&B3D.sc.poteau){const a=-(n.d||0)*Math.PI/2,sx=Math.sin(a)*.42,sz=Math.cos(a)*.42;return[[c.x-sx,4.12,c.y-sz],[c.x+sx,4.12,c.y+sz]]}
       return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   let wiresStale=false,wiresT=0;
   function buildWires(){wiresStale=false;if(wires)world.remove(wires);wires=null;const pts=[];
@@ -869,7 +871,7 @@ function R3D(){
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
-    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
+    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on)+':'+!!(window.B3D&&B3D.sc&&B3D.sc.poteau);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
     updCam();
     snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});

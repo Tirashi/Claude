@@ -33,7 +33,7 @@ function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
   const vivants=S.sab?S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti'):[];
   for(const c of L){const b=S.b.find(q=>q.id===c.b);if(!b){c.gone=1;continue}const bc=ctr(b),pad=chPad(b,c.pad);
     const près=r=>Math.hypot(r.x-bc.x,r.z-bc.y)<=CH.patrol+(c.st==='dock'?0:10);
-    if(c.st==='dock'){c.x=pad.x;c.y=pad.y;c.z=pad.z;c.ref-=dt;
+    c.py=pad.y;if(c.st==='dock'){c.x=pad.x;c.y=pad.y;c.z=pad.z;c.ref-=dt;c.bank=(c.bank||0)*Math.max(0,1-dt*6);
       if(c.ref<=0){c.ref=1;if(c.fuel<=CH.fuel-CH.parCharbon&&b.chb>0){b.chb--;c.fuel+=CH.parCharbon}else if(c.ammo<=CH.tirs-CH.parObus&&b.ob>0){b.ob--;c.ammo+=CH.parObus}}
       if(c.fuel>=8&&c.ammo>=1&&vivants.some(près)){c.st='decol';try{tone(260,.5,'sawtooth',.018,520)}catch(e){}}continue}
     c.fuel=Math.max(0,c.fuel-dt);c.cd-=dt;
@@ -61,7 +61,7 @@ function chStep(dt){if(!window.CHASSE)return;const L=S.ch||(S.ch=[]);
       else{const v=Math.max(2,Math.min(CH.v,dp*2.2)),k=Math.min(1,v*dt/Math.max(dp,1e-3));c.x+=(pad.x-c.x)*k;c.z+=(pad.z-c.z)*k;c.sp=v;c.bank*=.9;
         const ya=-b.d*Math.PI/2;c.yaw+=((ya-c.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*3);
         const ty=dp<.8?pad.y:Math.max(pad.y+2,CH.alt*Math.min(1,dp/7));c.climb=Math.sign(ty-c.y);c.y+=Math.sign(ty-c.y)*Math.min(Math.abs(ty-c.y),dt*CH.vz)}
-      if(dp<.08&&c.y<=pad.y+.02){c.st='dock';c.x=pad.x;c.z=pad.z;c.y=pad.y;c.yaw=-b.d*Math.PI/2;c.ref=.5;c.bank=0;c.sp=0}}}
+      if(dp<.08&&c.y<=pad.y+.02){c.st='dock';c.x=pad.x;c.z=pad.z;c.y=pad.y;c.yaw=-b.d*Math.PI/2;c.ref=.5;c.sp=0;c.climb=0}}}
   S.ch=L.filter(c=>!c.gone)}
 // vol d'avion : virage au taux maximal (il trace des courbes, ne pivote pas sur place), vitesse qui monte et descend, altitude qui suit,
 // roulis tiré du taux de virage (pour l'affichage)
@@ -96,7 +96,8 @@ if(window.CHASSE){
     init(o){if(base.init)base.init(o);this.T=o.T;this.sc=o.scene;this.P=[];this.tr=[];this.stk=new Map();this.stkTx={}},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!window.CHASSE||!this.mkCh)return;const T=this.T;let i=0;
       for(const c of S.ch||[]){const p=this.P[i]||(this.P[i]=(()=>{const q=this.mkCh();this.sc.add(q.g);return q})());i++;p.g.visible=true;
-        const vol=c.st!=='dock';p.g.position.set(c.x,c.y+(vol&&(c.sp||0)<4?Math.sin(t*2+i)*.08:0),c.z);p.g.rotation.order='YZX';p.g.rotation.y=-c.yaw;p.g.rotation.x=vol?(c.bank||0):0;// virage à droite (yaw qui croît) : l'aile droite (+z) s'abaisse, vers le centre du cerclep.g.rotation.z=vol?(c.climb||0)*.18-Math.min(1,(c.sp||0)/CH.v)*.1:0;
+        const vol=c.st!=='dock';/* 16/12 : flottement et tangage s'estompent près du sol (avant, ils revenaient d'un coup à zéro au contact : petit recul) */const hs=Math.max(0,Math.min(1,(c.y-(c.py||0))/1.2)),tp=vol?((c.climb||0)*.18*Math.min(1,(c.sp||0)/6)-Math.min(1,(c.sp||0)/CH.v)*.1)*hs:0;c.vp=(c.vp||0)+(tp-(c.vp||0))*Math.min(1,dt*5);p.g.position.set(c.x,c.y+(vol&&(c.sp||0)<4?Math.sin(t*2+i)*.08*hs:0),c.z);p.g.rotation.order='YZX';p.g.rotation.y=-c.yaw;p.g.rotation.x=c.bank||0;// virage à droite (yaw qui croît) : l'aile droite (+z) s'abaisse, vers le centre du cercle
+        p.g.rotation.z=c.vp;
         p.R.forEach((r,k)=>r.rotation.y=vol?t*40+k:k*.6);p.lg.visible=vol;p.lg.material.opacity=.5+.3*Math.sin(t*30)}
       for(;i<this.P.length;i++)this.P[i].g.visible=false;
       // 15/12 : sur la trappe du toit de l'aire de stockage (modèle Blender : 1,6 × 1,2 à 1,53 de haut, décalée de 0,3 vers -x), l'image de ce qu'elle contient

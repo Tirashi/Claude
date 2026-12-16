@@ -253,30 +253,32 @@ if(FUSEE){
 const MINIC={herbe:'#4f6b3c',foret:'#2b4429',roche:'#6f706b',fer:'#6a7d92',charbon:'#25272b',cuivre:'#a46a3a',calcaire:'#bdb7a6',sable:'#b9a77c',mer:'#173f50',greve:'#857b64',mont:'#77786f',quai:'#77776f',col:'#8e8a78'};
 let miniEl=null,miniTerr=null,miniV=-1;
 function miniInit(){if(miniEl||!FUSEE)return;miniEl=document.createElement('div');miniEl.id='fzmini';miniEl.className='pn';
-  miniEl.innerHTML='<div class="h"><b>Mini-carte</b><span id="fzmS"></span></div><canvas width="400" height="176"></canvas>';document.body.appendChild(miniEl);
+  miniEl.innerHTML='<div class="h"><b>Mini-carte</b><span id="fzmS"></span></div><canvas width="400" height="'+Math.round(400*H/W)+'"></canvas>';document.body.appendChild(miniEl);// 16/12 : aux proportions de la carte (780 × 320) ; avant, 400 × 176 à l'échelle 1 n'en montrait que le coin
   const cv=miniEl.querySelector('canvas');let drag=false;
   const go=e=>{if(!S.orb||!R3)return;const r=cv.getBoundingClientRect();R3.cam.tx=clamp((e.clientX-r.left)/r.width*W,0,W);R3.cam.tz=clamp((e.clientY-r.top)/r.height*H,0,H+10)};
   cv.addEventListener('pointerdown',e=>{drag=true;go(e);e.stopPropagation()});addEventListener('pointermove',e=>{if(drag)go(e)});addEventListener('pointerup',()=>drag=false)}
 function miniDraw(){if(!FUSEE)return;miniInit();const cv=miniEl.querySelector('canvas'),x=cv.getContext('2d'),now=performance.now();
-  if(!S.orb){x.fillStyle='#0d1216';x.fillRect(0,0,400,176);for(let i=0;i<900;i++){const v=20+Math.random()*40|0;x.fillStyle=`rgb(${v},${v+4},${v+8})`;x.fillRect(Math.random()*400|0,Math.random()*176|0,3,2)}
-    x.fillStyle='rgba(13,18,22,.75)';x.fillRect(80,62,240,52);x.fillStyle='#a3b0ba';x.font='600 15px Outfit, sans-serif';x.textAlign='center';x.fillText('Pas de satellite',200,84);
-    x.font='12.5px Outfit, sans-serif';x.fillText('Lance le satellite d\'observation (étape 1)',200,103);$('#fzmS').textContent='hors ligne';return}
+  const CW=cv.width,CH_=cv.height,mk=CW/W;x.setTransform(1,0,0,1,0,0);
+  if(!S.orb){x.fillStyle='#0d1216';x.fillRect(0,0,CW,CH_);for(let i=0;i<900;i++){const v=20+Math.random()*40|0;x.fillStyle=`rgb(${v},${v+4},${v+8})`;x.fillRect(Math.random()*CW|0,Math.random()*CH_|0,3,2)}
+    const my=CH_/2;x.fillStyle='rgba(13,18,22,.75)';x.fillRect(80,my-26,240,52);x.fillStyle='#a3b0ba';x.font='600 15px Outfit, sans-serif';x.textAlign='center';x.fillText('Pas de satellite',200,my-4);
+    x.font='12.5px Outfit, sans-serif';x.fillText('Lance le satellite d\'observation (étape 1)',200,my+15);$('#fzmS').textContent='hors ligne';return}
   if(miniV!==S.mapv){miniV=S.mapv;miniTerr=document.createElement('canvas');miniTerr.width=W;miniTerr.height=H;const t=miniTerr.getContext('2d'),im=t.createImageData(W,H);
     for(let i=0;i<W*H;i++){const c=S.g[i],h=MINIC[c.t]||'#4f6b3c',v=(c.v-.5)*14;im.data[i*4]=clamp(parseInt(h.slice(1,3),16)+v,0,255);im.data[i*4+1]=clamp(parseInt(h.slice(3,5),16)+v,0,255);im.data[i*4+2]=clamp(parseInt(h.slice(5,7),16)+v,0,255);im.data[i*4+3]=255}
     t.putImageData(im,0,0)}
   const rv=clamp((now-S.mini)/1600);// balayage à l'allumage
-  x.fillStyle='#0d1216';x.fillRect(0,0,400,176);x.drawImage(miniTerr,0,0,W*rv,H,0,0,W*rv,H);
+  x.fillStyle='#0d1216';x.fillRect(0,0,CW,CH_);x.setTransform(mk,0,0,mk,0,0);const u=1/mk;// dessin en cases ; u : un pixel de la mini-carte
+  x.drawImage(miniTerr,0,0,W*rv,H,0,0,W*rv,H);
   for(const b of S.b){const col=b.k==='belt'||isNode(b)?'#8a9097':b.k==='depot'?'#5fd4ff':b.k==='site'?'#ffffff':isNet(b)?'#ffd15c':b.k==='canon'?'#ff9b6b':b.k==='port'?'#9aa3ab':'#d9dde0';
-    if(b.x>W*rv)continue;x.fillStyle=b.broken&&(now/300|0)%2?'#ff5a4a':col;x.fillRect(b.x,b.y,Math.max(1,b.fw),Math.max(1,b.fh))}
+    if(b.x>W*rv)continue;x.fillStyle=b.broken&&(now/300|0)%2?'#ff5a4a':col;x.fillRect(b.x,b.y,Math.max(u,b.fw),Math.max(u,b.fh))}
   x.fillStyle='rgba(95,212,255,.55)';for(const g of S.gh)x.fillRect(g.x,g.y,g.fw,g.fh);
-  x.fillStyle='#5fd4ff';for(const d of S.cd)if(d.st!=='dock')x.fillRect(d.x-1,d.z-1,2,2);
-  const A=S.atk;if(A&&A.ph!=='fini'){const bl=(now/350|0)%2;for(const p of A.plan){x.strokeStyle=bl?'#ff5a4a':'rgba(255,90,74,.4)';x.lineWidth=2;x.beginPath();x.arc(p.x,p.lz,7,0,7);x.stroke()}}
-  x.fillStyle='#ff4a3a';for(const g of S.barges)if(g.t>=0)x.fillRect(g.x-3,g.z-5,6,10);for(const r of S.sab)if(r.st!=='mort'&&r.st!=='parti')x.fillRect(r.x-1.5,r.z-1.5,3,3);
-  for(const d of S.drones){if(d.wait>0||d.st==='chute')continue;x.beginPath();x.moveTo(d.x,d.z-3);x.lineTo(d.x+2.5,d.z+2);x.lineTo(d.x-2.5,d.z+2);x.fill()}
+  x.fillStyle='#5fd4ff';for(const d of S.cd)if(d.st!=='dock')x.fillRect(d.x-u,d.z-u,2*u,2*u);
+  const A=S.atk;if(A&&A.ph!=='fini'){const bl=(now/350|0)%2;for(const p of A.plan){x.strokeStyle=bl?'#ff5a4a':'rgba(255,90,74,.4)';x.lineWidth=2*u;x.beginPath();x.arc(p.x,p.lz,7*u,0,7);x.stroke()}}
+  x.fillStyle='#ff4a3a';for(const g of S.barges)if(g.t>=0)x.fillRect(g.x-3*u,g.z-5*u,6*u,10*u);for(const r of S.sab)if(r.st!=='mort'&&r.st!=='parti')x.fillRect(r.x-1.5*u,r.z-1.5*u,3*u,3*u);
+  for(const d of S.drones){if(d.wait>0||d.st==='chute')continue;x.beginPath();x.moveTo(d.x,d.z-3*u);x.lineTo(d.x+2.5*u,d.z+2*u);x.lineTo(d.x-2.5*u,d.z+2*u);x.fill()}
   // ce que voit la caméra
   if(R3&&S.view==='3d'){const P=[[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight]].map(([a,c])=>R3.pick(a,c)).filter(Boolean);
-    if(P.length>2){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.5;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.closePath();x.stroke()}}
-  if(rv<1){x.fillStyle='rgba(95,212,255,.8)';x.fillRect(W*rv-2,0,3,H)}
+    if(P.length>2){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.5*u;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.closePath();x.stroke()}}
+  if(rv<1){x.fillStyle='rgba(95,212,255,.8)';x.fillRect(W*rv-2*u,0,3*u,H)}x.setTransform(1,0,0,1,0,0);
   $('#fzmS').textContent=A&&A.ph!=='fini'?'menace en vue':'en orbite'}
 
 /* ---------- le tutoriel de la maquette 14 (remplace les étapes de la 13) ---------- */
@@ -445,7 +447,7 @@ if(FUSEE){const st=document.createElement('style');st.textContent=`
 @keyframes fzP{0%,100%{box-shadow:0 0 0 0 rgba(242,180,49,0)}50%{box-shadow:0 0 0 4px rgba(242,180,49,.55)}}
 #fzmini{position:fixed;right:12px;bottom:12px;width:316px;padding:7px 8px 8px;z-index:4}
 #fzmini .h{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mu);margin:0 2px 5px}#fzmini .h b{color:var(--ac);text-transform:uppercase;letter-spacing:.6px;font-size:11px}
-#fzmini canvas{display:block;width:300px;height:132px;border-radius:3px;image-rendering:pixelated;cursor:crosshair}
+#fzmini canvas{display:block;width:300px;height:auto;border-radius:3px;image-rendering:pixelated;cursor:crosshair}
 #insp{max-height:calc(100vh - 400px)!important}
 #bilan{bottom:190px!important}`;document.head.appendChild(st)}
 
@@ -568,7 +570,9 @@ const FZHOOK={
         el.position.y=PY+2+(ph==='charge'?(Math.sin(t*.32)*.5+.5)*13:0);cr.rotation.y=ph==='charge'&&f<1?-.35+.45*Math.sin(t*.16):cr.rotation.y*.98;hook.scale.y=1+.4*Math.sin(t*.3);
         tb.material.emissiveIntensity=(t%1.4)<.2?2.4:.15;ad.rotation.y=t*.25;
         const fire=(ph==='compte'&&s.t<1.4)||ph==='vol';fl.visible=fire;if(fire){const k=ph==='vol'?Math.min(1.25,.55+s.t*.25):.45;fl.scale.set(1+.08*Math.sin(t*47),k*(1+.12*Math.sin(t*33)),1+.08*Math.cos(t*41))}
-        const y=ph==='vol'?.85*Math.pow(s.t,2.15):0,sh=(ph==='compte'&&s.t<1.4)||(ph==='vol'&&s.t<3)?.035:0;rk.position.set(RX+(Math.random()-.5)*sh,PY+y,RZ+(Math.random()-.5)*sh);rk.visible=!(ph==='vol'&&y>330)&&ph!=='fait'}}};
+        const y=ph==='vol'?.85*Math.pow(s.t,2.15):0,sh=(ph==='compte'&&s.t<1.4)||(ph==='vol'&&s.t<3)?.035:0;
+        // 16/12 : bascule douce après 4 s (virage de gravité) ; la caméra cesse de monter vers 6 s et la fusée sort de l'image par le haut
+        const pen=ph==='vol'?Math.min(.32,Math.max(0,s.t-4)*.06):0,dx=ph==='vol'?Math.max(0,y-12)*Math.sin(pen)*.55:0;rk.rotation.z=-pen;rk.position.set(RX+dx+(Math.random()-.5)*sh,PY+y,RZ+(Math.random()-.5)*sh);rk.visible=!(ph==='vol'&&y>330)&&ph!=='fait'}}};
     function blue2(){return mat('#2f5f86',{roughness:.5,metalness:.3})}
   },
   init(o){const T=o.T;this.T=T;this.scene=o.scene;this.gm=new Map();this.cdP=[];this.sabP=[];this.bgP=[];this.hpP=[];this.ringP=[];this.mkP=[];
@@ -716,8 +720,8 @@ const FZHOOK={
         if(w.y-base.y>3){const m=this.acc('tr',dt*45);for(let k=0;k<m;k++)this.spawn(false,w.x+(Math.random()-.5)*.6,w.y-1.5-Math.random()*2.5,w.z+(Math.random()-.5)*.6,{vx:(Math.random()-.5)*.8,vy:-1.5,vz:(Math.random()-.5)*.8,life:4.5,s0:1.2,s1:5.5,op:.6,col:0xf4f2ec})}
         this.spawn(true,w.x,w.y-1.6,w.z,{vy:-2,life:.3,s0:5,s1:2,op:.8,col:0xffb050})}
       ly=s.ph==='vol'?w.y-base.y:0;this.pl.position.set(w.x,w.y-2.5,w.z);this.pl.intensity=s.ph==='vol'?4.5+Math.random()*1.5:s.t<1.4?3*Math.random():0;
-      const c=new T.Vector3(V.RX,0,V.RZ);V.g.localToWorld(c);cam.tx+=(c.x-cam.tx)*Math.min(1,dt*1.5);cam.tz+=(c.z+6-cam.tz)*Math.min(1,dt*1.5);cam.dist+=(Math.max(110,Math.min(200,90+ly*.35))-cam.dist)*Math.min(1,dt*1.2);
-      cam.ty=(cam.ty||0)+(Math.min(ly*.8,170)-(cam.ty||0))*Math.min(1,dt*1.6)}
+      const c=new T.Vector3(V.RX,0,V.RZ);V.g.localToWorld(c);cam.tx+=(c.x-cam.tx)*Math.min(1,dt*1.5);cam.tz+=(c.z+6-cam.tz)*Math.min(1,dt*1.5);cam.dist+=(Math.max(110,Math.min(150,90+ly*.35))-cam.dist)*Math.min(1,dt*1.2);
+      cam.ty=(cam.ty||0)+(Math.min(ly*.8,34)-(cam.ty||0))*Math.min(1,dt*1.6)}// la caméra s'arrête à 34 de haut : la fusée file hors de l'image (avant, elle la suivait et semait figée)
     else{this.pl.intensity=0;if(cam.ty)cam.ty=Math.abs(cam.ty)<.05?0:cam.ty*(1-Math.min(1,dt*1.2))}
     // particules
     for(const p of this.P)if(p.a>0){p.a-=dt/p.life;if(p.a<=0){p.s.visible=false;continue}const age=1-p.a,sz=p.s0+(p.s1-p.s0)*Math.sqrt(age);p.vy+=p.g*dt;

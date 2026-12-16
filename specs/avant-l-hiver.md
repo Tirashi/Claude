@@ -644,6 +644,13 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - Câbles : le point d'attache se lit sur le modèle même quand le poteau est caché au loin. Avant, la grande usine gardait des fils de repli (4,3 de haut, ±0,62), à côté des isolateurs. Un poteau sans modèle chargé relance le tracé chaque seconde.
 - Fer en gris bleuté, partout : icône, sol minéralisé, minerai des caissettes et des modèles, mini-carte, vue plan. La couleur rouille se confondait avec le cuivre.
 
+### Retours de parties du 16/12, lot 1 : les bugs
+- Câbles : points d'attache calculés sur la géométrie connue du poteau Blender (isolateurs à 4,12 de haut et ±0,42, tournés avec le poteau), plus lus dans la scène (faux tant que le modèle n'était pas chargé ou qu'il était caché).
+- Chasseurs : le tangage n'était jamais appliqué (instruction collée derrière un commentaire `//`) ; flottement et tangage s'estompent près du sol, plus de petit recul au contact de la piste.
+- Arbres abattus : l'« ombre » était le sol de forêt peint en vert sombre dans la texture du terrain ; `paintBase` repeint maintenant un rectangle autour de chaque case coupée.
+- Fusée : la caméra la suivait pendant 13 s (fusée figée à l'écran, puis disparition) ; elle s'arrête maintenant à 34 de haut et la fusée bascule doucement et sort de l'image par le haut.
+- Mini-carte : canevas aux proportions de la carte (400 × 164) et dessin mis à l'échelle ; avant, l'échelle 1 ne montrait que le coin ouest.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 
