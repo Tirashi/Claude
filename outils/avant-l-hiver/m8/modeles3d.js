@@ -120,6 +120,18 @@ const B3DM={
     const k=Math.max(cz.x,cz.z)/Math.max(sz.x,sz.z);const inv=new T.Matrix4().copy(par.matrixWorld).invert(),c=bx.getCenter(new T.Vector3()).applyMatrix4(inv),sc=new T.Vector3();par.matrixWorld.decompose(new T.Vector3(),new T.Quaternion(),sc);
     const ks=k/sc.x,sc0=sb.getCenter(new T.Vector3());s.scale.setScalar(ks);s.position.set(c.x-sc0.x*ks,c.y-sc0.y*ks,c.z-sc0.z*ks);par.add(s);return s}};
 if(window.B3D&&B3D.ok){
+  // icônes des ressources (16/12, maquette des icônes : direction A) : photos des modèles 3D, prises une fois au démarrage par un petit
+  // moteur de rendu à part ; les minerais en tas, sans leur caisse (modèles « i-… »), pour qu'ils se distinguent en petit
+  {const ICO={},NO=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','beton','moteur','obus'];let fait=false;
+    const prendre=()=>{if(fait||!B3D.sc)return;fait=true;let ren=null;try{const T=THREE;ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(128,128);ren.setPixelRatio(1);
+      ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.setClearColor(0,0);
+      for(const n of NO){const nm=B3D.sc['i-'+n]?'i-'+n:'r-'+n;if(!B3D.sc[nm])continue;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xdfefff,0x55606a,1.2));
+        const d=new T.DirectionalLight(0xfff1dc,2.4);d.position.set(3,6,4);sc.add(d);const d2=new T.DirectionalLight(0x9fc8ff,.6);d2.position.set(-4,2,-3);sc.add(d2);
+        const s=B3D.sc[nm].clone(true);sc.add(s);const bx=new T.Box3().setFromObject(s),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z);
+        const cam=new T.PerspectiveCamera(28,1,.01,100);cam.position.set(c.x+r*1.55,c.y+r*1.75,c.z+r*1.9);cam.lookAt(c);ren.render(sc,cam);
+        const cv=document.createElement('canvas');cv.width=cv.height=128;cv.getContext('2d').drawImage(ren.domElement,0,0);ICO[n]=cv}}
+      catch(e){console.warn('icônes 3D',e)}finally{if(ren){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss()}}};
+    const ic0=iconRes;iconRes=function(c,it,x,y,r){prendre();const im=ICO[it];if(im){const s=r*2.5;c.drawImage(im,x-s/2,y-s/2,s,s);return}return ic0(c,it,x,y,r)}}
   {const base=window.R3HOOK||{};
     window.R3HOOK=Object.assign({},base,{
       models(M,H){if(base.models)base.models(M,H);for(const k in B3D_K){const orig=M[k],nom=B3D_K[k];if(!B3D.sc[nom])continue;

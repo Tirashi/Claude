@@ -659,6 +659,9 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 ### Icônes des ressources : maquette 21 (16/12)
 - Retour : « on ne voit pas assez la différence entre une plaque, un lingot ou du béton » ; [maquette des icônes](https://claude.ai/artifact/9GFJB5NtRXPwM7uoBX9Lsr) (`maquettes/avant-l-hiver-icones.html`, fabriquée par `outils/avant-l-hiver/maquette-icones/fabriquer.js`) : actuel, **A** photo du modèle 3D (rendue dans le jeu), **B** pictogrammes 2D en relief, **C** pastille de la couleur de la famille avec nom court ; à choisir.
 
+### Icônes des ressources : photos des modèles 3D (16/12)
+Choix de l'utilisateur après la [maquette des icônes](https://claude.ai/artifact/9GFJB5NtRXPwM7uoBX9Lsr) : la **photo du modèle 3D** partout (toits des stockages, prix des menus, recettes). Au chargement, `modeles3d.js` photographie chaque ressource une seule fois (rendu 128 px, même lumière que la vitrine) et `iconRes` dessine la photo ; l'ancien dessin 2D reste en secours sans les modèles. Les **minerais sont photographiés sans leur caissette**, en tas (`i-fer`, `i-cuivre`, `i-charbon`, `i-calcaire` dans `objets.py`), pour qu'on les distingue par la couleur et la forme même en petit. Si c'est encore difficile dans les recettes : pictogrammes B à la place.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

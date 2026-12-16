@@ -4,7 +4,7 @@
 // Usage : node outils/avant-l-hiver/fabriquer-17.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'m8');
 const NOMS=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','stockage','canon','site',
-  'fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin','drone','saboteur','barge',
+  'fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin','i-fer','i-cuivre','i-charbon','i-calcaire','drone','saboteur','barge',
   'tapis','tapis-virage','pin','pin2','sapin','bouleau','pin-lod','pin2-lod','sapin-lod','bouleau-lod','buisson','souche','rochers','gisement-fer','gisement-cuivre','gisement-charbon','gisement-calcaire',
   ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton','obus'].map(r=>'r-'+r)];
 const jeu='window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;\n'+['sim.js','plan.js','r3d.js','style.js','refuge.js','beton.js','debut.js','fusee.js','modeles3d.js','ressenti.js','confort.js','gisements.js','ui.js','qol.js'].map(f=>fs.readFileSync(path.join(ici,f),'utf8')).join('\n').replace("{t:'Avant l\\'hiver · maquette 14 : du tutoriel au premier satellite'","{t:'Avant l\\'hiver · maquette 17 : les modèles faits dans Blender'");

@@ -113,6 +113,14 @@ def r_calcaire():
     _caisse()
     for (x, z, ry) in ((-.07, -.04, .2), (.07, .04, -.4)): box(.13, .09, .1, x, .03, z, 'calcaire', .02, 'bloc', ry)
     box(.11, .07, .09, 0, .11, 0, 'calcaire', .02, 'bloc', .9)
+# icônes (16/12) : le minerai seul, en tas, sans sa caisse jaune (dans une caisse, les quatre minerais se ressemblaient en petit)
+def _tas(m, m2, seed): _morceaux(m, 6, seed, .08, m2, 0, 1.25); _morceaux(m, 3, seed + 1, .075, None, .075, .5)
+def i_fer(): _tas('minFer', None, 3)
+def i_cuivre(): _tas('minCuivre', 'cuivreBrut', 5)
+def i_charbon(): _tas('charbon', None, 7)
+def i_calcaire():
+    for (x, z, ry) in ((-.07, -.04, .2), (.07, .04, -.4)): box(.13, .09, .1, x, 0, z, 'calcaire', .02, 'bloc', ry)
+    box(.11, .07, .09, 0, .085, 0, 'calcaire', .02, 'bloc', .9)
 def _lingot(m):
     prisme([(-.15, 0), (.15, 0), (.12, .08), (-.12, .08)], -.07, .07, m, 'lingot', .01)
     box(.1, .005, .05, 0, .08, 0, 'acier' if m == 'acierC' else 'bois2', 0, 'poincon')
@@ -200,6 +208,7 @@ def barge():
 MODELES = {
     'tapis': (tapis, dict(taille=512)), 'tapis-virage': (tapis_virage, dict(taille=512)), 'fusionneur': (fusionneur, dict(taille=512)),
     'separateur': (separateur, dict(taille=512)), 'passage': (passage, dict(taille=512)),
+    'i-fer': (i_fer, dict(taille=256, distance=.1)), 'i-cuivre': (i_cuivre, dict(taille=256, distance=.1)), 'i-charbon': (i_charbon, dict(taille=256, distance=.1)), 'i-calcaire': (i_calcaire, dict(taille=256, distance=.1)),
     'r-bois': (r_bois, dict(taille=256, distance=.1)), 'r-fer': (r_fer, dict(taille=256, distance=.1)), 'r-cuivre': (r_cuivre, dict(taille=256, distance=.1)),
     'r-charbon': (r_charbon, dict(taille=256, distance=.1)), 'r-calcaire': (r_calcaire, dict(taille=256, distance=.1)), 'r-lingot': (r_lingot, dict(taille=256, distance=.1)),
     'r-lcuivre': (r_lcuivre, dict(taille=256, distance=.1)), 'r-plaque': (r_plaque, dict(taille=256, distance=.1)), 'r-fil': (r_fil, dict(taille=256, distance=.1)),
