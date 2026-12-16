@@ -9,7 +9,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;GESTE.n++;GESTE.ac
 const IL=typeof ILE_T!=='undefined'?ILE_T:null;// maquette 20 : la carte de l'île entière (ile.js)
 const ECH=window.ECHELLE||1;// échelle de la carte : 2 = mêmes terres, cases deux fois plus fines (maquette 10)
 const REF=!!window.REFUGE;// maquette 11 : le Refuge, l'hiver et les raids (refuge.js)
-const W=IL?IL.W:200*ECH,H=IL?IL.H:88*ECH,SEASON=REF?90:180,BELT=3,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
+const W=IL?IL.W:200*ECH,H=IL?IL.H:88*ECH,SEASON=REF?90:180,BELT=1.5,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
 const D=[[1,0],[0,1],[-1,0],[0,-1]],opp=d=>(d+2)%4;
 const SAISONS=['Printemps','Été','Automne','Hiver'];
 const RES=['bois','fer','cuivre','charbon','lingot','lcuivre','plaque','fil','moteur','poisson'];
@@ -21,7 +21,7 @@ const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
 // bâtiments : empreinte w × h (avant = côté +x quand d = 0). Trappes : [côté, rang] dans le repère local
 // (côté 0 = avant +x, 1 = +z, 2 = arrière −x, 3 = −z ; rang compté le long du côté).
 const K={
-  belt:{nom:'Tapis',w:1,h:1,cost:{bois:.5},desc:'Transporte une ressource, une case après l\'autre. Débit maximum : 180 / min. Glisser trace une ligne droite (un coude au plus).'},
+  belt:{nom:'Tapis',w:1,h:1,cost:{bois:.5},desc:'Transporte une ressource, une case après l\'autre. Débit maximum : 90 / min (trois foreuses). Glisser trace une ligne droite (un coude au plus).'},
   merge:{nom:'Fusionneur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Réunit jusqu\'à trois tapis (arrière et côtés) en un seul, vers l\'avant.'},
   split:{nom:'Séparateur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Partage un tapis entre l\'avant et les deux côtés, chacun son tour. Une sortie bouchée est sautée.'},
   cross:{nom:'Passage',w:1,h:1,cost:{bois:2,lingot:1},desc:'Un tapis enjambe l\'autre : chacun garde sa direction. Il se pose tout seul quand on trace un tapis en travers d\'un autre.'},

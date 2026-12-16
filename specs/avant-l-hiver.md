@@ -694,6 +694,17 @@ Retour de l'utilisateur (captures façon *Captain of Industry*) : une **bande no
 - **Grande usine** : le plan est orthogonal (la vue tournée de 45° le fait paraître en biais) ; à revoir selon ce qui gêne.
 - **Idées retirées** (16/12) : emplacements aimantés, couverture électrique au survol, calculateur de ratios, alerte de réserve.
 
+### Décisions du 16/12 (nuit) et feuille de route du lot D
+Validé par l'utilisateur :
+- **Recherche** : le laboratoire consomme des **paquets de recherche** fabriqués par l'usine (I : fer et cuivre ; II : béton et pièces assemblées ; III : terres rares de l'île du large), en quantités croissantes par technologie (recettes et quantités à régler plus tard). **Laboratoires empilables** façon Dyson Sphere Program (un tapis nourrit la pile) ; des améliorations pourront augmenter la hauteur de pile.
+- **Tutoriel** refait par étapes ; le menu ne montre que les bâtiments débloqués (cachés, pas grisés), chaque nouveau arrive avec une annonce.
+- **Drones** : hangar II (même empreinte et mêmes trappes, plus haut, baies d'où sortent les drones : amélioration sur place), drones de transport entre les tours logistiques (le ciel vit en permanence), drones au repos qui tournent au-dessus du hangar (feux, traînée, bruit).
+- **Eau de la centrale à charbon** : **conduites** (nouvel outil tracé comme les tapis, pompe au bord de l'eau) : prêtes pour la pétrochimie. Générateur à bois : modèle à faire.
+- **Panneaux solaires** : un **champ** tracé en glissant (panneaux 2 × 2, allées et poteaux compris, une seule centrale dans les fiches) ; à réévaluer à l'équilibrage (garder ou déplacer le déblocage).
+- **Équilibrage** : tapis Mark I 90 / min (II 180, III 360), recettes en multiples de 15 / 30 ; éolienne 5 kW avec sillage ; consommation qui monte avec le niveau ; chaque palier demande une nouvelle source (vent → bois → charbon + eau → solaire → île du large) ; l'énergie attire les pillards ; accumulateurs plus tard ; repère : 10 à 20 % de marge à chaque étape de la fusée.
+
+Lots : **D1** équilibrage de base (fait le 16/12 : tapis à 90 / min, éolienne 8 → 5 kW, sillage −20 % par voisine à moins de 8 cases, plancher 40 %, affiché dans la fiche ; la grande usine tourne à 75 %, l'usine du tutoriel est juste à l'équilibre) ; **D2** recherche (paquets, laboratoires empilables, arbre) ; **D3** tutoriel et menu des seuls bâtiments débloqués ; **D4** drones (hangar II dans Blender, drones au repos, transport) ; **D5** énergie (générateur à bois, pompe et conduites, centrale à eau, champs solaires, tapis II et III).
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

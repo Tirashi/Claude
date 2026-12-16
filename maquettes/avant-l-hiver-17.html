@@ -3813,7 +3813,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;GESTE.n++;GESTE.ac
 const IL=typeof ILE_T!=='undefined'?ILE_T:null;// maquette 20 : la carte de l'île entière (ile.js)
 const ECH=window.ECHELLE||1;// échelle de la carte : 2 = mêmes terres, cases deux fois plus fines (maquette 10)
 const REF=!!window.REFUGE;// maquette 11 : le Refuge, l'hiver et les raids (refuge.js)
-const W=IL?IL.W:200*ECH,H=IL?IL.H:88*ECH,SEASON=REF?90:180,BELT=3,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
+const W=IL?IL.W:200*ECH,H=IL?IL.H:88*ECH,SEASON=REF?90:180,BELT=1.5,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
 const D=[[1,0],[0,1],[-1,0],[0,-1]],opp=d=>(d+2)%4;
 const SAISONS=['Printemps','Été','Automne','Hiver'];
 const RES=['bois','fer','cuivre','charbon','lingot','lcuivre','plaque','fil','moteur','poisson'];
@@ -3825,7 +3825,7 @@ const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
 // bâtiments : empreinte w × h (avant = côté +x quand d = 0). Trappes : [côté, rang] dans le repère local
 // (côté 0 = avant +x, 1 = +z, 2 = arrière −x, 3 = −z ; rang compté le long du côté).
 const K={
-  belt:{nom:'Tapis',w:1,h:1,cost:{bois:.5},desc:'Transporte une ressource, une case après l\'autre. Débit maximum : 180 / min. Glisser trace une ligne droite (un coude au plus).'},
+  belt:{nom:'Tapis',w:1,h:1,cost:{bois:.5},desc:'Transporte une ressource, une case après l\'autre. Débit maximum : 90 / min (trois foreuses). Glisser trace une ligne droite (un coude au plus).'},
   merge:{nom:'Fusionneur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Réunit jusqu\'à trois tapis (arrière et côtés) en un seul, vers l\'avant.'},
   split:{nom:'Séparateur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Partage un tapis entre l\'avant et les deux côtés, chacun son tour. Une sortie bouchée est sautée.'},
   cross:{nom:'Passage',w:1,h:1,cost:{bois:2,lingot:1},desc:'Un tapis enjambe l\'autre : chacun garde sa direction. Il se pose tout seul quand on trace un tapis en travers d\'un autre.'},
@@ -5681,17 +5681,19 @@ if(BETON){const base=window.R3HOOK||{};window.R3HOOK=Object.assign({},base,{mode
    (gratuite à faire tourner, suit le vent). Un tutoriel en étapes fait poser le minimum ; le jeu est en pause pendant qu'on lit
    une étape, et le calendrier reste arrêté au printemps tant que l'installation n'est pas faite (le Refuge vit alors sur les caisses). */
 const DEBUT=!!window.DEBUT;
-const WIND={kw:8};// puissance d'une éolienne par bon vent
+const WIND={kw:5,sillage:.2,rayon:8,plancher:.4};// 16/12 : 8 → 5 kW par bon vent, et −20 % par autre éolienne à moins de 8 cases (au moins 40 %)
 // le vent : deux houles lentes sur un temps qui avance même quand le calendrier est arrêté ; plus fort l'hiver
 function windF(){const t=S&&S.wt||0,s=S?S.season:0,v=.62+.22*Math.sin(t/19)+.1*Math.sin(t/6.1+1.3);return Math.max(.12,Math.min(1.15,v))*[1,.85,1.1,1.3][s]}
 // maquette 20 : chaque case a son vent (côtes, crêtes et plateau ventés ; creux et abri des forêts calmes) : × 0,4 à × 2
 function ventIci(x,y,fw=4,fh=4){if(!IL)return 1;let s=0,n=0;for(let j=0;j<fh;j+=1.5)for(let i=0;i<fw;i+=1.5){s+=IL.vent(x+i+.5,y+j+.5);n++}return IL.ventX(s/n)}
 const ventLib=m=>(m<.75?'abrité':m<1.1?'moyen':m<1.5?'venté':'très venté')+' (× '+String(m).replace('.',',')+')';
-function windKW(b){let m=1;if(IL&&b&&b.x!==undefined){if(b.vx===undefined)b.vx=ventIci(b.x,b.y,b.fw,b.fh);m=b.vx}return WIND.kw*windF()*m}
+function sillage(b){if(!b||b.x===undefined||!S||!S.b)return 1;if(b.svv===S.ver)return b.sv;let n=0;const cx=b.x+b.fw/2,cy=b.y+b.fh/2;
+  for(const o of S.b)if(o!==b&&o.k==='wind'&&!o.gh&&Math.hypot(o.x+o.fw/2-cx,o.y+o.fh/2-cy)<WIND.rayon)n++;b.svv=S.ver;b.sv=Math.max(WIND.plancher,1-WIND.sillage*n);return b.sv}
+function windKW(b){let m=1;if(IL&&b&&b.x!==undefined){if(b.vx===undefined)b.vx=ventIci(b.x,b.y,b.fw,b.fh);m=b.vx}return WIND.kw*windF()*m*sillage(b)}
 const windTxt=w=>(w<.35?'faible':w<.7?'moyen':w<1?'bon':'fort')+' ('+Math.round(w*100)+' %)';
 const LOT={bois:150,lingot:34,beton:10,charbon:40};// les caisses du navire
 if(DEBUT){
-  K.wind={nom:'Éolienne',w:4,h:4,cost:{bois:10,lingot:2},desc:'Donne jusqu\'à 8 kW selon le vent, sans rien brûler, et alimente les machines à 7 cases autour (liaison 12 cases avec un poteau). Quand le vent tombe, les machines ralentissent ; l\'hiver, il souffle plus fort.'};
+  K.wind={nom:'Éolienne',w:4,h:4,cost:{bois:10,lingot:2},desc:'Donne jusqu\'à 5 kW selon le vent, sans rien brûler (une autre éolienne à moins de 8 cases lui vole 20 % du vent), et alimente les machines à 7 cases autour (liaison 12 cases avec un poteau). Quand le vent tombe, les machines ralentissent ; l\'hiver, il souffle plus fort.'};
   PW.wind={cov:7,link:12,top:1.3};
   SAW.per=1.5;SAW.max=30;// la forestière : le bois est la première matière, il ne doit pas freiner le départ
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='gen'),0,{k:'wind',key:'V'});
@@ -7261,7 +7263,7 @@ function updInsp(){
     else if(isPole(b)){const on=S.on&&S.on.has(b);h+=L('Liaison',PW[b.k].link+' cases')+L('Alimente',PW[b.k].cov+' cases autour')+`<div class="st ${on?'ok':'bad'}">${on?'Relié au réseau':'Pas relié : approche-le d\'un poteau, d\'un pylône ou d\'une centrale reliés'}</div><p class="small">Suppr ou X pour le démolir.</p>`}
     else if(b.k==='stock'){h+=L('Contenu',b.res?b.n+' '+rn(b.res):'vide')+L('Capacité',SCAP);const fi=bFlow(b,b.res),fo=bFlow(b);if(b.res&&fi!==null)h+=L('Entre',Math.round(fi)+' / min')+L('Sort',Math.round(fo)+' / min');
       h+=`<div class="tip">Un tampon se remplit quand l'amont va plus vite que l'aval, et se vide dans le cas contraire. Il ne compte pas dans les stocks : ce qu'il garde n'est pas encore arrivé.</div>`}
-    else if(b.k==='wind'){const on=S.on&&S.on.has(b),w=windF();h+=L('Vent',windTxt(w))+(IL?L('Emplacement',ventLib(b.vx||ventIci(b.x,b.y))):'')+L('Puissance',nf(+windKW(b).toFixed(1))+' kW sur '+(IL?+(WIND.kw*(b.vx||1)).toFixed(1):WIND.kw)+' au plus')+L('Liaison',PW.wind.link+' cases')+L('Alimente',PW.wind.cov+' cases autour');
+    else if(b.k==='wind'){const on=S.on&&S.on.has(b),w=windF();h+=L('Vent',windTxt(w))+(IL?L('Emplacement',ventLib(b.vx||ventIci(b.x,b.y))):'')+L('Puissance',nf(+windKW(b).toFixed(1))+' kW sur '+(IL?+(WIND.kw*(b.vx||1)).toFixed(1):WIND.kw)+' au plus')+(typeof sillage==='function'&&sillage(b)<1?L('Sillage','−'+Math.round(100-100*sillage(b))+' % (éoliennes trop proches)'):'')+L('Liaison',PW.wind.link+' cases')+L('Alimente',PW.wind.cov+' cases autour');
       h+=`<div class="tip">Une éolienne ne brûle rien et trahit à peine l'usine, mais elle suit le vent : quand il tombe, les machines qu'elle alimente ralentissent. L'hiver, le vent souffle plus fort.</div>`}
     else if(b.k==='gen'){h+=L('Charbon en attente',(b.inv.charbon||0)+' / 4')+L('Puissance','20 kW')+L('Charge du réseau',Math.round(S.pw.load*100)+' %')+L('Charbon brûlé','≈ '+(6*S.pw.load).toFixed(1).replace('.',',')+' / min');
       h+=`<div class="st ${b.work?'ok':'bad'}">${!b.staff?'Sans ouvrier':b.work?'Tourne':(b.inv.charbon||b.fuel>0)?'Au repos : personne ne tire de courant':'Plus de charbon !'}</div>`}

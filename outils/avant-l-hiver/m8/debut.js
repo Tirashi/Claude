@@ -3,17 +3,19 @@
    (gratuite à faire tourner, suit le vent). Un tutoriel en étapes fait poser le minimum ; le jeu est en pause pendant qu'on lit
    une étape, et le calendrier reste arrêté au printemps tant que l'installation n'est pas faite (le Refuge vit alors sur les caisses). */
 const DEBUT=!!window.DEBUT;
-const WIND={kw:8};// puissance d'une éolienne par bon vent
+const WIND={kw:5,sillage:.2,rayon:8,plancher:.4};// 16/12 : 8 → 5 kW par bon vent, et −20 % par autre éolienne à moins de 8 cases (au moins 40 %)
 // le vent : deux houles lentes sur un temps qui avance même quand le calendrier est arrêté ; plus fort l'hiver
 function windF(){const t=S&&S.wt||0,s=S?S.season:0,v=.62+.22*Math.sin(t/19)+.1*Math.sin(t/6.1+1.3);return Math.max(.12,Math.min(1.15,v))*[1,.85,1.1,1.3][s]}
 // maquette 20 : chaque case a son vent (côtes, crêtes et plateau ventés ; creux et abri des forêts calmes) : × 0,4 à × 2
 function ventIci(x,y,fw=4,fh=4){if(!IL)return 1;let s=0,n=0;for(let j=0;j<fh;j+=1.5)for(let i=0;i<fw;i+=1.5){s+=IL.vent(x+i+.5,y+j+.5);n++}return IL.ventX(s/n)}
 const ventLib=m=>(m<.75?'abrité':m<1.1?'moyen':m<1.5?'venté':'très venté')+' (× '+String(m).replace('.',',')+')';
-function windKW(b){let m=1;if(IL&&b&&b.x!==undefined){if(b.vx===undefined)b.vx=ventIci(b.x,b.y,b.fw,b.fh);m=b.vx}return WIND.kw*windF()*m}
+function sillage(b){if(!b||b.x===undefined||!S||!S.b)return 1;if(b.svv===S.ver)return b.sv;let n=0;const cx=b.x+b.fw/2,cy=b.y+b.fh/2;
+  for(const o of S.b)if(o!==b&&o.k==='wind'&&!o.gh&&Math.hypot(o.x+o.fw/2-cx,o.y+o.fh/2-cy)<WIND.rayon)n++;b.svv=S.ver;b.sv=Math.max(WIND.plancher,1-WIND.sillage*n);return b.sv}
+function windKW(b){let m=1;if(IL&&b&&b.x!==undefined){if(b.vx===undefined)b.vx=ventIci(b.x,b.y,b.fw,b.fh);m=b.vx}return WIND.kw*windF()*m*sillage(b)}
 const windTxt=w=>(w<.35?'faible':w<.7?'moyen':w<1?'bon':'fort')+' ('+Math.round(w*100)+' %)';
 const LOT={bois:150,lingot:34,beton:10,charbon:40};// les caisses du navire
 if(DEBUT){
-  K.wind={nom:'Éolienne',w:4,h:4,cost:{bois:10,lingot:2},desc:'Donne jusqu\'à 8 kW selon le vent, sans rien brûler, et alimente les machines à 7 cases autour (liaison 12 cases avec un poteau). Quand le vent tombe, les machines ralentissent ; l\'hiver, il souffle plus fort.'};
+  K.wind={nom:'Éolienne',w:4,h:4,cost:{bois:10,lingot:2},desc:'Donne jusqu\'à 5 kW selon le vent, sans rien brûler (une autre éolienne à moins de 8 cases lui vole 20 % du vent), et alimente les machines à 7 cases autour (liaison 12 cases avec un poteau). Quand le vent tombe, les machines ralentissent ; l\'hiver, il souffle plus fort.'};
   PW.wind={cov:7,link:12,top:1.3};
   SAW.per=1.5;SAW.max=30;// la forestière : le bois est la première matière, il ne doit pas freiner le départ
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='gen'),0,{k:'wind',key:'V'});
