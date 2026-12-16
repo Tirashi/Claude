@@ -656,6 +656,9 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - Niveaux de détail des arbres : le lointain est le même arbre simplifié dans Blender (modificateur Decimate, environ 60 % des triangles), plus des cônes pleins, et n'est plus assombri ; rayons élargis selon la qualité (détail 55 / 35 / 16 cases ; en Haute, toute la forêt en modèles Blender, sans les vieux arbres en cônes ; 170 cases en Moyenne). Tapis détaillés à 85 / 50 / 20 cases, objets sur les tapis à 95 / 60 / 30.
 - Cheminées (fonderie, fonderie II, cimenterie, centrale) : sommet à grille (fond sombre, lèvre, barreaux croisés ; aide `grilleCh`) au lieu d'un dessus plein.
 
+### Icônes des ressources : maquette 21 (16/12)
+- Retour : « on ne voit pas assez la différence entre une plaque, un lingot ou du béton » ; [maquette des icônes](https://claude.ai/artifact/9GFJB5NtRXPwM7uoBX9Lsr) (`maquettes/avant-l-hiver-icones.html`, fabriquée par `outils/avant-l-hiver/maquette-icones/fabriquer.js`) : actuel, **A** photo du modèle 3D (rendue dans le jeu), **B** pictogrammes 2D en relief, **C** pastille de la couleur de la famille avec nom court ; à choisir.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

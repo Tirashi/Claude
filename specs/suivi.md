@@ -390,3 +390,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 16/12 · Avant l'hiver : malus de l'hiver retirés (reste du Refuge), chasseur refait (ailes en flèche), câbles attachés aux isolateurs même sur la grande usine, fer gris bleuté
 - 16/12 · Avant l'hiver : lot 1 des retours de parties (câbles calculés, atterrissage des chasseurs, sol repeint après abattage, décollage de la fusée, mini-carte de toute l'île)
 - 16/12 · Avant l'hiver : lot 2 des retours de parties (ponts d'un seul tenant, arbres lointains simplifiés depuis le modèle complet et rayons élargis, grilles sur les cheminées)
+- 16/12 · Avant l'hiver : maquette des icônes de ressources (A photo du modèle 3D, B pictogrammes en relief, C pastilles), à choisir
