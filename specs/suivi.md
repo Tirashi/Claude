@@ -392,3 +392,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 16/12 · Avant l'hiver : lot 2 des retours de parties (ponts d'un seul tenant, arbres lointains simplifiés depuis le modèle complet et rayons élargis, grilles sur les cheminées)
 - 16/12 · Avant l'hiver : maquette des icônes de ressources (A photo du modèle 3D, B pictogrammes en relief, C pastilles), à choisir
 - 16/12 · Avant l'hiver : icônes des ressources = photos des modèles 3D partout (stockages, menus, recettes), minerais photographiés en tas sans caissette.
+- 16/12 · Avant l'hiver : barre du haut sans année, saisons ni navire ; menu Échap (pause) avec paramètres (son, qualité, compteur d'images) et liste des touches.
