@@ -132,9 +132,13 @@ function beltShape(b){let rel=0,fed=false;const fr=[];
 function beltLocal(rel,p){if(rel!==1&&rel!==3)return{x:-.5+p,z:0,tx:1,tz:0};
   const sg=rel===3?1:-1,C=[.5,sg*.5],a=Math.PI+sg*p*Math.PI/2;return{x:C[0]+.5*Math.cos(a),z:C[1]+.5*Math.sin(a),tx:-sg*Math.sin(a),tz:sg*Math.cos(a)}}
 const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c]};
+// passages à la suite dans le même sens (16/12) : un seul pont ; 'd' rampe d'entrée, 'm' palier, 'f' rampe de sortie, '' passage seul
+function crossSeg(b){const d=b.d,p=bAt(b.x-D[d][0],b.y-D[d][1]),n=bAt(b.x+D[d][0],b.y+D[d][1]),P=!!(p&&p.k==='cross'&&p.d===d),N=!!(n&&n.k==='cross'&&n.d===d);return P&&N?'m':P?'f':N?'d':''}
+const smP=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
-    // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 et la voie du dessous reste à plat
-    const h=typeof B3D!=='undefined'&&B3D.on?(b.over?.5*Math.pow(Math.max(0,1-4*q*q),.6):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
+    // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 (ou la rampe, le palier d'un pont) et la voie du dessous reste à plat
+    const sg=b.over&&b.cross?crossSeg(b.cross):'';
+    const h=typeof B3D!=='undefined'&&B3D.on?(b.over?(sg==='m'?.5:sg==='d'?.5*smP(b.p):sg==='f'?.5*smP(1-b.p):.5*Math.pow(Math.max(0,1-4*q*q),.6)):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
     return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h}}
   if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
   const rel=(b.from-b.d+4)%4,q=beltLocal(rel,b.p),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}

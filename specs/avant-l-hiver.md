@@ -651,6 +651,11 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - Fusée : la caméra la suivait pendant 13 s (fusée figée à l'écran, puis disparition) ; elle s'arrête maintenant à 34 de haut et la fusée bascule doucement et sort de l'image par le haut.
 - Mini-carte : canevas aux proportions de la carte (400 × 164) et dessin mis à l'échelle ; avant, l'échelle 1 ne montrait que le coin ouest.
 
+### Retours de parties du 16/12, lot 2 : le rendu
+- Pont : des passages à la suite dans le même sens forment un seul pont (`_/--\_` au lieu de `_/-\/-\_`) : modèles Blender `passage-debut`, `passage-milieu`, `passage-fin` (tablier à 0,5 au-dessus des tapis, pieds jusqu'au tablier) ; `crossSeg` (sim.js) choisit le morceau, les objets suivent le même profil, le passage change de modèle quand un voisin rejoint ou quitte le pont.
+- Niveaux de détail des arbres : le lointain est le même arbre simplifié dans Blender (modificateur Decimate, environ 60 % des triangles), plus des cônes pleins, et n'est plus assombri ; rayons élargis selon la qualité (détail 55 / 35 / 16 cases ; en Haute, toute la forêt en modèles Blender, sans les vieux arbres en cônes ; 170 cases en Moyenne). Tapis détaillés à 85 / 50 / 20 cases, objets sur les tapis à 95 / 60 / 30.
+- Cheminées (fonderie, fonderie II, cimenterie, centrale) : sommet à grille (fond sombre, lèvre, barreaux croisés ; aide `grilleCh`) au lieu d'un dessus plein.
+
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.
 

@@ -50,14 +50,17 @@ def resineux_lod(H, R0, n, seed, couleurs=('aiguillesF', 'aiguilles', 'aiguilles
         f = i / (n - 1); y = H * (.2 + .7 * f); L = R0 * (1 - .82 * f) + .08
         etage(L * 1.02, H * .24, y - H * .1, couleurs[min(2, int(f * 2.99))], seed * 13 + i, 7, .2)
     etage(.18, H * .16, H * .9, couleurs[2], seed + 77, 5, 0)
-def bouleau_lod():
-    cyl(.07, 2.6, 0, 0, 0, 'blanc', 5, 0, 'tronc', r2=.04)
-    R = rnd(5)
-    for i, (x, y, z, r) in enumerate(((0, 2.2, 0, .5), (.25, 1.95, .2, .38), (-.25, 2.5, -.15, .36), (.1, 2.75, .2, .3))):
-        o = feuillage(r, x, y, z, ('feuille', 'feuilleF', 'feuilleC')[i % 3], 50 + i)
-def pin_lod(): resineux_lod(4.4, 1.15, 8, 1)
-def pin2_lod(): resineux_lod(3.4, 1.35, 7, 2, tronc=.13)
-def sapin_lod(): resineux_lod(1.9, .72, 5, 3, ('aiguilles', 'aiguillesC', 'aiguillesC'), .07)
+def bouleau_lod(): bouleau(); _decimer(.45)
+# 16/12 : les versions lointaines sont le modèle complet simplifié (modificateur Decimate) : même silhouette, mêmes couleurs ;
+# avant, des cônes pleins (resineux_lod) qui ne ressemblaient pas aux arbres de près (« effet d'apparition bizarre »)
+def _decimer(ratio):
+    for o in list(bpy.context.scene.objects):
+        if o.type != 'MESH' or len(o.data.polygons) < 12: continue
+        m = o.modifiers.new('dec', 'DECIMATE'); m.ratio = ratio
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+def pin_lod(): resineux(4.4, 1.15, 8, 1); _decimer(.45)
+def pin2_lod(): resineux(3.4, 1.35, 7, 2, tronc=.13); _decimer(.45)
+def sapin_lod(): resineux(1.9, .72, 5, 3, ('aiguilles', 'aiguillesC', 'aiguillesC'), .07); _decimer(.45)
 def pin(): resineux(4.4, 1.15, 8, 1)
 def pin2(): resineux(3.4, 1.35, 7, 2, tronc=.13)
 def sapin(): resineux(1.9, .72, 5, 3, ('aiguilles', 'aiguillesC', 'aiguillesC'), .07)

@@ -3790,7 +3790,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 
 
 window.B3D={sc:{},on:true,ok:false};
-(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","stockage","canon","site","fusionneur","separateur","passage","drone","saboteur","barge","chasseur","basechasseurs","tapis","tapis-virage","pin","pin2","sapin","bouleau","pin-lod","pin2-lod","sapin-lod","bouleau-lod","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
+(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","stockage","canon","site","fusionneur","separateur","passage","passage-debut","passage-milieu","passage-fin","drone","saboteur","barge","chasseur","basechasseurs","tapis","tapis-virage","pin","pin2","sapin","bouleau","pin-lod","pin2-lod","sapin-lod","bouleau-lod","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
   const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+N.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
@@ -4016,9 +4016,13 @@ function beltShape(b){let rel=0,fed=false;const fr=[];
 function beltLocal(rel,p){if(rel!==1&&rel!==3)return{x:-.5+p,z:0,tx:1,tz:0};
   const sg=rel===3?1:-1,C=[.5,sg*.5],a=Math.PI+sg*p*Math.PI/2;return{x:C[0]+.5*Math.cos(a),z:C[1]+.5*Math.sin(a),tx:-sg*Math.sin(a),tz:sg*Math.cos(a)}}
 const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c]};
+// passages à la suite dans le même sens (16/12) : un seul pont ; 'd' rampe d'entrée, 'm' palier, 'f' rampe de sortie, '' passage seul
+function crossSeg(b){const d=b.d,p=bAt(b.x-D[d][0],b.y-D[d][1]),n=bAt(b.x+D[d][0],b.y+D[d][1]),P=!!(p&&p.k==='cross'&&p.d===d),N=!!(n&&n.k==='cross'&&n.d===d);return P&&N?'m':P?'f':N?'d':''}
+const smP=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
-    // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 et la voie du dessous reste à plat
-    const h=typeof B3D!=='undefined'&&B3D.on?(b.over?.5*Math.pow(Math.max(0,1-4*q*q),.6):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
+    // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 (ou la rampe, le palier d'un pont) et la voie du dessous reste à plat
+    const sg=b.over&&b.cross?crossSeg(b.cross):'';
+    const h=typeof B3D!=='undefined'&&B3D.on?(b.over?(sg==='m'?.5:sg==='d'?.5*smP(b.p):sg==='f'?.5*smP(1-b.p):.5*Math.pow(Math.max(0,1-4*q*q),.6)):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
     return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h}}
   if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
   const rel=(b.from-b.d+4)%4,q=beltLocal(rel,b.p),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
@@ -5084,7 +5088,10 @@ function R3D(){
       const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();
       const m=new T.Mesh(geo,e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
   function syncBuildings(){const seen=new Set();
-    for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);if(!BR.has(b.id))BR.set(b.id,mkBuilding(b))}
+    for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
+      // un passage change de modèle quand un voisin rejoint ou quitte son pont (16/12)
+      if(b.k==='cross'&&BR.has(b.id)&&typeof crossSeg==='function'){const o=BR.get(b.id),sg=crossSeg(b);if(o.seg!==undefined&&o.seg!==sg){uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}}
+      if(!BR.has(b.id)){const o=mkBuilding(b);if(b.k==='cross'&&typeof crossSeg==='function')o.seg=crossSeg(b);BR.set(b.id,o)}}
     for(const[id,o]of BR)if(!seen.has(id)){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
     firstSync=false}
   const DUST={life:1.4,s0:.5,s1:2.4,vy:.5,dust:1};
@@ -6650,7 +6657,7 @@ const B3DM={
     if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
-  batiment(k,g,b,H){const s=this.copie(B3D_K[k]);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */g.updateMatrixWorld(true);this.enCours=g;
+  batiment(k,g,b,H){const sg=k==='cross'&&typeof crossSeg==='function'?crossSeg(b):'',nm=sg&&B3D.sc['passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]]?'passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]:B3D_K[k];const s=this.copie(nm);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */g.updateMatrixWorld(true);this.enCours=g;
     const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;
@@ -6708,13 +6715,13 @@ const B3DM={
   // arbres : modèle complet près du centre de la vue, version allégée (« -lod », 140 à 340 triangles au lieu de 900 à 1 600) plus loin
   // (retour du 14/12 : 20 images/s, les arbres faisaient 3,4 des 3,5 millions de triangles) ; rayon du détail : window.AH_ARB (réglage de qualité)
   mkArbres({T,world,TREES,TREEI}){const V=[['pin',.45,1],['pin2',.25,.95],['sapin',.2,.7],['bouleau',.1,.9]].map(([n,p,f])=>({f,p,m:B3DM.fusion(n),l:B3DM.fusion(n+'-lod')})).filter(v=>v.m);
-    if(!V.length||!TREEI.length)return null;const CAP=2600,o=new T.Object3D();
+    if(!V.length||!TREEI.length)return null;const CAP=Math.max(2600,TREES.length),o=new T.Object3D();// 16/12 : de quoi poser toute la forêt en modèles Blender (réglage Haute)
     const mkI=m=>{const im=new T.InstancedMesh(m.g,m.mat,CAP);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
-    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||.74);v.il=mkI(v.l)}else v.il=v.im});
+    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||1);/* 16/12 : plus assombrie (le lointain est maintenant le même arbre simplifié) */v.il=mkI(v.l)}else v.il=v.im});
     const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
     const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
     const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
-    return{raz(){cle=''},lod(cam){if(!cam)return;const on=B3D.on,R=Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=window.AH_LODOMB+':'+(on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off');if(k===cle)return;cle=k;
+    return{raz(){cle=''},lod(cam){if(!cam)return;const on=B3D.on,R=window.AH_ARBR?window.AH_ARBR:Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=window.AH_LODOMB+':'+(on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off');if(k===cle)return;cle=k;
       const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i];if(t[4])continue;const dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
       if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
       for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||v.il===v.im,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
@@ -7040,7 +7047,7 @@ if(window.CONFORT){
     const appliquer=()=>{const[nom,sh,pr]=Q[qi];bt.innerHTML=nom+' <span class="kk">'+(fps?fps+' i/s':'')+'</span>';if(!R)return;
       prD=Math.min(devicePixelRatio||1,pr);R.ren.setPixelRatio(prD);R.ren.setSize(innerWidth,innerHeight);window.AH_PRD=prD;
       if(R.sun.shadow.mapSize.x!==sh){R.sun.shadow.mapSize.set(sh,sh);if(R.sun.shadow.map){R.sun.shadow.map.dispose();R.sun.shadow.map=null}}R.ren.shadowMap.needsUpdate=true;// ombres recalculées une image sur 3, 4 ou 8 ; en Basse, pas à chaque mouvement de caméra
-      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[22,16,11][qi];window.AH_TAPL=[30,22,14][qi];window.AH_OBJL=[45,32,20][qi];window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
+      window.AH_SHF=Q[qi][3];window.AH_SHLENT=qi===2;window.AH_ARB=[55,35,16][qi];window.AH_ARBR=[2000,170,0][qi];window.AH_TAPL=[85,50,20][qi];window.AH_OBJL=[95,60,30][qi];/* 16/12 : rayons du détail élargis (« avec une carte graphique, ça tourne bien » ; transitions moins visibles) */window.AH_ANIM=[55,40,25][qi];window.AH_LODOMB=qi!==2};
     bt.onclick=()=>{const a=qi;qi=(qi+1)%3;localStorage.setItem('ah.qualite',qi);appliquer();if((a===2)!==(qi===2))toast('L\'anticrénelage (bords lissés) '+(qi===2?'sera coupé':'reviendra')+' au prochain chargement de la page.','ok')};
     addEventListener('resize',()=>setTimeout(appliquer,0));
     const base3=window.R3HOOK||{};

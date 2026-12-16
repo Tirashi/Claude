@@ -72,6 +72,13 @@ def _percer(X, Z, ux, y0, y1, larg, ep=.5, noms=('bandeC',)):
         o.modifiers.clear(); o.data = me
     bpy.data.objects.remove(c, do_unlink=True)
 
+def grilleCh(x, y, z, r, seg=16):
+    """sommet de cheminée (16/12) : fond sombre, lèvre et grille de barreaux croisés, au lieu d'un dessus plein"""
+    cyl(r * .86, .012, x, y, z, 'noir', seg, 0, 'fondCh')
+    tore(r * .9, r * .09, x, y + .012, z, 'graphite', seg + 4, 6, 'levreCh')
+    for i in (-1, 0, 1):
+        o = i * r * .4; L = 2 * math.sqrt(max(.0001, (r * .84) ** 2 - o * o))
+        box(L, .018, .016, x, y + .012, z + o, 'graphite', 0, 'barreCh'); box(.016, .018, L, x + o, y + .012, z, 'graphite', 0, 'barreCh')
 def voyant(x, y, z): sphere(.06, x, y, z, 'cyan', 10, 6, 'voyantC')
 
 def ouies(x, y, z, n, axe='x', l=.7, m='grille'):
@@ -91,7 +98,7 @@ def c_fonderie():
     cyl(.42, .18, -.45, B + H + .03, .45, 'graphite', 24, .02, 'colC')
     cyl(.32, .85, -.45, B + H + .21, .45, 'coqueF', 24, .02, 'futC')
     cyl(.335, .08, -.45, B + H + .72, .45, 'braise', 24, 0, 'anneauC')
-    cyl(.37, .07, -.45, B + H + 1.06, .45, 'graphite', 24, .01, 'capC')
+    cyl(.37, .07, -.45, B + H + 1.06, .45, 'graphite', 24, .01, 'capC'); grilleCh(-.45, B + H + 1.13, .45, .3)
     voyant(W / 2 - .15, B + H + .06, W / 2 - .15)
     bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('minFer', 'roc'))
     bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('acierC', 'lingot'))
@@ -115,7 +122,7 @@ def c_fonderie2():
     cyl(.95, .5, 0, Y2 + .22, 0, 'coqueF', 24, .02, 'domeT', r2=.55)
     for s in (-1, 1):
         cyl(.18, 1.1, s * .32, Y2 + .3, 0, 'graphite', 16, .01, 'chemT')
-        cyl(.19, .07, s * .32, Y2 + 1.25, 0, 'braise', 16, 0, 'anneauT')
+        cyl(.19, .07, s * .32, Y2 + 1.25, 0, 'braise', 16, 0, 'anneauT'); grilleCh(s * .32, Y2 + 1.4, 0, .18, 12)
     # échangeur de chaleur et tuyau
     box(.45, .8, .45, -1.22, Y, -1.22, 'coqueF', .05, 'echangeur', seg=2)
     ouies(-1.22, Y + .4, -1.45, 4, 'x', .34)
@@ -249,7 +256,7 @@ def cimenterie():
     ps = [cyl(.42, 2.0, -.1, Y + .55, 0, 'coque', 28, .02, 'four', 'x')]
     for x in (.25, .9, 1.55): ps.append(cyl(.445, .1, x - .05, Y + .55, 0, 'orange', 28, .005, 'bandageF', 'x'))
     for p in ps: enfant(p, r)
-    cyl(.2, .14, 1.7, Y, -1.05, 'graphite', 16, .02, 'baseCh'); cyl(.15, .95, 1.7, Y + .14, -1.05, 'coqueF', 16, .01, 'chemC')
+    cyl(.2, .14, 1.7, Y, -1.05, 'graphite', 16, .02, 'baseCh'); cyl(.15, .95, 1.7, Y + .14, -1.05, 'coqueF', 16, .01, 'chemC'); grilleCh(1.7, Y + 1.09, -1.05, .15, 12)
     cyl(.16, .07, 1.7, Y + .8, -1.05, 'chaud', 16, 0, 'anneauCh')
     for k in range(3): box(.34, .22, .04, .2 + k * .45, B + .55, D / 2, 'ecran', 0, 'ecranC')
     ouies(-1.1, B + .7, -D / 2, 4, 'x', 1.0)
@@ -291,6 +298,7 @@ def centrale():
     for (f, m) in ((.78, 'sarcelle'), (.9, 'lumBleu')):
         r = .42 - .12 * f; cyl(r + .012, .12, 1.0, Y + .2 + 4.6 * f, 1.0, m, 24, 0, 'cercleCh')
     cyl(.34, .1, 1.0, Y + 4.8, 1.0, 'graphite', 24, .01, 'capCh', r2=.32) if False else None
+    grilleCh(1.0, Y + 4.8, 1.0, .3, 20)
     vide('Fumee', 1.0, Y + 4.9, 1.0)
     # turbine et alternateur couchés
     for x in (-1.4, -.4): box(.25, .06, .7, x, Y, 1.0, 'graphite', .01, 'berceau')
@@ -673,16 +681,25 @@ def _boitierSF(accent, entrees, sorties):
     sphere(.045, 0, Y + .06, 0, 'cyan', 10, 6, 'voyant')
 def fusionneur(): _boitierSF('vert', ((-1, 0), (0, 1), (0, -1)), ((1, 0),))
 def separateur(): _boitierSF('orange', ((-1, 0),), ((1, 0), (0, 1), (0, -1)))
-def passage():
+def _sm(t): t = max(0., min(1., t)); return t * t * (3 - 2 * t)
+def _passage(yU, zs):
+    """tablier du passage suivant le profil yU(z) (z de -.5 à .5, sens de la marche) ; pieds jusqu'au tablier aux deux bouts"""
     _chassisSF(1.0)
-    yU = lambda z: BH + .5 * (1 - (abs(z) / .5) ** 2) ** .6 if abs(z) < .5 else BH
-    zs = [-.5, -.35, -.18, 0, .18, .35, .5]
     for (a_, b_) in zip(zs, zs[1:]):
         for o in (-.43, .43): poutre((o, yU(a_) + .04, a_), (o, yU(b_) + .04, b_), .07, .1, 'coque', 'rebordH')
         poutre((0, yU(a_), a_), (0, yU(b_), b_), .8, .03, 'caout', 'bandeH'); poutre((0, yU(a_) - .06, a_), (0, yU(b_) - .06, b_), .86, .08, 'graphite', 'chassisH')
     for o in (-.46, .46):
         for (a_, b_) in zip(zs, zs[1:]): poutre((o, yU(a_) - .09, a_), (o, yU(b_) - .09, b_), .08, .12, 'graphite', 'longeronH')
-        for zz in (-.48, .48): box(.06, BH - .03, .04, o, 0, zz, 'graphite', .005, 'piedH'); box(.12, .02, .1, o, 0, zz, 'coqueF', 0, 'semelleH')
+        for zz in (-.48, .48):
+            h = yU(zz) - .12
+            box(.06, h, .04, o, 0, zz, 'graphite', .005, 'piedH'); box(.12, .02, .1, o, 0, zz, 'coqueF', 0, 'semelleH')
+def passage():
+    _passage(lambda z: BH + .5 * (1 - (abs(z) / .5) ** 2) ** .6 if abs(z) < .5 else BH, [-.5, -.35, -.18, 0, .18, .35, .5])
+# 16/12 : plusieurs passages à la suite font un seul pont (retour « _/--\_ au lieu de _/-\/-\_ ») : rampe d'entrée, palier, rampe de sortie
+ZR = [-.5, -.33, -.17, 0, .17, .33, .5]
+def passage_debut(): _passage(lambda z: BH + .5 * _sm(z + .5), ZR)
+def passage_milieu(): _passage(lambda z: BH + .5, [-.5, 0, .5])
+def passage_fin(): _passage(lambda z: BH + .5 * _sm(.5 - z), ZR)
 
 # ---------------------------------------------------------------- unités (13/12) : le drone à nous, clair et bleu ; l'ennemi graphite et rouge
 def drone():
@@ -842,6 +859,7 @@ MODELES = {
     'tapis': (tapis, dict(taille=512)), 'tapis-virage': (tapis_virage, dict(taille=512)),
     'fusionneur': (fusionneur, dict(taille=512)),
     'separateur': (separateur, dict(taille=512)),
+    'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
     'drone': (drone, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }

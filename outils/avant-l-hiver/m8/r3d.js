@@ -652,7 +652,10 @@ function R3D(){
       const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();
       const m=new T.Mesh(geo,e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
   function syncBuildings(){const seen=new Set();
-    for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);if(!BR.has(b.id))BR.set(b.id,mkBuilding(b))}
+    for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
+      // un passage change de modèle quand un voisin rejoint ou quitte son pont (16/12)
+      if(b.k==='cross'&&BR.has(b.id)&&typeof crossSeg==='function'){const o=BR.get(b.id),sg=crossSeg(b);if(o.seg!==undefined&&o.seg!==sg){uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}}
+      if(!BR.has(b.id)){const o=mkBuilding(b);if(b.k==='cross'&&typeof crossSeg==='function')o.seg=crossSeg(b);BR.set(b.id,o)}}
     for(const[id,o]of BR)if(!seen.has(id)){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
     firstSync=false}
   const DUST={life:1.4,s0:.5,s1:2.4,vy:.5,dust:1};
