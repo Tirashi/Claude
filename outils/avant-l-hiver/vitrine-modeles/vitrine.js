@@ -1,11 +1,6 @@
 /* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
-  {id:'cargos',nom:'Cargo : comparaison',l:[
-    ['cargo','1 · Actuel','—','Le cargo tel qu\'il est en jeu (second croquis).'],
-    ['cargoA','2 · + contraste','—','Le même, avec un dessous sombre (bas du bloc, montant, bord inférieur de la coque) et des aplats jaunes sur la coque et la cabine, comme le cargo « PM Delivery ».'],
-    ['cargoB','3 · + silhouette qui vole','—','En plus : le bas du bloc arrière et le montant sont relevés, le conteneur pend le plus bas ; il ne repose plus sur des « pieds ».'],
-    ['cargoC','4 · + gros réacteurs','—','En plus : un bloc réacteur plus massif avec deux grosses tuyères, et des arêtes plus franches (moins arrondies).']]},
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
     ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
@@ -13,7 +8,7 @@ const CATS=[
     ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
     ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
     ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux ; ses deux cargos s\'accrochent par le dos sous les bras, sur les côtés du haut (ici l\'un chargé de cuivre, l\'autre à vide).'],
-    ['cargo','Cargo des tours','—','D\'après le croquis de l\'utilisateur : longue coque à nez en coin et deux antennes, gros bloc arrière dont le haut avance en cabine vitrée, ailerons en bas (barre, plaque écartée et deux ailettes qui s\'ouvrent), réacteur et son renfort derrière, montant avant ; le conteneur entre les deux (teinté de la couleur de la ressource, caché à vide).'],
+    ['cargo','Cargo des tours','—','D\'après les croquis et références de l\'utilisateur : longue coque à nez en coin et antennes, dessous sombre et aplats jaunes, gros bloc arrière dont le haut forme la cabine, quatre ailerons en X en flèche, gros réacteurs ; le conteneur dessous (teinté de la couleur de la ressource, caché à vide).'],
     ['basechasseurs','Base de chasseurs','—','Aire d\'envol des chasseurs qui interceptent les pillards.'],
     ['chasseur','Chasseur','—','Petit chasseur de défense.'],
   ]},

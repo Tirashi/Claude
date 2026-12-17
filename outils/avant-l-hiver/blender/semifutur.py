@@ -797,7 +797,7 @@ def drone():
         poutre((.12, .3, s_ * .12), (.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe'); poutre((-.12, .3, s_ * .12), (-.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe')
         box(.42, .03, .04, 0, .02, s_ * .18, 'coqueF', .01, 'patin')
     for s_ in (-1, 1): poutre((.1, .3, s_ * .06), (.2, .16, s_ * .07), .035, .035, 'graphite', 'pince'); box(.025, .06, .025, .2, .12, s_ * .07, 'bleuV', 0, 'doigt')
-def cargo(var=''):
+def cargo(var='cvm'):
     """vaisseau-cargo des tours logistiques, d'après le croquis de l'utilisateur (18/12), vu de profil, nez vers +x :
        une longue coque à nez en coin (dessus plat, dessous qui remonte) avec deux antennes devant ; à l'arrière un gros
        bloc qui dépasse en haut (passerelle vitrée sur son avant) et en bas (ailerons de chaque côté : une plaque et trois
@@ -841,16 +841,21 @@ def cargo(var=''):
         box(.03, .03, .02, XC - .02, .66, s_ * (W + .025), 'lumVerte' if s_ > 0 else 'feu', 0, 'feuNav')
     sphere(.06, -.75, .855, 0, 'coqueF', 14, 8, 'dome'); cyl(.012, .22, -.95, .855, .12, 'graphite', 6, 0, 'mat'); sphere(.02, -.95, 1.08, .12, 'feu', 8, 6, 'baliseC')
     box(.18, .03, .16, -.6, .855, -.1, 'graphite', .01, 'trappeToit')
-    # ailerons sur le bas du bloc, de chaque côté : une plaque, trois ailettes en éventail (vue de face du croquis)
-    xa = (XB0 + XB1) / 2
+    # ailerons en X (18/12, référence de l'utilisateur : chasseur à ailes en V) : quatre grands panneaux plats en flèche,
+    # fixés directement sur les flancs de l'arrière, deux qui montent et deux qui descendent en s'écartant
+    xle, xte = XB1 - .02, XB0 + .02                                                  # bord d'attaque et de fuite à la racine
     for s_ in (-1, 1):
-        z0 = s_ * (W + .02); zp = s_ * (W + .17)                                      # flanc du bloc, plaque écartée
-        box(.2, .04, abs(zp - z0), xa, .145 + DB, (z0 + zp) / 2, 'graphite', .008, 'barreA')
-        box(.28, .28, .03, xa, .025 + DB, zp, mDes, .008, 'plaqueA')
-        box(.285, .04, .035, xa, .13 + DB, zp, 'orange', .004, 'bandeA')
-        ailette(xa, .24, (.29 + DB, zp), (.45 + DB, zp + s_ * .13), .025, 'coque', 'ailetteA')
-        ailette(xa, .24, (.035 + DB, zp), (-.12 + DB, zp + s_ * .13), .025, 'coque', 'ailetteA')
-        for y in (.45 + DB, -.12 + DB): box(.05, .03, .03, xa + .1, y - .015, zp + s_ * .13, 'orange', .005, 'boutA')
+        for (yr, dy) in ((.52, 1), (.24 + DB, -1)):
+            zr = s_ * (W + .02); sp = .46; ty, tz = yr + dy * sp * .7, zr + s_ * sp * .72
+            tle, tte = xle - .24, xte - .06                                          # bout en flèche, corde plus courte
+            e = .014
+            enveloppe([(xle, yr - e, zr), (xte, yr - e, zr), (xle, yr + e, zr), (xte, yr + e, zr),
+                       (tle, ty - e, tz), (tte, ty - e, tz), (tle, ty + e, tz), (tte, ty + e, tz)], 'coque', 'aileX')
+            k = .78                                                                  # bande sombre près du bout, liseré orange au bout
+            enveloppe([(xle + (tle - xle) * k, yr + (ty - yr) * k + q, zr + (tz - zr) * k) for q in (-.018, .018)] +
+                      [(xte + (tte - xte) * k, yr + (ty - yr) * k + q, zr + (tz - zr) * k) for q in (-.018, .018)] +
+                      [(tle, ty + q, tz) for q in (-.018, .018)] + [(tte, ty + q, tz) for q in (-.018, .018)], 'graphite', 'boutX')
+            poutre((tle + .01, ty, tz), (tte - .01, ty, tz), .035, .035, 'orange', 'lisereX')
     # réacteur derrière le bloc, et son renfort en triangle
     if Mx:
         box(.5, .34, .44, XB0 - .25, .26, 0, 'graphite', .015, 'reacteur')
@@ -1139,5 +1144,5 @@ MODELES = {
     'separateur': (separateur, dict(taille=512)),
     'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
-    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=512, distance=.3)), 'cargoA': (lambda: cargo('c'), dict(taille=512, distance=.3)), 'cargoB': (lambda: cargo('cv'), dict(taille=512, distance=.3)), 'cargoC': (lambda: cargo('cvm'), dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
+    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }
