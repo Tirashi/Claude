@@ -8,7 +8,7 @@ const CATS=[
     ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
     ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
     ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux ; ses deux cargos s\'accrochent par le dos sous les bras, sur les côtés du haut (ici l\'un chargé de cuivre, l\'autre à vide).'],
-    ['cargo','Cargo des tours','—','Petit cargo : une longue coque claire d\'un seul tenant à liseré orange, le poste de pilotage devant, deux réacteurs derrière, et le conteneur logé dessous (teinté de la couleur de la ressource, caché à vide).'],
+    ['cargo','Cargo des tours','—','Petit cargo : une longue coque claire d\'un seul tenant à liseré orange, le poste de pilotage devant avec un nez en pointe, deux réacteurs et de petits ailerons derrière, et le conteneur logé dessous (teinté de la couleur de la ressource, caché à vide).'],
     ['basechasseurs','Base de chasseurs','—','Aire d\'envol des chasseurs qui interceptent les pillards.'],
     ['chasseur','Chasseur','—','Petit chasseur de défense.'],
   ]},

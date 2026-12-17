@@ -808,13 +808,17 @@ def cargo():
     box(1.2, .05, .26, -.1, YT, 0, 'coqueF', .02, 'dosC')
     for s_ in (-1, 1): box(1.0, .015, .015, -.1, YT + .02, s_ * .14, 'lumBleu', 0, 'filetC')
     box(.18, .05, .18, 0, YT + .05, 0, 'graphite', .015, 'socleP'); cyl(.055, .04, 0, YT + .1, 0, 'orange', 14, .005, 'anneauP')
-    box(.03, .09, .34, 1.0, YB + .07, 0, 'vitre', .01, 'vitreC')                    # pare-brise sur la face avant
+    poutre((.78, YT - .01, 0), (.98, YB + .06, 0), .32, .04, 'vitre', 'vitreC')        # pare-brise incliné sur l'avant de la coque
     for s_ in (-1, 1):
         box(.22, .06, .015, .78, YB + .09, s_ * .232, 'vitre', 0, 'hublotC')
         box(.12, .1, .015, -.25, YB + .06, s_ * .232, 'orange', 0, 'numeroC')
     # nez de pilotage sous l'avant de la coque
     box(.4, .3, .42, .78, .12, 0, 'coque', .06, 'nezC', seg=2)
-    box(.06, .2, .34, 1.0, .16, 0, 'graphite', .03, 'pareChoc'); sphere(.03, 1.03, .3, 0, 'lumBleu', 8, 6, 'phareC')
+    # nez en pointe (18/12) : cône qui prolonge la coque et le poste de pilotage, pointe graphite dans son prolongement
+    cyl(.245, .46, .99, .37, 0, 'coque', 28, .01, 'nezP', 'x', r2=.06)
+    cyl(.06, .1, 1.45, .37, 0, 'graphite', 28, 0, 'pointe', 'x', r2=.012)
+    tore(.2, .012, 1.12, .37, 0, 'orange', 28, 6, 'cercleNez', 'x')
+    for s_ in (-1, 1): sphere(.025, 1.2, .37, s_ * .16, 'lumBleu', 8, 6, 'phareC')
     for s_ in (-1, 1): box(.3, .05, .015, .78, .3, s_ * .212, 'orange', 0, 'bandeAv')
     # bloc des réacteurs sous l'arrière, deux tuyères
     box(.4, .3, .46, -.8, .12, 0, 'coque', .06, 'arriereC', seg=2)
@@ -824,6 +828,13 @@ def cargo():
         cyl(.085, .02, -1.23, .38, z, 'chaud', 18, 0, 'feuR', 'x')
     for s_ in (-1, 1): box(.2, .12, .015, -.8, .18, s_ * .232, 'graphite', 0, 'grilleR')
     sphere(.028, -.9, YT + .02, .16, 'feu', 8, 6, 'baliseC'); sphere(.028, -.9, YT + .02, -.16, 'feu', 8, 6, 'baliseC')
+    # petits ailerons (18/12) : deux ailerons en flèche à l'arrière, une dérive sur le dos, deux petits plans à l'avant
+    for s_ in (-1, 1):
+        a = box(.3, .03, .22, -.86, YB - .01, s_ * .33, 'coque', .01, 'aileron'); a.rotation_euler[2] = s_ * .45
+        b = box(.08, .035, .06, -.94, YB - .015, s_ * .43, 'orange', .005, 'bout'); b.rotation_euler[2] = s_ * .45
+        c = box(.16, .025, .1, .72, YB - .01, s_ * .27, 'coqueF', .008, 'canard'); c.rotation_euler[2] = s_ * .35
+    d = box(.3, .2, .03, -.85, YT, 0, 'coque', .01, 'derive'); d.rotation_euler[1] = .35
+    sphere(.025, -.95, YT + .2, 0, 'feu', 8, 6, 'feuDerive')
     # le conteneur, logé sous la coque entre le nez et les réacteurs
     c = vide('Conteneur', 0, 0, 0)
     for p in [box(1.14, .3, .4, 0, .12, 0, 'creme', .015, 'caisse')] + \
