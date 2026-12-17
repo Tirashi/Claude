@@ -163,7 +163,7 @@ function bargeStep(dt){for(const g of S.barges){g.t+=dt;if(g.t<0)continue;const 
       if(g.out>=g.n&&g.t>2.5){g.st='leave';g.t=0}}
     else if(g.st==='leave'){g.ramp=Math.max(0,1-g.t/1.4);if(g.t>1.4){g.v=Math.min(8,g.v+dt*3);g.z+=g.v*dt;if(g.z>H+70)g.gone=1}}}
   S.barges=S.barges.filter(g=>!g.gone)}
-function fzCible(r){let best=null,bd=1e9;for(const b of S.b){if((b.k!=='gen'&&b.k!=='wind')||b.broken)continue;const c=ctr(b),L=Math.hypot(c.x-r.x,c.y-r.z);if(L<bd){bd=L;best=b}}return best}
+function fzCible(r){let best=null,bd=1e9;for(const b of S.b){if(!PROD[b.k]||b.broken)continue;const c=ctr(b),L=Math.hypot(c.x-r.x,c.y-r.z);if(L<bd){bd=L;best=b}}return best}
 function fzBord(b){const o=[];for(let j=-1;j<=b.fh;j++)for(let i=-1;i<=b.fw;i++)if(i<0||j<0||i>=b.fw||j>=b.fh)o.push([b.x+i,b.y+j]);return o}
 // carte des distances jusqu'à une cible (parcours en largeur sur la grille ; les tapis et les poteaux se franchissent)
 const FIELDS={};
@@ -291,7 +291,7 @@ if(FUSEE){
     if(n==='hangar')return findSpot('depot',...(IL?IL.HANGAR:[58,112]),14);
     if(n==='site'){const s=S.b.find(b=>b.k==='site');return s?[s.x,s.y,s.fw,s.fh]:null}
     if(n==='hangar2'){const[sx,sy]=siteOuest();let h=null,bd=1e9;for(const b of S.b)if(b.k==='depot'){const c=ctr(b),L=Math.hypot(sx-c.x,sy-c.y);if(L<bd){bd=L;h=b}}if(!h)return null;const c=ctr(h),L=Math.hypot(sx-c.x,sy-c.y),k=Math.min(1,36/L);return findSpot('depot',c.x+(sx-c.x)*k-4,c.y+(sy-c.y)*k-4,12)}
-    if(n==='canon'){const[lx,lz]=atkLz();let e=null,bd=1e9;for(const b of S.b)if(b.k==='gen'||b.k==='wind'){const c=ctr(b),L=Math.hypot(c.x-lx,c.y-lz);if(L<bd){bd=L;e=c}}
+    if(n==='canon'){const[lx,lz]=atkLz();let e=null,bd=1e9;for(const b of S.b)if(PROD[b.k]){const c=ctr(b),L=Math.hypot(c.x-lx,c.y-lz);if(L<bd){bd=L;e=c}}
       if(!e){const h=S.b.find(b=>b.k==='depot');if(!h)return null;e=ctr(h)}return findSpot('canon',lx+(e.x-lx)*.45-1,lz+(e.y-lz)*.45-1,12)}
     if(n==='asm1'){const s=S.b.find(b=>b.k==='smelter');if(!s)return null;return findSpot('asm1',s.x+s.fw+3,s.y,12)}
     if(n==='lab'){const a=S.b.find(b=>b.k==='asm1')||S.gh.find(g=>g.k==='asm1');if(!a)return null;return findSpot('lab',a.x+a.fw+3,a.y-1,12)}
@@ -724,7 +724,7 @@ const FZHOOK={
       p.g.position.set(pl.x+.5,Math.max(0,hAt(pl.x,pl.lz))+.2,pl.lz-1);const s=1+.15*Math.sin(t*5);p.r.scale.set(s,1,s);p.r.material.opacity=.4+.3*Math.sin(t*5);const k2=Math.min(2.4,cam.dist*.018);p.lb.scale.set(k2*5.2,k2,1);p.lb.position.y=6+k2*1.5});
     for(;i<this.mkP.length;i++)this.mkP[i].g.visible=false;
     // barres de vie des bâtiments abîmés, fumée des pannes
-    i=0;for(const b of S.b){if(b.hp===undefined||b.hp>=hpMax(b))continue;const p=this.hpP[i]||(this.hpP[i]=this.mkHp());i++;p.s.visible=true;const c=ctr(b),hh=b.k==='wind'?9:b.k==='gen'?8.5:5.5,k=Math.min(2.6,cam.dist*.02);
+    i=0;for(const b of S.b){if(b.hp===undefined||b.hp>=hpMax(b))continue;const p=this.hpP[i]||(this.hpP[i]=this.mkHp());i++;p.s.visible=true;const c=ctr(b),hh=b.k==='wind'?9:FUEL[b.k]?8.5:5.5,k=Math.min(2.6,cam.dist*.02);
       p.s.position.set(c.x,hh,c.y);p.s.scale.set(k*3.4,k*.5,1);const v=Math.round(b.hp/hpMax(b)*40);if(v!==p.v){p.v=v;const x=p.c.getContext('2d');x.clearRect(0,0,96,14);x.fillStyle='rgba(15,18,22,.85)';x.fillRect(0,0,96,14);
         x.fillStyle=v>26?'#8fdc9a':v>12?'#f2b431':'#ff5a4a';x.fillRect(2,2,92*v/40,10);p.tx.needsUpdate=true}
       if(b.broken&&Math.random()<dt*7)this.spawn(false,c.x+(Math.random()-.5)*2,hh-2.5,c.y+(Math.random()-.5)*2,{vy:1.6,vx:.5,life:3,s0:.8,s1:3.4,op:.55,col:0x2b2b2b});

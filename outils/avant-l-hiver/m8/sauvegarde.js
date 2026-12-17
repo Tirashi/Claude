@@ -11,12 +11,15 @@
   const CLE='ah.partie.'+(IL?'20':'17'),T0=S.g.map(c=>c.t);
   let charge=false,derniere=0;
 
+  // lot D5 : niveau d'un tapis, taille d'un champ solaire
+  const xtr=b=>b.mk>1||b.k==='solaire'?{mk:b.mk,fw:b.fw,fh:b.fh}:0;
+  const avecX=(k,x,fn)=>{if(k!=='solaire'||!x||!window.AH_EN)return fn();const w=AH_EN.SOL.w,h=AH_EN.SOL.h;AH_EN.setSol(x.fw,x.fh);try{return fn()}finally{AH_EN.setSol(w,h)}};
   function etat(){
     const terr=[];for(let i=0;i<S.g.length;i++)if(S.g[i].t!==T0[i])terr.push(i,S.g[i].t);
     const site=S.site?{stage:S.site.stage,have:S.site.have,ph:S.site.ph==='compte'||S.site.ph==='vol'?'pret':S.site.ph}:null;
     return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
-      b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno,b.et,b.niv,b.mode]),rch:window.AH_RCH?AH_RCH.etat():null,
-      gh:(S.gh||[]).map(g=>[g.k,g.x,g.y,g.d,g.du,g.rec]),ab:(S.ab||[]).filter(a=>!a.gone).map(a=>[a.x,a.y]),terr,
+      b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno,b.et,b.niv,b.mode,xtr(b)]),cond:S.cond?[...S.cond]:[],rch:window.AH_RCH?AH_RCH.etat():null,
+      gh:(S.gh||[]).map(g=>[g.k,g.x,g.y,g.d,g.du,g.rec,xtr(g)]),ab:(S.ab||[]).filter(a=>!a.gone).map(a=>[a.x,a.y]),terr,
       tu:S.tu?{i:S.tu.i,off:S.tu.off,freeze:S.tu.freeze}:null}}
   function sauver(){if(!S||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
   const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE)||'null')}catch(e){return null}};
@@ -32,11 +35,12 @@
     for(let i=0;i<P.terr.length;i+=2){const c=S.g[P.terr[i]];if(!c)continue;const av=c.t;c.t=P.terr[i+1];
       if(av==='foret'&&c.t!=='foret'&&R3&&R3.couper){const n=P.terr[i];R3.couper(n%W,(n/W)|0)}}
     if(P.dep&&K.depot)K.depot.cost=P.dep;
-    for(const[k,x,y,d,du,rec,res,n,inv,hno,et,niv,mode]of P.b){if(!K[k])continue;const b=placeRaw(k,x,y,d,true,true,du);if(!b)continue;
+    for(const[k,x,y,d,du,rec,res,n,inv,hno,et,niv,mode,xt]of P.b){if(!K[k])continue;const b=avecX(k,xt,()=>placeRaw(k,x,y,d,true,true,du));if(!b)continue;if(xt&&xt.mk)b.mk=xt.mk;
       if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno;if(et)b.et=et;if(niv)b.niv=niv;if(mode){b.mode=mode;b.resv=0}}
     // les plans en attente : leur prix est déjà dans les stocks sauvegardés
     const st0=Object.assign({},S.st);for(const r in S.st)S.st[r]=1e9;
-    for(const[k,x,y,d,du,rec]of P.gh){if(!K[k])continue;const g=place(k,x,y,d,false,true,du);if(g&&rec!==undefined)g.rec=rec}
+    for(const[k,x,y,d,du,rec,xt]of P.gh){if(!K[k])continue;const m0=S.bmk;if(xt&&xt.mk)S.bmk=xt.mk;const g=avecX(k,xt,()=>place(k,x,y,d,false,true,du));S.bmk=m0;if(g&&rec!==undefined)g.rec=rec}
+    if(S.cond){S.cond=new Set(P.cond||[]);S.condV=(S.condV||0)+1}
     for(const r in st0)S.st[r]=0;Object.assign(S.st,P.st);
     for(const[x,y]of P.ab){const c=cell(x,y);if(c&&c.t==='foret'&&!c.cut){c.cut=true;S.ab.push({ab:1,x,y,c,st:'att',p:0})}}
     if(P.site&&S.site){Object.assign(S.site,{stage:P.site.stage,have:P.site.have||{},ph:P.site.ph,t:0})}

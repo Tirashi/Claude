@@ -41,6 +41,8 @@ function R3D(){
     beltS:null,belt:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#23262a';x.fillRect(0,0,w,h);for(let k=0;k<500;k++){const v=34+Math.random()*12|0;x.fillStyle=`rgb(${v},${v+2},${v+5})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.fillStyle='#16181b';x.fillRect(0,0,2,h);x.strokeStyle='rgba(235,185,70,.75)';x.lineWidth=6;x.beginPath();x.moveTo(22,14);x.lineTo(42,32);x.lineTo(22,50);x.stroke()}),
   };
   TX.beltS=TX.belt.clone();TX.beltS.needsUpdate=true;
+  // lot D5 : tapis Mark II (chevrons bleus) et III (doubles chevrons rouges), chacun défile à sa vitesse
+  for(const[mk,col,dbl]of[[2,'rgba(90,176,255,.85)',0],[3,'rgba(255,96,64,.9)',1]])TX['belt'+mk]=canvasTex(64,64,(x,w,h)=>{x.fillStyle='#202327';x.fillRect(0,0,w,h);for(let k=0;k<500;k++){const v=32+Math.random()*12|0;x.fillStyle=`rgb(${v},${v+2},${v+5})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.fillStyle='#14161a';x.fillRect(0,0,2,h);x.strokeStyle=col;x.lineWidth=dbl?5:6;x.beginPath();for(const o of dbl?[-9,9]:[0]){x.moveTo(22+o,14);x.lineTo(42+o,32);x.lineTo(22+o,50)}x.stroke()});
   const MC={};function mat(c,o={}){const k=c+JSON.stringify(o,(k,v)=>v&&v.isTexture?v.uuid:v);return MC[k]||(MC[k]=new T.MeshStandardMaterial(Object.assign({color:C(c),roughness:.75,metalness:0},o)))}
   const M={conc:mat('#b6b4ad',{roughness:.92,map:TX.conc}),concL:mat('#d4d1c8',{roughness:.9,map:TX.conc}),concD:mat('#8e8c86',{roughness:.92,map:TX.conc}),
     steel:mat('#a3aab0',{roughness:.42,metalness:.6}),steelD:mat('#4d535a',{roughness:.55,metalness:.5}),dark:mat('#2a2e33',{roughness:.7}),railL:mat('#c8cbc9',{roughness:.5,metalness:.4}),
@@ -52,7 +54,7 @@ function R3D(){
     belt:new T.MeshStandardMaterial({map:TX.belt,roughness:.85}),hull:mat('#2c3a4a',{roughness:.55,metalness:.2}),hullR:mat('#8f2d24',{roughness:.6}),deck:mat('#5f6c58',{roughness:.8}),hatch:mat('#7d3a2a',{roughness:.6,metalness:.2}),
     glass:new T.MeshStandardMaterial({color:C('#1e2b36'),roughness:.15,metalness:.6}),
     trapO:new T.MeshStandardMaterial({color:C('#e8742a'),emissive:C('#e8742a'),emissiveIntensity:.35,roughness:.5}),trapI:new T.MeshStandardMaterial({color:C('#27b59b'),emissive:C('#27b59b'),emissiveIntensity:.35,roughness:.5}),
-    beltS:new T.MeshStandardMaterial({map:TX.beltS,roughness:.85}),asph:mat('#4a4c4e',{roughness:.95,map:TX.conc}),brick:mat('#8c4a36',{roughness:.85,map:TX.rust}),
+    beltS:new T.MeshStandardMaterial({map:TX.beltS,roughness:.85}),belt2:new T.MeshStandardMaterial({map:TX.belt2,roughness:.8}),belt3:new T.MeshStandardMaterial({map:TX.belt3,roughness:.8}),asph:mat('#4a4c4e',{roughness:.95,map:TX.conc}),brick:mat('#8c4a36',{roughness:.85,map:TX.rust}),
     door:mat('#9ba3a8',{map:TX.roof,roughness:.5,metalness:.4}),hot:new T.MeshStandardMaterial({color:C('#3a1000'),emissive:C('#ff6a1a'),emissiveIntensity:2.2})};
   const add=(g,m,x,y,z,par=world,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;par.add(o);if(HK&&HK.mesh)HK.mesh(o);return o};
   if(HK&&HK.mats)HK.mats(M,{mat,C,TX});
@@ -677,7 +679,8 @@ function R3D(){
     BP['cf'+r]=[arcGeo(sg,.04,.96,BH-.37,BH-.15,true),fm];BP['cr'+r]=[(()=>{const a=arcGeo(sg,.06,.1,BH-.15,BH+.06,true),b=arcGeo(sg,.9,.94,BH-.15,BH+.06,true),g=new T.BufferGeometry();
       const pa=[...a.attributes.position.array,...b.attributes.position.array],ua=[...a.attributes.uv.array,...b.attributes.uv.array];g.setAttribute('position',new T.Float32BufferAttribute(pa,3));g.setAttribute('uv',new T.Float32BufferAttribute(ua,2));g.computeVertexNormals();return g})(),rm];
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
-  const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
+  const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;
+  for(const mk of[2,3]){BP['topm'+mk]=[BP.top[0],M['belt'+mk]];for(const r of[1,3]){BP['ct'+r+'m'+mk]=[BP['ct'+r][0],DS(M['belt'+mk])];if(BP['b3c'+r])BP['b3c'+r+'m'+mk]=[BP['b3c'+r][0],BP['ct'+r+'m'+mk][1]]}}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
   function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr|b3c)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
     im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
@@ -685,8 +688,8 @@ function R3D(){
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
       const bx=BXH&&BXH.put(put,b,sh,cx,cz,ry);
-      if(sh.rel===1||sh.rel===3){if(!bx){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel,cx,0,cz,ry,1,1,1)}}
-      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07)}put(b.stuck?'topS':'top',cx,BH-.02,cz,ry,1,1,1)}
+      if(sh.rel===1||sh.rel===3){if(!bx){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}}
+      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07)}put((b.stuck?'topS':'top')+bmS(b),cx,BH-.02,cz,ry,1,1,1)}
       if(!bx&&(b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
     for(const k in BI){BI[k].count=n[k];BI[k].instanceMatrix.needsUpdate=true}}
   // marchandises
@@ -820,13 +823,13 @@ function R3D(){
     else if(b.k==='stock'){need=[];rate=b.n+' / '+SCAP;ok=true}
     else if(b.k==='refuge'){need=[];mk=null;rate='chaleur '+Math.round(S.ref?S.ref.heat:100)+' %';ok=!S.ref||S.ref.heat>35}
     else if(b.k==='canon'){need=[];mk=null;rate=Math.floor(b.ammo)+' obus';ok=b.ammo>=1}
-    else{const m=mOut(b),cad=cadence(b);rate=b.k==='gen'?'20 kW':b.k==='wind'?nf(+windKW(b).toFixed(1))+' kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
+    else{const m=mOut(b),cad=cadence(b);rate=FUEL[b.k]?FUEL[b.k].kw+' kW':PROD[b.k]?nf(+PROD[b.k](b).toFixed(1))+' kW':(m===null?'—':Math.round(m))+' / '+Math.round(cad)+' par min'}
     const cause=causeOf(b);if(cause)ok=false;const key=[mk,b.staff,b.cov,need.map(([r])=>r+Math.floor(b.inv[r]||0)).join(','),rate,ok,cause].join('|');if(key===L.key)return;L.key=key;
     const c=L.c.getContext('2d');c.clearRect(0,0,256,128);c.font='700 21px Outfit,system-ui';const tw=c.measureText(rate).width;const w=Math.min(252,Math.max(150,need.length*48+(mk?64:40)+24,tw+40)),x0=128-w/2;// 16/12 : la boîte s'élargit au texte
     c.fillStyle='rgba(20,26,32,.88)';rr(c,x0,6,w,86,10);c.fill();c.strokeStyle=ok?'rgba(242,180,49,.9)':'rgba(255,107,90,.8)';c.lineWidth=3;c.stroke();
     let x=x0+14;need.forEach(([r,max])=>{const n=b.inv[r]||0;iconRes(c,r,x+18,32,15);const seg=Math.min(max,8);for(let i=0;i<seg;i++){c.fillStyle=i<Math.ceil(n/max*seg)?'#8fdc9a':'rgba(255,255,255,.18)';c.fillRect(x+2+i*(34/seg),50,34/seg-3,4)}x+=44});
     c.font='800 26px Outfit,system-ui';c.textAlign='center';c.textBaseline='middle';
-    if(mk){if(need.length){c.fillStyle='#f2b431';c.fillText('→',x+10,32);x+=26}else x=128-18;iconRes(c,mk,x+18,32,17)}else if(b.k==='gen'){c.fillStyle='#f2b431';c.fillText('→ ⚡',x+28,32)}
+    if(mk){if(need.length){c.fillStyle='#f2b431';c.fillText('→',x+10,32);x+=26}else x=128-18;iconRes(c,mk,x+18,32,17)}else if(FUEL[b.k]){c.fillStyle='#f2b431';c.fillText('→ ⚡',x+28,32)}
     c.font=(tw>212?'700 18px':'700 21px')+' Outfit,system-ui';c.fillStyle=ok?'#f2b431':'#ffb3a8';c.fillText(rate,128,74);
     if(cause){c.font='600 17px Outfit,system-ui';const t=cause.length>34?cause.split(' : ')[0]:cause,tw=Math.min(250,c.measureText(t).width+20);c.fillStyle='rgba(150,40,30,.92)';rr(c,128-tw/2,96,tw,28,8);c.fill();c.fillStyle='#fff';c.fillText(t,128,111)}L.tx.needsUpdate=true}
 
@@ -879,7 +882,7 @@ function R3D(){
     updCam();
     snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});
-    wn.offset.set(t*.012,t*.02);TX.belt.offset.x=-S.bphase;
+    wn.offset.set(t*.012,t*.02);TX.belt.offset.x=-S.bphase;TX.belt2.offset.x=-(S.bph2||0);TX.belt3.offset.x=-(S.bph3||0);
     // marchandises sur les tapis, fusionneurs et séparateurs
     const n={};for(const k in IT)n[k]=0;
     dmy.scale.set(1,1,1);// les aperçus (poteaux, rangées) laissent leur échelle sur dmy : sans ça, les objets des tapis en héritaient
@@ -918,17 +921,17 @@ function R3D(){
     for(const f of FLOATS)if(f.a>0){f.a-=dt/1.3;const age=1-f.a,k=Math.min(2.2,cam.dist*.014);f.s.position.set(f.x,f.y0+age*3,f.z);f.s.scale.set(k,k,1);f.s.material.opacity=Math.min(1,f.a*2.5);if(f.a<=0)f.s.visible=false}
     // zones électriques (et portée du pylône ou de la centrale qu'on va poser)
     const showE=S.ov==='e'||isNet({k:S.tool});let zi=0;
-    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=zones.length)break;const z=zones[zi++],c=ctr(nd);z.visible=true;z.position.set(c.x,.08,c.y);const r=PW[nd.k].cov+(nd.k==='gen'?3:.5);z.scale.set(r,1,r);z.material.color.set(S.on.has(nd)?0xffd15c:0xff8a70);z.children[0].material.color.copy(z.material.color)}
+    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=zones.length)break;const z=zones[zi++],c=ctr(nd);z.visible=true;z.position.set(c.x,.08,c.y);const r=PW[nd.k].cov+(PROD[nd.k]&&nd.k!=='wind'?nd.fw/2:.5);z.scale.set(r,1,r);z.material.color.set(S.on.has(nd)?0xffd15c:0xff8a70);z.children[0].material.color.copy(z.material.color)}
     for(;zi<zones.length;zi++)zones[zi].visible=false;
     gCov.visible=gLink.visible=false;gLines.visible=false;
     // pictogrammes et étiquettes
     let ii=0;const showR=S.ov==='r';const seen=new Set();
     for(const b of S.b){if(isNode(b)||isPole(b)||b.k==='depot'||b.k==='port'||b.k==='house')continue;const c=ctr(b),hh={drill:8.5,saw:3.6,fishery:3.2,smelter:8,wire:3.8,press:7,asm:5,gen:7,stock:4.2,market:4}[b.k]||4;
-      let ic=null;if(needsColon(b)&&!b.staff)ic='staff';else if(kwOf(b)&&(!b.cov||S.pw.r<.999))ic='pow';else if(isMach(b)&&!b.work&&b.out.length>=2)ic='block';else if(isMach(b)&&b.k!=='gen'&&!b.work&&recipe(b).inp){const inp=recipe(b).inp,m=Object.keys(inp).find(r=>(b.inv[r]||0)<inp[r]);ic=m?'wait:'+m:'wait'}
+      let ic=null;if(needsColon(b)&&!b.staff)ic='staff';else if(kwOf(b)&&(!b.cov||S.pw.r<.999))ic='pow';else if(isMach(b)&&!b.work&&b.out.length>=2)ic='block';else if(isMach(b)&&!FUEL[b.k]&&!b.work&&recipe(b).inp){const inp=recipe(b).inp,m=Object.keys(inp).find(r=>(b.inv[r]||0)<inp[r]);ic=m?'wait:'+m:'wait'}
       else if(b.k==='market'&&(b.inv.poisson<1||b.inv.charbon<1))ic='wait';else if(b.k==='stock'&&b.n>=SCAP)ic='block';
       if(ic&&!GAL&&ii<ICS.length){const s=ICS[ii++];s.visible=true;s.material.map=icoT(ic);s.position.set(c.x,hh+1.2,c.y);const k=Math.min(2.6,cam.dist*.016);s.scale.set(k,k,1)}
       const hov=S.hovB===b;
-      if((showR||S.sel===b||hov)&&(MAKES(b)||NEEDS(b).length||['gen','wind','stock','canon','market','refuge'].includes(b.k))){const L=label(b);drawLabel(L,b);L.sp.visible=true;L.sp.position.set(c.x,hh+(ic?3.2:1.8),c.y);const k=Math.min(8,cam.dist*.047);L.sp.scale.set(k*2,k,1);seen.add(b.id)}}
+      if((showR||S.sel===b||hov)&&(MAKES(b)||NEEDS(b).length||PROD[b.k]||['stock','canon','market','refuge'].includes(b.k))){const L=label(b);drawLabel(L,b);L.sp.visible=true;L.sp.position.set(c.x,hh+(ic?3.2:1.8),c.y);const k=Math.min(8,cam.dist*.047);L.sp.scale.set(k*2,k,1);seen.add(b.id)}}
     for(;ii<ICS.length;ii++)ICS[ii].visible=false;
     for(const[id,L]of LABS){if(!seen.has(id))L.sp.visible=false;if(!S.b.some(b=>b.id===id)){scene.remove(L.sp);LABS.delete(id)}}
     // fantôme, flèches des trappes, aperçu des tapis
@@ -944,16 +947,16 @@ function R3D(){
       const f=L[0];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-f[0]-.5,q.y-f[1]-.5)<=netLink({k:S.tool},nd)&&!(nd.x===f[0]&&nd.y===f[1]))pts.push(f[0]+.5,tp,f[1]+.5,q.x,PW[nd.k].top,q.y)}
       prevBox.count=Math.min(400,L.length);prevBox.instanceMatrix.needsUpdate=true;if(prevBox.instanceColor)prevBox.instanceColor.needsUpdate=true;
       gLines.geometry.dispose();gLines.geometry=new T.BufferGeometry();gLines.geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));gLines.visible=pts.length>0}
-    else if(S.tool==='zone'&&S.zprev){const r=S.zprev,w=r.x1-r.x0+1,h=r.y1-r.y0+1;zbox.visible=zedge.visible=true;zbox.scale.set(w,.4,h);zbox.position.set(r.x0+w/2,.2,r.y0+h/2);zedge.scale.copy(zbox.scale);zedge.position.copy(zbox.position);const c=r.ok?0xffd15c:0xff6b5a;zbox.material.color.set(c);zedge.material.color.set(c)}
+    else if((S.tool==='zone'||S.tool==='solaire')&&S.zprev){const r=S.zprev,w=r.x1-r.x0+1,h=r.y1-r.y0+1;zbox.visible=zedge.visible=true;zbox.scale.set(w,.4,h);zbox.position.set(r.x0+w/2,.2,r.y0+h/2);zedge.scale.copy(zbox.scale);zedge.position.copy(zbox.position);const c=r.ok?0xffd15c:0xff6b5a;zbox.material.color.set(c);zedge.material.color.set(c)}
     else if(S.lprev&&S.lprev.length&&S.tool){const col=new T.Color(),o=dmy,[fw,fh]=dims(S.tool,S.rot);S.lprev.forEach(([x,y,ok],i)=>{o.position.set(x+fw/2,1.2,y+fh/2);o.rotation.set(0,0,0);o.scale.set(fw-.15,2.4,fh-.15);o.updateMatrix();prevBox.setMatrixAt(i,o.matrix);prevBox.setColorAt(i,col.set(ok?0x7cff9a:0xff6b5a))});
       prevBox.count=S.lprev.length;prevBox.instanceMatrix.needsUpdate=true;if(prevBox.instanceColor)prevBox.instanceColor.needsUpdate=true}
-    else if(hv&&S.tool&&S.tool!=='rm'&&S.tool!=='zone'&&S.tool!=='belt'){const k=S.tool,[fw,fh]=dims(k,S.rot),a=anchor(k,hv,S.rot),ok=!why(k,a.x,a.y,S.rot)&&afford(k),ht=isNode({k})?1:isPole({k})?PW[k].top+.6:2.4,nd=nodeDir(k,a.x,a.y,S.rot),rd=nd.d;
+    else if(hv&&S.tool&&S.tool!=='rm'&&S.tool!=='zone'&&S.tool!=='belt'&&S.tool!=='cond'){const k=S.tool,[fw,fh]=dims(k,S.rot),a=anchor(k,hv,S.rot),ok=!why(k,a.x,a.y,S.rot)&&afford(k),ht=isNode({k})?1:isPole({k})?PW[k].top+.6:2.4,nd=nodeDir(k,a.x,a.y,S.rot),rd=nd.d;
       ghost.visible=true;gb.scale.set(fw,ht,fh);gb.position.set(0,ht/2,0);gl.scale.copy(gb.scale);gl.position.copy(gb.position);ghost.position.set(a.x+fw/2,0,a.y+fh/2);
       const col=ok?0x7cff9a:0xff6b5a;gm.color.set(col);gl.material.color.set(col);
       const fake={k,x:a.x,y:a.y,d:rd,du:nd.du,fw,fh};let ai=0;const as=clamp(cam.dist*.042,2.2,6),arr=(x,y,d,m,ok)=>{if(ai>=ARR.length)return;const A=ARR[ai++],o=(m==='i'?-1:1)*as*.32;A.visible=true;A.material=ok?arrM.g:arrM[m];A.position.set(x+.5+D[d][0]*o,ht+.35,y+.5+D[d][1]*o);A.rotation.set(0,-d*Math.PI/2,0);A.scale.setScalar(as)};
       if(isNode(fake)){if(k==='cross'){[rd,nd.du].forEach(d=>{arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i');arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o')})}else if(k==='merge'){[rd,(rd+1)%4,(rd+3)%4].forEach(d=>arr(a.x-D[d][0]*.9,a.y-D[d][1]*.9,d,'i'));arr(a.x+D[rd][0]*.9,a.y+D[rd][1]*.9,rd,'o')}else{arr(a.x-D[rd][0]*.9,a.y-D[rd][1]*.9,rd,'i');splitDirs(fake).forEach(d=>arr(a.x+D[d][0]*.9,a.y+D[d][1]*.9,d,'o'))}}
       else{const P=ports(fake);P.ins.forEach(p=>arr(p.x,p.y,p.d,'i',inOk(p)));P.outs.forEach(p=>arr(p.x,p.y,p.d,'o',outOk(p)))}
-      if(isNet({k})){const c=ctr(fake),r=PW[k].cov+(k==='gen'?3:.5),LK=k==='gen'?30:PW[k].link;gCov.visible=gLink.visible=true;gCov.position.set(c.x,.1,c.y);gCov.scale.set(r,1,r);gCov.material.color.set(0x7cff9a);gCov.children[0].material.color.set(0x7cff9a);gLink.position.set(c.x,.14,c.y);gLink.scale.set(LK,LK,1);
+      if(isNet({k})){const c=ctr(fake),r=PW[k].cov+(PROD[k]&&k!=='wind'?K[k].w/2:.5),LK=PROD[k]&&k!=='wind'?30:PW[k].link;gCov.visible=gLink.visible=true;gCov.position.set(c.x,.1,c.y);gCov.scale.set(r,1,r);gCov.material.color.set(0x7cff9a);gCov.children[0].material.color.set(0x7cff9a);gLink.position.set(c.x,.14,c.y);gLink.scale.set(LK,LK,1);
         const pts=[];for(const nd of S.nodes||[]){const q=ctr(nd);if(Math.hypot(q.x-c.x,q.y-c.y)<=netLink({k},nd))pts.push(c.x,PW[k].top,c.y,q.x,PW[nd.k].top,q.y)}
         gLines.geometry.dispose();gLines.geometry=new T.BufferGeometry();gLines.geometry.setAttribute('position',new T.Float32BufferAttribute(pts,3));gLines.visible=pts.length>0}}
     const hb=S.hovB||(hv&&!S.tool&&bAt(hv.x,hv.y))||(hv&&S.tool==='rm'&&bAt(hv.x,hv.y));

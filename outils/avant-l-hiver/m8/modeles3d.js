@@ -38,7 +38,8 @@ const B3DM={
         const mz=[-.13,.13].map(z=>{const o=new THREE.Object3D();o.position.set(1.9,.23,z);n.add(o);return o});A.push(['bouches',mz])}if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
       if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['tete',dyn(n)]);if(nm==='Grue')A.push(['grue',dyn(n)]);
       if(nm==='Manche')A.push(['manche',dyn(n)]);if(nm==='Coulisse')A.push(['coulisse',dyn(n),n.position.y]);if(/^Anneau\d/.test(nm))A.push(['anneau',dyn(n),+nm.slice(6)]);
-      if(/^Fumee/.test(nm))em.push({p:this.pos(n,g),rate:k==='gen'?2:.6,s0:.5,s1:k==='gen'?4:2.2,vy:1.4,life:k==='gen'?6:4,dark:k==='gen'?.25:0});
+      if(/^Fumee/.test(nm)){const big=typeof FUEL!=='undefined'&&!!FUEL[k],vap=k==='vapeur'&&nm==='Fumee';// lot D5 : panache de vapeur blanche sur la tour de refroidissement
+        em.push({p:this.pos(n,g),rate:vap?2.6:big?2:.6,s0:vap?1.2:.5,s1:vap?6:big?4:2.2,vy:vap?1.8:1.4,life:vap?5:big?6:4,dark:vap?0:k==='gen'||k==='vapeur'?.25:k==='genb'?.12:0})}
       if(n.isMesh&&n.userData.e0!==undefined&&/^(feu|cyan)/.test(n.material.name))A.push(['clignote',dyn(n),n.userData.e0])});
     if(k==='site')return this.site(s,g,b,A);
     return{em,anim(dt,t){B3DM.animer(A,b,dt,t)}}},
@@ -154,7 +155,7 @@ if(window.B3D&&B3D.ok){
         // au-delà de window.AH_TAPL cases du centre de la vue, le châssis écrit en code (40 à 120 triangles au lieu de 590 ; retour du 14/12)
         const LC={x:0,z:0,R:0};
         return{key(cam){if(!B3D.on)return'off';const R=window.AH_TAPL===undefined?40:window.AH_TAPL,k=Math.round(cam.tx/8)+','+Math.round(cam.tz/8)+','+R;if(k!==LC.k){LC.k=k;LC.x=Math.round(cam.tx/8)*8;LC.z=Math.round(cam.tz/8)*8;LC.R=R}return k},
-          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel,cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
+          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
         RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},

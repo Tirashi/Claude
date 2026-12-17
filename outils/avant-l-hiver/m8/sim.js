@@ -9,6 +9,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;GESTE.n++;GESTE.ac
 const IL=typeof ILE_T!=='undefined'?ILE_T:null;// maquette 20 : la carte de l'île entière (ile.js)
 const ECH=window.ECHELLE||1;// échelle de la carte : 2 = mêmes terres, cases deux fois plus fines (maquette 10)
 const REF=!!window.REFUGE;// maquette 11 : le Refuge, l'hiver et les raids (refuge.js)
+const BELTV=[0,1.5,3,6];// cases / s des tapis Mark I, II, III (90, 180, 360 / min ; lot D5)
 const W=IL?IL.W:200*ECH,H=IL?IL.H:88*ECH,SEASON=REF?90:180,BELT=1.5,RCOV=9,RLINK=16,SEA=-.45*ECH,SCAP=200,MCAP=200;
 const D=[[1,0],[0,1],[-1,0],[0,-1]],opp=d=>(d+2)%4;
 const SAISONS=['Printemps','Été','Automne','Hiver'];
@@ -280,6 +281,8 @@ function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},
 const canPlace=(k,x,y,d=S.rot)=>!why(k,x,y,d);
 // fusionneur, séparateur et passage se posent aussi sur un tapis : ils le remplacent et prennent son sens
 const ONBELT=['merge','split','cross'];
+const BMKC=[null,{bois:.5},{lingot:.5},{plaque:.5}];// prix d'une case de tapis Mark I, II, III
+const bmS=b=>!b.stuck&&b.mk>1?'m'+b.mk:'';// suffixe des pièces de rendu d'un tapis Mark II ou III
 function nodeDir(k,x,y,d){const ex=ONBELT.includes(k)&&bAt(x,y);if(!ex||ex.k!=='belt')return{d,du:k==='cross'?(d+1)%4:undefined};
   // séparateur sur un virage : il regarde dans le sens d'arrivée, la sortie du virage devient l'un de ses côtés (retour du 14/12)
   if(k==='split'){const sh=beltShape(ex);return{d:sh.rel&&!sh.start?(ex.d+sh.rel)%4:ex.d}}
@@ -314,8 +317,13 @@ const livNeed=()=>S.ship.state==='quai'&&LIVRAISONS[S.liv]?LIVRAISONS[S.liv].nee
 // une ligne de pylônes tirée à la souris : un tous les 12 cases (ils se relient à 16), le dernier sous le curseur
 // réseau électrique : portée de liaison (link), rayon d'alimentation (cov), hauteur des fils (top), pas d'une ligne tracée (step)
 const PW={pole:{cov:7,link:12,top:4.3,step:10},hv:{cov:9,link:30,top:7.4,step:26},gen:{cov:RCOV,link:99,top:6}};
-const isPole=b=>b.k==='pole'||b.k==='hv',isNet=b=>b.k==='gen'||b.k==='wind'||isPole(b);// wind : l'éolienne de la maquette 13 (debut.js)
-const netLink=(a,b)=>Math.min(PW[a.k].link,PW[b.k].link);// un poteau limite la liaison, même vers un pylône HT
+// sources d'énergie : kW fournis par chacune (lot D5 : energie.js en ajoute)
+// centrales à combustible : r brûlé, f secondes par unité à pleine charge, kw ; eau : il leur faut aussi de l'eau (b.eauR, energie.js)
+const FUEL={gen:{r:'charbon',f:10,kw:20}};
+const fuelKW=b=>{const F=FUEL[b.k];return b.fuel>0||(b.inv[F.r]||0)>0?F.kw*(F.eau?(b.eauR||0):1):0};
+const PROD={gen:fuelKW,wind:b=>windKW(b)};
+const isPole=b=>b.k==='pole'||b.k==='hv',isNet=b=>!!PROD[b.k]||isPole(b);// wind : l'éolienne de la maquette 13 (debut.js)
+const netLink=(a,b)=>Math.min(PW[a.k].link,PW[b.k].link)+(PW[a.k].big?Math.max(a.fw||0,a.fh||0)/2:0)+(PW[b.k].big?Math.max(b.fw||0,b.fh||0)/2:0);// big : un champ solaire se relie depuis son bord// un poteau limite la liaison, même vers un pylône HT
 function polePath(x0,y0,x1,y1,pk='pole'){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L/PW[pk].step)),out=[],seen=new Set();const st={...S.st},cost=K[pk].cost;
   for(let i=0;i<=n;i++){let x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
     // un pylône ne tombe pas sur un bâtiment : on cherche la case libre la plus proche
@@ -363,13 +371,13 @@ const missTxt=k=>missOf(k).map(([r,n])=>n+' '+rn(r)).join(' et ');
 const inOk=p=>{const t=bAt(p.x,p.y);return!!t&&feeds(t,p.x+D[p.d][0],p.y+D[p.d][1])===p.d};
 const outOk=p=>{const t=bAt(p.x,p.y);return!!t&&isNode(t)&&!(t.k==='belt'&&t.d===opp(p.d))};
 function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus de munitions : amène-lui un tapis de munitions':null;
-  if(!isMach(b))return null;if(b.k==='gen')return b.inv.charbon>0||b.fuel>0?null:'plus de charbon';
+  if(!isMach(b))return null;if(FUEL[b.k]){const F=FUEL[b.k];if(F.eau&&!(b.eauR>0))return'pas d\'eau : relie-la à une pompe par une conduite';return(b.inv[F.r]||0)>0||b.fuel>0?null:'plus de '+rn(F.r)}
   if(kwOf(b)&&!b.cov)return'pas de courant : poteau ou éolienne à moins de 7 cases';
   if(b.out.length>=2)return'sortie bouchée : rien ne prend sa production';
   const inp=recipe(b).inp;if(inp&&!b.work){const m=Object.keys(inp).filter(r=>(b.inv[r]||0)<inp[r]);if(m.length)return'attend '+m.map(rn).join(' et ')}
   if(kwOf(b)&&S.pw.r<.999)return'courant faible ('+Math.round(S.pw.r*100)+' %)'+(typeof windF==='function'&&S.b.some(q=>q.k==='wind')&&windF()<.55?' : le vent faiblit':' : il faut plus de production');
   return null}
-function cadence(b){if(R2B(b))return R2B(b).cad;if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(SAW.max,SAW.per*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
+function cadence(b){if(R2B(b))return R2B(b).cad;if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(SAW.max,SAW.per*b.n);if(FUEL[b.k])return 60/FUEL[b.k].f;return K[b.k].cad||0}
 const kwOf=b=>(K[b.k].kw||0)*(b.k==='lab'?(b.et||1):1);// 17/12 : un laboratoire consomme par étage
 const perOf=b=>(R2B(b)?R2B(b).n:b.k==='asm1'?R1[b.rec||'obus'].n:K[b.k].n)||1;// objets sortis par cycle
 const winter=()=>S.season===3;
@@ -377,11 +385,11 @@ const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 
 /* ---------- électricité ---------- */
 function power(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
-  nodes.filter(b=>(b.k==='gen'||b.k==='wind')&&b.staff).forEach(b=>on.add(b));
+  nodes.filter(b=>PROD[b.k]&&b.staff).forEach(b=>on.add(b));
   for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=netLink(nodes[i],nodes[j]))links.push([nodes[i],nodes[j]])}
   let ch=true;while(ch){ch=false;for(const[a,b]of links){if(on.has(a)!==on.has(b)){on.add(a);on.add(b);ch=true}}}
   S.links=links;S.nodes=nodes;S.on=on;let sup=0,dem=0;
-  for(const b of S.b){if(b.k==='gen'){b.cov=true;if(b.staff&&(b.fuel>0||b.inv.charbon>0))sup+=20;continue}if(b.k==='wind'){b.cov=true;if(b.staff)sup+=windKW(b);continue}
+  for(const b of S.b){if(PROD[b.k]){b.cov=true;if(b.staff){b.kwP=PROD[b.k](b);sup+=b.kwP}continue}
     const kw=kwOf(b);if(!kw){b.cov=true;continue}
     b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=PW[n.k].cov});if(b.cov&&b.staff)dem+=kw}
   S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}
@@ -434,17 +442,17 @@ function step(dt){
   for(const b of S.b){
     if(!isMach(b)&&b.k!=='stock')continue;b.work=false;
     if(b.k==='stock')continue;
-    if(b.k==='gen'){if(!b.staff)continue;if(b.fuel<=0&&b.inv.charbon>0&&S.pw.dem>0){b.inv.charbon--;b.fuel+=10;cnt(S.fl.c,'charbon')}b.work=b.fuel>0&&S.pw.dem>0;if(b.work)b.fuel-=dt*S.pw.load;continue}
+    if(FUEL[b.k]){const F=FUEL[b.k];b.fuel=b.fuel||0;if(!b.staff)continue;const go=S.pw.dem>0&&(!F.eau||(b.eauR||0)>0);if(b.fuel<=0&&(b.inv[F.r]||0)>0&&go){b.inv[F.r]--;b.fuel+=F.f;cnt(S.fl.c,F.r)}b.work=b.fuel>0&&go;if(b.work)b.fuel-=dt*S.pw.load;continue}
     const kw=kwOf(b),pf=kw?(b.cov?S.pw.r:0):1,room=b.out.length<2;b.pf=pf;
     if(b.staff&&room&&pf>0){const{inp}=recipe(b);
       const ok=!inp||Object.entries(inp).every(([r,n])=>(b.inv[r]||0)>=n);
       const slow=1;// 16/12 : l'hiver ne ralentit plus rien (reste de l'ancien concept du Refuge, malus invisible)
       if(ok){b.work=true;const per=perOf(b);b.t+=dt*pf*slow*cadence(b)/60/per;if(b.t>=1){b.t-=1;if(inp)for(const[r,n]of Object.entries(inp)){b.inv[r]-=n;cnt(S.fl.c,r,n)}const it=MAKES(b);for(let i=0;i<per;i++)b.out.push(it);cnt(S.fl.p,it,per);b.po+=per}}}
     b.stuck=b.out.length>=2}
-  const sp=BELT;S.bphase=(S.bphase+dt*sp)%1;
+  const sp=BELT,vN=BELTV[S.bmkMax||1];S.bphase=(S.bphase+dt*sp)%1;S.bph2=((S.bph2||0)+dt*BELTV[2])%1;S.bph3=((S.bph3||0)+dt*BELTV[3])%1;
   for(const b of NODES())b.moved=false;
   const wait=[];
-  for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*sp*(b.k==='merge'||b.k==='split'?1.4:1);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
+  for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*(b.k==='belt'?(b.mk>1?BELTV[b.mk]:sp):vN*(b.k==='merge'||b.k==='split'?1.4:1));if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
   // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
   // « bouché » : une case qui n'avance plus depuis 6 s ; une ligne pleine qui avance au pas de la machine d'aval n'est pas bouchée (retour du 14/12)

@@ -31,7 +31,7 @@ const ARW=['→ vers l\'est','↓ vers le sud','← vers l\'ouest','↑ vers le 
 function hookClip(){$('#cpy').onclick=copySel;$('#pst').onclick=()=>S.paste?(S.paste=false,updClip()):startPaste()}
 function updTools(){$('#tools').querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',S.tool===k);b.classList.toggle('lock',k!=='rm'&&locked(k));b.classList.toggle('poor',k!=='rm'&&!afford(k));
     const c=b.querySelector('.c');if(c){const h=costHTML(k);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h;fillIcons(c)}}});
-  if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':isPole({k:S.tool})?'Clic : un '+(S.tool==='hv'?'pylône':'poteau')+' · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
+  if($('#rotL'))$('#rotL').textContent=S.tool==='zone'?'Glisser pour tracer le quartier':S.tool==='belt'?(S.bmkMax>1?'Tapis Mark '+['','I','II','III'][S.bmk||1]+' (reprendre le tapis : changer de niveau ; tracer sur un tapis l\'améliore) · ':'')+'Glisser : ligne droite, un coude au plus ; en travers d\'un tapis : passage':isPole({k:S.tool})?'Clic : un '+(S.tool==='hv'?'pylône':'poteau')+' · glisser : une ligne reliée':ONBELT.includes(S.tool)?'Sortie '+ARW[S.rot]+' · R · ou clic sur un tapis pour le remplacer':'Sortie '+ARW[S.rot]+' · R'}
 $('#spd').innerHTML=['Pause','×1','×2','×4','Son'].map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('#spd').querySelectorAll('button').forEach(b=>b.onclick=()=>{audioInit();const i=+b.dataset.i;if(i===0)S.paused=!S.paused;else if(i===4)muted=!muted;else{S.speed=i===3?4:i;S.paused=false}});
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')};
@@ -81,7 +81,7 @@ function updInsp(){
     else if(b.k==='depot')h+=RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le poisson et le charbon des habitants vont au <b>marché aux vivres</b>, pas ici.</div>`;
     else if(b.k==='port'){h+=L('Niveau',S.tier+' / 4')+`<p>${PORTN[S.tier-1]}.</p>`;const Lv=LIVRAISONS[S.liv];if(Lv)h+=Object.entries(Lv.need).map(([r,n])=>L(RN[r]+' à bord',Math.floor(S.hold[r]||0)+' / '+n,(S.hold[r]||0)>=n?'ok':'')).join('');
       h+=`<div class="tip">Le port ne prend que ce que demande la livraison en cours : le reste attend sur les tapis. Un <b>séparateur</b> en amont envoie le surplus ailleurs (à l'entrepôt, par exemple).</div>`}
-    else if(b.k==='belt')h+=L('Transporte',b.item?rn(b.item):'rien')+L('Débit maximum',Math.round(BELT*60)+' / min')+(b.stuck?`<div class="st bad">Bouché : la suite ne prend plus rien</div>`:'');
+    else if(b.k==='belt')h+=L('Transporte',b.item?rn(b.item):'rien')+(S.bmkMax>1?L('Niveau','Mark '+['','I','II','III'][b.mk||1]):'')+L('Débit maximum',Math.round(BELTV[b.mk||1]*60)+' / min')+(b.stuck?`<div class="st bad">Bouché : la suite ne prend plus rien</div>`:'');
     else if(b.k==='merge'||b.k==='split')h+=L('Contient',b.item?rn(b.item):'rien')+(b.stuck?`<div class="st bad">Bouché</div>`:'')+`<p class="small">R pour le tourner.</p>`;
     else if(b.k==='house'){const z=S.zones.find(z=>z.id===b.zone);h+=L('Ouvriers logés','8')+L('Poisson',nf(FOOD)+' / min',z&&z.food?'ok':'bad')+L('Charbon (chauffage)',HEAT[S.season].toFixed(1).replace('.',',')+' / min',z&&z.heat?'ok':'bad');
       h+=`<div class="st ${S.happy>=.75?'ok':'bad'}">${S.happy>=.75?'Le village est content : tout le monde travaille.':S.happy>=.45?'Le village grogne : un quart des ouvriers reste chez soi.':'Le village souffre : la moitié des ouvriers reste chez soi.'}</div>`}
@@ -94,8 +94,8 @@ function updInsp(){
       h+=`<div class="tip">Un tampon se remplit quand l'amont va plus vite que l'aval, et se vide dans le cas contraire. Il ne compte pas dans les stocks : ce qu'il garde n'est pas encore arrivé.</div>`}
     else if(b.k==='wind'){const on=S.on&&S.on.has(b),w=windF();h+=L('Vent',windTxt(w))+(IL?L('Emplacement',ventLib(b.vx||ventIci(b.x,b.y))):'')+L('Puissance',nf(+windKW(b).toFixed(1))+' kW sur '+(IL?+(WIND.kw*(b.vx||1)).toFixed(1):WIND.kw)+' au plus')+(typeof sillage==='function'&&sillage(b)<1?L('Sillage','−'+Math.round(100-100*sillage(b))+' % (éoliennes trop proches)'):'')+L('Liaison',PW.wind.link+' cases')+L('Alimente',PW.wind.cov+' cases autour');
       h+=`<div class="tip">Une éolienne ne brûle rien et trahit à peine l'usine, mais elle suit le vent : quand il tombe, les machines qu'elle alimente ralentissent. L'hiver, le vent souffle plus fort.</div>`}
-    else if(b.k==='gen'){h+=L('Charbon en attente',(b.inv.charbon||0)+' / 4')+L('Puissance','20 kW')+L('Charge du réseau',Math.round(S.pw.load*100)+' %')+L('Charbon brûlé','≈ '+(6*S.pw.load).toFixed(1).replace('.',',')+' / min');
-      h+=`<div class="st ${b.work?'ok':'bad'}">${!b.staff?'Sans ouvrier':b.work?'Tourne':(b.inv.charbon||b.fuel>0)?'Au repos : personne ne tire de courant':'Plus de charbon !'}</div>`}
+    else if(FUEL[b.k]){const F=FUEL[b.k],ld=S.pw.load;h+=L(RN[F.r]+' en attente',(b.inv[F.r]||0)+' / 4')+(F.eau?L('Eau reçue',Math.round((b.eauR||0)*100)+' %',(b.eauR||0)>=.999?'ok':'bad'):'')+L('Puissance',F.kw+' kW')+L('Charge du réseau',Math.round(ld*100)+' %')+L(RN[F.r]+' brûlé','≈ '+(60/F.f*ld).toFixed(1).replace('.',',')+' / min')+(F.eau?L('Eau bue','≈ '+Math.round(F.eau*ld)+' / min'):'');
+      h+=`<div class="st ${b.work?'ok':'bad'}">${!b.staff?'Sans ouvrier':b.work?'Tourne':F.eau&&!(b.eauR>0)?'Pas d\'eau : relie-la à une pompe par une conduite':((b.inv[F.r]||0)||b.fuel>0)?'Au repos : personne ne tire de courant':'Plus de '+rn(F.r)+' !'}</div>`}
     else{const cad=cadence(b),m=mOut(b);h+=L('Produit',(m===null?'—':Math.round(m))+' / min, sur '+Math.round(cad)+' possibles',m!==null&&m<cad*.8?'bad':'ok');
       if(b.k==='drill')h+=L('Gisement',rn(b.res));if(b.k==='asm1')h+=recChooser(b);else if(b.k==='asm'&&typeof recChooser2==='function')h+=recChooser2(b);else if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
       if(kwOf(b))h+=L('Électricité',kwOf(b)+' kW'+(b.cov?(S.pw.r<1?' · '+Math.round(S.pw.r*100)+' %':''):' · aucune'),b.cov&&S.pw.r>=1?'ok':'bad');
@@ -197,13 +197,18 @@ function beltPath(x0,y0,x1,y1,axis){if(x0===x1&&y0===y1)return[[x0,y0,S.rot]];co
   const last=pts[pts.length-1][2];pts.push([x,y,last]);
   // chaque case pointe vers la suivante
   for(let i=0;i<pts.length-1;i++){const[a,b]=pts[i],[c,e]=pts[i+1];pts[i][2]=c>a?0:c<a?2:e>b?1:3}
-  let bois=S.st.bois,lin=S.st.lingot;return pts.map(([x,y,d],i)=>{const ex=bAt(x,y);let ok,cr=false;
-    if(ex&&ex.k==='belt'){cr=crossHere(pts,i,ex);ok=!cr||(bois>=K.cross.cost.bois&&lin>=K.cross.cost.lingot);if(cr&&ok){bois-=K.cross.cost.bois;lin-=K.cross.cost.lingot}}
-    else{ok=!why('belt',x,y,d)&&bois>=.5;if(ok)bois-=.5}return[x,y,d,ok,cr]})}
+  // lot D5 : le tapis du niveau choisi (S.bmk) ; tracer sur un tapis d'un niveau plus bas l'améliore
+  const mk=S.bmk||1,bc=BMKC[mk],bud=Object.assign({},S.st),pay=c=>{const e=Object.entries(c);if(!e.every(([r,n])=>(bud[r]||0)>=n))return false;for(const[r,n]of e)bud[r]-=n;return true};
+  return pts.map(([x,y,d],i)=>{const ex=bAt(x,y);let ok,cr=false;
+    if(ex&&ex.k==='belt'){cr=crossHere(pts,i,ex);ok=cr?pay(K.cross.cost):(ex.mk||1)<mk?pay(bc):true}
+    else ok=!why('belt',x,y,d)&&pay(bc);return[x,y,d,ok,cr]})}
 // le tracé traverse ce tapis tout droit et en travers : on pose un passage au lieu de le détourner
 const crossHere=(pts,i,ex)=>i>0&&i<pts.length-1&&pts[i-1][2]===pts[i][2]&&ex.d%2!==pts[i][2]%2;
-function layBelts(path){let n=0,ko=0,turned=0,cr=0;for(const[x,y,d,,cross]of path){const ex=bAt(x,y);
-    if(ex&&ex.k==='belt'){if(cross){if(place('cross',x,y,d,false,true,ex.d))cr++;else ko++;continue}if(ex.d!==d){ex.d=d;turned++;S.ver++}continue}if(place('belt',x,y,d,false,true))n++;else ko++}
+function layBelts(path){let n=0,ko=0,turned=0,cr=0,up=0;const mk=S.bmk||1;for(const[x,y,d,ok,cross]of path){const ex=bAt(x,y);
+    if(ex&&ex.k==='belt'){if(cross){if(place('cross',x,y,d,false,true,ex.d))cr++;else ko++;continue}if(ex.d!==d){ex.d=d;turned++;S.ver++}
+      if((ex.mk||1)<mk){if(ok&&Object.entries(BMKC[mk]).every(([r,q])=>(S.st[r]||0)>=q)){for(const[r,q]of Object.entries(BMKC[ex.mk||1]))S.st[r]+=q;for(const[r,q]of Object.entries(BMKC[mk]))S.st[r]-=q;ex.mk=mk;up++;S.ver++}else ko++}continue}
+    if(place('belt',x,y,d,false,true))n++;else ko++}
+  if(up){toast(up+' case'+(up>1?'s':'')+' de tapis amélioré'+(up>1?'es':'')+' en Mark '+['','I','II','III'][mk]+' ('+Math.round(BELTV[mk]*60)+' / min).','ok');if(!n)sfx('tapis')}
   if(n||turned||cr)sfx('tapis');if(n||cr)thud(.5);if(cr)toast(cr>1?cr+' passages posés : les tapis se croisent sans se mélanger.':'Passage posé : ce tapis enjambe l\'autre, chacun garde sa direction.','ok');
   if(ko)toast(ko+' cases impossibles'+(S.st.bois<.5?' : plus de bois':' (place prise, terrain ou ressources)')+'.','warn')}
 
