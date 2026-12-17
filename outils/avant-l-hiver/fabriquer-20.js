@@ -12,14 +12,15 @@ const jeu='window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=tr
 if(!jeu.includes('maquette 20 :'))throw new Error('titre du tutoriel introuvable');
 const gltf=fs.readFileSync(path.join(__dirname,'..','..','lib','GLTFLoader.js'),'utf8');
 // préchargement : la partie ne démarre qu'avec tous les modèles (un modèle qui manque garde son dessin écrit en code)
+const MV=(()=>{const c=require('crypto'),d=path.join(__dirname,'blender','modeles'),o={};for(const f of fs.readdirSync(d)){const m=f.match(/^(.+)\.glb$/);if(!m)continue;const h=c.createHash('sha1');h.update(fs.readFileSync(path.join(d,f)));const j=path.join(d,m[1]+'.jpg');if(fs.existsSync(j))h.update(fs.readFileSync(j));o[m[1]]=h.digest('hex').slice(0,8)}return o})();// empreinte de chaque modèle : l'adresse change quand il change (pas de vieux modèle en cache)
 const charge=`
 window.B3D={sc:{},on:true,ok:false};
-(function(){const N=${JSON.stringify(NOMS)},el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
+(function(){const N=${JSON.stringify(NOMS)},MV=${JSON.stringify(MV)},el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
   const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+N.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
-  Promise.all(N.map(nom=>new Promise(ok=>{const tx=tl.load('modeles/'+nom+'.jpg');tx.flipY=false;tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
-    ld.load('modeles/'+nom+'.json',g=>{const sc=g.scene,mats=new Map();
+  Promise.all(N.map(nom=>new Promise(ok=>{const tx=tl.load('modeles/'+nom+'.jpg'+(MV[nom]?'?v='+MV[nom]:''));tx.flipY=false;tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
+    ld.load('modeles/'+nom+'.json'+(MV[nom]?'?v='+MV[nom]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps')corps=true;
         if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});

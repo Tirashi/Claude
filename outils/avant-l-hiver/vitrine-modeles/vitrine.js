@@ -90,8 +90,8 @@ let puffI=0;function puff(p,taille){const q=PUFFS[puffI++%PUFFS.length];q.s.visi
 
 const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
 function charge(id){if(CACHE[id])return CACHE[id];
-  CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg');tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
-    loader.load('modeles/'+id+'.json',g=>{const sc=g.scene,mats=new Map();
+  CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''));tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+    loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
         if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});
