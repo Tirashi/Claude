@@ -813,29 +813,36 @@ def cargo():
     enveloppe([(XF, YB, -W), (XF, YB, W), (XF, YT, -W), (XF, YT, W), (XN, YT, -.07), (XN, YT, .07), (XN, YT - .05, -.07), (XN, YT - .05, .07)], 'coque', 'nezC', .015)
     enveloppe([(XF + .02, YT - .005, -W + .03), (XF + .02, YT - .005, W - .03), (XF + .3, YT - .005, -.17), (XF + .3, YT - .005, .17),
                (XF + .02, YT + .012, -W + .03), (XF + .02, YT + .012, W - .03), (XF + .3, YT + .012, -.17), (XF + .3, YT + .012, .17)], 'graphite', 'plaqueNez')
-    for (y, z, L) in ((.51, .1, .5), (.46, -.1, .4)):                              # les deux antennes, devant le nez
-        cyl(.012, L, XN - .2, y, z, 'graphite', 8, 0, 'antenne', 'x'); sphere(.02, XN - .2 + L, y, z, 'feu', 8, 6, 'bouAntenne')
+    for (y, z, L) in ((.5, .07, .78), (.46, -.07, .66)):                           # les deux antennes, qui sortent du dessous du nez
+        cyl(.016, .06, .78, y, z, 'graphite', 10, 0, 'baseAnt', 'x', r2=.016); cyl(.011, L, .8, y, z, 'graphite', 8, 0, 'antenne', 'x')
+        sphere(.02, .8 + L, y, z, 'feu', 8, 6, 'bouAntenne')
     # pince d'accroche sur le dos
     box(.27, .06, .2, 0, YT, 0, 'graphite', .015, 'socleP'); box(.12, .02, .12, 0, YT + .06, 0, 'orange', .005, 'anneauP')
     for s_ in (-1, 1): box(.5, .015, .015, .3, YT + .005, s_ * .16, 'lumBleu', 0, 'filetC')
     # gros bloc arrière : du sol (0) au-dessus de la coque (0,855)
     XB0, XB1 = -1.035, -.6
-    box(XB1 - XB0, .855, 2 * W + .04, (XB0 + XB1) / 2, 0, 0, 'coque', .04, 'blocC', seg=2)
+    box(XB1 - XB0, YT, 2 * W + .04, (XB0 + XB1) / 2, 0, 0, 'coque', .04, 'blocC', seg=2)
+    XC = -.43                                                                        # le haut du bloc avance : c'est la cabine
+    box(XC - XB0, .855 - YT, 2 * W + .04, (XB0 + XC) / 2, YT, 0, 'coque', .04, 'cabineC', seg=2)
     box(XB1 - XB0 + .01, .05, 2 * W + .05, (XB0 + XB1) / 2, .6, 0, 'orange', .005, 'bandeBloc')
     for s_ in (-1, 1): box(.2, .1, .015, (XB0 + XB1) / 2, .4, s_ * (W + .025), 'graphite', 0, 'numeroC')
-    # passerelle vitrée sur l'avant du haut du bloc
-    box(.13, .24, .36, -.535, .615, 0, 'coqueF', .03, 'passerelle')
-    box(.02, .09, .3, -.468, .72, 0, 'vitre', .005, 'vitreP')
-    for s_ in (-1, 1): box(.08, .07, .015, -.535, .73, s_ * .185, 'vitre', 0, 'vitrePc')
-    sphere(.025, -.85, .875, 0, 'feu', 8, 6, 'baliseC')
+    # vitres de la cabine (face avant et côtés), dôme de capteurs et mât sur le toit
+    box(.02, .09, .4, XC + .005, .72, 0, 'vitre', .005, 'vitreP')
+    for s_ in (-1, 1):
+        box(.22, .07, .015, XC - .14, .73, s_ * (W + .022), 'vitre', 0, 'vitrePc')
+        box(.03, .03, .02, XC - .02, .66, s_ * (W + .025), 'lumVerte' if s_ > 0 else 'feu', 0, 'feuNav')
+    sphere(.06, -.75, .855, 0, 'coqueF', 14, 8, 'dome'); cyl(.012, .22, -.95, .855, .12, 'graphite', 6, 0, 'mat'); sphere(.02, -.95, 1.08, .12, 'feu', 8, 6, 'baliseC')
+    box(.18, .03, .16, -.6, .855, -.1, 'graphite', .01, 'trappeToit')
     # ailerons sur le bas du bloc, de chaque côté : une plaque, trois ailettes en éventail (vue de face du croquis)
     xa = (XB0 + XB1) / 2
     for s_ in (-1, 1):
-        zp = s_ * (W + .04)
-        box(.3, .26, .03, xa, .03, zp, 'graphite', .008, 'plaqueA')
-        for (y0, y1, dz) in ((.27, .4, .14), (.16, .16, .17), (.05, -.06, .14)):
-            ailette(xa, .26, (y0, zp), (y1, zp + s_ * dz), .025, 'coque', 'ailetteA')
-        box(.06, .03, .03, xa + .12, .15, zp + s_ * .17, 'orange', .005, 'boutA')
+        z0 = s_ * (W + .02); zp = s_ * (W + .17)                                      # flanc du bloc, plaque écartée
+        box(.2, .04, abs(zp - z0), xa, .145, (z0 + zp) / 2, 'graphite', .008, 'barreA')
+        box(.28, .28, .03, xa, .025, zp, 'coque', .008, 'plaqueA')
+        box(.285, .04, .035, xa, .13, zp, 'orange', .004, 'bandeA')
+        ailette(xa, .24, (.29, zp), (.45, zp + s_ * .13), .025, 'coque', 'ailetteA')
+        ailette(xa, .24, (.035, zp), (-.12, zp + s_ * .13), .025, 'coque', 'ailetteA')
+        for y in (.45, -.12): box(.05, .03, .03, xa + .1, y - .015, zp + s_ * .13, 'orange', .005, 'boutA')
     # réacteur derrière le bloc, et son renfort en triangle
     box(.565, .165, .26, XB0 - .28, .33, 0, 'coqueF', .03, 'reacteur')
     for s_ in (-1, 1):
@@ -843,6 +850,18 @@ def cargo():
         cyl(.045, .02, XB0 - .37, .366, s_ * .17, 'chaud', 16, 0, 'feuN', 'x')
     cyl(.07, .04, XB0 - .6, .41, 0, 'graphite', 18, .005, 'tuyere', 'x'); cyl(.06, .01, XB0 - .605, .41, 0, 'chaud', 18, 0, 'feuR', 'x')
     enveloppe([(XB0 - .225, .495, -.08), (XB0 - .225, .495, .08), (XB0, .495, -.08), (XB0, .495, .08), (XB0, .735, -.08), (XB0, .735, .08)], 'coque', 'renfort', .01)
+    # détails de coque : joints de panneaux, grilles, trappe, propulseurs d'attitude, attaches du conteneur
+    for x in (-.35, .05, .4):
+        for s_ in (-1, 1): box(.012, YT - YB - .04, .012, x, YB + .02, s_ * (W + .003), 'graphite', 0, 'joint')
+    for s_ in (-1, 1):
+        box(.16, .08, .012, .22, YB + .12, s_ * (W + .004), 'graphite', 0, 'grille')
+        for k in range(3): box(.14, .008, .014, .22, YB + .135 + k * .02, s_ * (W + .006), 'acierC', 0, 'lame')
+        box(.08, .1, .014, -.15, YB + .12, s_ * (W + .004), 'orange', 0, 'numeroCoque')
+        for x in (XF - .08, XB0 + .06): box(.06, .05, .05, x, YT - .07, s_ * (W + .02), 'graphite', .01, 'rcs')
+        box(.3, .015, .015, -.82, .34, s_ * (W + .022), 'lumBleu', 0, 'filetBloc')
+    box(.22, .012, .2, .3, YT, 0, 'coqueF', .005, 'trappe'); box(.03, .02, .1, .2, YT + .012, 0, 'graphite', 0, 'poignee')
+    for x in (XB1 + .05, XF - .17):
+        box(.06, .05, 2 * W - .06, x, YB - .05, 0, 'graphite', .01, 'attache')
     # montant sous l'avant de la coque
     box(.1, YB, 2 * W - .04, XF - .05, 0, 0, 'coque', .02, 'montant')
     box(.11, .03, 2 * W - .03, XF - .05, .08, 0, 'orange', .005, 'bandeM')
