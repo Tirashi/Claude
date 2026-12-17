@@ -1,6 +1,16 @@
 /* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
+  {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
+    ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
+    ['vapeur','Centrale à vapeur','7 × 7','Chaudière haute (charbon par la trappe arrière), tour de refroidissement au panache blanc, salle des turbines, cheminée et bâche d\'eau. Charbon + eau : 60 kW.'],
+    ['pompe','Pompe à eau','3 × 3','Moteur sur son massif, colonne d\'aspiration qui plonge vers la mer à l\'arrière, brides de conduite sur les trois autres côtés.'],
+    ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
+    ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
+    ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux et plateforme d\'appontage : ses vaisseaux portent une ressource d\'une tour à l\'autre.'],
+    ['basechasseurs','Base de chasseurs','—','Aire d\'envol des chasseurs qui interceptent les pillards.'],
+    ['chasseur','Chasseur','—','Petit chasseur de défense.'],
+  ]},
   {id:'usines',nom:'Usines',l:[
     ['foreuse','Foreuse','4 × 4','Boîtier posé sur le gisement, tête qui tourne, fenêtre sur le minerai ; le minerai sort par la bouche avant.'],
     ['forestiere','Exploitation forestière','4 × 4','Scie fermée dont on voit la lame, grappin qui tient une grume, pile de grumes ; les rondins sortent devant.'],
