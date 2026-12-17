@@ -472,7 +472,10 @@ def forestiere():
     for x in (-1.02, .82): box(.07, .5, .55, x, B, -1.58, 'graphite', .01, 'butee')
     # devant : porte, armoire, panneau ; échelle ; côté gauche : ouïes
     Zf = D / 2 + .01
-    box(.42, .62, .04, .3, B + .1, Zf, 'graphite', .02, 'porteFo'); box(.2, .14, .02, .3, B + .52, Zf + .025, 'vitre', 0, 'hublotPorte')
+    _percer(.3, D / 2, 0, B - .01, B + .82, .58, noms=('bandeC', 'jupeC'))          # le bandeau et la jupe s'arrêtent à la porte
+    box(.5, .8, .06, .3, B, Zf + .01, 'graphite', .02, 'cadrePorte')
+    box(.4, .72, .04, .3, B, Zf + .03, 'coqueF', .02, 'porteFo'); box(.2, .14, .02, .3, B + .5, Zf + .055, 'vitre', 0, 'hublotPorte')
+    box(.03, .1, .03, .44, B + .34, Zf + .06, 'jaune', 0, 'poigneePorte')
     box(.3, .34, .1, -.25, B + .2, Zf + .03, 'coqueF', .02, 'armoireFo'); box(.1, .1, .02, -.25, B + .44, Zf + .085, 'jaune', 0, 'panneauDanger')
     echelle(-.85, Zf + .02, B, Y, 'z', cage=False, m='jaune')
     for z in (-.5, .3):
