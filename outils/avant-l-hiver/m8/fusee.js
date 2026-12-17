@@ -114,7 +114,8 @@ function taskPt(g){if(g.ab)return{x:g.x+.5,z:g.y+.5,y:5.4};if(g.rep){const c=ctr
   return{x:g.x+g.fw/2,z:g.y+g.fh/2,y:fzPetit(g.k)?(PW[g.k]?PW[g.k].top+1.3:1.9):(GH_H[g.k]||4)+1.7}}
 const buildT=g=>fzPetit(g.k)?DRN.belt:clamp(.5+.04*g.fw*g.fh,.6,2.6);
 function cdStep(dt){
-  for(const d of S.cd){const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
+  for(const d of S.cd){if(d.st==='ronde')continue;// au repos, en l'air (drones.js)
+    const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
     const suite=()=>{d.ti++;if(d.ti<d.task.length){d.st='go';return}if(d.load){d.task=[];d.st='back';return}const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}else{d.task=[];d.st='back'}};
     if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}continue}
     if(d.st==='back'){const p=padPos(h,d.pad),dx=p.x-d.x,dz=p.z-d.z,L=Math.hypot(dx,dz),v=DRN.v*dt;d.y+=((L<2.5?p.y:DRN.alt)-d.y)*Math.min(1,dt*3);
@@ -367,7 +368,7 @@ if(FUSEE){
     prog:()=>Object.entries(siteNeed()).map(([r,q])=>Math.min(q,Math.floor(S.site.have[r]||0))+'/'+q+' '+rn(r)).join(' · '),done:()=>S.site.ph!=='charge',lire:()=>`
     <p>${S.atk?'Attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' détruit'+(S.atk.kills>1?'s':'')+'. ':''}Cap sur la fusée ! Le <b>site de lancement</b> attend le premier satellite : <b>20 plaques, 20 béton et 20 lingots</b>, livrés par tapis dans ses <b>trémies</b> (ses cinq trappes, côté ouest et sur les côtés).</p>
     <p>Les <b>plaques</b> : une assembleuse I réglée sur « Plaques de fer » (dans sa fiche) fait 2 plaques avec 3 lingots.</p>
-    ${siteLoin()?'<p>Le site est sur le <b>cap est</b>, loin de ton usine : chaque hangar ne bâtit qu\'à '+DRN.range+' cases. Pose des <b>hangars en chaîne</b> vers le site (la balise montre le suivant) : leurs drones bâtiront sur tout le chemin, et le stock reste commun. Ensuite, un long tapis… ou une petite usine près du site, sur les gisements du chemin.</p>':''}
+    ${siteLoin()?'<p>Le site est sur le <b>cap est</b>, loin de ton usine : chaque hangar ne bâtit qu\'à '+DRN.range+' cases. Pose des <b>hangars en chaîne</b> vers le site (la balise montre le suivant) : leurs drones bâtiront sur tout le chemin, et le stock reste commun. Ensuite, un long tapis, une petite usine près du site… ou des <b>tours logistiques</b> (recherche) : une en offre près de l\'usine, une en demande près du site, et leurs vaisseaux font la navette.</p>':''}
     <p class="small">Le menu de construction est maintenant complet.</p>`},
   {id:'lance',t:'11. Le lancement',ouvre:'*',at:'site',obj:'Lancer le satellite',prog:()=>S.site.ph==='pret'?'bouton « Lancer » en haut':S.site.ph==='compte'?'T − '+Math.ceil(S.site.t)+' s':'décollage !',done:()=>S.site.ph==='fait',lire:()=>`
     <p>Tout est à bord. Appuie sur <b>Lancer le satellite</b>, en haut au centre (ou dans la fiche du site). Compte à rebours de 10 secondes.</p>

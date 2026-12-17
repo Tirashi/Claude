@@ -15,7 +15,7 @@
     const terr=[];for(let i=0;i<S.g.length;i++)if(S.g[i].t!==T0[i])terr.push(i,S.g[i].t);
     const site=S.site?{stage:S.site.stage,have:S.site.have,ph:S.site.ph==='compte'||S.site.ph==='vol'?'pret':S.site.ph}:null;
     return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
-      b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno,b.et]),rch:window.AH_RCH?AH_RCH.etat():null,
+      b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno,b.et,b.niv,b.mode]),rch:window.AH_RCH?AH_RCH.etat():null,
       gh:(S.gh||[]).map(g=>[g.k,g.x,g.y,g.d,g.du,g.rec]),ab:(S.ab||[]).filter(a=>!a.gone).map(a=>[a.x,a.y]),terr,
       tu:S.tu?{i:S.tu.i,off:S.tu.off,freeze:S.tu.freeze}:null}}
   function sauver(){if(!S||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
@@ -32,8 +32,8 @@
     for(let i=0;i<P.terr.length;i+=2){const c=S.g[P.terr[i]];if(!c)continue;const av=c.t;c.t=P.terr[i+1];
       if(av==='foret'&&c.t!=='foret'&&R3&&R3.couper){const n=P.terr[i];R3.couper(n%W,(n/W)|0)}}
     if(P.dep&&K.depot)K.depot.cost=P.dep;
-    for(const[k,x,y,d,du,rec,res,n,inv,hno,et]of P.b){if(!K[k])continue;const b=placeRaw(k,x,y,d,true,true,du);if(!b)continue;
-      if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno;if(et)b.et=et}
+    for(const[k,x,y,d,du,rec,res,n,inv,hno,et,niv,mode]of P.b){if(!K[k])continue;const b=placeRaw(k,x,y,d,true,true,du);if(!b)continue;
+      if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno;if(et)b.et=et;if(niv)b.niv=niv;if(mode){b.mode=mode;b.resv=0}}
     // les plans en attente : leur prix est déjà dans les stocks sauvegardés
     const st0=Object.assign({},S.st);for(const r in S.st)S.st[r]=1e9;
     for(const[k,x,y,d,du,rec]of P.gh){if(!K[k])continue;const g=place(k,x,y,d,false,true,du);if(g&&rec!==undefined)g.rec=rec}

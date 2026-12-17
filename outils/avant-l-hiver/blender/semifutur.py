@@ -362,6 +362,75 @@ def hangar():
             x, z = (ux * 4, o) if ux else (o, uz * 4)
             bouche(x, z, face, True, 4 - W / 2, charges[k % 4]); k += 1
 
+# ---------------------------------------------------------------- hangar II (lot D4, 17/12) : même empreinte et mêmes trappes,
+# plus haut ; quatre aires sur le toit et deux baies éclairées sur les flancs, avec un balcon où se pose un drone (6 drones)
+H2_H = 3.9
+def hangar2():
+    B = socleC(7.86, 7.86); W, H = 5.6, H2_H
+    corps(W, H, W, 0, B, 0, 'bleuV', yb=.3)
+    box(W + .1, .1, W + .1, 0, B + 1.75, 0, 'bleuV', .02, 'bandeC')                    # second bandeau, à mi-hauteur
+    Y = B + H
+    for (sx, sz) in ((1, 1), (1, -1), (-1, 1), (-1, -1)): box(.05, H - .5, .05, sx * (W / 2 + .005), B + .25, sz * (W / 2 - .3), 'lumBleu', 0, 'feuAngle')
+    for (a, b, x, z) in ((W, .12, 0, W / 2 - .06), (W, .12, 0, -W / 2 + .06), (.12, W - .24, W / 2 - .06, 0), (.12, W - .24, -W / 2 + .06, 0)):
+        box(a, .14, b, x, Y, z, 'graphite', .01, 'acrotere')
+    for (x, z) in ((-1.35, -1.35), (1.35, -1.35), (-1.35, 1.35), (1.35, 1.35)):
+        cyl(.9, .05, x, Y, z, 'graphite', 32, .01, 'aire'); tore(.78, .03, x, Y + .055, z, 'lumBleu', 32, 4, 'cercleAire')
+        for s_ in (-1, 1): box(.08, .012, .5, x + s_ * .18, Y + .05, z, 'peinture', 0, 'marqueH')
+        box(.36, .012, .08, x, Y + .05, z, 'peinture', 0, 'marqueH')
+    # mât central : antenne et balise
+    cyl(.22, .9, 0, Y, 0, 'coque', 16, .02, 'mat'); cyl(.28, .1, 0, Y + .9, 0, 'graphite', 16, .01, 'chapeau')
+    cyl(.015, .7, 0, Y + 1.0, 0, 'graphite', 6, 0, 'antenne'); sphere(.05, 0, Y + 1.72, 0, 'feu', 8, 6, 'baliseH')
+    # deux baies sur les flancs (+z et -z) : ouverture éclairée, auvent, balcon avec son aire
+    yb0, yb1 = B + 2.1, B + 3.45
+    for sz in (1, -1):
+        z = sz * W / 2
+        box(2.3, yb1 - yb0, .06, 0, yb0, z + sz * .005, 'noir', 0, 'baie')                         # le fond sombre
+        box(2.1, yb1 - yb0 - .2, .04, 0, yb0 + .1, z + sz * .03, 'lumBleu', 0, 'baieLum')           # l'intérieur éclairé
+        for x in (-1.2, 1.2): box(.14, yb1 - yb0 + .1, .16, x, yb0 - .05, z + sz * .05, 'graphite', .01, 'montantBaie')
+        box(2.6, .14, .7, 0, yb1, z + sz * .3, 'graphite', .02, 'auventBaie')
+        box(1.9, .08, 1.0, 0, yb0 - .08, z + sz * .5, 'graphite', .02, 'balcon')
+        cyl(.42, .03, 0, yb0, z + sz * .55, 'graphite', 28, .005, 'aireBaie'); tore(.36, .02, 0, yb0 + .03, z + sz * .55, 'lumBleu', 28, 4, 'cercleBaie')
+        for x in (-.85, .85): poutre((x, yb0 - .08, z + sz * .95), (x, yb0 - .7, z + sz * .05), .06, .06, 'graphite', 'jambeBalcon')
+        for x in (-.95, .95): sphere(.04, x, yb0 + .02, z + sz * .98, 'cyan', 8, 6, 'feuBalcon')
+    avant = set(bpy.data.objects); poser(drone, -1.35, Y + .03, -1.35)
+    dp = vide('DronePose', 0, 0, 0)
+    for o in [o for o in bpy.data.objects if o not in avant and o is not dp and o.parent is None]: enfant(o, dp)
+    charges = (('minFer', 'roc'), ('acierC', 'lingot'), ('bois', 'rondin'), ('betonC', 'bloc'))
+    k = 0
+    for face, (ux, uz) in (('+x', (1, 0)), ('-x', (-1, 0)), ('+z', (0, 1)), ('-z', (0, -1))):
+        for o in (-1.5, 1.5):
+            x, z = (ux * 4, o) if ux else (o, uz * 4)
+            bouche(x, z, face, True, 4 - W / 2, charges[k % 4]); k += 1
+
+# ---------------------------------------------------------------- tour logistique (5 × 5, lot D4) : socle à trappes, mât,
+# plateforme à deux aires pour les vaisseaux de transport ; entrées à l'arrière et sur les côtés, sortie devant
+TOUR_Y = None
+def tourlog():
+    B = socleC(4.86, 4.86); W, H = 3.0, 1.5
+    corps(W, H, W, 0, B, 0, 'bleuV', yb=.3)
+    Y = B + H
+    box(W - .4, .06, W - .4, 0, Y, 0, 'graphite', .02, 'toitBase')
+    # le mât : fût clair, anneaux lumineux, nervures
+    cyl(.6, 3.0, 0, Y, 0, 'coque', 24, .03, 'fut')
+    for h in (.6, 1.5, 2.4): tore(.62, .035, 0, Y + h, 0, 'lumBleu', 32, 4, 'anneauFut')
+    for a in range(4):
+        x, z = math.cos(a * math.pi / 2 + math.pi / 4) * .6, math.sin(a * math.pi / 2 + math.pi / 4) * .6
+        box(.1, 3.0, .1, x, Y, z, 'graphite', .01, 'nervure')
+    P = Y + 3.0
+    cyl(1.15, .25, 0, P - .25, 0, 'graphite', 32, .02, 'coupelle', r2=.62)
+    cyl(1.55, .12, 0, P, 0, 'graphite', 40, .02, 'plateforme')
+    tore(1.52, .035, 0, P + .14, 0, 'lumBleu', 48, 4, 'bordPlateforme')
+    for x in (-.78, .78):
+        cyl(.6, .03, x, P + .12, 0, 'peinture', 28, .005, 'aireT'); tore(.52, .02, x, P + .15, 0, 'lumBleu', 28, 4, 'cercleT')
+        box(.36, .012, .07, x, P + .15, 0, 'graphite', 0, 'marqueT')
+    for z in (-1.2, 1.2): cyl(.02, .6, 0, P + .12, z, 'graphite', 6, 0, 'antenneT'); sphere(.045, 0, P + .74, z, 'feu', 8, 6, 'baliseT')
+    for z in (-1, 1): box(.9, .5, .06, W / 2 + .03 - .45, B + .6, z * .9, 'graphite', .01, 'ecran')     # écrans de façade
+    bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('acierC', 'lingot'))
+    bouche(0, 2.5, '+z', True, 2.5 - W / 2, ('acierC', 'lingot'))
+    bouche(0, -2.5, '-z', True, 2.5 - W / 2, ('acierC', 'lingot'))
+    bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('acierC', 'lingot'))
+    print('  plateforme de la tour à', round(P + .12, 3))
+
 # ---------------------------------------------------------------- aire de stockage (5 × 4) : silo tampon et jauges
 def stockage():
     B = socleC(4.86, 3.86); W, H, D = 3.0, 1.25, 2.6
@@ -851,7 +920,7 @@ MODELES = {
     'centrale': (centrale, dict(taille=1024)),
     'poteau': (poteau, dict(taille=512)),
     'pylone': (pylone, dict(taille=512)),
-    'hangar': (hangar, dict(taille=1536)),
+    'hangar': (hangar, dict(taille=1536)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
     'stockage': (stockage, dict(taille=1024)),
     'canon': (canon, dict(taille=1024)),
     'site': (site, dict(taille=2048, distance=1.6)),

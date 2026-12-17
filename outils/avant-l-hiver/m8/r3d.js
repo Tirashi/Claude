@@ -655,7 +655,8 @@ function R3D(){
     for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
       // un passage change de modèle quand un voisin rejoint ou quitte son pont (16/12)
       if(b.k==='cross'&&BR.has(b.id)&&typeof crossSeg==='function'){const o=BR.get(b.id),sg=crossSeg(b);if(o.seg!==undefined&&o.seg!==sg){uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}}
-      if(!BR.has(b.id)){const o=mkBuilding(b);if(b.k==='cross'&&typeof crossSeg==='function')o.seg=crossSeg(b);BR.set(b.id,o)}}
+      if(BR.has(b.id)&&(BR.get(b.id).niv||1)!==(b.niv||1)){const o=BR.get(b.id);uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}// hangar II (17/12)
+      if(!BR.has(b.id)){const o=mkBuilding(b);if(b.k==='cross'&&typeof crossSeg==='function')o.seg=crossSeg(b);o.niv=b.niv||1;BR.set(b.id,o)}}
     for(const[id,o]of BR)if(!seen.has(id)){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
     firstSync=false}
   const DUST={life:1.4,s0:.5,s1:2.4,vy:.5,dust:1};

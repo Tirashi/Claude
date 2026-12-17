@@ -4,11 +4,11 @@
 // (node outils/avant-l-hiver/glb-en-json.js <dossier> les prépare). Touche M : revenir aux modèles écrits en code.
 // Usage : node outils/avant-l-hiver/fabriquer-20.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'m8');
-const NOMS=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','stockage','canon','site',
+const NOMS=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','hangar2','tourlog','stockage','canon','site',
   'fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin','i-fer','i-cuivre','i-charbon','i-calcaire','drone','saboteur','barge','chasseur','basechasseurs',
   'tapis','tapis-virage','pin','pin2','sapin','bouleau','pin-lod','pin2-lod','sapin-lod','bouleau-lod','buisson','souche','rochers','gisement-fer','gisement-cuivre','gisement-charbon','gisement-calcaire',
   ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton','obus'].map(r=>'r-'+r)];
-const jeu='window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;window.CHASSE=true;\n'+['ile.js','sim.js','plan.js','r3d.js','style.js','refuge.js','beton.js','debut.js','fusee.js','modeles3d.js','ressenti.js','confort.js','gisements.js','chasse.js','recherche.js','deblocage.js','ui.js','qol.js','menu.js','bandeau.js','raccourcis.js','sauvegarde.js'].map(f=>fs.readFileSync(path.join(ici,f),'utf8')).join('\n').replace("{id:'intro',t:'Avant l\\'hiver',","{id:'intro',t:'Avant l\\'hiver · maquette 20 : l\\'île entière',");
+const jeu='window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;window.CHASSE=true;\n'+['ile.js','sim.js','plan.js','r3d.js','style.js','refuge.js','beton.js','debut.js','fusee.js','modeles3d.js','ressenti.js','confort.js','gisements.js','chasse.js','recherche.js','deblocage.js','drones.js','ui.js','qol.js','menu.js','bandeau.js','raccourcis.js','sauvegarde.js'].map(f=>fs.readFileSync(path.join(ici,f),'utf8')).join('\n').replace("{id:'intro',t:'Avant l\\'hiver',","{id:'intro',t:'Avant l\\'hiver · maquette 20 : l\\'île entière',");
 if(!jeu.includes('maquette 20 :'))throw new Error('titre du tutoriel introuvable');
 const gltf=fs.readFileSync(path.join(__dirname,'..','..','lib','GLTFLoader.js'),'utf8');
 // préchargement : la partie ne démarre qu'avec tous les modèles (un modèle qui manque garde son dessin écrit en code)
