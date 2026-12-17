@@ -846,7 +846,7 @@ def cargo(var='cvm'):
     xa, ca = (XB0 + XB1) / 2 - .02, .4                                              # milieu et corde, sur la longueur du bloc arrière
     ym, hp = (YB + YT) / 2, .4                                                      # hauteur de la barre, hauteur de la plaque
     for s_ in (-1, 1):
-        z0, zp = s_ * (W + .02), s_ * (W + .26)
+        z0, zp = s_ * (W + .02), s_ * (W + .4)
         box(.16, .045, abs(zp - z0), xa, ym - .022, (z0 + zp) / 2, 'graphite', .008, 'barreA')
         box(ca, hp, .03, xa, ym - hp / 2, zp, 'coque', .008, 'plaqueA')
         box(ca + .005, .05, .035, xa, ym - .025, zp, 'orange', .004, 'bandeA')
