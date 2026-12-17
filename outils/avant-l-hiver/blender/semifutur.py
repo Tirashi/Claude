@@ -798,47 +798,59 @@ def drone():
         box(.42, .03, .04, 0, .02, s_ * .18, 'coqueF', .01, 'patin')
     for s_ in (-1, 1): poutre((.1, .3, s_ * .06), (.2, .16, s_ * .07), .035, .035, 'graphite', 'pince'); box(.025, .06, .025, .2, .12, s_ * .07, 'bleuV', 0, 'doigt')
 def cargo():
-    """vaisseau-cargo des tours logistiques (refait le 17/12 d'après la référence « PM Delivery ») : une longue coque claire
-       d'un seul tenant en haut, liseré orange ; dessous, le nez de pilotage devant (+x, pare-brise sur la face avant),
-       le bloc des réacteurs derrière, et entre les deux le conteneur logé sous la coque (vide « Conteneur », teinté et
-       montré par le jeu). Origine sous le conteneur ; la pince d'accroche est sur le dos, son dessus à 0,76."""
-    YB, YT = .42, .62                                                               # bas et haut de la coque
-    box(2.0, YT - YB, .46, 0, YB, 0, 'coque', .07, 'coqueC', seg=3)
-    box(2.02, .035, .47, 0, YB + .02, 0, 'orange', .01, 'lisere')
-    box(1.2, .05, .26, -.1, YT, 0, 'coqueF', .02, 'dosC')
-    for s_ in (-1, 1): box(1.0, .015, .015, -.1, YT + .02, s_ * .14, 'lumBleu', 0, 'filetC')
-    box(.18, .05, .18, 0, YT + .05, 0, 'graphite', .015, 'socleP'); cyl(.055, .04, 0, YT + .1, 0, 'orange', 14, .005, 'anneauP')
-    poutre((.78, YT - .01, 0), (.98, YB + .06, 0), .32, .04, 'vitre', 'vitreC')        # pare-brise incliné sur l'avant de la coque
+    """vaisseau-cargo des tours logistiques, d'après le croquis de l'utilisateur (18/12), vu de profil, nez vers +x :
+       une longue coque à nez en coin (dessus plat, dessous qui remonte) avec deux antennes devant ; à l'arrière un gros
+       bloc qui dépasse en haut (passerelle vitrée sur son avant) et en bas (ailerons de chaque côté : une plaque et trois
+       ailettes en éventail) ; derrière lui le réacteur, avec un renfort en triangle ; un montant sous l'avant de la coque ;
+       entre le bloc et le montant, la zone du conteneur (vide « Conteneur », teinté et montré par le jeu).
+       Origine sous le conteneur, au droit de la pince d'accroche (dessus à 0,69)."""
+    W = .25                                                                          # demi-largeur de la coque
+    YB, YT = .315, .63                                                               # bas et haut de la coque
+    XR, XF, XN = -1.035, .615, 1.14                                                  # arrière et avant de la coque, pointe du nez
+    box(XF - XR, YT - YB, 2 * W, (XR + XF) / 2, YB, 0, 'coque', .04, 'coqueC', seg=2)
+    box(XF - XR - .3, .03, 2 * W + .01, (XR + XF) / 2 + .15, YB + .05, 0, 'orange', .005, 'lisere')
+    # nez en coin : dessus plat dans le prolongement, dessous qui remonte vers la pointe, un peu plus étroit au bout
+    enveloppe([(XF, YB, -W), (XF, YB, W), (XF, YT, -W), (XF, YT, W), (XN, YT, -.07), (XN, YT, .07), (XN, YT - .05, -.07), (XN, YT - .05, .07)], 'coque', 'nezC', .015)
+    enveloppe([(XF + .02, YT - .005, -W + .03), (XF + .02, YT - .005, W - .03), (XF + .3, YT - .005, -.17), (XF + .3, YT - .005, .17),
+               (XF + .02, YT + .012, -W + .03), (XF + .02, YT + .012, W - .03), (XF + .3, YT + .012, -.17), (XF + .3, YT + .012, .17)], 'graphite', 'plaqueNez')
+    for (y, z, L) in ((.51, .1, .5), (.46, -.1, .4)):                              # les deux antennes, devant le nez
+        cyl(.012, L, XN - .2, y, z, 'graphite', 8, 0, 'antenne', 'x'); sphere(.02, XN - .2 + L, y, z, 'feu', 8, 6, 'bouAntenne')
+    # pince d'accroche sur le dos
+    box(.27, .06, .2, 0, YT, 0, 'graphite', .015, 'socleP'); box(.12, .02, .12, 0, YT + .06, 0, 'orange', .005, 'anneauP')
+    for s_ in (-1, 1): box(.5, .015, .015, .3, YT + .005, s_ * .16, 'lumBleu', 0, 'filetC')
+    # gros bloc arrière : du sol (0) au-dessus de la coque (0,855)
+    XB0, XB1 = -1.035, -.6
+    box(XB1 - XB0, .855, 2 * W + .04, (XB0 + XB1) / 2, 0, 0, 'coque', .04, 'blocC', seg=2)
+    box(XB1 - XB0 + .01, .05, 2 * W + .05, (XB0 + XB1) / 2, .6, 0, 'orange', .005, 'bandeBloc')
+    for s_ in (-1, 1): box(.2, .1, .015, (XB0 + XB1) / 2, .4, s_ * (W + .025), 'graphite', 0, 'numeroC')
+    # passerelle vitrée sur l'avant du haut du bloc
+    box(.13, .24, .36, -.535, .615, 0, 'coqueF', .03, 'passerelle')
+    box(.02, .09, .3, -.468, .72, 0, 'vitre', .005, 'vitreP')
+    for s_ in (-1, 1): box(.08, .07, .015, -.535, .73, s_ * .185, 'vitre', 0, 'vitrePc')
+    sphere(.025, -.85, .875, 0, 'feu', 8, 6, 'baliseC')
+    # ailerons sur le bas du bloc, de chaque côté : une plaque, trois ailettes en éventail (vue de face du croquis)
+    xa = (XB0 + XB1) / 2
     for s_ in (-1, 1):
-        box(.22, .06, .015, .78, YB + .09, s_ * .232, 'vitre', 0, 'hublotC')
-        box(.12, .1, .015, -.25, YB + .06, s_ * .232, 'orange', 0, 'numeroC')
-    # nez de pilotage sous l'avant de la coque
-    box(.4, .3, .42, .78, .12, 0, 'coque', .06, 'nezC', seg=2)
-    # nez en pointe (18/12) : cône qui prolonge la coque et le poste de pilotage, pointe graphite dans son prolongement
-    cyl(.245, .46, .99, .37, 0, 'coque', 28, .01, 'nezP', 'x', r2=.06)
-    cyl(.06, .1, 1.45, .37, 0, 'graphite', 28, 0, 'pointe', 'x', r2=.012)
-    tore(.2, .012, 1.12, .37, 0, 'orange', 28, 6, 'cercleNez', 'x')
-    for s_ in (-1, 1): sphere(.025, 1.2, .37, s_ * .16, 'lumBleu', 8, 6, 'phareC')
-    for s_ in (-1, 1): box(.3, .05, .015, .78, .3, s_ * .212, 'orange', 0, 'bandeAv')
-    # bloc des réacteurs sous l'arrière, deux tuyères
-    box(.4, .3, .46, -.8, .12, 0, 'coque', .06, 'arriereC', seg=2)
-    box(.1, .44, .42, -1.03, .14, 0, 'graphite', .03, 'collecteur')
-    for z in (-.11, .11):
-        cyl(.1, .15, -1.22, .38, z, 'coqueF', 18, .01, 'tuyere', 'x', r2=.115)
-        cyl(.085, .02, -1.23, .38, z, 'chaud', 18, 0, 'feuR', 'x')
-    for s_ in (-1, 1): box(.2, .12, .015, -.8, .18, s_ * .232, 'graphite', 0, 'grilleR')
-    sphere(.028, -.9, YT + .02, .16, 'feu', 8, 6, 'baliseC'); sphere(.028, -.9, YT + .02, -.16, 'feu', 8, 6, 'baliseC')
-    # petits ailerons (18/12) : deux ailerons en flèche à l'arrière, une dérive sur le dos, deux petits plans à l'avant
+        zp = s_ * (W + .04)
+        box(.3, .26, .03, xa, .03, zp, 'graphite', .008, 'plaqueA')
+        for (y0, y1, dz) in ((.27, .4, .14), (.16, .16, .17), (.05, -.06, .14)):
+            ailette(xa, .26, (y0, zp), (y1, zp + s_ * dz), .025, 'coque', 'ailetteA')
+        box(.06, .03, .03, xa + .12, .15, zp + s_ * .17, 'orange', .005, 'boutA')
+    # réacteur derrière le bloc, et son renfort en triangle
+    box(.565, .165, .26, XB0 - .28, .33, 0, 'coqueF', .03, 'reacteur')
     for s_ in (-1, 1):
-        a = box(.3, .03, .22, -.86, YB - .01, s_ * .33, 'coque', .01, 'aileron'); a.rotation_euler[2] = s_ * .45
-        b = box(.08, .035, .06, -.94, YB - .015, s_ * .43, 'orange', .005, 'bout'); b.rotation_euler[2] = s_ * .45
-        c = box(.16, .025, .1, .72, YB - .01, s_ * .27, 'coqueF', .008, 'canard'); c.rotation_euler[2] = s_ * .35
-    d = box(.3, .2, .03, -.85, YT, 0, 'coque', .01, 'derive'); d.rotation_euler[1] = .35
-    sphere(.025, -.95, YT + .2, 0, 'feu', 8, 6, 'feuDerive')
-    # le conteneur, logé sous la coque entre le nez et les réacteurs
+        cyl(.06, .36, XB0 - .36, .366, s_ * .17, 'coque', 16, .01, 'nacelle', 'x')
+        cyl(.045, .02, XB0 - .37, .366, s_ * .17, 'chaud', 16, 0, 'feuN', 'x')
+    cyl(.07, .04, XB0 - .6, .41, 0, 'graphite', 18, .005, 'tuyere', 'x'); cyl(.06, .01, XB0 - .605, .41, 0, 'chaud', 18, 0, 'feuR', 'x')
+    enveloppe([(XB0 - .225, .495, -.08), (XB0 - .225, .495, .08), (XB0, .495, -.08), (XB0, .495, .08), (XB0, .735, -.08), (XB0, .735, .08)], 'coque', 'renfort', .01)
+    # montant sous l'avant de la coque
+    box(.1, YB, 2 * W - .04, XF - .05, 0, 0, 'coque', .02, 'montant')
+    box(.11, .03, 2 * W - .03, XF - .05, .08, 0, 'orange', .005, 'bandeM')
+    # le conteneur, entre le bloc et le montant
     c = vide('Conteneur', 0, 0, 0)
-    for p in [box(1.14, .3, .4, 0, .12, 0, 'creme', .015, 'caisse')] + \
-             [box(.03, .32, .42, x, .11, 0, 'graphite', 0, 'nervureCt') for x in (-.55, -.19, .19, .55)]: enfant(p, c)
+    xc0, xc1 = XB1 + .03, XF - .12
+    for p in [box(xc1 - xc0, .28, .42, (xc0 + xc1) / 2, .02, 0, 'creme', .015, 'caisse')] + \
+             [box(.03, .3, .44, xc0 + (xc1 - xc0) * f, .01, 0, 'graphite', 0, 'nervureCt') for f in (.04, .35, .65, .96)]: enfant(p, c)
 def saboteur():
     box(.8, .3, .52, -.02, .34, 0, 'graphite', .08, 'carapace', seg=3)
     box(.62, .1, .42, -.06, .64, 0, 'rouge', .05, 'dos', seg=2)

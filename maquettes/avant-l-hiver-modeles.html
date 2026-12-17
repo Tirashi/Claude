@@ -3677,7 +3677,7 @@ const CATS=[
     ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
     ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
     ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux ; ses deux cargos s\'accrochent par le dos sous les bras, sur les côtés du haut (ici l\'un chargé de cuivre, l\'autre à vide).'],
-    ['cargo','Cargo des tours','—','Petit cargo : une longue coque claire d\'un seul tenant à liseré orange, le poste de pilotage devant avec un nez en pointe, deux réacteurs et de petits ailerons derrière, et le conteneur logé dessous (teinté de la couleur de la ressource, caché à vide).'],
+    ['cargo','Cargo des tours','—','D\'après le croquis de l\'utilisateur : longue coque à nez en coin et deux antennes, gros bloc arrière avec passerelle vitrée en haut et ailerons en éventail en bas, réacteur et son renfort derrière, montant avant ; le conteneur entre les deux (teinté de la couleur de la ressource, caché à vide).'],
     ['basechasseurs','Base de chasseurs','—','Aire d\'envol des chasseurs qui interceptent les pillards.'],
     ['chasseur','Chasseur','—','Petit chasseur de défense.'],
   ]},
@@ -3811,7 +3811,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];finTir(true);TIR.cap=null;TIR.anneaux=[];
   const objs=[],boites=[];
   res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);
-    if(ids[i]==='tourlog')charge('cargo').then(cs=>{if(!cs||tok!==jeton)return;[[-1.85,'#c4743e'],[1.85,null]].forEach(([z,col])=>{const k=cs.clone(true);k.position.set(0,3.5,z);
+    if(ids[i]==='tourlog')charge('cargo').then(cs=>{if(!cs||tok!==jeton)return;[[-1.85,'#c4743e'],[1.85,null]].forEach(([z,col])=>{const k=cs.clone(true);k.position.set(0,3.55,z);
       k.traverse(n=>{if(n.name==='Conteneur'){if(!col)n.visible=false;else n.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set(col)}})}});o.add(k)})}).catch(()=>{});boites.push(new T.Box3().setFromObject(o));
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);

@@ -64,6 +64,18 @@ def bevel(o, w=.03, seg=1, angle=40):
     b = o.modifiers.new('bev', 'BEVEL'); b.width = w; b.segments = seg; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(angle)
     return o
 def _m(m): return M[m] if isinstance(m, str) else m
+def enveloppe(pts, m, nom='enveloppe', bev=0):
+    """volume convexe passant par des points du jeu (coins, nez en coin, ailettes inclinées)"""
+    bm = bmesh.new(); vs = [bm.verts.new(G(*q)) for q in pts]
+    bmesh.ops.convex_hull(bm, input=vs); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _obj(bm, nom, _m(m))
+    if bev: bevel(o, bev)
+    return o
+def ailette(x, c, p0, p1, e, m, nom='ailette'):
+    """plaque de corde c (le long de x), de la racine p0 = (y, z) au bout p1, épaisseur e"""
+    dy, dz = p1[0] - p0[0], p1[1] - p0[1]; L = math.hypot(dy, dz) or 1; ny, nz = -dz / L * e / 2, dy / L * e / 2
+    pts = [(xx, p[0] + s_ * ny, p[1] + s_ * nz) for xx in (x - c / 2, x + c / 2) for p in (p0, p1) for s_ in (-1, 1)]
+    return enveloppe(pts, m, nom)
 
 def box(w, h, d, x, y, z, m, bev=.02, nom='boite', ry=0, seg=1):
     """boîte de w (x) × h (y) × d (z), posée sur y ; ry = rotation autour de la verticale"""

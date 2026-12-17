@@ -7669,8 +7669,8 @@ if(window.FUSEE){
       S.tv=S.tv.filter(v=>{if(v.h===b.id){if(v.load&&v.r)S.st[v.r]=(S.st[v.r]||0)+v.load;const o=S.b.find(x=>x.id===v.src);if(o&&v.st==='aller')o.resv=Math.max(0,(o.resv||0)-v.take);return false}return true});
       for(const v of S.tv)if(v.src===b.id&&v.st!=='retour'){v.st='retour';v.take=0}}return r})(removeB);
   // les bras d'amarrage (17/12) : le vaisseau-cargo s'accroche par le dos sous un bras, sur un côté du haut de la tour
-  // (modèle Blender : pince à z = ±1,85, son bas à 4,26 ; la pince du cargo est à 0,76 au-dessus de son origine)
-  const TPY=4.87,DKZ=1.85,DKY=3.5,DKA=2.6;// dessus de la plateforme, côté et hauteur de l'amarrage, recul de l'approche
+  // (modèle Blender : pince à z = ±1,85, son bas à 4,26 ; la pince du cargo est à 0,71 au-dessus de son origine)
+  const TPY=4.87,DKZ=1.85,DKY=3.55,DKA=2.6;// dessus de la plateforme, côté et hauteur de l'amarrage, recul de l'approche
   function tPad(b,i){const c=ctr(b),[lx,lz]=toWorld(b.d,0,i?DKZ:-DKZ),[ox,oz]=toWorld(b.d,0,i?1:-1);
     return{x:c.x+lx,y:DKY,z:c.y+lz,ox,oz,yaw:-b.d*Math.PI/2}}
   const appr=p=>({x:p.x+p.ox*DKA,y:p.y,z:p.z+p.oz*DKA});
