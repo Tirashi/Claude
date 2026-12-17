@@ -442,7 +442,76 @@ def _defaire(rec):
     p.inputs['Base Color'].default_value = v0
 
 # ---- fin : réunir, UV, occlusion cuite, export ----
-def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', exclus=None):
+def _sortie_mat(m):
+    out = next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'); return out, out.inputs['Surface'].links[0].from_socket
+def _cuire_relief(C, nom, taille, noeuds, vl):
+    """relief (17/12) : les pièces nommées det* ne vont pas dans le modèle ; elles sont cuites, avec des arêtes arrondies
+       (nœud Bevel), dans une normal map <nom>-n.jpg ; l'usure des arêtes et une légère salissure vont dans une carte de
+       rugosité <nom>-r.jpg (1 = rugosité de la matière, moins sur les arêtes usées : elles brillent un peu)."""
+    sc = bpy.context.scene; dets = [o for o in col().objects if o.type == 'MESH' and o.name.startswith('det')]
+    for o in dets: o.hide_render = False
+    H = C.copy(); H.data = C.data.copy(); col().objects.link(H)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in dets: o.select_set(True)
+    H.select_set(True); vl.objects.active = H
+    if dets: bpy.ops.object.join()
+    mats = set(H.data.materials) | set(C.data.materials); aj = []
+    for m in mats:                                       # arêtes arrondies dans le relief cuit
+        nt = m.node_tree; p = nt.nodes.get('Principled BSDF')
+        if not p: continue
+        bv = nt.nodes.new('ShaderNodeBevel'); bv.samples = 8; bv.inputs['Radius'].default_value = .018
+        nt.links.new(bv.outputs['Normal'], p.inputs['Normal']); aj.append((nt, bv))
+    imN = bpy.data.images.new(nom + '-n', taille, taille, alpha=False); imN.generated_color = (.5, .5, 1, 1); imN.colorspace_settings.name = 'Non-Color'
+    for (m, n) in noeuds: n.image = imN
+    bpy.ops.object.select_all(action='DESELECT'); H.select_set(True); C.select_set(True); vl.objects.active = C
+    sc.cycles.samples = 8
+    bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', use_selected_to_active=True, cage_extrusion=.04, max_ray_distance=.12, margin=4)
+    for nt, bv in aj: nt.nodes.remove(bv)
+    bpy.data.objects.remove(H)
+    # usure : 1 - (normale arrondie · vraie normale) près des arêtes, cassée par un bruit ; salissure douce
+    imR = bpy.data.images.new(nom + '-r', taille, taille, alpha=False); imR.generated_color = (1, 1, 1, 1); imR.colorspace_settings.name = 'Non-Color'
+    for (m, n) in noeuds: n.image = imR
+    rest = []
+    for m in C.data.materials:
+        nt = m.node_tree; N = nt.nodes; L = nt.links; out, src = _sortie_mat(m); nv = []
+        def nn(t, **kw):
+            x = N.new(t); nv.append(x)
+            for k, v in kw.items(): setattr(x, k, v)
+            return x
+        bv = nn('ShaderNodeBevel'); bv.samples = 8; bv.inputs['Radius'].default_value = .03
+        g = nn('ShaderNodeNewGeometry'); d = nn('ShaderNodeVectorMath', operation='DOT_PRODUCT')
+        L.new(bv.outputs['Normal'], d.inputs[0]); L.new(g.outputs['Normal'], d.inputs[1])
+        r1 = nn('ShaderNodeMapRange'); r1.clamp = True; L.new(d.outputs['Value'], r1.inputs[0])
+        r1.inputs[1].default_value = .9; r1.inputs[2].default_value = .995; r1.inputs[3].default_value = 1.; r1.inputs[4].default_value = 0.
+        tc = nn('ShaderNodeTexCoord'); bn = nn('ShaderNodeTexNoise'); bn.inputs['Scale'].default_value = 9; bn.inputs['Detail'].default_value = 4
+        L.new(tc.outputs['Object'], bn.inputs['Vector'])
+        r2 = nn('ShaderNodeMapRange'); r2.clamp = True; L.new(bn.outputs['Fac'], r2.inputs[0])
+        r2.inputs[1].default_value = .35; r2.inputs[2].default_value = .65; r2.inputs[3].default_value = .2; r2.inputs[4].default_value = 1.
+        u = nn('ShaderNodeMath', operation='MULTIPLY'); L.new(r1.outputs[0], u.inputs[0]); L.new(r2.outputs[0], u.inputs[1])
+        r3 = nn('ShaderNodeMapRange'); r3.clamp = True; L.new(u.outputs[0], r3.inputs[0])            # 0 → 1 (intact), 1 → .5 (usé)
+        r3.inputs[1].default_value = 0; r3.inputs[2].default_value = 1; r3.inputs[3].default_value = 1.; r3.inputs[4].default_value = .5
+        b2 = nn('ShaderNodeTexNoise'); b2.inputs['Scale'].default_value = 2.5; L.new(tc.outputs['Object'], b2.inputs['Vector'])
+        r4 = nn('ShaderNodeMapRange'); r4.clamp = True; L.new(b2.outputs['Fac'], r4.inputs[0])
+        r4.inputs[1].default_value = .3; r4.inputs[2].default_value = .7; r4.inputs[3].default_value = .88; r4.inputs[4].default_value = 1.
+        mu = nn('ShaderNodeMath', operation='MULTIPLY'); L.new(r3.outputs[0], mu.inputs[0]); L.new(r4.outputs[0], mu.inputs[1])
+        em = nn('ShaderNodeEmission'); L.new(mu.outputs[0], em.inputs['Color'])
+        L.new(em.outputs['Emission'], out.inputs['Surface']); rest.append((nt, nv, src, out))
+    bpy.ops.object.select_all(action='DESELECT'); C.select_set(True); vl.objects.active = C
+    sc.cycles.samples = 4
+    bpy.ops.object.bake(type='EMIT', use_selected_to_active=False, margin=4)
+    for nt, nv, src, out in rest:
+        nt.links.new(src, out.inputs['Surface'])
+        for x in nv: nt.nodes.remove(x)
+    from PIL import Image
+    t2 = 1024 if taille > 1024 else taille
+    for im, suf, t, q in ((imN, 'n', t2, 92), (imR, 'r', min(t2, 512), 85)):
+        pth = os.path.join(SORTIE, '_' + suf + '.png'); im.filepath_raw = pth; im.file_format = 'PNG'; im.save()
+        x = Image.open(pth).convert('RGB' if suf == 'n' else 'L')
+        if x.size[0] != t: x = x.resize((t, t), Image.LANCZOS)
+        x.save(os.path.join(SORTIE, nom + '-' + suf + '.jpg'), quality=q, optimize=True); os.remove(pth)
+    return dets
+
+def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', exclus=None, relief=False):
     """réunit les pièces fixes en un seul objet « Corps », cuit l'occlusion ambiante sur ses UV et exporte
        modeles/<nom>.glb et modeles/<nom>-ao.jpg. Les pièces animées (enfants d'un vide) restent à part."""
     vl = bpy.context.view_layer; vl.update()
@@ -459,7 +528,7 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
             except Exception: o.modifiers.remove(m)
         o.data.use_auto_smooth = True; o.data.auto_smooth_angle = math.radians(35)
         for p in o.data.polygons: p.use_smooth = True
-    stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o)) and not o.get('net')]
+    stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o)) and not o.get('net') and not o.name.startswith('det')]
     bpy.ops.object.select_all(action='DESELECT')
     for o in stat: o.select_set(True)
     vl.objects.active = stat[0]
@@ -469,7 +538,7 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.004, area_weight=1.0)
     bpy.ops.object.mode_set(mode='OBJECT')
     tri = sum(len(p.vertices) - 2 for p in C.data.polygons)
-    anim = [o for o in col().objects if o.type == 'MESH' and o is not C]
+    anim = [o for o in col().objects if o.type == 'MESH' and o is not C and not o.name.startswith('det')]
     tri_a = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in anim)
     recs = [r for r in (_recette(m) for m in C.data.materials) if r]
     imD = bpy.data.images.new(nom + '-d', taille, taille, alpha=False); imD.generated_color = (1, 1, 1, 1)
@@ -483,12 +552,21 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False; sc.render.bake.margin = 4
     sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = distance
+    for o in col().objects:
+        if o.name.startswith('det'): o.hide_render = True                          # le relief ne fait pas d'ombre cuite
     bpy.ops.object.select_all(action='DESELECT'); C.select_set(True); vl.objects.active = C
     sc.cycles.samples = 12; sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
     for (m, n) in noeuds: n.image = imA
     sc.cycles.samples = echant
     bpy.ops.object.bake(type='AO')
+    if s: s.hide_render = True
+    if relief: _cuire_relief(C, nom, taille, noeuds, vl)
+    else:
+        for suf in ('n', 'r'):
+            f_ = os.path.join(SORTIE, nom + '-' + suf + '.jpg')
+            if os.path.exists(f_): os.remove(f_)
+    for o in [o for o in col().objects if o.name.startswith('det')]: bpy.data.objects.remove(o)
     pd, pa = os.path.join(SORTIE, '_d.png'), os.path.join(SORTIE, '_a.png')
     imD.filepath_raw = pd; imD.file_format = 'PNG'; imD.save(); imA.filepath_raw = pa; imA.file_format = 'PNG'; imA.save()
     for (m, n) in noeuds: m.node_tree.nodes.remove(n)

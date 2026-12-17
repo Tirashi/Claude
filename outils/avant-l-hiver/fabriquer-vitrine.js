@@ -3,7 +3,7 @@
 // (publiés comme fichiers de l'artefact depuis outils/avant-l-hiver/blender/modeles/).
 // Usage : (cd outils/avant-l-hiver/blender && blender -b --python fabriquer.py) puis node outils/avant-l-hiver/fabriquer-vitrine.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'vitrine-modeles');
-const MV=(()=>{const c=require('crypto'),d=path.join(__dirname,'blender','modeles'),o={};for(const f of fs.readdirSync(d)){const m=f.match(/^(.+)\.glb$/);if(!m)continue;const h=c.createHash('sha1');h.update(fs.readFileSync(path.join(d,f)));const j=path.join(d,m[1]+'.jpg');if(fs.existsSync(j))h.update(fs.readFileSync(j));o[m[1]]=h.digest('hex').slice(0,8)}return o})();// empreinte de chaque modèle : l'adresse change quand il change (pas de vieux modèle en cache)
+const MV=(()=>{const c=require('crypto'),d=path.join(__dirname,'blender','modeles'),o={};for(const f of fs.readdirSync(d)){const m=f.match(/^(.+)\.glb$/);if(!m)continue;const h=c.createHash('sha1');h.update(fs.readFileSync(path.join(d,f)));for(const s of ['.jpg','-n.jpg','-r.jpg']){const j=path.join(d,m[1]+s);if(fs.existsSync(j))h.update(fs.readFileSync(j))}o[m[1]]=h.digest('hex').slice(0,8);if(fs.existsSync(path.join(d,m[1]+'-n.jpg')))o[m[1]+'#r']=1}return o})();// empreinte de chaque modèle : l'adresse change quand il change (pas de vieux modèle en cache)
 const js=fs.readFileSync(path.join(__dirname,'..','..','lib','GLTFLoader.js'),'utf8')+'\n'+'\nconst MV='+JSON.stringify(MV)+';\n'+fs.readFileSync(path.join(ici,'vitrine.js'),'utf8');
 const page=fs.readFileSync(path.join(ici,'page.html'),'utf8').replace('/*__JS__*/',()=>js);
 fs.writeFileSync(path.join(__dirname,'..','..','maquettes','avant-l-hiver-modeles.html'),page);

@@ -32,7 +32,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 </style></head><body>
 <div id="haut" class="pn"><h1>Avant l'hiver <span>· les modèles 3D</span></h1><p>Usines semi-futuristes faites dans Blender · glisse pour tourner</p><div id="cats"></div></div>
 <div id="bas" class="pn"><div id="ligne"><button class="fl" id="prec">◀</button><div id="nom"><b>…</b><small></small></div><button class="fl" id="suiv">▶</button></div>
-<div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button><button id="bLancer" style="display:none">🚀 Lancer</button></div></div>
+<div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button><button id="bRelief" class="on" title="Relief cuit : rivets, dalles, usure des arêtes (fonderie)">Relief</button><button id="bLancer" style="display:none">🚀 Lancer</button></div></div>
 <div id="charge" class="pn">Chargement…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -3668,11 +3668,12 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 } )();
 
 
-const MV={"affleurement-calcaire":"795b9b4d","affleurement-charbon":"c7592df5","affleurement-cuivre":"fe6f150e","affleurement-fer":"14a09eb7","assembleuse":"9ff50e2c","assembleuse1":"199cc900","b-assembleuse":"900e00dc","b-canon":"c9d13d05","b-fonderie":"5d602444","barge":"580c08fa","basechasseurs":"9e635c79","bouleau-lod":"1d429df4","bouleau":"c6741414","buisson":"ea10c923","c-assembleuse":"64c87230","c-assembleuse2":"de78cc0c","c-fonderie":"827a8898","c-fonderie2":"7a36f1d3","c-foreuse":"79f210c8","canon":"5e2215ff","cargo":"9d25a37e","centrale":"f362e3c8","centralebois":"02bd66a6","chasseur":"494e0519","cimenterie":"0f25ce23","drone":"b6163a05","eolienne":"decc9ac7","fonderie":"25aa450c","fonderie2":"d5db5869","forestiere":"410cb295","foreuse":"d527575f","fusionneur":"835266a8","gisement-calcaire":"1b98577f","gisement-charbon":"559fd468","gisement-cuivre":"2c8736ed","gisement-fer":"d5f55892","hangar":"6a433133","hangar2":"997c0f9a","herbe":"a018436b","i-calcaire":"cad09862","i-charbon":"6dd00f18","i-cuivre":"bc1aefe6","i-fer":"6ed5b1e1","panneau":"927e5e75","passage-debut":"fbb57fee","passage-fin":"2baf9a52","passage-milieu":"57148be4","passage":"b135aa3e","pin-lod":"c10214f7","pin":"07bb6250","pin2-lod":"186e200c","pin2":"0af99534","pompe":"63a28405","poteau":"ebdbefc3","pylone":"13fd5364","r-beton":"477667c5","r-bois":"8b1fdaca","r-calcaire":"967cb0ac","r-charbon":"284819c8","r-cuivre":"a714b2c9","r-fer":"ed78141e","r-fil":"8d12d7d7","r-lcuivre":"f53b31b6","r-lingot":"8425fbd3","r-moteur":"76f88636","r-obus":"7666a620","r-plaque":"3bee08f9","rampe":"29fe02e2","rochers":"eedd2d9e","saboteur":"b15fc142","sapin-lod":"c7676abe","sapin":"e0d0f50f","separateur":"c5dd5e00","site":"4aacafe6","souche":"936f1d42","stockage":"f5a7fc9d","tapis-virage":"3a39a99f","tapis":"dc70bee1","tourlog":"4e14375c","vapeur":"89ff7368"};
+const MV={"affleurement-calcaire":"795b9b4d","affleurement-charbon":"c7592df5","affleurement-cuivre":"fe6f150e","affleurement-fer":"14a09eb7","assembleuse":"9ff50e2c","assembleuse1":"199cc900","b-assembleuse":"900e00dc","b-canon":"c9d13d05","b-fonderie":"5d602444","barge":"580c08fa","basechasseurs":"9e635c79","bouleau-lod":"1d429df4","bouleau":"c6741414","buisson":"ea10c923","c-assembleuse":"64c87230","c-assembleuse2":"de78cc0c","c-fonderie":"827a8898","c-fonderie2":"7a36f1d3","c-foreuse":"79f210c8","canon":"5e2215ff","cargo":"9d25a37e","centrale":"f362e3c8","centralebois":"02bd66a6","chasseur":"494e0519","cimenterie":"0f25ce23","drone":"b6163a05","eolienne":"decc9ac7","fonderie":"d2173902","fonderie#r":1,"fonderie2":"d5db5869","forestiere":"410cb295","foreuse":"d527575f","fusionneur":"835266a8","gisement-calcaire":"1b98577f","gisement-charbon":"559fd468","gisement-cuivre":"2c8736ed","gisement-fer":"d5f55892","hangar":"6a433133","hangar2":"997c0f9a","herbe":"a018436b","i-calcaire":"cad09862","i-charbon":"6dd00f18","i-cuivre":"bc1aefe6","i-fer":"6ed5b1e1","panneau":"927e5e75","passage-debut":"fbb57fee","passage-fin":"2baf9a52","passage-milieu":"57148be4","passage":"b135aa3e","pin-lod":"c10214f7","pin":"07bb6250","pin2-lod":"186e200c","pin2":"0af99534","pompe":"63a28405","poteau":"ebdbefc3","pylone":"13fd5364","r-beton":"477667c5","r-bois":"8b1fdaca","r-calcaire":"967cb0ac","r-charbon":"284819c8","r-cuivre":"a714b2c9","r-fer":"ed78141e","r-fil":"8d12d7d7","r-lcuivre":"f53b31b6","r-lingot":"8425fbd3","r-moteur":"76f88636","r-obus":"7666a620","r-plaque":"3bee08f9","rampe":"29fe02e2","rochers":"eedd2d9e","saboteur":"b15fc142","sapin-lod":"c7676abe","sapin":"e0d0f50f","separateur":"c5dd5e00","site":"4aacafe6","souche":"936f1d42","stockage":"f5a7fc9d","tapis-virage":"3a39a99f","tapis":"dc70bee1","tourlog":"4e14375c","vapeur":"89ff7368"};
 /* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
+    ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
     ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
     ['pompe','Pompe à eau','3 × 3','Moteur vertical sur sa pompe bleue ; le tuyau d\'aspiration plonge dans la mer à l\'arrière, le refoulement sort tout droit à l\'avant, par une vanne.'],
@@ -3686,7 +3687,7 @@ const CATS=[
   {id:'usines',nom:'Usines',l:[
     ['foreuse','Foreuse','4 × 4','Boîtier posé sur le gisement, tête qui tourne, fenêtre sur le minerai ; le minerai sort par la bouche avant.'],
     ['forestiere','Exploitation forestière','4 × 4','Scie fermée dont on voit la lame, grappin qui tient une grume, pile de grumes ; les rondins sortent devant.'],
-    ['fonderie','Fonderie','5 × 5','Four fermé et trapu : fente qui rougeoie, cheminée à anneau chaud. Minerai derrière, lingots devant.'],
+    ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['fonderie2','Fonderie II','5 × 5','Le niveau supérieur : tour octogonale à nervures et fentes rougeoyantes, deux cheminées, échangeur.'],
     ['cimenterie','Cimenterie','7 × 5','Deux silos et un four qui tourne sur ses galets, sur le toit. Calcaire derrière, parpaings devant.'],
     ['assembleuse1','Assembleuse I','6 × 5','Boîte vitrée éclairée de l\'intérieur, presse qui monte et descend sur son portique.'],
@@ -3759,13 +3760,17 @@ const fumTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
 const PUFFS=[];for(let i=0;i<120;i++){const s=new T.Sprite(new T.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false,opacity:0,color:0xe9edf0}));s.visible=false;scene.add(s);PUFFS.push({s,a:0,v:new T.Vector3()})}
 let puffI=0;function puff(p,taille){const q=PUFFS[puffI++%PUFFS.length];q.s.visible=true;q.a=1;q.s.position.copy(p);q.t=taille;q.v.set((Math.random()-.5)*.2,.9+Math.random()*.4,(Math.random()-.5)*.2+.25);q.s.scale.setScalar(taille*.6)}
 
+// bouton Relief : avec ou sans la normal map et l'usure cuites (comparaison)
+const RELIEF=[];let reliefOn=true;
+function majRelief(){for(const m of RELIEF){m.normalMap=reliefOn?m.userData.rel[0]:null;m.roughnessMap=reliefOn?m.userData.rel[1]:null;m.needsUpdate=true}const b=document.getElementById('bRelief');if(b)b.classList.toggle('on',reliefOn)}
 const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
 function charge(id){if(CACHE[id])return CACHE[id];
   CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''));tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+    const rel=typeof MV!=='undefined'&&MV[id+'#r']?['-n','-r'].map(s=>{const t=texL.load('modeles/'+id+s+'.jpg?v='+MV[id]);t.flipY=false;t.anisotropy=4;return t}):null;
     loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
-        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});
+        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1];m.userData.rel=rel;RELIEF.push(m)}mats.set(o.material,m)}o.material=m}});
       ok(sc)},undefined,e=>{console.error(id,e);ko(e)})});return CACHE[id]}
 
 // ---- caméra en orbite
@@ -3795,6 +3800,7 @@ $('prec').onclick=()=>{if(ens){ens=false}idx=(idx+CATS[cat].l.length-1)%CATS[cat
 $('suiv').onclick=()=>{if(ens){ens=false}idx=(idx+1)%CATS[cat].l.length;montre()};
 $('bEns').onclick=()=>{ens=!ens;montre()};$('bTour').onclick=()=>{O.auto=!O.auto;$('bTour').classList.toggle('on',O.auto)};
 $('bJour').onclick=()=>{soir=!soir;$('bJour').textContent=soir?'Soir':'Jour';lumiere()};
+$('bRelief').onclick=()=>{reliefOn=!reliefOn;majRelief()};
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('suiv').click();if(e.key==='ArrowLeft')$('prec').click()});
 function lumiere(){if(soir){hemi.color.set(0x8fa6d8);hemi.groundColor.set(0x3a3040);hemi.intensity=.55;sun.color.set(0xffa860);sun.intensity=1.5;ren.toneMappingExposure=.9}
   else{hemi.color.set(0xd4e6ff);hemi.groundColor.set(0x6a5a40);hemi.intensity=.95;sun.color.set(0xfff1dc);sun.intensity=2.6;ren.toneMappingExposure=1}

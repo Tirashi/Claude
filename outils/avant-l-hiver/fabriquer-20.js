@@ -12,7 +12,7 @@ const jeu='window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=tr
 if(!jeu.includes('maquette 20 :'))throw new Error('titre du tutoriel introuvable');
 const gltf=fs.readFileSync(path.join(__dirname,'..','..','lib','GLTFLoader.js'),'utf8');
 // préchargement : la partie ne démarre qu'avec tous les modèles (un modèle qui manque garde son dessin écrit en code)
-const MV=(()=>{const c=require('crypto'),d=path.join(__dirname,'blender','modeles'),o={};for(const f of fs.readdirSync(d)){const m=f.match(/^(.+)\.glb$/);if(!m)continue;const h=c.createHash('sha1');h.update(fs.readFileSync(path.join(d,f)));const j=path.join(d,m[1]+'.jpg');if(fs.existsSync(j))h.update(fs.readFileSync(j));o[m[1]]=h.digest('hex').slice(0,8)}return o})();// empreinte de chaque modèle : l'adresse change quand il change (pas de vieux modèle en cache)
+const MV=(()=>{const c=require('crypto'),d=path.join(__dirname,'blender','modeles'),o={};for(const f of fs.readdirSync(d)){const m=f.match(/^(.+)\.glb$/);if(!m)continue;const h=c.createHash('sha1');h.update(fs.readFileSync(path.join(d,f)));for(const s of ['.jpg','-n.jpg','-r.jpg']){const j=path.join(d,m[1]+s);if(fs.existsSync(j))h.update(fs.readFileSync(j))}o[m[1]]=h.digest('hex').slice(0,8);if(fs.existsSync(path.join(d,m[1]+'-n.jpg')))o[m[1]+'#r']=1}return o})();// empreinte de chaque modèle : l'adresse change quand il change (pas de vieux modèle en cache)
 const charge=`
 window.B3D={sc:{},on:true,ok:false};
 (function(){const N=${JSON.stringify(NOMS)},MV=${JSON.stringify(MV)},el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
@@ -20,10 +20,12 @@ window.B3D={sc:{},on:true,ok:false};
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+N.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
   Promise.all(N.map(nom=>new Promise(ok=>{const tx=tl.load('modeles/'+nom+'.jpg'+(MV[nom]?'?v='+MV[nom]:''));tx.flipY=false;tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
+    // relief cuit (17/12) : normal map et usure des arêtes (rugosité), pour les modèles qui en ont
+    const rel=MV[nom+'#r']?['-n','-r'].map(s=>{const t=tl.load('modeles/'+nom+s+'.jpg?v='+MV[nom]);t.flipY=false;t.anisotropy=4;return t}):null;
     ld.load('modeles/'+nom+'.json'+(MV[nom]?'?v='+MV[nom]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps')corps=true;
-        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});
+        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1]}mats.set(o.material,m)}o.material=m}});
       B3D.sc[nom]=sc;n++;maj();ok()},undefined,e=>{console.error('modèle',nom,e);n++;maj();ok()})}))).then(()=>{B3D.ok=Object.keys(B3D.sc).length>0;el.remove();DEMARRER()})})();
 `;
 let page=fs.readFileSync(path.join(ici,'page.html'),'utf8');

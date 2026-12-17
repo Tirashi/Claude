@@ -99,6 +99,16 @@ def conduite(pts, r=.045, m='graphite', nom='conduiteF'):
         cyl(r * 1.45, .05, p[0] - (.025 if ax == 0 else 0), p[1] - (.025 if ax == 1 else 0), p[2] - (.025 if ax == 2 else 0),
             'graphite', 12, .008, 'collierF', {0: 'x', 1: 'y', 2: 'z'}[ax])
 
+def rivet(x, y, z, n, r=.045):
+    """rivet cuit dans la normal map seulement (det*) ; n : axe de la face qui le porte ('x', 'y' ou 'z')"""
+    sphere(r, x, y, z, 'graphite', 10, 6, 'detRivet', {'x': (.6, 1, 1), 'y': (1, .6, 1), 'z': (1, 1, .6)}[n])
+def dalles(w, d, y, pas=.56, ep=.03):
+    """dalles en léger relief sur le plateau du socle (cuites seulement)"""
+    nx, nz = int(w / pas), int(d / pas)
+    for i in range(nx):
+        for k in range(nz):
+            box(pas - .06, ep, pas - .06, (i - (nx - 1) / 2) * pas, y - ep / 2, (k - (nz - 1) / 2) * pas, 'coqueF', .025, 'detDalle')
+
 def c_fonderie():
     B = socleC(4.86, 4.86); W, H = 2.6, 1.5; F = W / 2; T = B + H
     corps(W, H, W, 0, B, 0, 'orange')
@@ -159,6 +169,21 @@ def c_fonderie():
     cyl(.26, .01, cx, T + 1.2, cz, 'braise', 16, 0, 'feuC'); grilleCh(cx, T + 1.21, cz, .3)
     conduite([(cx + .3, T + .3, cz - .1), (cx + .55, T + .3, cz - .1), (cx + .55, T + .04, cz - .1)], .035)
     voyant(F - .15, T + .06, F - .15)
+    # ---- relief cuit (normal map) : rivets, dalles du socle
+    dalles(4.48, 4.48, B)
+    for y in (B + .34, B + 1.08):
+        for k in range(11):
+            t = -1.0 + k * .2
+            for sz in (-1, 1):
+                if not (sz > 0 and abs(t) < .85): rivet(t, y, sz * F, 'z')
+            for sx in (-1, 1):
+                if abs(t) > .62: rivet(sx * F, y, t, 'x')
+    for k in range(7):                                                                    # caisson du four
+        x = -.6 + k * .2; rivet(x, B + H - .38, F + .22, 'z'); rivet(x, B + .08, F + .22, 'z')
+    for k in range(16):                                                                   # cheminée
+        a = k * math.pi / 8; rivet(cx + .32 * math.cos(a), T + .32, cz + .32 * math.sin(a), 'x' if abs(math.cos(a)) > .7 else 'z', .034)
+    for sx in (-1, 1):
+        for sz in (-1, 1): rivet(sx * (F - .32), T + .04, sz * (F - .32), 'y')
     bouche(-2.5, 0, '-x', True, 2.5 - F, ('minFer', 'roc'))
     bouche(2.5, 0, '+x', False, 2.5 - F, ('acierC', 'lingot'))
 
@@ -1181,7 +1206,7 @@ def panneau():
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=1024)),
     'forestiere': (forestiere, dict(taille=1024)),
-    'fonderie': (c_fonderie, dict(taille=1024)),
+    'fonderie': (c_fonderie, dict(taille=2048, relief=True)),
     'fonderie2': (c_fonderie2, dict(taille=1024)),
     'cimenterie': (cimenterie, dict(taille=1024)),
     'assembleuse1': (c_assembleuse, dict(taille=1024)),

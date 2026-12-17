@@ -2,6 +2,7 @@
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
+    ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
     ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
     ['pompe','Pompe à eau','3 × 3','Moteur vertical sur sa pompe bleue ; le tuyau d\'aspiration plonge dans la mer à l\'arrière, le refoulement sort tout droit à l\'avant, par une vanne.'],
@@ -15,7 +16,7 @@ const CATS=[
   {id:'usines',nom:'Usines',l:[
     ['foreuse','Foreuse','4 × 4','Boîtier posé sur le gisement, tête qui tourne, fenêtre sur le minerai ; le minerai sort par la bouche avant.'],
     ['forestiere','Exploitation forestière','4 × 4','Scie fermée dont on voit la lame, grappin qui tient une grume, pile de grumes ; les rondins sortent devant.'],
-    ['fonderie','Fonderie','5 × 5','Four fermé et trapu : fente qui rougeoie, cheminée à anneau chaud. Minerai derrière, lingots devant.'],
+    ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['fonderie2','Fonderie II','5 × 5','Le niveau supérieur : tour octogonale à nervures et fentes rougeoyantes, deux cheminées, échangeur.'],
     ['cimenterie','Cimenterie','7 × 5','Deux silos et un four qui tourne sur ses galets, sur le toit. Calcaire derrière, parpaings devant.'],
     ['assembleuse1','Assembleuse I','6 × 5','Boîte vitrée éclairée de l\'intérieur, presse qui monte et descend sur son portique.'],
@@ -88,13 +89,17 @@ const fumTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
 const PUFFS=[];for(let i=0;i<120;i++){const s=new T.Sprite(new T.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false,opacity:0,color:0xe9edf0}));s.visible=false;scene.add(s);PUFFS.push({s,a:0,v:new T.Vector3()})}
 let puffI=0;function puff(p,taille){const q=PUFFS[puffI++%PUFFS.length];q.s.visible=true;q.a=1;q.s.position.copy(p);q.t=taille;q.v.set((Math.random()-.5)*.2,.9+Math.random()*.4,(Math.random()-.5)*.2+.25);q.s.scale.setScalar(taille*.6)}
 
+// bouton Relief : avec ou sans la normal map et l'usure cuites (comparaison)
+const RELIEF=[];let reliefOn=true;
+function majRelief(){for(const m of RELIEF){m.normalMap=reliefOn?m.userData.rel[0]:null;m.roughnessMap=reliefOn?m.userData.rel[1]:null;m.needsUpdate=true}const b=document.getElementById('bRelief');if(b)b.classList.toggle('on',reliefOn)}
 const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
 function charge(id){if(CACHE[id])return CACHE[id];
   CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''));tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+    const rel=typeof MV!=='undefined'&&MV[id+'#r']?['-n','-r'].map(s=>{const t=texL.load('modeles/'+id+s+'.jpg?v='+MV[id]);t.flipY=false;t.anisotropy=4;return t}):null;
     loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
-        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);mats.set(o.material,m)}o.material=m}});
+        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1];m.userData.rel=rel;RELIEF.push(m)}mats.set(o.material,m)}o.material=m}});
       ok(sc)},undefined,e=>{console.error(id,e);ko(e)})});return CACHE[id]}
 
 // ---- caméra en orbite
@@ -124,6 +129,7 @@ $('prec').onclick=()=>{if(ens){ens=false}idx=(idx+CATS[cat].l.length-1)%CATS[cat
 $('suiv').onclick=()=>{if(ens){ens=false}idx=(idx+1)%CATS[cat].l.length;montre()};
 $('bEns').onclick=()=>{ens=!ens;montre()};$('bTour').onclick=()=>{O.auto=!O.auto;$('bTour').classList.toggle('on',O.auto)};
 $('bJour').onclick=()=>{soir=!soir;$('bJour').textContent=soir?'Soir':'Jour';lumiere()};
+$('bRelief').onclick=()=>{reliefOn=!reliefOn;majRelief()};
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('suiv').click();if(e.key==='ArrowLeft')$('prec').click()});
 function lumiere(){if(soir){hemi.color.set(0x8fa6d8);hemi.groundColor.set(0x3a3040);hemi.intensity=.55;sun.color.set(0xffa860);sun.intensity=1.5;ren.toneMappingExposure=.9}
   else{hemi.color.set(0xd4e6ff);hemi.groundColor.set(0x6a5a40);hemi.intensity=.95;sun.color.set(0xfff1dc);sun.intensity=2.6;ren.toneMappingExposure=1}
