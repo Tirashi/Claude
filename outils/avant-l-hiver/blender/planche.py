@@ -1,0 +1,52 @@
+# Planche de vues d'un modèle (pour s'en servir de base dans un générateur d'images) :
+#   blender -b --python planche.py -- fonderie [dossier] [couleur|gris]
+# Rend face, côtés, dos, dessus (orthogonales) et 3/4, en couleurs et en gris (matière unique), en Cycles,
+# dans <dossier>/<nom>-<vue>-<mode>.png ; outils/avant-l-hiver/planche-assembler.py les assemble.
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, lib, batiments, nature, objets, variantes, semifutur
+from mathutils import Vector, Matrix
+argv = sys.argv[sys.argv.index('--') + 1:]
+nom = argv[0]; sortie = argv[1] if len(argv) > 1 else '/tmp'
+os.makedirs(sortie, exist_ok=True)
+TOUS = {}
+for mod in (batiments, nature, objets, variantes, semifutur): TOUS.update(mod.MODELES)
+lib.debut(); TOUS[nom][0]()
+sc = bpy.context.scene
+dg = bpy.context.evaluated_depsgraph_get()
+lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
+for o in sc.objects:
+    if o.type != 'MESH': continue
+    for c in o.bound_box:
+        w = o.matrix_world @ Vector(c); lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
+ctr = (lo + hi) / 2; tail = max(hi - lo) * 1.12
+# sol gris clair
+bpy.ops.mesh.primitive_plane_add(size=tail * 4, location=(ctr.x, ctr.y, lo.z - .002))
+sol = bpy.context.object; ms = bpy.data.materials.new('sol'); ms.use_nodes = True
+ms.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.55, .57, .6, 1); sol.data.materials.append(ms)
+# lumières
+w = bpy.data.worlds.new('m'); sc.world = w; w.use_nodes = True
+w.node_tree.nodes['Background'].inputs['Color'].default_value = (.75, .78, .82, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = .9
+ld = bpy.data.lights.new('soleil', 'SUN'); ld.energy = 3.2; ld.angle = .2
+lo_ = bpy.data.objects.new('soleil', ld); sc.collection.objects.link(lo_); lo_.rotation_euler = (math.radians(40), math.radians(15), math.radians(35))
+cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
+sc.render.resolution_x = sc.render.resolution_y = 640; sc.render.film_transparent = False
+# vues : (nom, direction depuis laquelle on regarde, en coordonnées Blender ; ortho ?)
+VUES = [('face', (0, -1, 0), True), ('droite', (1, 0, 0), True), ('dos', (0, 1, 0), True),
+        ('gauche', (-1, 0, 0), True), ('dessus', (0, 0, 1), True), ('34', (1.2, -1.5, 1.1), True)]
+def poser(d, ortho):
+    d = Vector(d).normalized(); co.location = ctr + d * tail * 3
+    f = -d; up = Vector((0, 1, 0)) if abs(d.z) > .9 else Vector((0, 0, 1))
+    r = f.cross(up).normalized(); u = r.cross(f)                      # caméra : x = droite, y = haut, -z = visée
+    co.rotation_euler = Matrix((r, u, -f)).transposed().to_euler()
+    cam.type = 'ORTHO' if ortho else 'PERSP'; cam.ortho_scale = tail; cam.lens = 70
+    cam.clip_end = tail * 10
+for mode in (argv[2:] or ['couleur', 'gris']):
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 24; sc.cycles.use_denoising = False
+    if mode == 'gris':                                   # Workbench plante sans carte graphique : matière grise unique
+        mg = bpy.data.materials.new('argile'); mg.use_nodes = True
+        pg = mg.node_tree.nodes['Principled BSDF']; pg.inputs['Base Color'].default_value = (.62, .62, .62, 1); pg.inputs['Roughness'].default_value = .8
+        sc.view_layers[0].material_override = mg
+    for v, d, ortho in VUES:
+        poser(d, ortho); sc.render.filepath = os.path.join(sortie, '%s-%s-%s.png' % (nom, v, mode))
+        bpy.ops.render.render(write_still=True); print('  vue', v, mode)
