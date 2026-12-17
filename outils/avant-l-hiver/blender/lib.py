@@ -528,7 +528,7 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
             except Exception: o.modifiers.remove(m)
         o.data.use_auto_smooth = True; o.data.auto_smooth_angle = math.radians(35)
         for p in o.data.polygons: p.use_smooth = True
-    stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o)) and not o.get('net') and not o.name.startswith('det')]
+    stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o)) and not o.get('net') and not o.name.startswith(('det', 'peint'))]
     bpy.ops.object.select_all(action='DESELECT')
     for o in stat: o.select_set(True)
     vl.objects.active = stat[0]
@@ -538,7 +538,7 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.004, area_weight=1.0)
     bpy.ops.object.mode_set(mode='OBJECT')
     tri = sum(len(p.vertices) - 2 for p in C.data.polygons)
-    anim = [o for o in col().objects if o.type == 'MESH' and o is not C and not o.name.startswith('det')]
+    anim = [o for o in col().objects if o.type == 'MESH' and o is not C and not o.name.startswith(('det', 'peint'))]
     tri_a = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in anim)
     recs = [r for r in (_recette(m) for m in C.data.materials) if r]
     imD = bpy.data.images.new(nom + '-d', taille, taille, alpha=False); imD.generated_color = (1, 1, 1, 1)
@@ -553,10 +553,21 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False; sc.render.bake.margin = 4
     sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = distance
     for o in col().objects:
-        if o.name.startswith('det'): o.hide_render = True                          # le relief ne fait pas d'ombre cuite
+        if o.name.startswith(('det', 'peint')): o.hide_render = True              # relief et peinture : pas d'ombre cuite
     bpy.ops.object.select_all(action='DESELECT'); C.select_set(True); vl.objects.active = C
     sc.cycles.samples = 12; sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
+    # peinture au sol (17/12) : les pièces plates peint* sont cuites dans la couleur, sur fond magenta (= pas de peinture)
+    peints = [o for o in col().objects if o.type == 'MESH' and o.name.startswith('peint')]; pp = None
+    if peints:
+        imP = bpy.data.images.new(nom + '-p', taille, taille, alpha=False); imP.generated_color = (1, 0, 1, 1)
+        for (m, n) in noeuds: n.image = imP
+        for o in peints: o.hide_render = False; o.select_set(True)
+        C.select_set(True); vl.objects.active = C
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_selected_to_active=True, cage_extrusion=.03, max_ray_distance=.06, margin=0)
+        pp = os.path.join(SORTIE, '_p.png'); imP.filepath_raw = pp; imP.file_format = 'PNG'; imP.save()
+        for o in peints: bpy.data.objects.remove(o)
+        bpy.ops.object.select_all(action='DESELECT'); C.select_set(True); vl.objects.active = C
     for (m, n) in noeuds: n.image = imA
     sc.cycles.samples = echant
     bpy.ops.object.bake(type='AO')
@@ -577,7 +588,15 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, nom + '.glb'), export_format='GLB', export_yup=True, export_apply=True,
                               export_texcoords=True, export_normals=True, export_materials='EXPORT', export_extras=False, export_cameras=False, export_lights=False)
     from PIL import Image, ImageFilter, ImageChops
-    d = Image.open(pd).convert('RGB'); a = Image.open(pa).convert('L').filter(ImageFilter.GaussianBlur(1.1))
+    d = Image.open(pd).convert('RGB')
+    if pp:                                                                       # la peinture remplace la couleur là où elle a été cuite
+        P_ = Image.open(pp).convert('RGB'); r_, g_, b_ = P_.split()
+        # pas touché par la peinture : noir pur (rayon perdu) ou magenta (fond) ; le « noir » peint (#1d2024) passe
+        fond = Image.eval(ImageChops.add(ImageChops.invert(r_), ImageChops.add(g_, ImageChops.invert(b_))), lambda v: 255 if v <= 60 else 0)
+        vide = Image.eval(ImageChops.lighter(r_, ImageChops.lighter(g_, b_)), lambda v: 255 if v <= 6 else 0)
+        msk = ImageChops.invert(ImageChops.lighter(fond, vide))
+        d = Image.composite(P_, d, msk); os.remove(pp)
+    a = Image.open(pa).convert('L').filter(ImageFilter.GaussianBlur(1.1))
     a = a.point(lambda v: int(255 * (.3 + .7 * (v / 255) ** 1.1)))
     t = ImageChops.multiply(d, Image.merge('RGB', (a, a, a)))
     t2 = taille // 2 if taille > 1024 else taille

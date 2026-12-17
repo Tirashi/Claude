@@ -109,6 +109,28 @@ def dalles(w, d, y, pas=.56, ep=.03):
         for k in range(nz):
             box(pas - .06, ep, pas - .06, (i - (nx - 1) / 2) * pas, y - ep / 2, (k - (nz - 1) / 2) * pas, 'coqueF', .025, 'detDalle')
 
+def peinture(pts, y, m, nom='peint'):
+    """aplat de peinture au sol (points (x, z) du jeu), cuit dans la texture de couleur seulement (peint*)"""
+    import bmesh
+    bm = bmesh.new(); vs = [bm.verts.new(G(x, y, z)) for x, z in pts]; f = bm.faces.new(vs)
+    bmesh.ops.recalc_face_normals(bm, faces=[f])
+    if f.normal.z < 0: f.normal_flip()
+    return obj_bm(bm, nom, m)
+def hachures(a, b, larg, y, pas=.2):
+    """bande de danger de a à b (points (x, z)) : fond noir, parallélogrammes jaunes à 45°"""
+    L = math.dist(a, b); ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; vx, vz = -uz, ux
+    P = lambda u, v: (a[0] + ux * u + vx * v, a[1] + uz * u + vz * v)
+    h = larg / 2; cl = lambda u: max(0., min(L, u))
+    peinture([P(0, -h), P(L, -h), P(L, h), P(0, h)], y, 'noir', 'peintFond')
+    t = -larg
+    while t < L:
+        q = [(cl(t), -h), (cl(t + pas / 2), -h), (cl(t + pas / 2 + larg), h), (cl(t + larg), h)]
+        if q[1][0] > q[0][0] or q[2][0] > q[3][0]: peinture([P(u, v) for u, v in q], y + .002, 'jaune', 'peintJaune')
+        t += pas
+def trait(a, b, larg, y, m='jaune'):
+    L = math.dist(a, b); vx, vz = -(b[1] - a[1]) / L * larg / 2, (b[0] - a[0]) / L * larg / 2
+    peinture([(a[0] + vx, a[1] + vz), (b[0] + vx, b[1] + vz), (b[0] - vx, b[1] - vz), (a[0] - vx, a[1] - vz)], y, m, 'peintTrait')
+
 def c_fonderie():
     B = socleC(4.86, 4.86); W, H = 2.6, 1.5; F = W / 2; T = B + H
     corps(W, H, W, 0, B, 0, 'orange')
@@ -169,6 +191,16 @@ def c_fonderie():
     cyl(.26, .01, cx, T + 1.2, cz, 'braise', 16, 0, 'feuC'); grilleCh(cx, T + 1.21, cz, .3)
     conduite([(cx + .3, T + .3, cz - .1), (cx + .55, T + .3, cz - .1), (cx + .55, T + .04, cz - .1)], .035)
     voyant(F - .15, T + .06, F - .15)
+    # ---- marquages peints au sol : hachures le long des tapis et devant le four, liseré jaune autour de l'usine
+    yp = B + .006
+    for sx in (-1, 1):
+        for sz in (-1, 1): hachures((sx * (F + .12), sz * .66), (sx * 2.3, sz * .66), .16, yp)
+    hachures((-1.05, F + .78), (1.05, F + .78), .16, yp)
+    e = F + .3
+    for sx in (-1, 1):
+        trait((sx * e, -e), (sx * e, -.85), .05, yp); trait((sx * e, .85), (sx * e, e), .05, yp)
+    trait((-e, -e), (e, -e), .05, yp)
+    for sx in (-1, 1): trait((sx * e, e), (sx * 1.05, e), .05, yp)
     # ---- relief cuit (normal map) : rivets, dalles du socle
     dalles(4.48, 4.48, B)
     for y in (B + .34, B + 1.08):
