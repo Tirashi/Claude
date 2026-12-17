@@ -11,7 +11,7 @@
 #bnd{position:fixed;left:0;right:0;top:0;height:46px;background:#0b0e11;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:14px;padding:0 10px;z-index:6;font-size:12px;color:var(--mu)}
 #bnd .z{display:flex;align-items:center;gap:8px;min-width:0}
 #bnd .fus{flex:0 1 420px}
-#bnd .rch{flex:1 1 200px;justify-content:center;overflow:hidden}
+#bnd .rch{flex:1 1 200px;justify-content:center;overflow:hidden;cursor:pointer;border-radius:6px}#bnd .rch:hover{background:rgba(255,255,255,.06)}
 #bnd .dr{flex:0 0 auto;gap:3px}
 #bnd .lab{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ac);white-space:nowrap}
 #bnd .lab small{display:block;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mu);font-size:11px}
@@ -96,14 +96,15 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
       const k=s.stage+'|'+ph+'|'+ch;if(k!==fKey){fKey=k;$('#bnFL').innerHTML=`Étape ${s.stage+1} · ${e.court}<small>${ph}</small>`;
         $('#bnFC').innerHTML=ch+(s.ph==='pret'?'<button id="fzGo" class="on">Lancer</button>':'');fillIcons($('#bnFC'))}}
     // recherche : l'arbre n'est pas encore dans la maquette ; chaque satellite en ouvre une portion
-    const o=S.orb||0;$('#bnRB').style.width=(o/6*100)+'%';
-    $('#bnRT').textContent=o?`portion ${o} / 6 de l'arbre`:'au 1er satellite';
+    // 17/12 : la recherche en cours (recherche.js) ; un clic ouvre l'arbre
+    if(window.AH_RCH){const r=AH_RCH.resume();$('#bnRB').style.width=(r.f*100)+'%';$('#bnRT').textContent=r.txt}
+    else{const o=S.orb||0;$('#bnRB').style.width=(o/6*100)+'%';$('#bnRT').textContent=o?`portion ${o} / 6 de l'arbre`:'au 1er satellite'}
     // état
     const pw=S.pw||{sup:0,dem:0,r:1},libre=S.cd?S.cd.filter(d=>d.st==='dock').length:0,A=S.atk;
     const rad=!A||A.ph==='fini'?['calme','']:A.ph==='annonce'?[mmss(A.t),'bad']:['attaque','bad'];
     const it=[['elec',`${pw.dem}/${Math.round(pw.sup)}`,pw.r<1?'bad':'','Électricité : demande / production (kW)'+(pw.r<1?' · manque '+Math.round(100-pw.r*100)+' %':'')],
       ...(S.cd?[['drone',`${libre}/${S.cd.length}`,'','Drones de construction au hangar'],['chant',''+S.gh.length,S.gh.length?'warn':'','Chantiers en attente d\'un drone'],
-        ['sig',''+Math.round(S.sig||0),S.sig>=30?'warn':'','Signature : plus elle est forte, plus les attaques sont grosses'],['radar',rad[0],rad[1],A&&A.ph!=='fini'?A.nom:'Radar'],['fus',`${o}/6`,'','Satellites en orbite']]:[])];
+        ['sig',''+Math.round(S.sig||0),S.sig>=30?'warn':'','Signature : plus elle est forte, plus les attaques sont grosses'],['radar',rad[0],rad[1],A&&A.ph!=='fini'?A.nom:'Radar'],['fus',`${S.orb||0}/6`,'','Satellites en orbite']]:[])];
     const k2=it.map(x=>x[1]+x[2]).join('|');if(k2!==sKey){sKey=k2;$('#bnSt').innerHTML=it.map(([i,v,c,t])=>`<span class="stt ${c}" title="${t}">${IC[i]}${v}</span>`).join('')}
     // boutons
     bnd.querySelectorAll('[data-v]').forEach(b=>{const v=b.dataset.v;b.classList.toggle('on',v==='j'?S.modal==='rec':v==='p'?S.view==='p':v==='b'?!$('#bilan').hidden:S.ov===v)});
@@ -114,5 +115,5 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
     majH()}
   // 16/12 : souris sur le bandeau ou le panneau : pas d'infobulle du terrain caché derrière
   for(const el of[bnd,hg]){el.addEventListener('pointerenter',()=>document.body.classList.add('surUI'));el.addEventListener('pointerleave',()=>document.body.classList.remove('surUI'))}
-  updHud=(f=>function(){f();majB()})(updHud);
+  updHud=(f=>function(){f();majB()})(updHud);window.AH_MAJB=majB;window.AH_UPD=()=>updHud();// pour les essais
 }

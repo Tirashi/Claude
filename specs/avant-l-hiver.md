@@ -703,7 +703,18 @@ Validé par l'utilisateur :
 - **Panneaux solaires** : un **champ** tracé en glissant (panneaux 2 × 2, allées et poteaux compris, une seule centrale dans les fiches) ; à réévaluer à l'équilibrage (garder ou déplacer le déblocage).
 - **Équilibrage** : tapis Mark I 90 / min (II 180, III 360), recettes en multiples de 15 / 30 ; éolienne 5 kW avec sillage ; consommation qui monte avec le niveau ; chaque palier demande une nouvelle source (vent → bois → charbon + eau → solaire → île du large) ; l'énergie attire les pillards ; accumulateurs plus tard ; repère : 10 à 20 % de marge à chaque étape de la fusée.
 
-Lots : **D1** équilibrage de base (fait le 16/12 : tapis à 90 / min, éolienne 8 → 5 kW, sillage −20 % par voisine à moins de 8 cases, plancher 40 %, affiché dans la fiche ; la grande usine tourne à 75 %, l'usine du tutoriel est juste à l'équilibre) ; **D2** recherche (paquets, laboratoires empilables, arbre) ; **D3** tutoriel et menu des seuls bâtiments débloqués ; **D4** drones (hangar II dans Blender, drones au repos, transport) ; **D5** énergie (générateur à bois, pompe et conduites, centrale à eau, champs solaires, tapis II et III).
+Lots : **D1** équilibrage de base (fait le 16/12 : tapis à 90 / min, éolienne 8 → 5 kW, sillage −20 % par voisine à moins de 8 cases, plancher 40 %, affiché dans la fiche ; la grande usine tourne à 75 %, l'usine du tutoriel est juste à l'équilibre) ; **D2** recherche (paquets, laboratoires empilables, arbre ; fait le 17/12) ; **D3** tutoriel et menu des seuls bâtiments débloqués ; **D4** drones (hangar II dans Blender, drones au repos, transport) ; **D5** énergie (générateur à bois, pompe et conduites, centrale à eau, champs solaires, tapis II et III).
+
+### Lot D2 : la recherche à paquets (17/12)
+Fichier `m8/recherche.js` (chargé après `chasse.js`, ou `gisements.js` pour la 17, avant `ui.js`).
+- **Paquets** : I à l'assembleuse I (2 lingots de fer → 1 paquet, 15 / min) ; II à l'assembleuse II, qui a maintenant une recette au choix dans sa fiche (moteur, ou 1 plaque + 2 béton → 1 paquet II, 10 / min). Caisses rouges et bleues sur les tapis, icônes marquées I et II. Le III (terres rares) viendra avec l'île du large.
+- **Laboratoire** (4 × 4, une trappe d'entrée, béton 8 + lingots 6, 4 kW par étage, touche O, catégorie Usines) : 10 paquets / min par étage, réserve de 12 paquets de chaque sorte par étage. **On l'empile** en posant un laboratoire dessus (3 étages au départ, 5 puis 8 avec la recherche) ; démolir rend le prix de chaque étage. Modèle écrit en code (socle, un module vitré par étage, coupole qui tourne quand il cherche) : modèle Blender à faire.
+- **Arbre** (clic sur « Recherche » dans le bandeau noir) : quatre colonnes, une par portion (dès le départ, puis une de plus à chaque satellite). Clic : lancer, ou mettre en file (de nouveau : retirer). Le bandeau montre la recherche en cours et son pourcentage.
+  - Dès le départ : Le cuivre (20 P-I : le cuivre n'était plus débloqué depuis la fin des livraisons), Drones rapides (30), Assembleuse II (40, après le cuivre : elle était libre au départ), Laboratoires à 5 étages (40 + 10 P-II).
+  - Après l'observation : hangars à longue portée (+25 %), canons rayés (+30 %), éoliennes profilées (sillage 10 %), laboratoires à 8 étages.
+  - Ensuite (affichées « à venir », lot D5) : centrale à bois, pompe et conduites, centrale à charbon à vapeur, tapis Mark II, champs solaires, paquet III.
+- Sauvegarde : recherches faites, en cours, file et étages ; les effets sont rejoués au chargement. La grande usine (essai) compte le cuivre comme cherché.
+- Quantités provisoires, à régler à l'équilibrage.
 
 ## Vue d'ensemble du jeu (cadre du 15/12)
 Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront s'ajouter ou partir). Il rassemble les décisions éparses plus haut ; en cas de doute, ce tableau fait foi et le reste précise.

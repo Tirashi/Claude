@@ -27,7 +27,7 @@ if(REF){
   LBL.refuge='REFUGE';LBL.canon='CANON';LBL.asm1='ASSEMBLEUSE I';LBL.asm='ASSEMBLEUSE II';
   // choisir la recette d'une assembleuse I, dans sa fiche
   addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-rec]');if(!t||!S.sel||S.sel.k!=='asm1')return;const r=t.dataset.rec,R=R1[r];
-    if(R.tech&&!S.tech[R.tech]){toast('Cette recette se débloque avec le pack '+(R.tech==='cuivre'?'Cuivre':'Usinage')+'.','warn');return}
+    if(R.tech&&!S.tech[R.tech]){toast('Cette recette se débloque avec '+(typeof PACKOF!=='undefined'&&PACKOF[R.tech]||'la recherche')+'.','warn');return}
     const b=S.sel;if(b.rec===r)return;for(const q in b.inv)S.st[q]=(S.st[q]||0)+Math.floor(b.inv[q]);b.inv={};b.out=[];b.t=0;b.rec=r;S.rec1=r;S.ver++;sfx('pose')});
 }
 // tables de l'interface (recettes, approvisionnement) à l'heure de la maquette 11
@@ -107,7 +107,7 @@ const RINSP={
 // choix de la recette : une tuile par recette, ce qui entre et ce qui sort en icônes, le débit ; cadenas si le pack manque
 function recChooser(b){return`<div class="recs">${Object.entries(R1).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],[r,n]=Object.entries(R.inp)[0];
   return`<button data-rec="${k}" class="${b.rec===k?'on':''}" ${lk?'disabled':''}><span class="big">${icoHTML(R.out)}</span><span class="nm">${R.nom}</span>
-    <span class="eq">${n}${icoHTML(r)}→${R.n}${icoHTML(R.out)}</span><small>${lk?'🔒 pack '+(R.tech==='cuivre'?'Cuivre':'Usinage'):R.cad+' / min'}</small></button>`}).join('')}</div>`}
+    <span class="eq">${n}${icoHTML(r)}→${R.n}${icoHTML(R.out)}</span><small>${lk?'🔒 recherche':R.cad+' / min'}</small></button>`}).join('')}</div>`}
 function refugeIntro(){S.modal='intro';modal(`<h2>Avant l'hiver · maquette 11 : une année en accéléré</h2>
   <p>Pour sentir le rythme de la boucle retenue. <b>Nouveau</b> : une foreuse sort 30 minerais / min (de quoi nourrir deux fonderies), l'assembleuse I a des recettes, Maj + glisser pose une rangée de bâtiments. Une saison dure <b>1 min 30</b> (le jeu en aurait 8 à 10) ; les vitesses ×2 et ×4 en haut à droite.</p>
   <p><b>Le Refuge</b> (à gauche de l'entrepôt) remplace le village : un seul besoin, <b>la chaleur</b>. Il brûle le charbon de l'<b>entrepôt central</b>, un peu au printemps, beaucoup en automne, énormément l'hiver. Chaleur à zéro : la partie est perdue. Hiver tenu : des survivants arrivent au printemps… et il faudra plus de charbon.</p>

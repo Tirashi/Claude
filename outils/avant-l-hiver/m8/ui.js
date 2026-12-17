@@ -97,7 +97,7 @@ function updInsp(){
     else if(b.k==='gen'){h+=L('Charbon en attente',(b.inv.charbon||0)+' / 4')+L('Puissance','20 kW')+L('Charge du réseau',Math.round(S.pw.load*100)+' %')+L('Charbon brûlé','≈ '+(6*S.pw.load).toFixed(1).replace('.',',')+' / min');
       h+=`<div class="st ${b.work?'ok':'bad'}">${!b.staff?'Sans ouvrier':b.work?'Tourne':(b.inv.charbon||b.fuel>0)?'Au repos : personne ne tire de courant':'Plus de charbon !'}</div>`}
     else{const cad=cadence(b),m=mOut(b);h+=L('Produit',(m===null?'—':Math.round(m))+' / min, sur '+Math.round(cad)+' possibles',m!==null&&m<cad*.8?'bad':'ok');
-      if(b.k==='drill')h+=L('Gisement',rn(b.res));if(b.k==='asm1')h+=recChooser(b);else if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
+      if(b.k==='drill')h+=L('Gisement',rn(b.res));if(b.k==='asm1')h+=recChooser(b);else if(b.k==='asm'&&typeof recChooser2==='function')h+=recChooser2(b);else if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
       if(kwOf(b))h+=L('Électricité',kwOf(b)+' kW'+(b.cov?(S.pw.r<1?' · '+Math.round(S.pw.r*100)+' %':''):' · aucune'),b.cov&&S.pw.r>=1?'ok':'bad');
       const inp=recipe(b).inp,per=perOf(b);let tip='';
       if(inp)for(const[r,n]of Object.entries(inp)){const need=cad*n/per,got=bFlow(b,r);h+=L('Il lui faut',nf(need)+' '+rn(r)+' / min');h+=L('Il en arrive',(got===null?'—':Math.round(got))+' / min',got!==null&&got<need*.8?'bad':'ok');

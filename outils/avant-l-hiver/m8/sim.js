@@ -102,7 +102,8 @@ const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
 const MACH=['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'],isMach=b=>MACH.includes(b.k);
-const recipe=b=>b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR};
+const R2B=b=>b.k==='asm'&&b.rec&&typeof RASM!=='undefined'&&RASM[b.rec]?RASM[b.rec]:null;// 17/12 : recette choisie d'une assembleuse II (recherche.js)
+const recipe=b=>R2B(b)||(b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR});
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes
 const dims=(k,d)=>d%2?[K[k].h,K[k].w]:[K[k].w,K[k].h];
@@ -368,9 +369,9 @@ function causeOf(b){if(b.k==='canon')return b.ammo<1?'plus de munitions : amène
   const inp=recipe(b).inp;if(inp&&!b.work){const m=Object.keys(inp).filter(r=>(b.inv[r]||0)<inp[r]);if(m.length)return'attend '+m.map(rn).join(' et ')}
   if(kwOf(b)&&S.pw.r<.999)return'courant faible ('+Math.round(S.pw.r*100)+' %)'+(typeof windF==='function'&&S.b.some(q=>q.k==='wind')&&windF()<.55?' : le vent faiblit':' : il faut plus de production');
   return null}
-function cadence(b){if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(SAW.max,SAW.per*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
-const kwOf=b=>K[b.k].kw||0;
-const perOf=b=>(b.k==='asm1'?R1[b.rec||'obus'].n:K[b.k].n)||1;// objets sortis par cycle
+function cadence(b){if(R2B(b))return R2B(b).cad;if(b.k==='asm1')return R1[b.rec||'obus'].cad;if(b.k==='drill')return K.drill.cad;if(b.k==='saw')return Math.min(SAW.max,SAW.per*b.n);if(b.k==='gen')return 6;return K[b.k].cad||0}
+const kwOf=b=>(K[b.k].kw||0)*(b.k==='lab'?(b.et||1):1);// 17/12 : un laboratoire consomme par étage
+const perOf=b=>(R2B(b)?R2B(b).n:b.k==='asm1'?R1[b.rec||'obus'].n:K[b.k].n)||1;// objets sortis par cycle
 const winter=()=>S.season===3;
 const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 

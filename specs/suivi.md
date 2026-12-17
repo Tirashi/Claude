@@ -399,3 +399,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - 16/12 · Avant l'hiver : lot C (sauvegarde automatique et « Continuer la partie », amélioration sur place assembleuse I → II).
 - 16/12 · Avant l'hiver : lot E (menu stable, démolition par zone avec aperçu rouge, éoliennes face au vent, caissettes devant le séparateur, amélioration sur place limitée) ; idées retirées (aimantés, couverture au survol, ratios, alerte de réserve).
 - 16/12 · Avant l'hiver : décisions du lot D validées (paquets de recherche et laboratoires empilables, tutoriel, hangar II et drones vivants, conduites d'eau, champs solaires, équilibrage) ; D1 fait (tapis à 90 / min, éolienne à 5 kW avec sillage).
+- 17/12 · Avant l'hiver : D2, la recherche à paquets (`m8/recherche.js` : paquets I et II, laboratoire empilable, arbre en 4 portions ouvert depuis le bandeau, assembleuse II à recette au choix, sauvegarde).
