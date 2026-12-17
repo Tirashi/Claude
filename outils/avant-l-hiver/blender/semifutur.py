@@ -841,21 +841,19 @@ def cargo(var='cvm'):
         box(.03, .03, .02, XC - .02, .66, s_ * (W + .025), 'lumVerte' if s_ > 0 else 'feu', 0, 'feuNav')
     sphere(.06, -.75, .855, 0, 'coqueF', 14, 8, 'dome'); cyl(.012, .22, -.95, .855, .12, 'graphite', 6, 0, 'mat'); sphere(.02, -.95, 1.08, .12, 'feu', 8, 6, 'baliseC')
     box(.18, .03, .16, -.6, .855, -.1, 'graphite', .01, 'trappeToit')
-    # ailerons en X (18/12, référence de l'utilisateur : chasseur à ailes en V) : quatre grands panneaux plats en flèche,
-    # fixés directement sur les flancs de l'arrière, deux qui montent et deux qui descendent en s'écartant
-    xle, xte = XB1 - .02, XB0 + .02                                                  # bord d'attaque et de fuite à la racine
+    # ailerons (18/12, croquis vu de derrière) : de chaque côté, une barre horizontale part du flanc vers une grande plaque
+    # verticale ; de ses deux bouts, une ailette revient en biais vers le vaisseau (vers le haut et vers le bas), en « )( »
+    xa, ca = (XB0 + XB1) / 2 - .02, .4                                              # milieu et corde, sur la longueur du bloc arrière
+    ym, hp = (YB + YT) / 2, .4                                                      # hauteur de la barre, hauteur de la plaque
     for s_ in (-1, 1):
-        for (yr, dy) in ((.52, 1), (.24 + DB, -1)):
-            zr = s_ * (W + .02); sp = .46; ty, tz = yr + dy * sp * .7, zr + s_ * sp * .72
-            tle, tte = xle - .24, xte - .06                                          # bout en flèche, corde plus courte
-            e = .014
-            enveloppe([(xle, yr - e, zr), (xte, yr - e, zr), (xle, yr + e, zr), (xte, yr + e, zr),
-                       (tle, ty - e, tz), (tte, ty - e, tz), (tle, ty + e, tz), (tte, ty + e, tz)], 'coque', 'aileX')
-            k = .78                                                                  # bande sombre près du bout, liseré orange au bout
-            enveloppe([(xle + (tle - xle) * k, yr + (ty - yr) * k + q, zr + (tz - zr) * k) for q in (-.018, .018)] +
-                      [(xte + (tte - xte) * k, yr + (ty - yr) * k + q, zr + (tz - zr) * k) for q in (-.018, .018)] +
-                      [(tle, ty + q, tz) for q in (-.018, .018)] + [(tte, ty + q, tz) for q in (-.018, .018)], 'graphite', 'boutX')
-            poutre((tle + .01, ty, tz), (tte - .01, ty, tz), .035, .035, 'orange', 'lisereX')
+        z0, zp = s_ * (W + .02), s_ * (W + .26)
+        box(.16, .045, abs(zp - z0), xa, ym - .022, (z0 + zp) / 2, 'graphite', .008, 'barreA')
+        box(ca, hp, .03, xa, ym - hp / 2, zp, 'coque', .008, 'plaqueA')
+        box(ca + .005, .05, .035, xa, ym - .025, zp, 'orange', .004, 'bandeA')
+        for dy in (1, -1):
+            yb = ym + dy * hp / 2; ty, tz = yb + dy * .2, zp - s_ * .12          # l'ailette revient vers le vaisseau
+            ailette(xa - .02, ca - .06, (yb, zp), (ty, tz), .025, 'coque', 'ailetteA')
+            poutre((xa - .02 - (ca - .06) / 2, ty, tz), (xa - .02 + (ca - .06) / 2, ty, tz), .03, .03, 'orange', 'boutA')
     # réacteur derrière le bloc, et son renfort en triangle
     if Mx:
         box(.5, .34, .44, XB0 - .25, .26, 0, 'graphite', .015, 'reacteur')
