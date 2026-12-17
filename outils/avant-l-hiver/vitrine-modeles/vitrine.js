@@ -1,6 +1,11 @@
 /* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
+  {id:'cargos',nom:'Cargo : comparaison',l:[
+    ['cargo','1 · Actuel','—','Le cargo tel qu\'il est en jeu (second croquis).'],
+    ['cargoA','2 · + contraste','—','Le même, avec un dessous sombre (bas du bloc, montant, bord inférieur de la coque) et des aplats jaunes sur la coque et la cabine, comme le cargo « PM Delivery ».'],
+    ['cargoB','3 · + silhouette qui vole','—','En plus : le bas du bloc arrière et le montant sont relevés, le conteneur pend le plus bas ; il ne repose plus sur des « pieds ».'],
+    ['cargoC','4 · + gros réacteurs','—','En plus : un bloc réacteur plus massif avec deux grosses tuyères, et des arêtes plus franches (moins arrondies).']]},
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
     ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
@@ -142,6 +147,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];finTir(true);TIR.cap=null;TIR.anneaux=[];
   const objs=[],boites=[];
   res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);
+    if(/^cargo/.test(ids[i]))o.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set('#c4743e')}});
     if(ids[i]==='tourlog')charge('cargo').then(cs=>{if(!cs||tok!==jeton)return;[[-1.85,'#c4743e'],[1.85,null]].forEach(([z,col])=>{const k=cs.clone(true);k.position.set(0,3.55,z);
       k.traverse(n=>{if(n.name==='Conteneur'){if(!col)n.visible=false;else n.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set(col)}})}});o.add(k)})}).catch(()=>{});boites.push(new T.Box3().setFromObject(o));
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);

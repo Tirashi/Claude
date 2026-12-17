@@ -797,17 +797,24 @@ def drone():
         poutre((.12, .3, s_ * .12), (.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe'); poutre((-.12, .3, s_ * .12), (-.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe')
         box(.42, .03, .04, 0, .02, s_ * .18, 'coqueF', .01, 'patin')
     for s_ in (-1, 1): poutre((.1, .3, s_ * .06), (.2, .16, s_ * .07), .035, .035, 'graphite', 'pince'); box(.025, .06, .025, .2, .12, s_ * .07, 'bleuV', 0, 'doigt')
-def cargo():
+def cargo(var=''):
     """vaisseau-cargo des tours logistiques, d'après le croquis de l'utilisateur (18/12), vu de profil, nez vers +x :
        une longue coque à nez en coin (dessus plat, dessous qui remonte) avec deux antennes devant ; à l'arrière un gros
        bloc qui dépasse en haut (passerelle vitrée sur son avant) et en bas (ailerons de chaque côté : une plaque et trois
        ailettes en éventail) ; derrière lui le réacteur, avec un renfort en triangle ; un montant sous l'avant de la coque ;
        entre le bloc et le montant, la zone du conteneur (vide « Conteneur », teinté et montré par le jeu).
        Origine sous le conteneur, au droit de la pince d'accroche (dessus à 0,69)."""
+    # variantes de comparaison (18/12) : 'c' contraste (dessous sombre, aplats jaunes), 'v' silhouette qui vole
+    # (bloc et montant relevés, le conteneur pend le plus bas), 'm' gros réacteurs et arêtes plus franches
+    C, V, Mx = 'c' in var, 'v' in var, 'm' in var
+    bv = .015 if Mx else .04; DB = .13 if V else 0; mDes = 'graphite' if C else 'coque'
     W = .25                                                                          # demi-largeur de la coque
     YB, YT = .315, .63                                                               # bas et haut de la coque
     XR, XF, XN = -1.035, .615, 1.14                                                  # arrière et avant de la coque, pointe du nez
-    box(XF - XR, YT - YB, 2 * W, (XR + XF) / 2, YB, 0, 'coque', .04, 'coqueC', seg=2)
+    box(XF - XR, YT - YB, 2 * W, (XR + XF) / 2, YB, 0, 'coque', bv, 'coqueC', seg=2)
+    if C:
+        box(XF - XR + .01, .06, 2 * W + .012, (XR + XF) / 2, YB, 0, 'graphite', .005, 'dessousC')
+        for (x0, x1) in ((-.43, -.2), (.25, .52)): box(x1 - x0, YT - YB - .08, 2 * W + .014, (x0 + x1) / 2, YB + .065, 0, 'jaune', .005, 'aplatJ')
     box(XF - XR - .3, .03, 2 * W + .01, (XR + XF) / 2 + .15, YB + .05, 0, 'orange', .005, 'lisere')
     # nez en coin : dessus plat dans le prolongement, dessous qui remonte vers la pointe, un peu plus étroit au bout
     enveloppe([(XF, YB, -W), (XF, YB, W), (XF, YT, -W), (XF, YT, W), (XN, YT, -.07), (XN, YT, .07), (XN, YT - .05, -.07), (XN, YT - .05, .07)], 'coque', 'nezC', .015)
@@ -821,9 +828,10 @@ def cargo():
     for s_ in (-1, 1): box(.5, .015, .015, .3, YT + .005, s_ * .16, 'lumBleu', 0, 'filetC')
     # gros bloc arrière : du sol (0) au-dessus de la coque (0,855)
     XB0, XB1 = -1.035, -.6
-    box(XB1 - XB0, YT, 2 * W + .04, (XB0 + XB1) / 2, 0, 0, 'coque', .04, 'blocC', seg=2)
+    box(XB1 - XB0, YB - DB, 2 * W + .04, (XB0 + XB1) / 2, DB, 0, mDes, bv, 'blocBas', seg=2)
+    box(XB1 - XB0, YT - YB, 2 * W + .04, (XB0 + XB1) / 2, YB, 0, 'coque', bv, 'blocC', seg=2)
     XC = -.43                                                                        # le haut du bloc avance : c'est la cabine
-    box(XC - XB0, .855 - YT, 2 * W + .04, (XB0 + XC) / 2, YT, 0, 'coque', .04, 'cabineC', seg=2)
+    box(XC - XB0, .855 - YT, 2 * W + .04, (XB0 + XC) / 2, YT, 0, 'jaune' if C else 'coque', bv, 'cabineC', seg=2)
     box(XB1 - XB0 + .01, .05, 2 * W + .05, (XB0 + XB1) / 2, .6, 0, 'orange', .005, 'bandeBloc')
     for s_ in (-1, 1): box(.2, .1, .015, (XB0 + XB1) / 2, .4, s_ * (W + .025), 'graphite', 0, 'numeroC')
     # vitres de la cabine (face avant et côtés), dôme de capteurs et mât sur le toit
@@ -837,18 +845,23 @@ def cargo():
     xa = (XB0 + XB1) / 2
     for s_ in (-1, 1):
         z0 = s_ * (W + .02); zp = s_ * (W + .17)                                      # flanc du bloc, plaque écartée
-        box(.2, .04, abs(zp - z0), xa, .145, (z0 + zp) / 2, 'graphite', .008, 'barreA')
-        box(.28, .28, .03, xa, .025, zp, 'coque', .008, 'plaqueA')
-        box(.285, .04, .035, xa, .13, zp, 'orange', .004, 'bandeA')
-        ailette(xa, .24, (.29, zp), (.45, zp + s_ * .13), .025, 'coque', 'ailetteA')
-        ailette(xa, .24, (.035, zp), (-.12, zp + s_ * .13), .025, 'coque', 'ailetteA')
-        for y in (.45, -.12): box(.05, .03, .03, xa + .1, y - .015, zp + s_ * .13, 'orange', .005, 'boutA')
+        box(.2, .04, abs(zp - z0), xa, .145 + DB, (z0 + zp) / 2, 'graphite', .008, 'barreA')
+        box(.28, .28, .03, xa, .025 + DB, zp, mDes, .008, 'plaqueA')
+        box(.285, .04, .035, xa, .13 + DB, zp, 'orange', .004, 'bandeA')
+        ailette(xa, .24, (.29 + DB, zp), (.45 + DB, zp + s_ * .13), .025, 'coque', 'ailetteA')
+        ailette(xa, .24, (.035 + DB, zp), (-.12 + DB, zp + s_ * .13), .025, 'coque', 'ailetteA')
+        for y in (.45 + DB, -.12 + DB): box(.05, .03, .03, xa + .1, y - .015, zp + s_ * .13, 'orange', .005, 'boutA')
     # réacteur derrière le bloc, et son renfort en triangle
-    box(.565, .165, .26, XB0 - .28, .33, 0, 'coqueF', .03, 'reacteur')
-    for s_ in (-1, 1):
+    if Mx:
+        box(.5, .34, .44, XB0 - .25, .26, 0, 'graphite', .015, 'reacteur')
+        for z in (-.12, .12):
+            cyl(.13, .2, XB0 - .7, .43, z, 'coqueF', 22, .01, 'tuyereM', 'x', r2=.15); cyl(.115, .02, XB0 - .71, .43, z, 'chaud', 22, 0, 'feuR', 'x')
+            box(.42, .03, .03, XB0 - .25, .5, z * 1.9, 'orange', .004, 'bandeR')
+    else: box(.565, .165, .26, XB0 - .28, .33, 0, 'coqueF', .03, 'reacteur')
+    for s_ in ((-1, 1) if not Mx else ()):
         cyl(.06, .36, XB0 - .36, .366, s_ * .17, 'coque', 16, .01, 'nacelle', 'x')
         cyl(.045, .02, XB0 - .37, .366, s_ * .17, 'chaud', 16, 0, 'feuN', 'x')
-    cyl(.07, .04, XB0 - .6, .41, 0, 'graphite', 18, .005, 'tuyere', 'x'); cyl(.06, .01, XB0 - .605, .41, 0, 'chaud', 18, 0, 'feuR', 'x')
+    if not Mx: cyl(.07, .04, XB0 - .6, .41, 0, 'graphite', 18, .005, 'tuyere', 'x'); cyl(.06, .01, XB0 - .605, .41, 0, 'chaud', 18, 0, 'feuR', 'x')
     enveloppe([(XB0 - .225, .495, -.08), (XB0 - .225, .495, .08), (XB0, .495, -.08), (XB0, .495, .08), (XB0, .735, -.08), (XB0, .735, .08)], 'coque', 'renfort', .01)
     # détails de coque : joints de panneaux, grilles, trappe, propulseurs d'attitude, attaches du conteneur
     for x in (-.35, .05, .4):
@@ -863,8 +876,8 @@ def cargo():
     for x in (XB1 + .05, XF - .17):
         box(.06, .05, 2 * W - .06, x, YB - .05, 0, 'graphite', .01, 'attache')
     # montant sous l'avant de la coque
-    box(.1, YB, 2 * W - .04, XF - .05, 0, 0, 'coque', .02, 'montant')
-    box(.11, .03, 2 * W - .03, XF - .05, .08, 0, 'orange', .005, 'bandeM')
+    box(.1, YB - DB, 2 * W - .04, XF - .05, DB, 0, mDes, .02, 'montant')
+    box(.11, .03, 2 * W - .03, XF - .05, .08 + DB, 0, 'orange', .005, 'bandeM')
     # le conteneur, entre le bloc et le montant
     c = vide('Conteneur', 0, 0, 0)
     xc0, xc1 = XB1 + .03, XF - .12
@@ -1126,5 +1139,5 @@ MODELES = {
     'separateur': (separateur, dict(taille=512)),
     'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
-    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
+    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=512, distance=.3)), 'cargoA': (lambda: cargo('c'), dict(taille=512, distance=.3)), 'cargoB': (lambda: cargo('cv'), dict(taille=512, distance=.3)), 'cargoC': (lambda: cargo('cvm'), dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }
