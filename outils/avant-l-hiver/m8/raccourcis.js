@@ -26,7 +26,7 @@
 #favL .vide{padding:6px 8px;color:var(--mu);font-size:12px}`;document.head.appendChild(st);
 
   /* ---- 1. favoris ---- */
-  const ALL=()=>CATS.flatMap(c=>c.ks).filter(k=>K[k]);
+  const ALL=()=>CATS.flatMap(c=>c.ks).filter(k=>K[k]&&(typeof menuVu!=='function'||menuVu(k)));// seulement les pièces débloquées (lot D3)
   let FAV=[];try{FAV=JSON.parse(localStorage.getItem('ah.fav')||'[]').filter(k=>K[k])}catch(e){FAV=[]}
   const sauver=()=>localStorage.setItem('ah.fav',JSON.stringify(FAV));
   const bar=document.createElement('div');bar.id='fav';bar.className='pn';document.body.appendChild(bar);

@@ -5794,17 +5794,18 @@ function tuPanel(force){let el=$('#tut');if(!el){el=document.createElement('div'
   const h=`<b>${u.t}</b><div class="o">${u.obj}</div><div class="pg">${u.prog?u.prog():''}</div>${S.tu.freeze?'<div class="fz">Calendrier arrêté pendant l\'installation</div>':''}<div class="bt">${u.at&&tuCible()?'<button id="tuM">Montrer</button>':''}<button id="tuR">Relire</button><button id="tuX">Passer le tutoriel</button></div>`;
   if(force||h!==tuKey){el.innerHTML=h;tuKey=h}}
 // fait clignoter l'outil et sa catégorie
-function tuBlink(){document.querySelectorAll('#tools .tu').forEach(b=>b.classList.remove('tu'));const u=tuCur();if(!u||!u.k||S.modal)return;const k=val(u.k);
+function tuBlink(){document.querySelectorAll('#tools .tu,#bnd .tu').forEach(b=>b.classList.remove('tu'));const u=tuCur();if(!u||!u.k||S.modal)return;const k=val(u.k);if(!k)return;
+  if(k==='rch'){const r=document.querySelector('#bnd .rch');if(r)r.classList.add('tu');return}
   const b=document.querySelector(`#tools button[data-k="${k}"]`);if(b)b.classList.add('tu');else{const c=document.querySelector(`#tools button[data-cat="${catOf(k)}"]`);if(c)c.classList.add('tu')}}
 function tuTick(){if(!DEBUT||!S||!S.tu)return;const T=S.tu;tuCalc();tuBlink();tuPanel();if(T.off||S.modal||S.over)return;const u=TUS[T.i];
-  if(u.done&&u.done()){if(T.i+1<TUS.length){if(u.obj&&!u.free){toast('✓ '+u.obj,'ok');sfx('plan')}tuLire(T.i+1)}else{T.off=true;toast('Tutoriel terminé. Bonne chance au Refuge !','ok')}}}
+  if(u.done&&u.done()){if(T.i+1<TUS.length){if(u.obj&&!u.free){toast('✓ '+u.obj,'ok');sfx('plan')}tuLire(T.i+1)}else{T.off=true;toast('Tutoriel terminé.','ok')}}}
 if(DEBUT){setInterval(tuTick,300);
   const st=document.createElement('style');st.textContent=`
 #tut{position:fixed;left:354px;top:186px;width:290px;padding:10px 13px;font-size:13px;z-index:5}
 #tut b{display:block;font-size:14px;color:var(--ac);margin-bottom:3px}#tut .o{font-weight:600}#tut .pg{color:var(--mu);margin-top:2px;font-variant-numeric:tabular-nums}
 #tut .fz{margin-top:5px;font-size:11.5px;color:var(--mu)}#tut .bt{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}#tut .bt button{padding:4px 8px;font-size:12px}#tut #tuX{margin-left:auto;opacity:.7}
 #tut[hidden]{display:none}#mbox .tuobj{margin-top:10px;padding:7px 10px;border-radius:4px;background:rgba(242,180,49,.12);border:1px solid rgba(242,180,49,.4)}
-#tools button.tu{animation:tuB 1.1s ease-in-out infinite}@keyframes tuB{0%,100%{box-shadow:0 0 0 0 rgba(242,180,49,0)}50%{box-shadow:0 0 0 3px rgba(242,180,49,.75);border-color:#f2b431}}`;
+#tools button.tu,#bnd .rch.tu{animation:tuB 1.1s ease-in-out infinite}@keyframes tuB{0%,100%{box-shadow:0 0 0 0 rgba(242,180,49,0)}50%{box-shadow:0 0 0 3px rgba(242,180,49,.75);border-color:#f2b431}}`;
   document.head.appendChild(st)}
 
 /* ---- 3D : l'éolienne et la balise du tutoriel ---- */
@@ -6127,10 +6128,11 @@ if(FUSEE){
   tuSpot=(f=>function(n){
     if(n==='hangar')return findSpot('depot',...(IL?IL.HANGAR:[58,112]),14);
     if(n==='site'){const s=S.b.find(b=>b.k==='site');return s?[s.x,s.y,s.fw,s.fh]:null}
-    if(n==='hangar2'){const h=S.b.find(b=>b.k==='depot');if(!h)return null;const c=ctr(h),[sx,sy]=siteOuest(),L=Math.hypot(sx-c.x,sy-c.y),k=Math.min(1,36/L);return findSpot('depot',c.x+(sx-c.x)*k-4,c.y+(sy-c.y)*k-4,12)}
+    if(n==='hangar2'){const[sx,sy]=siteOuest();let h=null,bd=1e9;for(const b of S.b)if(b.k==='depot'){const c=ctr(b),L=Math.hypot(sx-c.x,sy-c.y);if(L<bd){bd=L;h=b}}if(!h)return null;const c=ctr(h),L=Math.hypot(sx-c.x,sy-c.y),k=Math.min(1,36/L);return findSpot('depot',c.x+(sx-c.x)*k-4,c.y+(sy-c.y)*k-4,12)}
     if(n==='canon'){const[lx,lz]=atkLz();let e=null,bd=1e9;for(const b of S.b)if(b.k==='gen'||b.k==='wind'){const c=ctr(b),L=Math.hypot(c.x-lx,c.y-lz);if(L<bd){bd=L;e=c}}
       if(!e){const h=S.b.find(b=>b.k==='depot');if(!h)return null;e=ctr(h)}return findSpot('canon',lx+(e.x-lx)*.45-1,lz+(e.y-lz)*.45-1,12)}
     if(n==='asm1'){const s=S.b.find(b=>b.k==='smelter');if(!s)return null;return findSpot('asm1',s.x+s.fw+3,s.y,12)}
+    if(n==='lab'){const a=S.b.find(b=>b.k==='asm1')||S.gh.find(g=>g.k==='asm1');if(!a)return null;return findSpot('lab',a.x+a.fw+3,a.y-1,12)}
     return f(n)})(tuSpot);
   // bâti ou en chantier (les drones n'ont pas encore fini) : l'outil suivant clignote dès que le joueur a posé la machine
   // listes à cocher des étapes : [libellé, fait ?, consigne affichée tant que ce n'est pas fait, outil qui clignote]
@@ -6151,62 +6153,80 @@ if(FUSEE){
   const aK=(k,res)=>nbK(k,res)||S.gh.some(g=>g.k===k&&(!res||!g.res||g.res===res));
   tuLire=(f=>function(i){f(i);const u=TUS[i],b=$('#tugo');if(u&&u.go&&b){const o=b.onclick;b.onclick=()=>{o();u.go()}}})(tuLire);
   const gF=()=>S.b.some(b=>b.k==='gen'&&(b.fuel>0||b.inv.charbon>0));
+  // l'étape de la recherche (lot D3) : le cuivre cherché, ou des paquets déjà arrivés au laboratoire
+  const rchOk=()=>!!(S.rch&&S.rch.done.cuivre),rchPct=()=>{const R=S.rch;if(!R)return 0;if(R.done.cuivre)return 1;return R.cur==='cuivre'?Math.min(1,(R.prog.paquet1||0)/20):0};
+  const labPq=()=>S.b.some(b=>b.k==='lab'&&((b.inv.paquet1||0)>0||b.work))||!!(S.rch&&S.rch.prog&&S.rch.prog.paquet1);
   const viv=()=>S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti').length+S.barges.reduce((s,g)=>s+g.n-g.out,0)+S.drones.filter(d=>d.st!=='chute').length;
   TUS.length=0;TUS.push(
-  {t:'Avant l\'hiver · maquette 17 : les modèles faits dans Blender',but:'Commencer',done:()=>true,lire:()=>`
+  {id:'intro',t:'Avant l\'hiver · maquette 17 : les modèles faits dans Blender',ouvre:['depot'],but:'Commencer',done:()=>true,lire:()=>`
     <p>Les machines ont pris le continent. Sur cette île du Nord, il reste un vieux <b>site de lancement</b>, près de la côte. Le plan : rebâtir une fusée, et <b>partir pour de bon</b>.</p>
     <p>Le site grandit en <b>six lancements</b>. Chacun met en orbite un satellite qui t'aide (mini-carte, alertes, frappes orbitales, courant solaire), et le dernier emporte tout le monde.</p>
     <p>Le navire a débarqué un <b>hangar de stockage</b> en pièces et quelques caisses. Pas une seule machine : tout est à bâtir. Plus de Refuge à chauffer ni d'hiver qui tue : la menace, ce sont les <b>machines pillardes</b>. Elles visent ton énergie… et elles écoutent le bruit de ton usine.</p>
-    <p>Ce tutoriel va jusqu'au premier satellite. <b>Le jeu est en pause pendant que tu lis</b> ; une balise jaune montre où construire.</p>
+    <p>Ce tutoriel va jusqu'au premier satellite. <b>Le jeu est en pause pendant que tu lis</b> ; une balise jaune montre où construire. Le <b>menu de construction</b> se remplit au fil des étapes : chaque nouvelle pièce y arrive avec une annonce et une pastille « nouveau ».</p>
     <p class="small">Caméra : ZQSD ou flèches, molette pour zoomer, A et E pour tourner. Espace met en pause. Survole un bouton du menu pour voir sa fiche ; <b>I</b> ou un clic de la molette reprend un bâtiment en main (pipette).</p>`},
-  {t:'1. Le hangar',k:'depot',at:()=>nbHang()?null:'hangar',obj:'Poser le hangar de stockage',prog:()=>nbHang()?'monté':'à poser',done:()=>nbHang()>=1,lire:()=>`
+  {id:'hangar',t:'1. Le hangar',ouvre:['depot'],k:'depot',at:()=>nbHang()?null:'hangar',obj:'Poser le hangar de stockage',prog:()=>nbHang()?'monté':'à poser',done:()=>nbHang()>=1,lire:()=>`
     <p>Pose le <b>hangar de stockage</b> (touche <b>H</b>) à l'endroit signalé, au milieu des gisements. Le premier est gratuit : il contient les caisses du départ, <b>${LOTF.bois} bois, ${LOTF.lingot} lingots et ${LOTF.beton} béton</b>.</p>
     <p>Tout ce qu'un tapis amène dans un hangar rejoint le <b>stock commun</b>. Tu pourras en poser d'autres plus loin : ils partagent tout.</p>`},
-  {t:'2. Les drones et le bois',...etape([['Exploitation forestière',()=>aK('saw'),'Poser une exploitation forestière (touche 5)','saw'],['Tapis : forestière → hangar',()=>recu('bois')>0||sortT('saw')&&entreT('depot'),'Tracer un tapis de sa sortie au hangar (touche 1)','belt'],[()=>'5 bois au hangar ('+Math.min(5,recu('bois'))+' / 5)',()=>recu('bois')>=5]],'Amener 5 bois au hangar'),at:()=>nbK('saw')||S.gh.some(g=>g.k==='saw')?null:'saw',done:()=>recu('bois')>=5,lire:()=>`
+  {id:'bois',t:'2. Les drones et le bois',ouvre:['saw','belt'],...etape([['Exploitation forestière',()=>aK('saw'),'Poser une exploitation forestière (touche 5)','saw'],['Tapis : forestière → hangar',()=>recu('bois')>0||sortT('saw')&&entreT('depot'),'Tracer un tapis de sa sortie au hangar (touche 1)','belt'],[()=>'5 bois au hangar ('+Math.min(5,recu('bois'))+' / 5)',()=>recu('bois')>=5]],'Amener 5 bois au hangar'),at:()=>nbK('saw')||S.gh.some(g=>g.k==='saw')?null:'saw',done:()=>recu('bois')>=5,lire:()=>`
     <p>Le hangar abrite <b>3 drones de construction</b>, posés sur son toit. Désormais, ce que tu poses est un <b>plan</b>, en bleu : un drone part avec les matériaux et le bâtit sous tes yeux. Ils travaillent dans un <b>rayon de ${DRN.range} cases</b> autour du hangar : le cercle bleu qui s'affiche quand tu tiens un outil.</p>
     <p>Pose une <b>exploitation forestière</b> (touche <b>5</b>) au bord du bois signalé, puis trace un <b>tapis</b> (touche <b>1</b>, en glissant) de sa trappe de sortie, la flèche orange, jusqu'à une trappe du hangar.</p>
     <p class="small">X puis un clic sur un plan l'annule : les matériaux reviennent.</p>`},
-  {t:'3. Le vent',k:'wind',at:()=>nbK('wind')>=3?null:'wind',obj:'Bâtir 3 éoliennes',prog:()=>Math.min(3,nbK('wind'))+' / 3',done:()=>nbK('wind')>=3,lire:()=>`
+  {id:'vent',t:'3. Le vent',ouvre:['wind','pole'],k:'wind',at:()=>nbK('wind')>=3?null:'wind',obj:'Bâtir 3 éoliennes',prog:()=>Math.min(3,nbK('wind'))+' / 3',done:()=>nbK('wind')>=3,lire:()=>`
     <p>Les machines ont besoin de courant, et au début il vient du <b>vent</b>. Pose <b>3 éoliennes</b> (touche <b>V</b>, catégorie Énergie) près du gisement de fer, là où iront les premières machines.</p>
     <p>Une éolienne donne jusqu'à ${WIND.kw} kW selon le vent et alimente les machines à ${PW.wind.cov} cases autour. Plus loin, des <b>poteaux</b> (touche <b>P</b>) portent le courant.</p>`},
-  {t:'4. Le fer',...etape([['Foreuse sur le fer',()=>aK('drill','fer'),'Poser une foreuse sur le fer (touche 4)','drill'],['Fonderie',()=>aK('smelter'),'Poser une fonderie (touche 6)','smelter'],['Tapis : foreuse → fonderie',()=>recu('lingot')>0||sortR('drill','fer')&&entreT('smelter'),'Tracer un tapis de la foreuse à la fonderie (touche 1)','belt'],['Tapis : fonderie → hangar',()=>recu('lingot')>0||sortT('smelter'),'Tracer un tapis de la fonderie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('lingot')>0||auCourant(b=>b.k==='smelter'||b.k==='drill'&&b.res==='fer'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 lingots au hangar ('+Math.min(5,recu('lingot'))+' / 5)',()=>recu('lingot')>=5]],'Amener 5 lingots au hangar'),at:()=>nbK('drill','fer')?(nbK('smelter')?null:'smelter'):'fer',done:()=>recu('lingot')>=5,lire:()=>`
-    <p>Pose une <b>foreuse</b> (touche <b>4</b>) sur le gisement de fer : 30 minerais par minute. Puis une <b>fonderie</b> (touche <b>6</b>) : un tapis de la foreuse à la fonderie, un autre de la fonderie au hangar. Les deux doivent être dans la zone d'une éolienne ou d'un poteau.</p>`},
-  {t:'5. Le béton',...etape([['Foreuse sur le calcaire',()=>aK('drill','calcaire'),'Poser une foreuse sur le calcaire (touche 4)','drill'],['Cimenterie',()=>aK('cim'),'Poser une cimenterie (touche 8)','cim'],['Tapis : foreuse → cimenterie',()=>recu('beton')>0||sortR('drill','calcaire')&&entreT('cim'),'Tracer un tapis de la foreuse à la cimenterie (touche 1)','belt'],['Tapis : cimenterie → hangar',()=>recu('beton')>0||sortT('cim'),'Tracer un tapis de la cimenterie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('beton')>0||auCourant(b=>b.k==='cim'||b.k==='drill'&&b.res==='calcaire'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 béton au hangar ('+Math.min(5,recu('beton'))+' / 5)',()=>recu('beton')>=5]],'Amener 5 béton au hangar'),at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',done:()=>recu('beton')>=5,lire:()=>`
-    <p>Le <b>béton</b> sert aux bâtiments solides et à la fusée. Il vient du <b>calcaire</b>, la roche claire signalée : une foreuse dessus, puis une <b>cimenterie</b> (touche <b>8</b>) qui fait 1 béton avec 2 calcaire. Relie-la au hangar, sans oublier le courant.</p>`},
-  {t:'6. Le vrai courant',k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
+  {id:'fer',t:'4. Le fer',ouvre:['drill','smelter','merge','split','cross'],...etape([['Foreuse sur le fer',()=>aK('drill','fer'),'Poser une foreuse sur le fer (touche 4)','drill'],['Fonderie',()=>aK('smelter'),'Poser une fonderie (touche 6)','smelter'],['Tapis : foreuse → fonderie',()=>recu('lingot')>0||sortR('drill','fer')&&entreT('smelter'),'Tracer un tapis de la foreuse à la fonderie (touche 1)','belt'],['Tapis : fonderie → hangar',()=>recu('lingot')>0||sortT('smelter'),'Tracer un tapis de la fonderie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('lingot')>0||auCourant(b=>b.k==='smelter'||b.k==='drill'&&b.res==='fer'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 lingots au hangar ('+Math.min(5,recu('lingot'))+' / 5)',()=>recu('lingot')>=5]],'Amener 5 lingots au hangar'),at:()=>nbK('drill','fer')?(nbK('smelter')?null:'smelter'):'fer',done:()=>recu('lingot')>=5,lire:()=>`
+    <p>Pose une <b>foreuse</b> (touche <b>4</b>) sur le gisement de fer : 30 minerais par minute. Puis une <b>fonderie</b> (touche <b>6</b>) : un tapis de la foreuse à la fonderie, un autre de la fonderie au hangar. Les deux doivent être dans la zone d'une éolienne ou d'un poteau.</p>
+    <p class="small">Nouveau aussi dans Logistique : le <b>fusionneur</b> (2), le <b>séparateur</b> (3) et le <b>passage</b> (C), pour croiser deux tapis.</p>`},
+  {id:'beton',t:'5. Le béton',ouvre:['cim','stock'],...etape([['Foreuse sur le calcaire',()=>aK('drill','calcaire'),'Poser une foreuse sur le calcaire (touche 4)','drill'],['Cimenterie',()=>aK('cim'),'Poser une cimenterie (touche 8)','cim'],['Tapis : foreuse → cimenterie',()=>recu('beton')>0||sortR('drill','calcaire')&&entreT('cim'),'Tracer un tapis de la foreuse à la cimenterie (touche 1)','belt'],['Tapis : cimenterie → hangar',()=>recu('beton')>0||sortT('cim'),'Tracer un tapis de la cimenterie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('beton')>0||auCourant(b=>b.k==='cim'||b.k==='drill'&&b.res==='calcaire'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 béton au hangar ('+Math.min(5,recu('beton'))+' / 5)',()=>recu('beton')>=5]],'Amener 5 béton au hangar'),at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',done:()=>recu('beton')>=5,lire:()=>`
+    <p>Le <b>béton</b> sert aux bâtiments solides et à la fusée. Il vient du <b>calcaire</b>, la roche claire signalée : une foreuse dessus, puis une <b>cimenterie</b> (touche <b>8</b>) qui fait 1 béton avec 2 calcaire. Relie-la au hangar, sans oublier le courant.</p>
+    <p class="small">Nouveau aussi : l'<b>aire de stockage</b>, posée sur un tapis, qui fait tampon.</p>`},
+  {id:'courant',t:'6. Le vrai courant',ouvre:['gen'],k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
     <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>
     <p><b>Attention</b> : elle fume. Chaque cheminée fait monter la <b>signature</b> de l'usine (en haut à droite)… et quelque chose l'écoute.</p>`},
-  {t:'7. Le radar s\'affole',k:()=>nbK('asm1')?'canon':'asm1',at:()=>nbK('asm1')?(nbK('canon')?null:'canon'):'asm1',obj:'Charger un canon de munitions',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
+  {id:'rch',t:'7. La recherche',ouvre:['asm1','lab'],...etape([['Assembleuse I',()=>rchOk()||aK('asm1'),'Poser une assembleuse I (touche 7)','asm1'],
+      ['Réglée sur le paquet I',()=>rchOk()||S.b.some(b=>b.k==='asm1'&&b.rec==='paquet1'),'Clic sur l\'assembleuse : choisir « Paquet de recherche I » dans sa fiche',null],
+      ['Des lingots pour elle',()=>rchOk()||entreT('asm1'),'Lui amener des lingots : un séparateur (touche 3) sur le tapis des lingots','split'],
+      ['Laboratoire',()=>rchOk()||aK('lab'),'Poser un laboratoire (touche O, catégorie Usines)','lab'],
+      ['Tapis : assembleuse → laboratoire',()=>rchOk()||labPq()||sortT('asm1')&&entreT('lab'),'Tracer un tapis de l\'assembleuse au laboratoire (touche 1)','belt'],
+      ['Recherche « Le cuivre » lancée',()=>rchOk()||!!S.rch&&S.rch.cur==='cuivre','Clic sur « Recherche » dans le bandeau noir, puis sur « Le cuivre »','rch'],
+      [()=>'Le cuivre : '+Math.round(rchPct()*100)+' %',rchOk]],'Rechercher le cuivre'),
+    at:()=>!aK('asm1')?'asm1':!aK('lab')?'lab':null,done:rchOk,lire:()=>`
+    <p>Pour aller plus loin, il faut <b>chercher</b>. Le <b>laboratoire</b> avance la recherche choisie en consommant des <b>paquets de recherche</b>, que fabrique l'usine.</p>
+    <p>Pose une <b>assembleuse I</b> (touche <b>7</b>) et règle-la, dans sa fiche, sur le <b>paquet de recherche I</b> : 2 lingots → 1 paquet. Amène-lui des lingots avec un <b>séparateur</b> sur le tapis de la fonderie, puis envoie les paquets par tapis à un <b>laboratoire</b> (touche <b>O</b>).</p>
+    <p>Ouvre ensuite l'<b>arbre de recherche</b> d'un clic sur « Recherche », au milieu du bandeau noir, et lance <b>Le cuivre</b> : 20 paquets. Un laboratoire en traite 10 par minute ; poses-en un autre <b>par-dessus</b> pour ajouter un étage.</p>`},
+  {id:'radar',t:'8. Le radar s\'affole',ouvre:['canon','nid'],k:()=>!aK('canon')?'canon':'asm1',at:()=>aK('canon')?null:'canon',obj:'Charger un canon de munitions',go:()=>{if(!S.atk)startAtk('Débarquement',[{x:IL?IL.ATK1:74,n:5}],0,150)},
     prog:()=>S.atk&&S.atk.ph==='annonce'?'barge dans '+mmss(S.atk.t):nbK('canon')?'amène-lui des munitions':'à construire',done:()=>S.b.some(b=>b.k==='canon'&&b.ammo>=1)||!!(S.atk&&S.atk.ph!=='annonce'),lire:()=>`
     <p>« Une barge approche ! » Le radar capte une <b>barge de débarquement</b>, au sud-ouest : elle accostera sur la plage dans <b>2 min 30</b> avec des <b>saboteurs</b>, des robots qui courent droit sur tes <b>éoliennes et ta centrale</b> pour les mettre en panne. Ils ne touchent pas aux tapis.</p>
-    <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>munitions</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>`},
-  {t:'8. Le débarquement',obj:'Repousser le débarquement',prog:()=>{const A=S.atk;return!A?'':A.ph==='annonce'?'barge dans '+mmss(A.t):viv()+' robot'+(viv()>1?'s':'')+' · '+A.kills+' détruit'+(A.kills>1?'s':'')},done:()=>S.atkN>=1,lire:()=>`
+    <p>Pose un <b>canon</b> (touche <b>K</b>, catégorie Défense) entre la plage et ton énergie. Il tire des <b>munitions</b> : une <b>assembleuse I</b> (touche <b>7</b>) en fait 2 avec 1 lingot, et un tapis les lui amène. Le canon vise tout ce qui approche, au sol comme en l'air.</p>
+    <p class="small">Ton assembleuse fait des paquets : pose-en une deuxième, ou change sa recette un moment.</p>`},
+  {id:'debarq',t:'9. Le débarquement',obj:'Repousser le débarquement',prog:()=>{const A=S.atk;return!A?'':A.ph==='annonce'?'barge dans '+mmss(A.t):viv()+' robot'+(viv()>1?'s':'')+' · '+A.kills+' détruit'+(A.kills>1?'s':'')},done:()=>S.atkN>=1,lire:()=>`
     <p>${S.atk&&S.atk.ph==='annonce'?'La barge arrive dans '+mmss(S.atk.t)+'.':'La barge est là !'} Si un saboteur atteint une éolienne ou la centrale, il la met <b>en panne</b> : elle s'arrête. Une fois la zone sûre, les <b>drones du hangar</b> viendront la réparer.</p>
     <p>Un deuxième canon, ou plus de munitions, ne seraient pas de trop. Les vitesses ×2 et ×4 sont en haut à droite.</p>`},
-  {t:'9. Le site de lancement',k:()=>siteLoin()?'depot':'asm1',at:()=>siteLoin()?'hangar2':'site',obj:'Livrer le satellite au site de lancement',
+  {id:'site',t:'10. Le site de lancement',ouvre:'*',k:()=>siteLoin()?'depot':'asm1',at:()=>siteLoin()?'hangar2':'site',obj:'Livrer le satellite au site de lancement',
     prog:()=>Object.entries(siteNeed()).map(([r,q])=>Math.min(q,Math.floor(S.site.have[r]||0))+'/'+q+' '+rn(r)).join(' · '),done:()=>S.site.ph!=='charge',lire:()=>`
     <p>${S.atk?'Attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' détruit'+(S.atk.kills>1?'s':'')+'. ':''}Cap sur la fusée ! Le <b>site de lancement</b> attend le premier satellite : <b>20 plaques, 20 béton et 20 lingots</b>, livrés par tapis dans ses <b>trémies</b> (ses cinq trappes, côté ouest et sur les côtés).</p>
     <p>Les <b>plaques</b> : une assembleuse I réglée sur « Plaques de fer » (dans sa fiche) fait 2 plaques avec 3 lingots.</p>
-    ${siteLoin()?'<p>Le site est <b>hors de portée</b> de ton hangar : pose un <b>deuxième hangar</b> à mi-chemin (balise). Ses drones bâtiront près du site, et le stock reste commun.</p>':''}`},
-  {t:'10. Le lancement',at:'site',obj:'Lancer le satellite',prog:()=>S.site.ph==='pret'?'bouton « Lancer » en haut':S.site.ph==='compte'?'T − '+Math.ceil(S.site.t)+' s':'décollage !',done:()=>S.site.ph==='fait',lire:()=>`
+    ${siteLoin()?'<p>Le site est sur le <b>cap est</b>, loin de ton usine : chaque hangar ne bâtit qu\'à '+DRN.range+' cases. Pose des <b>hangars en chaîne</b> vers le site (la balise montre le suivant) : leurs drones bâtiront sur tout le chemin, et le stock reste commun. Ensuite, un long tapis… ou une petite usine près du site, sur les gisements du chemin.</p>':''}
+    <p class="small">Le menu de construction est maintenant complet.</p>`},
+  {id:'lance',t:'11. Le lancement',ouvre:'*',at:'site',obj:'Lancer le satellite',prog:()=>S.site.ph==='pret'?'bouton « Lancer » en haut':S.site.ph==='compte'?'T − '+Math.ceil(S.site.t)+' s':'décollage !',done:()=>S.site.ph==='fait',lire:()=>`
     <p>Tout est à bord. Appuie sur <b>Lancer le satellite</b>, en haut au centre (ou dans la fiche du site). Compte à rebours de 10 secondes.</p>
     <p><b>Attention</b> : un lancement fait un bruit énorme. Toute l'île va l'entendre.</p>`},
-  {t:'Le satellite est en orbite',but:'Continuer',obj:'Repousser la grosse attaque',go:()=>{if(S.atkN<2&&(!S.atk||S.atk.ph==='fini'))startAtk('Grosse attaque',IL?[{x:IL.ATK2[0],n:5},{x:IL.ATK2[1],n:6}]:[{x:74,n:5},{x:232,n:6}],7,90)},
+  {id:'orbite',t:'Le satellite est en orbite',ouvre:'*',but:'Continuer',obj:'Repousser la grosse attaque',go:()=>{if(S.atkN<2&&(!S.atk||S.atk.ph==='fini'))startAtk('Grosse attaque',IL?[{x:IL.ATK2[0],n:5},{x:IL.ATK2[1],n:6}]:[{x:74,n:5},{x:232,n:6}],7,90)},
     prog:()=>{const A=S.atk;return!A?'':A.ph==='annonce'?'arrivée dans '+mmss(A.t):A.ph==='fini'?'repoussée':viv()+' robot'+(viv()>1?'s':'')+' · '+A.kills+' détruit'+(A.kills>1?'s':'')},done:()=>S.atkN>=2,lire:()=>`
     <p>Le <b>satellite d'observation</b> est en orbite. La <b>mini-carte</b> s'allume en bas à droite : toute l'île, tes chantiers, et les machines dès qu'elles approchent. Un clic dessus y emmène la caméra.</p>
-    <p>Dans le jeu, chaque lancement ouvrirait aussi une <b>portion de l'arbre de recherche</b>. Ici, la suite est seulement montrée : le prochain lancement, le satellite d'alerte, annoncera les attaques plus tôt.</p>
+    <p>Le lancement ouvre aussi une nouvelle <b>portion de l'arbre de recherche</b> : hangars à longue portée, canons rayés, éoliennes profilées… Le prochain lancement, le satellite d'alerte, annoncera les attaques plus tôt.</p>
     <p class="tuobj"><b>Le grondement du décollage a porté loin.</b> Le radar capte une <b>grosse attaque</b> : deux barges de saboteurs et des <b>pillards volants</b> qui viennent voler le stock des hangars. Arrivée dans <b>1 min 30</b>.</p>`},
-  {t:'Fin de la maquette',but:'Continuer à jouer',done:()=>false,lire:()=>`
-    <p>${S.atk?'Grosse attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' et '+(S.raid?0:S.atk.air)+' pillards au tapis. ':''}C'est la fin de ce qu'on voulait faire sentir : le hangar et ses drones, l'usine qui grandit, une menace qui vise l'énergie, et le site de lancement comme grand projet.</p>
-    <p>La suite, dans le jeu : le satellite d'alerte (étape 2), les frappes orbitales (3 et 4), le pas de tir solaire qui lance en continu (5), puis la fusée du départ (6). Et l'arbre de recherche, qui s'ouvre une portion à chaque lancement.</p>
+  {id:'fin',t:'La suite',ouvre:'*',but:'Continuer à jouer',done:()=>false,lire:()=>`
+    <p>${S.atk?'Grosse attaque repoussée : '+S.atk.kills+' saboteur'+(S.atk.kills>1?'s':'')+' et '+(S.raid?0:S.atk.air)+' pillards au tapis. ':''}Fin du tutoriel : tu connais le hangar et ses drones, l'usine, la recherche, la défense et le site de lancement.</p>
+    <p>La suite : le satellite d'alerte (étape 2), les frappes orbitales (3 et 4), le pas de tir solaire qui lance en continu (5), puis la fusée du départ (6). Chaque lancement ouvre une portion de l'arbre de recherche.</p>
     <p class="small">Tu peux continuer à bâtir librement.</p>`});
   // retour du 14/12 : pour les essais, partir directement de l'usine du tutoriel (étapes 1 à 7 bâties d'un coup), puis reprendre à l'attaque
   tuLire=(f=>function(i){f(i);if(i!==0)return;const a=document.querySelector('#mbox .acts');if(!a||$('#tuusine'))return;
     const b=document.createElement('button');b.id='tuusine';b.textContent='Usine du tutoriel déjà bâtie';b.title='Commencer avec tout ce que le tutoriel fait construire, jusqu\'au canon chargé, puis reprendre à l\'attaque';
-    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(7)}
+    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(TUS.findIndex(u=>u.id==='radar'))}
     // retour du 15/12 : une grande usine sur toute la carte, pour voir la charge (images/s dans F9)
     const g=document.createElement('button');g.id='tugrande';g.textContent='Grande usine (essai de charge)';g.title='L\'usine du tutoriel, plus des foreuses, fonderies, assembleuses, cimenteries, centrales, éoliennes et hangars sur les gisements de toute la carte';
-    b.after(g);g.onclick=()=>{audioInit();closeModal();const n=usineTuto()+grandeUsine();S.paused=false;toast('Grande usine bâtie : '+n+' bâtiments et tapis. F9 pour mesurer.','ok');tuLire(7)}})(tuLire);
+    b.after(g);g.onclick=()=>{audioInit();closeModal();const n=usineTuto()+grandeUsine();S.paused=false;toast('Grande usine bâtie : '+n+' bâtiments et tapis. F9 pour mesurer.','ok');tuLire(TUS.findIndex(u=>u.id==='radar'))}})(tuLire);
 }
 // bâtit d'un coup ce que les étapes 1 à 7 font poser, aux places que la balise aurait conseillées ; renvoie le nombre d'objets posés
 function usineTuto(){const n0=S.b.length;S.fz.free=true;
@@ -7332,6 +7352,58 @@ if(window.FUSEE){
     charger(P){if(!P)return;S.rch=Object.assign(ETAT0(),P);rejouer()}};
 }
 
+/* ======================================================================
+   deblocage.js (lot D3, 17/12) : le menu de construction ne montre que les pièces débloquées.
+   - Pendant le tutoriel, chaque étape ouvre ses pièces (champ `ouvre` des étapes de fusee.js, cumulé jusqu'à l'étape en
+     cours ; '*' = tout). Tutoriel passé ou fini : tout est ouvert.
+   - Une pièce verrouillée par la recherche (K[k].tech) reste cachée jusqu'à la fin de la recherche, puis apparaît (même
+     pendant le tutoriel).
+   - Cachée, pas grisée : une catégorie sans pièce visible disparaît aussi. Chaque nouvelle pièce est annoncée (message et
+     pastille « nouveau » sur la pièce et sa catégorie, jusqu'à ce qu'on la survole ou la prenne).
+   Chargé après recherche.js, avant ui.js.
+   ====================================================================== */
+let OUV_C={i:-1,off:null,set:null};
+function menuVu(k){if(k==='rm'||!K[k])return k==='rm';if(typeof locked==='function'&&locked(k))return false;
+  if(K[k].tech)return true;// débloquée par la recherche : visible même pendant le tutoriel
+  if(typeof S==='undefined'||!S||!S.tu||S.tu.off||typeof TUS==='undefined'||!TUS.length)return true;
+  const T=S.tu;if(OUV_C.i!==T.i||OUV_C.n!==TUS.length){const set=new Set();let tout=false;
+    for(let j=0;j<=Math.min(T.i,TUS.length-1);j++){const o=TUS[j].ouvre;if(o==='*')tout=true;else if(o)o.forEach(x=>set.add(x))}
+    OUV_C={i:T.i,n:TUS.length,set:tout?null:set}}
+  return!OUV_C.set||OUV_C.set.has(k)}
+if(window.FUSEE){
+  const st=document.createElement('style');st.textContent=`
+#tools button[data-k].nv,#tools button[data-cat].nv{position:relative}
+#tools button[data-k].nv::after{content:'nouveau';position:absolute;top:-7px;right:-3px;background:#f2b431;color:#141414;font-size:8.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:1px 4px;border-radius:6px;pointer-events:none}
+#tools button[data-cat].nv::after{content:'';position:absolute;top:3px;right:5px;width:7px;height:7px;border-radius:50%;background:#f2b431;box-shadow:0 0 0 2px rgba(0,0,0,.4);pointer-events:none}`;
+  document.head.appendChild(st);
+  const visibles=()=>CATS.flatMap(c=>c.ks).filter(menuVu);
+  // le menu : on construit avec les seules pièces visibles (les catégories vides disparaissent), puis on pose les pastilles
+  buildTools=(f=>function(){if(typeof S==='undefined'||!S)return f();const sauf=CATS.map(c=>c.ks);
+    const vis=CATS.map(c=>c.ks.filter(menuVu));
+    if(!vis[CATS.findIndex(c=>c.id===S.cat)]||!vis[CATS.findIndex(c=>c.id===S.cat)].length){const j=vis.findIndex(v=>v.length);if(j>=0)S.cat=CATS[j].id;S.catOpen=false}
+    const cats=CATS.slice();CATS.length=0;cats.forEach((c,i)=>{c.ks=vis[i];if(vis[i].length)CATS.push(c)});
+    try{f()}finally{CATS.length=0;cats.forEach((c,i)=>{c.ks=sauf[i];CATS.push(c)})}
+    pastilles()})(buildTools);
+  function pastilles(){const N=S.nouv||{};document.querySelectorAll('#tools button[data-k]').forEach(b=>b.classList.toggle('nv',!!N[b.dataset.k]));
+    document.querySelectorAll('#tools button[data-cat]').forEach(b=>{const c=CATS.find(c=>c.id===b.dataset.cat);b.classList.toggle('nv',!!c&&c.ks.some(k=>N[k]&&menuVu(k)))})}
+  const vuPiece=k=>{if(S&&S.nouv&&S.nouv[k]){delete S.nouv[k];pastilles()}};
+  // une pièce cachée ne se prend pas (raccourci clavier, pipette, favori)
+  pickTool=(f=>function(k){if(k&&k!=='rm'&&K[k]&&!menuVu(k)){
+      toast(K[k].nom+' : '+(locked(k)?'se débloque avec '+(PACKOF[K[k].tech]||'la recherche'):'pas encore, le tutoriel y vient')+'.','warn');sfx('non');return}
+    vuPiece(k);return f(k)})(pickTool);
+  addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('#tools button[data-k].nv');if(b)vuPiece(b.dataset.k)});
+  // l'annonce : on compare la liste des pièces visibles à la précédente (la première fois, et après un chargement, sans rien dire)
+  function guetter(){if(typeof S==='undefined'||!S||!S.st)return;const v=visibles(),sig=v.join();if(S._ouv===sig)return;
+    const av=S._ouv,off=!!(S.tu&&S.tu.off),passe=off&&S._ouvOff===false;S._ouv=sig;S._ouvOff=off;if(av===undefined||av===null||passe){try{buildTools();updTools()}catch(e){}return}
+    const avS=new Set(av.split(',')),nv=v.filter(k=>!avS.has(k));
+    if(nv.length){S.nouv=S.nouv||{};nv.forEach(k=>S.nouv[k]=1);
+      const nom=k=>K[k].court||K[k].nom;
+      toast(nv.length<=4?'Nouveau dans le menu : '+nv.map(k=>nom(k)+' ('+(CATS.find(c=>c.ks.includes(k))||{nom:'?'}).nom+')').join(', ')+'.':'Le menu de construction s\'agrandit : '+nv.length+' nouvelles pièces.','ok');sfx('ding')}
+    try{buildTools();updTools()}catch(e){}}
+  setInterval(guetter,300);// indépendant de l'affichage, comme le tutoriel
+  window.AH_OUV={menuVu,visibles,guetter,lire:i=>tuLire(i),TUS:()=>TUS,passer:()=>tuPasser(),place:(...a)=>place(...a)};// pour les essais
+}
+
 /* ---------- son ---------- */
 let AC=null,muted=false,lastDing=0;
 function audioInit(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
@@ -7927,7 +7999,7 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
 #favL .vide{padding:6px 8px;color:var(--mu);font-size:12px}`;document.head.appendChild(st);
 
   /* ---- 1. favoris ---- */
-  const ALL=()=>CATS.flatMap(c=>c.ks).filter(k=>K[k]);
+  const ALL=()=>CATS.flatMap(c=>c.ks).filter(k=>K[k]&&(typeof menuVu!=='function'||menuVu(k)));// seulement les pièces débloquées (lot D3)
   let FAV=[];try{FAV=JSON.parse(localStorage.getItem('ah.fav')||'[]').filter(k=>K[k])}catch(e){FAV=[]}
   const sauver=()=>localStorage.setItem('ah.fav',JSON.stringify(FAV));
   const bar=document.createElement('div');bar.id='fav';bar.className='pn';document.body.appendChild(bar);
@@ -8031,7 +8103,8 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
     if(P.site&&S.site){Object.assign(S.site,{stage:P.site.stage,have:P.site.have||{},ph:P.site.ph,t:0})}
     S.orb=P.orb;if(S.orb)S.mini=performance.now()-5000;S.sig=P.sig;S.atkN=P.atkN;S.time=P.time||0;
     if(window.AH_RCH)AH_RCH.charger(P.rch);if(P.tu&&S.tu){S.tu.off=P.tu.off;S.tu.freeze=P.tu.freeze;S.tu.i=P.tu.i}
-    S.abV=(S.abV||0)+1;S.ghv=(S.ghv||0)+1;S.mapv++;S.ver++;charge=true;try{buildTools();updTools()}catch(e){}}
+    S.abV=(S.abV||0)+1;S.ghv=(S.ghv||0)+1;S.mapv++;S.ver++;charge=true;S._ouv=null;// le menu se recale sans annonce (lot D3)
+    try{buildTools();updTools()}catch(e){}}
 
   const quand=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
   // la première fenêtre (tutoriel, étape 0) : bouton « Continuer la partie » en tête

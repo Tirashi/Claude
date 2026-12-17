@@ -42,7 +42,8 @@
     if(P.site&&S.site){Object.assign(S.site,{stage:P.site.stage,have:P.site.have||{},ph:P.site.ph,t:0})}
     S.orb=P.orb;if(S.orb)S.mini=performance.now()-5000;S.sig=P.sig;S.atkN=P.atkN;S.time=P.time||0;
     if(window.AH_RCH)AH_RCH.charger(P.rch);if(P.tu&&S.tu){S.tu.off=P.tu.off;S.tu.freeze=P.tu.freeze;S.tu.i=P.tu.i}
-    S.abV=(S.abV||0)+1;S.ghv=(S.ghv||0)+1;S.mapv++;S.ver++;charge=true;try{buildTools();updTools()}catch(e){}}
+    S.abV=(S.abV||0)+1;S.ghv=(S.ghv||0)+1;S.mapv++;S.ver++;charge=true;S._ouv=null;// le menu se recale sans annonce (lot D3)
+    try{buildTools();updTools()}catch(e){}}
 
   const quand=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
   // la première fenêtre (tutoriel, étape 0) : bouton « Continuer la partie » en tête

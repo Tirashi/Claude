@@ -115,17 +115,18 @@ function tuPanel(force){let el=$('#tut');if(!el){el=document.createElement('div'
   const h=`<b>${u.t}</b><div class="o">${u.obj}</div><div class="pg">${u.prog?u.prog():''}</div>${S.tu.freeze?'<div class="fz">Calendrier arrêté pendant l\'installation</div>':''}<div class="bt">${u.at&&tuCible()?'<button id="tuM">Montrer</button>':''}<button id="tuR">Relire</button><button id="tuX">Passer le tutoriel</button></div>`;
   if(force||h!==tuKey){el.innerHTML=h;tuKey=h}}
 // fait clignoter l'outil et sa catégorie
-function tuBlink(){document.querySelectorAll('#tools .tu').forEach(b=>b.classList.remove('tu'));const u=tuCur();if(!u||!u.k||S.modal)return;const k=val(u.k);
+function tuBlink(){document.querySelectorAll('#tools .tu,#bnd .tu').forEach(b=>b.classList.remove('tu'));const u=tuCur();if(!u||!u.k||S.modal)return;const k=val(u.k);if(!k)return;
+  if(k==='rch'){const r=document.querySelector('#bnd .rch');if(r)r.classList.add('tu');return}
   const b=document.querySelector(`#tools button[data-k="${k}"]`);if(b)b.classList.add('tu');else{const c=document.querySelector(`#tools button[data-cat="${catOf(k)}"]`);if(c)c.classList.add('tu')}}
 function tuTick(){if(!DEBUT||!S||!S.tu)return;const T=S.tu;tuCalc();tuBlink();tuPanel();if(T.off||S.modal||S.over)return;const u=TUS[T.i];
-  if(u.done&&u.done()){if(T.i+1<TUS.length){if(u.obj&&!u.free){toast('✓ '+u.obj,'ok');sfx('plan')}tuLire(T.i+1)}else{T.off=true;toast('Tutoriel terminé. Bonne chance au Refuge !','ok')}}}
+  if(u.done&&u.done()){if(T.i+1<TUS.length){if(u.obj&&!u.free){toast('✓ '+u.obj,'ok');sfx('plan')}tuLire(T.i+1)}else{T.off=true;toast('Tutoriel terminé.','ok')}}}
 if(DEBUT){setInterval(tuTick,300);
   const st=document.createElement('style');st.textContent=`
 #tut{position:fixed;left:354px;top:186px;width:290px;padding:10px 13px;font-size:13px;z-index:5}
 #tut b{display:block;font-size:14px;color:var(--ac);margin-bottom:3px}#tut .o{font-weight:600}#tut .pg{color:var(--mu);margin-top:2px;font-variant-numeric:tabular-nums}
 #tut .fz{margin-top:5px;font-size:11.5px;color:var(--mu)}#tut .bt{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}#tut .bt button{padding:4px 8px;font-size:12px}#tut #tuX{margin-left:auto;opacity:.7}
 #tut[hidden]{display:none}#mbox .tuobj{margin-top:10px;padding:7px 10px;border-radius:4px;background:rgba(242,180,49,.12);border:1px solid rgba(242,180,49,.4)}
-#tools button.tu{animation:tuB 1.1s ease-in-out infinite}@keyframes tuB{0%,100%{box-shadow:0 0 0 0 rgba(242,180,49,0)}50%{box-shadow:0 0 0 3px rgba(242,180,49,.75);border-color:#f2b431}}`;
+#tools button.tu,#bnd .rch.tu{animation:tuB 1.1s ease-in-out infinite}@keyframes tuB{0%,100%{box-shadow:0 0 0 0 rgba(242,180,49,0)}50%{box-shadow:0 0 0 3px rgba(242,180,49,.75);border-color:#f2b431}}`;
   document.head.appendChild(st)}
 
 /* ---- 3D : l'éolienne et la balise du tutoriel ---- */
