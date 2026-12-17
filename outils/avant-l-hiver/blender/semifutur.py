@@ -418,25 +418,76 @@ def poser(f, x, y, z, table=None):
     for o in nv:
         if o.parent is None: o.location = o.location + G(x, y, z)
 
-# ---------------------------------------------------------------- forestière (4 × 4) : scie fermée, grappin, pile de grumes
+# ---------------------------------------------------------------- forestière (4 × 4) : scie, bras robot, pile de grumes
+# 17/12 : refaite d'après la planche de Nano Banana : sur le toit, un chariot amène la grume sous une grande scie
+# circulaire à dents (vide « Lame », qui tourne), les planches coupées repartent vers la sortie ; un bras robot à pince
+# (vide « Grue », qui pivote) apporte la grume suivante ; aspirateur à sciure relié au carter de la scie, tas de sciure.
 def forestiere():
-    B = socleC(3.86, 3.86); W, H, D = 2.4, 1.0, 2.6
-    corps(W, H, D, 0, B, 0, 'jaune')
+    B = socleC(3.86, 3.86); W, H, D = 2.4, .9, 2.6
+    corps(W, H, D, 0, B, 0, 'jaune', yb=.3)
     Y = B + H
-    for z in (-.36, -.04): box(1.2, .2, .1, .1, Y, z, 'graphite', .02, 'jouePlateau')    # fente de la scie
-    L = vide('Lame', .1, Y + .05, -.2)
-    for p in (cyl(.42, .03, .1, Y + .05, -.215, 'lame', 32, 0, 'disque', 'z'), cyl(.09, .07, .1, Y + .05, -.235, 'graphite', 14, .005, 'moyeuL', 'z')): enfant(p, L)
-    # grappin sur colonne, qui tient une grume
-    cyl(.24, .12, -.6, Y, .7, 'graphite', 18, .02, 'semelleG'); cyl(.16, .75, -.6, Y + .12, .7, 'coqueF', 18, .02, 'colonneG')
-    g = vide('Grue', -.6, Y + .87, .7)
-    ps = [cyl(.2, .16, -.6, Y + .87, .7, 'graphite', 16, .02, 'pivotG'), poutre((-.6, Y + 1.0, .7), (.45, Y + 1.12, .7), .14, .16, 'jaune', 'brasG', .02),
-          cyl(.02, .25, .45, Y + .87, .7, 'acierC', 6, 0, 'cableG'), box(.16, .1, .5, .45, Y + .77, .7, 'graphite', .01, 'pinceG'),
-          cyl(.1, .8, .45, Y + .67, .3, 'bois', 14, .01, 'grume', 'z')]
-    for p in ps: enfant(p, g)
+    box(W - .4, .03, D - .4, 0, Y, 0, 'graphite', .01, 'toitFo')
+    # chariot à rouleaux le long de x, au milieu du toit
+    zc = -.2
+    for z in (zc - .2, zc + .2): box(2.1, .1, .06, 0, Y, z, 'graphite', .01, 'railFo')
+    for k in range(9): cyl(.04, .36, -.95 + k * .24, Y + .09, zc - .18, 'acierC', 10, .004, 'rouleauFo', 'z')
+    cyl(.14, 1.0, -.95, Y + .27, zc, 'bois', 16, .01, 'grumeFo', 'x')                         # grume qui arrive
+    cyl(.142, .01, .05, Y + .27, zc, 'boisF', 16, 0, 'coupeFo', 'x')
+    for k, dy in enumerate((.05, .19)): box(.6, .1, .3, .72, Y + .14 + dy * .7, zc, 'bois', .01, 'plancheFo')   # planches coupées
+    # scie : deux flasques, axe, carter du haut ; la lame tourne
+    xs = .3
+    for z in (zc - .27, zc + .27): box(.6, .22, .05, xs, Y + .03, z, 'graphite', .02, 'flasqueS')
+    cyl(.09, .62, xs, Y + .3, zc - .31, 'graphite', 14, .01, 'axeS', 'z')
+    L = vide('Lame', xs, Y + .3, zc)
+    ps = [cyl(.48, .03, xs, Y + .3, zc - .015, 'lame', 40, 0, 'disque', 'z'), cyl(.12, .07, xs, Y + .3, zc - .035, 'graphite', 14, .005, 'moyeuL', 'z')]
+    for k in range(20):
+        a = k * math.pi / 10
+        ps.append(poutre((xs + .46 * math.cos(a), Y + .3 + .46 * math.sin(a), zc), (xs + .53 * math.cos(a + .12), Y + .3 + .53 * math.sin(a + .12), zc), .05, .035, 'graphite', 'dentS'))
+    for p_ in ps: enfant(p_, L)
+    poutre((xs - .5, Y + .62, zc - .3), (xs + .5, Y + .62, zc - .3), .08, .14, 'jaune', 'carterS')
+    # aspirateur à sciure (cyclone) relié au carter de la scie
+    ax, az = .78, -.95
+    cyl(.24, .45, ax, Y, az, 'coqueF', 20, .03, 'cycloneA')
+    cyl(.24, .2, ax, Y + .45, az, 'coqueF', 20, .02, 'coneA', r2=.1)
+    cyl(.26, .05, ax, Y + .3, az, 'jaune', 20, .01, 'bagueA')
+    conduite([(ax, Y + .65, az), (ax, Y + .82, az), (xs + .1, Y + .82, az), (xs + .1, Y + .82, zc - .3), (xs + .1, Y + .69, zc - .3)], .06)
+    # sciure : petits tas sur le toit et au pied de la sortie
+    for k, (x, z, r) in enumerate(((.62, zc + .32, .16), (-.1, zc + .36, .12), (1.0, -.5, .1), (1.45, -.2, .2), (1.4, 1.25, .16))):
+        sphere(r, x, (Y if abs(x) < 1.2 else B) + .005, z, 'sable', 14, 7, 'sciure', (1, .32, 1))
+    # bras robot : socle fixe, tourelle et bras qui pivotent (vide « Grue »), pince qui tient une grume
+    bx_, bz = -.6, .62
+    cyl(.26, .1, bx_, Y, bz, 'graphite', 20, .02, 'socleBras')
+    g = vide('Grue', bx_, Y + .1, bz)
+    e1, e2, wr = (bx_ - .08, Y + .95, bz + .05), (bx_ + .4, Y + 1.12, bz - .17), (bx_ + .55, Y + .95, bz - .32)
+    ps = [cyl(.22, .18, bx_, Y + .1, bz, 'jaune', 20, .02, 'tourelleBras'), cyl(.1, .3, bx_ - .15, Y + .38, bz, 'graphite', 14, .01, 'epauleBras', 'x'),
+          poutre((bx_, Y + .38, bz), e1, .16, .16, 'jaune', 'brasBas', .03), cyl(.09, .26, e1[0] - .13, e1[1], e1[2], 'graphite', 14, .01, 'coudeBras', 'x'),
+          poutre(e1, e2, .12, .12, 'jaune', 'brasHaut', .03), poutre(e2, wr, .09, .09, 'graphite', 'poignetBras', .01),
+          box(.28, .08, .16, wr[0], wr[1] - .08, wr[2], 'graphite', .01, 'mainBras')]
+    for sz in (-1, 1): ps.append(box(.05, .26, .04, wr[0], wr[1] - .3, wr[2] + sz * .2, 'graphite', .005, 'doigtBras'))
+    ps.append(cyl(.12, .7, wr[0] - .35, wr[1] - .26, wr[2], 'bois2', 14, .01, 'grumeBras', 'x'))
+    tube([(bx_ + .05, Y + .4, bz - .1), (e1[0] + .05, e1[1] - .1, e1[2] - .1), (e2[0], e2[1] - .08, e2[2] + .06)], .025, 'noir', 'flexBras', 2)
+    for p_ in ps: enfant(p_, g)
     # pile de grumes contre la coque, côté -z
-    for (y, z) in ((.1, -1.48), (.1, -1.7), (.265, -1.59)): cyl(.1, 1.6, -.9, B + y, z, 'bois2', 14, .01, 'grumeP', 'x')
-    for x in (-.97, .77): box(.06, .45, .5, x, B, -1.6, 'graphite', .01, 'butee')
+    for (y, z) in ((.12, -1.46), (.12, -1.7), (.32, -1.58)): cyl(.12, 1.7, -.95, B + y, z, 'bois2', 16, .01, 'grumeP', 'x')
+    for x in (-1.02, .82): box(.07, .5, .55, x, B, -1.58, 'graphite', .01, 'butee')
+    # devant : porte, armoire, panneau ; échelle ; côté gauche : ouïes
+    Zf = D / 2 + .01
+    box(.42, .62, .04, .3, B + .1, Zf, 'graphite', .02, 'porteFo'); box(.2, .14, .02, .3, B + .52, Zf + .025, 'vitre', 0, 'hublotPorte')
+    box(.3, .34, .1, -.25, B + .2, Zf + .03, 'coqueF', .02, 'armoireFo'); box(.1, .1, .02, -.25, B + .44, Zf + .085, 'jaune', 0, 'panneauDanger')
+    echelle(-.85, Zf + .02, B, Y, 'z', cage=False, m='jaune')
+    for z in (-.5, .3):
+        box(.04, .3, .4, -W / 2 - .01, B + .35, z, 'graphite', .01, 'cadreOuieFo')
+        for k in range(3): box(.03, .04, .32, -W / 2 - .035, B + .41 + k * .08, z, 'grille', 0, 'ouieFo')
     voyant(W / 2 - .15, Y + .06, -D / 2 + .15)
+    # marquages et relief cuits
+    yp = B + .006; e = 1.62
+    hachures((-e, e), (e, e), .16, yp); hachures((-e, -e + .1), (-e, e - .1), .16, yp)
+    hachures((e, -e + .1), (e, -.05), .16, yp); hachures((e, 1.05), (e, e - .1), .16, yp)
+    dalles(3.36, 3.36, B)
+    for k in range(11):
+        t = -1.0 + k * .2
+        for sx in (-1, 1): rivet(sx * W / 2, B + .62, t * 1.08, 'x')
+        rivet(t, B + .62, -D / 2, 'z')
     bouche(2, .5, '+x', False, 2 - W / 2, ('bois', 'rondin'))
 
 # ---------------------------------------------------------------- cimenterie (7 × 5) : deux silos, four tournant sur le toit
@@ -1319,7 +1370,7 @@ def panneau():
 
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=2048, relief=True)),
-    'forestiere': (forestiere, dict(taille=1024)),
+    'forestiere': (forestiere, dict(taille=2048, relief=True)),
     'fonderie': (c_fonderie, dict(taille=2048, relief=True)),
     'fonderie2': (c_fonderie2, dict(taille=1024)),
     'cimenterie': (cimenterie, dict(taille=1024)),

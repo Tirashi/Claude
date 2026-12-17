@@ -4,6 +4,7 @@ const CATS=[
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
     ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['foreuse','Foreuse','4 × 4','Refaite d\'après la planche de Nano Banana : caisson sur un châssis ouvert devant, où la vis sans fin plonge dans le gisement (elle tourne avec la tête) ; derrière, ventilateurs et réservoirs ; tête motorisée à vérins, échelle, hachures autour du socle, relief cuit.'],
+    ['forestiere','Exploitation forestière','4 × 4','Refaite d\'après la planche de Nano Banana : sur le toit, un chariot amène la grume sous une grande scie circulaire à dents (elle tourne), les planches coupées repartent ; un bras robot à pince (il pivote) apporte la grume suivante ; aspirateur à sciure, tas de sciure, grumes empilées derrière, relief cuit.'],
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
     ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
     ['pompe','Pompe à eau','3 × 3','Moteur vertical sur sa pompe bleue ; le tuyau d\'aspiration plonge dans la mer à l\'arrière, le refoulement sort tout droit à l\'avant, par une vanne.'],
@@ -16,7 +17,7 @@ const CATS=[
   ]},
   {id:'usines',nom:'Usines',l:[
     ['foreuse','Foreuse','4 × 4','Refaite d\'après la planche de Nano Banana : caisson sur un châssis ouvert devant, où la vis sans fin plonge dans le gisement (elle tourne avec la tête) ; derrière, ventilateurs et réservoirs ; tête motorisée à vérins, échelle, hachures autour du socle, relief cuit.'],
-    ['forestiere','Exploitation forestière','4 × 4','Scie fermée dont on voit la lame, grappin qui tient une grume, pile de grumes ; les rondins sortent devant.'],
+    ['forestiere','Exploitation forestière','4 × 4','Refaite d\'après la planche de Nano Banana : sur le toit, un chariot amène la grume sous une grande scie circulaire à dents (elle tourne), les planches coupées repartent ; un bras robot à pince (il pivote) apporte la grume suivante ; aspirateur à sciure, tas de sciure, grumes empilées derrière, relief cuit.'],
     ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['fonderie2','Fonderie II','5 × 5','Le niveau supérieur : tour octogonale à nervures et fentes rougeoyantes, deux cheminées, échangeur.'],
     ['cimenterie','Cimenterie','7 × 5','Deux silos et un four qui tourne sur ses galets, sur le toit. Calcaire derrière, parpaings devant.'],
