@@ -33,7 +33,7 @@ const B3DM={
     s.traverse(n=>{const nm=n.name;
       if(nm==='DronePose')n.visible=false;
       if(/^N[1-6]$/.test(nm))n.visible=nm==='N'+Math.min(6,b.hno||1);
-      if(nm==='Foret')A.push(['spinY',dyn(n),4,true]);if(nm==='Lame')A.push(['spinZ',dyn(n),14,true]);if(nm==='Rotor')A.push(['rotor',dyn(n)]);
+      if(nm==='Foret')A.push(['spinY',dyn(n),4,true]);if(nm==='Vis')A.push(['spinY',dyn(n),7,true]);if(nm==='Lame')A.push(['spinZ',dyn(n),14,true]);if(nm==='Rotor')A.push(['rotor',dyn(n)]);
       if(nm==='Parabole')A.push(['spinY',dyn(n),.35]);if(nm==='Tourelle'){A.push(['tourelle',dyn(n)]);// bouches des deux tubes (même place que dans semifutur.py) : les tirs en partent
         const mz=[-.13,.13].map(z=>{const o=new THREE.Object3D();o.position.set(1.9,.23,z);n.add(o);return o});A.push(['bouches',mz])}if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
       if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['tete',dyn(n)]);if(nm==='Grue')A.push(['grue',dyn(n)]);

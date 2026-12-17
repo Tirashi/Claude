@@ -298,21 +298,103 @@ def c_assembleuse2():
     bouche(3, .5, '+x', False, 3 - W / 2, ('caisseB', 'caisse'))
 
 # ---------------------------------------------------------------- foreuse I (4 × 4) : boîtier posé sur le gisement, tête qui tourne
+def vis_sans_fin(x, z, y0, y1, r0, r1, tours, m, nom='visF'):
+    """filet hélicoïdal (ruban épaissi) de y0 à y1 autour de (x, z)"""
+    import bmesh
+    bm = bmesh.new(); n = int(tours * 24); prev = None
+    for i in range(n + 1):
+        t = i / n; a = t * tours * 2 * math.pi; y = y0 + (y1 - y0) * t
+        vi = bm.verts.new(G(x + r0 * math.cos(a), y, z + r0 * math.sin(a))); vo = bm.verts.new(G(x + r1 * math.cos(a), y, z + r1 * math.sin(a)))
+        if prev: bm.faces.new((prev[0], prev[1], vo, vi))
+        prev = (vi, vo)
+    o = obj_bm(bm, nom, m); so = o.modifiers.new('ep', 'SOLIDIFY'); so.thickness = .03
+    for f in o.data.polygons: f.use_smooth = True
+    return o
+
+# 17/12 : refaite d'après la planche de Nano Banana : caisson posé sur un châssis ouvert devant, où l'on voit la vis
+# sans fin descendre dans le gisement (elle tourne, comme la tête) ; derrière, caisson fermé jusqu'au sol (ventilateurs,
+# réservoirs) ; tête motorisée sur le toit, échelle, hachures autour du socle.
 def c_foreuse():
-    B = socleC(3.86, 3.86); W, H = 2.4, 1.1
-    corps(W, H, W, 0, B, 0, 'jaune')
-    Y = B + H
-    cyl(.8, .2, -.15, Y, -.1, 'graphite', 24, .02, 'bagueF')
-    f = vide('Foret', -.15, Y + .2, -.1)
-    ps = [cyl(.62, .45, -.15, Y + .2, -.1, 'coqueF', 8, .03, 'couronneF', lisse=False), cyl(.35, .2, -.15, Y + .65, -.1, 'graphite', 16, .02, 'capF')]
+    B = socleC(3.86, 3.86); W = 2.4; F = W / 2; Y0 = B + .55; H = .62; T = Y0 + H
+    # ---- caisson du haut
+    box(W, H, W, 0, Y0, 0, 'coque', .1, 'coqueC', seg=3)
+    box(W + .08, .12, W + .08, 0, Y0, 0, 'graphite', .03, 'jupeC')
+    box(W + .1, .09, W + .1, 0, T - .26, 0, 'jaune', .02, 'bandeC')
+    # ---- bas : caisson fermé derrière, châssis ouvert devant
+    zc = -.25                                                                       # séparation fermé / ouvert
+    box(W - .06, Y0 - B, F + zc - .03, 0, B, (-F + zc) / 2, 'coqueF', .04, 'basFerme')
+    box(W, .12, F + zc, 0, B, (-F + zc) / 2, 'graphite', .02, 'jupeBas')
+    for x in (-F + .07, F - .07):
+        for z in (zc, F - .07): box(.14, Y0 - B, .14, x, B, z, 'graphite', .02, 'poteauF')
+    box(W, .1, .1, 0, Y0 - .1, F - .07, 'graphite', .01, 'traverseF')
+    xv, zv = -.15, .72                                                              # la vis, bien en avant
+    for x0, x1 in ((-F + .14, xv - .55), (xv + .55, F - .14)):                     # devant : grillage + croix de Saint-André
+        xm, lw = (x0 + x1) / 2, x1 - x0
+        box(lw, Y0 - B - .14, .03, xm, B + .04, F - .07, 'grille', 0, 'grillageF')
+        for k in range(int(lw / .1)): box(.012, Y0 - B - .14, .02, x0 + .05 + k * .1, B + .04, F - .05, 'graphite', 0, 'mailleF')
+        for sgn in (-1, 1): poutre((xm - sgn * lw / 2, B + .06, F - .04), (xm + sgn * lw / 2, Y0 - .1, F - .04), .05, .04, 'graphite', 'croixF')
+    lz = F - .14 - zc                                                               # côté gauche : grillage et croix
+    box(.03, Y0 - B - .14, lz, -F + .07, B + .04, (zc + F - .07) / 2, 'grille', 0, 'grillageF')
+    for sgn in (-1, 1): poutre((-F + .04, B + .06, (zc + F) / 2 - sgn * lz / 2), (-F + .04, Y0 - .1, (zc + F) / 2 + sgn * lz / 2), .04, .05, 'graphite', 'croixF')
+    # vis sans fin : réducteur sous le caisson, arbre et filet qui plongent dans le gisement (vide « Vis » : elle tourne)
+    cyl(.34, .16, xv, Y0 - .16, zv, 'graphite', 20, .02, 'reducteurV')
+    cyl(.2, .1, xv, Y0 - .26, zv, 'jaune', 20, .01, 'bagueV')
+    v = vide('Vis', xv, B, zv)
+    for o in (cyl(.07, Y0 - B - .2, xv, B - .12, zv, 'acierC', 12, .005, 'arbreV'), vis_sans_fin(xv, zv, B - .1, Y0 - .3, .06, .3, 3.2, 'acierC')):
+        enfant(o, v)
+    peinture([(xv + .5 * math.cos(k * math.pi / 8), zv + .36 * math.sin(k * math.pi / 8)) for k in range(16)], B + .006, 'terre', 'peintTerre')
+    for k, (dx, dz, r) in enumerate(((.42, .1, .07), (-.4, .18, .06), (.25, -.3, .05), (-.3, -.25, .06), (.38, .3, .05))):
+        roc(r, xv + dx, B, zv + dz, 'rocheF' if k % 2 else 'minFer', seed=k + 2, sub=1, nom='gravatV')
+    # ---- tête motorisée sur le toit : socle fixe à vérins, couronne qui tourne
+    cx, cz = -.15, -.1
+    cyl(.82, .16, cx, T, cz, 'graphite', 24, .02, 'bagueF')
+    for k in range(4):                                                              # vérins entre le toit et la bague
+        a = k * math.pi / 2 + math.pi / 4; px, pz = cx + .95 * math.cos(a), cz + .95 * math.sin(a)
+        box(.14, .06, .14, px, T, pz, 'graphite', .01, 'pattesV')
+        poutre((px, T + .05, pz), (cx + .78 * math.cos(a), T + .14, cz + .78 * math.sin(a)), .06, .06, 'acierC', 'verinV')
+    f = vide('Foret', cx, T + .16, cz)
+    ps = [cyl(.64, .4, cx, T + .16, cz, 'coqueF', 8, .03, 'couronneF', lisse=False), cyl(.66, .06, cx, T + .3, cz, 'jaune', 8, .01, 'cercleF', lisse=False),
+          cyl(.42, .12, cx, T + .56, cz, 'graphite', 20, .02, 'capF'), cyl(.3, .08, cx, T + .68, cz, 'graphite', 20, .02, 'capF2')]
     for k in range(4):
         a = k * math.pi / 2
-        ps.append(box(.34, .4, .08, -.15 + math.cos(a) * .62, Y + .22, -.1 + math.sin(a) * .62, 'jaune', .01, 'aileF', -a))
-    for p in ps: enfant(p, f)
-    # fenêtre sur le minerai remonté
-    box(.8, .3, .05, -.2, B + .45, W / 2, 'graphite', .01, 'cadreM'); box(.7, .22, .04, -.2, B + .49, W / 2 + .01, 'minFer', 0, 'mineraiM')
-    voyant(W / 2 - .15, Y + .06, -W / 2 + .15)
-    bouche(2, .5, '+x', False, 2 - W / 2, ('minFer', 'roc'))
+        ps.append(box(.3, .42, .08, cx + math.cos(a) * .64, T + .17, cz + math.sin(a) * .64, 'jaune', .01, 'aileF', -a))
+        a2 = a + math.pi / 4
+        ps.append(box(.24, .14, .03, cx + math.cos(a2) * .6, T + .3, cz + math.sin(a2) * .6, 'grille', .005, 'ouieCouronne', -a2 + math.pi / 2))
+    for o in ps: enfant(o, f)
+    # ---- toit : ouïes, trappe, voyant
+    box(.5, .05, .42, .75, T, .7, 'graphite', .01, 'cadreOuieT')
+    for k in range(4): box(.42, .03, .05, .75, T + .05, .56 + k * .09, 'grille', 0, 'ouieT')
+    box(.4, .03, .4, .7, T, -.75, 'coqueF', .01, 'trappeT')
+    voyant(F - .15, T + .06, -F + .15)
+    # ---- derrière (-z) : ventilateurs et réservoirs reliés au caisson
+    Zd = -F
+    box(.8, .5, .2, -.45, B, Zd - .1, 'graphite', .03, 'blocVentil')
+    for k in range(2):
+        x = -.65 + k * .4
+        cyl(.15, .02, x, B + .25, Zd - .2, 'noir', 20, 0, 'fondVentil', 'z')
+        for j in range(4):
+            a = j * math.pi / 2 + .4
+            poutre((x, B + .25, Zd - .215), (x + .13 * math.cos(a), B + .25 + .13 * math.sin(a), Zd - .215), .05, .012, 'acierC', 'paleVentil')
+    for k, x in enumerate((.35, .7)):
+        cyl(.15, .6, x, B, Zd - .2, 'coqueF', 16, .03, 'reservoirV')
+        sphere(.15, x, B + .6, Zd - .2, 'coqueF', 16, 8, 'domeV', (1, .5, 1))
+        conduite([(x, B + .7, Zd - .2), (x, B + .82, Zd - .2), (x, B + .82, Zd - .01)], .035)
+    conduite([(-.45, B + .5, Zd - .1), (-.45, Y0 + .25, Zd - .1), (-.45, Y0 + .25, Zd)], .04)
+    ouies(.0, Y0 + .3, Zd - .02, 3, 'x', .5)
+    # ---- côté droit : échelle vers le toit ; côté gauche : armoire électrique
+    echelle(F + .06, -.75, B, T, 'x', cage=False, m='graphite')
+    box(.16, .4, .3, -F - .08, B + .05, -.7, 'graphite', .02, 'armoireF'); box(.02, .1, .14, -F - .165, B + .3, -.7, 'jaune', 0, 'plaqueArmoire')
+    # ---- marquages au sol : hachures autour du plateau (ouvertes au passage du tapis)
+    yp = B + .006; e = 1.62
+    hachures((-e, -e), (e, -e), .16, yp); hachures((-e, e), (e, e), .16, yp); hachures((-e, -e + .1), (-e, e - .1), .16, yp)
+    hachures((e, -e + .1), (e, -.05), .16, yp); hachures((e, 1.05), (e, e - .1), .16, yp)
+    # ---- relief cuit
+    dalles(3.36, 3.36, B)
+    for k in range(11):
+        t = -1.0 + k * .2
+        for sz in (-1, 1): rivet(t, Y0 + .2, sz * F, 'z')
+        for sx in (-1, 1): rivet(sx * F, Y0 + .2, t, 'x')
+    bouche(2, .5, '+x', False, 2 - F, ('minFer', 'roc'))
 
 # ================================================================= le reste des machines dans le même style (12/12)
 import bpy
@@ -1236,7 +1318,7 @@ def panneau():
         z = z0 + (z1 - z0) * f; y = y0 + (y1 - y0) * f; a = P(z, y, e + .012); box(1.62, .012, .018, 0, a[1] - .006, a[2], 'coque', 0, 'joint')
 
 MODELES = {
-    'foreuse': (c_foreuse, dict(taille=1024)),
+    'foreuse': (c_foreuse, dict(taille=2048, relief=True)),
     'forestiere': (forestiere, dict(taille=1024)),
     'fonderie': (c_fonderie, dict(taille=2048, relief=True)),
     'fonderie2': (c_fonderie2, dict(taille=1024)),

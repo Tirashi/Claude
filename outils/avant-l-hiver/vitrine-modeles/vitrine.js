@@ -3,6 +3,7 @@
 const CATS=[
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
     ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
+    ['foreuse','Foreuse','4 × 4','Refaite d\'après la planche de Nano Banana : caisson sur un châssis ouvert devant, où la vis sans fin plonge dans le gisement (elle tourne avec la tête) ; derrière, ventilateurs et réservoirs ; tête motorisée à vérins, échelle, hachures autour du socle, relief cuit.'],
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
     ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
     ['pompe','Pompe à eau','3 × 3','Moteur vertical sur sa pompe bleue ; le tuyau d\'aspiration plonge dans la mer à l\'arrière, le refoulement sort tout droit à l\'avant, par une vanne.'],
@@ -14,7 +15,7 @@ const CATS=[
     ['chasseur','Chasseur','—','Petit chasseur de défense.'],
   ]},
   {id:'usines',nom:'Usines',l:[
-    ['foreuse','Foreuse','4 × 4','Boîtier posé sur le gisement, tête qui tourne, fenêtre sur le minerai ; le minerai sort par la bouche avant.'],
+    ['foreuse','Foreuse','4 × 4','Refaite d\'après la planche de Nano Banana : caisson sur un châssis ouvert devant, où la vis sans fin plonge dans le gisement (elle tourne avec la tête) ; derrière, ventilateurs et réservoirs ; tête motorisée à vérins, échelle, hachures autour du socle, relief cuit.'],
     ['forestiere','Exploitation forestière','4 × 4','Scie fermée dont on voit la lame, grappin qui tient une grume, pile de grumes ; les rondins sortent devant.'],
     ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['fonderie2','Fonderie II','5 × 5','Le niveau supérieur : tour octogonale à nervures et fentes rougeoyantes, deux cheminées, échangeur.'],
@@ -151,7 +152,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     if(/^cargo/.test(ids[i]))o.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set('#c4743e')}});
     if(ids[i]==='tourlog')charge('cargo').then(cs=>{if(!cs||tok!==jeton)return;[[-1.85,'#c4743e'],[1.85,null]].forEach(([z,col])=>{const k=cs.clone(true);k.position.set(0,3.55,z);
       k.traverse(n=>{if(n.name==='Conteneur'){if(!col)n.visible=false;else n.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set(col)}})}});o.add(k)})}).catch(()=>{});boites.push(new T.Box3().setFromObject(o));
-    o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
+    o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Vis')ANIM.push(['spinY',n,7]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
       if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
       if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
