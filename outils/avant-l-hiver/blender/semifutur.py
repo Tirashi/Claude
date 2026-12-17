@@ -955,13 +955,10 @@ def pompe():
     for y in (B - .05, B - .7): cyl(.19, .05, -1.65, y, 0, 'graphite', 14, 0, 'collier')
     box(.12, .4, .5, -1.5, B - .3, 0, 'graphite', 0, 'patteFix')
     # refoulement : de la volute vers l'avant, vanne à volant, bride au bord de l'emprise
-    tuyau([(.3, YA, 0), (.8, YA, 0), (.8, YC, 0), (1.45, YC, 0)], .13, 'acierC', brides=True)
-    cyl(.18, .14, .48, YA, 0, 'graphite', 16, .01, 'vanne', 'x'); cyl(.025, .3, .55, YA + .13, 0, 'graphite', 8, 0, 'tige')
-    tore(.15, .018, .55, YA + .44, 0, 'orange', 20, 6, 'volant')
-    cyl(.2, .06, 1.4, YC, 0, 'bleu', 16, 0, 'brideR', 'x')
-    # armoire de commande
-    corps(.5, .8, .35, .75, B, -.85, 'bleu', yb=.15)
-    box(.3, .22, .03, .75, B + .4, -.66, 'ecran', 0, 'ecranP')
+    cyl(.13, 1.12, .3, YA, 0, 'acierC', 16, .01, 'refoulement', 'x')                     # tout droit, sans coude
+    cyl(.18, .14, .62, YA, 0, 'graphite', 16, .01, 'vanne', 'x'); cyl(.025, .3, .69, YA + .13, 0, 'graphite', 8, 0, 'tige')
+    tore(.15, .018, .69, YA + .44, 0, 'orange', 20, 6, 'volant')
+    cyl(.2, .06, 1.4, YA, 0, 'bleu', 16, 0, 'brideR', 'x')
 
 def vapeur():
     """centrale à charbon à vapeur (7 × 7), refaite le 17/12 (plus de tour de centrale nucléaire) : chaufferie haute
@@ -981,14 +978,13 @@ def vapeur():
     cyl(.5, .3, CX, B, CZ, 'graphite', 24, .02, 'baseChV'); cyl(.38, 5.6, CX, B + .3, CZ, 'coqueF', 24, .01, 'chemineeV', r2=.27)
     for f, m in ((.72, 'orange'), (.87, 'lumBleu')): r = .38 - .11 * f; cyl(r + .012, .14, CX, B + .3 + 5.6 * f, CZ, m, 24, 0, 'cercleChV')
     grilleCh(CX, B + 5.9, CZ, .27, 20); vide('Fumee', CX, B + 6.0, CZ)
-    # salle des turbines : x 0..3, z -2.5..-0.1
-    corps(3.0, 1.7, 2.4, 1.5, B, -1.3, 'sarcelle')
-    for k in range(4): box(.45, .35, .04, .45 + k * .7, B + .75, -2.51, 'vitre', 0, 'vitreT')
-    box(2.4, .06, .9, 1.5, B + 1.7, -1.3, 'vitre', .01, 'verriere')
-    # vapeur : deux tuyaux qui vont d'un mur à l'autre (chaufferie x = -0.3, salle x = 0)
-    for z in (-.95, -.45):
-        cyl(.12, .7, -.5, B + 1.9, z, 'acierC', 16, .01, 'vapeurT', 'x')
-        for x in (-.3, 0.0): cyl(.17, .05, x, B + 1.9, z, 'orange', 16, 0, 'brideV', 'x')
+    # salle des turbines : x 0.5..3, z -2.5..-0.1
+    corps(2.5, 1.7, 2.4, 1.75, B, -1.3, 'sarcelle')
+    for k in range(4): box(.4, .35, .04, .85 + k * .6, B + .75, -2.51, 'vitre', 0, 'vitreT')
+    box(2.0, .06, .9, 1.75, B + 1.7, -1.3, 'vitre', .01, 'verriere')
+    # vapeur : un seul gros tuyau, droit, d'un mur à l'autre (chaufferie x = -0.3, salle x = 0.5), sous le toit de la salle
+    cyl(.2, 1.0, -.4, B + 1.05, -1.3, 'galva', 20, .01, 'vapeurT', 'x')
+    for x in (-.32, .44): cyl(.26, .08, x, B + 1.05, -1.3, 'graphite', 20, .005, 'collierV', 'x')
     # condenseur à ventilateurs : x 0..3, z 0.8..3.0
     corps(3.0, 1.1, 2.2, 1.5, B, 1.9, 'bleu', yb=.25)
     for i, x in enumerate((.8, 2.2)):

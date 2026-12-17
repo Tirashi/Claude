@@ -3,8 +3,8 @@
 const CATS=[
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
     ['centralebois','Centrale à bois','5 × 5','Foyer trapu à fentes rougeoyantes, chaudière couchée, cheminée courte qui fume clair, râtelier de rondins ; le bois entre derrière. 10 kW sans vent.'],
-    ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, deux conduites de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
-    ['pompe','Pompe à eau','3 × 3','Moteur vertical sur sa pompe bleue ; le tuyau d\'aspiration plonge dans la mer à l\'arrière, le refoulement passe par une vanne et sort à l\'avant vers les conduites.'],
+    ['vapeur','Centrale à vapeur','7 × 7','Chaufferie (charbon par la trappe arrière, trémie sur le toit) reliée à la cheminée, un gros tuyau de vapeur vers la salle des turbines, condenseur à ventilateurs au panache blanc, arrivées d\'eau sur les bords. Charbon + eau : 60 kW.'],
+    ['pompe','Pompe à eau','3 × 3','Moteur vertical sur sa pompe bleue ; le tuyau d\'aspiration plonge dans la mer à l\'arrière, le refoulement sort tout droit à l\'avant, par une vanne.'],
     ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
     ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
     ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux et plateforme d\'appontage : ses vaisseaux portent une ressource d\'une tour à l\'autre.'],
