@@ -88,20 +88,79 @@ def ouies(x, y, z, n, axe='x', l=.7, m='grille'):
         box(l, .04, .06, x, y + o, z, m, .005, 'ouie') if axe == 'x' else box(.06, .04, l, x, y + o, z, m, .005, 'ouie')
 
 # ---------------------------------------------------------------- fonderie I (5 × 5) : un four fermé, trapu
+# 17/12 : refaite d'après une planche de Nano Banana (premier essai du flux « planche de vues → image → modèle ») :
+# devant, la gueule du four (fente, hublot, grille qui rougeoient) entre deux piliers ; derrière, conduites qui
+# descendent du toit vers un échangeur ; sur le toit, cheminée à fentes chaudes, ventilateur, ouïes et grille.
+def conduite(pts, r=.045, m='graphite', nom='conduiteF'):
+    """conduite coudée, colliers aux deux bouts (là où elle entre dans quelque chose)"""
+    tube(pts, r, m, nom, 2)
+    for p, q in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+        d = [q[i] - p[i] for i in range(3)]; ax = max(range(3), key=lambda i: abs(d[i]))
+        cyl(r * 1.45, .05, p[0] - (.025 if ax == 0 else 0), p[1] - (.025 if ax == 1 else 0), p[2] - (.025 if ax == 2 else 0),
+            'graphite', 12, .008, 'collierF', {0: 'x', 1: 'y', 2: 'z'}[ax])
+
 def c_fonderie():
-    B = socleC(4.86, 4.86); W, H = 2.6, 1.5
+    B = socleC(4.86, 4.86); W, H = 2.6, 1.5; F = W / 2; T = B + H
     corps(W, H, W, 0, B, 0, 'orange')
-    for s in (-1, 1): box(1.5, .12, .05, 0, B + .78, s * W / 2, 'braise', 0, 'fenteF')   # fente rougeoyante : ça chauffe dedans
-    box(W - .5, .03, W - .5, 0, B + H, 0, 'graphite', .01, 'toitF')
-    for k in range(4): box(.9, .05, .07, .5, B + H + .03, -.85 + k * .17, 'grille', .005, 'ouieT')
-    # cheminée courte à anneau de chaleur
-    cyl(.42, .18, -.45, B + H + .03, .45, 'graphite', 24, .02, 'colC')
-    cyl(.32, .85, -.45, B + H + .21, .45, 'coqueF', 24, .02, 'futC')
-    cyl(.335, .08, -.45, B + H + .72, .45, 'braise', 24, 0, 'anneauC')
-    cyl(.37, .07, -.45, B + H + 1.06, .45, 'graphite', 24, .01, 'capC'); grilleCh(-.45, B + H + 1.13, .45, .3)
-    voyant(W / 2 - .15, B + H + .06, W / 2 - .15)
-    bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('minFer', 'roc'))
-    bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('acierC', 'lingot'))
+    # piliers graphite aux quatre coins et joints de panneaux
+    for sx in (-1, 1):
+        for sz in (-1, 1): box(.2, H - .02, .2, sx * (F - .04), B, sz * (F - .04), 'graphite', .03, 'pilierF')
+    for sz in (-1, 1):
+        for x in (-.45, .45): box(.02, H - .5, .02, x, B + .22, sz * (F + .005), 'coqueF', 0, 'jointF')
+    # ---- devant (+z) : la gueule du four, en saillie entre deux gros piliers
+    Z = F
+    box(1.5, H - .3, .22, 0, B + .02, Z + .11, 'graphite', .04, 'caissonF')               # caisson du four
+    for x in (-.68, .68): box(.22, H - .12, .34, x, B + .02, Z + .15, 'graphite', .04, 'pilierFour')
+    for x in (-.68, .68): box(.24, .05, .36, x, B + H - .45, Z + .15, 'orange', .01, 'bagueF')
+    Zf = Z + .23
+    box(1.0, .16, .05, 0, B + .98, Zf, 'coqueF', .02, 'cadreFente'); box(.86, .08, .03, 0, B + 1.02, Zf + .02, 'braise', 0, 'fenteF')
+    box(1.0, .26, .05, 0, B + .66, Zf, 'coqueF', .02, 'cadreHublot'); box(.86, .18, .03, 0, B + .7, Zf + .02, 'braise', 0, 'hublotF')
+    # bas : tambour rougeoyant à nervures (le bain chaud qu'on devine)
+    cyl(.2, 1.0, -.5, B + .32, Z + .16, 'braise', 24, 0, 'tambourF', 'x')
+    for i in range(11): cyl(.215, .035, -.47 + i * .095, B + .32, Z + .16, 'graphite', 24, .004, 'nervureF', 'x')
+    box(1.1, .06, .12, 0, B + .55, Zf + .02, 'graphite', .01, 'capotTambour')
+    for sx in (-1, 1):                                                                   # arrivées d'énergie du four
+        x = sx * .92; conduite([(x, B + 1.0, Z + .3), (x, B + 1.0, Z + .5), (x, B + .01, Z + .5)], .06)
+        box(.2, .05, .2, x, B, Z + .5, 'graphite', .01, 'piedConduiteF')
+    # ---- derrière (-z) : conduites du toit vers l'échangeur
+    Zd = -F - .02
+    box(.8, .5, .3, 0, B, Zd - .15, 'graphite', .03, 'echangeurF')
+    ouies(0, B + .3, Zd - .31, 3, 'x', .56)
+    for x in (-.25, .25):
+        conduite([(x, T + .02, -.95), (x, T + .14, -.95), (x, T + .14, Zd - .1), (x, B + .5, Zd - .1)], .06)
+    for sx in (-1, 1):
+        x = sx * .7
+        conduite([(x, B + 1.05, Zd), (x, B + 1.05, Zd - .1), (x, B + .7, Zd - .1), (sx * .4, B + .7, Zd - .1), (sx * .4, B + .4, Zd - .1)], .05)
+    # ---- côtés : ouïes de part et d'autre des bouches
+    for sx in (-1, 1):
+        for z in (-.85, .85):
+            box(.04, .36, .34, sx * (F + .01), B + .55, z, 'graphite', .01, 'cadreOuieF')
+            for k in range(4): box(.03, .035, .26, sx * (F + .035), B + .6 + k * .075, z, 'grille', 0, 'ouieF')
+    # ---- toit : dalle graphite, ventilateur, ouïes, grille, cheminée
+    box(W - .4, .04, W - .4, 0, T, 0, 'graphite', .01, 'toitF')
+    cyl(.32, .08, -.5, T + .04, -.5, 'graphite', 24, .01, 'carterVent')
+    cyl(.27, .02, -.5, T + .1, -.5, 'noir', 24, 0, 'fondVent')
+    for k in range(4): box(.46, .012, .08, -.5, T + .11, -.5, 'acierC', 0, 'paleVent', ry=k * math.pi / 4 + .3)
+    cyl(.06, .03, -.5, T + .12, -.5, 'graphite', 12, .005, 'moyeuVent')
+    box(.7, .06, .55, .42, T + .04, -.45, 'graphite', .015, 'cadreOuieT')
+    for k in range(5): box(.6, .03, .05, .42, T + .1, -.65 + k * .1, 'grille', 0, 'ouieT')
+    box(.55, .05, .55, .5, T + .04, .45, 'grille', .01, 'grilleT')
+    for k in range(5): box(.5, .012, .02, .5, T + .09, .27 + k * .09, 'graphite', 0, 'mailleT')
+    # cheminée : collier, fût, anneau chaud, couronne à fentes, grille rougeoyante
+    cx, cz = -.45, .45
+    cyl(.42, .18, cx, T + .04, cz, 'graphite', 24, .02, 'colC')
+    cyl(.32, .62, cx, T + .22, cz, 'graphite', 24, .02, 'futC')
+    cyl(.335, .07, cx, T + .5, cz, 'orange', 24, 0, 'anneauC')
+    cyl(.3, .3, cx, T + .84, cz, 'braise', 24, 0, 'fentesC')
+    for k in range(12):
+        a = k * math.pi / 6
+        box(.07, .3, .05, cx + .31 * math.cos(a), T + .84, cz + .31 * math.sin(a), 'graphite', 0, 'barreC', ry=-a + math.pi / 2)
+    cyl(.37, .07, cx, T + 1.14, cz, 'graphite', 24, .01, 'capC')
+    cyl(.26, .01, cx, T + 1.2, cz, 'braise', 16, 0, 'feuC'); grilleCh(cx, T + 1.21, cz, .3)
+    conduite([(cx + .3, T + .3, cz - .1), (cx + .55, T + .3, cz - .1), (cx + .55, T + .04, cz - .1)], .035)
+    voyant(F - .15, T + .06, F - .15)
+    bouche(-2.5, 0, '-x', True, 2.5 - F, ('minFer', 'roc'))
+    bouche(2.5, 0, '+x', False, 2.5 - F, ('acierC', 'lingot'))
 
 # ---------------------------------------------------------------- fonderie II (5 × 5) : tour octogonale haute
 def c_fonderie2():
