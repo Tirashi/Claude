@@ -983,8 +983,8 @@ def vapeur():
     for k in range(4): box(.4, .35, .04, .85 + k * .6, B + .75, -2.51, 'vitre', 0, 'vitreT')
     box(2.0, .06, .9, 1.75, B + 1.7, -1.3, 'vitre', .01, 'verriere')
     # vapeur : un seul gros tuyau, droit, d'un mur à l'autre (chaufferie x = -0.3, salle x = 0.5), sous le toit de la salle
-    cyl(.2, 1.0, -.4, B + 1.05, -1.3, 'galva', 20, .01, 'vapeurT', 'x')
-    for x in (-.32, .44): cyl(.26, .08, x, B + 1.05, -1.3, 'graphite', 20, .005, 'collierV', 'x')
+    cyl(.2, 1.0, -.4, B + 1.05, -.7, 'galva', 20, .01, 'vapeurT', 'x')
+    for x in (-.32, .44): cyl(.26, .08, x, B + 1.05, -.7, 'graphite', 20, .005, 'collierV', 'x')
     # condenseur à ventilateurs : x 0..3, z 0.8..3.0
     corps(3.0, 1.1, 2.2, 1.5, B, 1.9, 'bleu', yb=.25)
     for i, x in enumerate((.8, 2.2)):
