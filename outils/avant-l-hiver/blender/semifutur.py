@@ -420,16 +420,24 @@ def tourlog():
     cyl(1.15, .25, 0, P - .25, 0, 'graphite', 32, .02, 'coupelle', r2=.62)
     cyl(1.55, .12, 0, P, 0, 'graphite', 40, .02, 'plateforme')
     tore(1.52, .035, 0, P + .14, 0, 'lumBleu', 48, 4, 'bordPlateforme')
-    for x in (-.78, .78):
-        cyl(.6, .03, x, P + .12, 0, 'peinture', 28, .005, 'aireT'); tore(.52, .02, x, P + .15, 0, 'lumBleu', 28, 4, 'cercleT')
-        box(.36, .012, .07, x, P + .15, 0, 'graphite', 0, 'marqueT')
+    # bras d'amarrage (17/12, vision de l'utilisateur) : les vaisseaux-cargos viennent s'accrocher par le dos sous chaque bras,
+    # sur les deux côtés du haut de la tour (z = ±1,85, pince à P - 0,45) ; le dessus garde une petite cabine de contrôle
+    for s_ in (-1, 1):
+        box(.22, .16, 1.45, 0, P - .24, s_ * 1.2, 'graphite', .02, 'brasA')
+        poutre((0, P - 1.0, s_ * .58), (0, P - .24, s_ * 1.5), .1, .1, 'graphite', 'jambeA')
+        box(.3, .1, .3, 0, P - .34, s_ * 1.85, 'orange', .02, 'teteA')
+        box(.12, .1, .12, 0, P - .44, s_ * 1.85, 'graphite', .01, 'pinceA')
+        for dx in (-.11, .11): box(.04, .12, .2, dx, P - .46, s_ * 1.85, 'graphite', .005, 'machoireA')
+        sphere(.04, 0, P - .2, s_ * 1.97, 'feu', 8, 6, 'feuA'); box(.02, .03, 1.1, 0, P - .1, s_ * 1.2, 'lumBleu', 0, 'filetA')
+    corps(.9, .45, .7, 0, P + .12, 0, 'bleuV', yb=.1)
+    box(.7, .14, .03, 0, P + .35, .36, 'vitre', 0, 'vitreC'); box(.7, .14, .03, 0, P + .35, -.36, 'vitre', 0, 'vitreC')
     for z in (-1.2, 1.2): cyl(.02, .6, 0, P + .12, z, 'graphite', 6, 0, 'antenneT'); sphere(.045, 0, P + .74, z, 'feu', 8, 6, 'baliseT')
     for z in (-1, 1): box(.9, .5, .06, W / 2 + .03 - .45, B + .6, z * .9, 'graphite', .01, 'ecran')     # écrans de façade
     bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('acierC', 'lingot'))
     bouche(0, 2.5, '+z', True, 2.5 - W / 2, ('acierC', 'lingot'))
     bouche(0, -2.5, '-z', True, 2.5 - W / 2, ('acierC', 'lingot'))
     bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('acierC', 'lingot'))
-    print('  plateforme de la tour à', round(P + .12, 3))
+    print('  plateforme de la tour à', round(P + .12, 3), ' pince à', round(P - .5, 3))
 
 # ---------------------------------------------------------------- aire de stockage (5 × 4) : silo tampon et jauges
 def stockage():
@@ -789,6 +797,41 @@ def drone():
         poutre((.12, .3, s_ * .12), (.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe'); poutre((-.12, .3, s_ * .12), (-.14, .04, s_ * .18), .03, .03, 'graphite', 'jambe')
         box(.42, .03, .04, 0, .02, s_ * .18, 'coqueF', .01, 'patin')
     for s_ in (-1, 1): poutre((.1, .3, s_ * .06), (.2, .16, s_ * .07), .035, .035, 'graphite', 'pince'); box(.025, .06, .025, .2, .12, s_ * .07, 'bleuV', 0, 'doigt')
+def cargo():
+    """vaisseau-cargo des tours logistiques (17/12, d'après les références de l'utilisateur : longue coque claire, bandes
+       jaune-orange, conteneur coloré dans un berceau sous la coque). Nez vers +x ; l'origine est sous le conteneur ;
+       la pince d'accroche est sur le dos, en (0, 0,64, 0). Le conteneur (vide « Conteneur ») est teinté et montré par le jeu."""
+    YH = .34                                                                        # bas de la coque
+    box(1.5, .26, .44, -.05, YH, 0, 'coque', .04, 'coqueC', seg=2)                  # coque principale
+    box(1.1, .06, .3, -.15, YH + .26, 0, 'coqueF', .02, 'dosC')                     # dos
+    box(.3, .2, .38, .84, YH + .02, 0, 'coque', .06, 'nezC', seg=2)                # avant arrondi, un peu plus bas
+    box(.04, .07, .26, .985, YH + .1, 0, 'vitre', .01, 'vitreC')                    # pare-brise sur la face avant
+    for s_ in (-1, 1): box(.12, .06, .02, .9, YH + .1, s_ * .19, 'vitre', 0, 'hublotC')
+    box(.28, .05, .3, .76, YH + .26, 0, 'graphite', .02, 'cabineC')
+    for s_ in (-1, 1):
+        box(.26, .2, .02, .38, YH + .04, s_ * .225, 'orange', 0, 'bandeC')          # bande jaune-orange (référence)
+        box(.1, .1, .015, .38, YH + .09, s_ * .236, 'graphite', 0, 'numeroC')
+        box(.5, .025, .015, -.35, YH + .2, s_ * .226, 'lumBleu', 0, 'filetC')
+        box(.06, .06, .02, -.75, YH + .12, s_ * .226, 'orange', 0, 'repereC')
+        cyl(.05, .3, -.5, YH + .08, s_ * .26, 'coqueF', 14, .01, 'nacelleC', 'x')   # petits propulseurs latéraux
+        cyl(.038, .02, -.51, YH + .08, s_ * .26, 'chaud', 12, 0, 'feuNacelle', 'x')
+    # réacteurs arrière
+    box(.26, .3, .46, -.86, YH - .02, 0, 'graphite', .03, 'blocR')
+    for z in (-.12, .12):
+        cyl(.1, .14, -1.12, YH + .13, z, 'coqueF', 16, .01, 'tuyereC', 'x', r2=.085)
+        cyl(.075, .02, -1.13, YH + .13, z, 'chaud', 16, 0, 'feuR', 'x')
+    # pince d'accroche sur le dos (là où le bras de la tour le tient)
+    box(.16, .05, .16, 0, YH + .32, 0, 'graphite', .01, 'socleP'); cyl(.05, .05, 0, YH + .37, 0, 'orange', 12, .005, 'anneauP')
+    sphere(.025, -.55, YH + .34, 0, 'feu', 8, 6, 'baliseC'); cyl(.012, .14, -.4, YH + .32, .1, 'graphite', 6, 0, 'antenneC')
+    # berceau sous la coque : deux longerons, montants aux bouts
+    for z in (-.19, .19): box(1.12, .04, .04, 0, YH - .04, z, 'graphite', .005, 'longeron')
+    for x in (-.56, .56):
+        for z in (-.19, .19): box(.04, .34, .04, x, 0, z, 'graphite', .005, 'montant')
+        box(.04, .04, .42, x, 0, 0, 'graphite', .005, 'traverse')
+    # le conteneur
+    c = vide('Conteneur', 0, 0, 0)
+    for p in [box(1.0, .27, .34, 0, .03, 0, 'creme', .012, 'caisse')] + \
+             [box(.025, .29, .36, x, .02, 0, 'graphite', 0, 'nervureCt') for x in (-.48, -.16, .16, .48)]: enfant(p, c)
 def saboteur():
     box(.8, .3, .52, -.02, .34, 0, 'graphite', .08, 'carapace', seg=3)
     box(.62, .1, .42, -.06, .64, 0, 'rouge', .05, 'dos', seg=2)
@@ -1045,5 +1088,5 @@ MODELES = {
     'separateur': (separateur, dict(taille=512)),
     'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
-    'drone': (drone, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
+    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }

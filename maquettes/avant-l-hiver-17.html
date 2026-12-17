@@ -3790,7 +3790,7 @@ body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
 
 
 window.B3D={sc:{},on:true,ok:false};
-(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","hangar2","tourlog","centralebois","pompe","vapeur","panneau","stockage","canon","site","fusionneur","separateur","passage","passage-debut","passage-milieu","passage-fin","i-fer","i-cuivre","i-charbon","i-calcaire","drone","saboteur","barge","tapis","tapis-virage","pin","pin2","sapin","bouleau","pin-lod","pin2-lod","sapin-lod","bouleau-lod","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
+(function(){const N=["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","centrale","poteau","pylone","hangar","hangar2","tourlog","cargo","centralebois","pompe","vapeur","panneau","stockage","canon","site","fusionneur","separateur","passage","passage-debut","passage-milieu","passage-fin","i-fer","i-cuivre","i-charbon","i-calcaire","drone","saboteur","barge","tapis","tapis-virage","pin","pin2","sapin","bouleau","pin-lod","pin2-lod","sapin-lod","bouleau-lod","buisson","souche","rochers","gisement-fer","gisement-cuivre","gisement-charbon","gisement-calcaire","r-bois","r-fer","r-cuivre","r-charbon","r-calcaire","r-lingot","r-lcuivre","r-plaque","r-fil","r-moteur","r-beton","r-obus"],el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
   const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+N.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
@@ -7463,28 +7463,37 @@ if(window.FUSEE){
     if(tour&&!S.b.includes(b)){if(res&&n)S.st[res]=(S.st[res]||0)+n;
       S.tv=S.tv.filter(v=>{if(v.h===b.id){if(v.load&&v.r)S.st[v.r]=(S.st[v.r]||0)+v.load;const o=S.b.find(x=>x.id===v.src);if(o&&v.st==='aller')o.resv=Math.max(0,(o.resv||0)-v.take);return false}return true});
       for(const v of S.tv)if(v.src===b.id&&v.st!=='retour'){v.st='retour';v.take=0}}return r})(removeB);
-  // les aires de la plateforme (modèle Blender : aires à 4,84 de haut et ±0,78)
-  const TPY=4.87;// dessus des aires de la plateforme
-  function tPad(b,i){const c=ctr(b),[lx,lz]=toWorld(b.d,i?.78:-.78,0);return{x:c.x+lx,y:TPY+.2,z:c.y+lz}}
+  // les bras d'amarrage (17/12) : le vaisseau-cargo s'accroche par le dos sous un bras, sur un côté du haut de la tour
+  // (modèle Blender : pince à z = ±1,85, son bas à 4,26 ; la pince du cargo est à 0,76 au-dessus de son origine)
+  const TPY=4.87,DKZ=1.85,DKY=3.5,DKA=2.6;// dessus de la plateforme, côté et hauteur de l'amarrage, recul de l'approche
+  function tPad(b,i){const c=ctr(b),[lx,lz]=toWorld(b.d,0,i?DKZ:-DKZ),[ox,oz]=toWorld(b.d,0,i?1:-1);
+    return{x:c.x+lx,y:DKY,z:c.y+lz,ox,oz,yaw:-b.d*Math.PI/2}}
+  const appr=p=>({x:p.x+p.ox*DKA,y:p.y,z:p.z+p.oz*DKA});
+  const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
   function tourStep(dt){if(!S.tv)S.tv=[];
     for(const b of S.b){if(b.k!=='tour')continue;tInit(b);
       while(vols(b).length<TL.n){const i=vols(b).length,p=tPad(b,i);S.tv.push({id:++S.nid,h:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',load:0,r:null,take:0})}
       if(b.mode==='demande'&&b.res&&b.n>0&&push(b,b.res))b.n--;
       b.work=b.mode==='demande'?vols(b).some(v=>v.st!=='dock'):b.n>0}
     for(const v of S.tv){const h=S.b.find(b=>b.id===v.h);if(!h)continue;const hp=tPad(h,v.pad);
-      const voler=(p,arr)=>{const dx=p.x-v.x,dz=p.z-v.z,L=Math.hypot(dx,dz),s=TL.v*dt;v.y+=((L<3?p.y:Math.max(TL.alt,p.y))-v.y)*Math.min(1,dt*(L<3?3:1.6));
-        if(L<=s){v.x=p.x;v.z=p.z;if(Math.abs(v.y-p.y)<.15){v.y=p.y;arr()}}else{const k=Math.min(1,(v.y-p.y)/2+.35);v.x+=dx/L*s*k;v.z+=dz/L*s*k;v.yaw=Math.atan2(dz,dx)}};
-      if(v.st==='dock'){v.x=hp.x;v.y=hp.y;v.z=hp.z;
+      const voler=(p,arr,yf)=>{const dx=p.x-v.x,dz=p.z-v.z,L=Math.hypot(dx,dz),s=TL.v*dt;v.y+=((L<3?p.y:Math.max(TL.alt,p.y))-v.y)*Math.min(1,dt*(L<3?3:1.6));
+        const ya=yf!==undefined?yf:L>.3?Math.atan2(dz,dx):v.yaw;v.yaw+=wrapA(ya-v.yaw)*Math.min(1,dt*5);
+        if(L<=s){v.x=p.x;v.z=p.z;if(Math.abs(v.y-p.y)<.15){v.y=p.y;arr()}}else{const k=Math.min(1,(v.y-p.y)/2+.35);v.x+=dx/L*s*k;v.z+=dz/L*s*k}};
+      // s'amarrer : descendre à l'écart du bras, puis glisser de côté jusqu'à la pince ; repartir : glisser d'abord vers l'extérieur
+      const amarrer=(b,arr)=>{const p=tPad(b,v.pad);if(v.app!==b.id)voler(appr(p),()=>{v.app=b.id});else voler(p,()=>{v.app=0;v.yaw=p.yaw;arr()},p.yaw)};
+      const partir=b=>{const p=tPad(b,v.pad);v.sort=appr(p);v.sortY=p.yaw;v.app=0};
+      if(v.sort&&v.st!=='dock'&&v.st!=='charge'){voler(v.sort,()=>{v.sort=null},v.sortY);continue}
+      if(v.st==='dock'){v.x=hp.x;v.y=hp.y;v.z=hp.z;v.yaw=hp.yaw;
         if(h.mode!=='demande'||!h.res||!h.cov||S.pw.r<.05)continue;
         const enVol=vols(h).reduce((s,w)=>s+(w.st!=='dock'?w.take||w.load:0),0),veut=TL.cap-h.n-enVol;if(veut<TL.lot/2)continue;
         let best=null,bs=-1e9;const hc=ctr(h);
         for(const o of S.b){if(o.k!=='tour'||o===h||o.mode!=='offre'||o.res!==h.res)continue;const dispo=(o.n||0)-(o.resv||0);if(dispo<1)continue;const oc=ctr(o);
           const sc=Math.min(dispo,TL.lot)*10-Math.hypot(oc.x-hc.x,oc.y-hc.y)*.05;if(sc>bs){bs=sc;best=o}}
-        if(!best)continue;v.take=Math.min(TL.lot,veut,(best.n||0)-(best.resv||0));best.resv=(best.resv||0)+v.take;v.src=best.id;v.st='aller';v.r=h.res;continue}
-      if(v.st==='aller'){const o=S.b.find(b=>b.id===v.src);if(!o||o.res!==v.r){v.st='retour';v.take=0;continue}voler(tPad(o,v.pad),()=>{v.st='charge';v.t=TL.charge});continue}
+        if(!best)continue;v.take=Math.min(TL.lot,veut,(best.n||0)-(best.resv||0));best.resv=(best.resv||0)+v.take;v.src=best.id;v.st='aller';v.r=h.res;partir(h);continue}
+      if(v.st==='aller'){const o=S.b.find(b=>b.id===v.src);if(!o||o.res!==v.r){v.st='retour';v.take=0;continue}amarrer(o,()=>{v.st='charge';v.t=TL.charge});continue}
       if(v.st==='charge'){const o=S.b.find(b=>b.id===v.src);if(!o){v.st='retour';v.take=0;continue}v.t-=dt;if(v.t>0)continue;
-        const n=Math.min(v.take,o.n||0);o.n-=n;o.resv=Math.max(0,(o.resv||0)-v.take);v.load=n;v.take=0;v.st='retour';continue}
-      if(v.st==='retour')voler(hp,()=>{if(v.load){if(h.res===v.r&&h.mode==='demande'){h.n+=v.load;S.ev.push({r:v.r,id:h.id})}else S.st[v.r]=(S.st[v.r]||0)+v.load}v.load=0;v.st='dock'})}}
+        const n=Math.min(v.take,o.n||0);o.n-=n;o.resv=Math.max(0,(o.resv||0)-v.take);v.load=n;v.take=0;v.st='retour';partir(o);continue}
+      if(v.st==='retour')amarrer(h,()=>{if(v.load){if(h.res===v.r&&h.mode==='demande'){h.n+=v.load;S.ev.push({r:v.r,id:h.id})}else S.st[v.r]=(S.st[v.r]||0)+v.load}v.load=0;v.st='dock'})}}
 
   // ---- les drones de construction au repos, et ceux du hangar II ----
   const PADS2=[[-1.35,-1.35,4.17],[1.35,-1.35,4.17],[-1.35,1.35,4.17],[1.35,1.35,4.17],[0,3.35,2.35],[0,-3.35,2.35]];
@@ -7546,11 +7555,17 @@ if(window.FUSEE){
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!this.T)return;const T=this.T;
       // traînées des drones en vol (repos et transport)
       if(FZHOOK.T){for(const d of S.cd)if(d.st==='ronde'&&Math.random()<dt*7)FZHOOK.spawn(true,d.x,d.y-.05,d.z,{vx:0,vy:0,life:.9,s0:.28,s1:.04,op:.5,col:0x8fe6ff});
-        for(const v of S.tv||[])if(v.st==='aller'||v.st==='retour')if(Math.random()<dt*8)FZHOOK.spawn(true,v.x,v.y-.1,v.z,{vx:0,vy:0,life:1.1,s0:.32,s1:.05,op:.5,col:0xffc46b})}
-      // les vaisseaux : le drone de construction, plus grand, avec une caisse de la couleur de la ressource
-      let i=0;for(const v of S.tv||[]){const p=this.tvP[i]||(this.tvP[i]=(()=>{const q=FZHOOK.mkCD();q.g.scale.setScalar(.72);q.beam.visible=false;
+        for(const v of S.tv||[])if(v.st==='aller'||v.st==='retour')if(Math.random()<dt*8)FZHOOK.spawn(true,v.x-Math.cos(v.yaw)*1.2,v.y+.47,v.z-Math.sin(v.yaw)*1.2,{vx:0,vy:0,life:1.1,s0:.32,s1:.05,op:.5,col:0xffc46b})}
+      // les vaisseaux : le cargo Blender (17/12 : conteneur de la couleur de la ressource, accroché sous le bras de la tour) ;
+      // sans le modèle, l'ancien drone de construction agrandi avec une caisse
+      let i=0;for(const v of S.tv||[]){const p=this.tvP[i]||(this.tvP[i]=(()=>{
+          if(window.B3D&&B3D.sc&&B3D.sc.cargo&&typeof B3DM!=='undefined'){const g=new T.Group(),s=B3DM.copie('cargo');g.add(s);this.sc.add(g);const q={g,R:[],cargo:1,ct:null,mats:[]};
+            s.traverse(n=>{if(n.name==='Conteneur')q.ct=n});
+            if(q.ct)q.ct.traverse(n=>{if(n.isMesh&&n.material&&/creme/i.test(n.material.name||'')){n.material=n.material.clone();q.mats.push(n.material)}});
+            q.box={set visible(x){if(q.ct)q.ct.visible=x}};q.box.material={color:{set:c=>q.mats.forEach(m=>m.color.set(c))}};return q}
+          const q=FZHOOK.mkCD();q.g.scale.setScalar(.72);q.beam.visible=false;
           q.box=new T.Mesh(new T.BoxGeometry(.62,.46,.62),new T.MeshStandardMaterial({color:0xc4823e,roughness:.7}));q.box.position.y=-.55;q.g.add(q.box);return q})());i++;
-        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge';p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?-.15:0;
+        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge';p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?(p.cargo?-.06:-.15):0;
         p.R.forEach((r,k)=>r.rotation.y=v.st==='dock'?k:t*45+k);if(p.cr)p.cr.visible=false;p.box.visible=!!v.load;
         if(v.load&&p.boxR!==v.r){p.boxR=v.r;const c=(typeof PAQ!=='undefined'&&PAQ[v.r]&&PAQ[v.r].col)||({bois:'#9a6a3a',fer:'#7d8fa3',cuivre:'#c4743e',charbon:'#333',calcaire:'#d8d2c0',beton:'#a9a9a2',lingot:'#b9c2cb',lcuivre:'#d98a4e',plaque:'#c9ced3',fil:'#c87a3a',moteur:'#56606a',obus:'#c4a23e'})[v.r]||'#c4823e';p.box.material.color.set(c)}}
       for(;i<this.tvP.length;i++)this.tvP[i].g.visible=false;

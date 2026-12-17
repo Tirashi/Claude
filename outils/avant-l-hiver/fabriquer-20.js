@@ -4,7 +4,7 @@
 // (node outils/avant-l-hiver/glb-en-json.js <dossier> les prépare). Touche M : revenir aux modèles écrits en code.
 // Usage : node outils/avant-l-hiver/fabriquer-20.js
 const fs=require('fs'),path=require('path'),ici=path.join(__dirname,'m8');
-const NOMS=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','hangar2','tourlog','centralebois','pompe','vapeur','panneau','stockage','canon','site',
+const NOMS=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','hangar2','tourlog','cargo','centralebois','pompe','vapeur','panneau','stockage','canon','site',
   'fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin','i-fer','i-cuivre','i-charbon','i-calcaire','drone','saboteur','barge','chasseur','basechasseurs',
   'tapis','tapis-virage','pin','pin2','sapin','bouleau','pin-lod','pin2-lod','sapin-lod','bouleau-lod','buisson','souche','rochers','gisement-fer','gisement-cuivre','gisement-charbon','gisement-calcaire',
   ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton','obus'].map(r=>'r-'+r)];
