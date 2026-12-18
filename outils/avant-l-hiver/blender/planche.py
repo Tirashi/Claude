@@ -13,6 +13,11 @@ TOUS = {}
 for mod in (batiments, nature, objets, variantes, semifutur): TOUS.update(mod.MODELES)
 lib.debut(); TOUS[nom][0]()
 sc = bpy.context.scene
+# ce que le jeu cache (le drone posé du hangar : ses vrais drones se posent sur les aires) n'est pas rendu
+for o in list(sc.objects):
+    p_ = o
+    while p_.parent: p_ = p_.parent
+    if p_ is not o and p_.name.startswith('DronePose'): bpy.data.objects.remove(o, do_unlink=True)
 dg = bpy.context.evaluated_depsgraph_get()
 lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
 for o in sc.objects:
