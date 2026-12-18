@@ -2012,6 +2012,92 @@ def ascenseurB():
     for k in range(8):
         a = k * math.pi / 4; sphere(.13, math.cos(a) * (R1 + .55), B + H + .65, math.sin(a) * (R1 + .55), 'feu', 8, 6, 'baliseB')
 
+def ascenseur():
+    """ascenseur orbital, station d'ancrage (18/12, d'après l'image de Nano Banana) : dalle carrée de béton, bâtiment
+    rond à deux étages, quatre quais de livraison (un par face, les tapis y entrent), quatre contreforts en biais,
+    noyau sombre d'où part le câble (le câble est dessiné par le jeu), halo à six segments de lumière (un par phase,
+    allumés par le jeu) porté par quatre piliers"""
+    W = 22.0
+    box(W, .3, W, 0, 0, 0, 'betonC', .06, 'dalle', seg=2)
+    dalles(W - .4, W - .4, .3, 2.2, .02)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            c = (sx * 9.6, sz * 9.6)
+            hachures((c[0], c[1]), (c[0] - sx * 2.2, c[1]), .25, .3); hachures((c[0], c[1]), (c[0], c[1] - sz * 2.2), .25, .3)
+    B = .3
+    # étage 1 : tambour blanc, bandeau sarcelle et fenêtres
+    R1, H1 = 6.4, 2.3
+    cyl(R1 + .15, .25, 0, B, 0, 'graphite', 48, .04, 'jupeT')
+    cyl(R1, H1, 0, B, 0, 'coque', 48, .1, 'tambour')
+    tore(R1 + .02, .08, 0, B + 1.25, 0, 'sarcelle', 48, 6, 'bandeT')
+    for k in range(16):
+        a = (k + .5) * math.pi / 8
+        if abs(math.sin(2 * a)) < .3: continue
+        box(.9, .35, .06, math.cos(a) * (R1 + .01), B + 1.55, math.sin(a) * (R1 + .01), 'ecran', .01, 'fenetreT', -a + math.pi / 2)
+    cyl(R1 + .1, .14, 0, B + H1, 0, 'graphite', 48, .02, 'corniche')
+    _creuser_cyl(R1 - .35, B + H1 - .1, B + H1 + .3, ('corniche',), 0, 0)
+    cyl(R1 - .3, .1, 0, B + H1, 0, 'coqueF', 48, .01, 'toitT')
+    # étage 2 : tambour plus étroit, fenêtres turquoise
+    R2, H2 = 4.5, 1.3
+    Y2 = B + H1 + .14
+    cyl(R2, H2, 0, Y2, 0, 'coqueF', 40, .08, 'tambour2')
+    for k in range(12):
+        a = k * math.pi / 6 + math.pi / 12
+        box(1.1, .42, .06, math.cos(a) * (R2 + .01), Y2 + .55, math.sin(a) * (R2 + .01), 'lumBleu', .01, 'fenetre2', -a + math.pi / 2)
+    cyl(R2 + .08, .12, 0, Y2 + H2, 0, 'graphite', 40, .02, 'corniche2')
+    _creuser_cyl(R2 - .3, Y2 + H2 - .1, Y2 + H2 + .3, ('corniche2',), 0, 0)
+    cyl(R2 - .25, .08, 0, Y2 + H2, 0, 'coqueF', 40, .01, 'toit2')
+    # garde-corps sur le toit du premier étage
+    pts = [(math.cos(k * math.pi / 20) * (R1 - .25), math.sin(k * math.pi / 20) * (R1 - .25)) for k in range(41)]
+    garde_corps(pts, B + H1 + .14, .45, 'graphite', .02)
+    # noyau : anneau sombre à rayons, moyeu et guide du câble
+    Y3 = Y2 + H2 + .12
+    cyl(3.3, .25, 0, Y3, 0, 'graphite', 40, .03, 'anneauNoyau')
+    for k in range(8):
+        a = k * math.pi / 4; box(.25, .12, 2.0, math.cos(a) * 2.2, Y3 + .25, math.sin(a) * 2.2, 'coque', .02, 'rayon', -a + math.pi / 2)
+    cyl(1.6, .9, 0, Y3, 0, 'coque', 32, .06, 'moyeu')
+    tore(1.62, .06, 0, Y3 + .6, 0, 'lumBleu', 32, 6, 'feuMoyeu')
+    cyl(.75, .5, 0, Y3 + .9, 0, 'graphite', 24, .04, 'guideCable')
+    cyl(.5, .2, 0, Y3 + 1.4, 0, 'noir', 24, 0, 'sortieCable')
+    # quatre quais de livraison
+    for k in range(4):
+        a = k * math.pi / 2; c, s_ = round(math.cos(a)), round(math.sin(a))
+        P = lambda u, v: (c * u - s_ * v, s_ * u + c * v)
+        x, z = P(R1 + .9, 0)
+        box(3.0 if s_ else 3.6, 2.7, 3.6 if s_ else 3.0, x, B, z, 'coque', .14, 'quai')
+        box(3.1 if s_ else 3.7, .22, 3.7 if s_ else 3.1, x, B + 2.7, z, 'graphite', .04, 'toitQuai')
+        box(2.6 if s_ else 3.2, .06, 3.2 if s_ else 2.6, x, B + 2.92, z, 'coqueF', .02, 'dessusQuai')
+        xo, zo = P(R1 + 2.72, 0)
+        box(2.2 if s_ else .1, 1.9, .1 if s_ else 2.2, xo, B + .05, zo, 'graphite', .04, 'cadreQuai')
+        box(1.8 if s_ else .12, 1.6, .12 if s_ else 1.8, xo + c * .01, B + .1, zo + s_ * .01, 'noir', 0, 'porteQuai')
+        for v in (-1.3, 1.3):
+            xv, zv = P(R1 + 2.72, v); box(.3 if s_ else .14, .7, .14 if s_ else .3, xv + c * .02, B + 1.9, zv + s_ * .02, 'ecran', .01, 'ecranQuai')
+        a1, a2 = P(R1 + 2.9, -1.4), P(R1 + 2.9, 1.4); hachures(a1, a2, .3, B)
+        # tapis d'arrivée jusqu'au bord de la dalle
+        xm, zm = P((R1 + 2.8 + W / 2) / 2, 0); L = W / 2 - R1 - 2.8
+        box(1.0 if s_ else L, .22, L if s_ else 1.0, xm, B, zm, 'graphite', .02, 'tapisQuai')
+        box(.8 if s_ else L, .05, L if s_ else .8, xm, B + .22, zm, 'caout', 0, 'bandeTapis')
+    # quatre contreforts en biais entre les quais
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4; c, s_ = math.cos(a), math.sin(a)
+        poutre((c * (R1 + 2.6), B, s_ * (R1 + 2.6)), (c * (R1 - .2), B + H1 - .1, s_ * (R1 - .2)), 1.5, .8, 'coque', 'contrefort')
+        poutre((c * (R1 + 2.5), B + .45, s_ * (R1 + 2.5)), (c * (R1 - .1), B + H1 + .3, s_ * (R1 - .1)), .7, .3, 'graphite', 'arete')
+        box(1.8, .3, 1.8, c * (R1 + 2.6), B, s_ * (R1 + 2.6), 'graphite', .04, 'pied', -a)
+        for d in (-1, 1): sphere(.08, c * (R1 + 2.6) - s_ * d * .7, B + .4, s_ * (R1 + 2.6) + c * d * .7, 'feu', 8, 6, 'feuPied')
+    # piliers et halo
+    YH, RH = 7.2, 6.0
+    for k in range(4):
+        a = k * math.pi / 2; c, s_ = round(math.cos(a)), round(math.sin(a))
+        box(.8 if s_ else .7, YH - (B + H1 + .14), .7 if s_ else .8, c * RH, B + H1 + .14, s_ * RH, 'graphite', .06, 'pilier')
+        box(1.0 if s_ else .9, .5, .9 if s_ else 1.0, c * RH, B + H1 + .14, s_ * RH, 'coque', .05, 'piedPilier')
+        box(1.3 if s_ else 1.3, 1.3, 1.3, c * RH, YH - .2, s_ * RH, 'coque', .1, 'noeudHalo')
+    cyl(RH + .4, .9, 0, YH, 0, 'coque', 64, .08, 'halo', lisse=False)
+    _creuser_cyl(RH - .4, YH - .1, YH + 1.0, ('halo',), 0, 0)
+    cyl(RH + .42, .14, 0, YH + .38, 0, 'graphite', 64, 0, 'fenteHalo', lisse=False)
+    _creuser_cyl(RH + .3, YH + .3, YH + .6, ('fenteHalo',), 0, 0)
+    # échelle le long du noyau vers le guide
+    echelle(0, -1.62, Y3, Y3 + 1.3, '-z', False, 'graphite')
+
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=2048, relief=True)),
     'forestiere': (forestiere, dict(taille=2048, relief=True)),
@@ -2035,6 +2121,6 @@ MODELES = {
     'separateur': (separateur, dict(taille=512)),
     'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
-    'ascenseurA': (ascenseurA, dict(taille=2048, distance=3)), 'ascenseurB': (ascenseurB, dict(taille=2048, distance=3)),
+    'ascenseur': (ascenseur, dict(taille=2048, distance=3, relief=True)), 'ascenseurA': (ascenseurA, dict(taille=2048, distance=3)), 'ascenseurB': (ascenseurB, dict(taille=2048, distance=3)),
     'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=1024, distance=.3, relief=True)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }

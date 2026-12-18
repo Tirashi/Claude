@@ -3,7 +3,7 @@
 // Les modèles ne sont pas dans la page : elle charge modeles/<nom>.json et .jpg (glb-en-json.js), publiés à côté.
 // Usage : node outils/avant-l-hiver/fabriquer-21.js
 const fs=require('fs'),path=require('path');
-const NOMS=['ascenseurA','ascenseurB','tapis','hangar','fonderie','assembleuse','assembleuse1','cimenterie','foreuse','tourlog','stockage','eolienne','panneau','pin','sapin','bouleau','pin2','rochers'];
+const NOMS=['ascenseur','tapis','hangar','fonderie','assembleuse','assembleuse1','cimenterie','foreuse','tourlog','stockage','eolienne','panneau','pin','sapin','bouleau','pin2','rochers'];
 const dm=path.join(__dirname,'blender','modeles');
 const MOD=NOMS.map(n=>[n,fs.existsSync(path.join(dm,n+'-n.jpg'))?1:0]);
 const gltf=fs.readFileSync(path.join(__dirname,'..','..','lib','GLTFLoader.js'),'utf8');

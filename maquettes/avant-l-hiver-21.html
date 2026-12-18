@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbital Corp — maquette 21 : l'ascenseur orbital</title>
-<meta name="claude:search" content="Maquette d'un jeu d'usine en 3D : la boucle en accéléré. Au centre d'une île, un ascenseur orbital se bâtit en six phases ; un concurrent avance à son propre rythme, suivi par une jauge ; au port, des contrats rapportent des recettes alternatives. Deux directions pour l'ascenseur : treillis et ruban, ou colonne d'ancrage.">
+<meta name="claude:search" content="Maquette d'un jeu d'usine en 3D : la boucle en accéléré. Au centre d'une île, un ascenseur orbital se bâtit en six phases ; un concurrent avance à son propre rythme, suivi par une jauge ; au port, des contrats rapportent des recettes alternatives. L'ascenseur est une station d'ancrage ronde à quatre quais, sous un halo à six segments qui s'allument un par phase.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -55,7 +55,6 @@ h3{margin:10px 0 4px;font-size:14px;color:#9aa3ad;font-weight:600;text-transform
   <b>Orbital Corp</b><span class="mu">maquette 21</span>
   <span id="horloge">0 h 00</span>
   <div class="grp"><span class="mu">Vitesse</span><button class="btn" data-v="0">❚❚</button><button class="btn" data-v="1">×1</button><button class="btn on" data-v="10">×10</button><button class="btn" data-v="60">×60</button></div>
-  <div class="grp"><span class="mu">Ascenseur (M)</span><button class="btn on" data-d="A">A · treillis et ruban</button><button class="btn" data-d="B">B · colonne d'ancrage</button></div>
   <div class="grp"><span class="mu">Concurrent</span><button class="btn" data-c="9">facile</button><button class="btn on" data-c="7">moyen</button><button class="btn" data-c="5.5">difficile</button></div>
   <button class="btn" id="recom">↺</button>
 </div>
@@ -79,7 +78,7 @@ h3{margin:10px 0 4px;font-size:14px;color:#9aa3ad;font-weight:600;text-transform
 </div>
 <div id="modal"><div class="pan"><h2 id="mTitre"></h2><div class="mu" id="mTexte"></div><div class="choix" id="mChoix"></div></div></div>
 <div id="annonce"><b id="anT"></b><span id="anS"></span></div>
-<div id="aide" class="pan">Glisser : tourner · clic droit ou Maj + glisser : déplacer · molette : zoom · M : changer d'ascenseur</div>
+<div id="aide" class="pan">Glisser : tourner · clic droit ou Maj + glisser : déplacer · molette : zoom · pause : ❚❚</div>
 <script>
 // three.js r128, examples/js/loaders/GLTFLoader.js (licence MIT, https://github.com/mrdoob/three.js) : copié tel quel depuis le paquet npm three@0.128.0.
 ( function () {
@@ -3715,7 +3714,7 @@ h3{margin:10px 0 4px;font-size:14px;color:#9aa3ad;font-weight:600;text-transform
 </script>
 <script>
 {
-const MOD=[["ascenseurA",0],["ascenseurB",0],["tapis",0],["hangar",1],["fonderie",1],["assembleuse",1],["assembleuse1",1],["cimenterie",1],["foreuse",1],["tourlog",0],["stockage",0],["eolienne",1],["panneau",0],["pin",0],["sapin",0],["bouleau",0],["pin2",0],["rochers",0]];
+const MOD=[["ascenseur",1],["tapis",0],["hangar",1],["fonderie",1],["assembleuse",1],["assembleuse1",1],["cimenterie",1],["foreuse",1],["tourlog",0],["stockage",0],["eolienne",1],["panneau",0],["pin",0],["sapin",0],["bouleau",0],["pin2",0],["rochers",0]];
 const PH=[['Fondations',{'Béton':400,'Plaques':200,'Engrenages':100}],['Ancrage',{'Circuits':300,'Aimants':200,'Verre':300,'Moteurs':100}],
   ['Tour d\'ancrage',{'Poutres':600,'Semi-conducteurs':300,'Moteurs':200}],['Le câble',{'Fibre de carbone':1000,'Microcontrôleurs':200,'Poutres':400}],
   ['Les grimpeurs',{'Grimpeurs':50,'Câble tressé':800,'Batteries':300}],['La station',{'Modules de station':100,'Cœurs de fusion':10,'Processeurs':300,'Câble tressé':1000}]];
@@ -3761,18 +3760,18 @@ function charger(){const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
 function poser(nom,x,z,ry=0,s=1){const m=B3D[nom];if(!m)return null;const o=m.clone(true);o.position.set(x,0,z);o.rotation.y=ry;o.scale.setScalar(s);S.add(o);return o}
 
 // ---------------------------------------------------------------- l'ascenseur, ses feux de phase, son câble
-const ASC={A:{H:.36+15,top:.36+15+2.75,niv:k=>{const y=(k+1)*15/6;return[.36+y,6+(1.7-6)*y/15+.25]}},
-  B:{H:.64+16,top:.64+16+1.9,niv:k=>{const y=1.6+k*(16-2.6)/5;return[.64+y,3.4+(1.9-3.4)*y/16+.32]}}};
+const ASC={S:{top:5.76}};   // ascenseur unique (18/12, d'après Nano Banana) : le câble part du guide du noyau
 function construire(dir,x,z,rival){const g=new THREE.Group();g.position.set(x,0,z);S.add(g);
-  const base=B3D['ascenseur'+dir].clone(true);g.add(base);
+  const base=B3D['ascenseur'].clone(true);g.add(base);
   if(rival)base.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiply(new THREE.Color(0xffc9b8))}});
   const holo=new THREE.MeshBasicMaterial({color:0x6fdcff,transparent:true,opacity:.28,depthWrite:false});
-  const fant=B3D['ascenseur'+dir].clone(true);fant.traverse(o=>{if(o.isMesh){o.material=holo;o.castShadow=false}});g.add(fant);
+  const fant=B3D['ascenseur'].clone(true);fant.traverse(o=>{if(o.isMesh){o.material=holo;o.castShadow=false}});g.add(fant);
   const coul=rival?0xff5a4a:0x5ad8ff,feux=[];
-  for(let k=0;k<6;k++){const[y,r]=ASC[dir].niv(k);const t=new THREE.Mesh(new THREE.TorusGeometry(r+.05,.2,8,48),new THREE.MeshBasicMaterial({color:0x2a3340}));t.rotation.x=Math.PI/2;t.position.y=y;g.add(t);feux.push(t)}
+  // le halo : six segments de lumière, un par phase
+  for(let k=0;k<6;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new THREE.MeshBasicMaterial({color:0x10151c}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;g.add(t);feux.push(t)}
   const top=ASC[dir].top;
-  const cab=dir==='A'?new THREE.BoxGeometry(1,1,.12):new THREE.CylinderGeometry(.22,.22,1,10);
-  const cable=new THREE.Mesh(cab,new THREE.MeshStandardMaterial({color:rival?0x5a2a26:0x1e2a38,emissive:coul,emissiveIntensity:.6,roughness:.4,fog:false}));
+  const cab=new THREE.CylinderGeometry(.42,.42,1,12);
+  const cable=new THREE.Mesh(cab,new THREE.MeshStandardMaterial({color:0x2a2f36,emissive:0x5ad8ff,emissiveIntensity:.08,roughness:.6,roughness:.4,fog:false}));
   cable.position.y=top;cable.scale.y=.001;g.add(cable);
   const grimp=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.6,2.2),new THREE.MeshStandardMaterial({color:0xdfe6ec,emissive:coul,emissiveIntensity:.4,fog:false}));m.visible=false;g.add(m);grimp.push(m)}
   const station=new THREE.Group();const anneau=new THREE.Mesh(new THREE.TorusGeometry(40,5,10,64),new THREE.MeshStandardMaterial({color:0xe8edf2,emissive:coul,emissiveIntensity:.15,fog:false}));anneau.rotation.x=Math.PI/2;station.add(anneau);
@@ -3783,7 +3782,7 @@ function construire(dir,x,z,rival){const g=new THREE.Group();g.position.set(x,0,
 const LONG=[0,0,0,26,1400,1400,1400];
 function majAsc(a,phase,frac,dt,t){
   a.fant.visible=phase<1;a.base.visible=phase>=1;
-  a.feux.forEach((f,k)=>{const on=k<phase,cur=k===phase;f.material.color.set(on?a.coul:cur?0x6b4a2a:0x2a3340);if(cur)f.material.color.lerp(new THREE.Color(0xf07c2a),.5+.5*Math.sin(t*4))});
+  a.feux.forEach((f,k)=>{const on=k<phase,cur=k===phase;f.material.color.set(on?a.coul:cur?0x6b4a2a:0x10151c);if(cur)f.material.color.lerp(new THREE.Color(0xf07c2a),.5+.5*Math.sin(t*4))});
   const cible=LONG[phase]+(phase===3?frac*200:0);a.longueur+=(cible-a.longueur)*Math.min(1,dt*1.5);
   a.cable.scale.y=Math.max(.001,a.longueur);a.cable.position.y=ASC[a.dir].top+a.longueur/2;
   a.grimp.forEach((m,i)=>{m.visible=phase>=5;const u=((t*.04+i/4)%1);m.position.y=ASC[a.dir].top+4+u*Math.max(0,a.longueur-20)});
@@ -3793,7 +3792,7 @@ function majAsc(a,phase,frac,dt,t){
 function decor(){
   const rnd=(()=>{let a=11;return()=>{a=(a*9301+49297)%233280;return a/233280}})();
   // tapis qui mènent aux quatre quais
-  for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);for(let d=9.5;d<26;d+=1)poser('tapis',c*d,s*d,a+Math.PI/2)}
+  for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);for(let d=11.5;d<27;d+=1)poser('tapis',c*d,s*d,a+Math.PI/2)}
   poser('hangar',-22,-20,0);poser('fonderie',22,-18,Math.PI);poser('assembleuse',22,20,Math.PI);poser('assembleuse1',-20,22,0);poser('cimenterie',34,0,Math.PI/2);
   poser('foreuse',-36,4,0);poser('tourlog',0,-34,0);poser('stockage',30,-30,0);
   // le renouvelable prend de la place : champs d'éoliennes et de panneaux
@@ -3864,10 +3863,8 @@ function finContrat(){const i=contratAct;const[c,,rs]=CLIENTS[i];vitesseAvant=vi
 let vitesseAvant=10;
 function majVit(){document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===vitesse))}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vitesse=+b.dataset.v;majVit()});
-function choisirDir(d){dirC=d;document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));
-  if(jA)S.remove(jA.g);jA=construire(d,0,0,false)}
-document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>choisirDir(b.dataset.d));
-addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M')choisirDir(dirC==='A'?'B':'A')});
+function choisirDir(d){dirC='S';
+  if(jA)S.remove(jA.g);jA=construire('S',0,0,false)}
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{rivFin=+b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
 document.getElementById('recom').onclick=()=>{heure=0;bonus=1;gagnees=[];contratAct=null;dernierePhase=0;tirage=[0,1,2];prochain=3;majContrats()};
 
