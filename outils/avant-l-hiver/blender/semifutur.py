@@ -914,15 +914,42 @@ def poteau():
     for z in (-.42, .42): courbe([(.06, 3.95, .04 if z > 0 else -.04), (.06, 4.05, z * .6), (0, 4.08, z)], .012, 'noir', 'cableIso', 2, 8)
     box(.05, .14, .1, .065, 1.6, 0, 'jaune', 0, 'plaque'); box(.052, .04, .04, .067, 1.65, 0, 'noir', 0, 'eclairP')
 def pylone():
-    box(.9, .15, .9, 0, 0, 0, 'graphite', .03, 'socle')
-    cyl(.28, 6.4, 0, .15, 0, 'coque', 6, .02, 'mat', r2=.12, lisse=False)
-    for y in (2.0, 4.0): r = .28 - .16 * (y - .15) / 6.4; cyl(r + .012, .1, 0, y, 0, 'sarcelle', 6, 0, 'cercleP', r2=r + .01, lisse=False)
+    """pylône haute tension (1 × 1). 18/12 : retouché d'après la planche de Nano Banana : semelle de béton, platine à
+    boulons d'ancrage et goussets, joints de panneaux, trappe de visite, échelle qui suit le fût, jambes de force sous les
+    consoles, chaînes d'isolateurs plus longues (mêmes points d'accroche des câbles du jeu), balise"""
+    box(1.0, .08, 1.0, 0, 0, 0, 'betonC', .02, 'semelle')
+    box(.84, .08, .84, 0, .08, 0, 'graphite', .02, 'socle')
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cyl(.025, .05, sx * .33, .16, sz * .33, 'acierC', 6, 0, 'boulonA'); cyl(.025, .05, sx * .33, .16, sz * .18, 'acierC', 6, 0, 'boulonA')
+            cyl(.025, .05, sx * .18, .16, sz * .33, 'acierC', 6, 0, 'boulonA')
+    R0, R1, Y0, HM = .28, .12, .15, 6.4
+    rr = lambda y: R0 + (R1 - R0) * (y - Y0) / HM
+    cyl(R0, HM, 0, Y0, 0, 'coque', 6, .02, 'mat', r2=R1, lisse=False)
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6; ap = R0 * math.cos(math.pi / 6)
+        box(.03, .22, .2, math.cos(a) * (ap + .03), Y0, math.sin(a) * (ap + .03), 'graphite', .005, 'gousset', -a)
+    for y in (2.0, 4.0): r = rr(y); cyl(r + .012, .1, 0, y, 0, 'sarcelle', 6, 0, 'cercleP', r2=r + .01, lisse=False)
+    for y in (1.0, 3.0, 4.6): r = rr(y); cyl(r + .004, .015, 0, y, 0, 'graphite', 6, 0, 'jointP', lisse=False)
+    # échelle sur une face, qui suit le fût, et trappe de visite sur la face opposée
+    b = math.pi / 6; ca, sa = math.cos(b), math.sin(b); cos6 = math.cos(math.pi / 6)
+    d = lambda y: rr(y) * cos6 + .07
+    for t in (-.13, .13):
+        poutre((ca * d(.3) - sa * t, .3, sa * d(.3) + ca * t), (ca * d(4.95) - sa * t, 4.95, sa * d(4.95) + ca * t), .025, .025, 'graphite', 'montantE')
+    for k in range(15):
+        y = .55 + k * .29; box(.025, .025, .26, ca * d(y), y, sa * d(y), 'graphite', 0, 'barreauE', -b)
+    b2 = b + math.pi; box(.02, .4, .16, math.cos(b2) * (rr(.5) * cos6 + .005), .4, math.sin(b2) * (rr(.5) * cos6 + .005), 'coqueF', .005, 'trappeP', -b2)
+    box(.022, .04, .04, math.cos(b2) * (rr(.6) * cos6 + .01), .62, math.sin(b2) * (rr(.6) * cos6 + .01), 'graphite', 0, 'serrureP', -b2)
     for (y, L) in ((5.0, 1.0), (5.9, .8)):
         box(.12, .12, 2 * L, 0, y, 0, 'graphite', .01, 'console')
         for s_ in (-1, 1):
+            poutre((0, y - .55, s_ * rr(y - .55) * .9), (0, y, s_ * (L * .6)), .05, .05, 'graphite', 'jambeP')
+            box(.1, .04, .08, 0, y - .04, s_ * (L - .08), 'graphite', .005, 'etrier')
             cyl(.012, .4, 0, y - .4, s_ * (L - .08), 'acierC', 6, 0, 'tige')
-            for k in range(4): cyl(.05, .03, 0, y - .12 - k * .07, s_ * (L - .08), 'blanc', 12, 0, 'disqueP')
+            for k in range(6): cyl(.05, .022, 0, y - .1 - k * .05, s_ * (L - .08), 'blanc', 12, 0, 'disqueP')
+            cyl(.03, .04, 0, y - .44, s_ * (L - .08), 'graphite', 8, 0, 'pinceCable')
     cyl(.06, .6, 0, 6.55, 0, 'graphite', 8, .01, 'pointe'); sphere(.07, 0, 7.15, 0, 'feu', 8, 6, 'balise')
+    cyl(.085, .03, 0, 7.06, 0, 'graphite', 10, 0, 'socleBalise')
 
 # ---------------------------------------------------------------- entrepôt central / hangar (8 × 8) : huit trappes, aires de drones sur le toit
 def hangar():
@@ -1874,7 +1901,7 @@ MODELES = {
     'eolienne': (eolienne, dict(taille=2048, relief=True)),
     'centrale': (centrale, dict(taille=1024)),
     'poteau': (poteau, dict(taille=512, relief=True)),
-    'pylone': (pylone, dict(taille=512)),
+    'pylone': (pylone, dict(taille=512, relief=True)),
     'hangar': (hangar, dict(taille=1536)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
     'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=1024, relief=True)), 'vapeur': (vapeur, dict(taille=2048, relief=True)), 'panneau': (panneau, dict(taille=512)),
     'stockage': (stockage, dict(taille=1024)),
