@@ -1792,7 +1792,7 @@ def vapeur():
     cyl(.3, .9, -.3, B, 2.55, 'coqueF', 20, .02, 'cuveEau'); cyl(.31, .06, -.3, B + .6, 2.55, 'bleu', 20, 0, 'cercleCuve')
     cyl(.32, .05, -.3, B + .9, 2.55, 'graphite', 20, .01, 'couvCuve')
     conduite([(-.3, B + .7, 2.25), (-.3, B + .7, 1.95), (0, B + .7, 1.95)], .08, 'bleu', 'eauCond')
-    conduite([(-.55, B + .5, 2.4), (-.85, B + .5, 2.4), (-.85, B + .5, 1.4)], .08, 'bleu', 'eauRetour')
+    conduite([(-.47, B + .35, 2.32), (-.47, B + .35, 1.4)], .08, 'bleu', 'eauRetour')
     voyant(-.45, B + 3.06, 1.25)
     # marquages et relief cuits
     yp = B + .006; e = 3.13
