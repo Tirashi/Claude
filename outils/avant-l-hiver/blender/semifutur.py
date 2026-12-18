@@ -293,11 +293,13 @@ def c_assembleuse():
     for z in (-1.25, 1.25): box(.28, .14, .1, 0, Y + .97, z, 'bleuV', .02, 'chariotP')
     for z in (-1.08, 1.08):
         for sx in (-1, 1): courbe([(sx * 1.4, Y + .98, z), (sx * .75, Y + .78, z), (sx * .12, Y + .97, z)], .014, 'noir', 'cableP', 2, 8)
-    cyl(.11, .2, 0, Y + .76, 0, 'graphite', 14, .01, 'fourreauP')     # fourreau fixe sous le pont : la tige y coulisse
+    # presse : vérin fixé sous le pont (la tige y coulisse toujours), tête à matrice qui descend frapper la pièce
+    cyl(.13, .48, 0, Y + .5, 0, 'bleuV', 16, .02, 'verinP'); cyl(.15, .05, 0, Y + .5, 0, 'graphite', 16, .01, 'colletP')
+    cyl(.15, .05, 0, Y + .93, 0, 'graphite', 16, .01, 'colletP')
+    for sx in (-1, 1): conduite([(sx * .13, Y + .88, 0), (sx * .22, Y + .88, 0), (sx * .22, Y + 1.04, 0)], .022)
     c = vide('Coulisse', 0, Y + .9, 0)
-    for p in (box(.4, .26, .4, 0, Y + .06, 0, 'coque', .04, 'teteP', seg=2), cyl(.07, .5, 0, Y + .32, 0, 'acierC', 12, .01, 'tigeP'),
-              box(.42, .05, .42, 0, Y + .21, 0, 'bleuV', .01, 'bagueP'), box(.32, .03, .32, 0, Y + .04, 0, 'lumBleu', 0, 'semelleP'),
-              cyl(.05, .04, 0, Y + 0, 0, 'cyan', 10, 0, 'faisceauP')):
+    for p in (box(.3, .2, .3, 0, Y + .09, 0, 'graphite', .03, 'teteP'), box(.32, .05, .32, 0, Y + .17, 0, 'jaune', .01, 'bandeP'),
+              box(.22, .06, .22, 0, Y + .03, 0, 'acierC', .01, 'matriceP'), cyl(.06, .5, 0, Y + .29, 0, 'acierC', 12, .01, 'tigeP')):
         enfant(p, c)
     # devant : écrans bleus, porte, armoire et pupitre
     Zf = D / 2 + .015
