@@ -725,26 +725,72 @@ def cimenterie():
 
 # ---------------------------------------------------------------- éolienne (4 × 4)
 def eolienne():
+    # 18/12 : refaite d'après la planche de Nano Banana : mât à tronçons et bague sombre, porte à marches, chemin de
+    # câbles au dos ; nacelle à grilles, trappe, anémomètre et feu rouge ; pales à manchette sombre et bout sarcelle ;
+    # transformateur à ailettes et isolateurs relié au mât par une conduite au sol ; cercle de hachures.
     from batiments import pale
+    from mathutils import Matrix
     B = socleC(3.86, 3.86)
     cyl(.9, .3, 0, B, 0, 'coque', 32, .03, 'fondationE'); cyl(.92, .06, 0, B + .2, 0, 'sarcelle', 32, 0, 'cercleE')
+    cyl(.6, .08, 0, B + .3, 0, 'graphite', 28, .02, 'embaseE')
     HT = 6.4; Y = B + .3
+    rm = lambda h: .3 - .14 * h / HT
     cyl(.3, HT, 0, Y, 0, 'coque', 24, .01, 'mat', r2=.16)
     cyl(.305, .05, 0, Y + .5, 0, 'lumBleu', 24, 0, 'feuMat', r2=.3)
-    box(.03, .36, .22, .3, Y + .1, 0, 'graphite', .005, 'trappeMat')
+    for h in (2.1, 4.2): cyl(rm(h) + .006, .02, 0, Y + h, 0, 'grille', 24, 0, 'jointMat', r2=rm(h) + .005)
+    cyl(rm(4.0) + .012, .14, 0, Y + 4.0, 0, 'graphite', 24, .005, 'bagueMat', r2=rm(4.14) + .012)
+    cyl(rm(HT - .2) + .02, .2, 0, Y + HT - .2, 0, 'graphite', 24, .01, 'colMat', r2=rm(HT) + .02)
+    # porte à marches (côté +x) et chemin de câbles au dos (-x)
+    box(.05, .62, .3, .3, Y + .08, 0, 'graphite', .01, 'cadrePorte'); box(.04, .56, .24, .315, Y + .1, 0, 'coqueF', .01, 'porteMat')
+    box(.04, .04, .04, .34, Y + .38, .08, 'bleuV', 0, 'poigneeMat')
+    for k in range(2): box(.2 - k * .08, .05, .36, .4 + .1 - k * .04, B + .3 + k * .05 - .05, 0, 'graphite', .01, 'marche')
+    poutre((-.33, Y + .1, 0), (-.27, Y + 2.6, 0), .05, .12, 'graphite', 'cheminCables')
+    box(.12, .3, .2, -.38, Y + .05, 0, 'coqueF', .02, 'coffretMat')
     NY = Y + HT
     vide('Nacelle', 0, NY, 0)
     cyl(.2, .12, 0, NY - .06, 0, 'graphite', 16, 0, 'pivotN')
     box(1.3, .48, .5, -.2, NY + .02, 0, 'coque', .1, 'nacelle', seg=3); box(1.32, .06, .52, -.2, NY + .3, 0, 'sarcelle', .01, 'bandeN')
-    cyl(.025, .3, -.75, NY + .5, 0, 'graphite', 6, 0, 'anemo'); sphere(.035, -.75, NY + .82, 0, 'feu', 8, 6, 'feuN')
+    for sz in (-1, 1):
+        box(.5, .2, .03, -.15, NY + .07, sz * .255, 'graphite', .01, 'panneauN')
+        for k in range(4): box(.42, .025, .02, -.15, NY + .1 + k * .045, sz * .27, 'grille', 0, 'ouieN')
+        box(.12, .1, .02, .25, NY + .14, sz * .26, 'cyan', 0, 'voyantN')
+    box(.36, .03, .3, -.35, NY + .5, 0, 'coqueF', .01, 'trappeN'); box(.12, .1, .12, -.72, NY + .5, 0, 'feu', .02, 'feuN')
+    cyl(.02, .3, -.55, NY + .5, .15, 'graphite', 6, 0, 'anemo')
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        poutre((-.55, NY + .8, .15), (-.55 + .1 * math.cos(a), NY + .8, .15 + .1 * math.sin(a)), .015, .015, 'graphite', 'brasAnemo')
+        sphere(.03, -.55 + .1 * math.cos(a), NY + .8, .15 + .1 * math.sin(a), 'graphite', 8, 4, 'coupelle')
     rot = vide('Rotor', .55, NY + .26, 0)
     enfant(sphere(.24, .55, NY + .26, 0, 'coque', 18, 10, 'moyeu', (1.4, 1, 1)), rot)
+    enfant(cyl(.25, .06, .36, NY + .26, 0, 'graphite', 20, .01, 'bagueMoyeu', 'x'), rot)
+    def sur_pale(o, i):
+        o.data.transform(Matrix.Translation(o.location)); o.location = (0, 0, 0)
+        o.parent = rot; o.location = (.05, 0, 0); o.rotation_euler = (math.radians(i * 120), math.radians(4), 0)
     for i in range(3):
         p = pale(2.8, .32); p.parent = rot; p.location = (.05, 0, 0); p.rotation_euler = (math.radians(i * 120), math.radians(4), 0)
-    # transformateur au pied, câble vers le mât
-    corps(.8, .7, .6, 1.15, B, 1.15, 'sarcelle', yb=.22)
-    box(.5, .06, .03, 1.15, B + .4, 1.46, 'lumBleu', 0, 'feuT')
-    tube([(.85, B + .12, 1.0), (.4, B + .12, .55), (.25, B + .12, .4)], .04, 'graphite', 'cableT')
+        sur_pale(cyl(.075, .34, 0, .02, 0, 'graphite', 12, .01, 'manchette'), i)
+        sur_pale(box(.05, .32, .1, .012, 2.46, 0, 'sarcelle', .01, 'boutPale'), i)
+    # transformateur : cuve à ailettes, trois isolateurs, panneau d'alerte ; conduite au sol jusqu'au mât
+    tx, tz = 1.15, 1.15
+    box(.7, .55, .5, tx, B, tz, 'coqueF', .03, 'cuveT'); box(.74, .06, .54, tx, B + .55, tz, 'graphite', .01, 'couvercleT')
+    for k in range(5):
+        box(.03, .4, .14, tx - .37, B + .08, tz - .2 + k * .1, 'graphite', 0, 'ailette')
+        box(.03, .4, .14, tx + .37, B + .08, tz - .2 + k * .1, 'graphite', 0, 'ailette')
+    for k in range(3):
+        x = tx - .2 + k * .2
+        cyl(.04, .22, x, B + .61, tz, 'graphite', 10, .005, 'isolateur')
+        for j in range(3): cyl(.065, .02, x, B + .65 + j * .06, tz, 'grille', 10, 0, 'disqueIso')
+    box(.16, .14, .02, tx + .12, B + .25, tz + .26, 'jaune', 0, 'panneauDanger'); box(.3, .04, .02, tx - .15, B + .42, tz + .26, 'sarcelle', 0, 'feuT')
+    yp = B + .006
+    trait((.3, .3), (tx - .3, tz - .25), .16, yp, 'graphite')
+    conduite([(.35, B + .06, .35), (tx - .38, B + .06, tz - .3), (tx - .38, B + .3, tz - .3)], .04)
+    # cercle de hachures autour de la fondation, coins balisés
+    n = 18; R = 1.1
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        if abs(math.cos((a0 + a1) / 2) - .7) < .25 and math.sin((a0 + a1) / 2) > .4: continue    # laisse passer la conduite
+        hachures((R * math.cos(a0), R * math.sin(a0)), (R * math.cos(a1), R * math.sin(a1)), .14, yp, pas=.16)
+    dalles(3.36, 3.36, B)
 
 # ---------------------------------------------------------------- centrale au charbon (6 × 6)
 def centrale():
@@ -1586,7 +1632,7 @@ MODELES = {
     'cimenterie': (cimenterie, dict(taille=2048, relief=True)),
     'assembleuse1': (c_assembleuse, dict(taille=2048, relief=True)),
     'assembleuse': (c_assembleuse2, dict(taille=2048, relief=True)),
-    'eolienne': (eolienne, dict(taille=1024)),
+    'eolienne': (eolienne, dict(taille=2048, relief=True)),
     'centrale': (centrale, dict(taille=1024)),
     'poteau': (poteau, dict(taille=512)),
     'pylone': (pylone, dict(taille=512)),
