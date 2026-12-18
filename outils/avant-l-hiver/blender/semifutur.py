@@ -915,7 +915,7 @@ def poteau():
     box(.05, .14, .1, .065, 1.6, 0, 'jaune', 0, 'plaque'); box(.052, .04, .04, .067, 1.65, 0, 'noir', 0, 'eclairP')
 def pylone():
     """pylône haute tension (1 × 1). 18/12 : retouché d'après la planche de Nano Banana : semelle de béton, platine à
-    boulons d'ancrage et goussets, joints de panneaux, trappe de visite, échelle qui suit le fût, jambes de force sous les
+    boulons d'ancrage et goussets, joints de panneaux, trappe de visite, jambes de force (échelle retirée à la demande de l'utilisateur) sous les
     consoles, chaînes d'isolateurs plus longues (mêmes points d'accroche des câbles du jeu), balise"""
     box(1.0, .08, 1.0, 0, 0, 0, 'betonC', .02, 'semelle')
     box(.84, .08, .84, 0, .08, 0, 'graphite', .02, 'socle')
@@ -931,13 +931,8 @@ def pylone():
         box(.03, .22, .2, math.cos(a) * (ap + .03), Y0, math.sin(a) * (ap + .03), 'graphite', .005, 'gousset', -a)
     for y in (2.0, 4.0): r = rr(y); cyl(r + .012, .1, 0, y, 0, 'sarcelle', 6, 0, 'cercleP', r2=r + .01, lisse=False)
     for y in (1.0, 3.0, 4.6): r = rr(y); cyl(r + .004, .015, 0, y, 0, 'graphite', 6, 0, 'jointP', lisse=False)
-    # échelle sur une face, qui suit le fût, et trappe de visite sur la face opposée
-    b = math.pi / 6; ca, sa = math.cos(b), math.sin(b); cos6 = math.cos(math.pi / 6)
-    d = lambda y: rr(y) * cos6 + .07
-    for t in (-.13, .13):
-        poutre((ca * d(.3) - sa * t, .3, sa * d(.3) + ca * t), (ca * d(4.95) - sa * t, 4.95, sa * d(4.95) + ca * t), .025, .025, 'graphite', 'montantE')
-    for k in range(15):
-        y = .55 + k * .29; box(.025, .025, .26, ca * d(y), y, sa * d(y), 'graphite', 0, 'barreauE', -b)
+    # trappe de visite
+    b = math.pi / 6; cos6 = math.cos(math.pi / 6)
     b2 = b + math.pi; box(.02, .4, .16, math.cos(b2) * (rr(.5) * cos6 + .005), .4, math.sin(b2) * (rr(.5) * cos6 + .005), 'coqueF', .005, 'trappeP', -b2)
     box(.022, .04, .04, math.cos(b2) * (rr(.6) * cos6 + .01), .62, math.sin(b2) * (rr(.6) * cos6 + .01), 'graphite', 0, 'serrureP', -b2)
     for (y, L) in ((5.0, 1.0), (5.9, .8)):
