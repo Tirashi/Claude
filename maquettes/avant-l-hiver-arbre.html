@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avant l'hiver : l'arbre des recettes</title>
+<meta name="claude:search" content="Arbre des recettes proposé pour un jeu d'usine en 3D : des ressources brutes de l'île aux pièces que demande chaque étape de la fusée. On clique sur un objet pour voir sa chaîne en amont et ce qui l'utilise, et on filtre par palier. Schéma en colonnes façon arbre technologique de Satisfactory ou Factorio, sur fond graphite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#14171c);--card:light-dark(#fff,#20242b);--ink:light-dark(#15181d,#e9ecef);--mu:light-dark(#5d6670,#9aa3ad);--ln:light-dark(#c3c9cf,#363c45);--or:#f07c2a;--cy:#25b5d6;
+--p1:#8a96a3;--p2:#d9a43a;--p3:#e2632f;--p4:#9b6bd6;--p5:#2fae86;--p6:#2b8fe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+header{padding:28px 20px 8px;max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 8px}
+h2{font-size:26px;line-height:1.1;margin:36px 0 10px}
+p{margin:6px 0;max-width:72ch}
+.mu{color:var(--mu)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.bar button{font:inherit;font-size:15px;min-height:40px;padding:4px 14px;border-radius:20px;border:1px solid var(--ln);background:var(--card);color:var(--ink);cursor:pointer;display:flex;gap:7px;align-items:center}
+.bar button.on{border-color:var(--ink);font-weight:700}
+.bar button:focus-visible,.n:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.wrap{overflow-x:auto;padding:8px 0 16px;border-block:1px solid var(--ln);background:light-dark(#e4e7ea,#101317)}
+#arbre{position:relative;margin:0 20px}
+#arbre svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.col-t{position:absolute;top:0;font-size:13px;color:var(--mu);font-weight:600}
+.n{position:absolute;width:168px;border-radius:9px;background:var(--card);border:1px solid var(--ln);padding:6px 9px 7px 24px;cursor:pointer;transition:opacity .15s;line-height:1.25}
+.n .dot{position:absolute;left:9px;top:11px}
+.n b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n small{display:block;font-size:12.5px;color:var(--mu)}
+.n.res{background:light-dark(#dfe3e7,#2a2f37)}
+.n.fus{border:2px solid var(--or)}
+.n.neuf small i{color:var(--or);font-style:normal;font-weight:600}
+.n.dim{opacity:.22}.n.sel{outline:2px solid var(--cy)}.n.hl{border-color:var(--cy)}
+path.e{fill:none;stroke:var(--ln);stroke-width:1.3;transition:opacity .15s}
+path.e.hl{stroke:var(--cy);stroke-width:2.2}path.e.dim{opacity:.12}
+main{max-width:1240px;margin:auto;padding:0 20px 60px}
+#fiche{min-height:96px;margin:14px 0;padding:14px 16px;border-radius:10px;background:var(--card);border:1px solid var(--ln)}
+#fiche h3{margin:0 0 4px;font-size:21px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.carte{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}
+.carte h3{margin:0 0 4px;font-size:18px;display:flex;gap:8px;align-items:center}
+.carte ul{margin:4px 0 0;padding-left:18px}.carte li{margin:2px 0}
+.tag{font-size:12.5px;font-weight:600;color:var(--or)}
+.q li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>L'arbre des recettes, des ressources de l'île à la fusée du départ</h1>
+<p>Proposition à valider : <b>six paliers</b>, un par étape de la fusée ; chacun oblige à monter une nouvelle chaîne et une nouvelle source d'énergie. Les recettes gardent deux ou trois ingrédients au plus. <span class="mu">Clique sur un objet pour voir sa chaîne en amont (ce qu'il faut) et en aval (ce qui l'utilise).</span></p>
+<div class="bar" id="paliers"></div>
+</header>
+<div class="wrap"><div id="arbre"></div></div>
+<main>
+<div id="fiche"><h3>Choisis un objet dans l'arbre</h3><p class="mu">Sa recette, sa machine, le palier où il arrive et tout ce qui en dépend s'afficheront ici.</p></div>
+
+<h2>Les six étapes de la fusée</h2>
+<div class="grid" id="etapes"></div>
+
+<h2>Les machines : sept nouvelles</h2>
+<p>Règle simple pour les fabriques : <b>un ingrédient → assembleuse I</b>, <b>deux → assembleuse II</b>, <b>trois → fabricateur</b>. Les matières premières passent dans des machines de transformation dédiées.</p>
+<div class="grid" id="machines"></div>
+
+<h2>L'énergie qui suit chaque palier</h2>
+<div class="grid" id="energie"></div>
+
+<h2>Questions à trancher</h2>
+<ul class="q">
+<li><b>Le moteur change de recette</b> (engrenage + aimant + acier, au fabricateur) au lieu d'une plaque et quatre fils à l'assembleuse II : d'accord ?</li>
+<li><b>Le pétrole</b> arrive au palier 4 par les conduites déjà prêtes (raffinerie à deux recettes : plastique ou carburant). Faut-il une centrale au carburant, ou le pétrole ne sert-il qu'aux pièces et à la fusée ?</li>
+<li><b>Le nucléaire</b> au dernier palier seulement (uranium enrichi : combustible de la fusée et centrale nucléaire), ou dès le palier 5 ?</li>
+<li><b>Les noms</b> : supraconducteur, moteur ionique, panneau orbital, processeur… à garder, ou plus imagés ?</li>
+<li><b>Les quantités</b> des étapes sont un premier jet : on les règlera palier par palier, en jouant.</li>
+</ul>
+<p class="mu">Quantités et recettes provisoires ; rien n'est encore programmé.</p>
+</main>
+<script>
+{
+const PAL=[null,{nom:'Observation'},{nom:'Alerte'},{nom:'Frappe'},{nom:'Frappe +'},{nom:'Solaire'},{nom:'Départ'}];
+const M={
+  foreuse:{nom:'Foreuse',p:1},forestiere:{nom:'Exploitation forestière',p:1},pompe:{nom:'Pompe à eau',p:2},puits:{nom:'Puits de pétrole',p:4,neuf:1,d:'Posé sur une nappe de pétrole, il le pousse dans les conduites.'},
+  fonderie:{nom:'Fonderie',p:1},cimenterie:{nom:'Cimenterie',p:1},presse:{nom:'Presse',p:1},asm1:{nom:'Assembleuse I',p:1},
+  trefilerie:{nom:'Tréfilerie',p:2},asm2:{nom:'Assembleuse II',p:2},
+  verrerie:{nom:'Verrerie',p:2,neuf:1,d:'Fond le sable siliceux en verre.'},
+  acierie:{nom:'Aciérie',p:3,neuf:1,d:'Fer et charbon donnent l\'acier ; deux trappes d\'entrée.'},
+  fourarc:{nom:'Four à arc',p:3,neuf:1,d:'Sable et charbon donnent le silicium ; gros consommateur de courant.'},
+  fabricateur:{nom:'Fabricateur',p:3,neuf:1,d:'Trois trappes d\'entrée, pour les pièces à trois ingrédients.'},
+  raffinerie:{nom:'Raffinerie',p:4,neuf:1,d:'Le pétrole arrive par conduite ; deux recettes au choix : plastique ou carburant.'},
+  enrichisseur:{nom:'Enrichisseur',p:6,neuf:1,d:'Uranium et eau donnent le combustible nucléaire.'}};
+const RES=[['bois','Bois',1,'forestiere'],['fer','Fer',1,'foreuse'],['calcaire','Calcaire',1,'foreuse'],['charbon','Charbon',1,'foreuse'],['cuivre','Cuivre',2,'foreuse'],
+  ['sable','Sable siliceux',2,'foreuse'],['eau','Eau',2,'pompe'],['petrole','Pétrole',4,'puits'],['uranium','Uranium',6,'foreuse'],['terres','Terres rares',6,'foreuse']];
+// objets : id, nom, palier, machine, ingrédients {id:qté}, nombre obtenu
+const IT=[
+  ['lingot','Lingot de fer',1,'fonderie',{fer:1},1],['beton','Béton',1,'cimenterie',{calcaire:1},1],['plaque','Plaque',1,'presse',{lingot:3},2],
+  ['engrenage','Engrenage',1,'asm1',{lingot:2},1],['paquet1','Paquet I',1,'asm1',{lingot:2},1],['munitions','Munitions',1,'asm1',{lingot:1},2],
+  ['lcuivre','Lingot de cuivre',2,'fonderie',{cuivre:1},1],['fil','Fil de cuivre',2,'trefilerie',{lcuivre:1},2],['verre','Verre',2,'verrerie',{sable:2},1],
+  ['circuit','Circuit imprimé',2,'asm2',{plaque:1,fil:3},1],['aimant','Aimant',2,'asm2',{lingot:1,fil:2},1],['paquet2','Paquet II',2,'asm2',{plaque:1,beton:2},1],
+  ['acier','Acier',3,'acierie',{lingot:2,charbon:1},1],['poutre','Poutre d\'acier',3,'presse',{acier:2},1],['silicium','Silicium',3,'fourarc',{sable:2,charbon:1},1],
+  ['semi','Semi-conducteur',3,'asm2',{silicium:1,fil:2},1],['moteur','Moteur',3,'fabricateur',{engrenage:2,aimant:2,acier:1},1],
+  ['plastique','Plastique',4,'raffinerie',{petrole:2},1],['carburant','Carburant',4,'raffinerie',{petrole:3},2],
+  ['micro','Microcontrôleur',4,'fabricateur',{circuit:1,semi:2,plastique:1},1],['reacteur','Réacteur de fusée',4,'fabricateur',{poutre:4,moteur:2,micro:2},1],
+  ['cellule','Cellule solaire',5,'fabricateur',{silicium:1,verre:1,fil:2},1],['batterie','Batterie',5,'asm2',{lcuivre:2,plastique:1},1],
+  ['panneau','Panneau orbital',5,'asm2',{cellule:6,poutre:1},1],
+  ['combustible','Combustible nucl.',6,'enrichisseur',{uranium:2,eau:4},1],['supra','Supraconducteur',6,'asm2',{terres:1,lcuivre:2},1],
+  ['processeur','Processeur',6,'asm2',{micro:2,supra:1},1],['paquet3','Paquet III',6,'asm2',{terres:1,circuit:2},1],
+  ['ionique','Moteur ionique',6,'fabricateur',{reacteur:1,supra:4,processeur:2},1]];
+const ET=[
+  ['f1','1. Observation',1,{plaque:20,beton:20,engrenage:20},'la mini-carte et une portion de recherche'],
+  ['f2','2. Alerte',2,{circuit:60,verre:60,aimant:40},'les attaques annoncées plus tôt, une portion de recherche'],
+  ['f3','3. Frappe',3,{moteur:30,semi:60,poutre:120},'les frappes orbitales'],
+  ['f4','4. Frappe +',4,{reacteur:20,micro:60,carburant:200},'plus de frappes orbitales'],
+  ['f5','5. Solaire',5,{panneau:60,batterie:120,reacteur:20,carburant:300},'un pas de tir qui envoie des panneaux en continu'],
+  ['f6','6. Départ',6,{ionique:40,processeur:100,combustible:60,carburant:500},'tout le monde quitte l\'île : fin de la partie']];
+const REC=['rech','Recherche',1,{paquet1:1,paquet2:1,paquet3:1},'les laboratoires consomment les paquets'];
+const EN=[[1,'Vent, puis bois','Éoliennes (5 kW, sillage) puis centrale à bois (10 kW) : de quoi tenir les premières lignes de fer et de béton.'],
+  [2,'Charbon et eau','Pompe, conduites et centrale à vapeur (60 kW) : la tréfilerie, la verrerie et les assembleuses II.'],
+  [3,'Plus de vapeur','Le four à arc et l\'aciérie demandent beaucoup : plusieurs centrales à vapeur, la pompe en fait tourner deux.'],
+  [4,'Pétrole','Raffinerie et conduites de pétrole ; une centrale au carburant possible (question ouverte).'],
+  [5,'Solaire','Champs solaires au sol, puis le pas de tir solaire : du courant que les pillards ne peuvent pas couper.'],
+  [6,'Nucléaire','Centrale nucléaire nourrie par l\'enrichisseur, pour la fusée du départ et l\'île du large.']];
+
+const N={},E=[];
+const nm=id=>N[id]?N[id].nom:id;
+for(const[id,nom,p,m]of RES)N[id]={id,nom,p,m,t:'res',inp:{}};
+for(const[id,nom,p,m,inp,n]of IT)N[id]={id,nom,p,m,inp,n,t:'it'};
+for(const[id,nom,p,need,don]of[...ET,REC])N[id]={id,nom,p,inp:need,don,t:'fus'};
+for(const k in N)for(const s in N[k].inp)E.push([s,k]);
+// profondeur : ressources à 0, chaque objet un cran après son ingrédient le plus profond, fusée et recherche à la fin
+const dep={};const d=id=>{if(dep[id]!=null)return dep[id];const x=N[id];return dep[id]=x.t==='res'?0:1+Math.max(...Object.keys(x.inp).map(d))};
+for(const k in N)d(k);
+const MAXD=Math.max(...Object.values(N).filter(x=>x.t!=='fus').map(x=>dep[x.id]));
+for(const k in N)if(N[k].t==='fus')dep[k]=MAXD+1;
+const cols=[];for(const k in N)(cols[dep[k]]=cols[dep[k]]||[]).push(N[k]);
+cols.forEach(c=>c.sort((a,b)=>a.p-b.p||a.nom.localeCompare(b.nom)));
+const CW=168,GX=58,CH=50,GY=12,TOP=26;
+const H=Math.max(...cols.map(c=>c.length))*(CH+GY);
+const A=document.getElementById('arbre');
+A.style.width=(cols.length*(CW+GX)-GX)+'px';A.style.height=(H+TOP)+'px';
+const TIT=['Ressources','Matières','Pièces','Composants','Ensembles','Grands ensembles','Sommet','Étapes de la fusée'];
+let html='',pos={};
+cols.forEach((c,i)=>{const x=i*(CW+GX),y0=TOP+(H-c.length*(CH+GY))/2;
+  html+=`<div class="col-t" style="left:${x}px">${i===cols.length-1?TIT[7]:(TIT[i]||'')}</div>`;
+  c.forEach((n,j)=>{const y=y0+j*(CH+GY);pos[n.id]={x,y};
+    const sous=n.t==='res'?(M[n.m]||{}).nom:n.t==='fus'?Object.entries(n.inp).map(([r,q])=>q>1?q+' '+nm(r).toLowerCase():nm(r).toLowerCase()).slice(0,2).join(', ')+(Object.keys(n.inp).length>2?'…':''):
+      ((M[n.m].neuf?'<i>':'')+M[n.m].nom+(M[n.m].neuf?'</i>':''));
+    html+=`<div class="n ${n.t}${n.t==='it'&&M[n.m].neuf?' neuf':''}" id="n-${n.id}" tabindex="0" data-id="${n.id}" style="left:${x}px;top:${y}px"><span class="dot" style="background:var(--p${n.p})"></span><b>${n.nom}</b><small>${sous}</small></div>`})});
+const svg=`<svg width="${A.style.width}" height="${A.style.height}">`+E.map(([s,t])=>{const a=pos[s],b=pos[t],x1=a.x+CW,y1=a.y+CH/2,x2=b.x,y2=b.y+CH/2,m=(x1+x2)/2;
+  return`<path class="e" data-s="${s}" data-t="${t}" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}"/>`}).join('')+'</svg>';
+A.innerHTML=svg+html;
+
+const up=id=>{const r=new Set();const f=k=>{for(const s in N[k].inp)if(!r.has(s)){r.add(s);f(s)}};f(id);return r};
+const down=id=>{const r=new Set();const f=k=>{for(const[s,t]of E)if(s===k&&!r.has(t)){r.add(t);f(t)}};f(id);return r};
+let pal=6,sel=null;
+function peindre(){
+  const U=sel?up(sel):null,D=sel?down(sel):null;
+  for(const k in N){const el=document.getElementById('n-'+k),hors=N[k].p>pal,lie=!sel||k===sel||U.has(k)||D.has(k);
+    el.classList.toggle('dim',hors||!lie);el.classList.toggle('sel',k===sel);el.classList.toggle('hl',!!sel&&lie&&k!==sel)}
+  A.querySelectorAll('path.e').forEach(p=>{const s=p.dataset.s,t=p.dataset.t,hors=N[s].p>pal||N[t].p>pal;
+    const lie=sel&&((t===sel||U.has(t))&&(s===sel||U.has(s))||(s===sel||D.has(s))&&D.has(t));
+    p.classList.toggle('hl',!!lie);p.classList.toggle('dim',hors||(!!sel&&!lie))})}
+function fiche(id){const n=N[id],f=document.getElementById('fiche');
+  const us=E.filter(([s])=>s===id).map(([,t])=>nm(t));
+  const rec=Object.entries(n.inp).map(([r,q])=>q+' '+nm(r).toLowerCase()).join(' + ');
+  const pl=`<span class="dot" style="background:var(--p${n.p})"></span> palier ${n.p} · ${PAL[n.p].nom}`;
+  if(n.t==='res')f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ressource brute, extraite par : ${M[n.m].nom}.</p><p>Sert à : ${us.join(', ')}.</p>`;
+  else if(n.t==='fus')f.innerHTML=`<h3>${n.nom}</h3><p>${pl}</p><p>${id==='rech'?'Consomme : ':'Chargement : '}${rec}.</p><p class="mu">Apporte : ${n.don}.</p>`;
+  else f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ${M[n.m].nom}${M[n.m].neuf?' <span class="tag">nouvelle machine</span>':''}</p><p>Recette : ${rec} → ${n.n} ${n.nom.toLowerCase()}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>`}
+A.addEventListener('click',e=>{const el=e.target.closest('.n');if(!el)return;const id=el.dataset.id;sel=sel===id?null:id;peindre();if(sel)fiche(sel)});
+A.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();el.click()}}});
+const PB=document.getElementById('paliers');
+PB.innerHTML='<span class="mu">Montrer jusqu\'au palier :</span>'+PAL.slice(1).map((p,i)=>`<button data-p="${i+1}" class="${i+1===6?'on':''}"><span class="dot" style="background:var(--p${i+1})"></span>${i+1}. ${p.nom}</button>`).join('');
+PB.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pal=+b.dataset.p;PB.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));peindre()});
+document.getElementById('etapes').innerHTML=ET.map(([id,nom,p,need,don])=>`<div class="carte"><h3><span class="dot" style="background:var(--p${p})"></span>${nom}</h3><ul>${Object.entries(need).map(([r,q])=>`<li>${q} ${nm(r).toLowerCase()}</li>`).join('')}</ul><p class="mu">Apporte ${don}.</p></div>`).join('');
+const fab=m=>IT.filter(x=>x[3]===m).map(x=>x[1]).concat(RES.filter(x=>x[3]===m).map(x=>x[1]));
+document.getElementById('machines').innerHTML=Object.entries(M).sort((a,b)=>(b[1].neuf||0)-(a[1].neuf||0)||a[1].p-b[1].p).map(([k,m])=>`<div class="carte"><h3><span class="dot" style="background:var(--p${m.p})"></span>${m.nom}</h3>${m.neuf?'<span class="tag">Nouvelle · palier '+m.p+'</span>':'<span class="mu">Existe déjà</span>'}${m.d?'<p>'+m.d+'</p>':''}<p class="mu">Fait : ${fab(k).join(', ')}.</p></div>`).join('');
+document.getElementById('energie').innerHTML=EN.map(([p,t,x])=>`<div class="carte"><h3><span class="dot" style="background:var(--p${p})"></span>${p}. ${t}</h3><p>${x}</p></div>`).join('');
+addEventListener('claude:export',e=>e.detail.setRows('#arbre',Object.values(N).map(n=>({Objet:n.nom,Palier:n.p,Machine:n.m&&M[n.m]?M[n.m].nom:'',Recette:Object.entries(n.inp).map(([r,q])=>q+' '+nm(r)).join(' + ')}))));
+peindre();
+}
+</script>
+</body>
+</html>
