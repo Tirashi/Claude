@@ -8,7 +8,7 @@ const dm=path.join(__dirname,'blender','modeles');
 const MOD=NOMS.map(n=>[n,fs.existsSync(path.join(dm,n+'-n.jpg'))?1:0]);
 const gltf=fs.readFileSync(path.join(__dirname,'..','..','lib','GLTFLoader.js'),'utf8');
 let p=fs.readFileSync(path.join(__dirname,'m21','source.html'),'utf8');
-p=p.replace('/*__GLTF__*/',()=>gltf).replace('/*__MODELES__*/',JSON.stringify(MOD));
+p=p.replace('/*__GLTF__*/',()=>gltf).replace('[]/*__MODELES__*/',JSON.stringify(MOD));
 fs.writeFileSync(path.join(__dirname,'..','..','maquettes','avant-l-hiver-21.html'),p);
 console.log('maquettes/avant-l-hiver-21.html',(p.length/1024|0)+' Ko');
 module.exports={NOMS};
