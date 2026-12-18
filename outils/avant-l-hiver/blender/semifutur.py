@@ -494,25 +494,76 @@ def forestiere():
     bouche(2, .5, '+x', False, 2 - W / 2, ('bois', 'rondin'))
 
 # ---------------------------------------------------------------- cimenterie (7 × 5) : deux silos, four tournant sur le toit
+# 18/12 : refaite d'après la planche de Nano Banana : silos sur pieds à trémie (échelle à crinoline, garde-corps),
+# conduites des trémies vers la goulotte d'entrée du four ; four couché à bandages (vide « Rotor », qui tourne) et hotte
+# de chauffe qui rougeoie au bout ; rambarde verte autour du toit ; fenêtres et portes devant, conduites au dos.
 def cimenterie():
-    B = socleC(6.86, 4.86); W, H, D = 4.6, 1.2, 3.0
-    corps(W, H, D, 0, B, 0, 'vert')
+    B = socleC(6.86, 4.86); W, H, D = 4.6, 1.0, 3.0
+    corps(W, H, D, 0, B, 0, 'vert', yb=.3)
     Y = B + H
-    for s in (-1, 1):
-        x, z = -1.3, s * .75
-        cyl(.6, .14, x, Y, z, 'graphite', 28, .02, 'baseSilo'); cyl(.55, 1.6, x, Y + .14, z, 'coqueF', 28, .02, 'silo')
-        cyl(.56, .07, x, Y + 1.2, z, 'vert', 28, 0, 'cercleSilo'); cyl(.55, .3, x, Y + 1.74, z, 'coque', 28, .02, 'toitSilo', r2=.16)
-    tuyau([(-1.3, Y + 1.0, .25), (-1.3, Y + 1.0, 0), (-.45, Y + 1.0, 0), (-.45, Y + .55, 0), (-.13, Y + .55, 0)], .08, 'acierC', brides=False)
-    for x in (.25, 1.55): box(.3, .1, .9, x, Y, 0, 'graphite', .02, 'berceau')
-    r = vide('Rotor', .9, Y + .55, 0)
-    ps = [cyl(.42, 2.0, -.1, Y + .55, 0, 'coque', 28, .02, 'four', 'x')]
-    for x in (.25, .9, 1.55): ps.append(cyl(.445, .1, x - .05, Y + .55, 0, 'orange', 28, .005, 'bandageF', 'x'))
-    for p in ps: enfant(p, r)
-    cyl(.2, .14, 1.7, Y, -1.05, 'graphite', 16, .02, 'baseCh'); cyl(.15, .95, 1.7, Y + .14, -1.05, 'coqueF', 16, .01, 'chemC'); grilleCh(1.7, Y + 1.09, -1.05, .15, 12)
-    cyl(.16, .07, 1.7, Y + .8, -1.05, 'chaud', 16, 0, 'anneauCh')
-    for k in range(3): box(.34, .22, .04, .2 + k * .45, B + .55, D / 2, 'ecran', 0, 'ecranC')
-    ouies(-1.1, B + .7, -D / 2, 4, 'x', 1.0)
+    box(W - .3, .03, D - .3, 0, Y, 0, 'coqueF', .01, 'toitCi')
+    for x in (-1.15, 0, 1.15):                                                        # poteaux graphite des façades
+        for sz in (-1, 1): box(.12, H - .05, .06, x, B, sz * (D / 2 + .01), 'graphite', .01, 'poteauCi')
+    # silos sur pieds, trémie, viroles vertes, toit, garde-corps et échelle
+    for s_ in (-1, 1):
+        x, z = -1.35, s_ * .72
+        for k in range(4):
+            a = k * math.pi / 2 + math.pi / 4; box(.08, .4, .08, x + .38 * math.cos(a), Y, z + .38 * math.sin(a), 'graphite', .01, 'piedSilo')
+        cyl(.5, .3, x, Y + .32, z, 'coqueF', 28, .01, 'tremie', r2=.5); cyl(.16, .3, x, Y + .1, z, 'coqueF', 20, .01, 'cone', r2=.5)
+        cyl(.52, 1.35, x, Y + .62, z, 'coque', 28, .02, 'silo')
+        for y in (Y + 1.0, Y + 1.55): cyl(.53, .07, x, y, z, 'vert', 28, 0, 'cercleSilo')
+        cyl(.52, .14, x, Y + 1.97, z, 'coque', 28, .02, 'toitSilo', r2=.3); cyl(.12, .1, x, Y + 2.1, z, 'graphite', 12, .01, 'eventSilo')
+        garde_corps([(x + .5 * math.cos(k * math.pi / 6), z + .5 * math.sin(k * math.pi / 6)) for k in range(13)], Y + 1.97, .26, 'vert', .014)
+        echelle(x - .56, z, Y, Y + 2.2, '-x', cage=True, m='vert')
+    # goulotte d'entrée du four, conduites depuis les trémies
+    box(.4, .5, .5, -.35, Y + .3, 0, 'graphite', .03, 'goulotteF')
+    for s_ in (-1, 1): conduite([(-1.35, Y + .13, s_ * .72), (-1.35, Y + .05, s_ * .72), (-1.35, Y + .05, s_ * .22), (-.55, Y + .55, s_ * .22)], .07, 'acierC')
+    # four tournant : berceaux, virole et bandages qui tournent, hotte de chauffe rougeoyante
+    for x in (.3, 1.5):
+        box(.36, .14, 1.0, x, Y, 0, 'graphite', .02, 'berceau')
+        for sz in (-1, 1): cyl(.1, .14, x - .07, Y + .2, sz * .36, 'acierC', 14, .01, 'galetF', 'x')
+    r = vide('Rotor', .9, Y + .62, 0)
+    ps = [cyl(.46, 2.05, -.15, Y + .62, 0, 'coque', 32, .02, 'four', 'x')]
+    for x in (.3, .9, 1.5): ps.append(cyl(.5, .14, x - .07, Y + .62, 0, 'orange', 32, .005, 'bandageF', 'x'))
+    for k in range(8): ps.append(box(1.9, .02, .03, .87, Y + .62 + .46 * math.sin(k * math.pi / 4) - .01, .46 * math.cos(k * math.pi / 4), 'coqueF', 0, 'nervureFour', 0))
+    for p_ in ps: enfant(p_, r)
+    cyl(.56, .26, 1.9, Y + .62, 0, 'graphite', 32, .02, 'hotte', 'x')
+    cyl(.34, .02, 2.16, Y + .62, 0, 'braise', 24, 0, 'feuHotte', 'x')
+    box(.5, .62, .7, 1.97, Y, 0, 'graphite', .03, 'socleHotte')
+    # cheminée
+    cx, cz = 1.7, -1.1
+    cyl(.22, .14, cx, Y, cz, 'graphite', 16, .02, 'baseCh'); cyl(.16, 1.0, cx, Y + .14, cz, 'coqueF', 16, .01, 'chemC'); grilleCh(cx, Y + 1.14, cz, .16, 12)
+    cyl(.17, .07, cx, Y + .85, cz, 'vert', 16, 0, 'anneauCh')
+    box(.6, .05, .45, .5, Y + .03, -1.05, 'graphite', .01, 'cadreOuieT')
+    for k in range(4): box(.5, .03, .05, .5, Y + .08, -1.2 + k * .1, 'grille', 0, 'ouieT')
+    # rambarde du toit (ouverte côté silos pour les échelles)
+    e, f = W / 2 - .12, D / 2 - .12
+    garde_corps([(-.7, f), (e, f), (e, -f), (-.7, -f)], Y + .03, .32, 'vert', .016)
+    # devant : fenêtres, deux portes, ouïes, armoire ; derrière : conduites, ouïes
+    Zf = D / 2 + .015
+    for k in range(4):
+        x = .15 + k * .42; box(.34, .2, .03, x, B + .5, Zf, 'graphite', .01, 'cadreFen'); box(.28, .14, .02, x, B + .53, Zf + .015, 'vitre', 0, 'fenetreCi')
+    for x in (-1.65, 2.0):
+        _percer(x, D / 2, 0, B - .01, B + .78, .46, noms=('bandeC', 'jupeC'))
+        box(.42, .76, .05, x, B, Zf, 'graphite', .02, 'cadrePorte'); box(.32, .68, .04, x, B, Zf + .02, 'coqueF', .02, 'porteCi')
+        box(.14, .1, .02, x, B + .48, Zf + .045, 'vitre', 0, 'hublotPorte'); box(.03, .1, .03, x + .11, B + .32, Zf + .05, 'jaune', 0, 'poigneePorte')
+    box(.3, .34, .1, -.75, B + .2, Zf + .03, 'graphite', .02, 'armoireCi'); box(.1, .1, .02, -.75, B + .42, Zf + .085, 'jaune', 0, 'panneauDanger')
+    for k in range(3): box(.3, .035, .03, -2.05, B + .3 + k * .08, Zf + .01, 'grille', 0, 'ouieCi')
+    Zd = -D / 2 - .02
+    conduite([(-1.9, B + .75, Zd), (-1.9, B + .75, Zd - .1), (.6, B + .75, Zd - .1), (.6, B + .01, Zd - .1)], .05)
+    conduite([(-.6, B + .75, Zd - .1), (-.6, B + .35, Zd - .1), (-.1, B + .35, Zd - .1), (-.1, B + .01, Zd - .1)], .04)
+    ouies(1.4, B + .55, Zd, 3, 'x', .8)
     voyant(W / 2 - .15, Y + .06, D / 2 - .15)
+    # marquages (hachures aux coins) et relief cuits
+    yp = B + .006; ex, ez = 3.13, 2.13
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * ex, sz * ez), (sx * (ex - 1.0), sz * ez), .16, yp); hachures((sx * ex, sz * (ez - .12)), (sx * ex, sz * (ez - .9)), .16, yp)
+    dalles(6.16, 4.48, B)
+    for k in range(19):
+        t = -2.1 + k * .233
+        if all(abs(t - x) > .3 for x in (-1.65, 2.0)): rivet(t, B + .7, D / 2, 'z')
+        rivet(t, B + .7, -D / 2, 'z')
     bouche(-3.5, 0, '-x', True, 3.5 - W / 2, ('calcaire', 'roc'))
     bouche(3.5, 0, '+x', False, 3.5 - W / 2, ('betonC', 'bloc'))
 
@@ -1376,7 +1427,7 @@ MODELES = {
     'forestiere': (forestiere, dict(taille=2048, relief=True)),
     'fonderie': (c_fonderie, dict(taille=2048, relief=True)),
     'fonderie2': (c_fonderie2, dict(taille=1024)),
-    'cimenterie': (cimenterie, dict(taille=1024)),
+    'cimenterie': (cimenterie, dict(taille=2048, relief=True)),
     'assembleuse1': (c_assembleuse, dict(taille=1024)),
     'assembleuse': (c_assembleuse2, dict(taille=1024)),
     'eolienne': (eolienne, dict(taille=1024)),
