@@ -249,22 +249,84 @@ def c_fonderie2():
 
 # ---------------------------------------------------------------- assembleuse I (6 × 5) : boîte vitrée, presse qui va et vient
 def c_assembleuse():
-    B = socleC(5.86, 4.86); W, H, D = 3.6, 1.3, 2.8
-    corps(W, H, D, 0, B, 0, 'bleuV')
+    # 18/12 : refaite d'après la planche de Nano Banana : verrière en cadre surélevé où quatre petits bras robots jaunes
+    # travaillent une pièce qui étincelle ; portique à quatre poteaux (chapeaux bleus, câbles), tête de presse (vide
+    # « Coulisse », qui monte et descend) ; écrans bleus et porte devant, climatiseurs et conduites au dos.
+    B = socleC(5.86, 4.86); W, H, D = 3.6, 1.2, 2.8
+    corps(W, H, D, 0, B, 0, 'bleuV', yb=.3)
     Y = B + H
-    box(2.5, .08, 1.9, 0, Y, 0, 'graphite', .02, 'cadreVerriere')
-    box(2.3, .04, 1.7, 0, Y + .08, 0, 'lumBleu', 0, 'verriere')          # lumière de l'atelier, vue d'en haut
-    for (x, z) in ((-1.45, -1.15), (1.45, -1.15), (1.45, 1.15), (-1.45, 1.15)): box(.14, 1.0, .14, x, Y, z, 'graphite', .02, 'poteauP')
-    for z in (-1.15, 1.15): poutre((-1.52, Y + 1.0, z), (1.52, Y + 1.0, z), .14, .14, 'bleuV', 'railP')
-    poutre((0, Y + 1.02, -1.2), (0, Y + 1.02, 1.2), .2, .16, 'graphite', 'pontP')
+    # verrière : cadre surélevé, fond lumineux, bras robots autour de la pièce
+    vw, vd = 2.3, 1.7
+    for sz in (-1, 1): box(vw + .2, .2, .1, 0, Y, sz * (vd / 2 + .05), 'graphite', .02, 'cadreVerriere')
+    for sx in (-1, 1): box(.1, .2, vd, sx * (vw / 2 + .05), Y, 0, 'graphite', .02, 'cadreVerriere')
+    for sz in (-1, 1): box(vw, .02, .03, 0, Y + .2, sz * (vd / 2 - .01), 'cyan', 0, 'lisereVerriere')
+    for sx in (-1, 1): box(.03, .02, vd, sx * (vw / 2 - .01), Y + .2, 0, 'cyan', 0, 'lisereVerriere')
+    box(vw, .02, vd, 0, Y, 0, 'lumBleu', 0, 'verriere')
+    box(.9, .06, .3, 0, Y + .02, 0, 'graphite', .01, 'etabli'); box(.34, .1, .22, 0, Y + .08, 0, 'acierC', .01, 'piece')
+    sphere(.05, .05, Y + .2, .02, 'lampe', 8, 6, 'etincelle')
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x0, z0 = sx * .75, sz * .55
+            cyl(.08, .06, x0, Y + .02, z0, 'graphite', 12, .01, 'socleRobot')
+            e = (x0 * .8, Y + .32, z0 * .75); w_ = (sx * .2, Y + .22, sz * .1)
+            poutre((x0, Y + .08, z0), e, .06, .06, 'jaune', 'brasRobot', .01); poutre(e, w_, .05, .05, 'jaune', 'avantBrasRobot', .01)
+            cyl(.03, .05, w_[0], w_[1] - .05, w_[2], 'graphite', 8, 0, 'outilRobot')
+    # portique : poteaux à chapeaux bleus, rails, pont, câbles
+    for (x, z) in ((-1.45, -1.15), (1.45, -1.15), (1.45, 1.15), (-1.45, 1.15)):
+        box(.14, 1.0, .14, x, Y, z, 'graphite', .02, 'poteauP'); box(.2, .12, .2, x, Y + 1.0, z, 'bleuV', .02, 'chapeauP')
+    for z in (-1.15, 1.15): poutre((-1.45, Y + 1.0, z), (1.45, Y + 1.0, z), .12, .14, 'graphite', 'railP')
+    poutre((0, Y + 1.04, -1.25), (0, Y + 1.04, 1.25), .2, .16, 'graphite', 'pontP')
+    for z in (-1.25, 1.25): box(.28, .14, .1, 0, Y + .97, z, 'bleuV', .02, 'chariotP')
+    for z in (-1.08, 1.08):
+        for sx in (-1, 1): courbe([(sx * 1.4, Y + .98, z), (sx * .75, Y + .78, z), (sx * .12, Y + .97, z)], .014, 'noir', 'cableP', 2, 8)
     cyl(.11, .2, 0, Y + .76, 0, 'graphite', 14, .01, 'fourreauP')     # fourreau fixe sous le pont : la tige y coulisse
     c = vide('Coulisse', 0, Y + .9, 0)
-    for p in (box(.5, .28, .5, 0, Y + .45, 0, 'coque', .04, 'teteP', seg=2), cyl(.07, .36, 0, Y + .73, 0, 'acierC', 12, .01, 'tigeP'),
-              box(.42, .03, .42, 0, Y + .43, 0, 'lumBleu', 0, 'semelleP')):
+    for p in (box(.44, .26, .44, 0, Y + .45, 0, 'coque', .04, 'teteP', seg=2), cyl(.07, .36, 0, Y + .73, 0, 'acierC', 12, .01, 'tigeP'),
+              box(.46, .05, .46, 0, Y + .6, 0, 'bleuV', .01, 'bagueP'), box(.36, .03, .36, 0, Y + .43, 0, 'lumBleu', 0, 'semelleP'),
+              cyl(.05, .04, 0, Y + .39, 0, 'cyan', 10, 0, 'faisceauP')):
         enfant(p, c)
-    for k in range(3): box(.34, .22, .04, -.9 + k * .45, B + .55, D / 2, 'ecran', 0, 'ecranA')
-    ouies(1.2, B + .7, -D / 2, 4, 'x', .9)
+    # devant : écrans bleus, porte, armoire et pupitre
+    Zf = D / 2 + .015
+    for k in range(4):
+        x = -1.3 + k * .42; box(.36, .26, .04, x, B + .5, Zf, 'graphite', .01, 'cadreEcran'); box(.3, .2, .02, x, B + .53, Zf + .02, 'lumBleu', 0, 'ecranA')
+    box(.26, .4, .1, .45, B + .3, Zf + .03, 'graphite', .02, 'pupitreA'); box(.18, .08, .02, .45, B + .58, Zf + .085, 'cyan', 0, 'voyantPupitre')
+    xp = 1.05
+    _percer(xp, D / 2, 0, B - .01, B + .86, .48, noms=('bandeC', 'jupeC'))
+    box(.44, .84, .05, xp, B, Zf, 'graphite', .02, 'cadrePorte'); box(.34, .76, .04, xp, B, Zf + .02, 'coqueF', .02, 'porteA')
+    box(.14, .12, .02, xp, B + .55, Zf + .045, 'vitre', 0, 'hublotPorte'); box(.03, .1, .03, xp + .12, B + .36, Zf + .05, 'bleuV', 0, 'poigneePorte')
+    box(.24, .3, .08, 1.5, B + .35, Zf + .02, 'coqueF', .02, 'armoireA'); box(.08, .08, .02, 1.5, B + .52, Zf + .065, 'jaune', 0, 'panneauDanger')
+    # derrière : grande grille, climatiseurs, conduites, armoires électriques
+    Zd = -D / 2 - .02
+    box(.9, .45, .04, -1.0, B + .5, Zd, 'graphite', .01, 'cadreGrilleA')
+    for k in range(5): box(.82, .035, .03, -1.0, B + .54 + k * .08, Zd - .025, 'grille', 0, 'ouieA')
+    for k in range(2):
+        x = -1.25 + k * .5
+        box(.44, .4, .3, x, B, Zd - .15, 'coqueF', .03, 'climA')
+        cyl(.15, .02, x, B + .2, Zd - .3, 'noir', 20, 0, 'fondVentil', 'z')
+        for j in range(4):
+            a = j * math.pi / 2 + .4
+            poutre((x, B + .2, Zd - .315), (x + .13 * math.cos(a), B + .2 + .13 * math.sin(a), Zd - .315), .05, .012, 'acierC', 'paleVentil')
+    conduite([(-.75, B + .3, Zd - .15), (-.4, B + .3, Zd - .15), (-.4, B + .7, Zd - .15), (.2, B + .7, Zd - .15), (.2, B + .7, Zd)], .045)
+    for k, x in enumerate((.65, 1.0)):
+        box(.26, .34, .1, x, B + .4, Zd - .05, 'coqueF', .02, 'armoireDos'); conduite([(x, B + .4, Zd - .05), (x, B + .01, Zd - .05)], .03)
+    # côtés : ouïes et conduite qui descend au sol
+    for sx in (-1, 1):
+        for z in (-.95, .95):
+            box(.04, .3, .34, sx * (W / 2 + .01), B + .28, z, 'graphite', .01, 'cadreOuieA')
+            for k in range(3): box(.03, .035, .26, sx * (W / 2 + .035), B + .33 + k * .08, z, 'grille', 0, 'ouieCote')
     voyant(W / 2 - .15, Y + .06, D / 2 - .15)
+    # marquages et relief cuits
+    yp = B + .006; ex, ez = 2.63, 2.13
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * ex, sz * ez), (sx * (ex - .9), sz * ez), .16, yp); hachures((sx * ex, sz * (ez - .12)), (sx * ex, sz * (ez - .8)), .16, yp)
+    dalles(5.04, 4.48, B)
+    for k in range(15):
+        t = -1.6 + k * .228
+        rivet(t, B + .78, -D / 2, 'z')
+    for k in range(11):
+        t = -1.15 + k * .23
+        for sx in (-1, 1): rivet(sx * W / 2, B + .78, t, 'x')
     bouche(-3, 0, '-x', True, 3 - W / 2, ('acierC', 'lingot'))
     bouche(3, 0, '+x', False, 3 - W / 2, ('caisseB', 'caisse'))
 
@@ -1428,7 +1490,7 @@ MODELES = {
     'fonderie': (c_fonderie, dict(taille=2048, relief=True)),
     'fonderie2': (c_fonderie2, dict(taille=1024)),
     'cimenterie': (cimenterie, dict(taille=2048, relief=True)),
-    'assembleuse1': (c_assembleuse, dict(taille=1024)),
+    'assembleuse1': (c_assembleuse, dict(taille=2048, relief=True)),
     'assembleuse': (c_assembleuse2, dict(taille=1024)),
     'eolienne': (eolienne, dict(taille=1024)),
     'centrale': (centrale, dict(taille=1024)),
