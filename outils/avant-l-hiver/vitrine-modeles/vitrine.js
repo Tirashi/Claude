@@ -15,6 +15,7 @@ const CATS=[
     ['fonderie2','Fonderie II','5 × 5','Refaite d\'après la planche de Nano Banana : le minerai monte par l\'élévateur à trémie du coin avant gauche jusque dans la tour octogonale (nervures boulonnées, fentes rougeoyantes) ; le métal fondu coule par une rigole et une chute rougeoyantes jusqu\'au refroidisseur, près de la sortie ; passerelle à caillebotis et rambarde autour de la tour, échelles, dôme nervuré, deux cheminées ; porte, ouïes et écrans, boîtiers au dos, hachures, relief cuit.'],
     ['poteau','Poteau électrique','1 × 1','Retouché d\'après la planche de Nano Banana : dalle de béton, platine boulonnée à goussets, boîtier de raccordement à voyant d\'où monte un câble agrippé au mât jusqu\'aux isolateurs, jambes de force sous la traverse, plaque de danger, voyant bleu.'],
     ['pylone','Pylône haute tension','1 × 1','Retouché d\'après la planche de Nano Banana : semelle de béton, platine à boulons d\'ancrage et goussets, mât effilé à six pans avec joints de panneaux, trappe de visite, jambes de force, chaînes d\'isolateurs plus longues, balise.'],
+    ['hangar','Entrepôt central','8 × 8','Retouché d\'après la planche de Nano Banana : huit bouches, deux par côté, et un rideau métallique entre elles (sauf au dos) ; joints de panneaux, lampes murales, fenêtre de bureau, boîtiers ; au dos, échelle et conduite ; sur le toit, rambarde, trois aires vides balisées (les drones du jeu s\'y posent), borne de recharge câblée, climatiseurs, trappe, vigie à montants ; caisses sur palettes, hachures.'],
     ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
     ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
     ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux ; ses deux cargos s\'accrochent par le dos sous les bras, sur les côtés du haut (ici l\'un chargé de cuivre, l\'autre à vide).'],
@@ -38,7 +39,7 @@ const CATS=[
     ['pylone','Pylône haute tension','1 × 1','Retouché d\'après la planche de Nano Banana : semelle de béton, platine à boulons d\'ancrage et goussets, mât effilé à six pans avec joints de panneaux, trappe de visite, jambes de force, chaînes d\'isolateurs plus longues, balise.'],
   ]},
   {id:'logistique',nom:'Logistique',l:[
-    ['hangar','Entrepôt central','8 × 8','Huit bouches, deux par côté ; trois aires de drones et une vigie sur le toit.'],
+    ['hangar','Entrepôt central','8 × 8','Retouché d\'après la planche de Nano Banana : huit bouches, deux par côté, et un rideau métallique entre elles (sauf au dos) ; joints de panneaux, lampes murales, fenêtre de bureau, boîtiers ; au dos, échelle et conduite ; sur le toit, rambarde, trois aires vides balisées (les drones du jeu s\'y posent), borne de recharge câblée, climatiseurs, trappe, vigie à montants ; caisses sur palettes, hachures.'],
     ['stockage','Aire de stockage','5 × 4','Silo tampon à jauges lumineuses, caisses sur le toit ; une entrée, une sortie.'],
     ['tapis','Tapis','1 × 1','Tronçon droit : châssis graphite à bords clairs, bande à tasseaux, pied central.'],
     ['tapis-virage','Tapis (virage)','1 × 1','Le même tapis en quart de cercle.'],

@@ -948,30 +948,81 @@ def pylone():
 
 # ---------------------------------------------------------------- entrepôt central / hangar (8 × 8) : huit trappes, aires de drones sur le toit
 def hangar():
+    """entrepôt central (8 × 8). 18/12 : retouché d'après la planche de Nano Banana : rideaux métalliques entre les
+    bouches (sauf au dos), joints de panneaux, lampes murales, fenêtre de bureau, boîtiers ; au dos, échelle vers le toit
+    et conduite ; sur le toit, rambarde, trois aires vides (les drones du jeu s'y posent ; le drone posé est retiré) avec
+    feux de balisage, borne de recharge câblée aux aires, climatiseurs, trappe ; vigie à montants ; caisses sur le socle"""
     B = socleC(7.86, 7.86); W, H = 5.6, 2.6
     corps(W, H, W, 0, B, 0, 'bleuV', yb=.3)
-    Y = B + H
-    for (sx, sz) in ((1, 1), (1, -1), (-1, 1), (-1, -1)): box(.05, H - .5, .05, sx * (W / 2 + .005), B + .25, sz * (W / 2 - .3), 'lumBleu', 0, 'feuAngle')
-    for (a, b, x, z) in ((W, .12, 0, W / 2 - .06), (W, .12, 0, -W / 2 + .06), (.12, W - .24, W / 2 - .06, 0), (.12, W - .24, -W / 2 + .06, 0)):
+    Y = B + H; h2 = W / 2
+    for (sx, sz) in ((1, 1), (1, -1), (-1, 1), (-1, -1)): box(.05, H - .5, .05, sx * (h2 + .005), B + .25, sz * (h2 - .3), 'lumBleu', 0, 'feuAngle')
+    for (a, b, x, z) in ((W, .12, 0, h2 - .06), (W, .12, 0, -h2 + .06), (.12, W - .24, h2 - .06, 0), (.12, W - .24, -h2 + .06, 0)):
         box(a, .14, b, x, Y, z, 'graphite', .01, 'acrotere')
+    r_ = h2 - .12
+    garde_corps([(-r_, -r_), (r_, -r_), (r_, r_), (-r_, r_), (-r_, -r_)], Y + .14, .38, 'graphite', .016)
     pads = ((-1.3, -1.3), (1.3, -1.3), (-1.3, 1.3))
     for (x, z) in pads:
         cyl(.9, .05, x, Y, z, 'graphite', 32, .01, 'aire'); tore(.78, .03, x, Y + .055, z, 'lumBleu', 32, 4, 'cercleAire')
         for s in (-1, 1): box(.08, .012, .5, x + s * .18, Y + .05, z, 'peinture', 0, 'marqueH')
         box(.36, .012, .08, x, Y + .05, z, 'peinture', 0, 'marqueH')
-    # tour de contrôle sur le coin libre
+        for k in range(4):
+            a = k * math.pi / 2 + math.pi / 4; sphere(.04, x + math.cos(a) * .96, Y + .03, z + math.sin(a) * .96, 'cyan', 8, 6, 'feuAire')
+    # borne de recharge au milieu, câblée aux trois aires
+    box(.5, .36, .34, .35, Y, .35, 'coqueF', .02, 'borne'); box(.3, .12, .02, .35, Y + .2, .53, 'ecran', 0, 'ecranBorne')
+    box(.06, .06, .02, .52, Y + .1, .53, 'lumVerte', 0, 'voyantBorne')
+    for (x, z) in pads:
+        a = math.atan2(.35 - z, .35 - x); ex, ez = x + math.cos(a) * .88, z + math.sin(a) * .88
+        poutre((.35, Y + .02, .35), (ex, Y + .02, ez), .05, .03, 'noir', 'cableAire')
+    # climatiseurs, trappe de toit
+    for x in (-2.25, 2.25):
+        box(.5, .3, .6, x, Y, 0, 'coqueF', .02, 'clim')
+        for z in (-.14, .14): cyl(.11, .012, x, Y + .3, z, 'grille', 16, 0, 'helClim'); grilleCh(x, Y + .3, z, .12, 12)
+    box(.5, .06, .4, 0, Y, -2.25, 'graphite', .01, 'trappeToit'); box(.06, .03, .3, .18, Y + .06, -2.25, 'acierC', 0, 'poigneeTrappe')
+    # tour de contrôle sur le coin libre : vigie à montants
     cyl(.45, 1.1, 1.3, Y, 1.3, 'coque', 20, .02, 'tourCtl'); cyl(.5, .35, 1.3, Y + 1.1, 1.3, 'vitre', 20, .01, 'vigie')
+    for k in range(8):
+        a = k * math.pi / 4; box(.04, .35, .04, 1.3 + math.cos(a) * .5, Y + 1.1, 1.3 + math.sin(a) * .5, 'graphite', 0, 'montantVigie')
     cyl(.55, .08, 1.3, Y + 1.45, 1.3, 'graphite', 20, .01, 'toitVigie'); cyl(.015, .6, 1.3, Y + 1.53, 1.3, 'graphite', 6, 0, 'antenne')
     sphere(.04, 1.3, Y + 2.15, 1.3, 'feu', 8, 6, 'baliseH')
-    avant = set(bpy.data.objects); poser(drone, -1.3, Y + .03, -1.3)
-    dp = vide('DronePose', 0, 0, 0)                        # le jeu le cache : ses vrais drones se posent sur les aires
-    for o in [o for o in bpy.data.objects if o not in avant and o is not dp and o.parent is None]: enfant(o, dp)
+    box(.3, .7, .03, 1.3 - .45 * math.cos(math.pi / 4) , Y, 1.3 - .45 * math.sin(math.pi / 4), 'graphite', .01, 'porteTour', math.pi / 4)
+    # façades : rideau métallique au milieu (pas au dos), joints de panneaux, lampes au-dessus des bouches, boîtiers
+    for face, (ux, uz) in (('+x', (1, 0)), ('-x', (-1, 0)), ('+z', (0, 1)), ('-z', (0, -1))):
+        P = lambda u, v: (ux * u - uz * v, uz * u + ux * v)            # u : vers l'extérieur, v : le long du mur
+        def R(w, h, d, u, v, y, m, n, bev=.01):                       # w le long du mur, d vers l'extérieur
+            X_, Z_ = P(u, v)
+            return box(d, h, w, X_, y, Z_, m, bev, n) if ux else box(w, h, d, X_, y, Z_, m, bev, n)
+        e = h2 + .015
+        for v in (-.72, .72): R(.015, H - .3, .012, e, v, B + .3, 'graphite', 'jointH', 0)
+        R(W - .3, .015, .012, e, 0, B + 1.75, 'graphite', 'jointH', 0)
+        for v in (-1.5, 1.5):
+            R(.2, .07, .12, e + .05, v, B + 1.82, 'graphite', 'lampeMur'); R(.16, .02, .08, e + .06, v, B + 1.8, 'lampe', 'feuLampe', 0)
+        if face != '-z':
+            X_, Z_ = P(h2, 0); _percer(X_, Z_, ux, B - .01, B + 1.3, 1.06, noms=('bandeC', 'jupeC'))
+            R(1.04, 1.26, .05, e, 0, B, 'graphite', 'cadreRideau')
+            for k in range(10): R(.9, .09, .03, e + .02, 0, B + .04 + k * .11, 'acierC', 'lameRideau', 0)
+            R(.98, .06, .04, e + .02, 0, B + 1.14, 'graphite', 'caissonRideau', 0)
+            hachures(P(h2 + .3, -.45), P(h2 + .3, .45), .16, B + .006, pas=.16)
+        R(.2, .3, .07, e + .02, .78 if face != '-z' else -.78, B + .45, 'coqueF', 'boitierH')
+    # fenêtre de bureau (face avant, en haut à gauche)
+    box(.6, .38, .04, -2.15, B + 1.95, h2 + .01, 'graphite', .01, 'cadreFenetre'); box(.52, .3, .02, -2.15, B + 1.99, h2 + .03, 'vitre', 0, 'fenetre')
+    # dos : échelle vers le toit et conduite qui longe le mur
+    echelle(0, -h2 - .02, B, Y + .5, '-z', True, 'graphite')
+    conduite([(-2.4, B + 2.05, -h2 - .06), (-.4, B + 2.05, -h2 - .06), (-.4, B + .5, -h2 - .06)], .05, 'acierC', 'conduiteDos')
+    box(.3, .4, .1, -.4, B + .1, -h2 - .06, 'coqueF', .02, 'armoireDos')
+    # caisses empilées sur le socle (coins avant droit et arrière gauche)
+    for (x, z) in ((3.3, 2.95), (-3.3, -2.95)):
+        box(.8, .06, .6, x, B, z, 'ecorce', .01, 'palette')
+        for (dx, dy, dz) in ((-.18, .06, 0), (.2, .06, -.05), (0, .46, -.02)): box(.38, .4, .38, x + dx, B + dy, z + dz, 'creme', .02, 'caisseH')
     charges = (('minFer', 'roc'), ('acierC', 'lingot'), ('bois', 'rondin'), ('betonC', 'bloc'))
     k = 0
     for face, (ux, uz) in (('+x', (1, 0)), ('-x', (-1, 0)), ('+z', (0, 1)), ('-z', (0, -1))):
         for o in (-1.5, 1.5):
             x, z = (ux * 4, o) if ux else (o, uz * 4)
             bouche(x, z, face, True, 4 - W / 2, charges[k % 4]); k += 1
+    yp = B + .006; e = 3.55
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * e, sz * e), (sx * (e - .5), sz * e), .16, yp); hachures((sx * e, sz * (e - .12)), (sx * e, sz * (e - .45)), .16, yp)
 
 # ---------------------------------------------------------------- hangar II (lot D4, 17/12) : même empreinte et mêmes trappes,
 # plus haut ; quatre aires sur le toit et deux baies éclairées sur les flancs, avec un balcon où se pose un drone (6 drones)
@@ -1897,7 +1948,7 @@ MODELES = {
     'centrale': (centrale, dict(taille=1024)),
     'poteau': (poteau, dict(taille=512, relief=True)),
     'pylone': (pylone, dict(taille=512, relief=True)),
-    'hangar': (hangar, dict(taille=1536)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
+    'hangar': (hangar, dict(taille=2048, relief=True)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
     'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=1024, relief=True)), 'vapeur': (vapeur, dict(taille=2048, relief=True)), 'panneau': (panneau, dict(taille=512)),
     'stockage': (stockage, dict(taille=1024)),
     'canon': (canon, dict(taille=1024)),
