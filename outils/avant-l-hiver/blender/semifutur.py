@@ -1452,6 +1452,36 @@ def cargo(var='cvm'):
     box(.22, .012, .2, .3, YT, 0, 'coqueF', .005, 'trappe'); box(.03, .02, .1, .2, YT + .012, 0, 'graphite', 0, 'poignee')
     for x in (XB1 + .05, XF - .17):
         box(.06, .05, 2 * W - .06, x, YB - .05, 0, 'graphite', .01, 'attache')
+    # 18/12 : détails d'après la planche de Nano Banana : réacteurs bagués à cœur lumineux et leurs conduites, prises
+    # d'air sous le nez, liseré lumineux sous la vitre, grilles du dos, moyeux et feux des ailerons, pinces du conteneur
+    if Mx:
+        for z in (-.12, .12):
+            for dx in (.04, .14): cyl(.162, .035, XB0 - .7 + dx, .43, z, 'graphite', 22, .005, 'bagueR', 'x')
+            cyl(.06, .012, XB0 - .722, .43, z, 'lampe', 18, 0, 'coeurR', 'x')
+        for s_ in (-1, 1):
+            conduite([(XB0 + .01, .3, s_ * .25), (XB0 - .42, .3, s_ * .25), (XB0 - .42, .3, s_ * .2)], .022, 'acierC', 'conduiteR')
+            box(.36, .02, .015, XB0 - .25, .36, s_ * .222, 'orange', 0, 'bandeR2')
+    for z in (-.14, .14):
+        cyl(.055, .09, .73, .43, z, 'graphite', 14, .005, 'priseAir', 'x'); cyl(.04, .012, .815, .43, z, 'noir', 14, 0, 'fondPrise', 'x')
+    box(.015, .02, .4, XC + .012, .665, 0, 'lumBleu', 0, 'lisereVitre')
+    for s_ in (-1, 1): sphere(.022, XC - .03, .6, s_ * (W + .03), 'cyan', 8, 6, 'feuCabine')
+    for x in (-.25, .5):
+        box(.14, .012, .16, x, YT, 0, 'graphite', .003, 'grilleDos')
+        for k in range(3): box(.12, .008, .02, x, YT + .01, -.05 + k * .05, 'acierC', 0, 'lameDos')
+    for s_ in (-1, 1):
+        zp = s_ * (W + .4)
+        cyl(.05, .07, xa, ym - .002, zp - s_ * .05, 'graphite', 14, .005, 'moyeuA', 'z')
+        for dy in (1, -1):
+            yb = ym + dy * hp / 2; ty, tz = yb + dy * .2, zp - s_ * .12
+            sphere(.024, xa - .02 + (ca - .06) / 2 + .01, ty, tz, 'feu' if dy < 0 else 'cyan', 8, 6, 'feuA')
+    for s_ in (-1, 1):                                    # panneaux en relief et main courante sur les flancs
+        for x in (-.05, .42): box(.16, .11, .01, x, YB + .16, s_ * (W + .006), 'coqueF', .003, 'panneauFlanc')
+        poutre((-.4, YT - .035, s_ * (W + .025)), (.5, YT - .035, s_ * (W + .025)), .014, .014, 'acierC', 'mainCourante')
+        for x in (-.4, .05, .5): box(.014, .02, .025, x, YT - .045, s_ * (W + .012), 'acierC', 0, 'pattePC')
+    for x in (XB1 + .1, XF - .22):
+        for s_ in (-1, 1):
+            box(.07, YB - .12, .03, x, .12, s_ * .238, 'graphite', .006, 'pince')
+            box(.07, .035, .06, x, .12, s_ * .218, 'orange', .004, 'piedPince')
     # montant sous l'avant de la coque
     box(.1, YB - DB, 2 * W - .04, XF - .05, DB, 0, mDes, .02, 'montant')
     box(.11, .03, 2 * W - .03, XF - .05, .08 + DB, 0, 'orange', .005, 'bandeM')
@@ -1841,5 +1871,5 @@ MODELES = {
     'separateur': (separateur, dict(taille=512)),
     'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
-    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=512, distance=.3)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
+    'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=1024, distance=.3, relief=True)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }
