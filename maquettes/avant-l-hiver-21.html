@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbital Corp — maquette 21 : l'ascenseur orbital</title>
-<meta name="claude:search" content="Maquette d'un jeu d'usine en 3D : la boucle en accéléré. Au centre d'une île, un ascenseur orbital se bâtit en six phases ; sur l'île voisine, à l'horizon, la tour d'un concurrent monte à son propre rythme ; au port, des contrats rapportent des recettes alternatives. Deux directions pour l'ascenseur : treillis et ruban, ou colonne d'ancrage.">
+<meta name="claude:search" content="Maquette d'un jeu d'usine en 3D : la boucle en accéléré. Au centre d'une île, un ascenseur orbital se bâtit en six phases ; un concurrent avance à son propre rythme, suivi par une jauge ; au port, des contrats rapportent des recettes alternatives. Deux directions pour l'ascenseur : treillis et ruban, ou colonne d'ancrage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -64,12 +64,11 @@ h3{margin:10px 0 4px;font-size:14px;color:#9aa3ad;font-weight:600;text-transform
   <div class="phases" id="phJ"></div>
   <h3>Livraison au chantier</h3>
   <div id="phLiv"></div>
-  <h3>Le concurrent (île voisine)</h3>
+  <h3>Le concurrent (sa progression)</h3>
   <div class="phases riv" id="phR"></div>
   <div class="lig"><span id="rivTxt">Phase 1</span><span id="rivPct" class="mu"></span></div>
   <div class="barre riv"><i id="rivBar"></i></div>
   <div id="medaille"></div>
-  <button class="btn" id="voirRiv" style="margin-top:10px">Regarder le concurrent</button>
 </div>
 <div id="port" class="pan">
   <h2>Le port · contrats</h2>
@@ -3748,7 +3747,7 @@ function ile(r,x,z,graine,haut){const g=new THREE.Group();let a=graine;const rnd
     m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;g.add(m)}
   g.position.set(x,0,z);S.add(g);return g}
 ile(66,0,0,7,0);
-const RIV={x:520,z:-760};ile(60,RIV.x,RIV.z,31,0);
+
 ile(26,-260,-420,53,0);ile(18,700,-300,91,0);
 
 // ---------------------------------------------------------------- modèles
@@ -3803,8 +3802,6 @@ function decor(){
   for(let i=0;i<70;i++){const t=rnd()*Math.PI*2,d=40+rnd()*20;const x=Math.cos(t)*d,z=Math.sin(t)*d;if(x>30&&z>15)continue;if(x<-50&&z<-30)continue;poser(['pin','sapin','bouleau','pin2'][i%4],x,z,rnd()*6,.9+rnd()*.4)}
   for(let i=0;i<8;i++){const t=rnd()*Math.PI*2,d=30+rnd()*26;poser('rochers',Math.cos(t)*d,Math.sin(t)*d,rnd()*6)}
   // l'île du concurrent : quelques bâtiments rougis, de loin
-  for(let i=0;i<8;i++){const o=poser(['fonderie','assembleuse','hangar','eolienne'][i%4],RIV.x+Math.cos(i)*24,RIV.z+Math.sin(i)*24,i);}
-  for(let i=0;i<30;i++){const t=rnd()*Math.PI*2,d=30+rnd()*22;poser('sapin',RIV.x+Math.cos(t)*d,RIV.z+Math.sin(t)*d,rnd()*6)}
 }
 // ---------------------------------------------------------------- le port et son navire
 const PORT={x:47,z:45};
@@ -3832,8 +3829,6 @@ addEventListener('pointermove',e=>{if(!glisse)return;const dx=e.clientX-glisse.x
   else{cam.az-=dx*.006;cam.el=Math.min(1.45,Math.max(.06,cam.el+dy*.005))}});
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();anim=null;cam.dist=Math.min(2600,Math.max(18,cam.dist*Math.exp(e.deltaY*.0012)))},{passive:false});
 function viser(cx,cy,cz,dist,az,el){anim={cx,cy,cz,dist,az,el}}
-let versRiv=false;document.getElementById('voirRiv').onclick=e=>{versRiv=!versRiv;e.target.textContent=versRiv?'Revenir à l\'ascenseur':'Regarder le concurrent';
-  if(versRiv){let az=Math.atan2(-RIV.x,-RIV.z);while(az-cam.az>Math.PI)az-=2*Math.PI;while(cam.az-az>Math.PI)az+=2*Math.PI;viser(RIV.x,22,RIV.z,240,az,.1)}else viser(0,9,0,85,cam.az,.38)};
 
 // ---------------------------------------------------------------- partie accélérée
 let heure=0,vitesse=10,dirC='A',rivFin=7,bonus=1,contratAct=null,contratProg=0,gagnees=[],tirage=[0,1,2],prochain=3,dernierePhase=0;
@@ -3870,7 +3865,7 @@ let vitesseAvant=10;
 function majVit(){document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===vitesse))}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vitesse=+b.dataset.v;majVit()});
 function choisirDir(d){dirC=d;document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));
-  for(const x of[jA,rA])if(x)S.remove(x.g);jA=construire(d,0,0,false);rA=construire(d,RIV.x,RIV.z,true)}
+  if(jA)S.remove(jA.g);jA=construire(d,0,0,false)}
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>choisirDir(b.dataset.d));
 addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M')choisirDir(dirC==='A'?'B':'A')});
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{rivFin=+b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -3880,7 +3875,7 @@ let tp=performance.now(),tt=0;
 function boucle(now){requestAnimationFrame(boucle);const dt=Math.min(.1,(now-tp)/1000);tp=now;tt+=dt;
   heure+=dt*vitesse/60;
   const[pj,fj,pr,fr]=majHUD();
-  if(jA){majAsc(jA,pj,fj,dt,tt);majAsc(rA,pr,fr,dt,tt)}
+  if(jA)majAsc(jA,pj,fj,dt,tt)
   // navire : chargement, départ, retour
   if(contratAct!=null&&vitesse>0){const v=dt*vitesse/60;
     if(navEtat==='quai'){contratProg=Math.min(1,contratProg+v/.5);if(contratProg>=1){navEtat='part';navT=0}}
