@@ -75,11 +75,9 @@ main{max-width:1240px;margin:auto;padding:0 20px 60px}
 <p>L'île a une taille fixe : le renouvelable est gratuit mais mange le terrain dont l'usine a besoin. Chaque étage suivant donne plus de courant sur moins de place. Plus de bois ni de charbon pour le courant ; le pétrole ne sert qu'aux matériaux.</p>
 <div class="grid" id="energie"></div>
 
-<h2>Questions à trancher</h2>
+<h2>Décisions et suite</h2>
 <ul class="q">
-<li><b>Le bois</b> n'a plus d'usage dans la chaîne (ni courant, ni recette) : il ne sert qu'aux contrats du port et aux premiers chantiers ; ou lui trouver une recette (palettes, coffrages du béton) ?</li>
-<li><b>Le câble</b> fait de fibre de carbone (charbon + résine du pétrole) : d'accord pour que le pétrole arrive au palier 4, avec le câble ?</li>
-<li><b>Le paquet VI</b> : utile pour la recherche après la dernière phase (optimisations, cosmétiques), ou on s'arrête au paquet V ?</li>
+<li><b>Décidé le 18/12</b> : pétrole au palier 4 avec le câble ; paquet VI gardé (recherche après la dernière phase) ; le bois sert à déblayer, à bâtir au début et aux deux recettes de la coopérative forestière.</li>
 <li><b>Les quantités</b> sont un premier jet, à régler au simulateur puis en jouant.</li>
 </ul>
 <p class="mu">Quantités et recettes provisoires ; rien n'est encore programmé.</p>
@@ -129,11 +127,12 @@ const EN=[[1,'Vent et soleil','Éoliennes (suivent le vent) et panneaux solaires
   [3,'Géothermie','Quelques sources chaudes placées sur la carte, comme des gisements : il faut aller les chercher et y tirer une ligne. Beaucoup de courant sur une petite emprise, mais en nombre limité.'],
   [5,'Fission','Centrale à fission nourrie par l\'enrichisseur (uranium + eau) : énorme puissance sur peu de place, une chaîne de combustible à tenir. Indispensable pour les grimpeurs et les supraconducteurs.'],
   [6,'Fusion','La récompense : une centrale à fusion bâtie avec des cœurs de fusion, qui ne consomme que de l\'eau. De quoi finir la station sans compter.']];
-const ENU={bois:'pas de recette : contrats du port et premiers chantiers (question ouverte)',batterie:'bancs de batteries (stockage du courant renouvelable)',combustible:'centrale à fission (sa seule utilité)',coeur:'aussi la construction de la centrale à fusion',eau:'combustible de la fission, puis seule consommation de la fusion'};
+const ENU={bois:'abattre libère de la place pour l\'énergie et les usines ; prix de construction des premiers bâtiments (éoliennes, hangar, tapis Mark I) jusqu\'au palier 2 ; recettes alternatives du port (charbon de bois, résine de pin)',batterie:'bancs de batteries (stockage du courant renouvelable)',combustible:'centrale à fission (sa seule utilité)',coeur:'aussi la construction de la centrale à fusion',eau:'combustible de la fission, puis seule consommation de la fusion'};
 const ALT=[['Compagnie minière','Économiser le minerai',[['Plaque rivetée','2 lingots + 1 béton → 3 plaques','moins de fer, plus de calcaire'],['Lingot pur','2 fer + 1 eau → 3 lingots','plus de rendement, il faut de l\'eau']]],
   ['Firme d\'électronique','Variantes des circuits',[['Circuit au silicium','1 plaque + 1 silicium → 2 circuits','moins de cuivre, il faut le four à arc'],['Fil gainé','1 lingot de cuivre + 1 plastique → 4 fils','double le fil, demande du plastique']]],
   ['Chantier naval','Autour de l\'acier',[['Acier coulé','3 lingots + 1 béton → 2 aciers','sans charbon, plus de fer'],['Poutre légère','1 acier + 1 fibre → 2 poutres','moins d\'acier, prend de la fibre']]],
   ['Bâtisseur de tours','Béton et fondations',[['Béton armé','2 calcaires + 1 lingot → 4 bétons','plus de béton, prend du fer'],['Béton prompt','calcaire + sable → 2 bétons','sans fer, sable en plus']]],
+  ['Coopérative forestière','Le bois, plus tard',[['Charbon de bois','3 bois → 1 charbon','sans gisement de charbon, mais beaucoup d\'arbres'],['Résine de pin','2 bois → 1 résine','fibre de carbone sans pétrole, la forêt recule']]],
   ['Laboratoire spatial','Pièces avancées',[['Aimant aux terres rares','1 terres rares + 1 lingot → 3 aimants','beaucoup plus rapide, ressource rare'],['Batterie au silicium','1 silicium + 1 plastique → 2 batteries','sans cuivre']]]];
 
 const N={},E=[];
@@ -179,9 +178,9 @@ function fiche(id){const n=N[id],f=document.getElementById('fiche');
   const us=E.filter(([s])=>s===id).map(([,t])=>nm(t));
   const rec=Object.entries(n.inp).map(([r,q])=>q+' '+nm(r).toLowerCase()).join(' + ');
   const pl=`<span class="dot" style="background:var(--p${n.p})"></span> palier ${n.p} · ${PAL[n.p].nom}`;
-  if(n.t==='res')f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ressource brute, extraite par : ${M[n.m].nom}.</p><p>Sert à : ${us.join(', ')}.</p>${ENU[id]?'<p>Énergie : '+ENU[id]+'.</p>':''}`;
+  if(n.t==='res')f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ressource brute, extraite par : ${M[n.m].nom}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>${ENU[id]?'<p>Aussi : '+ENU[id]+'.</p>':''}`;
   else if(n.t==='fus')f.innerHTML=`<h3>${n.nom}</h3><p>${pl}</p><p>${id==='rech'?'Consomme : ':'Livraison : '}${rec}.</p><p class="mu">Apporte : ${n.don}.</p>`;
-  else f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ${M[n.m].nom}${M[n.m].neuf?' <span class="tag">nouvelle machine</span>':''}</p><p>Recette : ${rec} → ${n.n} ${n.nom.toLowerCase()}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>${ENU[id]?'<p>Énergie : '+ENU[id]+'.</p>':''}`}
+  else f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ${M[n.m].nom}${M[n.m].neuf?' <span class="tag">nouvelle machine</span>':''}</p><p>Recette : ${rec} → ${n.n} ${n.nom.toLowerCase()}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>${ENU[id]?'<p>Aussi : '+ENU[id]+'.</p>':''}`}
 A.addEventListener('click',e=>{const el=e.target.closest('.n');if(!el)return;const id=el.dataset.id;sel=sel===id?null:id;peindre();if(sel)fiche(sel)});
 A.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();el.click()}}});
 const PB=document.getElementById('paliers');
