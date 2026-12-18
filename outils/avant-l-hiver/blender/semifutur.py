@@ -347,33 +347,111 @@ def c_assembleuse():
     bouche(3, 0, '+x', False, 3 - W / 2, ('caisseB', 'caisse'))
 
 # ---------------------------------------------------------------- assembleuse II (6 × 6) : socle, tambour et tête qui tourne
+def _creuser_cyl(r, y0, y1, noms, x=0, z=0):
+    """creuse un cylindre vertical (rayon r, de y0 à y1) dans les objets nommés noms"""
+    import bpy
+    c = cyl(r, y1 - y0, x, y0, z, 'noir', 48, 0, '_coupe')
+    bpy.context.view_layer.update()
+    for o in list(bpy.data.objects):
+        if o.type != 'MESH' or not o.name.startswith(noms): continue
+        m = o.modifiers.new('creuse', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c; m.solver = 'EXACT'
+        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        o.modifiers.clear(); o.data = me
+    bpy.data.objects.remove(c, do_unlink=True)
+
 def c_assembleuse2():
+    # 18/12 : refaite d'après la planche de Nano Banana : tambour creusé où l'on voit d'en haut un atelier circulaire
+    # éclairé (six postes à petits bras bleus) sous la tourelle à trois bras qui tourne (vide « Tete ») ; colonnes
+    # cerclées reliées au tambour, climatiseur et conduites sur le toit, porte, écrans, échelle, hachures.
     B = socleC(5.86, 5.86); W, H, D = 4.0, 1.4, 4.4
     corps(W, H, D, 0, B, 0, 'bleuV', yb=.22)
     Y = B + H
-    cyl(1.6, .12, 0, Y, 0, 'graphite', 32, .02, 'baseTambour')
-    cyl(1.45, 1.1, 0, Y + .12, 0, 'coqueF', 32, .02, 'tambour')
-    cyl(1.47, .08, 0, Y + .62, 0, 'lumBleu', 32, 0, 'joint')
-    cyl(1.55, .15, 0, Y + 1.22, 0, 'graphite', 32, .02, 'chapeauT')
+    cyl(1.6, .12, 0, Y, 0, 'graphite', 40, .02, 'baseTambour')
+    cyl(1.45, 1.1, 0, Y + .12, 0, 'coqueF', 40, .02, 'tambour')
+    cyl(1.47, .08, 0, Y + .62, 0, 'lumBleu', 40, 0, 'joint')
+    cyl(1.55, .15, 0, Y + 1.22, 0, 'graphite', 40, .02, 'chapeauT')
+    # atelier creusé dans le tambour, vu d'en haut
+    ri, Yf = 1.08, Y + .8
+    _creuser_cyl(ri, Yf, Y + 1.5, ('tambour', 'chapeauT', 'joint'))
+    cyl(ri, .02, 0, Yf, 0, 'creme', 40, 0, 'solAtelier')
+    cyl(.36, .12, 0, Yf + .02, 0, 'graphite', 24, .01, 'plateau')
+    cyl(ri + .03, .03, 0, Y + 1.3, 0, 'cyan', 40, 0, 'lisereAtelier'); _creuser_cyl(ri - .005, Y + 1.25, Y + 1.4, ('lisereAtelier',))
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6; ca, sa = math.cos(a), math.sin(a)
+        box(.34, .12, .22, ca * .72, Yf + .02, sa * .72, 'graphite', .01, 'poste', -a)
+        box(.14, .06, .12, ca * .72, Yf + .14, sa * .72, 'acierC', .01, 'piecePoste', -a)
+        e = (ca * .55, Yf + .36, sa * .55)
+        poutre((ca * .9, Yf + .02, sa * .9), (ca * .9, Yf + .2, sa * .9), .07, .07, 'bleuV', 'pied', .01)
+        poutre((ca * .9, Yf + .2, sa * .9), e, .06, .06, 'bleuV', 'brasPoste', .01)
+        box(.04, .1, .04, e[0], e[1] - .1, e[2], 'graphite', 0, 'outilPoste')
+        box(.25, .03, .02, ca * (ri - .03), Y + 1.12, sa * (ri - .03), 'lampe', 0, 'lampeAtelier', -a + math.pi / 2)
+    # tourelle à trois bras au-dessus de l'atelier (tourne)
     t = vide('Tete', 0, Y + 1.37, 0)
-    ps = [cyl(.55, .35, 0, Y + 1.37, 0, 'coque', 24, .03, 'moyeu'), cyl(.3, .12, 0, Y + 1.72, 0, 'bleuV', 20, .01, 'capT')]
+    ps = [cyl(.42, .3, 0, Y + 1.37, 0, 'coque', 24, .03, 'moyeu'), cyl(.26, .1, 0, Y + 1.67, 0, 'bleuV', 20, .01, 'capT'),
+          cyl(.1, .5, 0, Y + .9, 0, 'acierC', 12, .01, 'axeT')]
     for k in range(3):
         a = k * 2 * math.pi / 3
-        ps.append(poutre((math.cos(a) * .5, Y + 1.62, math.sin(a) * .5), (math.cos(a) * 1.25, Y + 1.62, math.sin(a) * 1.25), .18, .14, 'graphite', 'brasT'))
-        ps.append(box(.26, .25, .26, math.cos(a) * 1.25, Y + 1.42, math.sin(a) * 1.25, 'bleuV', .03, 'outilT', -a))
-        ps.append(sphere(.05, math.cos(a) * 1.25, Y + 1.74, math.sin(a) * 1.25, 'cyan', 8, 6, 'feuT'))
+        ps.append(poutre((math.cos(a) * .4, Y + 1.5, math.sin(a) * .4), (math.cos(a) * 1.3, Y + 1.5, math.sin(a) * 1.3), .16, .12, 'graphite', 'brasT'))
+        ps.append(box(.26, .22, .26, math.cos(a) * 1.3, Y + 1.37, math.sin(a) * 1.3, 'bleuV', .03, 'outilT', -a))
+        ps.append(sphere(.05, math.cos(a) * 1.3, Y + 1.63, math.sin(a) * 1.3, 'cyan', 8, 6, 'feuT'))
     for p in ps: enfant(p, t)
-    # deux colonnes techniques aux coins arrière, reliées au tambour
-    for s in (-1, 1):
-        x, z = -1.6, s * 1.8
+    # deux colonnes techniques cerclées aux coins arrière, reliées au tambour et au toit
+    for sz in (-1, 1):
+        x, z = -1.6, sz * 1.8
         cyl(.24, 1.6, x, Y, z, 'coque', 20, .02, 'colonne'); cyl(.25, .06, x, Y + 1.0, z, 'lumBleu', 20, 0, 'bagueCol')
+        for yy in (.3, 1.3): cyl(.26, .1, x, Y + yy, z, 'graphite', 20, .01, 'cercleCol')
         cyl(.27, .1, x, Y + 1.6, z, 'graphite', 20, .01, 'capCol')
-        tuyau([(x + .2, Y + .95, z * .9), (-.9, Y + .95, z * .6)], .07, 'acierC', brides=False)
-    for k in range(3): box(.34, .22, .04, .4 + k * .45, B + .55, D / 2, 'ecran', 0, 'ecranA')
-    ouies(.9, B + .7, -D / 2, 4, 'x', 1.2)
+        conduite([(x + .2, Y + .9, z * .92), (-1.0, Y + .9, z * .62)], .06, 'acierC')
+        conduite([(x + .15, Y + .5, z - sz * .15), (x + .5, Y + .5, z - sz * .15), (x + .5, Y + .01, z - sz * .15)], .045, 'acierC')
+    # toit : climatiseur à deux ventilateurs (arrière droit), conduites et boîtier (avant droit)
+    cx, cz = 1.4, -1.65
+    box(.9, .3, .55, cx, Y, cz, 'coqueF', .03, 'climT')
+    for k in (-1, 1):
+        cyl(.18, .02, cx + k * .22, Y + .3, cz, 'noir', 20, 0, 'fondVentil')
+        for j in range(4):
+            a = j * math.pi / 2 + .5
+            poutre((cx + k * .22, Y + .325, cz), (cx + k * .22 + .16 * math.cos(a), Y + .325, cz + .16 * math.sin(a)), .05, .012, 'acierC', 'paleVentil')
+    conduite([(cx - .45, Y + .15, cz), (.9, Y + .15, cz), (.9, Y + .15, -1.2), (.95, Y + .45, -1.1)], .05, 'acierC')
+    bx, bz = 1.35, 1.55
+    box(.4, .35, .3, bx, Y, bz, 'graphite', .02, 'boitierT'); box(.3, .06, .02, bx, Y + .25, bz + .16, 'cyan', 0, 'voyantT')
+    for k in range(3): conduite([(bx - .12 + k * .12, Y + .35, bz), (bx - .12 + k * .12, Y + .5, bz), (bx - .12 + k * .12, Y + .5, bz - .5), (.75 + k * .1, Y + .5, .95)], .035, 'acierC')
+    # devant : porte (bandeau percé), lampe verte, boîtier électrique, trois écrans
+    Zf = D / 2 + .015; xp = -1.2
+    _percer(xp, D / 2, 0, B - .01, B + .9, .52, noms=('bandeC', 'jupeC'))
+    box(.48, .88, .05, xp, B, Zf, 'graphite', .02, 'cadrePorte'); box(.38, .8, .04, xp, B, Zf + .02, 'coqueF', .02, 'porteA')
+    box(.14, .14, .02, xp, B + .56, Zf + .045, 'vitre', 0, 'hublotPorte'); box(.03, .1, .03, xp + .13, B + .38, Zf + .05, 'bleuV', 0, 'poigneePorte')
+    box(.22, .05, .05, xp, B + .96, Zf + .03, 'lumVerte', 0, 'lampePorte')
+    box(.2, .28, .08, -1.7, B + .45, Zf + .02, 'coqueF', .02, 'boitierA'); conduite([(-1.7, B + .45, Zf + .06), (-1.7, B + .02, Zf + .06)], .025)
+    for k in range(3):
+        x = .1 + k * .5; box(.42, .3, .04, x, B + .5, Zf, 'graphite', .01, 'cadreEcran'); box(.36, .22, .02, x, B + .54, Zf + .02, 'ecran', 0, 'ecranA')
+    # côté droit : échelle jusqu'au toit, grille, armoire
+    Xd = W / 2 + .015
+    echelle(Xd + .06, -1.0, B, Y + .05, 'x', False, 'graphite')
+    box(.04, .3, .5, Xd, B + .5, 1.55, 'graphite', .01, 'cadreGrilleD')
+    for k in range(4): box(.03, .035, .42, Xd + .025, B + .54 + k * .07, 1.55, 'grille', 0, 'ouieD')
+    box(.1, .4, .3, Xd + .04, B + .25, -1.7, 'coqueF', .02, 'armoireD')
+    # derrière : grande grille, boîtier et conduites qui descendent
+    Zd = -D / 2 - .02
+    box(1.2, .5, .04, -.4, B + .45, Zd, 'graphite', .01, 'cadreGrilleA')
+    for k in range(6): box(1.12, .035, .03, -.4, B + .5 + k * .07, Zd - .025, 'grille', 0, 'ouieA')
+    box(.3, .34, .1, 1.3, B + .45, Zd - .05, 'coqueF', .02, 'boitierDos')
+    for k in (-1, 1): conduite([(1.3 + k * .08, B + .45, Zd - .07), (1.3 + k * .08, B + .02, Zd - .07)], .025)
+    # côté gauche : boîtier entre les deux bouches
+    box(.1, .34, .26, -W / 2 - .04, B + .5, 0, 'coqueF', .02, 'boitierG')
+    conduite([(-W / 2 - .07, B + .5, 0), (-W / 2 - .07, B + .02, 0)], .025); conduite([(-W / 2 - .07, B + .84, 0), (-W / 2 - .07, Y + .02, 0)], .025)
     voyant(W / 2 - .15, Y + .06, D / 2 - .15)
     bouche(-3, -1.5, '-x', True, 3 - W / 2, ('acierC', 'lingot')); bouche(-3, 1.5, '-x', True, 3 - W / 2, ('cuivre', 'lingot'))
     bouche(3, .5, '+x', False, 3 - W / 2, ('caisseB', 'caisse'))
+    # marquages et relief cuits
+    yp = B + .006; ex, ez = 2.63, 2.63
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * ex, sz * ez), (sx * (ex - .8), sz * ez), .16, yp); hachures((sx * ex, sz * (ez - .12)), (sx * ex, sz * (ez - .7)), .16, yp)
+    dalles(5.04, 5.04, B)
+    for k in range(13):
+        t_ = -1.65 + k * .275
+        for sz in (-1, 1):
+            if not (sz == 1 and abs(t_ - xp) < .32): rivet(t_, B + .98, sz * D / 2, 'z')
 
 # ---------------------------------------------------------------- foreuse I (4 × 4) : boîtier posé sur le gisement, tête qui tourne
 def vis_sans_fin(x, z, y0, y1, r0, r1, tours, m, nom='visF'):
@@ -1507,7 +1585,7 @@ MODELES = {
     'fonderie2': (c_fonderie2, dict(taille=1024)),
     'cimenterie': (cimenterie, dict(taille=2048, relief=True)),
     'assembleuse1': (c_assembleuse, dict(taille=2048, relief=True)),
-    'assembleuse': (c_assembleuse2, dict(taille=1024)),
+    'assembleuse': (c_assembleuse2, dict(taille=2048, relief=True)),
     'eolienne': (eolienne, dict(taille=1024)),
     'centrale': (centrale, dict(taille=1024)),
     'poteau': (poteau, dict(taille=512)),
