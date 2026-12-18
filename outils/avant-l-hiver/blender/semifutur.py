@@ -1613,6 +1613,31 @@ def pompe():
     cyl(.18, .14, .62, YA, 0, 'graphite', 16, .01, 'vanne', 'x'); cyl(.025, .3, .69, YA + .13, 0, 'graphite', 8, 0, 'tige')
     tore(.15, .018, .69, YA + .44, 0, 'orange', 20, 6, 'volant')
     cyl(.2, .06, 1.4, YA, 0, 'bleu', 16, 0, 'brideR', 'x')
+    # 18/12 : détails d'après la planche de Nano Banana : capot de ventilateur et boîte à bornes du moteur, câble jusqu'à
+    # l'armoire de commande, brides et boulons, manomètre, supports du refoulement, crépine à barreaux, rambarde côté mer
+    grilleCh(-.15, Y0 + 1.43, 0, .24, 16)
+    box(.2, .26, .14, -.15, Y0 + .9, .38, 'coqueF', .02, 'boiteBornes'); box(.12, .06, .02, -.15, Y0 + 1.06, .455, 'cyan', 0, 'voyantBornes')
+    for k in range(10):
+        a_ = k / 10 * 2 * math.pi; sphere(.03, -.15 + .51 * math.cos(a_), Y0 + .28, .51 * math.sin(a_), 'graphite', 6, 4, 'boulonV')
+    for x in (-1.1, .15, 1.0): cyl(.18, .05, x, YA, 0, 'bleu', 16, 0, 'brideT', 'x')
+    for x in (1.0,): box(.1, YA - B - .1, .22, x + .12, B, 0, 'graphite', .01, 'supportR'); box(.3, .04, .3, 1.12, B, 0, 'graphite', .01, 'semelleR')
+    cyl(.02, .2, .95, YA + .1, 0, 'graphite', 8, 0, 'tigeMano'); cyl(.09, .04, .95, YA + .36, -.02, 'coqueF', 16, .005, 'manometre', 'z')
+    cyl(.07, .01, .95, YA + .36, .02, 'blanc', 16, 0, 'cadranMano', 'z')
+    cx, cz = .6, .85
+    box(.42, .62, .24, cx, B, cz, 'coqueF', .03, 'armoireP'); box(.26, .16, .02, cx, B + .38, cz + .125, 'ecran', 0, 'ecranP')
+    for k in range(3): box(.05, .05, .02, cx - .1 + k * .1, B + .22, cz + .125, ('vert', 'orange', 'rouge')[k], 0, 'boutonP')
+    box(.36, .04, .28, cx, B + .62, cz, 'graphite', .01, 'toitArmoire')
+    courbe([(-.15, Y0 + .9, .45), (.1, B + .3, .7), (cx - .2, B + .3, cz)], .022, 'noir', 'cableP', 2, 10)
+    for k in range(12):
+        a_ = k / 12 * 2 * math.pi; box(.045, .2, .045, -1.65 + .235 * math.cos(a_), B - 1.55, .235 * math.sin(a_), 'noir', 0, 'fenteCrep')
+    cyl(.25, .04, -1.65, B - 1.34, 0, 'acierC', 16, .005, 'cercleCrep')
+    for z0, z1 in ((-1.25, -.35), (.35, 1.25)): garde_corps([(-1.22, z0), (-1.22, z1)], B, .4, 'graphite', .016)
+    for z in (-1.25, -.35, .35, 1.25): box(.05, .4, .05, -1.22, B, z, 'graphite', 0, 'poteauGC')
+    yp = B + .006; e = 1.17
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * e, sz * e), (sx * (e - .45), sz * e), .12, yp, pas=.16); hachures((sx * e, sz * (e - .08)), (sx * e, sz * (e - .4)), .12, yp, pas=.16)
+    dalles(2.5, 2.5, B)
 
 def vapeur():
     """centrale à charbon à vapeur (7 × 7). 18/12 : refaite d'après la planche de Nano Banana : chaufferie haute (charbon par
@@ -1737,7 +1762,7 @@ MODELES = {
     'poteau': (poteau, dict(taille=512)),
     'pylone': (pylone, dict(taille=512)),
     'hangar': (hangar, dict(taille=1536)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
-    'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=512)), 'vapeur': (vapeur, dict(taille=2048, relief=True)), 'panneau': (panneau, dict(taille=512)),
+    'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=1024, relief=True)), 'vapeur': (vapeur, dict(taille=2048, relief=True)), 'panneau': (panneau, dict(taille=512)),
     'stockage': (stockage, dict(taille=1024)),
     'canon': (canon, dict(taille=1024)),
     'site': (site, dict(taille=2048, distance=1.6)),
