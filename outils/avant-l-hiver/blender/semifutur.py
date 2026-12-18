@@ -1615,30 +1615,67 @@ def pompe():
     cyl(.2, .06, 1.4, YA, 0, 'bleu', 16, 0, 'brideR', 'x')
 
 def vapeur():
-    """centrale à charbon à vapeur (7 × 7), refaite le 17/12 (plus de tour de centrale nucléaire) : chaufferie haute
-       (charbon par la trappe arrière, trémie sur le toit), conduit de fumées vers la cheminée, deux tuyaux de vapeur
-       vers la salle des turbines, condenseur à ventilateurs qui fume blanc, arrivées d'eau en bord d'emprise ;
-       chaque tuyau entre dans un mur à ses deux bouts."""
+    """centrale à charbon à vapeur (7 × 7). 18/12 : refaite d'après la planche de Nano Banana : chaufferie haute (charbon par
+       la bouche de gauche, trémie garnie sur le toit, escalier et rambarde, fentes du foyer), carneau coudé vers la cheminée
+       (échelle à crinoline, bague sombre), deux tuyaux de vapeur calorifugés vers la salle des turbines (fenêtres éclairées,
+       rideau, armoires, transformateur à isolateurs), eau en bleu : arrivées en bord d'emprise → cuve de traitement →
+       condenseur à ventilateurs (fumée blanche) → retour à la chaufferie ; chaque tuyau entre dans un mur à ses deux bouts."""
     B = socleC(6.86, 6.86)
     # chaufferie : x -2.9..-0.3, z -1.4..1.4
     corps(2.6, 3.0, 2.8, -1.6, B, 0, 'orange', yb=.4)
-    for s in (-1, 1): box(1.4, .14, .05, -1.6, B + 1.0, s * 1.4, 'braise', 0, 'fenteV')
+    YT = B + 3.0
     bouche(-3.5, 0, '-x', True, 3.5 - 2.9)
-    box(1.3, .5, 1.3, -1.9, B + 3.0, 0, 'graphite', .03, 'tremie'); box(1.36, .08, 1.36, -1.9, B + 3.5, 0, 'orange', 0, 'tremieB')
-    for k in range(3): box(.3, .2, .03, -2.2 + k * .45, B + .45, 1.41, 'ecran', 0, 'ecranV')
-    # cheminée et conduit de fumées depuis le flanc -z de la chaufferie
+    for sz in (-1, 1):
+        box(1.5, .26, .05, -1.6, B + .92, sz * 1.41, 'graphite', .01, 'cadreFente'); box(1.36, .16, .03, -1.6, B + .97, sz * 1.43, 'braise', 0, 'fenteV')
+        for k in range(7): box(.025, .16, .02, -2.2 + k * .2, B + .97, sz * 1.45, 'graphite', 0, 'barreFente')
+        box(.42, .32, .04, -2.2, B + 2.1, sz * 1.41, 'graphite', .01, 'cadreOuieV')
+        for k in range(4): box(.36, .03, .03, -2.2, B + 2.14 + k * .07, sz * 1.43, 'grille', 0, 'ouieV')
+    # trémie à charbon garnie sur le toit, rambarde, escalier côté -z
+    box(1.3, .12, 1.3, -1.9, YT, 0, 'graphite', .02, 'socleTremie'); box(1.4, .55, 1.4, -1.9, YT + .12, 0, 'graphite', .04, 'tremie')
+    for sz in (-1, 1): box(1.48, .06, .1, -1.9, YT + .67, sz * .69, 'orange', .01, 'tremieB')
+    for sx in (-1, 1): box(.1, .06, 1.28, -1.9 + sx * .69, YT + .67, 0, 'orange', .01, 'tremieB')
+    box(1.26, .02, 1.26, -1.9, YT + .67, 0, 'charbon', 0, 'fondCharbon')
+    for (dx, dz, r) in ((0, 0, .4), (-.3, .25, .28), (.3, -.2, .3), (.25, .3, .24), (-.25, -.3, .26)):
+        sphere(r, -1.9 + dx, YT + .69, dz, 'charbon', 10, 6, 'tasCharbon', (1, .45, 1))
+    garde_corps([(-2.85, -1.35), (-.35, -1.35), (-.35, 1.35), (-2.85, 1.35)], YT, .35, 'graphite', .018)
+    echelle(-.25, 1.0, B, YT + .1, 'x', True, 'graphite')
+    # panneau de commande et porte en façade (+z)
+    Zf = 1.415
+    for k in range(3): box(.3, .2, .03, -2.45 + k * .4, B + .5, Zf, 'ecran', 0, 'ecranV')
+    xp = -1.0
+    _percer(xp, 1.4, 0, B - .01, B + .86, .46, noms=('bandeC', 'jupeC'))
+    box(.42, .84, .05, xp, B, Zf, 'graphite', .02, 'cadrePorte'); box(.32, .76, .04, xp, B, Zf + .02, 'coqueF', .02, 'porteV')
+    box(.18, .05, .04, xp, B + .9, Zf + .02, 'chaud', 0, 'lampePorte')
+    # cheminée (arrière gauche) et carneau coudé depuis le flanc -z de la chaufferie
     CX, CZ = -1.6, -2.75
-    box(.55, .55, 1.1, CX, B + 1.6, -1.9, 'graphite', .03, 'conduitFumees')
+    conduite([(-1.6, B + 2.3, -1.4), (-1.6, B + 2.3, -1.95), (CX, B + 1.7, -2.35)], .26, 'graphite', 'carneauV')
     cyl(.5, .3, CX, B, CZ, 'graphite', 24, .02, 'baseChV'); cyl(.38, 5.6, CX, B + .3, CZ, 'coqueF', 24, .01, 'chemineeV', r2=.27)
-    for f, m in ((.72, 'orange'), (.87, 'lumBleu')): r = .38 - .11 * f; cyl(r + .012, .14, CX, B + .3 + 5.6 * f, CZ, m, 24, 0, 'cercleChV')
+    for f, m in ((.6, 'orange'), (.75, 'orange')): r = .38 - .11 * f; cyl(r + .012, .14, CX, B + .3 + 5.6 * f, CZ, m, 24, 0, 'cercleChV')
+    cyl(.285, .3, CX, B + 5.5, CZ, 'graphite', 24, .01, 'bagueChV', r2=.272)
     grilleCh(CX, B + 5.9, CZ, .27, 20); vide('Fumee', CX, B + 6.0, CZ)
+    echelle(CX - .42, CZ, B + .3, B + 5.6, 'x', True, 'graphite')
     # salle des turbines : x 0.5..3, z -2.5..-0.1
     corps(2.5, 1.7, 2.4, 1.75, B, -1.3, 'sarcelle')
-    for k in range(4): box(.4, .35, .04, .85 + k * .6, B + .75, -2.51, 'vitre', 0, 'vitreT')
+    for k in range(4): box(.42, .3, .04, .85 + k * .6, B + .85, -2.51, 'lumBleu', 0, 'fenetreT')
+    for k in range(2): box(.42, .3, .04, 3.01, B + .85, -2.0 + k * .55, 'lumBleu', 0, 'fenetreT', math.pi / 2)
     box(2.0, .06, .9, 1.75, B + 1.7, -1.3, 'vitre', .01, 'verriere')
-    # vapeur : un seul gros tuyau, droit, d'un mur à l'autre (chaufferie x = -0.3, salle x = 0.5), sous le toit de la salle
-    cyl(.2, 1.0, -.4, B + 1.05, -.7, 'galva', 20, .01, 'vapeurT', 'x')
-    for x in (-.32, .44): cyl(.26, .08, x, B + 1.05, -.7, 'graphite', 20, .005, 'collierV', 'x')
+    for x in (1.0, 2.5): box(.35, .18, .3, x, B + 1.7, -1.3, 'graphite', .02, 'ventToit')
+    # rideau métallique et porte (côté +x), armoires
+    _percer(3.0, -.55, 1, B - .01, B + 1.0, .7, noms=('bandeC', 'jupeC'))
+    box(.05, .95, .66, 3.015, B, -.55, 'graphite', .02, 'cadreRideau')
+    for k in range(8): box(.03, .1, .56, 3.04, B + .04 + k * .11, -.55, 'acierC', 0, 'lameRideau')
+    for k in range(3): box(.26, .4, .14, .9 + k * .32, B, -2.65, 'coqueF', .02, 'armoireT')
+    # transformateur à isolateurs derrière la salle, câbles depuis le mur
+    tx, tz = 2.35, -2.9
+    box(.6, .42, .34, tx, B, tz, 'coqueF', .03, 'cuveT'); box(.64, .05, .38, tx, B + .42, tz, 'graphite', .01, 'couvercleT')
+    for k in range(3):
+        x = tx - .18 + k * .18; cyl(.035, .18, x, B + .47, tz, 'graphite', 10, .005, 'isolateur')
+        for j in range(2): cyl(.055, .02, x, B + .51 + j * .06, tz, 'grille', 10, 0, 'disqueIso')
+        courbe([(x, B + .66, tz), (x - .1, B + .9, tz + .2), (x - .3, B + 1.2, -2.5)], .018, 'noir', 'cableT', 2, 8)
+    # vapeur : deux gros tuyaux calorifugés, du mur +x de la chaufferie (x = -0.3) au mur -x de la salle (x = 0.5)
+    for z in (-.55, -1.0):
+        conduite([(-.3, B + 2.3, z), (.12, B + 2.3, z), (.12, B + 1.1, z), (.5, B + 1.1, z)], .14, 'galva', 'vapeurT')
+        for y in (2.0, 1.5): cyl(.17, .06, .12, B + y, z, 'graphite', 16, .005, 'collierV')
     # condenseur à ventilateurs : x 0..3, z 0.8..3.0
     corps(3.0, 1.1, 2.2, 1.5, B, 1.9, 'bleu', yb=.25)
     for i, x in enumerate((.8, 2.2)):
@@ -1648,16 +1685,27 @@ def vapeur():
         for k in range(4):
             p = box(.5, .015, .1, 0, 0, 0, 'graphite', 0, 'pale'); p.parent = h; p.location = (0, 0, 0); p.rotation_euler[2] = k * math.pi / 2
         vide('FumeeV%d' % i, x, B + 1.6, 1.9)
+    for k in range(3): box(.22, .36, .1, 1.7 + k * .3, B + .1, 3.03, 'coqueF', .02, 'armoireC')
     # eau de refroidissement : du condenseur (z 0.8) à la salle (z -0.1), deux tuyaux bas
     for x in (2.2, 2.7):
         cyl(.1, 1.2, x, B + .55, -.25, 'bleu', 14, .01, 'eauT', 'z')
         for z in (-.1, .8): cyl(.14, .05, x, B + .55, z, 'graphite', 14, 0, 'brideE', 'z')
-    # arrivées d'eau (là où les conduites du jeu se branchent) : bord +z et bord +x
-    for (x, z, a, L) in ((.8, 3.2, 'z', .5), (3.2, 1.9, 'x', .5)):
-        if a == 'z': cyl(.13, L, x, .46, 3.0 - .02, 'acierC', 14, .01, 'arrivee', 'z')
-        else: cyl(.13, L, 3.0 - .02, .46, z, 'acierC', 14, .01, 'arrivee', 'x')
-        cyl(.2, .06, x if a == 'z' else 3.4, .46, 3.4 if a == 'z' else z, 'bleu', 16, 0, 'brideArr', a)
+    # eau : arrivées en bord d'emprise (là où se branchent les conduites du jeu) → cuve de traitement → condenseur → chaufferie
+    for (x, z, a) in ((-.3, 3.2, 'z'), (3.2, 1.9, 'x')):
+        if a == 'z': conduite([(-.3, B + .3, 3.35), (-.3, B + .3, 2.84)], .09, 'bleu', 'arrivee')
+        else: conduite([(3.35, B + .3, 1.9), (3.0, B + .3, 1.9)], .09, 'bleu', 'arrivee')
+        cyl(.16, .06, x if a == 'z' else 3.36, B + .3, 3.36 if a == 'z' else z, 'graphite', 16, 0, 'brideArr', a)
+    cyl(.3, .9, -.3, B, 2.55, 'coqueF', 20, .02, 'cuveEau'); cyl(.31, .06, -.3, B + .6, 2.55, 'bleu', 20, 0, 'cercleCuve')
+    cyl(.32, .05, -.3, B + .9, 2.55, 'graphite', 20, .01, 'couvCuve')
+    conduite([(-.3, B + .7, 2.25), (-.3, B + .7, 1.95), (0, B + .7, 1.95)], .08, 'bleu', 'eauCond')
+    conduite([(-.55, B + .5, 2.4), (-.85, B + .5, 2.4), (-.85, B + .5, 1.4)], .08, 'bleu', 'eauRetour')
     voyant(-.45, B + 3.06, 1.25)
+    # marquages et relief cuits
+    yp = B + .006; e = 3.13
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * e, sz * e), (sx * (e - .8), sz * e), .14, yp); hachures((sx * e, sz * (e - .1)), (sx * e, sz * (e - .7)), .14, yp)
+    dalles(6.2, 6.2, B)
 
 def panneau():
     """panneau solaire (2 × 2) d'un champ : table inclinée vers le sud sur deux paires de pieds, cellules bleu sombre"""
@@ -1689,7 +1737,7 @@ MODELES = {
     'poteau': (poteau, dict(taille=512)),
     'pylone': (pylone, dict(taille=512)),
     'hangar': (hangar, dict(taille=1536)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
-    'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=512)), 'vapeur': (vapeur, dict(taille=1536)), 'panneau': (panneau, dict(taille=512)),
+    'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=512)), 'vapeur': (vapeur, dict(taille=2048, relief=True)), 'panneau': (panneau, dict(taille=512)),
     'stockage': (stockage, dict(taille=1024)),
     'canon': (canon, dict(taille=1024)),
     'site': (site, dict(taille=2048, distance=1.6)),
