@@ -1936,6 +1936,82 @@ def panneau():
     for f in (1 / 3, 2 / 3):
         z = z0 + (z1 - z0) * f; y = y0 + (y1 - y0) * f; a = P(z, y, e + .012); box(1.62, .012, .018, 0, a[1] - .006, a[2], 'coque', 0, 'joint')
 
+# ---------------------------------------------------------------- ascenseur orbital (maquette 21, 18/12) : deux directions
+def _quais_asc(R, B):
+    """quatre quais de livraison au pied de l'ascenseur (où arrivent les tapis), feux verts"""
+    for k in range(4):
+        a = k * math.pi / 2; c, s_ = math.cos(a), math.sin(a)
+        x, z = c * R, s_ * R
+        box(2.2 if s_ else 1.6, .9, 1.6 if s_ else 2.2, x, B, z, 'coqueF', .06, 'quai')
+        box(2.3 if s_ else 1.7, .1, 1.7 if s_ else 2.3, x, B + .9, z, 'sarcelle', .02, 'bandeQuai')
+        box(1.0 if s_ else .04, .5, .04 if s_ else 1.0, x + c * (.8 + .02), B + .15, z + s_ * (.8 + .02), 'noir', 0, 'trappeQuai')
+        for d in (-1, 1): sphere(.06, x + c * .82 + (d * .6 if s_ else 0), B + .75, z + s_ * .82 + (0 if s_ else d * .6), 'lumVerte', 8, 6, 'feuQuai')
+
+def ascenseurA():
+    """ascenseur orbital, direction A « treillis et ruban » : socle octogonal, tour en treillis à six jambes qui
+    se resserrent, tête d'ancrage d'où part le ruban (le ruban et sa montée sont dessinés par le jeu)"""
+    cyl(9.4, .3, 0, 0, 0, 'betonC', 8, .05, 'socleA', lisse=False)
+    cyl(8.6, .06, 0, .3, 0, 'coqueF', 8, .02, 'plateauA', lisse=False)
+    tore(8.75, .05, 0, .34, 0, 'lumBleu', 8, 4, 'liseréA')
+    B = .36
+    _quais_asc(7.4, B)
+    R0, R1, H = 6.0, 1.7, 15.0; N = 6
+    pt = lambda k, y: (math.cos(k * 2 * math.pi / N + math.pi / 6) * (R0 + (R1 - R0) * y / H), B + y, math.sin(k * 2 * math.pi / N + math.pi / 6) * (R0 + (R1 - R0) * y / H))
+    for k in range(N):
+        x, y, z = pt(k, 0)
+        box(1.1, .5, 1.1, x, B, z, 'betonC', .05, 'semelleA', -(k * 2 * math.pi / N + math.pi / 6))
+        poutre(pt(k, .4), pt(k, H), .38, .38, 'coque', 'jambeA')
+        for l in range(6):
+            y0, y1 = l * H / 6 + .4, (l + 1) * H / 6
+            a, b = pt(k, y0), pt((k + 1) % N, y1); poutre(a, b, .1, .1, 'graphite', 'diagA')
+            a, b = pt((k + 1) % N, y0), pt(k, y1); poutre(a, b, .1, .1, 'graphite', 'diagA')
+            poutre(pt(k, y1), pt((k + 1) % N, y1), .16, .16, 'sarcelle' if l % 2 else 'coque', 'ceintureA')
+    # plate-forme de service à mi-hauteur
+    ym = H / 2; r = R0 + (R1 - R0) * ym / H
+    cyl(r + .9, .12, 0, B + ym, 0, 'acierC', 6, .01, 'passerelleA', lisse=False)
+    _creuser_cyl(r - .2, B + ym - .1, B + ym + .3, ('passerelleA',), 0, 0)
+    # tête d'ancrage
+    cyl(2.4, .5, 0, B + H, 0, 'graphite', 12, .04, 'teteA', lisse=False)
+    cyl(1.9, 1.4, 0, B + H + .5, 0, 'coque', 12, .06, 'treuilA', lisse=False)
+    tore(1.95, .08, 0, B + H + 1.2, 0, 'lumBleu', 24, 6, 'anneauTete')
+    cyl(.9, .6, 0, B + H + 1.9, 0, 'sarcelle', 12, .04, 'sortieA', lisse=False)
+    cyl(.35, .5, 0, B + H + 2.5, 0, 'lampe', 12, 0, 'guideRuban')
+    for k in range(N):
+        x, y, z = pt(k, H); sphere(.14, x, y + .3, z, 'feu', 8, 6, 'baliseA')
+    # cabine de contrôle au pied
+    box(2.4, 1.6, 1.6, 0, B, 0, 'coque', .1, 'cabineA'); box(2.42, .4, 1.62, 0, B + 1.0, 0, 'ecran', .02, 'vitreA')
+    box(2.5, .12, 1.7, 0, B + 1.6, 0, 'graphite', .02, 'toitCabine')
+
+def ascenseurB():
+    """ascenseur orbital, direction B « colonne d'ancrage » : socle rond à gradins, colonne de béton fuselée
+    cerclée de six anneaux (un par phase, le jeu les allume), contreforts, chapiteau d'où part le câble"""
+    cyl(9.2, .3, 0, 0, 0, 'betonC', 48, .05, 'socleB')
+    cyl(8.2, .3, 0, .3, 0, 'betonC', 48, .05, 'gradinB')
+    cyl(7.6, .04, 0, .6, 0, 'coqueF', 48, .01, 'plateauB')
+    tore(7.7, .05, 0, .63, 0, 'lumBleu', 48, 4, 'liseréB')
+    B = .64
+    _quais_asc(6.6, B)
+    R0, R1, H = 3.4, 1.9, 16.0
+    cyl(R0, H, 0, B, 0, 'betonC', 32, .04, 'colonneB', r2=R1)
+    rr = lambda y: R0 + (R1 - R0) * y / H
+    for k in range(6):
+        y = 1.6 + k * (H - 2.6) / 5; r = rr(y)
+        cyl(r + .2, .55, 0, B + y - .27, 0, 'graphite', 32, .03, 'anneauB', r2=rr(y + .55) + .2)
+        tore(r + .22, .07, 0, B + y, 0, 'lumBleu', 48, 6, 'feuAnneau')
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6; c, s_ = math.cos(a), math.sin(a)
+        poutre((c * (R0 + 2.4), B, s_ * (R0 + 2.4)), (c * (rr(5) - .05), B + 5, s_ * (rr(5) - .05)), .7, .5, 'coque', 'contrefort')
+        box(1.0, .3, 1.0, c * (R0 + 2.4), B, s_ * (R0 + 2.4), 'graphite', .04, 'piedContrefort', -a)
+    # porte et escalier
+    box(1.6, 2.2, .3, 0, B, R0 - .05, 'graphite', .05, 'porteB'); box(1.3, 1.9, .32, 0, B, R0 - .05, 'ecran', .02, 'vitrePorte')
+    # chapiteau
+    cyl(R1 + .6, .6, 0, B + H, 0, 'graphite', 32, .05, 'chapiteau')
+    cyl(R1 + .2, 1.0, 0, B + H + .6, 0, 'coque', 32, .06, 'treuilB', r2=1.1)
+    tore(R1 + .25, .1, 0, B + H + .9, 0, 'lumBleu', 48, 6, 'anneauChap')
+    cyl(.45, .6, 0, B + H + 1.6, 0, 'lampe', 16, 0, 'guideCable')
+    for k in range(8):
+        a = k * math.pi / 4; sphere(.13, math.cos(a) * (R1 + .55), B + H + .65, math.sin(a) * (R1 + .55), 'feu', 8, 6, 'baliseB')
+
 MODELES = {
     'foreuse': (c_foreuse, dict(taille=2048, relief=True)),
     'forestiere': (forestiere, dict(taille=2048, relief=True)),
@@ -1959,5 +2035,6 @@ MODELES = {
     'separateur': (separateur, dict(taille=512)),
     'passage-debut': (passage_debut, dict(taille=512)), 'passage-milieu': (passage_milieu, dict(taille=512)), 'passage-fin': (passage_fin, dict(taille=512)),
     'passage': (passage, dict(taille=512)),
+    'ascenseurA': (ascenseurA, dict(taille=2048, distance=3)), 'ascenseurB': (ascenseurB, dict(taille=2048, distance=3)),
     'drone': (drone, dict(taille=512, distance=.3)), 'cargo': (cargo, dict(taille=1024, distance=.3, relief=True)), 'chasseur': (chasseur, dict(taille=512, distance=.3)), 'basechasseurs': (basechasseurs, dict(taille=1024)), 'saboteur': (saboteur, dict(taille=512, distance=.3)), 'barge': (barge, dict(taille=512)),
 }
