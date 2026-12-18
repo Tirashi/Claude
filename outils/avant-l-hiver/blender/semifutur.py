@@ -255,22 +255,36 @@ def c_assembleuse():
     B = socleC(5.86, 4.86); W, H, D = 3.6, 1.2, 2.8
     corps(W, H, D, 0, B, 0, 'bleuV', yb=.3)
     Y = B + H
-    # verrière : cadre surélevé, fond lumineux, bras robots autour de la pièce
-    vw, vd = 2.3, 1.7
-    for sz in (-1, 1): box(vw + .2, .2, .1, 0, Y, sz * (vd / 2 + .05), 'graphite', .02, 'cadreVerriere')
-    for sx in (-1, 1): box(.1, .2, vd, sx * (vw / 2 + .05), Y, 0, 'graphite', .02, 'cadreVerriere')
-    for sz in (-1, 1): box(vw, .02, .03, 0, Y + .2, sz * (vd / 2 - .01), 'cyan', 0, 'lisereVerriere')
-    for sx in (-1, 1): box(.03, .02, vd, sx * (vw / 2 - .01), Y + .2, 0, 'cyan', 0, 'lisereVerriere')
+    # verrière : lanterneau vitré (montants fins, carreaux ouverts : on voit dedans), atelier lumineux où quatre bras
+    # robots travaillent la pièce ; ouverture au milieu du toit pour la presse
+    vw, vd, hv = 2.3, 1.7, .5
+    for sz in (-1, 1): box(vw + .12, .08, .06, 0, Y, sz * (vd / 2 + .03), 'graphite', .01, 'cadreVerriere')
+    for sx in (-1, 1): box(.06, .08, vd, sx * (vw / 2 + .03), Y, 0, 'graphite', .01, 'cadreVerriere')
     box(vw, .02, vd, 0, Y, 0, 'lumBleu', 0, 'verriere')
+    for sx in (-1, 1):
+        for sz in (-1, 1): box(.07, hv, .07, sx * (vw / 2 + .03), Y, sz * (vd / 2 + .03), 'graphite', .01, 'montantV')
+    for sz in (-1, 1):
+        box(vw + .12, .06, .07, 0, Y + hv - .06, sz * (vd / 2 + .03), 'graphite', .01, 'lisseV')
+        for k in range(1, 5): box(.035, hv - .06, .035, -vw / 2 + k * vw / 5, Y + .08, sz * (vd / 2 + .03), 'graphite', 0, 'meneauV')
+    for sx in (-1, 1):
+        box(.07, .06, vd + .12, sx * (vw / 2 + .03), Y + hv - .06, 0, 'graphite', .01, 'lisseV')
+        for k in range(1, 4): box(.035, hv - .06, .035, sx * (vw / 2 + .03), Y + .08, -vd / 2 + k * vd / 4, 'graphite', 0, 'meneauV')
+    for x in (-.75, -.3, .3, .75): box(.045, .045, vd, x, Y + hv - .045, 0, 'graphite', 0, 'chevronV')
+    for z in (-.3, .3): box(vw, .045, .045, 0, Y + hv - .045, z, 'graphite', 0, 'pannesV')
+    for x0, x1 in ((-vw / 2, -.75), (-.75, -.3), (.3, .75), (.75, vw / 2)):     # reflets de vitre : fines barres en biais
+        for z0, z1 in ((-vd / 2, -.3), (.3, vd / 2)):
+            poutre((x0 + .08, Y + hv - .02, z1 - .08), (x0 + (x1 - x0) * .55, Y + hv - .02, z0 + .08), .02, .008, 'cyan', 'refletV')
+    for sz in (-1, 1): box(vw * .7, .008, .015, 0, Y + .3, sz * (vd / 2 + .07), 'cyan', 0, 'refletV')
     box(.9, .06, .3, 0, Y + .02, 0, 'graphite', .01, 'etabli'); box(.34, .1, .22, 0, Y + .08, 0, 'acierC', .01, 'piece')
     sphere(.05, .05, Y + .2, .02, 'lampe', 8, 6, 'etincelle')
     for sx in (-1, 1):
         for sz in (-1, 1):
-            x0, z0 = sx * .75, sz * .55
+            x0, z0 = sx * .75, sz * .5
             cyl(.08, .06, x0, Y + .02, z0, 'graphite', 12, .01, 'socleRobot')
-            e = (x0 * .8, Y + .32, z0 * .75); w_ = (sx * .2, Y + .22, sz * .1)
-            poutre((x0, Y + .08, z0), e, .06, .06, 'jaune', 'brasRobot', .01); poutre(e, w_, .05, .05, 'jaune', 'avantBrasRobot', .01)
-            cyl(.03, .05, w_[0], w_[1] - .05, w_[2], 'graphite', 8, 0, 'outilRobot')
+            e = (x0 * .75, Y + .36, z0 * .7); w_ = (sx * .2, Y + .26, sz * .1)
+            poutre((x0, Y + .08, z0), e, .07, .07, 'jaune', 'brasRobot', .01); poutre(e, w_, .055, .055, 'jaune', 'avantBrasRobot', .01)
+            sphere(.05, e[0], e[1], e[2], 'graphite', 8, 6, 'couderobot')
+            cyl(.03, .06, w_[0], w_[1] - .06, w_[2], 'graphite', 8, 0, 'outilRobot')
     # portique : poteaux à chapeaux bleus, rails, pont, câbles
     for (x, z) in ((-1.45, -1.15), (1.45, -1.15), (1.45, 1.15), (-1.45, 1.15)):
         box(.14, 1.0, .14, x, Y, z, 'graphite', .02, 'poteauP'); box(.2, .12, .2, x, Y + 1.0, z, 'bleuV', .02, 'chapeauP')
@@ -281,9 +295,9 @@ def c_assembleuse():
         for sx in (-1, 1): courbe([(sx * 1.4, Y + .98, z), (sx * .75, Y + .78, z), (sx * .12, Y + .97, z)], .014, 'noir', 'cableP', 2, 8)
     cyl(.11, .2, 0, Y + .76, 0, 'graphite', 14, .01, 'fourreauP')     # fourreau fixe sous le pont : la tige y coulisse
     c = vide('Coulisse', 0, Y + .9, 0)
-    for p in (box(.44, .26, .44, 0, Y + .45, 0, 'coque', .04, 'teteP', seg=2), cyl(.07, .36, 0, Y + .73, 0, 'acierC', 12, .01, 'tigeP'),
-              box(.46, .05, .46, 0, Y + .6, 0, 'bleuV', .01, 'bagueP'), box(.36, .03, .36, 0, Y + .43, 0, 'lumBleu', 0, 'semelleP'),
-              cyl(.05, .04, 0, Y + .39, 0, 'cyan', 10, 0, 'faisceauP')):
+    for p in (box(.4, .26, .4, 0, Y + .51, 0, 'coque', .04, 'teteP', seg=2), cyl(.07, .3, 0, Y + .77, 0, 'acierC', 12, .01, 'tigeP'),
+              box(.42, .05, .42, 0, Y + .66, 0, 'bleuV', .01, 'bagueP'), box(.32, .03, .32, 0, Y + .49, 0, 'lumBleu', 0, 'semelleP'),
+              cyl(.05, .04, 0, Y + .45, 0, 'cyan', 10, 0, 'faisceauP')):
         enfant(p, c)
     # devant : écrans bleus, porte, armoire et pupitre
     Zf = D / 2 + .015
