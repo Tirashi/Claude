@@ -2,13 +2,14 @@
 
 Chantier ouvert le 07/12/2026 après un brainstorm avec l'utilisateur.
 
-> **Ce qui fait foi** : la dernière section, « Vue d'ensemble du jeu (cadre du 15/12) ». Le reste du fichier est l'**historique** des maquettes et des concepts successifs, gardé tel quel : beaucoup d'idées qu'on y lit sont **abandonnées**.
+> **Ce qui fait foi** : la dernière section, « **Concept v3 du 18/12 : l'ascenseur orbital** » (but, recherche, port et contrats, énergie, ce qui part au tiroir), puis la « Vue d'ensemble du jeu (cadre du 15/12) » pour l'île et la logistique. Le reste du fichier est l'**historique** des maquettes et des concepts successifs, gardé tel quel : beaucoup d'idées qu'on y lit sont **abandonnées**.
 >
 > **Idées abandonnées** (audit du 15/12 ; ne pas les reprendre sans en reparler avec l'utilisateur) :
 > - ❌ **Habitants et colons** : colons qui marchent (08/12), village, zone d'habitation, immeubles, magasin, marché aux vivres, chaufferie, métiers, **bonheur** par paliers (09/12 → abandonnés le 11/12) ; plus personne à gérer.
 > - ❌ **Nourriture et pêche** : poisson, pêcherie, barques, lieu de pêche (abandonnés le 11/12).
 > - ❌ **Le Refuge**, le chauffage, la jauge de chaleur, les survivants qui arrivent (11/12 → abandonnés le 12/12).
 > - ❌ **L'hiver et les saisons** comme règle : mer gelée, foreuses ralenties, chauffage ×3,6, année en 4 saisons (abandonnés le 12/12 ; le titre changera).
+> - ↩️ *Le port revient le 18/12 (contrats → recettes alternatives, concept v3) ; les sources chaudes aussi (géothermie).*
 > - ❌ **Le port, le navire et les livraisons** : contrats, compte à rebours de la Couronne, col qui ferme, packs débloqués par livraison, port qui grandit, chantier naval (livraisons abandonnées le 11/12, port retiré le 13/12 : il ne reste qu'une petite cale de décor).
 > - ❌ **Le bouclier géant** comme but (11/12 → remplacé le 12/12 par la fusée et ses six lancements).
 > - ❌ La **pierre** comme ressource, les **sources chaudes**, les **trains**, **camions** et engins de chantier (15/12) ; les bateaux, peut-être plus tard.
@@ -772,4 +773,40 @@ Le cadre validé le 15/12 (« une bonne base et un cadre », des choses pourront
 ## Arbre des recettes complet (18/12, à valider)
 [Arbre interactif](https://claude.ai/artifact/NxgbaP8VRX8g1w9jh36Vqh) (`maquettes/avant-l-hiver-arbre.html`) : six paliers, un par étape de la fusée (Observation, Alerte, Frappe, Frappe +, Solaire, Départ), 10 ressources (bois, fer, calcaire, charbon, cuivre, sable siliceux, eau, pétrole, uranium, terres rares), 29 objets (engrenage, verre, circuit, aimant, acier, poutre, silicium, semi-conducteur, moteur, plastique, carburant, microcontrôleur, réacteur, cellule solaire, batterie, panneau orbital, combustible nucléaire, supraconducteur, processeur, moteur ionique, paquets I à III…). Règle : 1 ingrédient → assembleuse I, 2 → assembleuse II, 3 → fabricateur. Sept machines nouvelles : verrerie, aciérie, four à arc, fabricateur, puits de pétrole, raffinerie, enrichisseur. Chargement de chaque étape et énergie par palier dans la page. Questions ouvertes : nouvelle recette du moteur, centrale au carburant, moment du nucléaire, noms. Une fois validé : programmer palier par palier (besoins des étapes 2 à 6, effets, machines, textes des recettes périmés : tapis à 90 / min, étiquettes « pack »).
 
-**Arbre validé le 18/12, énergie revue** : quatre étages seulement (vent et bois au démarrage, vapeur au charbon, mazout au palier 4, nucléaire au palier 6) ; **champs solaires au sol retirés** (la cellule solaire reste pour les panneaux orbitaux). Le pétrole passe par une **tour de distillation** qui sort toujours kérosène + mazout : le mazout en trop doit brûler dans la centrale au mazout, sinon la tour s'arrête (le joueur y est poussé). Le plastique vient du mazout (usine chimique). La fusée brûle du kérosène aux étapes 4 et 5, puis de l'**hydrogène et de l'oxygène liquides** (électrolyse à l'usine chimique, très gourmande : c'est elle qui demande le nucléaire). Questions : garder la centrale à bois ou la fondre dans la vapeur, pas de tir solaire gardé, débouché de l'oxygène à l'aciérie.
+**Arbre validé le 18/12, énergie revue (dépassé le jour même par le concept v3 ci-dessous)** : quatre étages seulement (vent et bois au démarrage, vapeur au charbon, mazout au palier 4, nucléaire au palier 6) ; **champs solaires au sol retirés** (la cellule solaire reste pour les panneaux orbitaux). Le pétrole passe par une **tour de distillation** qui sort toujours kérosène + mazout : le mazout en trop doit brûler dans la centrale au mazout, sinon la tour s'arrête (le joueur y est poussé). Le plastique vient du mazout (usine chimique). La fusée brûle du kérosène aux étapes 4 et 5, puis de l'**hydrogène et de l'oxygène liquides** (électrolyse à l'usine chimique, très gourmande : c'est elle qui demande le nucléaire). Questions : garder la centrale à bois ou la fondre dans la vapeur, pas de tir solaire gardé, débouché de l'oxygène à l'aciérie.
+
+## Concept v3 du 18/12 : l'ascenseur orbital (fait foi)
+Décidé avec l'utilisateur le 18/12, après l'arbre des recettes : la défense arrivait trop tôt, la fusée de fuite « c'est pas ouf », et il y avait trop de sources d'énergie pour que le joueur les utilise toutes. **Ce concept remplace le but et la défense de la vue d'ensemble du 15/12** ; l'île, les tapis, les machines, les drones de construction et les tours logistiques restent.
+
+**Le cadre** : un peu dans le futur, le joueur travaille pour une entreprise qui doit bâtir une **gigastructure** avant la concurrence : un **ascenseur orbital** ancré sur l'île. Pas d'attaques ni d'armement pour l'instant.
+
+**Le but : l'ascenseur, en phases**
+- La base se bâtit sur l'île (le site du cap est, à revoir) ; **chaque phase** demande une livraison de pièces (comme les étapes de la fusée) et le **câble monte** un peu plus : visible de partout, c'est la progression du joueur.
+- Chaque phase **ouvre un palier** (nouvelles recherches, nouvelles ressources).
+- **Le concurrent** bâtit **son propre ascenseur sur une île voisine, visible à l'horizon** : sa tour grandit avec le temps de jeu, c'est l'horloge, sans minuteur à l'écran.
+- **Jamais de défaite** : si le concurrent finit avant, on continue. Le temps de fin donne des **médailles** (et peut-être un classement au temps sur la Ludothèque).
+
+**Trois raisons de produire**
+1. **L'ascenseur** : l'objectif, en grosses livraisons par phase.
+2. **La recherche** : laboratoires et **paquets** (un paquet par palier, fait des produits de son palier, il en faut des centaines) : le **gros puits de ressources** ; elle débloque machines et améliorations du palier ouvert.
+3. **Les contrats du port** (le port revient, décision du 18/12) : le navire propose **trois contrats** (« livre 300 plaques et 100 aimants ») ; récompense : **une recette alternative au choix parmi deux**, parfois une amélioration ou une teinte. Chaque contrat vient d'un **client** à spécialité (compagnie minière : recettes qui économisent le minerai ; firme d'électronique : variantes des circuits ; chantier naval : autour de l'acier…), on choisit donc son contrat selon la recette visée. Une alternative **déplace le goulot**, elle n'est pas meilleure en tout. Exemples : circuit au silicium (plaque + silicium → 2 circuits, moins de cuivre), béton armé (calcaire + lingot → 3 bétons), plaque rivetée (2 lingots + 1 béton → 3 plaques), acier à l'oxygène (lingot + oxygène, sans charbon).
+
+**L'énergie : quatre étages, la place comme contrainte**
+1. **Éoliennes et panneaux solaires**, avec des **batteries** (nuit, vent qui tombe) : gratuit mais prend énormément de place sur une île de taille fixe.
+2. **Géothermie** : quelques sources chaudes placées sur la carte, comme des gisements (reprises le 18/12 alors qu'elles étaient écartées le 15/12) : il faut aller les chercher.
+3. **Fission nucléaire** : beaucoup de courant sur peu de place, une chaîne de combustible à tenir.
+4. **Fusion** à la fin, faite des pièces les plus avancées : une récompense.
+
+Plus de charbon ni de bois pour le courant ; le **pétrole** ne sert qu'aux matériaux (plastique…), dans une **raffinerie** (nom retenu) dont le modèle montre une tour de distillation et qui sort deux produits à la fois.
+
+**Au tiroir** (gardé, pas effacé ; pourra revenir plus tard, par exemple en « sabotages du concurrent » optionnels) : canon, obus et munitions, radar, chasseurs et leur base, saboteurs, nids, frappes, la fusée et ses six lancements, la rampe solaire. Centrales à bois et à vapeur : modèles gardés, plus dans la chaîne d'énergie (à confirmer).
+
+**À reprendre** : l'arbre des recettes du 18/12 (matières et pièces gardées, paliers à recaler sur les phases de l'ascenseur, énergies et objectifs à changer) ; le tutoriel ; la recherche D2 (paquets par palier).
+
+**Questions ouvertes**
+- Nombre de phases de l'ascenseur (5 ou 6 ?) et durée visée d'une partie (la demande de départ disait 10 à 30 minutes ; un jeu d'usine de ce genre se compte plutôt en heures).
+- Le titre : « Avant l'hiver » ne colle plus du tout.
+- Le rythme du concurrent (fixe, ou qui réagit à notre avance ?).
+- Où ancrer l'ascenseur sur l'île ; les déchets de la fission.
+
+**Prochaines étapes** : 1. refaire l'arbre des recettes (énergies, phases, recettes alternatives) ; 2. maquette 21 : la boucle en accéléré (l'ascenseur qui monte, la tour rivale à l'horizon, un contrat au port) ; 3. programmer.
