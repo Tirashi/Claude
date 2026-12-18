@@ -221,31 +221,100 @@ def c_fonderie():
 
 # ---------------------------------------------------------------- fonderie II (5 × 5) : tour octogonale haute
 def c_fonderie2():
+    """fonderie II (5 × 5). 18/12 : refaite d'après la planche de Nano Banana : le minerai monte par un élévateur au coin
+    avant gauche jusqu'à une trémie qui verse dans la tour octogonale ; le métal fondu coule par une rigole rougeoyante
+    à droite jusqu'au refroidisseur posé contre la bouche de sortie ; passerelle grillagée autour de la tour (échelle
+    depuis le sol), dôme nervuré, deux cheminées ; porte, ouïes et écrans devant, conduites et boîtiers au dos"""
     B = socleC(4.86, 4.86); W, H = 3.2, 1.35
     corps(W, H, W, 0, B, 0, 'orange', yb=.2)
-    Y = B + H; R, HT = 1.2, 2.2
+    Y = B + H; R, HT = 1.2, 2.2; AP = R * math.cos(math.pi / 8); Zf = W / 2 + .015
     cyl(R + .1, .14, 0, Y, 0, 'graphite', 8, .02, 'baseTour')
-    t = cyl(R, HT, 0, Y + .14, 0, 'coque', 8, .03, 'tour', lisse=False)
-    for k in range(8):                                    # nervures aux arêtes, fentes rougeoyantes une face sur deux
+    cyl(R, HT, 0, Y + .14, 0, 'coque', 8, .03, 'tour', lisse=False)
+    for k in range(8):                                    # nervures boulonnées aux arêtes, fentes rougeoyantes une face sur deux
         a = k * math.pi / 4
         box(.1, HT, .1, math.cos(a) * R, Y + .14, math.sin(a) * R, 'graphite', .01, 'nervure', -a)
+        for yy in (Y + .4, Y + 1.0, Y + 1.9): rivet(math.cos(a) * (R + .05), yy, math.sin(a) * (R + .05), 'x')
         if k % 2 == 0:
-            b = a + math.pi / 8; r = R * math.cos(math.pi / 8)
-            box(.06, 1.3, .16, math.cos(b) * r, Y + .5, math.sin(b) * r, 'braise', 0, 'fenteT', -b)
+            b = a + math.pi / 8
+            box(.06, 1.0, .16, math.cos(b) * AP, Y + .25, math.sin(b) * AP, 'braise', 0, 'fenteT', -b)
+            box(.06, .5, .16, math.cos(b) * AP, Y + 1.5, math.sin(b) * AP, 'braise', 0, 'fenteT', -b)
     cyl(R + .02, .14, 0, Y + .14 + HT - .45, 0, 'orange', 8, .01, 'cercleT', lisse=False)
     Y2 = Y + .14 + HT
     cyl(R + .12, .22, 0, Y2, 0, 'graphite', 8, .02, 'couronneT')
     cyl(.95, .5, 0, Y2 + .22, 0, 'coqueF', 24, .02, 'domeT', r2=.55)
-    for s in (-1, 1):
-        cyl(.18, 1.1, s * .32, Y2 + .3, 0, 'graphite', 16, .01, 'chemT')
-        cyl(.19, .07, s * .32, Y2 + 1.25, 0, 'braise', 16, 0, 'anneauT'); grilleCh(s * .32, Y2 + 1.4, 0, .18, 12)
-    # échangeur de chaleur et tuyau
-    box(.45, .8, .45, -1.22, Y, -1.22, 'coqueF', .05, 'echangeur', seg=2)
-    ouies(-1.22, Y + .4, -1.45, 4, 'x', .34)
-    tuyau([(-1.22, Y + .75, -1.22), (-1.22, Y + 1.4, -1.22), (-.8, Y + 1.4, -.8)], .08, 'acierC', brides=False)
-    voyant(W / 2 - .15, Y + .06, W / 2 - .15); voyant(-W / 2 + .15, Y + .06, W / 2 - .15)
+    for k in range(8):                                    # nervures du dôme
+        a = k * math.pi / 4 + math.pi / 8
+        poutre((math.cos(a) * .97, Y2 + .22, math.sin(a) * .97), (math.cos(a) * .57, Y2 + .72, math.sin(a) * .57), .05, .04, 'graphite', 'nervureDome')
+    for s_ in (-1, 1):
+        cyl(.18, 1.1, s_ * .32, Y2 + .3, 0, 'graphite', 16, .01, 'chemT')
+        cyl(.19, .07, s_ * .32, Y2 + 1.25, 0, 'braise', 16, 0, 'anneauT'); grilleCh(s_ * .32, Y2 + 1.4, 0, .18, 12)
+    # passerelle grillagée autour de la tour, consoles, rambarde ouverte au dos pour l'échelle
+    YW = Y + 1.2; Ro = AP + .5; Rv = Ro / math.cos(math.pi / 8)
+    for k in range(8):
+        b = k * math.pi / 4 + math.pi / 8; rr = AP + .25; Lt = 2 * Ro * math.tan(math.pi / 8) + .02
+        a = k * math.pi / 4
+        poutre((math.cos(a) * (R + .04), YW - .45, math.sin(a) * (R + .04)), (math.cos(a) * (Rv - .05), YW - .01, math.sin(a) * (Rv - .05)), .05, .05, 'graphite', 'console')
+    cyl(Rv, .04, 0, YW, 0, 'acierC', 8, 0, 'passerelle', lisse=False); cyl(Rv + .02, .07, 0, YW - .03, 0, 'graphite', 8, 0, 'rivePasserelle', lisse=False)
+    _creuser_cyl(R + .03, YW - .2, YW + .2, ('passerelle',)); _creuser_cyl(Rv - .04, YW - .2, YW + .2, ('rivePasserelle',))
+    for k in range(16):                                   # lattes du caillebotis
+        b = k * math.pi / 8 + math.pi / 16
+        poutre((math.cos(b) * (R + .08), YW + .045, math.sin(b) * (R + .08)), (math.cos(b) * (AP + .45), YW + .045, math.sin(b) * (AP + .45)), .03, .01, 'grille', 'latte')
+    V = lambda k: (math.cos(k * math.pi / 4) * Rv, math.sin(k * math.pi / 4) * Rv)
+    p0, p1 = V(6), V(7); q0, q1 = V(5), V(6)
+    pts = [(p0[0] + (p1[0] - p0[0]) * .22, p0[1] + (p1[1] - p0[1]) * .22)] + [V(k) for k in range(7, 14)] + [(q1[0] + (q0[0] - q1[0]) * .22, q1[1] + (q0[1] - q1[1]) * .22)]
+    garde_corps(pts, YW + .04, .42, 'graphite', .016)
+    echelle(0, -W / 2 - .02, B, YW + .45, '-z', True, 'graphite')
+    echelle(0, -R - .12, YW + .04, Y2 + .3, '-z', False, 'graphite')
+    # élévateur à minerai (coin avant gauche) : colonne, trémie ouverte garnie, goulotte vers la tour
+    ex, ez = -1.22, 1.22
+    box(.42, .62, .42, ex, Y, ez, 'coqueF', .03, 'elevateur'); box(.44, .06, .44, ex, Y + .3, ez, 'orange', 0, 'bandeElev')
+    box(.5, .26, .5, ex, Y + .62, ez, 'graphite', .02, 'tremieF'); box(.4, .02, .4, ex, Y + .86, ez, 'noir', 0, 'fondTremieF')
+    for k, (dx, dz) in enumerate(((-.08, -.06), (.09, .05), (-.04, .1), (.08, -.09), (0, 0))):
+        roc(.08, ex + dx, Y + .86, ez + dz, 'minFer', seed=k + 11, sub=1, nom='minTremie')
+    poutre((ex + .2, Y + .72, ez - .2), (-.66, Y + .55, .66), .18, .1, 'graphite', 'goulotteF')
+    box(.3, .3, .1, -.8, Y + .4, .8, 'graphite', .02, 'trappeTour', math.pi / 4)
+    # coulée : trou de coulée à droite, rigole rougeoyante sur le toit, chute contre le mur, refroidisseur près de la sortie
+    zc = -.82
+    box(.24, .24, .2, .88, Y + .3, zc, 'graphite', .02, 'trouCoulee'); box(.1, .1, .04, 1.0, Y + .37, zc, 'braise', 0, 'feuCoulee')
+    box(.72, .1, .2, 1.3, Y + .26, zc, 'graphite', .01, 'rigole'); box(.68, .02, .12, 1.3, Y + .35, zc, 'braise', 0, 'metalRigole')
+    box(.2, Y + .36 - (B + .62), .22, 1.72, B + .62, zc, 'graphite', .01, 'chuteC'); box(.04, Y + .26 - (B + .62), .12, 1.83, B + .66, zc, 'braise', 0, 'metalChute')
+    box(.56, .6, .38, 1.9, B, zc - .02, 'coqueF', .03, 'refroidisseur'); box(.58, .05, .4, 1.9, B + .6, zc - .02, 'graphite', .01, 'couvRefroid')
+    ouies(2.19, B + .3, zc - .02, 3, 'z', .28)
+    # façade : porte à hublot et lampe, ouïes, écrans, petite conduite
+    xp = -.75
+    _percer(xp, W / 2, 0, B - .01, B + .9, .5, noms=('bandeC', 'jupeC'))
+    box(.46, .88, .05, xp, B, Zf, 'graphite', .02, 'cadrePorte'); box(.36, .8, .04, xp, B, Zf + .02, 'coqueF', .02, 'porteF')
+    box(.14, .1, .02, xp, B + .58, Zf + .045, 'vitre', 0, 'hublotPorte'); box(.2, .05, .04, xp, B + .96, Zf + .02, 'lampe', 0, 'lampePorte')
+    for x in (.25, .85):
+        box(.46, .3, .04, x, B + .8, Zf, 'graphite', .01, 'cadreOuies')
+        for k in range(3): box(.4, .035, .02, x, B + .85 + k * .08, Zf + .025, 'grille', 0, 'ouieF')
+        box(.4, .24, .04, x, B + .38, Zf, 'graphite', .01, 'cadreEcran'); box(.34, .18, .02, x, B + .41, Zf + .025, 'ecran', 0, 'ecranF')
+    box(.16, .2, .06, -1.3, B + .45, Zf, 'coqueF', .01, 'boitierF')
+    conduite([(-1.3, B + .45, Zf + .05), (-1.3, B + .2, Zf + .05), (-1.05, B + .2, Zf + .05)], .03, 'graphite')
+    # côté droit : armoire de commande à côté de la coulée
+    Xd = W / 2 + .015
+    box(.05, .5, .4, Xd, B + .25, .95, 'graphite', .01, 'cadreEcranD'); box(.02, .3, .3, Xd + .03, B + .4, .95, 'ecran', 0, 'ecranD')
+    # côté gauche : grille
+    Xg = -W / 2 - .015
+    box(.04, .3, .6, Xg, B + .75, -.95, 'graphite', .01, 'cadreGrilleG')
+    for k in range(3): box(.02, .035, .52, Xg - .025, B + .8 + k * .08, -.95, 'grille', 0, 'ouieG')
+    # dos : ouïes, deux boîtiers électriques, conduites
+    Zd = -W / 2 - .02
+    for x in (-.95, .5):
+        box(.6, .3, .04, x, B + .75, Zd, 'graphite', .01, 'cadreOuiesA')
+        for k in range(3): box(.54, .035, .02, x, B + .8 + k * .08, Zd - .025, 'grille', 0, 'ouieA')
+    for x in (1.0, 1.3):
+        box(.2, .34, .08, x, B + .55, Zd - .02, 'coqueF', .01, 'boitierA'); box(.08, .03, .02, x, B + .8, Zd - .07, 'cyan', 0, 'voyantA')
+        conduite([(x, B + .55, Zd - .04), (x, B + .1, Zd - .04)], .025, 'graphite')
+    conduite([(-1.35, B + .35, Zd - .05), (-.4, B + .35, Zd - .05), (-.4, B + .6, Zd - .05)], .04, 'acierC')
+    voyant(W / 2 - .15, Y + .06, W / 2 - .15); voyant(-W / 2 + .15, Y + .06, -W / 2 + .15)
     bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('minFer', 'roc'))
     bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('acierC', 'lingot'))
+    yp = B + .006; e = 2.13
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hachures((sx * e, sz * e), (sx * (e - .7), sz * e), .16, yp); hachures((sx * e, sz * (e - .12)), (sx * e, sz * (e - .6)), .16, yp)
+    dalles(4.2, 4.2, B)
 
 # ---------------------------------------------------------------- assembleuse I (6 × 5) : boîte vitrée, presse qui va et vient
 def c_assembleuse():
@@ -1753,7 +1822,7 @@ MODELES = {
     'foreuse': (c_foreuse, dict(taille=2048, relief=True)),
     'forestiere': (forestiere, dict(taille=2048, relief=True)),
     'fonderie': (c_fonderie, dict(taille=2048, relief=True)),
-    'fonderie2': (c_fonderie2, dict(taille=1024)),
+    'fonderie2': (c_fonderie2, dict(taille=2048, relief=True)),
     'cimenterie': (cimenterie, dict(taille=2048, relief=True)),
     'assembleuse1': (c_assembleuse, dict(taille=2048, relief=True)),
     'assembleuse': (c_assembleuse2, dict(taille=2048, relief=True)),
