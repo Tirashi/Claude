@@ -889,15 +889,30 @@ def centrale():
 
 # ---------------------------------------------------------------- poteau (1 × 1) et pylône (1 × 1)
 def poteau():
-    cyl(.17, .12, 0, 0, 0, 'graphite', 12, .02, 'piedP')
-    cyl(.07, 4.0, 0, .12, 0, 'coqueF', 12, .01, 'mat', r2=.055)
+    """poteau électrique (1 × 1). 18/12 : retouché d'après la planche de Nano Banana : dalle de béton, platine boulonnée
+    à goussets, boîtier de raccordement à voyant d'où monte un câble agrippé au mât jusqu'aux isolateurs de la traverse
+    (mêmes points d'accroche des câbles du jeu), jambes de force sous la traverse, plaque de danger"""
+    cyl(.3, .06, 0, 0, 0, 'betonC', 20, .015, 'dalleP')
+    cyl(.17, .06, 0, .06, 0, 'graphite', 16, .01, 'piedP')
+    for k in range(6):
+        a = k * math.pi / 3; cyl(.02, .03, math.cos(a) * .13, .12, math.sin(a) * .13, 'acierC', 6, 0, 'boulonP')
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4; box(.1, .1, .015, math.cos(a) * .1, .12, math.sin(a) * .1, 'graphite', 0, 'gousset', -a)
+    cyl(.07, 3.88, 0, .12, 0, 'coqueF', 12, .01, 'mat', r2=.055)
     cyl(.068, .06, 0, 2.2, 0, 'lumBleu', 12, 0, 'feuP')
     box(.1, .1, 1.0, 0, 3.9, 0, 'graphite', .01, 'traverse')
+    for sz in (-1, 1): poutre((0, 3.55, 0), (0, 3.9, sz * .32), .04, .04, 'graphite', 'jambeForce')
+    box(.08, .14, .1, 0, 3.78, 0, 'graphite', .01, 'collierT')
     for z in (-.42, 0, .42):
         cyl(.035, .12, 0, 4.0, z, 'coque', 10, .005, 'isolateur')
-        for k in range(2): cyl(.06, .02, 0, 4.03 + k * .05, z, 'blanc', 12, 0, 'disque')
-    box(.05, .12, .1, .07, 1.6, 0, 'jaune', 0, 'plaque')
-
+        for k in range(3): cyl(.06, .02, 0, 4.02 + k * .045, z, 'blanc', 12, 0, 'disque')
+    # boîtier de raccordement et câble qui monte jusqu'aux isolateurs
+    box(.08, .22, .14, .1, .8, 0, 'coqueF', .01, 'boitierP'); box(.01, .04, .06, .145, .96, 0, 'cyan', 0, 'voyantP')
+    tube([(.1, .8, 0), (.09, .6, 0), (.06, .45, 0)], .016, 'noir', 'cableBas', 2)
+    tube([(.1, 1.02, 0), (.085, 1.2, 0), (.075, 3.6, 0), (.075, 3.85, .04)], .016, 'noir', 'cableP', 2)
+    for y in (1.5, 2.0, 2.6, 3.1, 3.5): cyl(.078, .03, 0, y, 0, 'graphite', 12, 0, 'collierC')
+    for z in (-.42, .42): courbe([(.06, 3.95, .04 if z > 0 else -.04), (.06, 4.05, z * .6), (0, 4.08, z)], .012, 'noir', 'cableIso', 2, 8)
+    box(.05, .14, .1, .065, 1.6, 0, 'jaune', 0, 'plaque'); box(.052, .04, .04, .067, 1.65, 0, 'noir', 0, 'eclairP')
 def pylone():
     box(.9, .15, .9, 0, 0, 0, 'graphite', .03, 'socle')
     cyl(.28, 6.4, 0, .15, 0, 'coque', 6, .02, 'mat', r2=.12, lisse=False)
@@ -1858,7 +1873,7 @@ MODELES = {
     'assembleuse': (c_assembleuse2, dict(taille=2048, relief=True)),
     'eolienne': (eolienne, dict(taille=2048, relief=True)),
     'centrale': (centrale, dict(taille=1024)),
-    'poteau': (poteau, dict(taille=512)),
+    'poteau': (poteau, dict(taille=512, relief=True)),
     'pylone': (pylone, dict(taille=512)),
     'hangar': (hangar, dict(taille=1536)), 'hangar2': (hangar2, dict(taille=1536)), 'tourlog': (tourlog, dict(taille=1024)),
     'centralebois': (centralebois, dict(taille=2048, relief=True)), 'pompe': (pompe, dict(taille=1024, relief=True)), 'vapeur': (vapeur, dict(taille=2048, relief=True)), 'panneau': (panneau, dict(taille=512)),
