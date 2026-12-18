@@ -809,4 +809,8 @@ Plus de charbon ni de bois pour le courant ; le **pétrole** ne sert qu'aux mat�
 - Le rythme du concurrent (fixe, ou qui réagit à notre avance ?).
 - Où ancrer l'ascenseur sur l'île ; les déchets de la fission.
 
+**Réponses du 18/12** : **6 phases** ; une partie dure **plusieurs heures** ; titre de travail **Orbital Corp** (à confirmer) ; le concurrent avance à un **rythme fixe**, en trois difficultés (facile, moyen, difficile).
+
+**Arbre v3 du 18/12** ([même lien](https://claude.ai/artifact/NxgbaP8VRX8g1w9jh36Vqh), à valider) : paliers Fondations (fer, béton, plaques, engrenages ; éolien et solaire), Ancrage (cuivre, verre, circuits, aimants, moteur électrique, batteries), Tour (acier, poutres, silicium, semi-conducteurs ; géothermie), Câble (pétrole → plastique + résine à la raffinerie, fibre de carbone, microcontrôleurs, fabricateur), Grimpeurs (câble tressé, moteur linéaire, grimpeur ; uranium et fission), Station (terres rares, supraconducteurs, processeurs, modules de station, cœurs de fusion ; fusion). Paquets I à VI, un par palier. Dix recettes alternatives d'exemple chez cinq clients (compagnie minière, électronique, chantier naval, bâtisseur de tours, laboratoire spatial). Questions : usage du bois, pétrole au palier 4, paquet VI.
+
 **Prochaines étapes** : 1. refaire l'arbre des recettes (énergies, phases, recettes alternatives) ; 2. maquette 21 : la boucle en accéléré (l'ascenseur qui monte, la tour rivale à l'horizon, un contrat au port) ; 3. programmer.

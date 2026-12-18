@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avant l'hiver : l'arbre des recettes</title>
-<meta name="claude:search" content="Arbre des recettes proposé pour un jeu d'usine en 3D : des ressources brutes de l'île aux pièces que demande chaque étape de la fusée. On clique sur un objet pour voir sa chaîne en amont et ce qui l'utilise, et on filtre par palier. Schéma en colonnes façon arbre technologique de Satisfactory ou Factorio, sur fond graphite.">
+<title>Orbital Corp : l'arbre des recettes</title>
+<meta name="claude:search" content="Arbre des recettes proposé pour un jeu d'usine en 3D : des ressources brutes de l'île aux pièces que demande chaque phase d'un ascenseur orbital, avec les recettes alternatives des contrats du port. On clique sur un objet pour voir sa chaîne en amont et ce qui l'utilise, et on filtre par palier. Schéma en colonnes façon arbre technologique de Satisfactory ou Factorio, sur fond graphite.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ p{margin:6px 0;max-width:72ch}
 .n b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n small{display:block;font-size:12.5px;color:var(--mu)}
 .n.res{background:light-dark(#dfe3e7,#2a2f37)}
-.n.fus{border:2px solid var(--or)}
+.n.fus{border:2px solid var(--or)}.n.fus small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n.neuf small i{color:var(--or);font-style:normal;font-weight:600}
 .n.dim{opacity:.22}.n.sel{outline:2px solid var(--cy)}.n.hl{border-color:var(--cy)}
 path.e{fill:none;stroke:var(--ln);stroke-width:1.3;transition:opacity .15s}
@@ -51,78 +51,90 @@ main{max-width:1240px;margin:auto;padding:0 20px 60px}
 </head>
 <body>
 <header>
-<h1>L'arbre des recettes, des ressources de l'île à la fusée du départ</h1>
-<p>Proposition à valider : <b>six paliers</b>, un par étape de la fusée ; chacun oblige à monter une nouvelle chaîne et une nouvelle source d'énergie. Les recettes gardent deux ou trois ingrédients au plus. <span class="mu">Clique sur un objet pour voir sa chaîne en amont (ce qu'il faut) et en aval (ce qui l'utilise).</span></p>
+<h1>Orbital Corp : l'arbre des recettes, des ressources de l'île à l'ascenseur orbital</h1>
+<p>Concept v3 : <b>six phases de l'ascenseur</b>, chacune ouvre un palier. Recherche par laboratoires (un paquet par palier), recettes alternatives gagnées aux contrats du port, énergie en quatre étages. Deux ou trois ingrédients au plus par recette. <span class="mu">Clique sur un objet pour voir sa chaîne en amont (ce qu'il faut) et en aval (ce qui l'utilise).</span></p>
 <div class="bar" id="paliers"></div>
 </header>
 <div class="wrap"><div id="arbre"></div></div>
 <main>
 <div id="fiche"><h3>Choisis un objet dans l'arbre</h3><p class="mu">Sa recette, sa machine, le palier où il arrive et tout ce qui en dépend s'afficheront ici.</p></div>
 
-<h2>Les six étapes de la fusée</h2>
+<h2>Les six phases de l'ascenseur</h2>
+<p>Chaque phase est une grosse livraison au chantier de l'ascenseur ; le câble monte, et le palier suivant s'ouvre. Le concurrent, sur l'île voisine, bâtit les mêmes phases à un rythme fixe (facile, moyen ou difficile). Partie de plusieurs heures.</p>
 <div class="grid" id="etapes"></div>
 
-<h2>Les machines : huit nouvelles (plus les centrales au mazout et nucléaire)</h2>
+<h2>Les recettes alternatives du port</h2>
+<p>Trois contrats proposés à la fois, chacun par un client à spécialité ; récompense : <b>une recette au choix parmi deux</b>. Une alternative déplace le goulot, elle n'est jamais meilleure en tout.</p>
+<div class="grid" id="alts"></div>
+
+<h2>Les machines</h2>
 <p>Règle simple pour les fabriques : <b>un ingrédient → assembleuse I</b>, <b>deux → assembleuse II</b>, <b>trois → fabricateur</b>. Les matières premières passent dans des machines de transformation dédiées.</p>
 <div class="grid" id="machines"></div>
 
-<h2>L'énergie : quatre étages, plus de champs solaires</h2>
-<p>Chaque source a une raison d'être que la précédente n'a pas : on change parce qu'on y est poussé, pas parce qu'un bouton le propose. Les <b>champs solaires au sol sont retirés</b> (la cellule solaire reste, pour les panneaux orbitaux de la fusée). La fusée brûle d'abord du <b>kérosène</b>, puis de l'<b>hydrogène et de l'oxygène liquides</b> pour le départ.</p>
+<h2>L'énergie : quatre étages, la place comme contrainte</h2>
+<p>L'île a une taille fixe : le renouvelable est gratuit mais mange le terrain dont l'usine a besoin. Chaque étage suivant donne plus de courant sur moins de place. Plus de bois ni de charbon pour le courant ; le pétrole ne sert qu'aux matériaux.</p>
 <div class="grid" id="energie"></div>
 
 <h2>Questions à trancher</h2>
 <ul class="q">
-<li><b>La centrale à bois</b> : la garder comme petit démarrage (sans eau), ou la fondre dans la centrale à vapeur qui brûlerait bois <i>ou</i> charbon (un étage de moins) ?</li>
-<li><b>Le pas de tir solaire</b> de l'étape 5 reste (une arme, pas une source de courant) ?</li>
-<li><b>L'oxygène</b> de l'électrolyse : seulement pour la fusée, ou aussi un bonus à l'aciérie (acier plus rapide) pour lui donner un débouché ?</li>
-<li><b>Les quantités</b> des étapes sont un premier jet : on les règlera palier par palier, en jouant.</li>
+<li><b>Le bois</b> n'a plus d'usage dans la chaîne (ni courant, ni recette) : il ne sert qu'aux contrats du port et aux premiers chantiers ; ou lui trouver une recette (palettes, coffrages du béton) ?</li>
+<li><b>Le câble</b> fait de fibre de carbone (charbon + résine du pétrole) : d'accord pour que le pétrole arrive au palier 4, avec le câble ?</li>
+<li><b>Le paquet VI</b> : utile pour la recherche après la dernière phase (optimisations, cosmétiques), ou on s'arrête au paquet V ?</li>
+<li><b>Les quantités</b> sont un premier jet, à régler au simulateur puis en jouant.</li>
 </ul>
 <p class="mu">Quantités et recettes provisoires ; rien n'est encore programmé.</p>
 </main>
 <script>
 {
-const PAL=[null,{nom:'Observation'},{nom:'Alerte'},{nom:'Frappe'},{nom:'Frappe +'},{nom:'Solaire'},{nom:'Départ'}];
+const PAL=[null,{nom:'Fondations'},{nom:'Ancrage'},{nom:'Tour'},{nom:'Câble'},{nom:'Grimpeurs'},{nom:'Station'}];
 const M={
-  foreuse:{nom:'Foreuse',p:1},forestiere:{nom:'Exploitation forestière',p:1},pompe:{nom:'Pompe à eau',p:2},puits:{nom:'Puits de pétrole',p:4,neuf:1,d:'Posé sur une nappe de pétrole, il le pousse dans les conduites.'},
+  foreuse:{nom:'Foreuse',p:1},forestiere:{nom:'Exploitation forestière',p:1},pompe:{nom:'Pompe à eau',p:3},puits:{nom:'Puits de pétrole',p:4,neuf:1,d:'Posé sur une nappe de pétrole, il le pousse dans les conduites.'},
   fonderie:{nom:'Fonderie',p:1},cimenterie:{nom:'Cimenterie',p:1},presse:{nom:'Presse',p:1},asm1:{nom:'Assembleuse I',p:1},
   trefilerie:{nom:'Tréfilerie',p:2},asm2:{nom:'Assembleuse II',p:2},
   verrerie:{nom:'Verrerie',p:2,neuf:1,d:'Fond le sable siliceux en verre.'},
   acierie:{nom:'Aciérie',p:3,neuf:1,d:'Fer et charbon donnent l\'acier ; deux trappes d\'entrée.'},
   fourarc:{nom:'Four à arc',p:3,neuf:1,d:'Sable et charbon donnent le silicium ; gros consommateur de courant.'},
-  fabricateur:{nom:'Fabricateur',p:3,neuf:1,d:'Trois trappes d\'entrée, pour les pièces à trois ingrédients.'},
-  distillation:{nom:'Tour de distillation',p:4,neuf:1,d:'Sépare le pétrole en kérosène et en mazout, toujours les deux à la fois : si l\'un des deux s\'accumule, la tour s\'arrête.'},
-  chimie:{nom:'Usine chimique',p:4,neuf:1,d:'Mazout → plastique au palier 4 ; au palier 6, électrolyse de l\'eau en hydrogène et oxygène, très gourmande en courant.'},
-  enrichisseur:{nom:'Enrichisseur',p:6,neuf:1,d:'Uranium et eau donnent le combustible de la centrale nucléaire.'}};
-const RES=[['bois','Bois',1,'forestiere'],['fer','Fer',1,'foreuse'],['calcaire','Calcaire',1,'foreuse'],['charbon','Charbon',1,'foreuse'],['cuivre','Cuivre',2,'foreuse'],
-  ['sable','Sable siliceux',2,'foreuse'],['eau','Eau',2,'pompe'],['petrole','Pétrole',4,'puits'],['uranium','Uranium',6,'foreuse'],['terres','Terres rares',6,'foreuse']];
+  raffinerie:{nom:'Raffinerie',p:4,neuf:1,d:'Une tour de distillation bien visible ; sort toujours deux produits : plastique et résine. Si l\'un s\'accumule, elle s\'arrête.'},
+  fabricateur:{nom:'Fabricateur',p:4,neuf:1,d:'Trois trappes d\'entrée, pour les pièces à trois ingrédients.'},
+  enrichisseur:{nom:'Enrichisseur',p:5,neuf:1,d:'Uranium et eau donnent le combustible de la centrale à fission.'}};
+const RES=[['bois','Bois',1,'forestiere'],['fer','Fer',1,'foreuse'],['calcaire','Calcaire',1,'foreuse'],['cuivre','Cuivre',2,'foreuse'],['sable','Sable siliceux',2,'foreuse'],
+  ['charbon','Charbon',3,'foreuse'],['eau','Eau',3,'pompe'],['petrole','Pétrole',4,'puits'],['uranium','Uranium',5,'foreuse'],['terres','Terres rares',6,'foreuse']];
 // objets : id, nom, palier, machine, ingrédients {id:qté}, nombre obtenu
 const IT=[
   ['lingot','Lingot de fer',1,'fonderie',{fer:1},1],['beton','Béton',1,'cimenterie',{calcaire:1},1],['plaque','Plaque',1,'presse',{lingot:3},2],
-  ['engrenage','Engrenage',1,'asm1',{lingot:2},1],['paquet1','Paquet I',1,'asm1',{lingot:2},1],['munitions','Munitions',1,'asm1',{lingot:1},2],
+  ['engrenage','Engrenage',1,'asm1',{lingot:2},1],['paquet1','Paquet I',1,'asm1',{engrenage:2},1],
   ['lcuivre','Lingot de cuivre',2,'fonderie',{cuivre:1},1],['fil','Fil de cuivre',2,'trefilerie',{lcuivre:1},2],['verre','Verre',2,'verrerie',{sable:2},1],
-  ['circuit','Circuit imprimé',2,'asm2',{plaque:1,fil:3},1],['aimant','Aimant',2,'asm2',{lingot:1,fil:2},1],['paquet2','Paquet II',2,'asm2',{plaque:1,beton:2},1],
+  ['circuit','Circuit imprimé',2,'asm2',{plaque:1,fil:3},1],['aimant','Aimant',2,'asm2',{lingot:1,fil:2},1],['moteur','Moteur électrique',2,'asm2',{engrenage:2,aimant:1},1],
+  ['batterie','Batterie',2,'asm2',{lcuivre:2,plaque:1},1],['paquet2','Paquet II',2,'asm2',{circuit:1,aimant:1},1],
   ['acier','Acier',3,'acierie',{lingot:2,charbon:1},1],['poutre','Poutre d\'acier',3,'presse',{acier:2},1],['silicium','Silicium',3,'fourarc',{sable:2,charbon:1},1],
-  ['semi','Semi-conducteur',3,'asm2',{silicium:1,fil:2},1],['moteur','Moteur',3,'fabricateur',{engrenage:2,aimant:2,acier:1},1],
-  ['kerosene','Kérosène',4,'distillation',{petrole:2},1],['mazout','Mazout',4,'distillation',{petrole:2},1],['plastique','Plastique',4,'chimie',{mazout:2},1],
-  ['micro','Microcontrôleur',4,'fabricateur',{circuit:1,semi:2,plastique:1},1],['reacteur','Réacteur de fusée',4,'fabricateur',{poutre:4,moteur:2,micro:2},1],
-  ['cellule','Cellule solaire',5,'fabricateur',{silicium:1,verre:1,fil:2},1],['batterie','Batterie',5,'asm2',{lcuivre:2,plastique:1},1],
-  ['panneau','Panneau orbital',5,'asm2',{cellule:6,poutre:1},1],
-  ['combustible','Combustible nucl.',6,'enrichisseur',{uranium:2,eau:4},1],['hydrogene','Hydrogène liquide',6,'chimie',{eau:3},2],['oxygene','Oxygène liquide',6,'chimie',{eau:3},1],['supra','Supraconducteur',6,'asm2',{terres:1,lcuivre:2},1],
-  ['processeur','Processeur',6,'asm2',{micro:2,supra:1},1],['paquet3','Paquet III',6,'asm2',{terres:1,circuit:2},1],
-  ['ionique','Moteur ionique',6,'fabricateur',{reacteur:1,supra:4,processeur:2},1]];
+  ['semi','Semi-conducteur',3,'asm2',{silicium:1,fil:2},1],['paquet3','Paquet III',3,'asm2',{semi:1,poutre:1},1],
+  ['plastique','Plastique',4,'raffinerie',{petrole:2},1],['resine','Résine',4,'raffinerie',{petrole:2},1],
+  ['fibre','Fibre de carbone',4,'asm2',{charbon:2,resine:1},1],['micro','Microcontrôleur',4,'fabricateur',{circuit:1,semi:2,plastique:1},1],
+  ['paquet4','Paquet IV',4,'asm2',{micro:1,fibre:2},1],
+  ['cable','Câble tressé',5,'asm2',{fibre:4,acier:1},1],['lineaire','Moteur linéaire',5,'fabricateur',{moteur:2,aimant:4,micro:1},1],
+  ['grimpeur','Grimpeur',5,'fabricateur',{lineaire:2,batterie:4,poutre:4},1],['combustible','Combustible de fission',5,'enrichisseur',{uranium:2,eau:4},1],
+  ['paquet5','Paquet V',5,'asm2',{lineaire:1,cable:1},1],
+  ['supra','Supraconducteur',6,'asm2',{terres:1,lcuivre:2},1],['processeur','Processeur',6,'asm2',{micro:2,supra:1},1],
+  ['module','Module de station',6,'fabricateur',{poutre:6,verre:4,processeur:2},1],['coeur','Cœur de fusion',6,'fabricateur',{supra:6,processeur:4,acier:8},1],
+  ['paquet6','Paquet VI',6,'asm2',{processeur:1,supra:1},1]];
 const ET=[
-  ['f1','1. Observation',1,{plaque:20,beton:20,engrenage:20},'la mini-carte et une portion de recherche'],
-  ['f2','2. Alerte',2,{circuit:60,verre:60,aimant:40},'les attaques annoncées plus tôt, une portion de recherche'],
-  ['f3','3. Frappe',3,{moteur:30,semi:60,poutre:120},'les frappes orbitales'],
-  ['f4','4. Frappe +',4,{reacteur:20,micro:60,kerosene:200},'plus de frappes orbitales'],
-  ['f5','5. Solaire',5,{panneau:60,batterie:120,reacteur:20,kerosene:300},'un pas de tir qui envoie des panneaux en continu'],
-  ['f6','6. Départ',6,{ionique:40,processeur:100,hydrogene:400,oxygene:200},'tout le monde quitte l\'île : fin de la partie']];
-const REC=['rech','Recherche',1,{paquet1:1,paquet2:1,paquet3:1},'les laboratoires consomment les paquets'];
-const EN=[[1,'Vent, puis bois','Le démarrage : éoliennes (gratuites mais faibles, selon le vent) et centrale à bois (sans eau). Assez pour le fer, le béton et la première fusée ; les forêts proches finissent par manquer.'],
-  [2,'Vapeur au charbon','La vraie base du milieu de partie : pompe, conduites, centrale à vapeur (60 kW). Elle tiendra jusqu\'au palier 3 en en posant plusieurs ; l\'aciérie et le four à arc la mangent vite.'],
-  [4,'Mazout','Pas un choix : la tour de distillation sort autant de mazout que de kérosène. Le plastique n\'en prend qu\'une partie ; le reste doit brûler dans la centrale au mazout, sinon la tour s\'arrête. Le courant vient avec le kérosène.'],
-  [6,'Nucléaire','L\'électrolyse de l\'eau en hydrogène et oxygène pour la fusée du départ demande un courant énorme : une centrale nucléaire, nourrie par l\'enrichisseur, est la seule à suivre.']];
-const ENU={bois:'brûlé dans la centrale à bois',charbon:'brûlé dans la centrale à vapeur',eau:'vapeur des centrales',mazout:'brûlé dans la centrale au mazout (le reste du mazout)',combustible:'centrale nucléaire (sa seule utilité)'};
+  ['f1','1. Fondations',1,{beton:400,plaque:200,engrenage:100},'le palier 2 : cuivre, verre, circuits, batteries'],
+  ['f2','2. Ancrage',2,{circuit:300,aimant:200,verre:300,moteur:100},'le palier 3 : acier, silicium, géothermie'],
+  ['f3','3. Tour d\'ancrage',3,{poutre:600,semi:300,moteur:200},'le palier 4 : pétrole, fibre de carbone, fabricateur'],
+  ['f4','4. Le câble',4,{fibre:1000,micro:200,poutre:400},'le palier 5 : uranium, fission, grimpeurs'],
+  ['f5','5. Les grimpeurs',5,{grimpeur:50,cable:800,batterie:300},'le palier 6 : terres rares, supraconducteurs, fusion'],
+  ['f6','6. La station',6,{module:100,coeur:10,processeur:300,cable:1000},'la fin : l\'ascenseur est ouvert ; médaille selon l\'avance sur le concurrent']];
+const REC=['rech','Recherche',1,{paquet1:1,paquet2:1,paquet3:1,paquet4:1,paquet5:1,paquet6:1},'les laboratoires consomment les paquets et débloquent machines et améliorations du palier ouvert'];
+const EN=[[1,'Vent et soleil','Éoliennes (suivent le vent) et panneaux solaires (le jour), gratuits mais très gourmands en place. Au palier 2, des bancs de batteries (faits de batteries) passent la nuit et les creux de vent.'],
+  [3,'Géothermie','Quelques sources chaudes placées sur la carte, comme des gisements : il faut aller les chercher et y tirer une ligne. Beaucoup de courant sur une petite emprise, mais en nombre limité.'],
+  [5,'Fission','Centrale à fission nourrie par l\'enrichisseur (uranium + eau) : énorme puissance sur peu de place, une chaîne de combustible à tenir. Indispensable pour les grimpeurs et les supraconducteurs.'],
+  [6,'Fusion','La récompense : une centrale à fusion bâtie avec des cœurs de fusion, qui ne consomme que de l\'eau. De quoi finir la station sans compter.']];
+const ENU={bois:'pas de recette : contrats du port et premiers chantiers (question ouverte)',batterie:'bancs de batteries (stockage du courant renouvelable)',combustible:'centrale à fission (sa seule utilité)',coeur:'aussi la construction de la centrale à fusion',eau:'combustible de la fission, puis seule consommation de la fusion'};
+const ALT=[['Compagnie minière','Économiser le minerai',[['Plaque rivetée','2 lingots + 1 béton → 3 plaques','moins de fer, plus de calcaire'],['Lingot pur','2 fer + 1 eau → 3 lingots','plus de rendement, il faut de l\'eau']]],
+  ['Firme d\'électronique','Variantes des circuits',[['Circuit au silicium','1 plaque + 1 silicium → 2 circuits','moins de cuivre, il faut le four à arc'],['Fil gainé','1 lingot de cuivre + 1 plastique → 4 fils','double le fil, demande du plastique']]],
+  ['Chantier naval','Autour de l\'acier',[['Acier coulé','3 lingots + 1 béton → 2 aciers','sans charbon, plus de fer'],['Poutre légère','1 acier + 1 fibre → 2 poutres','moins d\'acier, prend de la fibre']]],
+  ['Bâtisseur de tours','Béton et fondations',[['Béton armé','2 calcaires + 1 lingot → 4 bétons','plus de béton, prend du fer'],['Béton prompt','calcaire + sable → 2 bétons','sans fer, sable en plus']]],
+  ['Laboratoire spatial','Pièces avancées',[['Aimant aux terres rares','1 terres rares + 1 lingot → 3 aimants','beaucoup plus rapide, ressource rare'],['Batterie au silicium','1 silicium + 1 plastique → 2 batteries','sans cuivre']]]];
 
 const N={},E=[];
 const nm=id=>N[id]?N[id].nom:id;
@@ -141,7 +153,7 @@ const CW=168,GX=58,CH=50,GY=12,TOP=26;
 const H=Math.max(...cols.map(c=>c.length))*(CH+GY);
 const A=document.getElementById('arbre');
 A.style.width=(cols.length*(CW+GX)-GX)+'px';A.style.height=(H+TOP)+'px';
-const TIT=['Ressources','Matières','Pièces','Composants','Ensembles','Grands ensembles','Sommet','Étapes de la fusée'];
+const TIT=['Ressources','Matières','Pièces','Composants','Ensembles','Grands ensembles','Sommet','Phases de l\'ascenseur'];
 let html='',pos={};
 cols.forEach((c,i)=>{const x=i*(CW+GX),y0=TOP+(H-c.length*(CH+GY))/2;
   html+=`<div class="col-t" style="left:${x}px">${i===cols.length-1?TIT[7]:(TIT[i]||'')}</div>`;
@@ -168,7 +180,7 @@ function fiche(id){const n=N[id],f=document.getElementById('fiche');
   const rec=Object.entries(n.inp).map(([r,q])=>q+' '+nm(r).toLowerCase()).join(' + ');
   const pl=`<span class="dot" style="background:var(--p${n.p})"></span> palier ${n.p} · ${PAL[n.p].nom}`;
   if(n.t==='res')f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ressource brute, extraite par : ${M[n.m].nom}.</p><p>Sert à : ${us.join(', ')}.</p>${ENU[id]?'<p>Énergie : '+ENU[id]+'.</p>':''}`;
-  else if(n.t==='fus')f.innerHTML=`<h3>${n.nom}</h3><p>${pl}</p><p>${id==='rech'?'Consomme : ':'Chargement : '}${rec}.</p><p class="mu">Apporte : ${n.don}.</p>`;
+  else if(n.t==='fus')f.innerHTML=`<h3>${n.nom}</h3><p>${pl}</p><p>${id==='rech'?'Consomme : ':'Livraison : '}${rec}.</p><p class="mu">Apporte : ${n.don}.</p>`;
   else f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ${M[n.m].nom}${M[n.m].neuf?' <span class="tag">nouvelle machine</span>':''}</p><p>Recette : ${rec} → ${n.n} ${n.nom.toLowerCase()}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>${ENU[id]?'<p>Énergie : '+ENU[id]+'.</p>':''}`}
 A.addEventListener('click',e=>{const el=e.target.closest('.n');if(!el)return;const id=el.dataset.id;sel=sel===id?null:id;peindre();if(sel)fiche(sel)});
 A.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();el.click()}}});
@@ -178,6 +190,7 @@ PB.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 document.getElementById('etapes').innerHTML=ET.map(([id,nom,p,need,don])=>`<div class="carte"><h3><span class="dot" style="background:var(--p${p})"></span>${nom}</h3><ul>${Object.entries(need).map(([r,q])=>`<li>${q} ${nm(r).toLowerCase()}</li>`).join('')}</ul><p class="mu">Apporte ${don}.</p></div>`).join('');
 const fab=m=>IT.filter(x=>x[3]===m).map(x=>x[1]).concat(RES.filter(x=>x[3]===m).map(x=>x[1]));
 document.getElementById('machines').innerHTML=Object.entries(M).sort((a,b)=>(b[1].neuf||0)-(a[1].neuf||0)||a[1].p-b[1].p).map(([k,m])=>`<div class="carte"><h3><span class="dot" style="background:var(--p${m.p})"></span>${m.nom}</h3>${m.neuf?'<span class="tag">Nouvelle · palier '+m.p+'</span>':'<span class="mu">Existe déjà</span>'}${m.d?'<p>'+m.d+'</p>':''}<p class="mu">Fait : ${fab(k).join(', ')}.</p></div>`).join('');
+document.getElementById('alts').innerHTML=ALT.map(([c,sp,rs])=>`<div class="carte"><h3>${c}</h3><span class="tag">${sp}</span><ul>${rs.map(([n,r,x])=>`<li><b>${n}</b> : ${r} <span class="mu">(${x})</span></li>`).join('')}</ul></div>`).join('');
 document.getElementById('energie').innerHTML=EN.map(([p,t,x])=>`<div class="carte"><h3><span class="dot" style="background:var(--p${p})"></span>${p}. ${t}</h3><p>${x}</p></div>`).join('');
 addEventListener('claude:export',e=>e.detail.setRows('#arbre',Object.values(N).map(n=>({Objet:n.nom,Palier:n.p,Machine:n.m&&M[n.m]?M[n.m].nom:'',Recette:Object.entries(n.inp).map(([r,q])=>q+' '+nm(r)).join(' + ')}))));
 peindre();
