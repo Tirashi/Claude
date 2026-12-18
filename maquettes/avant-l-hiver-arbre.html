@@ -62,19 +62,19 @@ main{max-width:1240px;margin:auto;padding:0 20px 60px}
 <h2>Les six étapes de la fusée</h2>
 <div class="grid" id="etapes"></div>
 
-<h2>Les machines : sept nouvelles</h2>
+<h2>Les machines : huit nouvelles (plus les centrales au mazout et nucléaire)</h2>
 <p>Règle simple pour les fabriques : <b>un ingrédient → assembleuse I</b>, <b>deux → assembleuse II</b>, <b>trois → fabricateur</b>. Les matières premières passent dans des machines de transformation dédiées.</p>
 <div class="grid" id="machines"></div>
 
-<h2>L'énergie qui suit chaque palier</h2>
+<h2>L'énergie : quatre étages, plus de champs solaires</h2>
+<p>Chaque source a une raison d'être que la précédente n'a pas : on change parce qu'on y est poussé, pas parce qu'un bouton le propose. Les <b>champs solaires au sol sont retirés</b> (la cellule solaire reste, pour les panneaux orbitaux de la fusée). La fusée brûle d'abord du <b>kérosène</b>, puis de l'<b>hydrogène et de l'oxygène liquides</b> pour le départ.</p>
 <div class="grid" id="energie"></div>
 
 <h2>Questions à trancher</h2>
 <ul class="q">
-<li><b>Le moteur change de recette</b> (engrenage + aimant + acier, au fabricateur) au lieu d'une plaque et quatre fils à l'assembleuse II : d'accord ?</li>
-<li><b>Le pétrole</b> arrive au palier 4 par les conduites déjà prêtes (raffinerie à deux recettes : plastique ou carburant). Faut-il une centrale au carburant, ou le pétrole ne sert-il qu'aux pièces et à la fusée ?</li>
-<li><b>Le nucléaire</b> au dernier palier seulement (uranium enrichi : combustible de la fusée et centrale nucléaire), ou dès le palier 5 ?</li>
-<li><b>Les noms</b> : supraconducteur, moteur ionique, panneau orbital, processeur… à garder, ou plus imagés ?</li>
+<li><b>La centrale à bois</b> : la garder comme petit démarrage (sans eau), ou la fondre dans la centrale à vapeur qui brûlerait bois <i>ou</i> charbon (un étage de moins) ?</li>
+<li><b>Le pas de tir solaire</b> de l'étape 5 reste (une arme, pas une source de courant) ?</li>
+<li><b>L'oxygène</b> de l'électrolyse : seulement pour la fusée, ou aussi un bonus à l'aciérie (acier plus rapide) pour lui donner un débouché ?</li>
 <li><b>Les quantités</b> des étapes sont un premier jet : on les règlera palier par palier, en jouant.</li>
 </ul>
 <p class="mu">Quantités et recettes provisoires ; rien n'est encore programmé.</p>
@@ -90,8 +90,9 @@ const M={
   acierie:{nom:'Aciérie',p:3,neuf:1,d:'Fer et charbon donnent l\'acier ; deux trappes d\'entrée.'},
   fourarc:{nom:'Four à arc',p:3,neuf:1,d:'Sable et charbon donnent le silicium ; gros consommateur de courant.'},
   fabricateur:{nom:'Fabricateur',p:3,neuf:1,d:'Trois trappes d\'entrée, pour les pièces à trois ingrédients.'},
-  raffinerie:{nom:'Raffinerie',p:4,neuf:1,d:'Le pétrole arrive par conduite ; deux recettes au choix : plastique ou carburant.'},
-  enrichisseur:{nom:'Enrichisseur',p:6,neuf:1,d:'Uranium et eau donnent le combustible nucléaire.'}};
+  distillation:{nom:'Tour de distillation',p:4,neuf:1,d:'Sépare le pétrole en kérosène et en mazout, toujours les deux à la fois : si l\'un des deux s\'accumule, la tour s\'arrête.'},
+  chimie:{nom:'Usine chimique',p:4,neuf:1,d:'Mazout → plastique au palier 4 ; au palier 6, électrolyse de l\'eau en hydrogène et oxygène, très gourmande en courant.'},
+  enrichisseur:{nom:'Enrichisseur',p:6,neuf:1,d:'Uranium et eau donnent le combustible de la centrale nucléaire.'}};
 const RES=[['bois','Bois',1,'forestiere'],['fer','Fer',1,'foreuse'],['calcaire','Calcaire',1,'foreuse'],['charbon','Charbon',1,'foreuse'],['cuivre','Cuivre',2,'foreuse'],
   ['sable','Sable siliceux',2,'foreuse'],['eau','Eau',2,'pompe'],['petrole','Pétrole',4,'puits'],['uranium','Uranium',6,'foreuse'],['terres','Terres rares',6,'foreuse']];
 // objets : id, nom, palier, machine, ingrédients {id:qté}, nombre obtenu
@@ -102,27 +103,26 @@ const IT=[
   ['circuit','Circuit imprimé',2,'asm2',{plaque:1,fil:3},1],['aimant','Aimant',2,'asm2',{lingot:1,fil:2},1],['paquet2','Paquet II',2,'asm2',{plaque:1,beton:2},1],
   ['acier','Acier',3,'acierie',{lingot:2,charbon:1},1],['poutre','Poutre d\'acier',3,'presse',{acier:2},1],['silicium','Silicium',3,'fourarc',{sable:2,charbon:1},1],
   ['semi','Semi-conducteur',3,'asm2',{silicium:1,fil:2},1],['moteur','Moteur',3,'fabricateur',{engrenage:2,aimant:2,acier:1},1],
-  ['plastique','Plastique',4,'raffinerie',{petrole:2},1],['carburant','Carburant',4,'raffinerie',{petrole:3},2],
+  ['kerosene','Kérosène',4,'distillation',{petrole:2},1],['mazout','Mazout',4,'distillation',{petrole:2},1],['plastique','Plastique',4,'chimie',{mazout:2},1],
   ['micro','Microcontrôleur',4,'fabricateur',{circuit:1,semi:2,plastique:1},1],['reacteur','Réacteur de fusée',4,'fabricateur',{poutre:4,moteur:2,micro:2},1],
   ['cellule','Cellule solaire',5,'fabricateur',{silicium:1,verre:1,fil:2},1],['batterie','Batterie',5,'asm2',{lcuivre:2,plastique:1},1],
   ['panneau','Panneau orbital',5,'asm2',{cellule:6,poutre:1},1],
-  ['combustible','Combustible nucl.',6,'enrichisseur',{uranium:2,eau:4},1],['supra','Supraconducteur',6,'asm2',{terres:1,lcuivre:2},1],
+  ['combustible','Combustible nucl.',6,'enrichisseur',{uranium:2,eau:4},1],['hydrogene','Hydrogène liquide',6,'chimie',{eau:3},2],['oxygene','Oxygène liquide',6,'chimie',{eau:3},1],['supra','Supraconducteur',6,'asm2',{terres:1,lcuivre:2},1],
   ['processeur','Processeur',6,'asm2',{micro:2,supra:1},1],['paquet3','Paquet III',6,'asm2',{terres:1,circuit:2},1],
   ['ionique','Moteur ionique',6,'fabricateur',{reacteur:1,supra:4,processeur:2},1]];
 const ET=[
   ['f1','1. Observation',1,{plaque:20,beton:20,engrenage:20},'la mini-carte et une portion de recherche'],
   ['f2','2. Alerte',2,{circuit:60,verre:60,aimant:40},'les attaques annoncées plus tôt, une portion de recherche'],
   ['f3','3. Frappe',3,{moteur:30,semi:60,poutre:120},'les frappes orbitales'],
-  ['f4','4. Frappe +',4,{reacteur:20,micro:60,carburant:200},'plus de frappes orbitales'],
-  ['f5','5. Solaire',5,{panneau:60,batterie:120,reacteur:20,carburant:300},'un pas de tir qui envoie des panneaux en continu'],
-  ['f6','6. Départ',6,{ionique:40,processeur:100,combustible:60,carburant:500},'tout le monde quitte l\'île : fin de la partie']];
+  ['f4','4. Frappe +',4,{reacteur:20,micro:60,kerosene:200},'plus de frappes orbitales'],
+  ['f5','5. Solaire',5,{panneau:60,batterie:120,reacteur:20,kerosene:300},'un pas de tir qui envoie des panneaux en continu'],
+  ['f6','6. Départ',6,{ionique:40,processeur:100,hydrogene:400,oxygene:200},'tout le monde quitte l\'île : fin de la partie']];
 const REC=['rech','Recherche',1,{paquet1:1,paquet2:1,paquet3:1},'les laboratoires consomment les paquets'];
-const EN=[[1,'Vent, puis bois','Éoliennes (5 kW, sillage) puis centrale à bois (10 kW) : de quoi tenir les premières lignes de fer et de béton.'],
-  [2,'Charbon et eau','Pompe, conduites et centrale à vapeur (60 kW) : la tréfilerie, la verrerie et les assembleuses II.'],
-  [3,'Plus de vapeur','Le four à arc et l\'aciérie demandent beaucoup : plusieurs centrales à vapeur, la pompe en fait tourner deux.'],
-  [4,'Pétrole','Raffinerie et conduites de pétrole ; une centrale au carburant possible (question ouverte).'],
-  [5,'Solaire','Champs solaires au sol, puis le pas de tir solaire : du courant que les pillards ne peuvent pas couper.'],
-  [6,'Nucléaire','Centrale nucléaire nourrie par l\'enrichisseur, pour la fusée du départ et l\'île du large.']];
+const EN=[[1,'Vent, puis bois','Le démarrage : éoliennes (gratuites mais faibles, selon le vent) et centrale à bois (sans eau). Assez pour le fer, le béton et la première fusée ; les forêts proches finissent par manquer.'],
+  [2,'Vapeur au charbon','La vraie base du milieu de partie : pompe, conduites, centrale à vapeur (60 kW). Elle tiendra jusqu\'au palier 3 en en posant plusieurs ; l\'aciérie et le four à arc la mangent vite.'],
+  [4,'Mazout','Pas un choix : la tour de distillation sort autant de mazout que de kérosène. Le plastique n\'en prend qu\'une partie ; le reste doit brûler dans la centrale au mazout, sinon la tour s\'arrête. Le courant vient avec le kérosène.'],
+  [6,'Nucléaire','L\'électrolyse de l\'eau en hydrogène et oxygène pour la fusée du départ demande un courant énorme : une centrale nucléaire, nourrie par l\'enrichisseur, est la seule à suivre.']];
+const ENU={bois:'brûlé dans la centrale à bois',charbon:'brûlé dans la centrale à vapeur',eau:'vapeur des centrales',mazout:'brûlé dans la centrale au mazout (le reste du mazout)',combustible:'centrale nucléaire (sa seule utilité)'};
 
 const N={},E=[];
 const nm=id=>N[id]?N[id].nom:id;
@@ -167,9 +167,9 @@ function fiche(id){const n=N[id],f=document.getElementById('fiche');
   const us=E.filter(([s])=>s===id).map(([,t])=>nm(t));
   const rec=Object.entries(n.inp).map(([r,q])=>q+' '+nm(r).toLowerCase()).join(' + ');
   const pl=`<span class="dot" style="background:var(--p${n.p})"></span> palier ${n.p} · ${PAL[n.p].nom}`;
-  if(n.t==='res')f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ressource brute, extraite par : ${M[n.m].nom}.</p><p>Sert à : ${us.join(', ')}.</p>`;
+  if(n.t==='res')f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ressource brute, extraite par : ${M[n.m].nom}.</p><p>Sert à : ${us.join(', ')}.</p>${ENU[id]?'<p>Énergie : '+ENU[id]+'.</p>':''}`;
   else if(n.t==='fus')f.innerHTML=`<h3>${n.nom}</h3><p>${pl}</p><p>${id==='rech'?'Consomme : ':'Chargement : '}${rec}.</p><p class="mu">Apporte : ${n.don}.</p>`;
-  else f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ${M[n.m].nom}${M[n.m].neuf?' <span class="tag">nouvelle machine</span>':''}</p><p>Recette : ${rec} → ${n.n} ${n.nom.toLowerCase()}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>`}
+  else f.innerHTML=`<h3>${n.nom}</h3><p>${pl} · ${M[n.m].nom}${M[n.m].neuf?' <span class="tag">nouvelle machine</span>':''}</p><p>Recette : ${rec} → ${n.n} ${n.nom.toLowerCase()}.</p><p>Sert à : ${us.join(', ')||'—'}.</p>${ENU[id]?'<p>Énergie : '+ENU[id]+'.</p>':''}`}
 A.addEventListener('click',e=>{const el=e.target.closest('.n');if(!el)return;const id=el.dataset.id;sel=sel===id?null:id;peindre();if(sel)fiche(sel)});
 A.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.n');if(el){e.preventDefault();el.click()}}});
 const PB=document.getElementById('paliers');
