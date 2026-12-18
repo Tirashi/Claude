@@ -6229,6 +6229,9 @@ if(FUSEE){
     if(n==='hangar2'){const[sx,sy]=siteOuest();let h=null,bd=1e9;for(const b of S.b)if(b.k==='depot'){const c=ctr(b),L=Math.hypot(sx-c.x,sy-c.y);if(L<bd){bd=L;h=b}}if(!h)return null;const c=ctr(h),L=Math.hypot(sx-c.x,sy-c.y),k=Math.min(1,36/L);return findSpot('depot',c.x+(sx-c.x)*k-4,c.y+(sy-c.y)*k-4,12)}
     if(n==='canon'){const[lx,lz]=atkLz();let e=null,bd=1e9;for(const b of S.b)if(PROD[b.k]){const c=ctr(b),L=Math.hypot(c.x-lx,c.y-lz);if(L<bd){bd=L;e=c}}
       if(!e){const h=S.b.find(b=>b.k==='depot');if(!h)return null;e=ctr(h)}return findSpot('canon',lx+(e.x-lx)*.45-1,lz+(e.y-lz)*.45-1,12)}
+    if(n==='saw2'){const g=S.b.find(b=>b.k==='genb')||S.gh.find(b=>b.k==='genb'),s0=S.b.find(b=>b.k==='saw');const r=s0?[s0.x,s0.y]:S.tu&&S.tu.sp&&S.tu.sp.saw;if(!r)return null;
+      const p=findSpot('saw',r[0],r[1]+5,10)||findSpot('saw',r[0],r[1],14);return p}
+    if(n==='genb'){const s0=S.b.find(b=>b.k==='saw');const r=s0?[s0.x,s0.y]:S.tu&&S.tu.sp&&S.tu.sp.saw;if(!r)return null;const[x,y]=versDep(r[0],r[1],.3);return findSpot('genb',x-2,y-2,12)}
     if(n==='asm1'){const s=S.b.find(b=>b.k==='smelter');if(!s)return null;return findSpot('asm1',s.x+s.fw+3,s.y,12)}
     if(n==='lab'){const a=S.b.find(b=>b.k==='asm1')||S.gh.find(g=>g.k==='asm1');if(!a)return null;return findSpot('lab',a.x+a.fw+3,a.y-1,12)}
     return f(n)})(tuSpot);
@@ -6250,7 +6253,7 @@ if(FUSEE){
   {const st=document.createElement('style');st.textContent='#tut .ck{font-size:12.5px;line-height:1.5;color:var(--mu)}#tut .ck.ok{color:#7fdc9a}#tut .ck.on{color:#fff;font-weight:600}';document.head.appendChild(st)}
   const aK=(k,res)=>nbK(k,res)||S.gh.some(g=>g.k===k&&(!res||!g.res||g.res===res));
   tuLire=(f=>function(i){f(i);const u=TUS[i],b=$('#tugo');if(u&&u.go&&b){const o=b.onclick;b.onclick=()=>{o();u.go()}}})(tuLire);
-  const gF=()=>S.b.some(b=>b.k==='gen'&&(b.fuel>0||b.inv.charbon>0));
+  const gF=()=>S.b.some(b=>b.k==='genb'&&(b.fuel>0||(b.inv.bois||0)>0));
   // l'étape de la recherche (lot D3) : le cuivre cherché, ou des paquets déjà arrivés au laboratoire
   const rchOk=()=>!!(S.rch&&S.rch.done.cuivre),rchPct=()=>{const R=S.rch;if(!R)return 0;if(R.done.cuivre)return 1;return R.cur==='cuivre'?Math.min(1,(R.prog.paquet1||0)/20):0};
   const labPq=()=>S.b.some(b=>b.k==='lab'&&((b.inv.paquet1||0)>0||b.work))||!!(S.rch&&S.rch.prog&&S.rch.prog.paquet1);
@@ -6278,9 +6281,14 @@ if(FUSEE){
   {id:'beton',t:'5. Le béton',ouvre:['cim','stock'],...etape([['Foreuse sur le calcaire',()=>aK('drill','calcaire'),'Poser une foreuse sur le calcaire (touche 4)','drill'],['Cimenterie',()=>aK('cim'),'Poser une cimenterie (touche 8)','cim'],['Tapis : foreuse → cimenterie',()=>recu('beton')>0||sortR('drill','calcaire')&&entreT('cim'),'Tracer un tapis de la foreuse à la cimenterie (touche 1)','belt'],['Tapis : cimenterie → hangar',()=>recu('beton')>0||sortT('cim'),'Tracer un tapis de la cimenterie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('beton')>0||auCourant(b=>b.k==='cim'||b.k==='drill'&&b.res==='calcaire'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 béton au hangar ('+Math.min(5,recu('beton'))+' / 5)',()=>recu('beton')>=5]],'Amener 5 béton au hangar'),at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',done:()=>recu('beton')>=5,lire:()=>`
     <p>Le <b>béton</b> sert aux bâtiments solides et à la fusée. Il vient du <b>calcaire</b>, la roche claire signalée : une foreuse dessus, puis une <b>cimenterie</b> (touche <b>8</b>) qui fait 1 béton avec 2 calcaire. Relie-la au hangar, sans oublier le courant.</p>
     <p class="small">Nouveau aussi : l'<b>aire de stockage</b>, posée sur un tapis, qui fait tampon.</p>`},
-  {id:'courant',t:'6. Le vrai courant',ouvre:['gen'],k:()=>nbK('gen')?'drill':'gen',at:()=>nbK('gen')?(nbK('drill','charbon')?null:'charbon'):'gen',obj:'Allumer une centrale au charbon',prog:()=>nbK('gen')?'nourris-la de charbon':'à construire',done:gF,lire:()=>`
-    <p>Les éoliennes ne suffiront pas. La <b>centrale au charbon</b> (touche <b>G</b>) donne 20 kW stables, quel que soit le vent ; elle coûte 10 béton et 8 lingots. Nourris-la par tapis avec une <b>foreuse de charbon</b>, et relie-la au réseau.</p>
-    <p><b>Attention</b> : elle fume. Chaque cheminée fait monter la <b>signature</b> de l'usine (en haut à droite)… et quelque chose l'écoute.</p>`},
+  {id:'courant',t:'6. Le vrai courant',ouvre:['genb'],...etape([['Centrale à bois',()=>gF()||aK('genb'),'Poser une centrale à bois (touche G, catégorie Énergie)','genb'],
+      ['Une forestière pour elle',()=>gF()||nbK('saw')+S.gh.filter(g=>g.k==='saw').length>=2,'Poser une deuxième exploitation forestière (touche 5)','saw'],
+      ['Tapis : forestière → centrale',()=>gF()||entreT('genb'),'Tracer un tapis de la forestière à la centrale (touche 1)','belt'],
+      ['La centrale brûle du bois',gF]],'Allumer une centrale à bois'),
+    at:()=>!aK('genb')?'genb':nbK('saw')+S.gh.filter(g=>g.k==='saw').length<2?'saw2':null,done:gF,lire:()=>`
+    <p>Les éoliennes ne suffiront pas : quand le vent tombe, tout ralentit. La <b>centrale à bois</b> (touche <b>G</b>) donne ${EN.genb.kw} kW stables, quel que soit le vent ; elle coûte 15 bois et 8 lingots.</p>
+    <p>Nourris-la par tapis avec une <b>deuxième exploitation forestière</b>, au bord du bois signalé. Elle alimente elle-même les machines à ${RCOV} cases autour et se relie aux poteaux.</p>
+    <p><b>Attention</b> : elle fume. Chaque cheminée fait monter la <b>signature</b> de l'usine (en haut à droite)… et quelque chose l'écoute. Plus tard, la recherche ouvrira la <b>centrale à vapeur</b> : charbon et eau, bien plus puissante.</p>`},
   {id:'rch',t:'7. La recherche',ouvre:['asm1','lab'],...etape([['Assembleuse I',()=>rchOk()||aK('asm1'),'Poser une assembleuse I (touche 7)','asm1'],
       ['Réglée sur le paquet I',()=>rchOk()||S.b.some(b=>b.k==='asm1'&&b.rec==='paquet1'),'Clic sur l\'assembleuse : choisir « Paquet de recherche I » dans sa fiche',null],
       ['Des lingots pour elle',()=>rchOk()||entreT('asm1'),'Lui amener des lingots : un séparateur (touche 3) sur le tapis des lingots','split'],
@@ -6338,15 +6346,15 @@ function usineTuto(){const n0=S.b.length;S.fz.free=true;
     for(let i=0;i<3;i++)P('wind',tuSpot('wind'));
     const sm=P('smelter',tuSpot('smelter'));link(dF,sm);link(sm,h);
     const dC=P('drill',tuSpot('calc')),cim=P('cim',tuSpot('cim'));link(dC,cim);link(cim,h);
-    const dK=P('drill',tuSpot('charbon')),gen=P('gen',tuSpot('gen'));link(dK,gen);if(gen){gen.inv.charbon=6;gen.fuel=10}
+    const gb=P('genb',tuSpot('genb')),sw2=P('saw',tuSpot('saw2'));link(sw2,gb);if(gb){gb.inv.bois=6;gb.fuel=10}
     // les munitions : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au canon
     const sm2=dF&&P('smelter',findSpot('smelter',dF.x+dF.fw+4,dF.y-6,14));
     const pa=sm2&&findSpot('asm1',sm2.x+sm2.fw+3,sm2.y,12),as=pa&&P('asm1',pa);
     if(dF&&sm2){const dF2=P('drill',findSpot('drill',dF.x,dF.y,10));link(dF2||dF,sm2)}link(sm2,as);
     const ca=P('canon',tuSpot('canon'));link(as,ca);if(ca)ca.ammo=4;
     // le courant : des poteaux depuis le réseau le plus proche jusqu'à chaque machine
-    const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
-    for(const m of S.b.filter(b=>(isMach(b)||b.k==='cim')&&b.k!=='saw'&&b.k!=='gen')){const c=ctr(m);let q=nodes[0];if(!q)break;
+    const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen'||b.k==='genb').map(b=>{const c=ctr(b);return[c.x,c.y]});
+    for(const m of S.b.filter(b=>(isMach(b)||b.k==='cim')&&b.k!=='saw'&&b.k!=='gen'&&b.k!=='genb')){const c=ctr(m);let q=nodes[0];if(!q)break;
       for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
       if(Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
       for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}
@@ -7857,6 +7865,13 @@ if(window.FUSEE){
     cond:'<path d="M3 9h11a3 3 0 0 1 3 3v9"/><path d="M3 15h7a1 1 0 0 1 1 1v5"/><path d="M6 7v10M14 7v4"/>'});
   Object.assign(LBL,{genb:'CENTRALE A BOIS',vapeur:'CENTRALE A VAPEUR',solaire:'CHAMP SOLAIRE',pompe:'POMPE',cond:'CONDUITE'});
   if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{genb:'centralebois',vapeur:'vapeur',pompe:'pompe'});
+  // 18/12 : l'ancienne centrale au charbon (sans eau) quitte le menu ; la centrale à bois la remplace dès le départ (touche G,
+  // étape 6 du tutoriel), la centrale à vapeur (charbon + eau) vient ensuite. Une centrale au charbon d'une vieille partie reste.
+  {const c=CATS.find(c=>c.id==='ene');if(c)c.ks=c.ks.filter(k=>k!=='gen');
+    const i=TOOLS.findIndex(t=>t.k==='gen');if(i>=0)TOOLS.splice(i,1);const t=TOOLS.find(t=>t.k==='genb');if(t)t.key='G';
+    delete K.genb.tech;K.genb.desc=K.genb.desc.replace('la centrale au charbon','la centrale à vapeur');
+    if(typeof TECHS!=='undefined'){const j=TECHS.findIndex(t=>t.id==='bois');if(j>=0)TECHS.splice(j,1)}
+    pickTool=(f=>function(k){if(k==='gen'){toast('La centrale au charbon n\'est plus construite : centrale à bois (G), puis centrale à vapeur.','warn');sfx('non');return}return f(k)})(pickTool)}
 
   // ---- la pompe se tourne vers l'eau ; rien de lourd sur une conduite ----
   const eauIci=(x,y)=>{const c=cell(x,y);return!!c&&c.t==='mer'};
