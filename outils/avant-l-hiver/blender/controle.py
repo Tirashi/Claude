@@ -141,6 +141,30 @@ def analyser(nom):
     flott = [P[i] for i in range(n) if i not in vu]
     for p in sorted(flott, key=lambda p: -p.diag()):
         dire('  LEVITATION', p.etiq(), 'bas à %.2f' % p.mn.z)
+    # --- A2. pièce animée qui ne tient qu'au sol (vis, foret...) : elle doit toucher le bâtiment lui-même
+    sols = set(i for i in range(n) if P[i].mn.z < .02 and not P[i].grp)
+    hs = max([P[i].mx.z for i in sols] or [0])           # dessus du socle : peinture, gravats, hachures en font partie
+    sols |= set(i for i in range(n) if not P[i].grp and P[i].mx.z <= hs + .1)
+    grps = {}
+    for i in range(n):
+        if P[i].grp: grps.setdefault(P[i].grp, []).append(i)
+    for g, ids in grps.items():
+        fixes_t = set(j for i in ids for j in voisins[i] if not P[j].grp)
+        if fixes_t and fixes_t <= sols:
+            dire('  ANIM SANS ATTACHE %s : ne touche que le sol (%s)' % (g, ', '.join(sorted({P[j].nom for j in fixes_t}))))
+    # --- A3. câbles et conduites courbes : chaque bout doit entrer dans une autre pièce
+    for i, p in enumerate(P):
+        if p.o.type != 'CURVE': continue
+        r = p.o.data.bevel_depth; mw = p.o.matrix_world
+        for sp in p.o.data.splines:
+            pts = sp.bezier_points if sp.type == 'BEZIER' else sp.points
+            for bout in (pts[0], pts[-1]):
+                c = mw @ Vector(bout.co[:3]); ok = False
+                for j, q in enumerate(P):
+                    if j == i or not (q.mn.x - .05 <= c.x <= q.mx.x + .05 and q.mn.y - .05 <= c.y <= q.mx.y + .05 and q.mn.z - .05 <= c.z <= q.mx.z + .05): continue
+                    h = q.bvh.find_nearest(c, r + .012)
+                    if h[0] is not None: ok = True; break
+                if not ok: dire('  CABLE LIBRE', p.etiq(), 'bout à (%.2f, %.2f, %.2f)' % (c.x, c.z, -c.y))
     # --- B. pièces fixes qui se traversent : une part notable d'une pièce dans une autre
     fixes = [p for p in P if not p.grp]
     for i, A in enumerate(P):
@@ -180,9 +204,9 @@ def analyser(nom):
     return RAPPORT
 
 if __name__ == '__main__':
-    import batiments, nature, objets, variantes, semifutur
+    import batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3
     TOUS = {}
-    for mod in (batiments, nature, objets, variantes, semifutur):
+    for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3):
         for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     noms = argv or list(TOUS) + ([] if 'hangar' in TOUS else ['hangar'])

@@ -116,7 +116,7 @@ def echelleN(x, z, y0, y1, face):
         barre((X - (0 if ux else .13), y, Z - (.13 if ux else 0)), (X + (0 if ux else .13), y, Z + (.13 if ux else 0)), .014, 'acierC', 6, 'barreauEch')
     for s in (-.13, .13):                                                                    # crosse au-dessus du toit
         a = (X + (0 if ux else s), Z + (s if ux else 0))
-        courbe([(a[0], y1 + .25, a[1]), (a[0] - ux * .12, y1 + .38, a[1] - uz * .12), (a[0] - ux * .3, y1 + .12, a[1] - uz * .3)], .02, 'graphite', 'crosseEch')
+        courbe([(a[0], y1 + .25, a[1]), (a[0] - ux * .12, y1 + .38, a[1] - uz * .12), (a[0] - ux * .3, y1 + .07, a[1] - uz * .3)], .02, 'graphite', 'crosseEch')
 
 def grille_toit(x, y, z, w, d, n=5, axe='x'):
     box(w, .06, d, x, y, z, 'graphite', .012, 'cadreGrille')
@@ -270,13 +270,16 @@ def n_foreuse():
     for sx in (-1, 1):
         for sz in (-1, 1): jambe(sx, sz, a, b, Y0 - .2, B)
     # poignées sous le caisson (devant et derrière)
-    for sz in (-1, 1): barre((-.25, Y0 - .32, sz * (b - .1)), (.25, Y0 - .32, sz * (b - .1)), .025, 'graphite')
+    for sz in (-1, 1):
+        barre((-.25, Y0 - .32, sz * (b - .1)), (.25, Y0 - .32, sz * (b - .1)), .025, 'graphite')
+        for x in (-.25, .25): box(.06, .16, .06, x, Y0 - .34, sz * (b - .1), 'graphite', .01, 'patteBarre')   # pattes jusque sous la coque
     # vis sans fin sous le caisson (vide « Vis » : elle tourne), cratère et gravats
     xv, zv = 0, 0
     cyl(.32, .16, xv, Y0 - .46, zv, 'graphite', 20, .02, 'reducteurV')
     cyl(.22, .1, xv, Y0 - .56, zv, 'jaune', 20, .01, 'bagueV')
+    cyl(.13, .14, xv, Y0 - .7, zv, 'graphite', 16, .01, 'fourreauV')       # palier sous la bague : l'arbre y entre
     v = vide('Vis', xv, B, zv)
-    for o in (cyl(.07, Y0 - B - .5, xv, B - .12, zv, 'acierC', 12, .005, 'arbreV'), vis_sans_fin(xv, zv, B - .1, Y0 - .6, .06, .3, 3.0, 'acierC')):
+    for o in (cyl(.07, Y0 - B - .38, xv, B - .12, zv, 'acierC', 12, .005, 'arbreV'), vis_sans_fin(xv, zv, B - .1, Y0 - .6, .06, .3, 3.0, 'acierC')):
         enfant(o, v)
     peinture([(xv + .62 * math.cos(k * math.pi / 8), zv + .55 * math.sin(k * math.pi / 8)) for k in range(16)], B + .006, 'terre', 'peintTerre')
     for k, (dx, dz, r) in enumerate(((.5, .15, .08), (-.48, .22, .07), (.3, -.42, .06), (-.38, -.35, .07), (.42, .42, .05), (-.1, .55, .06))):
@@ -284,11 +287,14 @@ def n_foreuse():
     # toit : moteur couché sur son réducteur, échappement, grille, anses
     Y = T + .09
     box(.9, .1, .5, -.35, Y, -.25, 'graphite', .02, 'socleMoteur')
-    cyl(.22, .55, -.62, Y + .3, -.25, 'acierC', 24, .02, 'moteurN', 'x')
-    for k in range(6): cyl(.235, .025, -.82 + k * .08, Y + .3, -.25, 'graphite', 24, .003, 'ailetteM', 'x')
-    cyl(.16, .03, -.9, Y + .3, -.25, 'graphite', 20, .005, 'flasqueM', 'x')
+    cyl(.22, .6, -.85, Y + .3, -.25, 'acierC', 24, .02, 'moteurN', 'x')
+    for k in range(6): cyl(.235, .025, -.79 + k * .08, Y + .3, -.25, 'graphite', 24, .003, 'ailetteM', 'x')
+    cyl(.17, .04, -.88, Y + .3, -.25, 'graphite', 20, .005, 'flasqueM', 'x')
+    for x in (-.75, -.4): box(.08, .2, .46, x, Y + .08, -.25, 'graphite', .01, 'berceauM')   # berceaux sous le moteur
     box(.38, .42, .4, -.06, Y + .08, -.25, 'graphite', .04, 'reducteurM')
-    courbe([(-.4, Y + .5, -.25), (-.2, Y + .62, -.1), (.1, Y + .2, .1), (.4, Y + .1, .2)], .025, 'cuivre', 'cableN')
+    box(.14, .1, .12, -.55, Y + .52, -.25, 'graphite', .01, 'boiteBornesM')                  # boîte à bornes sur le moteur
+    box(.2, .16, .16, -.3, Y, .35, 'graphite', .015, 'jonctionN'); cyl(.04, .04, -.3, Y + .16, .35, 'cuivre', 10, .003, 'presseEtoupe')
+    courbe([(-.55, Y + .56, -.2), (-.5, Y + .66, .0), (-.35, Y + .45, .25), (-.3, Y + .18, .35)], .025, 'cuivre', 'cableN')
     cyl(.08, .45, .55, Y, -.65, 'graphite', 14, .01, 'echappement'); cyl(.09, .06, .55, Y + .45, -.65, 'cuivre', 14, .005, 'boutEch')
     vide('Fumee', .55, Y + .55, -.65)
     grille_toit(.45, Y, .5, .48, .34, 4)
