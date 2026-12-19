@@ -17,7 +17,7 @@
   function etat(){
     const terr=[];for(let i=0;i<S.g.length;i++)if(S.g[i].t!==T0[i])terr.push(i,S.g[i].t);
     const site=S.site?{stage:S.site.stage,have:S.site.have,ph:S.site.ph==='compte'||S.site.ph==='vol'?'pret':S.site.ph}:null;
-    return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,conc:S.conc||null,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
+    return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,conc:S.conc||null,port:S.port||null,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
       b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno,b.et,b.niv,b.mode,xtr(b)]),cond:S.cond?[...S.cond]:[],rch:window.AH_RCH?AH_RCH.etat():null,
       gh:(S.gh||[]).map(g=>[g.k,g.x,g.y,g.d,g.du,g.rec,xtr(g)]),ab:(S.ab||[]).filter(a=>!a.gone).map(a=>[a.x,a.y]),terr,
       tu:S.tu?{i:S.tu.i,off:S.tu.off,freeze:S.tu.freeze}:null}}
@@ -44,7 +44,7 @@
     for(const r in st0)S.st[r]=0;Object.assign(S.st,P.st);
     for(const[x,y]of P.ab){const c=cell(x,y);if(c&&c.t==='foret'&&!c.cut){c.cut=true;S.ab.push({ab:1,x,y,c,st:'att',p:0})}}
     if(P.site&&S.site){Object.assign(S.site,{stage:P.site.stage,have:P.site.have||{},ph:P.site.ph,t:0})}
-    S.orb=P.orb;if(P.conc)S.conc=P.conc;S.sig=P.sig;S.atkN=P.atkN;S.time=P.time||0;
+    S.orb=P.orb;if(P.conc)S.conc=P.conc;if(P.port){S.port=P.port;for(const a of P.port.gagne||[])S.tech['alt_'+a]=true}S.sig=P.sig;S.atkN=P.atkN;S.time=P.time||0;
     if(window.AH_RCH)AH_RCH.charger(P.rch);if(P.tu&&S.tu){S.tu.off=P.tu.off;S.tu.freeze=P.tu.freeze;S.tu.i=P.tu.i}
     S.abV=(S.abV||0)+1;S.ghv=(S.ghv||0)+1;S.mapv++;S.ver++;charge=true;S._ouv=null;// le menu se recale sans annonce (lot D3)
     try{buildTools();updTools()}catch(e){}}

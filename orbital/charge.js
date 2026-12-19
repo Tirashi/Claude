@@ -9,7 +9,7 @@
     'buisson','souche','rochers','gisement-fer','gisement-cuivre','gisement-charbon','gisement-calcaire',
     ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton'].map(r=>'r-'+r)];
   const RELIEF=new Set(["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","poteau","pylone","hangar","cargo","centralebois","pompe","vapeur","ascenseur"]);// ceux qui ont -n.jpg et -r.jpg
-  const SCRIPTS=['ile','sim','plan','r3d','style','refuge','beton','debut','fusee','modeles3d','ressenti','confort','gisements','recherche','deblocage','drones','energie','ascenseur','palier2',
+  const SCRIPTS=['ile','sim','plan','r3d','style','refuge','beton','debut','fusee','modeles3d','ressenti','confort','gisements','recherche','deblocage','drones','energie','ascenseur','palier2','port',
     'ui','qol','menu','bandeau','raccourcis','sauvegarde'];
   window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;
   window.B3D={sc:{},on:true,ok:false};

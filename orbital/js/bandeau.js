@@ -58,7 +58,7 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
     menu:sv('<path d="M4 6h16M4 12h16M4 18h16"/>'),
     elec:sv('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),drone:sv('<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M7 7l3 3M17 7l-3 3"/>'),
     chant:sv('<path d="M3 21h18M6 21V10l6-5 6 5v11"/><path d="M10 21v-5h4v5"/>'),sig:sv('<path d="M2 12h3l3-7 4 14 3-7h7"/>'),
-    radar:sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>'),fus:sv('<path d="M12 2v13"/><circle cx="12" cy="17" r="4"/><path d="M5 22h14M7 9h10"/>'),conc:sv('<path d="M4 20V10l4-3v13M10 20V4h4v16M16 20v-8l4 2v6"/><path d="M2 20h20"/>')};
+    radar:sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>'),fus:sv('<path d="M12 2v13"/><circle cx="12" cy="17" r="4"/><path d="M5 22h14M7 9h10"/>'),port:sv('<path d="M12 3v14M8 7h8"/><circle cx="12" cy="4" r="1.5"/><path d="M4 13c0 4 3.5 7 8 7s8-3 8-7"/>'),conc:sv('<path d="M4 20V10l4-3v13M10 20V4h4v16M16 20v-8l4 2v6"/><path d="M2 20h20"/>')};
 
   const bnd=document.createElement('div');bnd.id='bnd';
   bnd.innerHTML=`<div class="z fus"><span class="lab" id="bnFL">Ascenseur<small></small></span><span class="z" id="bnFC"></span></div>
@@ -103,8 +103,8 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
     const pw=S.pw||{sup:0,dem:0,r:1},libre=S.cd?S.cd.filter(d=>d.st==='dock').length:0,A=S.atk;
     const it=[['elec',`${pw.dem}/${Math.round(pw.sup)}`,pw.r<1?'bad':'','Électricité : demande / production (kW)'+(pw.r<1?' · manque '+Math.round(100-pw.r*100)+' %':'')],
       ...(S.cd?[['drone',`${libre}/${S.cd.length}`,'','Drones de construction au hangar'],['chant',''+S.gh.length,S.gh.length?'warn':'','Chantiers en attente d\'un drone'],
-        ['fus',`${S.orb||0}/6`,'','Phases de l\'ascenseur livrées'],...(typeof concItem==='function'?[concItem()]:[])]:[])];
-    const k2=it.map(x=>x[1]+x[2]).join('|');if(k2!==sKey){sKey=k2;$('#bnSt').innerHTML=it.map(([i,v,c,t])=>`<span class="stt ${c}" title="${t}">${IC[i]}${v}</span>`).join('')}
+        ['fus',`${S.orb||0}/6`,'','Phases de l\'ascenseur livrées'],...(typeof concItem==='function'?[concItem()]:[]),...(typeof portItem==='function'&&portItem()?[portItem()]:[])]:[])];
+    const k2=it.map(x=>x[1]+x[2]).join('|');if(k2!==sKey){sKey=k2;$('#bnSt').innerHTML=it.map(([i,v,c,t])=>`<span class="stt ${c}" data-k="${i}" title="${t}"${i==='port'?' style="cursor:pointer"':''}>${IC[i]}${v}</span>`).join('')}
     // boutons
     bnd.querySelectorAll('[data-v]').forEach(b=>{const v=b.dataset.v;b.classList.toggle('on',v==='j'?S.modal==='rec':v==='p'?S.view==='p':v==='b'?!$('#bilan').hidden:S.ov===v)});
     bnd.querySelectorAll('[data-i]').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('on',i===0?S.paused:!S.paused&&S.speed===(i===3?4:i))});
