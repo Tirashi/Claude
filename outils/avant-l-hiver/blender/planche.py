@@ -4,13 +4,13 @@
 # dans <dossier>/<nom>-<vue>-<mode>.png ; outils/avant-l-hiver/planche-assembler.py les assemble.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy, lib, batiments, nature, objets, variantes, semifutur
+import bpy, lib, batiments, nature, objets, variantes, semifutur, paliers
 from mathutils import Vector, Matrix
 argv = sys.argv[sys.argv.index('--') + 1:]
 nom = argv[0]; sortie = argv[1] if len(argv) > 1 else '/tmp'
 os.makedirs(sortie, exist_ok=True)
 TOUS = {}
-for mod in (batiments, nature, objets, variantes, semifutur): TOUS.update(mod.MODELES)
+for mod in (batiments, nature, objets, variantes, semifutur, paliers): TOUS.update(mod.MODELES)
 lib.debut(); TOUS[nom][0]()
 sc = bpy.context.scene
 # ce que le jeu cache (le drone posé du hangar : ses vrais drones se posent sur les aires) n'est pas rendu
