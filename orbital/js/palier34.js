@@ -149,8 +149,14 @@ if(window.FUSEE){
       }});
   // le balancier et les manivelles du puits
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='puits'||!r)return r;
-    let bal=null,man=null;g.traverse(n=>{if(n.name==='Balancier'){bal=n;n.userData.dyn=1}if(n.name==='Manivelle'){man=n;n.userData.dyn=1}});
-    const a0=r.anim;let ph=0;return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)ph+=dt*1.6;if(bal)bal.rotation.z=Math.sin(ph)*.26;if(man)man.rotation.z=-ph}})}}
+    let bal=null,man=null,bri=null;const BL=[],PM=[],PB=[];g.traverse(n=>{if(n.name==='Balancier'){bal=n;n.userData.dyn=1}if(n.name==='Manivelle'){man=n;n.userData.dyn=1}if(n.name==='Bride')bri=n;
+      const m=/^(Bielle|PinM|PinB)(\d)$/.exec(n.name);if(m){({Bielle:BL,PinM:PM,PinB:PB})[m[1]][+m[2]]=n;if(m[1]==='Bielle')n.userData.dyn=1}});
+    // la bride reste verticale ; chaque bielle va du maneton (manivelle) à l'égaliseur (balancier), étirée à la bonne longueur
+    g.updateMatrixWorld(true);const L0=BL.map((n,i)=>PM[i]&&PB[i]?n.parent.worldToLocal(PM[i].getWorldPosition(new THREE.Vector3())).distanceTo(n.parent.worldToLocal(PB[i].getWorldPosition(new THREE.Vector3()))):1);
+    const va=new THREE.Vector3(),vb=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+    const a0=r.anim;let ph=0;return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)ph+=dt*1.6;if(bal)bal.rotation.z=Math.sin(ph)*.26;if(man)man.rotation.z=-ph;if(bri&&bal)bri.rotation.z=-bal.rotation.z;
+      if(BL.length&&bal&&man){bal.updateMatrixWorld(true);man.updateMatrixWorld(true);BL.forEach((n,i)=>{if(!PM[i]||!PB[i])return;PM[i].getWorldPosition(va);PB[i].getWorldPosition(vb);n.parent.worldToLocal(va);n.parent.worldToLocal(vb);
+        n.position.copy(va);vb.sub(va);const d=vb.length();n.quaternion.setFromUnitVectors(up,vb.normalize());n.scale.set(1,d/L0[i],1)})}}})}}
 
   // ---- icônes (de secours : les photos 3D des ressources n'existent pas encore pour ces objets) ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ34[it]&&it!=='paquet3'&&it!=='paquet4')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)};
