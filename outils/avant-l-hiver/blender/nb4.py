@@ -115,22 +115,22 @@ def n_raffinerie():
         garde_corps([(cx + (Rc + .36) * math.cos(k * math.pi / 8), cz + (Rc + .36) * math.sin(k * math.pi / 8)) for k in range(17)], y + .05, .28, 'jaune', .012)
     echelle(cx + Rc + .05, cz, B + .2, B + 5.0, 'x', cage=True, m='graphite')
     cyl(.07, .6, cx, B + 5.4, cz, 'graphite', 10, 0, 'eventCol'); voyant(cx, B + 6.0, cz)
-    conduite([(cx - Rc + .02, B + 4.6, cz), (cx - Rc - .3, B + 4.6, cz), (cx - Rc - .3, B + .2, cz)], .07, 'graphite', 'descenteCol')   # retour de tête
     # strippeur cerclé de vert
     sx_, sz_ = .05, -1.4
     cyl(.28, 2.6, sx_, B, sz_, 'coque', 24, .02, 'colonne2'); sphere(.28, sx_, B + 2.6, sz_, 'coque', 24, 8, 'dome2', (1, .4, 1))
     for k in range(4): cyl(.3, .06, sx_, B + .45 + k * .6, sz_, 'vertF', 24, 0, 'cerclage2')
-    conduite([(cx + .2, B + 3.0, cz - Rc + .05), (cx + .2, B + 3.0, sz_), (sx_ - .27, B + 2.2, sz_)], .05, 'acierC', 'liaisonCol')
-    # sphères de stockage et leurs conduites
-    for k, x in enumerate((1.75, 2.75)):
+    conduite([(cx, B + 2.3, cz), (sx_, B + 2.3, sz_)], .05, 'acierC', 'liaisonCol')                                  # soutirage vers le strippeur
+    # sphères de stockage (hors du passage des tapis) : le strippeur les remplit, elles alimentent l'atelier
+    sy, sr = -1.98, .42
+    for k, x in enumerate((1.6, 2.5)):
         for j in range(4):
-            a = j * math.pi / 2 + math.pi / 4; box(.07, .5, .07, x + .3 * math.cos(a), B, -1.55 + .3 * math.sin(a), 'graphite', 0, 'pieSph')
-        sphere(.5, x, B + .95, -1.55, 'coque', 24, 12, 'sphereR'); cyl(.51, .06, x, B + .92, -1.55, 'vertF', 24, 0, 'ceintureSph')
-        conduite([(x, B + 1.43, -1.55), (x, B + 1.7, -1.55), (x - .5, B + 1.7, -1.55)], .045, 'graphite', 'dessusSph')
-    for y in (B + .95, B + 1.2):
-        tube([(cx + Rc, y, cz + .1), (sx_ - .3, y, cz + .1), (sx_ - .3, y, sz_ + .2), (1.33, y, -1.55)], .05, 'acierC', 'rackR', 2)
-    for x in (-.3, .5): box(.08, 1.5, .08, x, B, cz + .1, 'graphite', 0, 'poteauRack')
-    conduite([(cx, B + 3.5, cz + Rc), (cx, B + 3.5, bz), (bx - W / 2, Y - .2, bz)], .06, 'acierC', 'sortieHaut')
+            a = j * math.pi / 2 + math.pi / 4; box(.07, .45, .07, x + .26 * math.cos(a), B, sy + .26 * math.sin(a), 'graphite', 0, 'pieSph')
+        sphere(sr, x, B + .85, sy, 'coque', 24, 12, 'sphereR'); cyl(sr + .01, .06, x, B + .82, sy, 'vertF', 24, 0, 'ceintureSph')
+        conduite([(x, B + .9, -1.4), (x, B + .9, sy + sr - .03)], .045, 'acierC', 'brancheSph')                 # remplissage
+        conduite([(x - .2, B + .6, sy + sr - .08), (x - .2, B + .6, bz - D / 2 + .02)], .05, 'acierC', 'versAtelier')  # vers l'atelier
+    conduite([(sx_ + .27, B + .9, sz_), (2.5, B + .9, -1.4)], .06, 'acierC', 'collecteurSph')
+    for x in (1.05, 2.05): poutre((x, B, -1.4), (x, B + .86, -1.4), .08, .08, 'graphite', 'poteauRack')
+    conduite([(cx + .3, B + 1.6, cz + .3), (bx - W / 2 - .25, B + 1.6, cz + .3), (bx - W / 2 - .25, B + .65, cz + .3), (bx - W / 2 + .02, B + .65, cz + .3)], .06, 'acierC', 'sortieHaut')
     conduite([(cx, B + 1.2, cz + Rc), (-.4, B + 1.2, .9), (-.4, B + .5, .9), (bx - W / 2, B + .5, .9)], .06, 'acierC', 'sortieBas')
     conduite([(fx + .5, B + .6, fz - .2), (cx + .1, B + .6, fz - .2), (cx + .1, B + .6, cz + Rc)], .06, 'acierC', 'versColonne')
     Zf = bz + D / 2 + .015
@@ -173,10 +173,12 @@ def n_fission():
     conduite([(tx + .75, Yt + .45, tz - .1), (tx + 1.05, Yt + .45, tz - .1), (tx + 1.05, B + .5, tz - .1), (tx + W / 2 - .02, B + .5, tz - .1)], .06, 'jaune', 'retourTF')
     # tour de refroidissement : coque hyperbolique cerclée, lèvre jaune, pieds en treillis
     rx, rz, R0 = 1.75, -1.55, 1.15; hp = .42; yt = B + hp
-    tour([(R0, 0), (R0 * .84, .7), (R0 * .68, 1.6), (R0 * .64, 2.1), (R0 * .7, 2.6), (R0 * .66, 2.6)], rx, yt, rz, 'coque', 40, 'tourF')
+    # coque creuse : on monte par l'extérieur, lèvre, on redescend par l'intérieur jusqu'au bassin
+    tour([(R0, 0), (R0 * .84, .7), (R0 * .68, 1.6), (R0 * .64, 2.1), (R0 * .7, 2.6), (R0 * .63, 2.6), (R0 * .58, 2.1), (R0 * .62, 1.6), (R0 * .78, .7), (R0 * .93, .18), (0, .18)], rx, yt, rz, 'coque', 40, 'tourF')
+    cyl(R0 * .9, .015, rx, yt + .18, rz, 'eau', 36, 0, 'bassinF')
     for h, rr in ((.35, R0 * .92), (1.0, R0 * .77), (1.7, R0 * .675), (2.25, R0 * .655)):
         tore(rr + .015, .035, rx, yt + h, rz, 'graphite', 40, 6, 'cercleTour')
-    tore(R0 * .7, .06, rx, yt + 2.6, rz, 'jaune', 40, 6, 'levreF'); cyl(R0 * .685, .02, rx, yt + 2.45, rz, 'noir', 32, 0, 'fondF')
+    tore(R0 * .665, .05, rx, yt + 2.6, rz, 'jaune', 40, 6, 'levreF')
     cyl(R0 + .05, .06, rx, yt - .02, rz, 'graphite', 40, 0, 'anneauBaseF')
     n = 12; pp = [(rx + (R0 - .02) * math.cos(k / n * 2 * math.pi), rz + (R0 - .02) * math.sin(k / n * 2 * math.pi)) for k in range(n)]
     for k in range(n):

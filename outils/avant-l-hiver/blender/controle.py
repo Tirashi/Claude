@@ -36,6 +36,7 @@ for n, f in list(vars(lib).items()):
         setattr(lib, n, _enrobe(f))
 
 RAPPORT = []
+BOUCHES = []   # (x, z, face, mur) de chaque trappe du modèle en cours, pour vérifier que son tapis est dégagé
 def dire(*a): RAPPORT.append(' '.join(str(x) for x in a))
 
 def _groupe(o):
@@ -165,6 +166,17 @@ def analyser(nom):
                     h = q.bvh.find_nearest(c, r + .012)
                     if h[0] is not None: ok = True; break
                 if not ok: dire('  CABLE LIBRE', p.etiq(), 'bout à (%.2f, %.2f, %.2f)' % (c.x, c.z, -c.y))
+    # --- A4. tapis d'une trappe encombré : rien d'autre que la trappe au-dessus du tapis, du bord jusqu'au mur
+    for (x, z, face, mur) in BOUCHES:
+        ux, uz = {'+x': (1, 0), '-x': (-1, 0), '+z': (0, 1), '-z': (0, -1)}[face]
+        xs = sorted((x, x - ux * (mur - .1))) if ux else (x - .55, x + .55)
+        zs = sorted((z, z - uz * (mur - .1))) if uz else (z - .55, z + .55)
+        # repère Blender : X = x, Y = -z, Z = hauteur
+        lo = Vector((xs[0], -zs[1], lib.BH + .02)); hi = Vector((xs[1], -zs[0], lib.BH + .9))
+        for p in P:
+            if 'bouche' in p.src or 'trappe' in p.src or not aabb(p, type('b', (), {'mn': lo, 'mx': hi})()): continue
+            n_ = sum(1 for q in p.pts[::max(1, len(p.pts) // 3000)] if lo.x <= q.x <= hi.x and lo.y <= q.y <= hi.y and lo.z <= q.z <= hi.z)
+            if n_: dire('  TAPIS ENCOMBRE (trappe %s en %s) :' % (face, (x, z)), p.etiq())
     # --- B. pièces fixes qui se traversent : une part notable d'une pièce dans une autre
     fixes = [p for p in P if not p.grp]
     for i, A in enumerate(P):
@@ -204,7 +216,12 @@ def analyser(nom):
     return RAPPORT
 
 if __name__ == '__main__':
-    import batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3, nb4
+    import semifutur
+    _bouche = semifutur.bouche
+    def _bouche_note(x, z, face, entree, mur, *a, **k):
+        BOUCHES.append((x, z, face, mur)); return _bouche(x, z, face, entree, mur, *a, **k)
+    semifutur.bouche = _bouche_note                     # avant que les autres modules l'importent
+    import batiments, nature, objets, variantes, paliers, paliers56, nb3, nb4
     TOUS = {}
     for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3, nb4):
         for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
@@ -212,7 +229,7 @@ if __name__ == '__main__':
     noms = argv or list(TOUS) + ([] if 'hangar' in TOUS else ['hangar'])
     dos = os.path.join(lib.SORTIE, 'controle'); os.makedirs(dos, exist_ok=True)
     for nom in noms:
-        RAPPORT.clear(); lib.debut()
+        RAPPORT.clear(); BOUCHES.clear(); lib.debut()
         if nom == 'hangar' and nom not in TOUS:
             vrai = lib.finir; lib.finir = lambda *a, **k: None
             src = open(os.path.join(lib.ICI, 'hangar.py')).read()
