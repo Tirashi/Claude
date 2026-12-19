@@ -221,9 +221,9 @@ if __name__ == '__main__':
     def _bouche_note(x, z, face, entree, mur, *a, **k):
         BOUCHES.append((x, z, face, mur)); return _bouche(x, z, face, entree, mur, *a, **k)
     semifutur.bouche = _bouche_note                     # avant que les autres modules l'importent
-    import batiments, nature, objets, variantes, paliers, paliers56, nb3, nb4
+    import batiments, nature, objets, variantes, paliers, paliers56, nb3, nb4, nb5
     TOUS = {}
-    for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3, nb4):
+    for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3, nb4, nb5):
         for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     noms = argv or list(TOUS) + ([] if 'hangar' in TOUS else ['hangar'])
