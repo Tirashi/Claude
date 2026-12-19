@@ -59,7 +59,7 @@ const ILE_T=window.ILE?(()=>{
   const JEU=['fer','charbon','cuivre','calcaire','silice'];// Orbital Corp, lot 2 : le sable siliceux (palier 2) s'exploite
   const depots=DEP.filter(d=>JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*1.7]);
   const FUT=DEP.filter(d=>!JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*(t==='petrole'?1.2:1.7)]);
-  const FUTN={silice:'Sable siliceux',uranium:'Uranium',terres:'Terres rares',petrole:'Pétrole'},FUTP={silice:2,uranium:5,terres:4,petrole:3};
+  const FUTN={silice:'Sable siliceux',uranium:'Uranium',terres:'Terres rares',petrole:'Pétrole'},FUTP={silice:2,uranium:5,terres:4,petrole:4};
   // gisement à venir sous (x, y) : [type, distance au bord] (bord bruité comme la maquette 19), ou null
   function futAt(x,y){let best=null;for(const[t,cx,cy,r]of FUT){const n=(fbmP(x*.12+cx,y*.12,2)-.5)*r*.8,d=Math.hypot(x-cx,y-cy)-(r+n);if(d<1.5&&(!best||d<best[1]))best=[t,d]}return best}
   // le vent (0 à 1) : vent d'ouest ; fort sur les côtes, les crêtes et le plateau ; faible dans les creux et à l'abri des forêts

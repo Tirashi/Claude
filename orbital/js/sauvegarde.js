@@ -17,7 +17,7 @@
   function etat(){
     const terr=[];for(let i=0;i<S.g.length;i++)if(S.g[i].t!==T0[i])terr.push(i,S.g[i].t);
     const site=S.site?{stage:S.site.stage,have:S.site.have,ph:S.site.ph==='compte'||S.site.ph==='vol'?'pret':S.site.ph}:null;
-    return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,conc:S.conc||null,port:S.port||null,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
+    return{v:1,date:Date.now(),time:S.time,st:S.st,orb:S.orb||0,conc:S.conc||null,port:S.port||null,srcs:S.srcs||null,sig:S.sig||0,site,dep:K.depot&&K.depot.cost,atkN:S.atkN||0,
       b:S.b.filter(b=>b.k!=='site').map(b=>[b.k,b.x,b.y,b.d,b.du,b.rec,b.res,b.n,b.inv,b.hno,b.et,b.niv,b.mode,xtr(b)]),cond:S.cond?[...S.cond]:[],rch:window.AH_RCH?AH_RCH.etat():null,
       gh:(S.gh||[]).map(g=>[g.k,g.x,g.y,g.d,g.du,g.rec,xtr(g)]),ab:(S.ab||[]).filter(a=>!a.gone).map(a=>[a.x,a.y]),terr,
       tu:S.tu?{i:S.tu.i,off:S.tu.off,freeze:S.tu.freeze}:null}}
@@ -34,7 +34,7 @@
     for(const g of (S.gh||[]).slice())ghostCancel(g);
     for(let i=0;i<P.terr.length;i+=2){const c=S.g[P.terr[i]];if(!c)continue;const av=c.t;c.t=P.terr[i+1];
       if(av==='foret'&&c.t!=='foret'&&R3&&R3.couper){const n=P.terr[i];R3.couper(n%W,(n/W)|0)}}
-    if(P.dep&&K.depot)K.depot.cost=P.dep;
+    if(P.dep&&K.depot)K.depot.cost=P.dep;if(P.srcs)S.srcs=P.srcs;// les sources chaudes avant les bâtiments (la géothermie s'y pose)
     for(const[k,x,y,d,du,rec,res,n,inv,hno,et,niv,mode,xt]of P.b){if(!K[k])continue;const b=avecX(k,xt,()=>placeRaw(k,x,y,d,true,true,du));if(!b)continue;if(xt&&xt.mk)b.mk=xt.mk;
       if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno;if(et)b.et=et;if(niv)b.niv=niv;if(mode){b.mode=mode;b.resv=0}}
     // les plans en attente : leur prix est déjà dans les stocks sauvegardés
