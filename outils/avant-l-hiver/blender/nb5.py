@@ -80,8 +80,6 @@ def n_acierie():
         t = (k + .5) / 4; xa = hx + .2 + t * (tx - tw / 2 - hx - .2)
         roc(.06, xa, Yl + .75 + t * (B + 2.15 - Yl - .65), hz + .1 + t * .2, 'charbon', seed=k + 9, sub=1, nom='chargeSkip')
     poutre((hx + .9, Yl, hz + .2), (hx + .9, Yl + .95, hz + .2), .07, .07, 'graphite', 'appuiSkip')
-    echelle(lx + lw / 2 - .3, ld / 2 + .02, B, Yl, 'z', cage=False, m='graphite')
-    garde_corps([(lx - lw / 2 + .1, .4), (lx - lw / 2 + .1, 1.2), (lx + .3, 1.2)], Yl + .04, .32, 'graphite', .015)
     fenetres(lx - .2, 2, .42, B + .45, ld / 2 + .015)
     # 2. tour du convertisseur, haute, à pans coupés ; grande baie où l'on voit la coulée
     corps(tw, th, td, tx, B, tz, 'orange', yb=.3); Yt = B + th
@@ -104,7 +102,6 @@ def n_acierie():
     box(1.2, .05, .5, tx, by0 - .2, Zf + .25, 'graphite', .01, 'balcon')
     for sx in (-1, 1): poutre((tx + sx * .55, by0 - .2, Zf + .05), (tx + sx * .55, by0 - .55, Zf + .02), .05, .05, 'graphite', 'consoleBalcon')
     garde_corps([(tx - .58, Zf + .05), (tx - .58, Zf + .47), (tx + .4, Zf + .47)], by0 - .15, .3, 'graphite', .013)
-    echelle(tx + .52, Zf + .3, B, by0 - .15, 'x', cage=False, m='graphite')
     porte(tx - .35, B, Zf + .015); ouies(tx + .3, Yt - .5, Zf + .02, 3, 'x', .4)
     box(.22, .55, .16, tx + .45, B, Zf + .1, 'graphite', .02, 'armoireTour'); box(.22, .55, .16, tx + .2, B, Zf + .1, 'graphite', .02, 'armoireTour')
     # hotte, gaine coudée, cheminée derrière la tour
@@ -114,7 +111,6 @@ def n_acierie():
     cyl(.34, .2, cx, B, cz, 'graphite', 20, .02, 'baseCh'); cyl(.27, 4.3, cx, B + .2, cz, 'coque', 22, .01, 'chemA', r2=.24)
     for y in (B + 1.6, B + 4.0): cyl(.275 - (y - B) * .007, .09, cx, y, cz, 'orange', 22, 0, 'anneauCh')
     grilleCh(cx, B + 4.5, cz, .24, 14); vide('Fumee', cx, B + 4.55, cz)
-    echelle(cx + .28, cz, B, B + 4.4, 'x', cage=False, m='graphite')
     # 3. hall de coulée : la bande d'acier rougeoyante file sur ses rouleaux vers la sortie
     rx, rw, rd, rh = 1.62, 1.75, 2.3, 1.1
     corps(rw, rh, rd, rx, B, .2, 'orange', yb=.32); Yr = B + rh
