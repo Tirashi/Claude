@@ -171,11 +171,11 @@ def n_puits():
     box(.34, .16, .34, sx, B + 1.7, 0, 'graphite', .02, 'palierS')
     # balancier et tête de cheval verte (vide « Balancier », oscille autour de z)
     r = vide('Balancier', sx, B + 1.88, 0)
-    ps = [box(1.95, .22, .2, sx + .0, B + 1.88, 0, 'graphite', .02, 'balancier'),
+    ps = [box(2.15, .22, .2, -.075, B + 1.88, 0, 'graphite', .02, 'balancier'),
           box(1.4, .08, .21, sx + .1, B + 1.95, 0, 'vert', 0, 'bandeBal'),
           cyl(.1, .3, sx, B + 1.99, 0, 'acierC', 14, .01, 'axeBal', 'z')]
     for s in (-1, 1): ps.append(prisme([(wx - .32, B + 2.3), (wx - .04, B + 2.1), (wx, B + 1.85), (wx - .04, B + 1.6), (wx - .32, B + 1.66)], s * .13 - .03, s * .13 + .03, 'vert', 'teteCheval'))
-    ex_ = mx + .225                                      # l'égaliseur au-dessus du maneton des manivelles
+    ex_ = mx                                             # l'égaliseur au-dessus de l'axe des manivelles
     ps.append(box(.2, .2, .9, ex_, B + 1.66, 0, 'graphite', .02, 'equilibreur'))
     ps.append(box(.12, .1, .1, ex_, B + 1.76, 0, 'graphite', .01, 'attacheEq'))
     for s in (-1, 1): ps.append(cyl(.05, .06, ex_, B + 1.66, s * .42, 'acierC', 10, 0, 'axeEq', 'z'))
@@ -197,7 +197,7 @@ def n_puits():
         pm = vide('PinM%d' % k, mx + .225, B + .55, sz * .42); enfant(pm, m_)
         pb = vide('PinB%d' % k, ex_, B + 1.66, sz * .42); enfant(pb, r)
         bl = vide('Bielle%d' % k, mx + .225, B + .55, sz * .42)
-        enfant(poutre((mx + .225, B + .55, sz * .42), (mx + .225, B + 1.66, sz * .42), .06, .06, 'acierC', 'bielle'), bl)
+        enfant(poutre((mx + .225, B + .55, sz * .42), (ex_, B + 1.66, sz * .42), .06, .06, 'acierC', 'bielle'), bl)
     # moteur derrière le réducteur (hors du cercle des manivelles), courroie sous carter entre les deux, armoire et câbles
     Mx, Mz = -1.7, -.5
     box(.45, .5, .45, Mx, B, Mz, 'coque', .04, 'moteur'); box(.47, .06, .47, Mx, B + .4, Mz, 'vert', .01, 'bandeMot')
