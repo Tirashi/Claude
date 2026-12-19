@@ -77,7 +77,7 @@ if(window.FUSEE){
 
   // ---- les phases 3 et 4 de l'ascenseur ----
   Object.assign(ETAPES[2],{need:{poutre:600,semi:300,moteur:200},don:'la tour d\'ancrage s\'élève ; le palier 4 de la recherche s\'ouvre (pétrole, fibre de carbone, fabricateur)'});
-  Object.assign(ETAPES[3],{need:{fibre:1000,micro:200,poutre:400},don:'le câble monte dans le ciel ; le palier 5 s\'ouvrira avec les grimpeurs (prochaine version)'});
+  Object.assign(ETAPES[3],{need:{fibre:1000,micro:200,poutre:400},don:'le câble monte dans le ciel ; le palier 5 de la recherche s\'ouvre (uranium, fission, grimpeurs)'});
   if(typeof PORTIONS!=='undefined'){PORTIONS[4]=PORTIONS[4]||'Après le câble'}
 
   // ---- l'arbre : paliers 3 et 4 ----

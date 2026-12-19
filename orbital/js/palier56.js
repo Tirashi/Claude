@@ -87,8 +87,8 @@ if(window.FUSEE){
     terres:'la recherche « Les terres rares »',processeur:'la recherche « Les processeurs »',fusion:'la recherche « La fusion »',station:'la recherche « La station »'})},0);
 
   // ---- les phases 5 et 6 ----
-  Object.assign(ETAPES[4],{need:{grimpeur:50,cable:800,batterie:300},don:'les grimpeurs montent le long du câble ; le palier 6 de la recherche s\'ouvre (terres rares, supraconducteurs, fusion)'});
-  Object.assign(ETAPES[5],{need:{module:100,coeur:10,processeur:300,cable:1000},don:'la station est en orbite : l\'ascenseur orbital est fini'});
+  Object.assign(ETAPES[4],{need:{grimpeur:40,cable:500,batterie:300},don:'les grimpeurs montent le long du câble ; le palier 6 de la recherche s\'ouvre (terres rares, supraconducteurs, fusion)'});
+  Object.assign(ETAPES[5],{need:{module:60,coeur:10,processeur:200,cable:500},don:'la station est en orbite : l\'ascenseur orbital est fini'});
   if(typeof PORTIONS!=='undefined')PORTIONS[5]=PORTIONS[5]||'Après les grimpeurs';
 
   // ---- l'arbre : paliers 5 et 6 ----
@@ -96,10 +96,10 @@ if(window.FUSEE){
     vrai('uranium',{por:4,nom:'L\'uranium',cost:{paquet4:60},don:'La mine d\'uranium (cols du nord) et l\'enrichisseur : uranium + eau → combustible',fait(){S.tech.uranium=true}});
     vrai('fission',{por:4,nom:'La fission',req:['uranium'],cost:{paquet4:100},don:'La centrale à fission : combustible et eau, '+P56.fis+' kW',fait(){S.tech.fission=true}});
     vrai('grimpeurs',{por:4,nom:'Les grimpeurs',cost:{paquet3:60,paquet4:80},don:'Câble tressé et paquet V (assembleuse II), moteur linéaire et grimpeur (fabricateur)',fait(){S.tech.grimpeurs=true}});
-    vrai('terres',{por:5,nom:'Les terres rares',cost:{paquet5:60},don:'L\'extracteur sur l\'île au large ; le supraconducteur (terres rares + lingots de cuivre)',fait(){S.tech.terres=true}});
-    vrai('processeur',{por:5,nom:'Les processeurs',req:['terres'],cost:{paquet5:80},don:'Processeur et paquet VI à l\'assembleuse II',fait(){S.tech.processeur=true}});
-    vrai('station',{por:5,nom:'La station',req:['processeur'],cost:{paquet6:80},don:'Le module de station au fabricateur',fait(){S.tech.station=true}});
-    vrai('fusion',{por:5,nom:'La fusion',req:['processeur'],cost:{paquet5:120,paquet6:60},don:'Le cœur de fusion (fabricateur) et la centrale à fusion : de l\'eau seulement, '+P56.fus+' kW',fait(){S.tech.fusion=true}})}
+    vrai('terres',{por:5,nom:'Les terres rares',cost:{paquet5:40},don:'L\'extracteur sur l\'île au large ; le supraconducteur (terres rares + lingots de cuivre)',fait(){S.tech.terres=true}});
+    vrai('processeur',{por:5,nom:'Les processeurs',req:['terres'],cost:{paquet5:50},don:'Processeur et paquet VI à l\'assembleuse II',fait(){S.tech.processeur=true}});
+    vrai('station',{por:5,nom:'La station',req:['processeur'],cost:{paquet6:50},don:'Le module de station au fabricateur',fait(){S.tech.station=true}});
+    vrai('fusion',{por:5,nom:'La fusion',req:['processeur'],cost:{paquet5:60,paquet6:40},don:'Le cœur de fusion (fabricateur) et la centrale à fusion : de l\'eau seulement, '+P56.fus+' kW',fait(){S.tech.fusion=true}})}
   const T56=['uranium','fission','grimpeurs','terres','processeur','station','fusion'];
   newGame=(f=>function(){f();for(const t of T56)S.tech[t]=false})(newGame);
   {const r0=AH_RCH.rejouer;AH_RCH.rejouer=function(){for(const t of T56)S.tech[t]=false;return r0()}}
@@ -113,6 +113,8 @@ if(window.FUSEE){
   // ---- l'enrichisseur boit l'eau des conduites (energie.js compte sa demande et celles des centrales) ----
   step=(f=>function(dt){if(!S.paused)for(const b of S.b)if(b.k==='enrich')b.inv.eau=Math.min(8,(b.inv.eau||0)+P56.eauEnr/60*dt*(b.eauR||0));return f(dt)})(step);
   window.AH_P56={P56,RFAB,surGis,why:(...a)=>why(...a)};// pour les essais
+  // toutes les recettes, lues par outils/orbital-simulateur.js
+  window.AH_RECETTES=()=>({R1,RASM,RFAB,K,ETAPES,TECHS:TECHS.map(t=>({id:t.id,por:t.por,nom:t.nom,cost:t.cost,req:t.req,avenir:t.avenir})),RECS,drill:K.drill.cad,labPar:RCH.par,conc:CONC,FUEL,PROD:Object.fromEntries(Object.keys(PROD).map(k=>[k,typeof PROD[k]==='number'?PROD[k]:'f']))});
 
   // ---- fiches ----
   const eauL=(b,L,besoin)=>{const r=S.eauN&&S.eauN.lien.get(b);return L('Eau',r>=0?Math.round((b.eauR||0)*100)+' % de '+besoin+' / min':'aucune conduite',r>=0&&b.eauR>.99?'ok':'bad')};

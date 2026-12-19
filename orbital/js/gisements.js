@@ -97,7 +97,7 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     const k=Math.min(q.length,3000),C=R3.cam;C.tx=sx/k+.5;C.tz=sy/k+.5;C.dist=26;C.pitch=.62}
   // fiche au survol d'une case de gisement (sans outil)
   const tip=document.createElement('div');tip.id='gzt';tip.hidden=true;document.body.appendChild(tip);
-  const USAGE={fer:['Minerai de fer','Foreuse (touche 4), puis fonderie → lingots de fer'],cuivre:['Minerai de cuivre','Foreuse (touche 4), puis fonderie → lingots de cuivre (pack Cuivre)'],
+  const USAGE={fer:['Minerai de fer','Foreuse (touche 4), puis fonderie → lingots de fer'],cuivre:['Minerai de cuivre','Foreuse (touche 4), puis fonderie → lingots de cuivre (recherche « Le cuivre »)'],
     charbon:['Charbon','Foreuse (touche 4) ; brûlé par la centrale'],calcaire:['Calcaire','Foreuse (touche 4), puis cimenterie → béton'],silice:['Sable siliceux','Foreuse (recherche « Le verre »), puis fonderie → verre']};
   const TAILLE=new Map();
   function taille(x0,y0,ore){const k=x0+','+y0;for(const[s,n]of TAILLE)if(s.has(k))return n;const seen=new Set([k]),q=[[x0,y0]];

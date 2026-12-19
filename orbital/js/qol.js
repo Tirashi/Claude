@@ -19,7 +19,7 @@ function ficheHTML(k){const Kk=K[k],h=[];
   if(DEBIT[k])h.push(L(k==='belt'?'Débit':'Production',DEBIT[k]()));else if(Kk.cad)h.push(L('Production',Kk.cad+' '+rn(Kk.outR||'')+' / min'));
   if(Kk.kw)h.push(L('Électricité',Kk.kw+' kW'));
   if(NOURRIT[k])h.push(L('Sert à',NOURRIT[k]));
-  if(k!=='rm'&&locked(k))h.push(`<div class="st bad">Se débloque avec ${PACKOF[Kk.tech]||'un pack'}</div>`);
+  if(k!=='rm'&&locked(k))h.push(`<div class="st bad">Se débloque avec ${PACKOF[Kk.tech]||'la recherche'}</div>`);
   else{const m=missOf(k);if(m.length)h.push(`<div class="st bad">Il manque ${m.map(([r,n])=>`<b>${n} ${rn(r)}</b>`).join(' et ')}</div><div class="d">`+m.map(([r])=>`${RN[r]||rn(r)} : ${OU[r]||(SUPPLY[r]?SUPPLY[r][0]:'à produire')}`).join('<br>')+'</div>');
     else h.push('<div class="st ok">De quoi le construire</div>')}
   return h.join('')}

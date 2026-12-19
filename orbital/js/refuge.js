@@ -12,7 +12,7 @@ const R1={obus:{nom:'Munitions',inp:{lingot:1},out:'obus',n:2,cad:20,txt:'1 ling
 if(REF){
   RES.push('obus');RN.obus='Munitions';RC.obus='Munitions';
   // premier équilibrage, façon Satisfactory : une foreuse (30 / min) nourrit deux fonderies (15 / min)
-  K.drill.cad=30;K.drill.desc='Se pose sur un gisement (au moins la moitié de l\'empreinte) : 30 minerais / min, de quoi nourrir deux fonderies. Fer, charbon, puis cuivre avec le pack Cuivre.';
+  K.drill.cad=30;K.drill.desc='Se pose sur un gisement (au moins la moitié de l\'empreinte) : 30 minerais / min, de quoi nourrir deux fonderies. Fer, charbon, puis cuivre avec la recherche « Le cuivre ».';
   K.refuge={nom:'Le Refuge',w:12,h:9,cost:{},desc:'La ville fortifiée des derniers humains. Un seul besoin : la chaleur. Elle brûle le charbon de l\'entrepôt central (conduite enterrée), beaucoup plus l\'hiver. Si la chaleur tombe à zéro, la partie est perdue.'};
   K.canon={nom:'Canon de défense',court:'Canon',w:3,h:3,cost:{bois:6,lingot:6},in:[[2,1]],out:[[0,1]],desc:'Abat les drones à portée (26 cases). Il tire des munitions, qu\'une assembleuse I fabrique et qu\'un tapis lui amène. Plein, il laisse passer les munitions par sa sortie : on enchaîne plusieurs canons sur une même ligne.'};
   K.asm1={nom:'Assembleuse I',court:'Assembleuse I',w:6,h:5,cost:{bois:6,lingot:8},kw:3,colon:1,in:[[2,2]],out:[[0,2]],desc:'Une entrée, une sortie, une recette au choix (dans sa fiche) : plaques de fer, engrenages, paquets de recherche ou fil de cuivre (après la recherche du cuivre). Remplace la tréfilerie et la presse.'};

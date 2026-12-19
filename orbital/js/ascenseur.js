@@ -10,7 +10,7 @@
      segments (orange : phase en cours ; cyan : livrée), le câble qui part du noyau à la phase 3 et monte dans le ciel.
    Chargé après energie.js, avant ui.js.
    ====================================================================== */
-const CONC={dif:{9:'Facile',7:'Moyen',5.5:'Difficile'},part:[.6,.9,1.1,1.3,1.2,1.4]};// heures par phase (6,5 h en tout), mises à l'échelle de la difficulté
+const CONC={dif:{9:'Facile',7:'Moyen',5.5:'Difficile'},part:[.6,.8,1,1.1,1.4,1.6]};// heures par phase (6,5 h en tout), mises à l'échelle de la difficulté
 const concFin=()=>S.conc.dif*3600;
 // temps (s) où le concurrent finit la phase i (0 à 5)
 const concAt=i=>{const T=CONC.part.reduce((a,b)=>a+b,0);let c=0;for(let k=0;k<=i;k++)c+=CONC.part[k];return c/T*concFin()};
