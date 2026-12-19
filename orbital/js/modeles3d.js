@@ -1,0 +1,182 @@
+/* ===== Maquette 17 : les modèles faits dans Blender (vitrine validée le 13/12) remplacent ceux écrits en code =====
+   B3D.sc[nom] : scènes glTF préchargées par la page (fichiers modeles/<nom>.json + <nom>.jpg, voir fabriquer-17.js)
+   avant le lancement de la partie. Touche M : revenir aux modèles écrits en code pour comparer.
+   Repère des modèles : +x devant, y en haut, 1 case = 1 unité, origine au centre de l'emprise (le même que le jeu). */
+const B3D_K={drill:'foreuse',saw:'forestiere',smelter:'fonderie',cim:'cimenterie',asm1:'assembleuse1',asm:'assembleuse',wind:'eolienne',gen:'centrale',
+  pole:'poteau',hv:'pylone',depot:'hangar',stock:'stockage',canon:'canon',nid:'basechasseurs',site:'site',merge:'fusionneur',split:'separateur',cross:'passage'};
+// les aires des drones sur le toit du hangar Blender (semifutur.hangar : aires à ±1,3, toit à 2,82, aire épaisse de 5 cm)
+if(window.B3D&&B3D.ok){PADS.splice(0,3,[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3]);ROOFY=2.87}
+const B3DM={
+  enCours:null,
+  // copie d'un modèle ; matériaux propres pour ce qui clignote ou change de lueur
+  // matériaux de simple couleur mis en commun entre les modèles (chaque fichier avait les siens) : les bâtiments d'une zone se fondent
+  // par matériau en bien moins de morceaux, donc moins d'appels de dessin (15/12) ; le corps garde la texture cuite de son modèle
+  MU:new Map(),
+  partage(sc){if(sc.userData.partage)return;sc.userData.partage=1;const h=c=>c?c.getHexString():'';
+    sc.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||/^(feu|cyan)/.test(m.name))return;
+      // le corps (texture cuite) : ses matériaux ne diffèrent que par la brillance ; deux familles suffisent, métal et mat
+      const k=m.map?['T',m.map.uuid,m.metalness>=.3,h(m.emissive),m.emissiveIntensity,m.side,m.transparent,m.opacity].join('|'):[m.type,m.name,h(m.color),h(m.emissive),m.emissiveIntensity,m.roughness,m.metalness,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading].join('|');
+      if(!this.MU.has(k))this.MU.set(k,m);o.material=this.MU.get(k)})},
+  copie(nom){this.partage(B3D.sc[nom]);const s=B3D.sc[nom].clone(true);s.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
+    if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
+  pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
+  // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
+  batiment(k,g,b,H){const sg=k==='cross'&&typeof crossSeg==='function'?crossSeg(b):'',nm=sg&&B3D.sc['passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]]?'passage-'+{d:'debut',m:'milieu',f:'fin'}[sg]:k==='depot'&&(b.niv||1)>=2&&B3D.sc.hangar2?'hangar2':B3D_K[k];const s=this.copie(nm);if(k==='cross')s.rotation.y=Math.PI/2;g.add(s);/* passage : le pont du modèle suit z, la voie du dessus du jeu suit le sens d (retour du 14/12) */
+    // 16/12 : la bande qui défile (chevrons du jeu) posée sur le tablier du pont, même profil que dans Blender (semifutur.py)
+    if(k==='cross'&&H&&H.M&&H.M.belt){const bh=typeof BH!=='undefined'?BH:.78,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+      const yU=sg==='d'?z=>bh+.5*sm(z+.5):sg==='m'?()=>bh+.5:sg==='f'?z=>bh+.5*sm(.5-z):z=>Math.abs(z)<.5?bh+.5*Math.pow(1-(Math.abs(z)/.5)**2,.6):bh;
+      const N=sg==='m'?1:14,P=[],U=[],I=[];for(let i=0;i<=N;i++){const z=-.5+i/N,y=yU(z)+.022;P.push(-.36,y,z,.36,y,z);U.push(i/N,0,i/N,1)}
+      for(let i=0;i<N;i++){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
+      const bd=new THREE.Mesh(geo,H.M.belt);bd.receiveShadow=true;s.add(bd)}g.updateMatrixWorld(true);this.enCours=g;
+    const A=[],em=[],dyn=n=>{n.userData.dyn=1;return n};
+    s.traverse(n=>{const nm=n.name;
+      if(nm==='DronePose')n.visible=false;
+      if(/^N[1-6]$/.test(nm))n.visible=nm==='N'+Math.min(6,b.hno||1);
+      if(nm==='Foret')A.push(['spinY',dyn(n),4,true]);if(nm==='Vis')A.push(['spinY',dyn(n),7,true]);if(nm==='Lame')A.push(['spinZ',dyn(n),14,true]);if(nm==='Rotor')A.push(['rotor',dyn(n)]);
+      if(nm==='Parabole')A.push(['spinY',dyn(n),.35]);if(nm==='Tourelle'){A.push(['tourelle',dyn(n)]);// bouches des deux tubes (même place que dans semifutur.py) : les tirs en partent
+        const mz=[-.13,.13].map(z=>{const o=new THREE.Object3D();o.position.set(1.9,.23,z);n.add(o);return o});A.push(['bouches',mz])}if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
+      if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['tete',dyn(n)]);if(nm==='Grue')A.push(['grue',dyn(n)]);
+      if(nm==='Manche')A.push(['manche',dyn(n)]);if(nm==='Coulisse')A.push(['coulisse',dyn(n),n.position.y]);if(/^Anneau\d/.test(nm))A.push(['anneau',dyn(n),+nm.slice(6)]);
+      if(/^Fumee/.test(nm)){const big=typeof FUEL!=='undefined'&&!!FUEL[k],vap=k==='vapeur'&&/^FumeeV/.test(nm);// lot D5 : panache de vapeur blanche sur la tour de refroidissement
+        em.push({p:this.pos(n,g),rate:vap?2.6:big?2:.6,s0:vap?1.2:.5,s1:vap?6:big?4:2.2,vy:vap?1.8:1.4,life:vap?5:big?6:4,dark:vap?0:k==='gen'||k==='vapeur'?.25:k==='genb'?.12:0})}
+      if(n.isMesh&&n.userData.e0!==undefined&&/^(feu|cyan)/.test(n.material.name))A.push(['clignote',dyn(n),n.userData.e0])});
+    if(k==='site')return this.site(s,g,b,A);
+    return{em,anim(dt,t){B3DM.animer(A,b,dt,t)}}},
+  animer(A,b,dt,t){const w=b.work!==false&&b.staff!==false;
+    for(const[a,n,v,trav]of A){if(trav&&!b.work)continue;
+      if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;
+      else if(a==='rotor')n.rotation.x+=dt*(b.staff===false?0:.6+2.8*(typeof windF==='function'?windF():.6));
+      else if(a==='bouches'){if(typeof MUZ!=='undefined'&&MUZ[b.id]!==n)MUZ[b.id]=n}
+      else if(a==='tourelle'){const ly=-(b.yaw||0)+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
+      else if(a==='bras'){if(b.work)n.rotation.y=Math.sin(t*1.3+v)*.8}
+      // têtes d'éoliennes : toutes face au même vent, qui tourne lentement (retour du 13/12)
+      else if(a==='tete'){const W=.9+.7*Math.sin(t*.021)+.25*Math.sin(t*.057),ly=W+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*2)}
+      else if(a==='grue')n.rotation.y=Math.sin(t*.25)*.52;
+      else if(a==='manche'){const wf=typeof windF==='function'?windF():.6;n.rotation.y=-.6+.25*Math.sin(t*.7);n.rotation.z=-.5+wf*.42+.05*Math.sin(t*3.1)}
+      else if(a==='coulisse'){if(b.work)n.position.y=v-.25*(.5+.5*Math.sin(t*2.2))}
+      else if(a==='anneau'){const k=Math.max(0,Math.sin(t*3.2-v*.75));n.scale.setScalar(1+.16*k*k)}
+      else if(a==='clignote')n.material.emissiveIntensity=w?v*(.25+.75*((t*1.1+n.id*.13)%1.4<.25)):v*.15}},
+  // le site de lancement : les étages de la fusée apparaissent avec le chargement, puis le décollage (comme le site écrit en code)
+  site(s,g,b,A){const T=THREE,fu=s.getObjectByName('Fusee');if(!fu)return{anim(dt,t){B3DM.animer(A,b,dt,t)}};fu.userData.dyn=1;
+    const parts=[];for(let i=1;i<=6;i++){const e=s.getObjectByName('Etage'+i);if(e){e.userData.s=0;e.visible=false;e.userData.dyn=1;parts.push(e)}}
+    const p0=fu.position.clone(),fm1=new T.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}),
+      fm2=new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false});
+    const fl=new T.Group();fl.visible=false;fl.userData.dyn=1;fu.add(fl);const f1=new T.Mesh(new T.ConeGeometry(.95,7,20,1,true),fm1);f1.position.y=-4.6;f1.rotation.x=Math.PI;fl.add(f1);
+    const f2=new T.Mesh(new T.ConeGeometry(.5,3.6,16,1,true),fm2);f2.position.y=-2.9;f2.rotation.x=Math.PI;fl.add(f2);
+    // FZV.site : la caméra du décollage et les fumées de fusee.js suivent la fusée par ces champs
+    const V0={g,rk:fu,fl,PY:p0.y,RX:p0.x,RZ:p0.z};FZV.site=V0;
+    return{anim(dt,t){FZV.site=V0;B3DM.animer(A,b,dt,t);const st=S.site;if(!st)return;const ph=st.ph,f=ph==='charge'?siteFrac():ph==='fait'?0:1,th=[.001,.17,.34,.52,.7,.88];
+      parts.forEach((q,i)=>{const on=f>=th[i];q.userData.s=clamp(q.userData.s+(on?dt*1.8:-dt*3));q.visible=q.userData.s>.01;q.scale.set(1,Math.max(.01,smooth(q.userData.s)),1)});
+      const fire=(ph==='compte'&&st.t<1.4)||ph==='vol';fl.visible=fire;if(fire){const k=ph==='vol'?Math.min(1.25,.55+st.t*.25):.45;fl.scale.set(1+.08*Math.sin(t*47),k*(1+.12*Math.sin(t*33)),1+.08*Math.cos(t*41))}
+      const y=ph==='vol'?.85*Math.pow(st.t,2.15):0,sh=(ph==='compte'&&st.t<1.4)||(ph==='vol'&&st.t<3)?.035:0;
+      fu.position.set(p0.x+(Math.random()-.5)*sh,p0.y+y,p0.z+(Math.random()-.5)*sh);fu.visible=!(ph==='vol'&&y>330)&&ph!=='fait'}}},
+  // un modèle fondu en une seule géométrie (non indexée) et un matériau : pour les objets répétés en masse (InstancedMesh)
+  fusion(nom){const sc=B3D.sc[nom];if(!sc)return null;sc.updateMatrixWorld(true);const P=[],N=[],U=[];let mat=null;
+    sc.traverse(o=>{if(!o.isMesh)return;mat=mat||o.material;let g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();
+      const p=g.attributes.position.array,n=g.attributes.normal.array,u=g.attributes.uv?g.attributes.uv.array:null;
+      for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}for(let i=0;i<p.length/3*2;i++)U.push(u?u[i]:0)});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+    g.computeBoundingBox();return{g,mat}},
+  // miroir en z d'une géométrie non indexée (les faces gardent leur sens)
+  miroirZ(g){const h=g.clone();h.scale(1,1,-1);for(const a of['position','normal','uv']){const at=h.attributes[a],k=at.itemSize,A=at.array;
+      for(let t=0;t<at.count;t+=3)for(let c=0;c<k;c++){const i1=(t+1)*k+c,i2=(t+2)*k+c,x=A[i1];A[i1]=A[i2];A[i2]=x}}return h},
+  // posée au sol, centrée, ramenée à une taille (plus grande dimension horizontale ou hauteur)
+  norme(g,taille,axe='h',centrer=false){g.computeBoundingBox();const b=g.boundingBox,sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+    const k=taille/(axe==='y'?sz.y:axe==='max'?Math.max(sz.x,sz.y,sz.z):Math.max(sz.x,sz.z));g.translate(-c.x,centrer?-c.y:-b.min.y,-c.z);g.scale(k,k,k);g.computeBoundingBox();return g},
+  // arbres : modèle complet près du centre de la vue, version allégée (« -lod », 140 à 340 triangles au lieu de 900 à 1 600) plus loin
+  // (retour du 14/12 : 20 images/s, les arbres faisaient 3,4 des 3,5 millions de triangles) ; rayon du détail : window.AH_ARB (réglage de qualité)
+  mkArbres({T,world,TREES,TREEI}){const V=[['pin',.45,1],['pin2',.25,.95],['sapin',.2,.7],['bouleau',.1,.9]].map(([n,p,f])=>({f,p,m:B3DM.fusion(n),l:B3DM.fusion(n+'-lod')})).filter(v=>v.m);
+    if(!V.length||!TREEI.length)return null;const CAP=Math.max(2600,TREES.length),o=new T.Object3D();// 16/12 : de quoi poser toute la forêt en modèles Blender (réglage Haute)
+    const mkI=m=>{const im=new T.InstancedMesh(m.g,m.mat,CAP);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
+    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||1);/* 16/12 : plus assombrie (le lointain est maintenant le même arbre simplifié) */v.il=mkI(v.l)}else v.il=v.im});
+    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
+    const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
+    const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
+    return{raz(){cle=''},lod(cam){if(!cam)return;const on=B3D.on,R=window.AH_ARBR?window.AH_ARBR:Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=window.AH_LODOMB+':'+(on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off');if(k===cle)return;cle=k;
+      const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i];if(t[4])continue;const dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
+      if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
+      for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||v.il===v.im,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
+        o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();(pres?v.im:v.il).setMatrixAt(cnt[q]++,o.matrix);
+        const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();deco[j].setMatrixAt(nd[j]++,o.matrix)}}}
+      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true;v.il.castShadow=window.AH_LODOMB!==false}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
+      // les arbres écrits en code s'effacent là où pousse un arbre Blender
+      TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i]||TREES[i][4])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
+  rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);if(this.rq)this.rq.forEach(q=>q.count=0);return false}
+    if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
+      this.rochT={roche:mk('rochers',1),col:null};this.rochT.col=this.rochT.roche;for(const o of new Set([...ORE,'calcaire'])){const im=this.rochT[o]=mk('gisement-'+o,.95);if(im){im.material=im.material.clone();if(im.material.color)im.material.color.multiplyScalar(.82);if(im.material.emissive)im.material.emissive.multiplyScalar(.4)}}this.roch=[...new Set(Object.values(this.rochT).filter(Boolean))]}
+    const o=new T.Object3D(),n=new Map();this.roch.forEach(im=>n.set(im,0));
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,im=this.rochT[t];if(!im)continue;if(t!=='roche'&&t!=='col'&&hash(x,y)>=.3)continue;// gisements discrets (retour du 13/12 : « ça saute trop aux yeux ») : un bloc sur 3 cases environif(t==='col'&&hash(x*3,y)>.5)continue;
+      const k=n.get(im);if(k>=6000)continue;const s=t==='roche'?.75+hash(x,y)*.45:t==='col'?1+hash(x,y)*.6:.62+hash(y,x)*.3;
+      o.position.set(x+.5+(hash(x,y*3)-.5)*.3,t==='roche'||t==='col'?0:-.05*s,y+.5+(hash(x*5,y)-.5)*.3);o.rotation.set(0,hash(y,x*7)*6.28,0);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(k,o.matrix);n.set(im,k+1)}
+    for(const[im,k]of n){im.count=k;im.instanceMatrix.needsUpdate=true}rocks.count=0;rocks.instanceMatrix.needsUpdate=true;
+    // les rochers ordinaires en quartiers de 48 cases, chacun sa sphère englobante : hors de l'écran, ils ne sont plus dessinés (190 000 triangles d'un bloc, 15/12)
+    {const R=this.rochT.roche,RQ=48,L=new Map(),M4=new T.Matrix4(),A=R.instanceMatrix.array;
+      for(let i=0;i<R.count;i++){M4.fromArray(A,i*16);const k=Math.floor(M4.elements[12]/RQ)+','+Math.floor(M4.elements[14]/RQ);if(!L.has(k))L.set(k,[]);L.get(k).push(i)}
+      this.rq=this.rq||new Map();for(const[k,q]of this.rq)if(!L.has(k))q.count=0;
+      for(const[k,l]of L){let q=this.rq.get(k);if(!q||q.instanceMatrix.count<l.length){if(q)world.remove(q);const g=new T.BufferGeometry();for(const a in R.geometry.attributes)g.setAttribute(a,R.geometry.attributes[a]);if(R.geometry.index)g.setIndex(R.geometry.index);
+          const[cx,cz]=k.split(',').map(Number);g.boundingSphere=new T.Sphere(new T.Vector3((cx+.5)*RQ,1,(cz+.5)*RQ),RQ*.75+3);
+          q=new T.InstancedMesh(g,R.material,Math.ceil(l.length*1.3)+16);q.castShadow=false;q.receiveShadow=true;q.frustumCulled=true;world.add(q);this.rq.set(k,q)}
+        l.forEach((i,j)=>{for(let c=0;c<16;c++)q.instanceMatrix.array[j*16+c]=A[i*16+c]});q.count=l.length;q.instanceMatrix.needsUpdate=true}
+      R.count=0;R.instanceMatrix.needsUpdate=true}
+    return true},
+  // une unité (drone, saboteur, barge) : le modèle Blender prend la place et la taille des pièces écrites en code, qu'on cache
+  unite(nom,root,par,garder){const T=THREE;root.updateMatrixWorld(true);const bx=new T.Box3(),keep=new Set();garder.forEach(o=>o&&o.traverse(x=>keep.add(x)));
+    root.traverse(o=>{if(o.isMesh&&!keep.has(o)&&o.visible){o.geometry.computeBoundingBox();bx.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
+    root.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});
+    const s=this.copie(nom);s.updateMatrixWorld(true);const sb=new T.Box3().setFromObject(s),sz=sb.getSize(new T.Vector3()),cz=bx.getSize(new T.Vector3());
+    const k=Math.max(cz.x,cz.z)/Math.max(sz.x,sz.z);const inv=new T.Matrix4().copy(par.matrixWorld).invert(),c=bx.getCenter(new T.Vector3()).applyMatrix4(inv),sc=new T.Vector3();par.matrixWorld.decompose(new T.Vector3(),new T.Quaternion(),sc);
+    const ks=k/sc.x,sc0=sb.getCenter(new T.Vector3());s.scale.setScalar(ks);s.position.set(c.x-sc0.x*ks,c.y-sc0.y*ks,c.z-sc0.z*ks);par.add(s);return s}};
+if(window.B3D&&B3D.ok){
+  // icônes des ressources (16/12, maquette des icônes : direction A) : photos des modèles 3D, prises une fois au démarrage par un petit
+  // moteur de rendu à part ; les minerais en tas, sans leur caisse (modèles « i-… »), pour qu'ils se distinguent en petit
+  {const ICO={},NO=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','beton','moteur','obus'];let fait=false;
+    const prendre=()=>{if(fait||!B3D.sc)return;fait=true;let ren=null;try{const T=THREE;ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(128,128);ren.setPixelRatio(1);
+      ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.setClearColor(0,0);
+      for(const n of NO){const nm=B3D.sc['i-'+n]?'i-'+n:'r-'+n;if(!B3D.sc[nm])continue;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xdfefff,0x55606a,1.2));
+        const d=new T.DirectionalLight(0xfff1dc,2.4);d.position.set(3,6,4);sc.add(d);const d2=new T.DirectionalLight(0x9fc8ff,.6);d2.position.set(-4,2,-3);sc.add(d2);
+        const s=B3D.sc[nm].clone(true);sc.add(s);const bx=new T.Box3().setFromObject(s),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z);
+        const cam=new T.PerspectiveCamera(28,1,.01,100);cam.position.set(c.x+r*1.55,c.y+r*1.75,c.z+r*1.9);cam.lookAt(c);ren.render(sc,cam);
+        const cv=document.createElement('canvas');cv.width=cv.height=128;cv.getContext('2d').drawImage(ren.domElement,0,0);ICO[n]=cv}}
+      catch(e){console.warn('icônes 3D',e)}finally{if(ren){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss()}}};
+    const ic0=iconRes;iconRes=function(c,it,x,y,r){prendre();const im=ICO[it];if(im){const s=r*2.5;c.drawImage(im,x-s/2,y-s/2,s,s);return}return ic0(c,it,x,y,r)}}
+  {const base=window.R3HOOK||{};
+    window.R3HOOK=Object.assign({},base,{
+      models(M,H){if(base.models)base.models(M,H);for(const k in B3D_K){const orig=M[k],nom=B3D_K[k];if(!B3D.sc[nom])continue;
+        M[k]=(g,b)=>B3D.on&&!b.vueCode?B3DM.batiment(k,g,b,H):orig?orig(g,b):{}}},
+      init(o){if(base.init)base.init(o);B3DM.ren=o.ren},
+      draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(B3DM.arbres)B3DM.arbres.lod(o.cam)},
+      // tapis : châssis des modèles « tapis » et « tapis-virage » (la bande qui défile reste celle du jeu, posée dessus)
+      belts(BP,{T,BH,arcGeo}){const a=B3DM.fusion('tapis'),v=B3DM.fusion('tapis-virage');if(!a||!v)return base.belts?base.belts(BP,{T,BH,arcGeo}):null;
+        BP.b3t=[a.g,a.mat];
+        // le virage du modèle entre par -x et sort par +z ; celui du jeu (rel 3) entre par +z et sort par +x : quart de tour ; rel 1 : son miroir
+        const g3=v.g.clone().rotateY(Math.PI/2);BP.b3v3=[g3,v.mat];BP.b3v1=[B3DM.miroirZ(g3),v.mat];
+        for(const[r,sg]of[[3,1],[1,-1]]){const g=arcGeo(sg,.12,.88,BH-.045,BH-.005,true);BP['b3c'+r]=[g,BP['ct'+r][1]];BP['b3cS'+r]=[g,BP['ctS'+r][1]]}
+        // au-delà de window.AH_TAPL cases du centre de la vue, le châssis écrit en code (40 à 120 triangles au lieu de 590 ; retour du 14/12)
+        const LC={x:0,z:0,R:0};
+        return{key(cam){if(!B3D.on)return'off';const R=window.AH_TAPL===undefined?40:window.AH_TAPL,k=Math.round(cam.tx/8)+','+Math.round(cam.tz/8)+','+R;if(k!==LC.k){LC.k=k;LC.x=Math.round(cam.tx/8)*8;LC.z=Math.round(cam.tz/8)*8;LC.R=R}return k},
+          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
+      // marchandises : modèles « r-… », à la taille des anciennes
+      items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
+        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},
+      // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
+      trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
+      // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)
+      rocks(o){if(base.rocks&&base.rocks(o))return true;return B3DM.rochers(o)},
+      // les modèles Blender ont leurs bouches aux places des trappes : on ne dessine plus celles du jeu
+      trap(t,out){if(base.trap)base.trap(t,out);if(B3D.on&&B3DM.enCours&&t.parent===B3DM.enCours)t.visible=false}})}
+  // unités : on habille les pièces de fusee.js
+  {const mkCD=FZHOOK.mkCD,mkSab=FZHOOK.mkSab,mkBarge=FZHOOK.mkBarge,draw=FZHOOK.draw;
+    FZHOOK.mkCD=function(){const p=mkCD.call(this);if(!B3D.sc.drone)return p;const s=B3DM.unite('drone',p.g,p.g,[p.cr]);const R=[];s.traverse(n=>{if(/^Helice/.test(n.name))R.push(n)});if(R.length)p.R=R;return p};
+    FZHOOK.mkSab=function(){const p=mkSab.call(this);if(!B3D.sc.saboteur)return p;const s=B3DM.unite('saboteur',p.g,p.body,[]);p.pattes=[];s.traverse(n=>{if(/^Patte/.test(n.name))p.pattes.push(n)});
+      p.eye={material:{color:new THREE.Color()}};p.saw={rotation:{y:0},material:{emissiveIntensity:0}};return p};
+    FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;const s=B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);
+      // une seule porte : la rampe du modèle Blender s'abaisse ; celle écrite en code reste là pour le calcul mais invisible
+      const R=s.getObjectByName('Rampe');if(R){p.R=R;p.ramp.traverse(o=>{if(o.isMesh)o.visible=false})}return p};
+    FZHOOK.draw=function(dt,t,o){draw.call(this,dt,t,o);(this.sabP||[]).forEach((p,i)=>{const r=S.sab[i];if(!p.pattes||!p.g.visible||!r||r.st==='mort')return;// 15/12 : les pattes suivent le chemin parcouru (r.ph), en trépied alterné, plus de glissade
+      p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(r.ph*2+(k%2?Math.PI:0))*.42)});for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
+  // plus de port : on retire le terminal du départ (la cale de débarquement est dessinée par r3d.js, buildCale)
+  if(window.CALE)newGame=(f=>function(){f();const p=S.b.find(b=>b.k==='port');if(p){for(let j=0;j<p.fh;j++)for(let i=0;i<p.fw;i++){const c=cell(p.x+i,p.y+j);if(c)c.b=null}S.b.splice(S.b.indexOf(p),1);S.ver++}})(newGame);
+  // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
+  addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){B3D.on=!B3D.on;
+    if(R3&&R3.rebuild)R3.rebuild();toast(B3D.on?'Modèles faits dans Blender':'Modèles écrits en code (les unités gardent les leurs)','ok')}})}

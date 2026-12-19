@@ -57,6 +57,7 @@ const ORDRE = [
   "bannis/index.html",
   "strategie-ciel/index.html",
   "flotte/index.html",
+  "orbital/index.html",
   "tetris/index.html",
   "snake/index.html",
   "asteroids/index.html",
@@ -79,6 +80,7 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-19", "neuf", "orbital", "Nouveau, pour ordinateur : Orbital Corp (démo). Un jeu d'usine en 3D : ton entreprise doit bâtir un ascenseur orbital sur une île avant un concurrent. Foreuses, fonderies, assembleuses, longs tapis, éoliennes, hangars et drones de construction, recherche à paquets. Pour l'instant, la première des six phases : les fondations."],
   ["2026-12-07", "maj", "ecrase", "Écrase ! : trois niveaux au jardin (la sauterelle annoncée par son ombre, l'escargot à épargner la nuit, la reine des fourmis en boss), un défi du jour classé, une chasse sans fin avec classement, un bestiaire, des bulles de savon géantes et dorées, et un écran de fin qui dit ce qui manque pour la 3e étoile."],
   ["2026-12-07", "maj", "ecrase", "Écrase ! a trois nouveaux niveaux en cuisine : le scarabée qui se retourne, le cafard qui s'arrête net et le moustique qui se pose pour piquer, et des larves bien dégoûtantes (attention aux éclaboussures !). Séries SPLOTCH, pantoufle géante après 8 écrasés d'affilée, et attention aux chenilles qui deviennent papillons !"],
   ["2026-12-07", "neuf", "ecrase", "Nouveau : Écrase ! Éclate du papier bulle et des bulles de savon en détente, ou pars à la chasse aux fourmis, chenilles et mille-pattes en protégeant les miettes, le gâteau et les salades. Six niveaux à trois étoiles, et surtout pas les abeilles !"],
