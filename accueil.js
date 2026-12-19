@@ -589,13 +589,15 @@ function renderFamily(box){
   box.append(F.views, F.ctl, F.res, F.list, F.mine, F.note, foot);
   viewRender();
 }
+// title et board d'un tableau : une fonction ou un simple texte (fiches d'Écrase ! et du Démineur)
+const val = x => typeof x === "function" ? x() : x;
 const views = () => RANKS[cur.rank], view = () => views()[Math.min(st.view, views().length - 1)];
 function viewRender(){
   if (!F) return;
   const vs = views(), v = view();
   F.views.textContent = ""; F.views.hidden = vs.length < 2;
   vs.forEach((V, i) => { const b = el("button", "", V.label); b.type = "button"; b.setAttribute("aria-pressed", V === v); b.addEventListener("click", () => { st.view = i; viewRender(); }); F.views.append(b); });
-  F.title.textContent = "FAMILLE · " + (v.title ? v.title() : v.label);
+  F.title.textContent = "FAMILLE · " + (val(v.title) || v.label);
   F.note.hidden = !v.note; F.note.textContent = v.note || "";
   controls(v);
   load();
@@ -668,10 +670,10 @@ function load(){
         return Object.values(by).sort((a, b) => b.value - a.value || a.pseudo.localeCompare(b.pseudo));
       }
       if (!st.poke || !pokeList.includes(st.poke)) st.poke = pokeList[0] || null;
-      controls(v); F.title.textContent = "FAMILLE · " + v.title();
+      controls(v); F.title.textContent = "FAMILLE · " + (val(v.title) || v.label);
       return st.poke ? L.board("picross", "t:" + st.poke, 100) : [];
     });
-  } else job = L.flush().then(() => L.board(v.game, v.board(), 100));
+  } else job = L.flush().then(() => L.board(v.game, val(v.board), 100));
   job.then(rows => {
     if (my !== ticket) return;
     if (rows === null) return codeChanged();
