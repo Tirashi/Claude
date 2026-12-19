@@ -4,13 +4,14 @@
 # dans <dossier>/<nom>-<vue>-<mode>.png ; outils/avant-l-hiver/planche-assembler.py les assemble.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy, lib, batiments, nature, objets, variantes, semifutur, paliers, paliers56
+import bpy, lib, batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3
 from mathutils import Vector, Matrix
 argv = sys.argv[sys.argv.index('--') + 1:]
 nom = argv[0]; sortie = argv[1] if len(argv) > 1 else '/tmp'
 os.makedirs(sortie, exist_ok=True)
 TOUS = {}
-for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56): TOUS.update(mod.MODELES)
+for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3): TOUS.update(mod.MODELES)
+for k, v in semifutur.MODELES.items(): TOUS['ancien-' + k] = v   # les versions d'avant nb3, pour comparer
 lib.debut(); TOUS[nom][0]()
 sc = bpy.context.scene
 # ce que le jeu cache (le drone posé du hangar : ses vrais drones se posent sur les aires) n'est pas rendu
@@ -39,6 +40,7 @@ sc.render.resolution_x = sc.render.resolution_y = 640; sc.render.film_transparen
 # vues : (nom, direction depuis laquelle on regarde, en coordonnées Blender ; ortho ?)
 VUES = [('face', (0, -1, 0), True), ('droite', (1, 0, 0), True), ('dos', (0, 1, 0), True),
         ('gauche', (-1, 0, 0), True), ('dessus', (0, 0, 1), True), ('34', (1.2, -1.5, 1.1), True)]
+if os.environ.get('VUES'): VUES = [v for v in VUES if v[0] in os.environ['VUES'].split(',')]
 def poser(d, ortho):
     d = Vector(d).normalized(); co.location = ctr + d * tail * 3
     f = -d; up = Vector((0, 1, 0)) if abs(d.z) > .9 else Vector((0, 0, 1))
