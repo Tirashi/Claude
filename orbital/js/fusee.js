@@ -14,7 +14,7 @@ const SITEXY=IL?IL.SITE:[132,118];// l'ancien site de lancement, près de la cô
 // de recherche (S.orb = phases livrées). Les besoins des phases 2 à 6 arrivent avec leurs paliers (lots suivants).
 const ETAPES=[
   {nom:'Fondations',court:'Fondations',need:{beton:400,plaque:200,engrenage:100},don:'la station d\'ancrage sort de terre ; le palier 2 de la recherche s\'ouvre'},
-  {nom:'Ancrage',court:'Ancrage',don:'cuivre, verre, circuits, aimants, moteurs et batteries (palier 2)'},
+  {nom:'Ancrage',court:'Ancrage',need:{circuit:300,aimant:200,verre:300,moteur:100},don:'les quatre contreforts s\'ancrent dans la roche ; le palier 3 de la recherche s\'ouvre'},
   {nom:'Tour d\'ancrage',court:'Tour',don:'acier, poutres, silicium et semi-conducteurs ; la géothermie (palier 3)'},
   {nom:'Le câble',court:'Câble',don:'le pétrole, la raffinerie et la fibre de carbone : le câble monte dans le ciel (palier 4)'},
   {nom:'Les grimpeurs',court:'Grimpeurs',don:'le câble tressé, les grimpeurs et la fission (palier 5)'},
@@ -251,7 +251,7 @@ if(FUSEE){
 }
 
 /* ---------- la mini-carte (le satellite d'observation) ---------- */
-const MINIC={herbe:'#4f6b3c',foret:'#2b4429',roche:'#6f706b',fer:'#6a7d92',charbon:'#25272b',cuivre:'#a46a3a',calcaire:'#bdb7a6',sable:'#b9a77c',mer:'#173f50',greve:'#857b64',mont:'#77786f',quai:'#77776f',col:'#8e8a78'};
+const MINIC={herbe:'#4f6b3c',foret:'#2b4429',roche:'#6f706b',fer:'#6a7d92',charbon:'#25272b',cuivre:'#a46a3a',calcaire:'#bdb7a6',silice:'#d9c98f',sable:'#b9a77c',mer:'#173f50',greve:'#857b64',mont:'#77786f',quai:'#77776f',col:'#8e8a78'};
 let miniEl=null,miniTerr=null,miniV=-1;
 function miniInit(){if(miniEl||!FUSEE)return;miniEl=document.createElement('div');miniEl.id='fzmini';miniEl.className='pn';
   miniEl.innerHTML='<div class="h"><b>Mini-carte</b><span id="fzmS"></span></div><canvas width="400" height="'+Math.round(400*H/W)+'"></canvas>';document.body.appendChild(miniEl);// 16/12 : aux proportions de la carte (780 × 320) ; avant, 400 × 176 à l'échelle 1 n'en montrait que le coin
@@ -318,8 +318,8 @@ if(FUSEE){
   const aK=(k,res)=>nbK(k,res)||S.gh.some(g=>g.k===k&&(!res||!g.res||g.res===res));
   tuLire=(f=>function(i){f(i);const u=TUS[i],b=$('#tugo');if(u&&u.go&&b){const o=b.onclick;b.onclick=()=>{o();u.go()}}})(tuLire);
   const gF=()=>S.b.some(b=>b.k==='genb'&&(b.fuel>0||(b.inv.bois||0)>0));
-  // l'étape de la recherche (lot D3) : le cuivre cherché, ou des paquets déjà arrivés au laboratoire
-  const rchOk=()=>!!(S.rch&&S.rch.done.cuivre),rchPct=()=>{const R=S.rch;if(!R)return 0;if(R.done.cuivre)return 1;return R.cur==='cuivre'?Math.min(1,(R.prog.paquet1||0)/20):0};
+  // l'étape de la recherche (lot D3, revue au lot 2) : une recherche finie, ou des paquets déjà arrivés au laboratoire
+  const rchOk=()=>!!(S.rch&&Object.keys(S.rch.done).length),rchPct=()=>{const R=S.rch;if(!R)return 0;if(rchOk())return 1;return R.cur&&TK[R.cur]?rFrac(TK[R.cur]):0};
   const labPq=()=>S.b.some(b=>b.k==='lab'&&((b.inv.paquet1||0)>0||b.work))||!!(S.rch&&S.rch.prog&&S.rch.prog.paquet1);
   const viv=()=>S.sab.filter(r=>r.st!=='mort'&&r.st!=='parti').length+S.barges.reduce((s,g)=>s+g.n-g.out,0)+S.drones.filter(d=>d.st!=='chute').length;
   TUS.length=0;TUS.push(
@@ -345,17 +345,17 @@ if(FUSEE){
   {id:'beton',t:'5. Le béton',ouvre:['cim','stock'],...etape([['Foreuse sur le calcaire',()=>aK('drill','calcaire'),'Poser une foreuse sur le calcaire (touche 4)','drill'],['Cimenterie',()=>aK('cim'),'Poser une cimenterie (touche 8)','cim'],['Tapis : foreuse → cimenterie',()=>recu('beton')>0||sortR('drill','calcaire')&&entreT('cim'),'Tracer un tapis de la foreuse à la cimenterie (touche 1)','belt'],['Tapis : cimenterie → hangar',()=>recu('beton')>0||sortT('cim'),'Tracer un tapis de la cimenterie au hangar (touche 1)','belt'],['Courant pour les deux',()=>recu('beton')>0||auCourant(b=>b.k==='cim'||b.k==='drill'&&b.res==='calcaire'),'Les mettre dans la zone d\'une éolienne ou d\'un poteau (touche P)','pole'],[()=>'5 béton au hangar ('+Math.min(5,recu('beton'))+' / 5)',()=>recu('beton')>=5]],'Amener 5 béton au hangar'),at:()=>nbK('drill','calcaire')?(nbK('cim')?null:'cim'):'calc',done:()=>recu('beton')>=5,lire:()=>`
     <p>Le <b>béton</b> sert aux bâtiments solides et à l'ascenseur. Il vient du <b>calcaire</b>, la roche claire signalée : une foreuse dessus, puis une <b>cimenterie</b> (touche <b>8</b>) qui fait 1 béton avec 2 calcaire. Relie-la au hangar, sans oublier le courant.</p>
     <p class="small">Nouveau aussi : l'<b>aire de stockage</b>, posée sur un tapis, qui fait tampon.</p>`},
-  {id:'rch',t:'6. La recherche',ouvre:['asm1','lab'],...etape([['Assembleuse I',()=>rchOk()||aK('asm1'),'Poser une assembleuse I (touche 7)','asm1'],
-      ['Réglée sur le paquet I',()=>rchOk()||S.b.some(b=>b.k==='asm1'&&b.rec==='paquet1'),'Clic sur l\'assembleuse : choisir « Paquet de recherche I » dans sa fiche',null],
+  {id:'rch',t:'6. La recherche',ouvre:['asm1','lab'],...etape([['Assembleuse I sur les engrenages',()=>rchOk()||tous().some(b=>b.k==='asm1'&&b.rec==='engrenage'),'Poser une assembleuse I (touche 7), puis dans sa fiche choisir « Engrenages »','asm1'],
       ['Des lingots pour elle',()=>rchOk()||entreT('asm1'),'Lui amener des lingots : un séparateur (touche 3) sur le tapis des lingots','split'],
-      ['Laboratoire',()=>rchOk()||aK('lab'),'Poser un laboratoire (touche O, catégorie Usines)','lab'],
-      ['Tapis : assembleuse → laboratoire',()=>rchOk()||labPq()||sortT('asm1')&&entreT('lab'),'Tracer un tapis de l\'assembleuse au laboratoire (touche 1)','belt'],
-      ['Recherche « Le cuivre » lancée',()=>rchOk()||!!S.rch&&S.rch.cur==='cuivre','Clic sur « Recherche » dans le bandeau noir, puis sur « Le cuivre »','rch'],
-      [()=>'Le cuivre : '+Math.round(rchPct()*100)+' %',rchOk]],'Rechercher le cuivre'),
+      ['Assembleuse I sur le paquet I',()=>rchOk()||tous().some(b=>b.k==='asm1'&&b.rec==='paquet1'),'Une deuxième assembleuse I, réglée sur « Paquet de recherche I »','asm1'],
+      ['Tapis : engrenages → paquets',()=>rchOk()||labPq()||S.b.some(b=>b.k==='asm1'&&b.rec==='paquet1'&&(b.inv.engrenage||0)>0),'Tracer un tapis de la première assembleuse à la deuxième (touche 1)','belt'],
+      ['Laboratoire',()=>rchOk()||aK('lab'),'Poser un laboratoire (touche O, catégorie Usines) et lui amener les paquets par tapis','lab'],
+      ['Une recherche lancée',()=>rchOk()||!!S.rch&&!!S.rch.cur,'Clic sur « Recherche » dans le bandeau noir, puis sur « Drones rapides »','rch'],
+      [()=>'Recherche : '+Math.round(rchPct()*100)+' %',rchOk]],'Finir une recherche'),
     at:()=>!aK('asm1')?'asm1':!aK('lab')?'lab':null,done:rchOk,lire:()=>`
     <p>Pour aller plus loin, il faut <b>chercher</b>. Le <b>laboratoire</b> avance la recherche choisie en consommant des <b>paquets de recherche</b>, que fabrique l'usine.</p>
-    <p>Pose une <b>assembleuse I</b> (touche <b>7</b>) et règle-la, dans sa fiche, sur le <b>paquet de recherche I</b> : 2 lingots → 1 paquet. Amène-lui des lingots avec un <b>séparateur</b> sur le tapis de la fonderie, puis envoie les paquets par tapis à un <b>laboratoire</b> (touche <b>O</b>).</p>
-    <p>Ouvre ensuite l'<b>arbre de recherche</b> d'un clic sur « Recherche », au milieu du bandeau noir, et lance <b>Le cuivre</b> : 20 paquets. Un laboratoire en traite 10 par minute ; poses-en un autre <b>par-dessus</b> pour ajouter un étage.</p>`},
+    <p>Le paquet I se fait avec des <b>engrenages</b>. Pose une <b>assembleuse I</b> (touche <b>7</b>) réglée, dans sa fiche, sur les <b>engrenages</b> (2 lingots → 1 engrenage), et amène-lui des lingots avec un <b>séparateur</b> sur le tapis de la fonderie. Une <b>deuxième assembleuse I</b>, réglée sur le <b>paquet de recherche I</b> (2 engrenages → 1 paquet), les reçoit par tapis et envoie ses paquets au <b>laboratoire</b> (touche <b>O</b>).</p>
+    <p>Ouvre ensuite l'<b>arbre de recherche</b> d'un clic sur « Recherche », au milieu du bandeau noir, et lance <b>Drones rapides</b> : 20 paquets. Un laboratoire en traite 10 par minute ; poses-en un autre <b>par-dessus</b> pour ajouter un étage.</p>`},
   {id:'site',t:'7. L\'ascenseur orbital',ouvre:'*',k:()=>siteLoin()?'depot':'asm1',at:()=>siteLoin()?'hangar2':'site',obj:'Livrer la phase 1 : les fondations',
     prog:()=>Object.entries(siteNeed()).map(([r,q])=>Math.min(q,Math.floor(S.site.have[r]||0))+'/'+q+' '+rn(r)).join(' · '),done:()=>(S.orb||0)>=1,lire:()=>`
     <p>Voici la commande : l'<b>ascenseur orbital</b>, sur le <b>cap est</b>. Sa première phase, les <b>fondations</b>, demande <b>400 béton, 200 plaques et 100 engrenages</b>, livrés par tapis dans ses <b>quatre quais</b> (une trappe au milieu de chaque côté).</p>
@@ -365,7 +365,7 @@ if(FUSEE){
     <p class="small">Le menu de construction est maintenant complet.</p>`},
   {id:'fin',t:'Les fondations sont livrées',ouvre:'*',but:'Continuer à jouer',done:()=>false,lire:()=>`
     <p>La station d'ancrage sort de terre ! Fin du tutoriel : tu connais le hangar et ses drones, l'usine, la recherche et l'ascenseur.</p>
-    <p>Chaque phase livrée ouvre une nouvelle <b>portion de l'arbre de recherche</b>. Les phases 2 à 6 (ancrage, tour, câble, grimpeurs, station) arriveront avec leurs paliers dans les prochaines versions du jeu.</p>
+    <p>Chaque phase livrée ouvre une nouvelle <b>portion de l'arbre de recherche</b>. La phase 2, l'<b>ancrage</b>, demande les pièces du palier 2 : <b>circuits, aimants, verre et moteurs</b>. Commence par chercher <b>le cuivre</b> et <b>le verre</b>. Les phases 3 à 6 (tour, câble, grimpeurs, station) arriveront avec leurs paliers dans les prochaines versions du jeu.</p>
     <p class="small">Tu peux continuer à bâtir librement.</p>`});
   // retour du 14/12 : pour les essais, partir directement de l'usine du tutoriel (étapes 1 à 7 bâties d'un coup), puis reprendre à l'attaque
   tuLire=(f=>function(i){f(i);if(i!==0)return;const a=document.querySelector('#mbox .acts');if(!a||$('#tuusine'))return;
@@ -387,15 +387,16 @@ function usineTuto(){const n0=S.b.length;S.fz.free=true;
     for(let i=0;i<3;i++)P('wind',tuSpot('wind'));
     const sm=P('smelter',tuSpot('smelter'));link(dF,sm);link(sm,h);
     const dC=P('drill',tuSpot('calc')),cim=P('cim',tuSpot('cim'));link(dC,cim);link(cim,h);
-    for(let i=0;i<5;i++)P('wind',tuSpot('wind'));// sans centrale à bois (concept v3 : le courant vient du vent au début)
+    for(let i=0;i<6;i++)P('wind',tuSpot('wind'));// sans centrale à bois (concept v3 : le courant vient du vent au début)
     // la recherche : une deuxième fonderie (une foreuse de fer en nourrit deux) envoie ses lingots à l'assembleuse, puis au laboratoire
     const sm2=dF&&P('smelter',findSpot('smelter',dF.x+dF.fw+4,dF.y-6,14));
     const pa=sm2&&findSpot('asm1',sm2.x+sm2.fw+3,sm2.y,12),as=pa&&P('asm1',pa);
     if(dF&&sm2){const dF2=P('drill',findSpot('drill',dF.x,dF.y,10));link(dF2||dF,sm2)}link(sm2,as);
-    if(as)as.rec='paquet1';const lab=as&&P('lab',tuSpot('lab'));link(as,lab);
+    if(as)as.rec='engrenage';const pa2=as&&findSpot('asm1',as.x+as.fw+3,as.y,12),as2=pa2&&P('asm1',pa2);if(as2)as2.rec='paquet1';link(as,as2);
+    const lab=as2&&P('lab',findSpot('lab',as2.x+as2.fw+3,as2.y-1,12));link(as2,lab);
     // le courant : des poteaux depuis le réseau le plus proche jusqu'à chaque machine
     const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen'||b.k==='genb').map(b=>{const c=ctr(b);return[c.x,c.y]});
-    for(const m of S.b.filter(b=>(isMach(b)||b.k==='cim')&&b.k!=='saw'&&b.k!=='gen'&&b.k!=='genb')){const c=ctr(m);let q=nodes[0];if(!q)break;
+    for(const m of S.b.filter(b=>(isMach(b)||b.k==='cim'||b.k==='lab')&&b.k!=='saw'&&b.k!=='gen'&&b.k!=='genb')){const c=ctr(m);let q=nodes[0];if(!q)break;
       for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
       if(Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
       for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}

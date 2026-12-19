@@ -94,7 +94,7 @@ function R3D(){
       else if(landD(x,z)<5.6*ECH){col=mix([150,142,124],[192,180,150],n)}
       else{col=mix([66,110,38],[122,156,60],n);if(vn(xo*.05+9,zo*.05)>.68)col=mix(col,[150,150,84],.25);
         const fd=forestD(x-.5,z-.5)/ECH;if(fd<1.5)col=mix(col,[44,70,34],clamp((1.5-fd)/2)*.8);
-        for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]],['calcaire',[178,174,160],[214,210,194]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
+        for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]],['calcaire',[178,174,160],[214,210,194]],['silice',[214,198,150],[238,226,186]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
         if(c&&c.t==='col')col=mix(col,[150,140,120],.6);
       }
       if(h>=SEA&&fu&&fu[0]!=='petrole'&&fu[1]<.6){const k=clamp((.6-fu[1])/1.2),P={silice:[[214,198,150],[238,226,186]],uranium:[[92,104,70],[124,140,84]],terres:[[118,84,130],[156,112,170]]}[fu[0]];let oc=mix(P[0],P[1],n);
@@ -179,7 +179,7 @@ function R3D(){
   if(HK&&HK.trees)HK.trees({T,world,TREES,TREEI})// la pointe ne porte pas d'ombre
   const RMAX=4000*ECH*ECH,rockG=new T.DodecahedronGeometry(1,0),rockM=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
   let rocks=new T.InstancedMesh(rockG,rockM,RMAX);rocks.frustumCulled=false;rocks.castShadow=false;rocks.receiveShadow=true;world.add(rocks);
-  const ROCKC={roche:'#8a8680',fer:'#5f6b78',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',col:'#9a9286'};
+  const ROCKC={roche:'#8a8680',fer:'#5f6b78',charbon:'#3a3b3d',cuivre:'#7a6248',calcaire:'#cfcabb',silice:'#e2d6a6',col:'#9a9286'};
   function buildRocks(){if(HK&&HK.rocks&&HK.rocks({T,world,W,H,hash,ORE,rocks}))return;const o=new T.Object3D(),col=new T.Color();let n=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=S.g[y*W+x];if(c.b)continue;const t=c.t,k=t==='roche'?3:ORE.includes(t)?(hash(x,y)<.5?1:0):t==='col'?2:0;
       for(let i=0;i<k&&n<RMAX;i++){const s=t==='roche'?.35+hash(x+i,y)*.3:t==='col'?.5+hash(x,y+i)*.5:.14+hash(y,x+i)*.14;o.position.set(x+.2+hash(x,y*3+i)*.6,s*.4,y+.2+hash(x*5+i,y)*.6);o.scale.set(s,s*.8,s);o.rotation.set(hash(i,x),hash(y,i)*6,0);o.updateMatrix();rocks.setMatrixAt(n,o.matrix);col.copy(C(ROCKC[t]));col.offsetHSL(0,0,(hash(x+i,y-i)-.5)*.08);rocks.setColorAt(n,col);n++}}
@@ -203,7 +203,7 @@ function R3D(){
 
 
   /* ---- modèles des bâtiments (repère local : centre de l'empreinte, avant vers +x) ---- */
-  const ORECOL={fer:'#6f8195',charbon:'#26292e',cuivre:'#b8743e',calcaire:'#d2ccbc'};
+  const ORECOL={fer:'#6f8195',charbon:'#26292e',cuivre:'#b8743e',calcaire:'#d2ccbc',silice:'#e6d9a8'};
   const RESCOL={beton:'#9a9b96',obus:'#c9952e',bois:'#a87a44',lingot:'#a4adb6',lcuivre:'#c8703a',plaque:'#c0c8d0',fil:'#c8692e',moteur:'#4d5b68',poisson:'#8fb8d0',...ORECOL};
   // tas de vrac : un dôme bosselé et aplati, base au sol (plus de cône pointu)
   const MOUND={};function moundG(r,h){const key=r+'/'+h;if(MOUND[key])return MOUND[key];const q=new T.SphereGeometry(r,11,5,0,Math.PI*2,0,Math.PI/2),a=q.attributes.position;

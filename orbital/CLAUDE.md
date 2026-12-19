@@ -4,7 +4,7 @@ Jeu d'usine 3D pour ordinateur (ex-« Avant l'hiver »). Cahier des charges : `s
 
 ## Fichiers
 - `index.html` : la page (styles, panneaux) ; `charge.js` précharge les modèles (`modeles/<nom>.glb` + `.jpg`, `-n` / `-r` pour le relief) puis lit `js/*.js` et les lance **dans un seul bloc**, dans l'ordre de `SCRIPTS` : les fichiers partagent leurs `const` et s'emballent par réaffectation (`f=(g=>function(){…g()})(f)`).
-- `js/` : repris des sources de la maquette 20 (`outils/avant-l-hiver/m8/`, qui restent aux maquettes) et nettoyés au fil des lots. `fusee.js` porte le hangar, les drones, le tutoriel et l'ascenseur (bâtiment `site`, phases `ETAPES`, `ascPhaseFinie`) ; `ascenseur.js` : concurrent, médailles, engrenage, 3D de l'ascenseur.
+- `js/` : repris des sources de la maquette 20 (`outils/avant-l-hiver/m8/`, qui restent aux maquettes) et nettoyés au fil des lots. `fusee.js` porte le hangar, les drones, le tutoriel et l'ascenseur (bâtiment `site`, phases `ETAPES`, `ascPhaseFinie`) ; `ascenseur.js` : concurrent, médailles, engrenage, 3D de l'ascenseur ; `palier2.js` : paquets I–II, sable siliceux et verre, recettes de l'assembleuse II, banc de batteries, arbre de recherche par phases.
 - Modèles : faits dans Blender (`outils/avant-l-hiver/blender/`), copiés ici en `.glb` (la page n'a pas besoin des `.json` des artefacts).
 
 ## Pièges

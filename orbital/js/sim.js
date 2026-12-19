@@ -104,7 +104,7 @@ const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
 const MACH=['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'],isMach=b=>MACH.includes(b.k);
 const R2B=b=>b.k==='asm'&&b.rec&&typeof RASM!=='undefined'&&RASM[b.rec]?RASM[b.rec]:null;// 17/12 : recette choisie d'une assembleuse II (recherche.js)
-const recipe=b=>R2B(b)||(b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR});
+const recipe=b=>R2B(b)||(b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?(b.ore==='silice'?{inp:{silice:2},out:'verre'}:{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}):{inp:K[b.k].inp,out:K[b.k].outR});
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes
 const dims=(k,d)=>d%2?[K[k].h,K[k].w]:[K[k].w,K[k].h];
@@ -273,7 +273,7 @@ function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},
     if(c.t==='col'&&!S.col)return'le col est encore fermé';if(IL&&c.t==='greve'&&IL.colline(x+i+.5,y+j+.5)<0)return'colline à aplanir (outil à venir)';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre (Démolir → Arbres)',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
   if(locked(k))return'se débloque avec un pack';
-  if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend le pack Cuivre';return null}
+  if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend la recherche « Le cuivre »';if(best[0]==='silice'&&!S.tech.verre)return'le sable siliceux attend la recherche « Le verre »';return null}
   if(!isNode({k})&&!isPole({k})&&on)return'pas sur un gisement (réservé aux foreuses)';
   if(k==='saw'&&treesNear(x,y,fw,fh)<6)return'trop peu d\'arbres autour';
   if(k==='fishery'){let w=false;for(let j=-1;j<=fh;j++)for(let i=-1;i<=fw;i++){const c=cell(x+i,y+j);if(c&&(c.t==='mer'||c.t==='greve'))w=true}if(!w)return'il faut toucher le bord de l\'eau'}
@@ -357,7 +357,7 @@ function accept(t,it,m){
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
     if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
   if(t.k==='stock'){if(t.res&&t.res!==it||t.n>=SCAP)return false;t.res=it;t.n++;cnt(t.ra,it);return true}
-  if(t.k==='smelter'){if(it!=='fer'&&it!=='cuivre')return false;if(it==='cuivre'&&!S.tech.cuivre)return false;if(t.ore&&t.ore!==it){if((t.inv[t.ore]||0)>0||t.out.length)return false;t.inv={}}t.ore=it}
+  if(t.k==='smelter'){if(it!=='fer'&&it!=='cuivre'&&it!=='silice')return false;if(it==='cuivre'&&!S.tech.cuivre||it==='silice'&&!S.tech.verre)return false;if(t.ore&&t.ore!==it){if((t.inv[t.ore]||0)>0||t.out.length)return false;t.inv={}}t.ore=it}
   const inp=recipe(t).inp;if(!inp||!inp[it])return false;const cap=Math.max(4,inp[it]*4);if((t.inv[it]||0)>=cap)return false;
   t.inv[it]=(t.inv[it]||0)+1;cnt(t.ra,it);return true}
 // liste des pièces de convoyage, refaite seulement quand les bâtiments changent
