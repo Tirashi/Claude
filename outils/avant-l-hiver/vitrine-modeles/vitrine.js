@@ -1,6 +1,16 @@
 /* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
+  {id:'lot4',nom:'Paliers 3 et 4 (19/12)',l:[
+    ['acierie','Aciérie','6 × 5','Palier 3. Lingots de fer et charbon par les deux bouches de gauche, acier à droite. Sur le toit, le convertisseur en poire incliné sur ses tourillons, gueule qui rougeoie, au-dessus de la poche de coulée sur son chariot ; hotte d\'aspiration et gaine vers la haute cheminée ; réserve d\'oxygène bleue et sa lance. Accent orange (chaleur).'],
+    ['fourarc','Four à arc','5 × 5','Palier 3. Sable siliceux et charbon à gauche, silicium à droite. Cuve cerclée et couvercle bombé percé de trois électrodes noires tenues par des bras orange sur une colonne ; lueur cyan de l\'arc sous le couvercle ; gros câbles de cuivre vers le transformateur à ailettes et isolateurs ; bec de coulée, hotte et cheminée.'],
+    ['geothermie','Centrale géothermique','5 × 5','Palier 3, posée sur une source chaude (pas de tapis : un câble électrique). Tête de puits à vannes qui fume, salle des turbines (turbine, alternateur), tour de refroidissement hyperbolique et son panache de vapeur, transformateur de sortie. Accent sarcelle (énergie).'],
+    ['source','Source chaude','4 × 4','Le gisement de la géothermie, quelques-uns sur l\'île : bassin fumant bleu, griffon clair, croûte minérale en cercles (calcaire, sable, ocre), rochers autour.'],
+    ['puits','Puits de pétrole','4 × 4','Palier 4, posé sur une nappe de pétrole. Chevalet de pompage : le balancier jaune et sa tête de cheval oscillent, entraînés par les manivelles à contrepoids du réducteur ; tête de puits et conduite vers la bride bleue (le pétrole part dans les conduites, pas sur tapis) ; cuve tampon, armoire.'],
+    ['raffinerie','Raffinerie','7 × 5','Palier 4. Le pétrole arrive par la conduite de gauche (bride bleue) ; deux sorties à droite, plastique et résine, toujours ensemble. Haute tour de distillation à plateaux et trois passerelles, échelle à crinoline ; seconde colonne plus basse, four de chauffe qui rougeoie, rack de conduites, deux sphères de stockage.'],
+    ['fabricateur','Fabricateur','7 × 5','Palier 4. Trois entrées à gauche, une sortie à droite (pièces à trois ingrédients : microcontrôleurs, puis grimpeurs et modules). Grand hall bleu à verrière : on voit dessous le portique jaune et sa tête qui monte et descend ; tour de contrôle et antenne, bandes lumineuses, climatisation.'],
+    ['assembleuse','Assembleuse II (pour comparer)','6 × 6','Machine du palier 2, déjà dans le jeu : pour juger les tailles et le style des nouvelles.'],
+    ['fonderie','Fonderie (pour comparer)','5 × 5','Machine du départ, déjà dans le jeu.']]},
   {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
     ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
     ['foreuse','Foreuse','4 × 4','Refaite d\'après la planche de Nano Banana : caisson sur un châssis ouvert devant, où la vis sans fin plonge dans le gisement (elle tourne avec la tête) ; derrière, ventilateurs et réservoirs ; tête motorisée à vérins, échelle, hachures autour du socle, relief cuit.'],
@@ -164,7 +174,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Vis')ANIM.push(['spinY',n,7]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
       if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
-      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
+      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(n.name==='Balancier')ANIM.push(['balancier',n,0]);if(n.name==='Manivelle')ANIM.push(['spinZ',n,-1.6]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
       if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
       if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'})});
   // toute la catégorie : une grille, rangée par rangée
@@ -253,7 +263,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
     else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
     else if(a==='manche'){n.rotation.y=-.6+.25*Math.sin(tt*.7);n.rotation.z=-.15+.05*Math.sin(tt*3.1)}
     else if(a==='anneau'){if(TIR.t>=0)continue;const k=Math.max(0,Math.sin(tt*3.2-v*.75));n.scale.setScalar(1+.16*k*k)}
-    else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
+    else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='balancier')n.rotation.z=Math.sin(tt*1.6)*.26;else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
     else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
   tir(dt);constellation(dt);
   for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
