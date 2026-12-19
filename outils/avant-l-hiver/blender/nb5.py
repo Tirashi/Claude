@@ -60,13 +60,14 @@ def colonne(cx, cz, R, y0, H, accent, nom='colonne'):
 def n_acierie():
     B = socleC(5.86, 4.86)
     # 1. bâtiment de chargement (les deux tapis d'entrée) et sa trémie
-    lx, lw, ld, lh = -1.65, 1.7, 2.6, 1.05
+    lx, lw, ld, lh = -1.65, 1.7, 3.4, 1.05
     corps(lw, lh, ld, lx, B, 0, 'orange', yb=.32); Yl = B + lh
     box(lw - .12, .06, ld - .12, lx, Yl - .02, 0, 'graphite', .02, 'toitCharg')
     hx, hz = lx - .1, -.35
     for sx in (-1, 1):
-        for sz in (-1, 1): poutre((hx + sx * .45, Yl + .04, hz + sz * .45), (hx + sx * .45, Yl + 1.0, hz + sz * .45), .08, .08, 'graphite', 'pieTremie')
+        for sz in (-1, 1): poutre((hx + sx * .45, Yl + .04, hz + sz * .45), (hx + sx * .45, Yl + 1.23, hz + sz * .45), .08, .08, 'graphite', 'pieTremie')
         poutre((hx + sx * .45, Yl + .1, hz - .45), (hx + sx * .45, Yl + .95, hz + .45), .035, .035, 'graphite', 'croixTremie')
+    for (dx_, dz_, w_, d_) in ((0, -.45, .98, .07), (0, .45, .98, .07), (-.45, 0, .07, .98), (.45, 0, .07, .98)): box(w_, .07, d_, hx + dx_, Yl + .62, hz + dz_, 'graphite', .01, 'cadreTremie')
     tr = tour([(.12, 0), (.62, .7), (.66, .76), (.6, .76)], 0, Yl + .55, 0, 'graphite', 4, 'tremie'); tr.rotation_euler[2] = math.pi / 4; tr.location = G(hx, 0, hz) + tr.location
     for (dx_, dz_, w_, d_) in ((0, -.46, .98, .06), (0, .46, .98, .06), (-.46, 0, .06, .98), (.46, 0, .06, .98)): box(w_, .08, d_, hx + dx_, Yl + 1.27, hz + dz_, 'orange', .01, 'levreTremie')
     box(.8, .06, .8, hx, Yl + 1.16, hz, 'charbon', .01, 'tasTremie')                                    # le tas dans la trémie
@@ -90,19 +91,15 @@ def n_acierie():
     Zf = tz + td / 2
     by0, by1 = B + 1.05, B + 2.15
     _percer(tx, Zf, 0, by0, by1, .95, ep=.9, noms=('coqueC', 'bandeC', 'jupeC'))                         # la baie creusée dans la coque
-    box(.95, by1 - by0, .04, tx, by0, Zf - .45, 'noir', 0, 'fondBaie')
-    box(.9, .5, .04, tx, by0 + .05, Zf - .45, 'chaud', 0, 'lueurBaie')                                # la lueur de la coulée au fond
+    box(.9, .55, .04, tx, by0 + .02, Zf - .43, 'chaud', 0, 'lueurBaie')                              # la lueur de la coulée au fond
     for sx in (-1, 1): box(.1, by1 - by0 + .1, .14, tx + sx * .52, by0 - .05, Zf + .02, 'graphite', .01, 'cadreBaie')
     for y in (by0 - .08, by1 - .02): box(1.14, .1, .14, tx, y, Zf + .02, 'graphite', .01, 'cadreBaie')
-    cv = vide('Convertisseur', tx - .1, by0 + .62, Zf - .2)
-    _ = None
-    for o in (tour([(0, -.35), (.2, -.33), (.3, -.15), (.31, .05), (.22, .25), (.14, .32), (0, .32)], tx - .1, by0 + .62, Zf - .2, 'graphite', 20, 'cuveConv'),
-              tore(.15, .03, tx - .1, by0 + .94, Zf - .2, 'acierC', 16, 5, 'levreConv'), cyl(.12, .01, tx - .1, by0 + .945, Zf - .2, 'braise', 16, 0, 'gueuleConv')):
-        enfant(o, cv)
-    cv.rotation_euler[1] = math.radians(35)
-    tour([(0, 0), (.2, 0), (.24, .3), (.26, .34), (0, .34)], tx + .25, by0 + .02, Zf - .18, 'graphite', 18, 'poche')
-    cyl(.22, .01, tx + .25, by0 + .35, Zf - .18, 'braise', 18, 0, 'acierPoche')
-    poutre((tx + .06, by0 + .88, Zf - .2), (tx + .24, by0 + .36, Zf - .18), .05, .05, 'braise', 'jetAcier')            # le jet d'acier fondu
+    # l'acier en fusion : rigole sortant du fond, coulée qui tombe dans un bassin rougeoyant
+    box(.34, .1, .3, tx - .2, by0 + .7, Zf - .27, 'graphite', .01, 'rigole')
+    box(.26, .02, .26, tx - .2, by0 + .8, Zf - .27, 'braise', 0, 'acierRigole')
+    poutre((tx - .05, by0 + .78, Zf - .25), (tx + .08, by0 + .14, Zf - .23), .07, .05, 'braise', 'jetAcier')
+    box(.8, .12, .34, tx, by0, Zf - .23, 'graphite', .01, 'bassin')
+    box(.72, .02, .28, tx, by0 + .12, Zf - .23, 'braise', 0, 'acierBassin')
     # balcon sous la baie, échelle depuis le sol
     box(1.2, .05, .5, tx, by0 - .2, Zf + .25, 'graphite', .01, 'balcon')
     for sx in (-1, 1): poutre((tx + sx * .55, by0 - .2, Zf + .05), (tx + sx * .55, by0 - .55, Zf + .02), .05, .05, 'graphite', 'consoleBalcon')
@@ -126,7 +123,7 @@ def n_acierie():
     for x in (rx - .55, rx + .55): conduite([(x, Yr + .02, .9), (x, Yr + .35, .9), (x + .2, Yr + .35, .9), (x + .2, Yr + .2, .9)], .05, 'graphite', 'eventCoulee')
     Zr = .2 + rd / 2
     _percer(rx - .05, Zr, 0, B + .35, B + .8, 1.25, ep=.8, noms=('coqueC', 'bandeC', 'jupeC'))
-    box(1.25, .45, .04, rx - .05, B + .35, Zr - .4, 'chaud', 0, 'fondVitre')
+    box(1.2, .42, .02, rx - .05, B + .36, Zr - .37, 'chaud', 0, 'fondVitre')
     box(1.35, .08, .12, rx - .05, B + .3, Zr + .02, 'graphite', .01, 'cadreVitre'); box(1.35, .08, .12, rx - .05, B + .8, Zr + .02, 'graphite', .01, 'cadreVitre')
     box(1.25, .1, .36, rx - .05, B + .35, Zr - .2, 'graphite', 0, 'litRouleaux')
     for k in range(5): cyl(.06, .3, rx - .55 + k * .25, B + .5, Zr - .35, 'acierC', 12, 0, 'rouleau', 'z')
