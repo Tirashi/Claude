@@ -170,7 +170,7 @@ def geothermie():
     wx, wz = -1.15, .95
     cyl(.4, .08, wx, B, wz, 'graphite', 20, .01, 'dallePuits'); cyl(.16, .45, wx, B + .08, wz, 'sarcelle', 16, .01, 'tetePuits')
     for y in (B + .25, B + .45): cyl(.22, .07, wx, y, wz, 'graphite', 16, .005, 'bridePuits')
-    for s in (-1, 1): cyl(.07, .25, wx + s * .2, B + .37, wz, 'acierC', 10, 0, 'branchePuits', 'x'); tore(.09, .015, wx + s * .34, B + .37, wz, 'orange', 14, 5, 'volantPuits', 'x')
+    for s in (-1, 1): cyl(.07, .25, wx + (.2 if s > 0 else -.45), B + .37, wz, 'acierC', 10, 0, 'branchePuits', 'x'); tore(.09, .015, wx + s * .34, B + .37, wz, 'orange', 14, 5, 'volantPuits', 'x')
     cyl(.06, .3, wx, B + .53, wz, 'acierC', 10, 0, 'tigePuits'); vide('Fumee', wx, B + .9, wz)
     # salle des turbines
     W, H, D = 2.4, 1.1, 1.7; tx, tz = .65, .85
@@ -183,15 +183,23 @@ def geothermie():
     Zf = tz + D / 2 + .015
     fenetres(tx - .6, 3, .42, B + .5, Zf); porte(tx + .85, B, Zf)
     conduite([(wx + .34, B + .37, wz), (wx + .7, B + .37, wz), (wx + .7, Yt + .38, wz), (tx - .9, Yt + .38, tz)], .08, 'acierC', 'vapeurT')
-    # tour de refroidissement (hyperbolique), panache de vapeur
-    rx, rz = -.85, -1.05; R0 = .95
-    tour([(R0, 0), (R0 * .84, .6), (R0 * .66, 1.4), (R0 * .62, 1.8), (R0 * .66, 2.3), (R0 * .62, 2.3)], rx, B, rz, 'coque', 36, 'tourR')
-    tore(R0 * .66, .04, rx, B + 2.3, rz, 'sarcelle', 36, 6, 'levreR'); cyl(R0 * .6, .02, rx, B + 2.2, rz, 'noir', 32, 0, 'fondR')
-    cyl(R0 * .85, .05, rx, B + .6, rz, 'sarcelle', 36, 0, 'bandeR', r2=R0 * .84)
-    for k in range(12):
-        a = k / 12 * 2 * math.pi; box(.08, .32, .08, rx + (R0 + .02) * math.cos(a), B, rz + (R0 + .02) * math.sin(a), 'graphite', 0, 'pieR')
-    vide('FumeeV', rx, B + 2.4, rz)
-    conduite([(tx - 1.0, B + .5, tz - .5), (tx - 1.0, B + .5, rz), (rx + R0 * .85, B + .5, rz)], .07, 'sarcelle', 'eauR')
+    # aérocondenseur (19/12 : pas de tour de refroidissement hors du nucléaire) : batterie d'ailettes en toit, trois ventilateurs
+    rx, rz = -.85, -1.05; L, P = 2.1, 1.1; ha = .75
+    for sx in (-1, 1):
+        for sz in (-1, 1): poutre((rx + sx * (L / 2 - .08), B, rz + sz * (P / 2 - .08)), (rx + sx * (L / 2 - .08), B + ha, rz + sz * (P / 2 - .08)), .09, .09, 'graphite', 'pieAero')
+        poutre((rx + sx * (L / 2 - .08), B + .05, rz - P / 2 + .08), (rx + sx * (L / 2 - .08), B + ha - .05, rz + P / 2 - .08), .04, .04, 'graphite', 'croixAero')
+    box(L, .12, P, rx, B + ha, rz, 'graphite', .02, 'cadreAero')
+    for k in range(9): box(L - .1, .22, .035, rx, B + ha + .12, rz - P / 2 + .1 + k * (P - .2) / 8, 'grille', 0, 'ailetteAero')
+    box(L, .14, P, rx, B + ha + .34, rz, 'coque', .03, 'capotAero'); box(L + .02, .05, P + .02, rx, B + ha + .4, rz, 'sarcelle', .01, 'bandeAero')
+    for k in range(3):
+        fx = rx - .66 + k * .66
+        cyl(.27, .14, fx, B + ha + .47, rz, 'graphite', 24, 0, 'viroleAero', ouvert=True); cyl(.26, .02, fx, B + ha + .475, rz, 'noir', 20, 0, 'fondAero')
+        cyl(.07, .07, fx, B + ha + .48, rz, 'graphite', 12, .005, 'moteurAero')
+        h = vide('Helice%d' % k, fx, B + ha + .56, rz)
+        enfant(cyl(.05, .05, fx, B + ha + .54, rz, 'acierC', 10, 0, 'moyeuAero'), h)
+        for j in range(4): enfant(poutre((fx, B + ha + .565, rz), (fx + .21 * math.cos(j * math.pi / 2), B + ha + .565, rz + .21 * math.sin(j * math.pi / 2)), .07, .015, 'acierC', 'paleAero'), h)
+    vide('FumeeV', rx, B + ha + .7, rz)
+    conduite([(tx - 1.0, B + .5, tz - .5), (tx - 1.0, B + .5, rz), (rx + L / 2 - .1, B + .5, rz), (rx + L / 2 - .1, B + ha, rz)], .07, 'sarcelle', 'eauR')
     # transformateur de sortie et isolateurs
     ex, ez = 1.45, -1.15
     box(.8, .7, .6, ex, B, ez, 'coqueF', .04, 'transfoG')

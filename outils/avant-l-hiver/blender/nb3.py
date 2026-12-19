@@ -315,7 +315,5 @@ def n_foreuse():
     hachures((e, -e + .1), (e, -.05), .14, yp); hachures((e, 1.05), (e, e - .1), .14, yp)
 
 MODELES = {
-    'fonderie': (n_fonderie, dict(taille=2048, relief=True)),
-    'assembleuse1': (n_assembleuse1, dict(taille=2048, relief=True)),
     'foreuse': (n_foreuse, dict(taille=2048, relief=True)),
 }

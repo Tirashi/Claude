@@ -38,7 +38,7 @@ const B3DM={
         const mz=[-.13,.13].map(z=>{const o=new THREE.Object3D();o.position.set(1.9,.23,z);n.add(o);return o});A.push(['bouches',mz])}if(/^Bras\d?$/.test(nm))A.push(['bras',dyn(n),n.id]);
       if(/^Helice/.test(nm)&&k!=='depot')A.push(['spinY',dyn(n),30]);if(/^Tete/.test(nm))A.push(['tete',dyn(n)]);if(nm==='Grue')A.push(['grue',dyn(n)]);
       if(nm==='Manche')A.push(['manche',dyn(n)]);if(nm==='Coulisse')A.push(['coulisse',dyn(n),n.position.y]);if(/^Anneau\d/.test(nm))A.push(['anneau',dyn(n),+nm.slice(6)]);
-      if(/^Fumee/.test(nm)){const big=typeof FUEL!=='undefined'&&!!FUEL[k],vap=k==='vapeur'&&/^FumeeV/.test(nm);// lot D5 : panache de vapeur blanche sur la tour de refroidissement
+      if(/^Fumee/.test(nm)){const big=typeof FUEL!=='undefined'&&!!FUEL[k],vap=(k==='vapeur'||k==='fission'||k==='geothermie')&&/^FumeeV/.test(nm);// lot D5 : panache de vapeur blanche sur la tour de refroidissement
         em.push({p:this.pos(n,g),rate:vap?2.6:big?2:.6,s0:vap?1.2:.5,s1:vap?6:big?4:2.2,vy:vap?1.8:1.4,life:vap?5:big?6:4,dark:vap?0:k==='gen'||k==='vapeur'?.25:k==='genb'?.12:0})}
       if(n.isMesh&&n.userData.e0!==undefined&&/^(feu|cyan)/.test(n.material.name))A.push(['clignote',dyn(n),n.userData.e0])});
     if(k==='site')return this.site(s,g,b,A);
