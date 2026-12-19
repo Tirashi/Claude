@@ -103,7 +103,7 @@ const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
 const MACH=['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'],isMach=b=>MACH.includes(b.k);
-const R2B=b=>b.k==='asm'&&b.rec&&typeof RASM!=='undefined'&&RASM[b.rec]?RASM[b.rec]:null;// 17/12 : recette choisie d'une assembleuse II (recherche.js)
+const R2B=b=>b.k==='asm'&&b.rec&&typeof RASM!=='undefined'&&RASM[b.rec]?RASM[b.rec]:b.k==='fab'&&b.rec&&window.RFAB&&RFAB[b.rec]?RFAB[b.rec]:null;// 19/12 : et celle du fabricateur (palier56.js)// 17/12 : recette choisie d'une assembleuse II (recherche.js)
 const recipe=b=>R2B(b)||(b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?(b.ore==='silice'?{inp:{silice:2},out:'verre'}:{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}):{inp:K[b.k].inp,out:K[b.k].outR});
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes

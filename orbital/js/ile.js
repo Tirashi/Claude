@@ -55,11 +55,11 @@ const ILE_T=window.ILE?(()=>{
   // les gisements : ceux du jeu (fer, charbon, cuivre, calcaire) et ceux des paliers suivants, dessinés au sol mais pas encore exploitables
   const DEP=[['fer',205,214,7],['charbon',178,240,6],['calcaire',236,248,5],['fer',300,170,8],['charbon',335,205,7],['cuivre',255,150,7],['calcaire',120,262,7],
     ['cuivre',430,180,9],['calcaire',452,214,5],['fer',470,236,9],['charbon',410,262,8],['charbon',95,120,8],['silice',40,215,10],['silice',92,268,8],['cuivre',350,118,8],
-    ['uranium',230,60,7],['uranium',430,58,7],['cuivre',90,205,8],['fer',150,140,9],['terres',700,262,8],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
+    ['uranium',150,72,3.5],['uranium',386,70,3.5],['cuivre',90,205,8],['fer',150,140,9],['terres',700,262,8],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
   const JEU=['fer','charbon','cuivre','calcaire','silice'];// Orbital Corp, lot 2 : le sable siliceux (palier 2) s'exploite
   const depots=DEP.filter(d=>JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*1.7]);
   const FUT=DEP.filter(d=>!JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*(t==='petrole'?1.2:1.7)]);
-  const FUTN={silice:'Sable siliceux',uranium:'Uranium',terres:'Terres rares',petrole:'Pétrole'},FUTP={silice:2,uranium:5,terres:4,petrole:4};
+  const FUTN={silice:'Sable siliceux',uranium:'Uranium',terres:'Terres rares',petrole:'Pétrole'},FUTP={silice:2,uranium:5,terres:6,petrole:4};
   // gisement à venir sous (x, y) : [type, distance au bord] (bord bruité comme la maquette 19), ou null
   function futAt(x,y){let best=null;for(const[t,cx,cy,r]of FUT){const n=(fbmP(x*.12+cx,y*.12,2)-.5)*r*.8,d=Math.hypot(x-cx,y-cy)-(r+n);if(d<1.5&&(!best||d<best[1]))best=[t,d]}return best}
   // le vent (0 à 1) : vent d'ouest ; fort sur les côtes, les crêtes et le plateau ; faible dans les creux et à l'abri des forêts

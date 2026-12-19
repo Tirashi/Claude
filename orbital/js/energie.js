@@ -90,7 +90,7 @@ if(window.FUSEE){
   pickTool=(f=>function(k){if(k==='belt'&&S.tool==='belt'&&(S.bmkMax||1)>1){S.bmk=(S.bmk||1)%S.bmkMax+1;toast('Tapis Mark '+['','I','II','III'][S.bmk]+' : '+Math.round(BELTV[S.bmk]*60)+' objets / min, '+Object.entries(BMKC[S.bmk]).map(([r,n])=>nf(n)+' '+rn(r)).join(' et ')+' par case.','ok');updTools();return}return f(k)})(pickTool);
 
   // ---- l'eau : réseaux de conduites, pompes et centrales qui les touchent ----
-  const EAUK=['pompe','vapeur','puits','raff'];let netV='',nets=null;// 19/12 : le pétrole (palier34.js) passe aussi par les conduites
+  const EAUK=['pompe','vapeur','puits','raff','enrich','fission','fusion'];let netV='',nets=null;// 19/12 : le pétrole (palier34.js) passe aussi par les conduites
   function reseaux(){const key=(S.condV||0)+':'+S.ver;if(key===netV)return nets;netV=key;const id=new Map();let n=0;
     for(const i of S.cond){if(id.has(i))continue;const q=[i];id.set(i,n);while(q.length){const c=q.pop(),x=c%W,y=(c/W)|0;for(const[dx,dy]of D){const j=condIdx(x+dx,y+dy);if(x+dx>=0&&x+dx<W&&S.cond.has(j)&&!id.has(j)){id.set(j,n);q.push(j)}}}n++}
     // un bâtiment touché par plusieurs bouts de conduite les réunit (union des réseaux)
@@ -105,6 +105,9 @@ if(window.FUSEE){
     for(const[b,r]of N.lien){if(b.k==='pompe'){b.eauQ=r<0?0:EN.pompe.eau*(b.cov?pw.r:0);if(r>=0)sup[r]+=b.eauQ}
       else if(b.k==='puits'){b.petQ=r<0?0:P34.puits*(b.cov?pw.r:0);if(r>=0)psup[r]+=b.petQ}
       else if(b.k==='raff'){if(r>=0&&b.staff&&(b.inv.petrole||0)<6)pdem[r]+=P34.raff}
+      else if(b.k==='enrich'){if(r>=0&&b.staff&&(b.inv.eau||0)<6)dem[r]+=P56.eauEnr}
+      else if(b.k==='fission'){if(r>=0&&b.staff&&(b.fuel>0||(b.inv.combustible||0)>0)&&pw.dem>0)dem[r]+=P56.eauFis}
+      else if(b.k==='fusion'){if(r>=0&&b.staff&&pw.dem>0)dem[r]+=P56.eauFus}
       else if(r>=0&&b.staff&&(b.fuel>0||(b.inv.charbon||0)>0)&&(pw.dem>0))dem[r]+=EN.vapeur.eau}
     for(const[b,r]of N.lien){if(b.k==='pompe'){b.work=r>=0&&b.eauQ>0&&dem[r]>0;b.eauD=r>=0&&sup[r]?b.eauQ/sup[r]*Math.min(sup[r],dem[r]):0}
       else if(b.k==='puits'){b.work=r>=0&&b.petQ>0&&pdem[r]>0;b.petD=r>=0&&psup[r]?b.petQ/psup[r]*Math.min(psup[r],pdem[r]):0}
