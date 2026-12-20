@@ -167,6 +167,14 @@ if(window.FUSEE){
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){te+=dt;tc+=dt}
       if(el)el.position.y=E0+.12*Math.sin(te*.8)*(.7+.3*Math.sin(te*3.1));if(ch)ch.position.x=C0+nav(tc)}})}}
 
+  // fabricateur : les cartes avancent sur le convoyeur, les robots vont de la bobine à la carte, la presse descend
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fab'||!r)return r;
+    let ca=null,pr=null;const RB=[];g.traverse(n=>{if(n.name==='Cartes'){ca=n;n.userData.dyn=1}if(n.name==='Presse'){pr=n;n.userData.dyn=1}const m=/^Robot(\d)$/.exec(n.name);if(m){RB[+m[1]]=n;n.userData.dyn=1}});
+    const C0=ca&&ca.position.x,P0=pr&&pr.position.y,a0=r.anim,sm=x=>x*x*(3-2*x);let tt=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)tt+=dt;if(ca)ca.position.x=C0+(tt*.25)%.5;
+      RB.forEach((n,i)=>{if(!n)return;const u=(tt*.5+i*.33)%2;n.rotation.y=-Math.PI*(u<1?sm(u):sm(2-u))});
+      if(pr)pr.position.y=P0-.1*Math.max(0,Math.sin(((tt*.5)%2)*Math.PI))}})}}
+
   // ---- icônes (de secours : les photos 3D des ressources n'existent pas encore pour ces objets) ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ34[it]&&it!=='paquet3'&&it!=='paquet4')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)};
     if(it==='acier'){c.fillStyle='#8d98a6';c.beginPath();c.moveTo(-r*.9,r*.3);c.lineTo(-r*.5,-r*.4);c.lineTo(r*.9,-r*.4);c.lineTo(r*.5,r*.3);c.closePath();c.fill();R_(-.9,.3,1.4,.3,'#5d6875')}

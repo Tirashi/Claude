@@ -450,7 +450,7 @@ def n_puits():
     coins(1.63, 1.63, B + .006, .6, .5, .12, .16); dalles(3.5, 3.5, B)
 
 # ================================================================ fabricateur (7 × 5) : aile d'entrée, salle blanche vitrée, aile de sortie
-def n_fabricateur():
+def n_fabricateur_v1():
     B = socleC(6.86, 4.86)
     # aile d'entrée basse : les trois tapis
     lx, lw, ld, lh = -2.35, 1.3, 4.7, 1.0
@@ -500,6 +500,93 @@ def n_fabricateur():
     for z in (-2, 0, 2): bouche(-3.5, z, '-x', True, 3.5 - (-lx + lw / 2), ('a', 'bloc'))
     bouche(3.5, 0, '+x', False, 3.5 - (rx + rw / 2), ('d', 'bloc'))
 
+# ================================================================ fabricateur (7 × 5), détaillé le 20/12 d'après les volumes validés :
+# la chaîne de cartes électroniques derrière la baie (magasin, robots de placement, four de refusion, presse d'enrobage)
+def n_fabricateur():
+    B = socleC(6.86, 4.86)
+    # ---- A. aile d'entrée : trois trappes à gauche, toit-terrasse à rambarde, petite centrale de climatisation
+    lx, lw, ld, lh = -2.35, 1.3, 4.84, 1.0
+    corps(lw, lh, ld, lx, B, 0, 'bleuV', yb=.3); Yl = B + lh
+    box(lw - .1, .05, ld - .1, lx, Yl - .02, 0, 'graphite', .02, 'toitEntree')
+    garde_corps([(lx - .55, -2.25), (lx - .55, 2.25), (lx + .55, 2.25)], Yl + .03, .35, 'graphite')
+    box(.5, .3, .4, lx + .05, Yl + .03, -1.2, 'coqueF', .03, 'climEntree'); box(.52, .05, .42, lx + .05, Yl + .25, -1.2, 'bleuV', .01, 'bandeClim')
+    ouies(lx + .05, Yl + .17, -1.2 + .21, 3, 'x', .38)
+    # ---- B. salle blanche : coque haute, baie ouverte sur la chaîne, fond lumineux
+    cx, cw, cd, ch = .05, 2.9, 3.5, 2.0
+    corps(cw, ch, cd, cx, B, -.2, 'bleuV', yb=.25); Yc = B + ch; Zf = -.2 + cd / 2
+    box(cw - .1, .06, cd - .1, cx, Yc - .02, -.2, 'graphite', .02, 'toitSalle')
+    _percer(cx, Zf, 0, B + .78, B + 1.72, cw - .1, ep=1.7, noms=('coqueC', 'bandeC', 'jupeC'))   # sous le bandeau
+    box(cw - .14, .94, .04, cx, B + .78, Zf - .83, 'lumBleu', 0, 'fondSalle')                 # mur du fond, éclairé
+    box(cw - .14, .03, .8, cx, B + .76, Zf - .43, 'coqueF', 0, 'solSalle')                       # plancher technique
+    box(cw - .1, .1, .14, cx, B + .7, Zf - .02, 'graphite', .01, 'cadreBaie'); box(cw - .1, .1, .14, cx, B + 1.68, Zf - .02, 'graphite', .01, 'cadreBaie')
+    for k in range(5): box(.05, .9, .06, cx - 1.1 + k * .55, B + .8, Zf - .02, 'graphite', 0, 'meneau')
+    for sx in (-1, 1): box(.16, ch + .1, .16, cx + sx * (cw / 2 + .02), B, Zf + .02, 'graphite', .02, 'pilier')
+    voyant(cx + cw / 2 - .12, Yc + .05, Zf - .12)
+    # ---- C. la chaîne : convoyeur sur pieds, magasin, robots et bobines, four de refusion, presse
+    zl, yl = Zf - .2, B + .79; yt = yl + .2
+    box(cw - .1, .11, .2, cx, yl + .08, zl, 'graphite', .01, 'convoyeur')
+    box(cw - .1, .02, .14, cx, yt - .02, zl, 'caout', 0, 'bandeConv')
+    for sz in (-1, 1): box(cw - .1, .03, .02, cx, yt - .01, zl + sz * .11, 'acierC', 0, 'rebordConv')
+    for k in range(6): box(.04, .08, .16, cx - 1.25 + k * .5, yl, zl, 'graphite', 0, 'piedConv')
+    box(.3, .55, .3, cx - 1.52, yl, zl, 'bleuV', .02, 'magasinCartes'); box(.015, .05, .2, cx - 1.3725, yt, zl, 'noir', 0, 'sortieMagasin')   # les cartes sortent côté chaîne
+    for k in range(3):
+        x = cx - .7 + k * .42                                     # le bras tourne par la gauche (sens négatif) sans toucher le four
+        box(.08, .17, .06, x, yl, zl - .36, 'graphite', 0, 'supportBobine'); cyl(.02, .14, x, yt + .05, zl - .43, 'acierC', 8, 0, 'axeBobine', 'z')
+        cyl(.12, .1, x, yt + .05, zl - .41, 'coqueF', 16, .005, 'bobine', 'z'); cyl(.125, .012, x, yt + .05, zl - .315, 'bleuV', 16, 0, 'joueBobine', 'z')
+        cyl(.07, .04, x, yl, zl - .16, 'graphite', 12, .005, 'semelleBras')
+        box(.08, .56, .08, x, yl + .04, zl - .16, 'coque', .01, 'colonneBras'); box(.09, .03, .09, x, yl + .44, zl - .16, 'bleuV', 0, 'bagueBras')
+        r = vide('Robot%d' % k, x, yl + .56, zl - .16)
+        enfant(poutre((x, yl + .56, zl - .16), (x, yl + .56, zl), .06, .06, 'coque', 'brasPlacement'), r)
+        enfant(cyl(.035, .07, x, yl + .5, zl, 'graphite', 10, 0, 'teteBras'), r)
+        enfant(box(.03, .06, .03, x, yl + .44, zl, 'bleuV', 0, 'buse'), r)
+    fxr = cx + .55
+    box(.5, .45, .08, fxr, yl, zl - .16, 'graphite', .01, 'dosFour'); box(.48, .14, .3, fxr, yt + .1, zl - .03, 'graphite', .01, 'fourRefusion')
+    box(.4, .03, .02, fxr, yt + .15, zl + .13, 'braise', 0, 'lueurFour')
+    for k in range(3): box(.1, .02, .3, fxr - .15 + k * .15, yt + .25, zl - .03, 'acierC', 0, 'ailetteFour')
+    pxr = cx + 1.1
+    box(.3, .68, .08, pxr, yl, zl - .16, 'coque', .01, 'dosPresse'); box(.3, .1, .3, pxr, yl + .6, zl - .04, 'coque', .01, 'traversePresse')
+    box(.2, .1, .14, pxr, yl + .7, zl - .1, 'graphite', .01, 'verinPresse')
+    p = vide('Presse', pxr, yl + .6, zl)
+    enfant(box(.18, .1, .18, pxr, yt + .16, zl, 'acierC', .01, 'coulisseau'), p)
+    enfant(cyl(.03, yl + .68 - (yt + .26), pxr, yt + .26, zl, 'acierC', 8, 0, 'tigePresse'), p)
+    c = vide('Cartes', cx - 1.25, yt, zl)
+    for k in range(5):
+        x = cx - 1.25 + k * .5
+        enfant(box(.22, .02, .16, x, yt + .005, zl, 'vert', 0, 'carte'), c)
+        enfant(box(.06, .015, .06, x, yt + .025, zl, 'noir', 0, 'puce'), c)
+    # ---- D. toit : centrale de traitement d'air et sa gaine, chemin de câbles en échelle sur plots, grilles
+    box(.9, .45, .6, cx - .6, Yc, -.6, 'coqueF', .04, 'cta'); box(.92, .06, .62, cx - .6, Yc + .35, -.6, 'bleuV', .01, 'bandeCta')
+    ouies(cx - .6, Yc + .12, -.6 + .31, 3, 'x', .6)
+    conduite([(cx - .6, Yc + .25, -.3), (cx - .6, Yc + .25, .3), (cx - .6, Yc, .3)], .1, 'coqueF', 'gaineCta')
+    for (a, b) in (((cx - 1.2, -1.4), (cx + 1.2, -1.4)), ((cx + 1.2, -1.4), (cx + 1.2, .5))):
+        L = math.hypot(b[0] - a[0], b[1] - a[1]); ux_, uz_ = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        for s_ in (-1, 1): poutre((a[0] - uz_ * s_ * .08, Yc + .09, a[1] + ux_ * s_ * .08), (b[0] - uz_ * s_ * .08, Yc + .09, b[1] + ux_ * s_ * .08), .02, .05, 'graphite', 'longeronCC')
+        for i in range(1 if a[1] == -1.4 and b[1] == .5 else 0, int(L / .25) + 1):   # le coin n'a qu'un plot
+            f = i / int(L / .25); X, Z = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+            poutre((X - uz_ * .08, Yc + .075, Z + ux_ * .08), (X + uz_ * .08, Yc + .075, Z - ux_ * .08), .02, .015, 'graphite', 'barreauCC')
+            if i % 3 == 0: box(.06, .055, .06, X, Yc + .01, Z, 'graphite', 0, 'plotCC')
+    for x in (cx + .2, cx + .75): grille_toit(x, Yc + .04, .55, .45, .4, 4)
+    # ---- E. aile de sortie : terrasse à rambarde, échelle vers le grand toit, porte et écran
+    rx, rw, rd, rh = 2.35, 1.3, 2.4, 1.15
+    corps(rw, rh, rd, rx, B, .1, 'bleuV', yb=.3); Yr = B + rh
+    box(rw - .1, .05, rd - .1, rx, Yr - .02, .1, 'graphite', .02, 'toitSortie')
+    garde_corps([(rx - .55, 1.25), (rx + .55, 1.25), (rx + .55, -1.05)], Yr + .03, .35, 'graphite')
+    grille_toit(rx + .15, Yr + .03, .3, .5, .4, 4)
+    echelle(cx + cw / 2 + .03, .6, Yr + .03, Yc + .3, 'x', False, 'graphite')
+    porte(rx - .1, B, .1 + rd / 2 + .015); box(.3, .2, .03, rx + .38, B + .55, .1 + rd / 2 + .015, 'ecran', 0, 'ecranSortie')
+    # ---- F. groupe froid : deux ventilateurs, eau glacée qui entre dans le mur par des colliers
+    gx, gz = -.4, 2.05
+    box(1.1, .55, .62, gx, B, gz, 'coque', .04, 'groupeFroid'); box(1.12, .06, .64, gx, B + .4, gz, 'bleuV', .01, 'bandeGF')
+    ouies(gx, B + .2, gz + .32, 3, 'x', .7)
+    for k, x in enumerate((gx - .27, gx + .27)): ventilo(x, B + .55, gz, .2, k, 'ventGF')
+    for x in (gx - .3, gx + .3):
+        conduite([(x, B + .3, gz - .3), (x, B + .3, Zf + .2), (x, B + .45, Zf + .2), (x, B + .45, Zf - .1)], .07, 'acierC', 'eauGlacee')
+        cyl(.1, .04, x, B + .45, Zf + .005, 'graphite', 14, 0, 'collierMur', 'z')
+    # ---- G. sol et trappes (les deux du bord rognées pour ne pas dépasser du socle)
+    coins(3.13, 2.13, B + .006); dalles(6.16, 4.48, B)
+    for z in (-2, 0, 2): bouche(-3.5, z, '-x', True, 3.5 - (-lx + lw / 2), ('a', 'bloc'), bord=(.43 if z < 0 else -.43) if z else None)
+    bouche(3.5, 0, '+x', False, 3.5 - (rx + rw / 2), ('d', 'bloc'))
+
 # ================================================================ fabricateur, volumes (20/12, méthode des modèles) : la chaîne de montage traverse le bâtiment
 # Comme une vraie ligne de cartes électroniques : magasin de cartes nues (circuit, trappe du haut) -> robots de placement qui
 # piquent les puces sur leurs bobines (semi-conducteurs, trappe du milieu) -> four de refusion -> presse d'enrobage (plastique,
@@ -526,7 +613,7 @@ def n_fabricateur_bloc():
         x = cx - .65 + k * .45
         box(.08, .17, .1, x, yl, zl - .36, 'graphite', 0, 'supportBobine'); cyl(.12, .12, x, yt + .05, zl - .42, 'coqueF', 12, 0, 'bobine', 'z')   # bobine de puces, derrière le robot
         box(.08, .6, .08, x, yl, zl - .16, 'coque', 0, 'colonneBras')
-        r = vide('Bras%d' % k, x, yl + .56, zl - .16)               # tourne autour de la colonne : bobine -> carte
+        r = vide('Robot%d' % k, x, yl + .56, zl - .16)               # tourne autour de la colonne : bobine -> carte
         enfant(poutre((x, yl + .56, zl - .16), (x, yl + .56, zl), .06, .06, 'coque', 'brasPlacement'), r)
         enfant(box(.04, .08, .04, x, yl + .45, zl, 'bleuV', 0, 'buse'), r)
     fxr = cx + .55                                                # four de refusion : tunnel au-dessus des cartes
