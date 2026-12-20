@@ -140,8 +140,8 @@ if(window.FUSEE){
       RG.coeur=new T.SphereGeometry(.18,14,10);RM.coeur=M('#ff7a2a',{roughness:.2,metalness:.4,emissive:new T.Color('#ff5a10'),emissiveIntensity:.6});
       for(const p of['paquet5','paquet6']){RG[p]=new T.BoxGeometry(.3,.3,.3);RM[p]=M(PAQ[p].col,{roughness:.35,metalness:.1,emissive:new T.Color(PAQ[p].col),emissiveIntensity:.25})}}});
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fusion'||!r)return r;
-    let pl=null;g.traverse(n=>{if(n.name==='Plasma'){pl=n;n.userData.dyn=1}});const a0=r.anim;
-    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(pl){pl.visible=(b.kwP||0)>0;pl.rotation.y+=dt*2.5}}})}}
+    let pl=null;g.traverse(n=>{if(n.name==='Lueur'||n.name==='Plasma'){pl=n;n.userData.dyn=1}});const a0=r.anim;   // les hublots ne luisent qu'en marche et palpitent
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(pl){pl.visible=(b.kwP||0)>0;if(pl.visible)pl.scale.y=1+.04*Math.sin(t*7)+.03*Math.sin(t*17.3)}}})}}
 
   // enrichisseur : les têtes des rotors tournent vite, le piston de la presse frappe
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='enrich'||!r)return r;

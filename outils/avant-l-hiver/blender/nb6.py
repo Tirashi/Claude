@@ -20,7 +20,7 @@ def arriveeZ(z_bord, x, z_fin, nom, vanne=True):
     for k in range(6):
         a = k / 6 * 2 * math.pi; sphere(.025, x + .15 * math.cos(a), YC + .15 * math.sin(a), z_bord - math.copysign(.035, z_bord), 'graphite', 6, 4, 'boulonB')
     zm = (z_bord + z_fin) / 2
-    box(.14, YC - .2 - .09, .14, x, .2, zm, 'graphite', .01, 'supportArr')
+    box(.14, YC - .2 - .09, .1, x, .2, zm, 'graphite', .01, 'supportArr')
     if vanne:
         cyl(.13, .14, x, YC, zm - .07, 'graphite', 14, .01, 'corpsVanne', 'z')
         cyl(.03, .28, x, YC, zm, 'acierC', 8, 0, 'tigeVanne'); tore(.13, .022, x, YC + .29, zm, 'bleu', 18, 6, 'volantVanne')
@@ -821,7 +821,7 @@ def n_enrichisseur_bloc():
     bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('a', 'bloc')); bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('b', 'bloc'))
 
 # ================================================================ centrale à fusion (8 × 8) : tokamak en anneau, salle des turbines, aéroréfrigérants
-def n_fusion():
+def n_fusion_v1():
     B = socleC(7.86, 7.86)
     # socle rond du tokamak, escalier
     tx, tz, Rt, rt = -1.2, -.7, 1.55, .72
@@ -906,6 +906,125 @@ def n_fusion():
     conduite([(ex_ + .67, B + .4, ez_), (hx - hw / 2 - .02, B + .4, ez_)], .09, 'coque', 'eauTurb')
     conduite([(ex_, B + .7, ez_ - .1), (ex_, Yc - .4, ez_ - .1), (ex_, Yc - .4, tz + Rt + .3)], .08, 'coque', 'eauTok')
     voyant(hx + hw / 2 - .12, Yh + .05, hz + hd / 2 - .12)
+    coins(3.63, 3.63, B + .006); dalles(7.48, 7.48, B)
+
+# ================================================================ centrale à fusion détaillée (méthode des modèles, 20/12)
+def _port(tx, tz, a, Yp, R0, R1, hublot, lu):
+    """port radial de la chambre : conduit de R0 à R1, bride au bout ; hublot sur le plasma ou bride pleine"""
+    ry = -a - math.pi / 2; c, s = math.cos(a), math.sin(a)
+    P = lambda r: (tx + r * c, tz + r * s)
+    w, h = (.55, .42) if hublot else (.34, .3)
+    X, Z = P((R0 + R1) / 2); box(w, h, R1 - R0, X, Yp - h / 2, Z, 'coqueF', .015, 'conduitPort', ry=ry)
+    X, Z = P(R1 + .03); box(w + .2, h + .18, .06, X, Yp - h / 2 - .09, Z, 'graphite', .01, 'bridePort', ry=ry)
+    for k in range(4):                                             # boulons aux coins de la bride
+        u = (-1 if k % 2 else 1) * (w / 2 + .05); v = Yp + (-1 if k < 2 else 1) * (h / 2 + .04)
+        X, Z = P(R1 + .07); sphere(.022, X - s * u, v, Z + c * u, 'acierC', 6, 4, 'boulonPort')
+    if hublot:
+        X, Z = P(R1 + .075); box(w, h - .02, .03, X, Yp - h / 2 + .01, Z, 'noir', 0, 'vitrePort', ry=ry)
+        X, Z = P(R1 + .085); enfant(box(w - .06, h - .08, .02, X, Yp - h / 2 + .04, Z, 'plasma', 0, 'lueurPort', ry=ry), lu)
+    else:
+        X, Z = P(R1 + (.05 if max(c, s) > .7 else .11)); cyl(.07, .06, X, Yp, Z, 'violet', 12, .005, 'bossePort', 'x' if abs(c) > .7 else 'z')
+
+def n_fusion():
+    B = socleC(7.86, 7.86)
+    # ---- A. tokamak : socle du cryostat, chambre torique sur huit pieds, seize bobines toroïdales posées sur le socle,
+    #      solénoïde central, bobine poloïdale qui repose sur les bobines, ports (deux hublots, quatre brides pleines)
+    tx, tz, Rt, rt, ey = -1.4, -1.0, 1.45, .72, 1.2
+    cyl(2.3, .33, tx, B, tz, 'graphite', 48, .02, 'socleTok')
+    cyl(2.24, .02, tx, B + .33, tz, 'coqueF', 48, 0, 'plancherTok'); Yb = B + .35
+    for k in range(12):                                            # bandes lumineuses au pied du socle
+        a = k / 12 * 2 * math.pi + .26
+        box(.3, .05, .02, tx + 2.31 * math.cos(a), B + .14, tz + 2.31 * math.sin(a), 'lumBleu', 0, 'lumSocle', ry=-a - math.pi / 2)
+    rc = rt * 1.08                                                 # rayon des bobines autour du tube
+    Yc = Yb + rc * ey + .07
+    t = tore(Rt, rt, tx, Yc, tz, 'coque', 56, 18, 'chambre'); t.scale = (1, 1, ey)
+    for k in range(8):                                             # pieds de la chambre, entre les bobines
+        a = k / 8 * 2 * math.pi
+        cyl(.1, Yc - rt * ey - Yb + .05, tx + Rt * math.cos(a), Yb, tz + Rt * math.sin(a), 'graphite', 12, .01, 'piedChambre')
+    INJ = 5.42
+    for k in range(16):
+        a = (k + .5) / 16 * 2 * math.pi
+        o = tore(rc, .06, tx + Rt * math.cos(a), Yc, tz + Rt * math.sin(a), 'violet', 28, 6, 'bobineTor')
+        o.scale = (1, ey, 1); o.rotation_euler = (math.pi / 2, 0, -a)
+        box(.16, .06, .16, tx + Rt * math.cos(a), Yb, tz + Rt * math.sin(a), 'graphite', 0, 'piedBobine', ry=-a)
+    cyl(.45, Yc + rt * ey + .2 - Yb, tx, Yb, tz, 'graphite', 28, .02, 'solenoide')
+    for y in (Yc - .3, Yc + .3): cyl(.46, .06, tx, y, tz, 'violet', 28, 0, 'bagueSol')
+    cyl(.5, .06, tx, Yc + rt * ey + .2, tz, 'coqueF', 28, .01, 'chapeauSol')
+    tore(1.75, .05, tx, Yc + rc * ey * math.sqrt(1 - (.3 / rc) ** 2) + .1, tz, 'graphite', 64, 6, 'bobinePol')        # posée sur le haut des bobines
+    lu = vide('Lueur', tx, Yc, tz)                                 # ne luit qu'en marche
+    for a in (0.0, math.pi * .75): _port(tx, tz, a, Yc - .02, 1.95, 2.4, True, lu)
+    for a in (math.pi * .5, math.pi, math.pi * 1.5, math.pi * .25): _port(tx, tz, a, Yc - .3, 1.9, 2.3, False, lu)
+    # garde-corps du plancher, ouvert devant l'escalier
+    gc = [(tx + 2.16 * math.cos(math.pi / 2 + .2 + i / 24 * (2 * math.pi - .4)), tz + 2.16 * math.sin(math.pi / 2 + .2 + i / 24 * (2 * math.pi - .4))) for i in range(25)]
+    garde_corps(gc, Yb, .3, 'graphite', .012)
+    for k in range(4): box(.7, .35 * (k + 1) / 4, .22, tx, B, tz + 2.42 + .66 - k * .22, 'graphite', .01, 'marche')
+    for s in (-1, 1): poutre((tx + s * .37, B + .45, tz + 3.19), (tx + s * .37, Yb + .3, tz + 2.33), .03, .03, 'graphite', 'rampe')
+    # injecteur de neutres (derrière) : chauffe le plasma, entre en tangente dans la chambre
+    yi = Yc - .25
+    box(.95, .5, .4, .775, yi, -2.6, 'coqueF', .03, 'injecteur'); box(.97, .06, .42, .775, yi + .32, -2.6, 'violet', 0, 'bandeInj')
+    cyl(.14, .4, -.08, Yc, -2.6, 'graphite', 14, .01, 'buseInj', 'x')
+    cyl(.19, .05, .2, Yc, -2.6, 'graphite', 16, .005, 'brideInj', 'x')
+    for x in (.5, 1.05): box(.12, yi - B, .34, x, B, -2.6, 'graphite', .005, 'pieInj')
+    cyl(.16, .3, .85, yi + .5, -2.6, 'graphite', 14, .01, 'pompeVide')                     # pompe à vide sur le dos
+    for k in range(3): cyl(.17, .03, .85, yi + .56 + k * .08, -2.6, 'acierC', 14, 0, 'ailettePV')
+    tube([(1.0, yi + .25, -2.39), (1.0, B + .05, -2.0), (1.0, B + .05, .4), (1.0, B + .5, .4), (1.0, B + .5, .62)], .025, 'noir', 'cableInj', 2)
+    # ---- B. cryogénie (gauche) : hélium liquide pour les aimants supraconducteurs, boîte froide, ligne vers le cryostat
+    for k, (z, f) in enumerate(((1.75, '-z'), (2.65, 'z'))):
+        x = -3.35
+        cyl(.34, 1.7, x, B, z, 'coque', 24, .02, 'cuveCryo'); sphere(.34, x, B + 1.7, z, 'coque', 24, 8, 'domeCryo', (1, .4, 1))
+        for y in (B + .5, B + 1.35): cyl(.345, .06, x, y, z, 'violet', 24, 0, 'bandeCryo')
+        echelle(x, z + (.36 if f == 'z' else -.36), B, B + 1.85, f, cage=True, m='graphite')
+        conduite([(x + .33, B + 1.2, z), (-2.75, B + 1.2, z)], .045, 'acierC', 'heliumCuve')
+    box(.6, 1.1, .6, -2.45, B, 2.2, 'coqueF', .03, 'boiteFroide'); box(.62, .06, .62, -2.45, B + .85, 2.2, 'violet', 0, 'bandeBF')
+    ouies(-2.45, B + .35, 2.51, 2, 'x', .4); voyant(-2.2, B + 1.13, 2.45)
+    conduite([(-2.45, B + .2, 1.9), (-2.45, B + .2, 1.0)], .06, 'acierC', 'heliumTok')
+    # ---- C. eau : deux arrivées au bord avant, pompes, traitement (deutérium et appoint), générateur de vapeur
+    for k, x in enumerate((-1.5, -.7)):
+        arriveeZ(3.93, x, 3.08, 'arriveeEau%d' % k)
+        box(.42, .3, .35, x, B, 2.95, 'coqueF', .03, 'pompe'); cyl(.11, .2, x + .2, B + .15, 2.95, 'graphite', 14, .01, 'moteurPompe', 'x')
+    ty_ = B + .62
+    box(1.4, .6, .5, -1.1, B, 2.45, 'coqueF', .03, 'traitement'); box(1.42, .06, .52, -1.1, B + .45, 2.45, 'violet', 0, 'bandeTr')
+    for x in (-1.6, -.65): cyl(.12, .45, x, ty_ - .02, 2.45, 'coque', 14, .01, 'colonneTr')
+    voyant(-.5, ty_ + .03, 2.62)
+    tube([(-1.4, ty_ - .03, 2.3), (-1.4, Yc - .3, 2.3), (-1.4, Yc - .3, tz + 2.45)], .03, 'acierC', 'deuterium', 2)
+    gx, gz = -.15, 1.55
+    cyl(.32, 1.8, gx, B, gz, 'coque', 22, .02, 'generateurVapeur'); sphere(.32, gx, B + 1.8, gz, 'coque', 22, 8, 'domeGV', (1, .35, 1))
+    for y in (B + .4, B + 1.3): cyl(.325, .06, gx, y, gz, 'violet', 22, 0, 'bandeGV')
+    conduite([(-.4, B + .3, 2.45), (gx, B + .3, 2.45), (gx, B + .3, gz + .26)], .05, 'acierC', 'eauGV')
+    for k, dy in enumerate((-.15, .15)):                           # boucle primaire : de la chambre au générateur et retour
+        pe = (tx + 1.95 * math.cos(1.178), tz + 1.95 * math.sin(1.178))
+        conduite([(gx - .1, Yc + dy, gz - .22), (pe[0], Yc + dy, pe[1])], .07, 'coque', 'primaire')
+    conduite([(gx + .27, B + 1.2, gz), (.38, B + 1.2, gz)], .09, 'coque', 'vapeur')
+    conduite([(gx + .27, B + .6, gz + .12), (.38, B + .6, gz + .12)], .06, 'coque', 'retourCond')
+    # ---- D. salle des turbines (devant à droite) : vitres, porte, ouïes, toit, climatiseur
+    hx, hz, hw, hd, hh = 1.6, 1.65, 2.4, 2.1, 1.55
+    corps(hw, hh, hd, hx, B, hz, 'violet', yb=.3); Yh = B + hh
+    box(hw - .1, .06, hd - .1, hx, Yh - .02, hz, 'graphite', .02, 'toitTurb')
+    grille_toit(hx - .5, Yh + .04, hz, .6, .5, 4); box(.35, .25, .35, hx + .6, Yh + .04, hz - .4, 'coqueF', .03, 'climTurb')
+    Zf = hz + hd / 2 + .015
+    fenetres(hx + .35, 3, .33, B + .9, Zf); porte(hx - .6, B, Zf)
+    ouies(hx - .1, B + .5, Zf, 3, 'x', .4); voyant(hx + hw / 2 - .12, Yh + .05, hz + hd / 2 - .12)
+    # ---- E. aéroréfrigérants (fond à droite) : condensent la vapeur de la turbine, six ventilateurs, garde-corps, échelle
+    ax, az, aw, ad, ah = 2.5, -2.25, 2.4, 2.2, 1.0
+    corps(aw, ah, ad, ax, B, az, 'violet', yb=.25); Ya = B + ah
+    box(aw - .1, .05, ad - .1, ax, Ya - .02, az, 'graphite', .02, 'toitAero')
+    for i in range(3):
+        for j in range(2): ventilo(ax - .8 + i * .8, Ya + .03, az - .5 + j * 1.0, .26, i * 2 + j, 'ventAero')
+    garde_corps([(ax - aw / 2 + .1, az - ad / 2 + .1), (ax + aw / 2 - .1, az - ad / 2 + .1), (ax + aw / 2 - .1, az + ad / 2 - .1), (ax - aw / 2 + .5, az + ad / 2 - .1)], Ya + .03, .3, 'graphite', .013)
+    echelle(ax - aw / 2 + .3, az + ad / 2 + .06, B, Ya + .3, 'z', cage=False, m='graphite')
+    for k in range(2): conduite([(1.75 + k * .5, B + .5, hz - hd / 2 - .02), (1.75 + k * .5, B + .5, az + ad / 2 + .02)], .08, 'coque', 'condensat')
+    # ---- F. transformateurs (à droite) : la salle des turbines y envoie le courant
+    for k, z in enumerate((-.25, .55)):
+        x = 3.35
+        box(.6, .6, .6, x, B, z, 'coqueF', .03, 'transfo')
+        for j in range(5): box(.03, .45, .62, x - .28 + j * .14, B + .08, z, 'graphite', 0, 'ailetteTr')
+        for j in range(3):
+            iz = z - .18 + j * .18
+            cyl(.04, .35, x, B + .6, iz, 'rouge', 10, .005, 'isolateur')
+            for q in range(3): cyl(.065, .02, x, B + .65 + q * .1, iz, 'rouge', 12, 0, 'jupeIso')
+        yk = B + (1.25 if k == 0 else 1.1)
+        tube([(hx + hw / 2 + .01, yk, hz - .7 + k * .3), (x, yk, hz - .7 + k * .3), (x, yk, z + .18), (x, B + .94, z + .18)], .025, 'noir', 'cableTr', 2)
+    garde_corps([(3.0, -.7), (3.75, -.7), (3.75, 1.0)], B, .5, 'graphite', .013)
     coins(3.63, 3.63, B + .006); dalles(7.48, 7.48, B)
 
 # ================================================================ centrale à fusion, ébauche (volumes simples, 20/12)
