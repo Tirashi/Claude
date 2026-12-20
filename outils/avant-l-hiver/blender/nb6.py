@@ -200,7 +200,10 @@ def n_puits():
     for p_ in ps: enfant(p_, r)
     # bride : câbles, étrier et tige polie restent verticaux (le jeu fait contre-tourner « Bride ») ; la tige coulisse dans la tête de puits
     bd = vide('Bride', wx, Yb, Z); enfant(bd, r)
-    for s_ in (-1, 1): enfant(cyl(.014, Yb - (B + 1.74), wx - .012, B + 1.74, Z + s_ * .05, 'acierC', 8, 0, 'cableBride'), bd)   # brin qui pend, tangent à la tête
+    for s_ in (-1, 1): enfant(cyl(.014, Yb - .1 - (B + 1.74), wx - .012, B + 1.74, Z + s_ * .05, 'acierC', 8, 0, 'cableBride'), bd)   # brin qui pend, tangent à la tête
+    # chape de suspension contre la face de la tête : cache le point où le câble quitte l'arc quand le balancier bascule
+    enfant(box(.1, .14, .2, wx - .03, Yb - .12, Z, 'graphite', .02, 'chapeCable'), bd)
+    enfant(cyl(.025, .26, wx - .03, Yb - .05, Z - .13, 'acierC', 10, .004, 'axeChape', 'z'), bd)
     enfant(box(.12, .08, .16, wx, B + 1.7, Z, 'graphite', .01, 'etrier'), bd)
     enfant(cyl(.03, 1.55, wx, B + .2, Z, 'acierC', 8, 0, 'tigePolie'), bd)   # course ±0,4 : toujours engagée dans le presse-étoupe
     # réducteur, manivelles à contrepoids (vide « Manivelle »), bielles tendues par le jeu du maneton à l'égaliseur
