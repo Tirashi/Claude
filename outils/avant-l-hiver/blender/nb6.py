@@ -908,6 +908,64 @@ def n_fusion():
     voyant(hx + hw / 2 - .12, Yh + .05, hz + hd / 2 - .12)
     coins(3.63, 3.63, B + .006); dalles(7.48, 7.48, B)
 
+# ================================================================ centrale à fusion, ébauche (volumes simples, 20/12)
+def n_fusion_bloc():
+    B = socleC(7.86, 7.86)
+    # A. tokamak : socle du cryostat, chambre torique, bobines toroïdales, solénoïde central, deux hublots sur le plasma
+    tx, tz, Rt, rt = -1.4, -1.0, 1.45, .72
+    cyl(2.3, .35, tx, B, tz, 'graphite', 48, .02, 'socleTok')
+    Yb = B + .35; Yc = Yb + rt * 1.2 + .02
+    t = tore(Rt, rt, tx, Yc, tz, 'coque', 48, 16, 'chambre'); t.scale = (1, 1, 1.2)
+    cyl(.45, 2 * rt * 1.2 + .25, tx, Yb, tz, 'graphite', 24, .02, 'solenoide')
+    HUB = (0.0, math.pi * .72)
+    for k in range(16):
+        a = k / 16 * 2 * math.pi
+        if min(abs(((a - b + math.pi) % (2 * math.pi)) - math.pi) for b in HUB) < .36: continue
+        o = tore(rt * 1.08, .06, tx + Rt * math.cos(a), Yc, tz + Rt * math.sin(a), 'violet', 24, 6, 'bobineTor')
+        o.scale = (1, 1.2, 1); o.rotation_euler = (math.pi / 2, 0, -a)
+    cyl(Rt + rt + .04, .7, tx, Yc - .35, tz, 'coqueF', 48, .01, 'ceinture')   # bande à l'équateur : porte les hublots
+    lu = vide('Lueur', tx, Yc, tz)                                 # ne luit qu'en marche
+    for a in HUB:
+        X, Z = tx + (Rt + rt + .05) * math.cos(a), tz + (Rt + rt + .05) * math.sin(a)
+        box(.95, .55, .08, X, Yc - .275, Z, 'noir', 0, 'hublot', ry=-a - math.pi / 2)
+        enfant(box(.85, .45, .09, X, Yc - .225, Z, 'plasma', 0, 'lueurHublot', ry=-a - math.pi / 2), lu)
+    for k in range(4): box(.7, .087 * (k + 1), .22, tx, B, tz + 2.3 + .66 - k * .22, 'graphite', .01, 'marche')
+    # injecteur de neutres (derrière) : chauffe le plasma, entre en tangente dans la chambre
+    box(1.0, .5, .5, .65, Yc - .25, -2.6, 'coqueF', .02, 'injecteur')
+    cyl(.14, .35, .15, Yc, -2.6, 'graphite', 12, .01, 'buseInj', 'x')
+    for x in (.35, .95): box(.12, Yc - .25 - B, .4, x, B, -2.6, 'graphite', 0, 'pieInj')
+    # B. cryogénie (gauche) : hélium liquide pour les aimants supraconducteurs
+    for k, z in enumerate((1.75, 2.65)):
+        cyl(.34, 1.7, -3.35, B, z, 'coque', 22, .02, 'cuveCryo'); sphere(.34, -3.35, B + 1.7, z, 'coque', 22, 8, 'domeCryo', (1, .4, 1))
+    box(.6, 1.1, .6, -2.45, B, 2.2, 'coqueF', .02, 'boiteFroide')
+    conduite([(-2.45, B + .9, 1.9), (-2.45, B + .9, .45)], .06, 'acierC', 'heliumTor')
+    # C. eau : deux arrivées au bord avant, pompes, traitement (deutérium et appoint), générateur de vapeur
+    for k, x in enumerate((-1.5, -.7)):
+        arriveeZ(3.93, x, 3.15, 'arriveeEau%d' % k)
+        box(.42, .3, .35, x, B, 2.9, 'coqueF', .03, 'pompe')
+    box(1.4, .6, .5, -1.1, B, 2.35, 'coqueF', .02, 'traitement')
+    gx, gz = -.15, 1.55
+    cyl(.32, 1.4, gx, B, gz, 'coque', 20, .02, 'generateurVapeur')
+    conduite([(-.4, B + .3, 2.35), (gx - .2, B + .3, 2.35), (gx - .2, B + .3, gz + .2)], .06, 'acierC', 'eauGV')
+    conduite([(gx - .25, B + 1.1, gz - .2), (-.55, B + 1.1, .25)], .08, 'coque', 'primaire')
+    # D. salle des turbines (devant à droite)
+    hx, hz, hw, hd, hh = 1.6, 1.65, 2.4, 2.1, 1.55
+    box(hw, hh, hd, hx, B, hz, 'coque', .02, 'salleTurb'); Yh = B + hh
+    conduite([(gx + .3, B + 1.2, gz), (hx - hw / 2 - .02, B + 1.2, gz)], .09, 'coque', 'vapeur')
+    porte(hx - .6, B, hz + hd / 2 + .015)
+    # E. aéroréfrigérants (fond à droite) : condensent la vapeur de la turbine, six ventilateurs
+    ax, az, aw, ad, ah = 2.5, -2.25, 2.4, 2.2, 1.0
+    box(aw, ah, ad, ax, B, az, 'coque', .02, 'aero'); Ya = B + ah
+    for i in range(3):
+        for j in range(2): ventilo(ax - .8 + i * .8, Ya, az - .5 + j * 1.0, .26, i * 2 + j, 'ventAero')
+    for k in range(2): conduite([(1.7 + k * .5, B + .5, hz - hd / 2 - .02), (1.7 + k * .5, B + .5, az + ad / 2 + .02)], .08, 'coque', 'condensat')
+    # F. transformateurs (à droite) : la salle des turbines y envoie le courant
+    for k, z in enumerate((-.25, .55)):
+        box(.6, .6, .6, 3.35, B, z, 'coqueF', .03, 'transfo')
+        for j in range(3): cyl(.04, .35, 3.35, B + .6, z - .18 + j * .18, 'rouge', 10, .005, 'isolateur')
+        tube([(hx + hw / 2 + .02, B + 1.1, hz - .7 + k * .3), (3.35, B + 1.1, hz - .7 + k * .3), (3.35, B + 1.1, z + .32)], .025, 'noir', 'cableTr', 2)
+    dalles(7.48, 7.48, B)
+
 MODELES = {
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
     'fourarc-bloc': (n_fourarc_bloc, dict(taille=1024, relief=False)),
@@ -915,6 +973,7 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'fusion-bloc': (n_fusion_bloc, dict(taille=1024, relief=False)),
     'enrichisseur-bloc': (n_enrichisseur_bloc, dict(taille=1024, relief=False)),
     'fusion': (n_fusion, dict(taille=2048, relief=True)),
 }
