@@ -394,7 +394,7 @@ function demarre(etat){
   fetch(SRC+'sprites.json').then(r=>r.json()).then(m=>{META=m;
     return Promise.all(tout.map(k=>new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{IMG[k]=im;document.getElementById('charge').textContent=`Chargement des images… ${++n} / ${tout.length}`;ok()};im.onerror=()=>ko(k);im.src=SRC+k+'.png'})))})
   .then(()=>{prepare();vehicules();
-    const hf=BAT[0+1],ce=BAT[4];EMET=[{x:hf.ix+50/T,y:hf.iy+.4,k:1},{x:ce.ix+(META.centrale.w*.6)/T,y:ce.iy+.1,k:1.3}];
+    const hf=BAT[0+1],ce=BAT[4];EMET=[{x:hf.ix+28/T,y:hf.iy+4/T,k:1},{x:ce.ix+122/T,y:ce.iy+18/T,k:1.3}];
     choisirSol(sol);setZoom(zi);document.getElementById('charge').remove();requestAnimationFrame(boucleJeu)})
   .catch(k=>{document.getElementById('charge').textContent='Image introuvable : '+k});
   window.claude?.hot?.snapshot?.(()=>({sol,cam,zi}));
