@@ -695,6 +695,56 @@ def n_enrichisseur():
     coins(2.13, 2.13, B + .006, .8, .7); dalles(4.48, 4.48, B)
     bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('a', 'bloc')); bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('b', 'bloc'))
 
+# ================================================================ enrichisseur, volumes (20/12, méthode des modèles) : de gauche à droite
+# Comme une vraie usine d'enrichissement : l'uranium (trappe de gauche) est converti en gaz dans l'aile gauche et stocké dans
+# des cylindres couchés sur berceaux ; la cascade de centrifugeuses, dans la fosse, sépare le gaz (trois collecteurs par rangée :
+# alimentation venue de l'aile gauche, produit vers l'aile droite) ; l'eau (bride bleue à gauche) refroidit les centrifugeuses par le
+# groupe froid ; la poudre enrichie descend à la presse à pastilles devant, les pastilles repartent dans l'aile droite où l'on monte
+# les crayons : combustible à la trappe de droite. Air de la fosse filtré et rejeté par la cheminée.
+def n_enrichisseur_bloc():
+    B = socleC(4.86, 4.86)
+    W, H, D = 3.3, 1.35, 3.3; Y = B + H
+    box(W, H, D, 0, B, 0, 'coque', .02, 'bloc')
+    px0, px1, pz = -.9, .9, 1.35                                  # la fosse ouverte entre les deux ailes couvertes
+    _percer(0, 0, 0, Y - 1.1, Y + .3, px1 - px0, ep=2 * pz, noms=('bloc',))
+    Yf = Y - 1.1
+    for k, x in enumerate((-.5, 0, .5)):
+        for j, z in enumerate((-.95, -.32, .32, .95)):
+            cyl(.13, .85, x, Yf, z, 'coque', 16, .01, 'centrifugeuse')
+            t = vide('Toupie%d' % (k * 4 + j), x, Yf + .85, z)     # tête du rotor : tourne vite
+            enfant(cyl(.08, .04, x, Yf + .85, z, 'graphite', 10, 0, 'teteRotor'), t)
+            enfant(box(.12, .02, .02, x, Yf + .89, z, 'jaune', 0, 'repereRotor'), t)
+            cyl(.02, .15, x + .1, Yf + .85, z, 'acierC', 6, 0, 'piquage')         # de la tête au collecteur
+    for z in (-.95, -.32, .32, .95):                              # collecteur de chaque rangée : de l'aile gauche à l'aile droite
+        tube([(px0 - .01, Yf + 1.0, z), (px1 + .01, Yf + 1.0, z)], .035, 'acierC', 'collecteur')
+    # aile gauche : conversion en gaz ; cylindres couchés sur berceaux dehors, devant à gauche
+    for k, z in enumerate((1.15, 1.75)):
+        for dz in (-.2, .2): box(.36, .12, .08, -2.05, B, z + dz, 'graphite', 0, 'berceau')
+        cyl(.17, .5, -2.05, B + .25, z - .25, 'jaune', 16, .02, 'cylindreGaz', 'z')
+    conduite([(-2.05, B + .42, 1.15), (-2.05, B + .7, 1.15), (-W / 2, B + .7, 1.15)], .04, 'acierC', 'alimentation')
+    # cheminée sur l'aile gauche, derrière
+    box(.55, .5, .4, -1.25, Y, -1.25, 'coqueF', .02, 'caissonFiltre')
+    cyl(.16, 1.6, -1.25, Y + .5, -1.25, 'coque', 16, .01, 'cheminee')
+    # eau : bride au bord gauche, groupe froid derrière à gauche, eau glacée vers la fosse
+    wz, wx = -1.25, -2.05
+    box(.7, .55, .7, wx, B, wz, 'coque', .02, 'groupeFroid'); ventilo(wx, B + .55, wz, .2, 0, 'ventRef')
+    arrivee(-2.43, wz + .5, wx, 'arriveeEau', vanne=False)
+    conduite([(wx + .35, B + .3, wz), (-W / 2, B + .3, wz)], .06, 'acierC', 'eauGlacee')
+    # presse à pastilles devant à droite : la poudre descend du bloc, les pastilles y retournent par une goulotte
+    qx, qz = .9, D / 2 + .38
+    box(.55, .75, .5, qx, B, qz, 'vertJ', .02, 'presse'); box(.4, .35, .02, qx, B + .25, qz + .26, 'lueurV', 0, 'hublotPresse')
+    pr = vide('Piston', qx, B + .75, qz)
+    enfant(cyl(.05, .4, qx, B + .75, qz, 'acierC', 10, 0, 'tigePiston'), pr)   # toujours engagée dans le vérin
+    box(.3, .12, .16, qx, B + 1.05, qz, 'graphite', 0, 'verin')
+    conduite([(qx - .15, B + 1.3, D / 2), (qx - .15, B + 1.3, qz - .1), (qx - .15, B + .75, qz - .1)], .04, 'acierC', 'poudre')
+    box(.2, .14, .2, qx + .15, B + .4, D / 2 + .07, 'graphite', 0, 'goulotte')
+    # plateforme sur l'aile droite, échelle devant ; pupitre et porte devant à gauche
+    garde_corps([(.95, -1.5), (1.55, -1.5), (1.55, 1.5)], Y, .3, 'graphite')
+    echelle(1.35, D / 2 + .03, B, Y, 'z', False, 'graphite')
+    box(.3, .55, .22, -.2, B, D / 2 + .13, 'coqueF', .02, 'pupitre')
+    dalles(4.48, 4.48, B)
+    bouche(-2.5, 0, '-x', True, 2.5 - W / 2, ('a', 'bloc')); bouche(2.5, 0, '+x', False, 2.5 - W / 2, ('b', 'bloc'))
+
 # ================================================================ centrale à fusion (8 × 8) : tokamak en anneau, salle des turbines, aéroréfrigérants
 def n_fusion():
     B = socleC(7.86, 7.86)
@@ -790,5 +840,6 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'enrichisseur-bloc': (n_enrichisseur_bloc, dict(taille=1024, relief=False)),
     'fusion': (n_fusion, dict(taille=2048, relief=True)),
 }
