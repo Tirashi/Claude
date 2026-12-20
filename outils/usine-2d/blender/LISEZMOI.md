@@ -17,3 +17,10 @@ Méthode de la maquette 4 (20/12) : la forme vient de Blender, les détails de N
 - `peint6/` : les 11 images de Nano Banana 3 (bâtiments, garage, tapis, planche du bras et des marchandises, chantier, nature, sol), en WebP.
 - `camion.py` : camion de chantier rendu sous 8 directions dans Blender, en **projection cisaillée** (le modèle est déformé de y += K·z puis vu exactement d’au-dessus : même perspective que les bâtiments, plus de déformation en diagonale) ; chaque vue est repeinte par Nano Banana 3 (`peint6/camion/`, la vue 0 sert de modèle aux 7 autres) puis découpée par la silhouette exacte du rendu.
 - `prepare6.py` : recadrage, réduction, contour et ombre du camion, sol sans couture, tranche de tapis qui se raccorde, puis **une palette commune de 128 couleurs** appliquée à toutes les images.
+
+## Maquette 7 : méthode Factorio (sans repeinture)
+- `hf7.py` : haut fourneau 6 × 4 modélisé puis rendu **image par image** (24 images : benne, hélice, fonte qui coule, balise, fenêtres).
+  Caméra orthographique inclinée de `ELEV`, image étirée ensuite de 1/sin(ELEV) : même projection que le cisaillement du camion, mais la lumière reste juste.
+  Écrit aussi la place exacte des fumées (points 3D projetés). `blender -b --python hf7.py -- <sortie> 24 40` : environ 45 s par image.
+- `tapis7.py` : tapis droits (4 directions) et virages (8), 8 images par période de nervure, sans contour (il marquait les jointures). Quelques minutes.
+- `prepare7.py <rendus hf> <rendus tapis> <sortie>` : étirement, réduction à 96 px par case (le jeu affiche à moitié), couleurs relevées, planches WebP et `rendus.json`.
