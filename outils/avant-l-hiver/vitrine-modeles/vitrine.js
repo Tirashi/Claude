@@ -189,7 +189,13 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
       if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(n.name==='Balancier')ANIM.push(['balancier',n,0]);if(n.name==='Manivelle')ANIM.push(['spinZ',n,-1.6]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
       if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
-      if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'})});
+      if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'});
+    // puits : la tige reste à l'aplomb de la tête de puits, les bielles vont du maneton à l'égaliseur (comme dans le jeu, palier34.js)
+    {const f=nm=>o.getObjectByName(nm),bal=f('Balancier'),man=f('Manivelle'),bri=f('Bride'),BL=[0,1].map(i=>f('Bielle'+i)),PM=[0,1].map(i=>f('PinM'+i)),PB=[0,1].map(i=>f('PinB'+i));
+      if(bal&&man&&bri&&BL.every(Boolean)&&PM.every(Boolean)&&PB.every(Boolean)){o.updateMatrixWorld(true);const V=()=>new T.Vector3();
+        const D0=BL.map((n,i)=>n.parent.worldToLocal(PB[i].getWorldPosition(V())).sub(n.parent.worldToLocal(PM[i].getWorldPosition(V()))).normalize());
+        ANIM.push(['puits',{o,bal,man,bri,BL,PM,PB,D0,W0:o.worldToLocal(bri.getWorldPosition(V())),P0:bri.position.clone(),va:V(),vb:V()},0])}}
+  });
   // toute la catégorie : une grille, rangée par rangée
   if(ens){const n=objs.length,cols=innerWidth<innerHeight?Math.ceil(Math.sqrt(n)):Math.ceil(Math.sqrt(n*1.6));let z=0;
     for(let r=0;r*cols<n;r++){const row=objs.slice(r*cols,r*cols+cols),bx=boites.slice(r*cols,r*cols+cols);let x=0,dz=0;
@@ -276,7 +282,9 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
     else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
     else if(a==='manche'){n.rotation.y=-.6+.25*Math.sin(tt*.7);n.rotation.z=-.15+.05*Math.sin(tt*3.1)}
     else if(a==='anneau'){if(TIR.t>=0)continue;const k=Math.max(0,Math.sin(tt*3.2-v*.75));n.scale.setScalar(1+.16*k*k)}
-    else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='balancier')n.rotation.z=Math.sin(tt*1.6)*.26;else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
+    else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='balancier')n.rotation.z=Math.sin(tt*1.6)*.26;else if(a==='puits'){const R=n,va=R.va,vb=R.vb;R.man.rotation.z=-tt*1.6;R.bal.rotation.z=Math.sin(tt*1.6)*.26;R.bri.rotation.z=-R.bal.rotation.z;R.bri.position.copy(R.P0);R.o.updateMatrixWorld(true);
+      R.o.worldToLocal(R.bri.parent.localToWorld(va.copy(R.P0)));va.set(R.W0.x,va.y,R.W0.z);R.bri.position.copy(R.bri.parent.worldToLocal(R.o.localToWorld(va)));R.o.updateMatrixWorld(true);
+      R.BL.forEach((q,i)=>{R.PM[i].getWorldPosition(va);R.PB[i].getWorldPosition(vb);q.parent.worldToLocal(va);q.parent.worldToLocal(vb);q.position.copy(va);q.quaternion.setFromUnitVectors(R.D0[i],vb.sub(va).normalize())})}else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
     else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
   tir(dt);constellation(dt);
   for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
