@@ -153,8 +153,8 @@ if(window.FUSEE){
       const m=/^(Bielle|PinM|PinB)(\d)$/.exec(n.name);if(m){({Bielle:BL,PinM:PM,PinB:PB})[m[1]][+m[2]]=n;if(m[1]==='Bielle')n.userData.dyn=1}});
     // la bride reste verticale ; chaque bielle suit le maneton (manivelle) et pointe vers l'égaliseur (balancier)
     g.updateMatrixWorld(true);const D0=BL.map((n,i)=>PM[i]&&PB[i]?n.parent.worldToLocal(PB[i].getWorldPosition(new THREE.Vector3())).sub(n.parent.worldToLocal(PM[i].getWorldPosition(new THREE.Vector3()))).normalize():null);
-    const va=new THREE.Vector3(),vb=new THREE.Vector3();
-    const a0=r.anim;let ph=0;return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)ph+=dt*1.6;if(bal)bal.rotation.z=Math.sin(ph)*.26;if(man)man.rotation.z=-ph;if(bri&&bal)bri.rotation.z=-bal.rotation.z;
+    const va=new THREE.Vector3(),vb=new THREE.Vector3(),W0=bri?g.worldToLocal(bri.getWorldPosition(new THREE.Vector3())):null,P0=bri?bri.position.clone():null;// la tige coulisse à la verticale de la tête de puits
+    const a0=r.anim;let ph=0;return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)ph+=dt*1.6;if(bal)bal.rotation.z=Math.sin(ph)*.26;if(man)man.rotation.z=-ph;if(bri&&bal){bri.rotation.z=-bal.rotation.z;bri.position.copy(P0);bal.updateMatrixWorld(true);g.worldToLocal(bri.parent.localToWorld(va.copy(P0)));va.set(W0.x,va.y,W0.z);bri.position.copy(bri.parent.worldToLocal(g.localToWorld(va)))}
       if(BL.length&&bal&&man){bal.updateMatrixWorld(true);man.updateMatrixWorld(true);BL.forEach((n,i)=>{if(!D0[i])return;PM[i].getWorldPosition(va);PB[i].getWorldPosition(vb);n.parent.worldToLocal(va);n.parent.worldToLocal(vb);
         n.position.copy(va);n.quaternion.setFromUnitVectors(D0[i],vb.sub(va).normalize())})}}})}}
 

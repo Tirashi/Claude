@@ -157,7 +157,7 @@ def n_puits():
         tore(.1, .02, wx, B + .48, Z + s_ * .38, 'graphite', 16, 5, 'volantTete', 'z')
         for d in ((1, 0), (0, 1)): poutre((wx - .1 * d[0], B + .48 - .1 * d[1], Z + s_ * .38), (wx + .1 * d[0], B + .48 + .1 * d[1], Z + s_ * .38), .02, .02, 'graphite', 'rayonVolant')
     cyl(.025, .1, wx - .1, B + .6, Z, 'acierC', 8, 0, 'tigeMano', 'x'); cyl(.06, .03, wx - .14, B + .6, Z, 'blanc', 12, .003, 'manometre', 'x')
-    cyl(.06, .2, wx, B + .85, Z, 'graphite', 12, .01, 'presseEtoupe')
+    cyl(.065, .3, wx, B + .85, Z, 'graphite', 12, .01, 'presseEtoupe')
     # chevalet (samson) blanc à bandes vertes : quatre jambes vers le palier, entretoises
     px, Yp = .15, B + 2.33                          # axe du balancier en px, Yp + .2
     for sz in (-1, 1):
@@ -196,7 +196,7 @@ def n_puits():
     bd = vide('Bride', wx, Yb, Z); enfant(bd, r)
     for s_ in (-1, 1): enfant(box(.02, Yb - (B + 1.75), .02, wx - .02, B + 1.75, Z + s_ * .04, 'acierC', 0, 'cableBride'), bd)
     enfant(box(.12, .08, .16, wx, B + 1.7, Z, 'graphite', .01, 'etrier'), bd)
-    enfant(cyl(.03, 1.0, wx, B + .75, Z, 'acierC', 8, 0, 'tigePolie'), bd)
+    enfant(cyl(.03, 1.55, wx, B + .2, Z, 'acierC', 8, 0, 'tigePolie'), bd)   # course ±0,4 : toujours engagée dans le presse-étoupe
     # réducteur, manivelles à contrepoids (vide « Manivelle »), bielles tendues par le jeu du maneton à l'égaliseur
     box(.62, my - Yc, .5, mx, Yc, Z, 'coque', .04, 'reducteur'); cyl(.31, .5, mx, my, Z - .25, 'coque', 24, .02, 'carterRed', 'z')
     cyl(.315, .08, mx, my, Z - .04, 'vert', 24, 0, 'bandeRed', 'z')
@@ -207,7 +207,7 @@ def n_puits():
         enfant(cyl(.34, .07, mx, my, zc - .035, 'graphite', 28, .01, 'disqueManiv', 'z'), m_)
         enfant(prisme([(mx + .34 * math.cos(t), my + .34 * math.sin(t)) for t in [-1.0 + k * .25 for k in range(9)]] + [(mx + .1, my)], zc + sz * .035, zc + sz * .085, 'coque', 'contrepoids'), m_)
         enfant(cyl(.07, .1, mx, my, zc - .05, 'acierC', 12, .01, 'moyeuManiv', 'z'), m_)
-        enfant(cyl(.035, .08, mx - .234, my, Z + sz * .37, 'acierC', 10, 0, 'maneton', 'z'), m_)
+        enfant(cyl(.045, .12, mx - .234, my, Z + sz * .4 - .06, 'acierC', 10, 0, 'maneton', 'z'), m_)   # traverse la bielle des deux côtés
         enfant(vide('PinM%d' % k, mx - .234, my, Z + sz * .42), m_)
         enfant(vide('PinB%d' % k, mx, Yb - .25, Z + sz * .42), r)
         bl = vide('Bielle%d' % k, mx - .234, my, Z + sz * .42)
