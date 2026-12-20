@@ -168,7 +168,9 @@ def n_puits():
         poutre((xa, Yc + t * (Yp - Yc), za), (xb, Yc + t * (Yp - Yc), za), .06, .06, 'graphite', 'entretoiseS')
         poutre((-.4, Yc + .05, Z + sz * .4), (xb, Yc + t * (Yp - Yc), za), .05, .05, 'graphite', 'croixS')
         poutre((.62, Yc + .05, Z + sz * .4), (xa, Yc + t * (Yp - Yc), za), .05, .05, 'graphite', 'croixS')
-    box(.5, .2, .4, px, Yp, Z, 'graphite', .02, 'palierS')
+    # palier du chevalet : semelle sur les jambes et deux paliers à semelle de part et d'autre du balancier (l'axe les traverse)
+    box(.3, .1, .46, px, Yp - .1, Z, 'graphite', .02, 'palierS')
+    for sz in (-1, 1): box(.26, .23, .08, px, Yp, Z + sz * .185, 'graphite', .015, 'palierBloc')
     # plateforme de service autour du chevalet, côté avant, échelle depuis le sol (passage dans la rambarde)
     x0p, x1p, z0p, z1p, Yf = -.5, .55, Z + .12, Z + .8, B + 1.25
     for (x, z) in ((x0p, z1p), (x1p, z1p), (x0p, z0p), (x1p, z0p)): box(.07, Yf - Yc, .07, x, Yc, z, 'graphite', 0, 'pieP')
@@ -180,7 +182,8 @@ def n_puits():
     mx, my = 1.05, B + .8                           # axe des manivelles
     r = vide('Balancier', px, Yp + .2, Z); Yb = Yp + .2
     ps = [box(2.3, .3, .24, .2, Yb - .15, Z, 'graphite', .03, 'balancier'),
-          cyl(.12, .4, px, Yb, Z - .2, 'acierC', 16, .01, 'axeBal', 'z')]
+          cyl(.07, .56, px, Yb, Z - .28, 'acierC', 16, .01, 'axeBal', 'z')]
+    for s_ in (-1, 1): ps.append(cyl(.09, .04, px, Yb, Z + s_ * .3 - .02, 'graphite', 6, .005, 'ecrouBal', 'z'))
     for s_ in (-1, 1): ps.append(box(1.95, .18, .01, .2, Yb - .09, Z + s_ * .125, 'vert', 0, 'panneauBal'))
     hc, Rt = -.62, -.62 - wx                         # tête de cheval : arc bombé dont l'avant passe à l'aplomb de la tête de puits
     pt = lambda R, t: (hc - R * math.cos(t), Yb + R * math.sin(t))
@@ -188,13 +191,16 @@ def n_puits():
     for s_ in (-1, 1):
         for (a0, a1) in ((-.95, -.4), (-.27, .27), (.4, .95)):
             ps.append(prisme([pt(Rt - .13, a0 + (a1 - a0) * k / 4) for k in range(5)] + [pt(.18, (a0 + a1) / 2)], Z + s_ * .11 - .006, Z + s_ * .11 + .006, 'graphite', 'jourTete'))
+    # câbles enroulés sur la face de la tête (dans sa gorge) jusqu'au serre-câble du haut
+    for s_ in (-1, 1): ps.append(tube([pt(Rt + .012, a) + (Z + s_ * .05,) for a in [-.05 + 1.1 * k / 12 for k in range(13)]], .014, 'acierC', 'cableTete'))
+    ps.append(cyl(.035, .2, *pt(Rt + .03, 1.06), Z - .1, 'graphite', 10, .005, 'serreCable', 'z'))
     ps.append(box(.2, .2, .9, mx, Yb - .33, Z, 'graphite', .02, 'equilibreur'))
     ps.append(box(.12, .14, .1, mx, Yb - .2, Z, 'graphite', .01, 'attacheEq'))
     for s_ in (-1, 1): ps.append(cyl(.05, .06, mx, Yb - .25, Z + s_ * .42, 'acierC', 10, 0, 'axeEq', 'z'))
     for p_ in ps: enfant(p_, r)
     # bride : câbles, étrier et tige polie restent verticaux (le jeu fait contre-tourner « Bride ») ; la tige coulisse dans la tête de puits
     bd = vide('Bride', wx, Yb, Z); enfant(bd, r)
-    for s_ in (-1, 1): enfant(box(.02, Yb - (B + 1.75), .02, wx - .02, B + 1.75, Z + s_ * .04, 'acierC', 0, 'cableBride'), bd)
+    for s_ in (-1, 1): enfant(cyl(.014, Yb - (B + 1.74), wx - .012, B + 1.74, Z + s_ * .05, 'acierC', 8, 0, 'cableBride'), bd)   # brin qui pend, tangent à la tête
     enfant(box(.12, .08, .16, wx, B + 1.7, Z, 'graphite', .01, 'etrier'), bd)
     enfant(cyl(.03, 1.55, wx, B + .2, Z, 'acierC', 8, 0, 'tigePolie'), bd)   # course ±0,4 : toujours engagée dans le presse-étoupe
     # réducteur, manivelles à contrepoids (vide « Manivelle »), bielles tendues par le jeu du maneton à l'égaliseur
