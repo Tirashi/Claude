@@ -30,7 +30,7 @@ def net(im):  # alpha franc, ombres gardées à demi transparentes
 S = {}  # nom -> image RGBA réduite
 # --- bâtiments (largeur visée en pixels) ---
 for nom, f, w in [('haut-fourneau', 'hf.png', 287), ('concasseur', 'co.png', 192), ('centrale', 'ce.png', 226),
-                  ('entrepot', 'en.png', 264), ('chevalement', 'ch.png', 222), ('garage', 'ga.png', 188)]:
+                  ('entrepot', 'en.png', 264), ('chevalement', 'ch.png', 222), ('garage', 'ga2.png', 188)]:
     im = reduit(recadre(rgba(f)), w=w)
     S[nom] = net(im.filter(ImageFilter.UnsharpMask(.8, 50, 2)))
 # --- planches : bras + marchandises, chantier ---
@@ -60,29 +60,35 @@ na = [recadre(_na.crop(tuple(round(v * _k) for v in bx))) for bx in [(15, 30, 28
       (35, 345, 215, 460), (245, 350, 375, 460), (415, 285, 640, 490), (655, 310, 862, 490)]]
 for nom, p, w in zip(['chene', 'arbre', 'sapin', 'bouleau', 'buisson', 'rocher', 'maison', 'maison2'], na, [84, 66, 54, 60, 42, 40, 104, 104]):
     S[nom] = net(reduit(p, w=w))
-# --- camion (rendus Blender, 8 directions, étirés pour garder des cases carrées) ---
-CAM = os.path.join(SRC, 'camion'); info = json.load(open(os.path.join(CAM, 'camion.json')))
-et = 1 / math.sin(math.radians(info['elev'])); ss = info['ss']
-cx, cy = info['centre'][0] / ss * .72, info['centre'][1] * et / ss * .72
-ims = []
+# --- camion : rendu Blender en projection cisaillée (camion.py), repeint vue par vue par Nano Banana 3
+# (peint6/camion/peint-<k>), puis découpé par la silhouette exacte du rendu : les 8 vues gardent la même forme.
+CAM = os.path.join(SRC, 'camion2'); PC = os.path.join(SRC, 'pc'); info = json.load(open(os.path.join(CAM, 'camion.json'))); ss = info['ss']
+fus = []
 for k in range(8):
-    im = Image.open(os.path.join(CAM, 'camion-%d.png' % k)).convert('RGBa'); W, H = im.size
-    ims.append(im.resize((round(W / ss * .72), round(H * et / ss * .72)), Image.LANCZOS).convert('RGBA'))
+    g = Image.open(os.path.join(CAM, 'camion-%d.png' % k)).convert('RGBA'); G = np.asarray(g).astype(np.float32)
+    ob = G[..., 3] > 245; ys, xs = np.nonzero(ob); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    m = max(x1 - x0, y1 - y0); pad = int(m * .35); Sg = m + 2 * pad; cx = (Sg - (x1 - x0)) // 2; cy = (Sg - (y1 - y0)) // 2
+    pe = Image.open(os.path.join(PC, 'peint-%d.png' % k)).convert('RGB').resize((Sg, Sg), Image.LANCZOS)
+    P = np.zeros_like(G[..., :3]); P[y0:y1, x0:x1] = np.asarray(pe)[cy:cy + y1 - y0, cx:cx + x1 - x0]
+    mag = (np.minimum(P[..., 0], P[..., 2]) - P[..., 1]) > 60
+    F = np.zeros_like(G)
+    F[..., :3] = np.where((ob & ~mag)[..., None], P, G[..., :3])
+    F[..., 3] = np.where(ob, 255, np.minimum(G[..., 3] * .42, 95))
+    F[..., :3] = np.where((~ob)[..., None], np.array([20, 16, 12]), F[..., :3])
+    im = Image.fromarray(F.clip(0, 255).astype(np.uint8), 'RGBA').convert('RGBa')
+    fus.append(im.resize((im.width // ss, im.height // ss), Image.LANCZOS).convert('RGBA'))
 bb = None
-for im in ims:
+for im in fus:
     b = im.getchannel('A').point(lambda v: 255 if v > 10 else 0).getbbox()
     bb = b if bb is None else (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
-def ombre_douce(im):  # l'ombre portée du rendu devient un voile sombre à demi transparent
-    A = np.asarray(im).astype(int); o = (A[..., :3].max(-1) < 34) & (A[..., 3] > 0)
-    A[..., 3] = np.where(o, np.minimum(A[..., 3], 105), A[..., 3]); A[..., :3] = np.where(o[..., None], np.array([24, 20, 16]), A[..., :3])
-    # contour sombre d'un pixel autour de la silhouette, comme sur les sprites peints
-    op = A[..., 3] == 255; v = np.zeros_like(op)
+def contour(im):  # contour sombre d'un pixel autour de la silhouette, comme sur les sprites peints
+    A = np.asarray(im).astype(int); op = A[..., 3] == 255; v = np.zeros_like(op)
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)): v |= np.roll(op, (dy, dx), (0, 1))
-    bord = v & ~op & (A[..., 3] < 255)
+    bord = v & ~op
     A[..., :3] = np.where(bord[..., None], np.array([30, 24, 20]), A[..., :3]); A[..., 3] = np.where(bord, 255, A[..., 3])
     return Image.fromarray(A.astype(np.uint8), 'RGBA')
-for k, im in enumerate(ims): S['camion-%d' % k] = ombre_douce(net(im.crop(bb).filter(ImageFilter.UnsharpMask(1, 60, 2))))
-centre_camion = [round(cx - bb[0], 1), round(cy - bb[1], 1)]
+for k, im in enumerate(fus): S['camion-%d' % k] = contour(net(im.crop(bb).filter(ImageFilter.UnsharpMask(.8, 40, 2))))
+centre_camion = [round(info['centre'][0] / ss - bb[0], 1), round(info['centre'][1] / ss - bb[1], 1)]
 # --- sol : raccord sans couture (fondu avec l'image décalée d'une demi-largeur), 512 px ---
 so = Image.open(os.path.join(SRC, 'so.png')).convert('RGB').resize((512, 512), Image.LANCZOS)
 A = np.asarray(so).astype(float); D = np.roll(A, (256, 256), (0, 1))

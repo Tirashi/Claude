@@ -37,18 +37,22 @@ for k in range(3): B('poutre', (-.35, -.05 + k * .1 - .25 + .25, .42 + k * .0), 
 B('grue-pied', (.18, -.25, .55), (.1, .1, .45), M['jaune'])
 o = B('grue-bras', (-.15, -.25, .8), (.75, .07, .07), M['jaune']); o.rotation_euler = (0, math.radians(-8), 0)
 
+# Projection du jeu : le sol garde des cases carrées et la hauteur remonte l'écran de K par unité.
+# Une caméra inclinée puis étirée tordait le camion en diagonale ; ici on cisaille le modèle lui-même
+# (y += K·z) et on le regarde exactement d'au-dessus, ce qui donne la même perspective que les bâtiments.
+K = 1 / math.tan(math.radians(R.ELEV)); ECH = .72
 sc, cam = R._scene()
-racine = bpy.data.objects.new('racine', None); sc.collection.objects.link(racine)
-for o in R.OBJETS:
-    if o.parent is None: o.parent = racine
-from bpy_extras.object_utils import world_to_camera_view
+cam.rotation_euler = (0, 0, 0); cam.location = (0, 0, 30)
+from mathutils import Matrix
+cis = Matrix(((1, 0, 0, 0), (0, 1, K, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
+orig = {o: o.data.copy() for o in R.OBJETS}
+mw = {o: o.matrix_world.copy() for o in R.OBJETS}
 os.makedirs(OUT, exist_ok=True)
-info = {'elev': R.ELEV, 'ppu': R.PPU, 'ss': R.SS, 'taille': R.TAILLE}
-v = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
-info['centre'] = [v.x * sc.render.resolution_x, (1 - v.y) * sc.render.resolution_y]
 for k in range(8):
-    racine.rotation_euler = (0, 0, -k * math.pi / 4)
+    rot = Matrix.Rotation(-k * math.pi / 4, 4, 'Z') @ Matrix.Scale(ECH, 4)
+    for o in R.OBJETS:
+        o.data = orig[o].copy(); o.data.transform(cis @ rot @ mw[o]); o.matrix_world = Matrix.Identity(4)
     sc.render.filepath = os.path.join(OUT, 'camion-%d.png' % k)
     bpy.ops.render.render(write_still=True)
     print('rendu', k, flush=True)
-json.dump(info, open(os.path.join(OUT, 'camion.json'), 'w'))
+json.dump({'ss': R.SS, 'taille': R.TAILLE, 'ppu': R.PPU, 'centre': [R.TAILLE * R.PPU * R.SS / 2] * 2, 'projection': 'cisaillee'}, open(os.path.join(OUT, 'camion.json'), 'w'))

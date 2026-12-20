@@ -15,5 +15,5 @@ Méthode de la maquette 4 (20/12) : la forme vient de Blender, les détails de N
 
 ## Maquette 6 (48 px par case)
 - `peint6/` : les 11 images de Nano Banana 3 (bâtiments, garage, tapis, planche du bras et des marchandises, chantier, nature, sol), en WebP.
-- `camion.py` : camion de chantier rendu sous 8 directions dans Blender, **sans repeinture** (les 8 vues restent identiques).
+- `camion.py` : camion de chantier rendu sous 8 directions dans Blender, en **projection cisaillée** (le modèle est déformé de y += K·z puis vu exactement d’au-dessus : même perspective que les bâtiments, plus de déformation en diagonale) ; chaque vue est repeinte par Nano Banana 3 (`peint6/camion/`, la vue 0 sert de modèle aux 7 autres) puis découpée par la silhouette exacte du rendu.
 - `prepare6.py` : recadrage, réduction, contour et ombre du camion, sol sans couture, tranche de tapis qui se raccorde, puis **une palette commune de 128 couleurs** appliquée à toutes les images.

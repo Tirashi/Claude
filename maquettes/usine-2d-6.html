@@ -75,12 +75,12 @@ const NOM={minerai:'Minerai de fer',concasse:'Minerai concassé',charbon:'Charbo
 
 // ---------- machines et leurs pièces animées (coordonnées en pixels du sprite) ----------
 const MACH={
- chevalement:{nom:'Puits de mine',w:5,h:4,t:.6,fixe:1,roues:[[116,53,11],[124,40,9]]},
- concasseur:{nom:'Concasseur',w:4,h:3,ent:{minerai:1},sor:{concasse:1},t:.7,chute:[133,122,140,152],fx:[[150,160,'poussiere']]},
- 'haut-fourneau':{nom:'Haut fourneau',w:6,h:4,ent:{concasse:2,charbon:1},sor:{fonte:1},t:1.5,fx:[[40,12,'fumee'],[243,97,'fumee']],lueur:[62,199]},
- centrale:{nom:'Centrale à charbon',w:5,h:4,ent:{charbon:1},t:2.5,fx:[[172,15,'fumeeN']],voyant:[196,197]},
- entrepot:{nom:'Entrepôt',w:6,h:3,ent:{fonte:1},t:.05},
- garage:{nom:'Garage des camions',w:4,h:3,fixe:1}};
+ chevalement:{nom:'Puits de mine',w:5,h:4,t:.6,fixe:1,roues:[[116,53,11],[124,40,9]],cage:[121,62,104],voyant:[150,150]},
+ concasseur:{nom:'Concasseur',w:4,h:3,ent:{minerai:1},sor:{concasse:1},t:.7,chute:[133,122,140,152],fx:[[150,160,'poussiere'],[48,16,'poussiere']],vibre:1,convoyeurs:[[87,105,135,122],[20,30,55,10],[95,15,137,37]]},
+ 'haut-fourneau':{nom:'Haut fourneau',w:6,h:4,ent:{concasse:2,charbon:1},sor:{fonte:1},t:1.5,fx:[[40,12,'fumee'],[243,97,'fumee']],lueur:[62,199],pont:[146,212,183],vapeur:[[112,40],[167,40],[218,40]],etincelles:[62,199]},
+ centrale:{nom:'Centrale à charbon',w:5,h:4,ent:{charbon:1},t:2.5,fx:[[172,15,'fumeeN']],voyant:[196,197],vapeur:[[100,70],[118,70]],arcs:[[180,186],[200,186]]},
+ entrepot:{nom:'Entrepôt',w:6,h:3,ent:{fonte:1},t:.05,helices:[[60,35],[125,35],[190,35]],portes:[[45,78],[110,143],[175,208]],porteY:[112,142],lampes:[[61,105],[126,105],[190,105]]},
+ garage:{nom:'Garage des camions',w:4,h:4,fixe:1,socle:1,portes:[[85,110],[128,153]],porteY:[57,82],gyro:[100,12]}};
 
 // ---------- carte ----------
 const grille=new Array(MW*MH).fill(null), ENT=[], TAP=new Map(), DECOR=[], CAMIONS=[];
@@ -206,12 +206,12 @@ function construit(){
   const f=poseMachine('chevalement',2,3);f.res='minerai';f.out={minerai:0};f.nom='Puits de fer';
   const c=poseMachine('chevalement',13,11);c.res='charbon';c.out={charbon:0};c.nom='Puits de charbon';
   poseMachine('concasseur',11,4);poseMachine('haut-fourneau',20,3);poseMachine('centrale',27,10);poseMachine('entrepot',31,3);
-  garage=poseMachine('garage',34,12);
+  garage=poseMachine('garage',34,11);
   const ligne=(x0,x1,y,d)=>{for(let x=x0;x<=x1;x++)poseTapis(x,y,d)};
   ligne(7,9,5,1);ligne(16,18,5,1);ligne(27,29,5,1);
   ligne(18,20,13,1);for(let y=13;y>=9;y--)poseTapis(21,y,0);poseTapis(21,8,1);ligne(22,30,8,1);
   poseBras(10,5,1);poseBras(15,5,1);poseBras(19,5,1);poseBras(22,7,0);poseBras(26,5,1);poseBras(30,5,1);poseBras(29,9,2);
-  CAMIONS.push({x:35.1,y:14.45,k:2,etat:'garage',chemin:[],place:[35.1,14.45]},{x:36.9,y:14.45,k:2,etat:'garage',chemin:[],place:[36.9,14.45]});
+  CAMIONS.push({x:36.25,y:14.6,k:2,etat:'garage',chemin:[],place:[36.25,14.6]},{x:37.15,y:14.6,k:2,etat:'garage',chemin:[],place:[37.15,14.6]});
   const deco=(img,x,y,w=1,h=1)=>{if(!libre(x,y,w,h))return;const e={k:'decor',img,x,y,w,h};DECOR.push(e);for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)grille[id(i,j)]=e};
   deco('maison',40,15,2,2);deco('maison2',43,17,2,2);deco('maison',40,19,2,2);deco('maison2',43,13,2,2);
   let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const arbres=['chene','arbre','sapin','bouleau','sapin','chene'];
@@ -221,15 +221,16 @@ function construit(){
 
 // ---------- tapis : texture de Nano Banana, animée et courbée par le programme ----------
 const BT=[],BV=[];let PER=12;
+const bande=i=>i>=10&&i<=37;   // colonnes de la bande en caoutchouc ; les rebords et leurs boulons ne bougent pas
 function fabriqueTapis(){const src=document.createElement('canvas');src.width=src.height=T;const sx=src.getContext('2d');sx.drawImage(IMG.tapis,0,0);
   const D=sx.getImageData(0,0,T,T).data;
   for(let f=0;f<PER;f++){
     const a=document.createElement('canvas');a.width=a.height=T;const x=a.getContext('2d'),I=x.createImageData(T,T);
-    for(let j=0;j<T;j++){const sj=(j+f)%T;for(let i=0;i<T;i++){const o=(j*T+i)*4,q=(sj*T+i)*4;for(let k=0;k<4;k++)I.data[o+k]=D[q+k]}}
+    for(let j=0;j<T;j++){for(let i=0;i<T;i++){const sj=bande(i)?(j+f)%T:j,o=(j*T+i)*4,q=(sj*T+i)*4;for(let k=0;k<4;k++)I.data[o+k]=D[q+k]}}
     x.putImageData(I,0,0);BT.push(a);
     const b=document.createElement('canvas');b.width=b.height=T;const y=b.getContext('2d'),J=y.createImageData(T,T);
     for(let j=0;j<T;j++)for(let i=0;i<T;i++){const r=Math.hypot(i+.5,j+.5);if(r>=T)continue;
-      const th=Math.atan2(j+.5,i+.5),si=Math.min(T-1,Math.floor(r)),sj=((Math.floor(th/(Math.PI/2)*T*.85+f)%T)+T)%T,o=(j*T+i)*4,q=(sj*T+si)*4;
+      const th=Math.atan2(j+.5,i+.5),si=Math.min(T-1,Math.floor(r)),sj=((Math.floor(th/(Math.PI/2)*T*.85+(bande(si)?f:0))%T)+T)%T,o=(j*T+i)*4,q=(sj*T+si)*4;
       for(let k=0;k<4;k++)J.data[o+k]=D[q+k]}
     y.putImageData(J,0,0);BV.push(b)}}
 function dessineTapis(c,b,ph){c.save();c.translate(b.x*T+T/2,b.y*T+T/2);c.rotate(b.d*Math.PI/2);
@@ -266,14 +267,14 @@ addEventListener('resize',taille);
 let sol=null;
 function fabriqueSol(){sol=document.createElement('canvas');sol.width=MW*T;sol.height=MH*T;const x=sol.getContext('2d');x.fillStyle=x.createPattern(IMG.sol,'repeat');x.fillRect(0,0,sol.width,sol.height)}
 function place(e,n){const m=META[n],x0=m[2],x1=m[4],y1=m[5];
-  return[Math.round(e.x*T+e.w*T/2-(x0+x1)/2),Math.round((e.y+e.h)*T-y1+(e.k==='decor'?-6:4))]}
+  return[Math.round(e.x*T+e.w*T/2-(x0+x1)/2),Math.round((e.y+e.h-(e.M&&e.M.socle||0))*T-y1+(e.k==='decor'?-6:4))]}
 let outil=null,dirOutil=1,souris={cx:-1,cy:-1,dedans:false},survol=null,pause=false;
 function ecranVersCase(sx,sy){return[Math.floor(((sx-W/2)/zoom+cam.x)/T),Math.floor(((sy-H/2)/zoom+cam.y)/T)]}
 let derniere=performance.now();
 function boucle(t){const dt=Math.min(.05,(t-derniere)/1000);derniere=t;
   if(!pause){let r=dt;while(r>0){const s=Math.min(r,.025);pas(s);avanceCamions(s);r-=s}}
   clavierCam(dt);if(!pause)for(const e of ENT)if(e.M&&e.k!=='chantier')emet(e,dt);
-  for(let i=PART.length-1;i>=0;i--){const p=PART[i];p.v+=dt;if(!p.chute){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.r)p.r+=dt*3}if(p.v>p.max)PART.splice(i,1)}
+  for(let i=PART.length-1;i>=0;i--){const p=PART[i];p.v+=dt;if(!p.chute){if(p.g)p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.r&&!p.g)p.r+=dt*3}if(p.v>p.max)PART.splice(i,1)}
   rendu();requestAnimationFrame(boucle)}
 
 function rendu(){
@@ -289,6 +290,7 @@ function rendu(){
     c.fillStyle='rgba(0,0,0,.3)';c.fillRect(Math.round(x*T)-5,Math.round(y*T)+3,11,3);c.drawImage(im,Math.round(x*T-im.width/2),Math.round(y*T-im.height/2-2))}
   // dalles des chantiers sous tout le reste
   for(const s of ENT)if(s.k==='chantier')fondation(c,s);
+  if(garage)parking(c,garage);
   const ob=[...ENT,...DECOR,...CAMIONS.map(k=>({k:'camion',c:k,x:k.x-.5,y:k.y-.6,w:1,h:1}))].sort((a,b)=>(a.y+a.h)-(b.y+b.h)||a.x-b.x);
   for(const e of ob){
     if(e.k==='bras'){dessineBras(c,e);continue}
@@ -296,7 +298,8 @@ function rendu(){
       if(k.etat!=='garage'&&Math.floor(horloge*4)%2){c.fillStyle='rgba(255,170,40,.9)';c.fillRect(Math.round(k.x*T)-1,Math.round(k.y*T-cc[1]+META['camion-'+k.k][3]+2),3,2)}continue}
     if(e.k==='chantier'){dessineChantier(c,e);continue}
     const n=e.M?e.k:e.img,im=IMG[n];if(!im)continue;const[sx,sy]=place(e,n);e.sx0=sx;e.sy0=sy;
-    c.drawImage(im,sx,sy);
+    const tr=e.M&&e.M.vibre&&e.marche?[(Math.floor(horloge*24+e.ph)%3)-1,Math.floor(horloge*17)%2]:[0,0];
+    c.drawImage(im,sx+tr[0],sy+tr[1]);
     if(e.M)animeMachine(c,e,sx,sy)}
   for(const p of PART){const k=1-p.v/p.max;
     if(p.chute){const t=p.v/p.max;c.fillStyle='#b4643a';c.fillRect(Math.round(p.x0+(p.x1-p.x0)*t),Math.round(p.y0+(p.y1-p.y0)*t*t),2,2);continue}
@@ -308,15 +311,32 @@ function rendu(){
   if(outil&&souris.dedans)fantome(c);
   ctx.drawImage(vue,0,0,vw,vh,(ox-(cam.x-W/zoom/2))*zoom,(oy-(cam.y-H/zoom/2))*zoom,vw*zoom,vh*zoom)}
 
-function animeMachine(c,e,sx,sy){const M=e.M;
+function animeMachine(c,e,sx,sy){const M=e.M,t=horloge+e.ph,on=e.marche;
   if(e.fete&&horloge-e.fete<1.2){const k=1-(horloge-e.fete)/1.2;coins(c,e.x*T-4*k,e.y*T-4*k,e.w*T+8*k,e.h*T+8*k,`rgba(255,220,90,${k})`)}
-  if(M.roues){const t=e.marche?horloge*3+e.ph:e.ph;for(const[wx,wy,r]of M.roues){const x=sx+wx+.5,y=sy+wy+.5;
+  if(M.roues){const a0=on?horloge*3+e.ph:e.ph;for(const[wx,wy,r]of M.roues){const x=sx+wx+.5,y=sy+wy+.5;
     c.fillStyle='rgba(36,28,24,.92)';c.beginPath();c.arc(x,y,r-1.5,0,7);c.fill();c.strokeStyle='#9a6440';c.lineWidth=1.4;c.beginPath();
-    for(let k=0;k<6;k++){const a=t*(r>10?1:-1.2)+k*Math.PI/3;c.moveTo(x,y);c.lineTo(x+Math.cos(a)*(r-1.5),y+Math.sin(a)*(r-1.5))}c.stroke();
+    for(let k=0;k<6;k++){const a=a0*(r>10?1:-1.2)+k*Math.PI/3;c.moveTo(x,y);c.lineTo(x+Math.cos(a)*(r-1.5),y+Math.sin(a)*(r-1.5))}c.stroke();
     c.fillStyle='#c9a37a';c.fillRect(Math.round(x)-1,Math.round(y)-1,3,3)}}
-  if(M.lueur&&e.marche){const l=.35+.25*Math.sin(horloge*11+e.ph)+.15*Math.sin(horloge*27);const[lx,ly]=M.lueur;
+  if(M.cage){const[cx,y0,y1]=M.cage,u=on?(Math.sin(horloge*1.6+e.ph)+1)/2:1,y=Math.round(sy+y0+(y1-y0)*u);   // cage du puits qui monte et descend
+    c.fillStyle='#1a1512';c.fillRect(sx+cx,sy+y0-8,1,y-sy-y0+8);c.fillRect(sx+cx-4,y,9,8);c.fillStyle='#7a6a58';c.fillRect(sx+cx-3,y+1,7,2);c.fillStyle='#d8a030';c.fillRect(sx+cx-3,y+5,7,1)}
+  for(const[x1,y1,x2,y2]of M.convoyeurs||[]){const L=Math.hypot(x2-x1,y2-y1),n=Math.floor(L/6);   // stries qui avancent sur les convoyeurs
+    for(let k=0;k<n;k++){const u=((k*6+(on?horloge*22:0))%L)/L;c.fillStyle=k%2?'rgba(20,16,14,.55)':'rgba(200,180,150,.35)';c.fillRect(Math.round(sx+x1+(x2-x1)*u),Math.round(sy+y1+(y2-y1)*u),2,1)}}
+  if(M.pont){const[a,b,y]=M.pont,u=on?(Math.sin(horloge*.7+e.ph)+1)/2:.5,x=Math.round(sx+a+(b-a)*u),h=on?6+Math.round(4*Math.sin(horloge*1.9)):6;   // pont roulant de la halle
+    c.fillStyle='#141210';c.fillRect(x-4,sy+y-2,9,5);c.fillStyle='#e0a82e';c.fillRect(x-3,sy+y-1,7,3);c.fillStyle='#141210';c.fillRect(x,sy+y+3,1,h);c.fillRect(x-2,sy+y+3+h,5,2)}
+  if(M.lueur&&on){const l=.35+.25*Math.sin(horloge*11+e.ph)+.15*Math.sin(horloge*27);const[lx,ly]=M.lueur;
     c.fillStyle=`rgba(255,120,30,${l})`;c.fillRect(sx+lx-7,sy+ly-3,14,5);c.fillStyle=`rgba(255,220,120,${l})`;c.fillRect(sx+lx-3,sy+ly-2,6,3)}
-  if(M.voyant){const on=e.marche&&Math.floor(horloge*3+e.ph)%2;c.fillStyle=on?'#8fe06a':'#4a3a2a';c.fillRect(sx+M.voyant[0],sy+M.voyant[1],3,3)}}
+  if(M.etincelles&&on&&Math.random()<.5)PART.push({x:sx+M.etincelles[0]+(Math.random()-.5)*8,y:sy+M.etincelles[1],vx:(Math.random()-.5)*40,vy:-30-Math.random()*30,g:120,v:0,max:.5,r:.5,c:[255,190,80],a:1});
+  if(M.vapeur&&on)M.vapeur.forEach(([vx,vy],k)=>{if((t*.5+k*.37)%1<.06&&Math.random()<.5)PART.push({x:sx+vx,y:sy+vy,vx:(Math.random()-.5)*6,vy:-18,v:0,max:1.4,r:3,c:[235,235,238],a:.55})});
+  if(M.arcs&&on&&Math.random()<.04){const[ax,ay]=M.arcs[Math.floor(Math.random()*M.arcs.length)];c.strokeStyle='rgba(170,220,255,.9)';c.lineWidth=1;c.beginPath();c.moveTo(sx+ax,sy+ay-8);c.lineTo(sx+ax+2,sy+ay-4);c.lineTo(sx+ax-1,sy+ay-1);c.lineTo(sx+ax+1,sy+ay+2);c.stroke()}
+  for(const[hx,hy]of M.helices||[]){const a=on||e.k==='entrepot'?horloge*(e.marche?9:2):0;c.fillStyle='rgba(30,26,24,.85)';c.beginPath();c.arc(sx+hx+.5,sy+hy+.5,5,0,7);c.fill();   // ventilateurs du toit
+    c.strokeStyle='#b8b2a8';c.lineWidth=1.5;c.beginPath();for(let k=0;k<3;k++){const b=a+k*2.09;c.moveTo(sx+hx+.5,sy+hy+.5);c.lineTo(sx+hx+.5+Math.cos(b)*4.5,sy+hy+.5+Math.sin(b)*4.5)}c.stroke()}
+  if(M.portes){let ouv;if(e.k==='entrepot')ouv=k=>Math.max(0,1-(horloge-e.lu)/2.5);
+    else{ouv=k=>{const c2=CAMIONS[k];if(!c2)return 0;const d=Math.hypot(c2.x-c2.place[0],c2.y-c2.place[1]);return c2.etat==='garage'?0:Math.max(0,1-Math.max(0,d-1.2)/2)}}
+    M.portes.forEach(([a,b],k)=>{const o=ouv(k);if(o<=0)return;const[ya,yb]=M.porteY,hh=Math.round((yb-ya)*.8*o);   // porte roulante qui se lève
+      c.fillStyle='#17120e';c.fillRect(sx+a+2,sy+yb-hh,b-a-4,hh);c.fillStyle='rgba(255,200,110,.35)';c.fillRect(sx+a+4,sy+yb-hh+2,b-a-8,Math.max(0,hh-2));c.fillStyle='#5f6266';c.fillRect(sx+a+2,sy+yb-hh-2,b-a-4,2)})}
+  for(const[lx,ly]of M.lampes||[]){c.fillStyle=horloge-e.lu<4?'rgba(255,214,120,.9)':'rgba(120,110,90,.6)';c.fillRect(sx+lx-1,sy+ly,3,2)}
+  if(M.gyro&&CAMIONS.some(c2=>c2.etat!=='garage')&&Math.floor(horloge*4)%2){c.fillStyle='#ffb028';c.fillRect(sx+M.gyro[0],sy+M.gyro[1],3,3);c.fillStyle='rgba(255,176,40,.25)';c.fillRect(sx+M.gyro[0]-3,sy+M.gyro[1]-3,9,9)}
+  if(M.voyant){const v=on&&Math.floor(horloge*3+e.ph)%2;c.fillStyle=v?'#8fe06a':'#4a3a2a';c.fillRect(sx+M.voyant[0],sy+M.voyant[1],3,3)}}
 
 function dessineChantier(c,s){const n=s.cible,im=IMG[n],m=META[n],[sx,sy]=place(s,n),w=m[0],h=m[1];
   if(s.etat!=='construction'){c.globalAlpha=.28;c.drawImage(im,sx,sy);c.globalAlpha=1}
@@ -326,6 +346,11 @@ function dessineChantier(c,s){const n=s.cible,im=IMG[n],m=META[n],[sx,sy]=place(
   if(s.livre){const P=IMG.palette;c.drawImage(P,s.x*T-P.width+10,(s.y+s.h)*T-P.height+12);c.drawImage(P,(s.x+s.w)*T-12,(s.y+s.h)*T-P.height+10)}
   const bx=s.x*T+s.w*T/2-40,by2=s.y*T-8;c.fillStyle='#141414';c.fillRect(bx,by2,80,8);c.fillStyle='#3a3c40';c.fillRect(bx+1,by2+1,78,6);
   c.fillStyle=s.etat==='construction'?'#f0a020':s.bloque?'#e8604c':'#6a9fd0';c.fillRect(bx+1,by2+1,Math.round(78*(s.etat==='construction'?s.prog:s.etat==='livraison'?.08:.03)),6)}
+function parking(c,g){const M=g.M,[sx]=place(g,'garage'),y=(g.y+g.h-1)*T;   // pas de dalle : traces de pneus et taches d'huile dans la terre
+  let r=g.x*31+g.y;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+  for(const[a,b]of M.portes){const cx=sx+(a+b)/2;
+    for(const dx of[-7,6])for(let yy=y-4;yy<y+T+14;yy+=2){const al=.2*(1-(yy-y+4)/(T+18));if(rnd()<.85){c.fillStyle=`rgba(70,46,26,${al})`;c.fillRect(Math.round(cx+dx+(rnd()-.5)*1.5),yy,3,2)}}
+    c.fillStyle='rgba(30,22,16,.18)';c.beginPath();c.ellipse(cx+(rnd()-.5)*8,y+T*.55,6,3,0,0,7);c.fill()}}
 function fondation(c,s){const x=s.x*T+3,y=s.y*T+3,w=s.w*T-6,h=s.h*T-6;   // dalle de béton coulée, fers en attente
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x+4,y+6,w,h);c.fillStyle='#4f4b44';c.fillRect(x,y,w,h);c.fillStyle='#8c867a';c.fillRect(x+2,y+2,w-4,h-8);
   c.fillStyle='#a39d90';c.fillRect(x+2,y+2,w-4,2);c.fillStyle='#6d685f';c.fillRect(x+2,y+h-8,w-4,2);
