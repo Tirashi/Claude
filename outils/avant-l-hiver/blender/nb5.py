@@ -14,7 +14,7 @@ YC = .46   # hauteur des conduites du jeu (energie.js)
 def arrivee(x_bord, z, x_fin, nom, vanne=True):
     """conduite d'arrivée le long de x : du bord de l'empreinte (bride bleue, là où le jeu branche sa conduite)
        jusqu'au mur du bâtiment en x_fin, sur un petit support ; volant de vanne bleu au milieu"""
-    conduite([(x_bord, YC, z), (x_fin, YC, z)], .09, 'acierC', nom)
+    conduite([(x_bord + math.copysign(.03, x_fin - x_bord), YC, z), (x_fin, YC, z)], .09, 'acierC', nom)   # le bout dans la bride, pas à fleur (clignotait)
     bride(x_bord, YC, z)
     xm = (x_bord + x_fin) / 2
     box(.14, YC - .2 - .09, .14, xm, .2, z, 'graphite', .01, 'supportArr')

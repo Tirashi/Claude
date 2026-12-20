@@ -15,7 +15,7 @@ PAL.update(violet=('#7a5bd0', .45, .1), plasma=('#d9c8ff', .3, 0, '#9a68ff', 7.)
 
 def arriveeZ(z_bord, x, z_fin, nom, vanne=True):
     """comme arrivee, mais le long de z (bride au bord avant ou arrière)"""
-    conduite([(x, YC, z_bord), (x, YC, z_fin)], .09, 'acierC', nom)
+    conduite([(x, YC, z_bord + math.copysign(.03, z_fin - z_bord)), (x, YC, z_fin)], .09, 'acierC', nom)
     cyl(.2, .06, x, YC, z_bord, 'bleu', 16, 0, 'brideC', 'z')
     for k in range(6):
         a = k / 6 * 2 * math.pi; sphere(.025, x + .15 * math.cos(a), YC + .15 * math.sin(a), z_bord - math.copysign(.035, z_bord), 'graphite', 6, 4, 'boulonB')
@@ -350,7 +350,7 @@ def n_puits():
     cyl(.22, .1, wx, B, Z, 'graphite', 16, .01, 'dalleTete')
     cyl(.13, .75, wx, B + .1, Z, 'graphite', 14, .01, 'corpsTete')
     for y in (B + .3, B + .62): cyl(.19, .06, wx, y, Z, 'graphite', 14, 0, 'brideTete')
-    box(.2, .2, .56, wx, B + .38, Z, 'coque', .02, 'croixTete'); box(.4, .2, .2, wx + .1, B + .38, Z, 'coque', .02, 'croixTete')
+    box(.2, .2, .56, wx, B + .38, Z, 'coque', .02, 'croixTete'); box(.36, .17, .17, wx + .12, B + .395, Z, 'coque', .02, 'croixTete')
     for s_ in (-1, 1):
         poutre((wx, B + .48, Z + s_ * .28), (wx, B + .48, Z + s_ * .38), .03, .03, 'acierC', 'tigeVolant')
         tore(.1, .02, wx, B + .48, Z + s_ * .38, 'graphite', 16, 5, 'volantTete', 'z')
@@ -393,9 +393,9 @@ def n_puits():
     # câbles enroulés sur la face de la tête (dans sa gorge) jusqu'au serre-câble du haut
     for s_ in (-1, 1): ps.append(tube([pt(Rt + .012, a) + (Z + s_ * .05,) for a in [-.05 + 1.1 * k / 12 for k in range(13)]], .014, 'acierC', 'cableTete'))
     ps.append(cyl(.035, .2, *pt(Rt + .03, 1.06), Z - .1, 'graphite', 10, .005, 'serreCable', 'z'))
-    ps.append(box(.2, .2, .9, mx, Yb - .33, Z, 'graphite', .02, 'equilibreur'))
+    ps.append(box(.2, .2, .76, mx, Yb - .33, Z, 'graphite', .02, 'equilibreur'))   # s'arrête avant les bielles
     ps.append(box(.12, .14, .1, mx, Yb - .2, Z, 'graphite', .01, 'attacheEq'))
-    for s_ in (-1, 1): ps.append(cyl(.05, .06, mx, Yb - .25, Z + s_ * .42, 'acierC', 10, 0, 'axeEq', 'z'))
+    for s_ in (-1, 1): ps.append(cyl(.04, .14, mx, Yb - .25, Z + s_ * .42 - .07, 'acierC', 10, 0, 'axeEq', 'z'))   # traverse la bielle
     for p_ in ps: enfant(p_, r)
     # bride : câbles, étrier et tige polie restent verticaux (le jeu fait contre-tourner « Bride ») ; la tige coulisse dans la tête de puits
     bd = vide('Bride', wx, Yb, Z); enfant(bd, r)
@@ -406,7 +406,7 @@ def n_puits():
     enfant(box(.12, .08, .16, wx, B + 1.7, Z, 'graphite', .01, 'etrier'), bd)
     enfant(cyl(.03, 1.55, wx, B + .2, Z, 'acierC', 8, 0, 'tigePolie'), bd)   # course ±0,4 : toujours engagée dans le presse-étoupe
     # réducteur, manivelles à contrepoids (vide « Manivelle »), bielles tendues par le jeu du maneton à l'égaliseur
-    box(.62, my - Yc, .5, mx, Yc, Z, 'coque', .04, 'reducteur'); cyl(.31, .5, mx, my, Z - .25, 'coque', 24, .02, 'carterRed', 'z')
+    box(.62, my - Yc, .5, mx, Yc, Z, 'coque', .04, 'reducteur'); cyl(.31, .54, mx, my, Z - .27, 'coque', 24, .02, 'carterRed', 'z')
     cyl(.315, .08, mx, my, Z - .04, 'vert', 24, 0, 'bandeRed', 'z')
     cyl(.07, .76, mx, my, Z - .38, 'graphite', 12, .01, 'arbreRed', 'z')
     m_ = vide('Manivelle', mx, my, Z)
@@ -414,7 +414,7 @@ def n_puits():
         zc = Z + sz * .32
         enfant(cyl(.34, .07, mx, my, zc - .035, 'graphite', 28, .01, 'disqueManiv', 'z'), m_)
         enfant(prisme([(mx + .34 * math.cos(t), my + .34 * math.sin(t)) for t in [-1.0 + k * .25 for k in range(9)]] + [(mx + .1, my)], zc + sz * .035, zc + sz * .085, 'coque', 'contrepoids'), m_)
-        enfant(cyl(.07, .1, mx, my, zc - .05, 'acierC', 12, .01, 'moyeuManiv', 'z'), m_)
+        enfant(cyl(.09, .1, mx, my, zc - .05, 'acierC', 12, .01, 'moyeuManiv', 'z'), m_)
         enfant(cyl(.045, .12, mx - .234, my, Z + sz * .4 - .06, 'acierC', 10, 0, 'maneton', 'z'), m_)   # traverse la bielle des deux côtés
         enfant(vide('PinM%d' % k, mx - .234, my, Z + sz * .42), m_)
         enfant(vide('PinB%d' % k, mx, Yb - .25, Z + sz * .42), r)
@@ -422,8 +422,8 @@ def n_puits():
         enfant(poutre((mx - .234, my, Z + sz * .42), (mx, Yb - .25, Z + sz * .42), .06, .06, 'acierC', 'bielle'), bl)
     # moteur accouplé au réducteur (entre les plans des manivelles), carter d'accouplement
     box(.36, .06, .36, 1.62, Yc, Z, 'graphite', .01, 'piedMot'); cyl(.2, .42, 1.41, Yc + .26, Z, 'coque', 20, .02, 'moteur', 'x')
-    cyl(.205, .06, 1.6, Yc + .26, Z, 'vert', 20, 0, 'bandeMot', 'x'); box(.16, .12, .14, 1.52, Yc + .44, Z, 'coque', .02, 'boiteMot')
-    for k in range(4): cyl(.215, .02, 1.46 + k * .09, Yc + .26, Z, 'graphite', 20, 0, 'ailetteMot', 'x')
+    cyl(.205, .06, 1.7, Yc + .26, Z, 'vert', 20, 0, 'bandeMot', 'x'); box(.16, .12, .14, 1.52, Yc + .44, Z, 'coque', .02, 'boiteMot')
+    for k in range(4): cyl(.215, .02, 1.44 + k * .075, Yc + .26, Z, 'graphite', 20, 0, 'ailetteMot', 'x')
     cyl(.09, .06, 1.35, Yc + .26, Z, 'graphite', 14, .01, 'accouplement', 'x')
     # transformateur au fond (le courant arrive là), armoire de commande devant ; câbles au sol jusqu'au moteur
     box(1.1, .55, .62, .4, B, -1.33, 'coque', .04, 'transfo'); box(1.12, .06, .64, .4, B + .48, -1.33, 'vert', .01, 'bandeTransfo')
@@ -433,15 +433,15 @@ def n_puits():
     box(.16, .1, .02, 1.0, B + .45, 1.25 + .28, 'ecran', 0, 'ecranArm'); box(.2, .26, .02, 1.25, B + .25, 1.25 + .28, 'graphite', 0, 'porteArm')
     for k in range(3):
         x = 1.5 + (k - 1) * .07
-        tube([(x - .7, B + .3, -1.0), (x - .7, B + .03, -.96), (x, B + .03, -.96), (x, B + .03, -.62), (x, Yc + .2, -.54)], .025, 'noir', 'cableTr', 2)
+        tube([(x - .7, B + .3, -1.0), (x - .7, B + .03, -.96 - k * .06), (x, B + .03, -.96 - k * .06), (x, B + .03, -.62), (x, Yc + .2, -.54)], .025, 'noir', 'cableTr', 2)
         x = 1.0 + (k - 1) * .07
-        tube([(x, B + .3, .97), (x, B + .03, .93), (x, B + .03, .2), (1.5, B + .03, .2), (1.5, Yc + .15, -.14)], .025, 'noir', 'cableArm', 2)
+        tube([(x, B + .3, .97), (x, B + .03, .93), (x, B + .03, .2 + k * .06), (1.5 + (k - 1) * .06, B + .03, .2 + k * .06), (1.5 + (k - 1) * .06, Yc + .15, -.14)], .025, 'noir', 'cableArm', 2)
     # séparateur couché devant, sur berceaux ; la tête de puits le remplit par le haut, il se vide par le bout gauche
     sz_, sy = 1.25, B + .42
     for x in (-1.0, -.3): box(.12, sy - B, .45, x, B, sz_, 'graphite', .01, 'berceauSep')
     cyl(.3, 1.3, -1.3, sy, sz_, 'coque', 22, .02, 'separateur', 'x')
     for x in (-1.3, 0.): sphere(.3, x, sy, sz_, 'coque', 22, 8, 'fondSep', (.4, 1, 1))
-    for x in (-1.1, -.2): cyl(.305, .07, x, sy - .03, sz_, 'vert', 22, 0, 'bandeSep', 'x')
+    for x in (-1.1, -.2): cyl(.32, .07, x, sy, sz_, 'vert', 22, 0, 'bandeSep', 'x')
     cyl(.04, .2, -.4, sy + .28, sz_, 'acierC', 8, 0, 'eventSep'); cyl(.06, .04, -.4, sy + .48, sz_, 'graphite', 10, 0, 'capotEvent')
     conduite([(wx + .1, B + .85, Z), (-1.1, B + .85, Z), (-1.1, B + .85, sz_), (-1.1, sy + .25, sz_)], .07, 'graphite', 'versSep')
     conduite([(-1.42, sy, sz_), (-1.62, sy, sz_), (-1.62, YC, sz_ - .2), (-1.62, YC, -.1)], .08, 'acierC', 'sortieSep')
