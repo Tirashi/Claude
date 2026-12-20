@@ -842,3 +842,11 @@ Plus de charbon ni de bois pour le courant ; le **pétrole** ne sert qu'aux mat�
 4. **Vérification dans le vrai rendu** : captures dans la vitrine et dans le jeu (pas seulement des rendus Blender), gros plans automatiques de chaque liaison (pivots, attaches, arrivées de tuyaux), bande de 6 à 8 instants d'un cycle d'animation.
 5. **Planche de revue pour l'utilisateur** avant l'intégration : une page avec les gros plans et la bande d'animation.
 
+**Ajouts de l'utilisateur (20/12)**, intégrés à la méthode :
+- **Volumes simples d'abord** (blockout) : cubes et cylindres bruts plus l'animation, validés sur capture par l'utilisateur, avant les détails et la cuisson.
+- **Un sous-ensemble à la fois** (6 à 10 par bâtiment, ex. chevalet, balancier, manivelles, tête de puits…) : sous-ensemble → captures et audit → correction → suivant, au lieu d'un seul gros script.
+- **Vues orthographiques** face, profil, dessus avec la grille d'un mètre, comparées aux vues de la planche de Nano Banana.
+- **Vue 3/4 « une couleur par pièce »** (mode `pieces` de `planche.py`) pour voir encastrements et pièces flottantes ; le clignotement reste l'affaire du contrôle des faces superposées.
+- **Comparaison explicite** avec l'image de Nano Banana : lister **au moins trois défauts précis** avant de passer à la suite (si je n'en trouve pas trois, je n'ai pas assez regardé).
+- Plus tard, pour d'autres jeux : l'image vers 3D (Rodin, Tripo, Hunyuan3D) pour les formes organiques (personnages, créatures), le script Python restant pour les machines.
+

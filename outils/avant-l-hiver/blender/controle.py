@@ -187,6 +187,37 @@ def analyser(nom):
             f, d = dedans(A.pts, B)
             if .08 < f < .94 and d > .05:
                 dire('  TRAVERSE %3d%% prof %.2f : %s  DANS  %s' % (f * 100, d, A.etiq(), B.etiq()))
+    # --- D. faces confondues : deux pièces ont une face dans le même plan, tournée du même côté, qui se recouvrent
+    #        (le navigateur ne sait pas laquelle dessiner : elles clignotent ; Blender ne le montre pas)
+    seaux = {}
+    for k, p in enumerate(P):
+        for (a, b_, c) in p.t:
+            A, B_, C = p.v[a], p.v[b_], p.v[c]; nv = (B_ - A).cross(C - A); ar = nv.length / 2
+            if ar < 2e-4: continue
+            nv.normalize()
+            if nv.z < -.9: continue                      # dessous : posé sur le socle ou invisible d'en haut
+            cle = (round(nv.x, 2), round(nv.y, 2), round(nv.z, 2), round(nv.dot(A) / .003))
+            seaux.setdefault(cle, []).append((k, A, B_, C, nv))
+    def proj(nv):
+        ax = max(range(3), key=lambda i: abs(nv[i])); return [i for i in range(3) if i != ax]
+    def dans2(pt, t, ij):
+        (i, j) = ij; P0, P1, P2 = [(q[i], q[j]) for q in t]; x, y = pt[i], pt[j]
+        def sg(a, b, c): return (a[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (a[1] - c[1])
+        d1, d2, d3 = sg((x, y), P0, P1), sg((x, y), P1, P2), sg((x, y), P2, P0)
+        return not ((d1 < -1e-9 or d2 < -1e-9 or d3 < -1e-9) and (d1 > 1e-9 or d2 > 1e-9 or d3 > 1e-9))
+    confondues = {}
+    for cle, L in seaux.items():
+        if len({e[0] for e in L}) < 2: continue
+        ij = proj(L[0][4])
+        for x in range(len(L)):
+            for y in range(x + 1, len(L)):
+                ka, kb = L[x][0], L[y][0]
+                if ka == kb or (min(ka, kb), max(ka, kb)) in confondues: continue
+                ta, tb = L[x][1:4], L[y][1:4]
+                ga, gb = (ta[0] + ta[1] + ta[2]) / 3, (tb[0] + tb[1] + tb[2]) / 3
+                if dans2(ga, tb, ij) or dans2(gb, ta, ij): confondues[(min(ka, kb), max(ka, kb))] = (ga + gb) / 2
+    for (ka, kb), c in confondues.items():
+        dire('  FACES CONFONDUES (clignotent) en (%.2f, %.2f, %.2f) : %s  ET  %s' % (c.x, c.z, -c.y, P[ka].etiq(), P[kb].etiq()))
     # --- C. pièces animées : à chaque pose, rien ne doit heurter une pièce d'un autre groupe
     vides = {}
     for p in P:

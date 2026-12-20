@@ -1,5 +1,6 @@
 # Planche de vues d'un modèle (pour s'en servir de base dans un générateur d'images) :
-#   blender -b --python planche.py -- fonderie [dossier] [couleur|gris]
+#   blender -b --python planche.py -- fonderie [dossier] [couleur|gris|pieces]
+#   VUES=face,34 pour choisir les vues ; ZOOM=x,y,z,taille (repère du jeu) pour un gros plan
 # Rend face, côtés, dos, dessus (orthogonales) et 3/4, en couleurs et en gris (matière unique), en Cycles,
 # dans <dossier>/<nom>-<vue>-<mode>.png ; outils/avant-l-hiver/planche-assembler.py les assemble.
 import sys, os, math
@@ -26,6 +27,9 @@ for o in sc.objects:
     for c in o.bound_box:
         w = o.matrix_world @ Vector(c); lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
 ctr = (lo + hi) / 2; tail = max(hi - lo) * 1.12
+# gros plan : ZOOM=x,y,z,taille (repère du jeu, en mètres) cadre ce point au lieu du bâtiment entier
+if os.environ.get('ZOOM'):
+    zx, zy, zz, zt = map(float, os.environ['ZOOM'].split(',')); ctr = lib.G(zx, zy, zz); tail = zt
 # sol gris clair
 bpy.ops.mesh.primitive_plane_add(size=tail * 4, location=(ctr.x, ctr.y, lo.z - .002))
 sol = bpy.context.object; ms = bpy.data.materials.new('sol'); ms.use_nodes = True
@@ -54,6 +58,13 @@ for mode in (argv[2:] or ['couleur', 'gris']):
         mg = bpy.data.materials.new('argile'); mg.use_nodes = True
         pg = mg.node_tree.nodes['Principled BSDF']; pg.inputs['Base Color'].default_value = (.62, .62, .62, 1); pg.inputs['Roughness'].default_value = .8
         sc.view_layers[0].material_override = mg
+    if mode == 'pieces':                                 # une couleur franche par pièce : encastrements et pièces flottantes sautent aux yeux
+        import colorsys
+        for i, o in enumerate(o for o in sc.objects if o.type in ('MESH', 'CURVE') and o is not sol):
+            m = bpy.data.materials.new('p%d' % i); m.use_nodes = True
+            m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*colorsys.hsv_to_rgb((i * .618) % 1, .65, .9), 1)
+            m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .7
+            o.data.materials.clear(); o.data.materials.append(m)
     for v, d, ortho in VUES:
         poser(d, ortho); sc.render.filepath = os.path.join(sortie, '%s-%s-%s.png' % (nom, v, mode))
         bpy.ops.render.render(write_still=True); print('  vue', v, mode)
