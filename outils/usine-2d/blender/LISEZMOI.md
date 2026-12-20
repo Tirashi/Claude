@@ -12,3 +12,8 @@ Méthode de la maquette 4 (20/12) : la forme vient de Blender, les détails de N
 3. `python3 repeint.py <rendus> haut-fourneau <peintures> <sortie>` : recale la peinture sur le rendu, la découpe
    par la silhouette de Blender, garde l'ombre de Blender adoucie, réduit à 32 px par case et note le coin
    nord-ouest de l'emprise (`nx`, `ny`) pour poser le sprite sur la grille.
+
+## Maquette 6 (48 px par case)
+- `peint6/` : les 11 images de Nano Banana 3 (bâtiments, garage, tapis, planche du bras et des marchandises, chantier, nature, sol), en WebP.
+- `camion.py` : camion de chantier rendu sous 8 directions dans Blender, **sans repeinture** (les 8 vues restent identiques).
+- `prepare6.py` : recadrage, réduction, contour et ombre du camion, sol sans couture, tranche de tapis qui se raccorde, puis **une palette commune de 128 couleurs** appliquée à toutes les images.

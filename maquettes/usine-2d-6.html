@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usine 2D, maquette 6</title>
+<meta name="claude:search" content="Maquette 6 d'un jeu d'usine en 2D pour ordinateur, pixel art en haute définition (48 pixels par case) vu de trois quarts : camions de chantier qui partent du garage pour bâtir les machines, chantiers qui montent avec échafaudages, bras articulés et tapis dessinés par Nano Banana, pièces animées, palette commune.">
+<style>
+@font-face{font-family:Rajdhani;font-weight:600;src:url(../polices/rajdhani-600.woff2) format('woff2')}
+@font-face{font-family:Rajdhani;font-weight:700;src:url(../polices/rajdhani-700.woff2) format('woff2')}
+:root{color-scheme:dark;--acier:#3b3e42;--clair:#5f646a;--sombre:#1d1f22;--creux:#26282b;--t:#e6e2d8;--m:#a29d92;--o:#f0a020;--v:#8fd16a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#141516;color:var(--t);font:600 15px/1.3 Rajdhani,system-ui,sans-serif}
+canvas#jeu{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.pan{background:var(--acier);border:2px solid var(--sombre);box-shadow:inset 2px 2px 0 var(--clair),inset -2px -2px 0 #2b2d30,0 3px 0 rgba(0,0,0,.35)}
+.creux{background:var(--creux);box-shadow:inset 2px 2px 0 #17181a,inset -1px -1px 0 #45494e}
+h2{margin:0;font-weight:700;color:var(--o);font-size:19px}
+#haut{position:fixed;top:8px;left:8px;display:flex;align-items:center;gap:8px;padding:6px 10px}
+#haut h1{margin:0 6px 0 0;font:700 18px Rajdhani,sans-serif;color:var(--o)}
+#haut h1 small{color:var(--m);font-weight:600;margin-left:6px}
+.cpt{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cpt img,.cpt canvas{width:26px;height:26px;object-fit:contain;image-rendering:pixelated}
+.cpt i{font-style:normal;color:var(--m);font-size:13px}
+#barre{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px}
+.out{position:relative;width:62px;height:62px;padding:0;border:0;cursor:pointer;display:grid;place-items:center;color:var(--t)}
+.out canvas{image-rendering:pixelated}
+.out kbd{position:absolute;left:3px;top:1px;font:700 12px Rajdhani,sans-serif;color:var(--m)}
+.out:hover{box-shadow:inset 2px 2px 0 #17181a,inset 0 0 0 2px #8a6a2c}
+.out[aria-pressed=true]{background:#5a4318;box-shadow:inset 2px 2px 0 #2b1f0a,inset 0 0 0 2px var(--o)}
+.sep{width:6px}
+#bulle{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);padding:5px 10px;font-size:15px;display:none;white-space:nowrap}
+#fiche{position:fixed;top:8px;right:8px;width:280px;padding:10px 12px 12px;display:none}
+#fiche .et{margin:3px 0 8px;font-size:14px}
+#fiche .et.ok{color:var(--v)} #fiche .et.ko{color:#ff8a70}
+.rec{display:flex;align-items:center;gap:5px;padding:6px;margin-bottom:8px;flex-wrap:wrap}
+.slot{position:relative;width:38px;height:38px;display:grid;place-items:center}
+.slot img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
+.slot b{position:absolute;right:2px;bottom:-1px;font-size:13px;text-shadow:1px 1px 0 #000}
+.fl{color:var(--m);font-size:18px;padding:0 2px}
+.jauge{height:10px;margin:4px 0 2px;padding:2px}
+.jauge span{display:block;height:100%;background:linear-gradient(#ffc04a,#c47a10)}
+.lg{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--m)}
+#aide{position:fixed;right:8px;bottom:8px;padding:8px 11px;font-size:14px;color:var(--m);line-height:1.5;max-width:310px}
+#aide b{color:var(--t)}
+#charge{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;color:var(--m);background:#141516;z-index:9}
+@media (max-width:1300px){#aide{display:none}}
+</style>
+</head>
+<body>
+<div id="charge">Chargement…</div>
+<canvas id="jeu"></canvas>
+<header id="haut" class="pan">
+  <h1>Usine 2D <small>maquette 6 · camions de chantier</small></h1>
+  <div class="cpt creux" id="cF"></div>
+  <div class="cpt creux" id="cC"></div>
+  <div class="cpt creux" id="cE"></div>
+</header>
+<nav id="barre" class="pan" aria-label="Construire"></nav>
+<div id="bulle" class="pan"></div>
+<aside id="fiche" class="pan"></aside>
+<div id="aide" class="pan">
+  <b>Glisser</b> ou <b>ZQSD</b> : déplacer · <b>molette</b> : zoom<br>
+  <b>1</b>–<b>6</b> : choisir · <b>R</b> : tourner · <b>clic droit</b> : démolir · <b>Échap</b> : lâcher<br>
+  Une machine posée devient un <b>chantier</b> : un camion part du garage, livre, et le bâtiment monte.<br>
+  Tapis (<b>cliquer-glisser</b>) et bras se posent tout de suite.
+</div>
+<script>
+{
+const T=48, MW=46, MH=22, SRC='usine-2d-6/';
+const DX=[0,1,0,-1], DY=[-1,0,1,0];            // 0 nord, 1 est, 2 sud, 3 ouest
+const V=1.7, GAP=.26, LAT=.2;                   // vitesse des tapis (cases/s), écart entre objets, décalage des voies
+const cv=document.getElementById('jeu'), ctx=cv.getContext('2d');
+const IMG={}; let META={};
+const NOM={minerai:'Minerai de fer',concasse:'Minerai concassé',charbon:'Charbon',fonte:'Fonte'};
+
+// ---------- machines et leurs pièces animées (coordonnées en pixels du sprite) ----------
+const MACH={
+ chevalement:{nom:'Puits de mine',w:5,h:4,t:.6,fixe:1,roues:[[116,53,11],[124,40,9]]},
+ concasseur:{nom:'Concasseur',w:4,h:3,ent:{minerai:1},sor:{concasse:1},t:.7,chute:[133,122,140,152],fx:[[150,160,'poussiere']]},
+ 'haut-fourneau':{nom:'Haut fourneau',w:6,h:4,ent:{concasse:2,charbon:1},sor:{fonte:1},t:1.5,fx:[[40,12,'fumee'],[243,97,'fumee']],lueur:[62,199]},
+ centrale:{nom:'Centrale à charbon',w:5,h:4,ent:{charbon:1},t:2.5,fx:[[172,15,'fumeeN']],voyant:[196,197]},
+ entrepot:{nom:'Entrepôt',w:6,h:3,ent:{fonte:1},t:.05},
+ garage:{nom:'Garage des camions',w:4,h:3,fixe:1}};
+
+// ---------- carte ----------
+const grille=new Array(MW*MH).fill(null), ENT=[], TAP=new Map(), DECOR=[], CAMIONS=[];
+const id=(x,y)=>y*MW+x, dans=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH;
+const tapis=(x,y)=>dans(x,y)?TAP.get(id(x,y)):undefined;
+function libre(x,y,w,h){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(!dans(i,j)||grille[id(i,j)])return false;
+  for(const c of CAMIONS)if(c.x>=x&&c.x<x+w&&c.y>=y&&c.y<y+h)return false;return true}
+function occupe(e){for(let j=e.y;j<e.y+e.h;j++)for(let i=e.x;i<e.x+e.w;i++)grille[id(i,j)]=e}
+function poseMachine(k,x,y){const M=MACH[k];if(!libre(x,y,M.w,M.h))return null;
+  const e={k,M,x,y,w:M.w,h:M.h,in:{},out:{},prog:0,marche:false,etat:'',lu:0,ph:Math.random()*9};
+  for(const r in M.ent||{})e.in[r]=0;for(const r in M.sor||{})e.out[r]=0;ENT.push(e);occupe(e);return e}
+function poseChantier(k,x,y){const M=MACH[k];if(!libre(x,y,M.w,M.h))return null;
+  const e={k:'chantier',cible:k,M,x,y,w:M.w,h:M.h,etat:'attente',prog:0,livre:0,essai:0};ENT.push(e);occupe(e);return e}
+function poseBras(x,y,d){if(!libre(x,y,1,1))return null;const e={k:'bras',x,y,w:1,h:1,d,a:0,tient:null,att:0};ENT.push(e);grille[id(x,y)]=e;return e}
+function poseTapis(x,y,d){if(!dans(x,y))return null;const g=grille[id(x,y)];
+  if(g&&g.k!=='tapis')return null;if(g){g.d=d;relie();return g}
+  const b={k:'tapis',x,y,d,L:[[],[]]};TAP.set(id(x,y),b);grille[id(x,y)]=b;relie();return b}
+function enleve(e){if(!e||e.k==='decor'||(e.M&&e.M.fixe&&e.k!=='chantier'))return false;
+  if(e.k==='tapis'){TAP.delete(id(e.x,e.y));grille[id(e.x,e.y)]=null;relie();return true}
+  if(e.k==='chantier'&&e.camion&&e.camion.site===e){e.camion.site=null;versGarage(e.camion)}
+  ENT.splice(ENT.indexOf(e),1);for(let j=e.y;j<e.y+e.h;j++)for(let i=e.x;i<e.x+e.w;i++)grille[id(i,j)]=null;return true}
+function relie(){for(const b of TAP.values()){
+  const d=b.d,der=tapis(b.x-DX[d],b.y-DY[d]);b.cote=-1;if(der&&der.d===d)continue;
+  const g=(d+3)%4,dr=(d+1)%4,tg=tapis(b.x+DX[g],b.y+DY[g]),td=tapis(b.x+DX[dr],b.y+DY[dr]);
+  const vg=tg&&tg.d===dr, vd=td&&td.d===g;if(vg!==vd)b.cote=vg?g:dr}}
+function posObj(b,v,p){const d=b.d,lat=v?LAT:-LAT;
+  if(b.cote<0){const rx=DX[(d+1)%4],ry=DY[(d+1)%4];return[b.x+.5+DX[d]*(p-.5)+rx*lat,b.y+.5+DY[d]*(p-.5)+ry*lat]}
+  const s=b.cote,ms=(s+2)%4,cx=b.x+.5+DX[s]*.5+DX[d]*.5,cy=b.y+.5+DY[s]*.5+DY[d]*.5;
+  const u0=[-DX[d],-DY[d]],u1=[-DX[s],-DY[s]],rv=[DX[(ms+1)%4],DY[(ms+1)%4]];
+  const R=.5+lat*(rv[0]*u0[0]+rv[1]*u0[1]),f=p*Math.PI/2,c=Math.cos(f),sn=Math.sin(f);
+  return[cx+(u0[0]*c+u1[0]*sn)*R,cy+(u0[1]*c+u1[1]*sn)*R]}
+function placeVoie(L,p){for(const o of L)if(Math.abs(o.p-p)<GAP)return false;return true}
+function insere(L,o){L.push(o);L.sort((a,b)=>b.p-a.p)}
+
+// ---------- simulation de l'usine ----------
+let puissance=1,tempsC=-9,fonteTot=0,horloge=0;const journalFonte=[];
+function avanceTapis(dt){
+  for(const b of TAP.values()){const d=b.d,n=tapis(b.x+DX[d],b.y+DY[d]);
+    for(let v=0;v<2;v++){const L=b.L[v];
+      for(let i=0;i<L.length;i++){const o=L[i];
+        if(i>0){o.p=Math.min(o.p+V*dt,L[i-1].p-GAP);continue}
+        o.p+=V*dt;if(o.p<1)continue;let ok=false;
+        if(n&&n.d!==(d+2)%4){
+          if(n.d===d||n.cote===(d+2)%4){const NL=n.L[v],der=NL[NL.length-1],np=o.p-1;
+            if(!der||der.p-np>=GAP){L.shift();i--;o.p=Math.min(np,.2);NL.push(o);ok=true}}
+          else{const voie=((n.d+3)%4===(d+2)%4)?0:1,NL=n.L[voie];
+            if(placeVoie(NL,.5)){L.shift();i--;o.p=.5;insere(NL,o);ok=true}}}
+        if(!ok)o.p=1}}}}
+function veut(e,r){if(!e||e.k==='chantier'||!e.M||!e.M.ent||!(r in e.M.ent))return false;return e.k==='entrepot'||e.in[r]<e.M.ent[r]*3}
+function avanceMachines(dt){
+  const cent=ENT.find(e=>e.k==='centrale');
+  for(const e of ENT){if(!e.M||e.k==='chantier'||e.k==='garage')continue;const M=e.M;
+    if(e.k==='chevalement'){e.prog+=dt*puissance;e.marche=true;e.etat='En marche';
+      if(e.prog>=M.t){if(e.out[e.res]<4)e.out[e.res]++;else{e.etat='Sortie bloquée';e.marche=false}e.prog=Math.min(e.prog-M.t,M.t)}
+      const b=tapis(e.x+e.w,e.y+e.h-2);
+      if(b&&e.out[e.res]>0){e.voie=(e.voie||0)^1;for(const v of [e.voie,e.voie^1])if(placeVoie(b.L[v],.5)){insere(b.L[v],{t:e.res,p:.5});e.out[e.res]--;break}}
+      continue}
+    if(e.k==='entrepot'){if(e.in.fonte>0){fonteTot+=e.in.fonte;for(let i=0;i<e.in.fonte;i++)journalFonte.push(horloge);e.stock=(e.stock||0)+e.in.fonte;e.in.fonte=0;e.lu=horloge}
+      e.marche=horloge-e.lu<4;e.etat=e.marche?'Reçoit de la fonte':'Attend de la fonte';continue}
+    const plein=Object.keys(M.sor||{}).some(r=>e.out[r]>=5),manque=Object.keys(M.ent).filter(r=>e.in[r]<M.ent[r]);
+    if(e.prog>0||(!manque.length&&!plein)){
+      if(e.prog===0)for(const r in M.ent)e.in[r]-=M.ent[r];
+      e.prog+=dt*(e.k==='centrale'?1:puissance)/M.t;e.marche=true;
+      e.etat=puissance<1&&e.k!=='centrale'?'Manque d\'énergie, tourne au ralenti':'En marche';
+      if(e.prog>=1){e.prog=0;for(const r in M.sor||{})e.out[r]+=M.sor[r];if(e.k==='centrale')tempsC=horloge}}
+    else{e.marche=false;e.etat=plein?'Sortie pleine : personne ne la vide':'Manque : '+manque.map(r=>NOM[r].toLowerCase()).join(', ')}}
+  puissance=!cent||cent.marche||horloge-tempsC<1?1:.35;
+  while(journalFonte.length&&journalFonte[0]<horloge-60)journalFonte.shift()}
+const VB=1/.32;
+function avanceBras(dt){
+  for(const e of ENT){if(e.k!=='bras')continue;const d=e.d;
+    const src=grille[id(e.x-DX[d],e.y-DY[d])]||null,dst=grille[id(e.x+DX[d],e.y+DY[d])]||null;e.src=src;e.dst=dst;
+    if(!e.tient){if(e.a>0){e.a=Math.max(0,e.a-dt*VB*puissance);continue}e.tient=prend(src,dst);e.att=e.tient?0:e.att+dt}
+    else{if(e.a<1){e.a=Math.min(1,e.a+dt*VB*puissance);continue}if(pose(dst,e.tient,e)){e.tient=null;e.att=0}else e.att+=dt}}}
+function accepte(dst,r){return !!dst&&(dst.k==='tapis'||veut(dst,r))}
+function prend(src,dst){if(!src||!dst)return null;
+  if(src.k==='tapis'){for(const L of src.L)for(let i=0;i<L.length;i++){const o=L[i];if(o.p>.15&&o.p<.95&&accepte(dst,o.t)){L.splice(i,1);return o.t}}return null}
+  if(src.k!=='chantier'&&src.out)for(const r in src.out)if(src.out[r]>0&&accepte(dst,r)){src.out[r]--;return r}return null}
+function pose(dst,r,e){if(!dst)return false;
+  if(dst.k==='tapis'){let v=1;if((dst.d+3)%4===(e.d+2)%4)v=1;else if((dst.d+1)%4===(e.d+2)%4)v=0;
+    if(!placeVoie(dst.L[v],.5))return false;insere(dst.L[v],{t:r,p:.5});return true}
+  if(veut(dst,r)){dst.in[r]++;return true}return false}
+function pas(dt){horloge+=dt;avanceMachines(dt);avanceBras(dt);avanceTapis(dt)}
+
+// ---------- camions de chantier ----------
+let garage=null;
+const roulable=(i,j)=>{if(!dans(i,j))return false;const g=grille[id(i,j)];return !g||g.k==='tapis'||g===garage};
+function cherche(sx,sy,cibles){ // parcours en largeur, 8 voisins sans couper les coins
+  const vu=new Int32Array(MW*MH).fill(-1),f=[id(sx,sy)];vu[f[0]]=f[0];const C=new Set(cibles.map(([x,y])=>id(x,y)));
+  for(let k=0;k<f.length;k++){const n=f[k];if(C.has(n)){const ch=[];for(let m=n;;m=vu[m]){ch.push([m%MW,Math.floor(m/MW)]);if(m===vu[m])break}return ch.reverse()}
+    const x=n%MW,y=Math.floor(n/MW);
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const X=x+dx,Y=y+dy;if(!roulable(X,Y))continue;
+      if(dx&&dy&&(!roulable(x+dx,y)||!roulable(x,y+dy)))continue;const m=id(X,Y);if(vu[m]<0){vu[m]=n;f.push(m)}}}
+  return null}
+function voit(a,b){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*4);for(let i=1;i<n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+  for(const[ox,oy]of[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]])if(!roulable(Math.floor(x+ox),Math.floor(y+oy)))return false}return true}
+function lisse(ch,fin){const p=ch.map(([x,y])=>[x+.5,y+.5]);if(fin)p[p.length-1]=fin;const r=[p[0]];let i=0;
+  while(i<p.length-1){let j=p.length-1;while(j>i+1&&!voit(p[i],p[j]))j--;r.push(p[j]);i=j}return r}
+function anneau(e){const r=[];for(let x=e.x-1;x<=e.x+e.w;x++)for(const y of[e.y+e.h,e.y-1])r.push([x,y]);for(let y=e.y;y<e.y+e.h;y++)for(const x of[e.x-1,e.x+e.w])r.push([x,y]);return r.filter(([x,y])=>roulable(x,y))}
+function versGarage(c){const ch=cherche(Math.floor(c.x),Math.floor(c.y),[[Math.floor(c.place[0]),Math.floor(c.place[1])]]);
+  c.etat='retour';c.chemin=ch?lisse(ch,c.place):[c.place]}
+function avanceCamions(dt){
+  for(const s of ENT)if(s.k==='chantier'&&s.etat==='attente'&&horloge>=s.essai){
+    const c=CAMIONS.find(c=>c.etat==='garage');if(!c)break;
+    const ch=cherche(Math.floor(c.x),Math.floor(c.y),anneau(s));
+    if(!ch){s.etat='attente';s.bloque=true;s.essai=horloge+2;continue}
+    s.bloque=false;s.etat='livraison';s.camion=c;c.site=s;c.etat='aller';c.chemin=lisse(ch);c.chemin.shift()}
+  for(const c of CAMIONS){
+    if(c.etat==='decharge'){c.t-=dt;if(c.t<=0){const s=c.site;if(s){s.etat='construction';s.livre=1}c.site=null;versGarage(c)}continue}
+    if(c.etat!=='aller'&&c.etat!=='retour')continue;
+    const p=c.chemin[0];if(!p){c.etat=c.etat==='aller'?'decharge':'garage';c.t=1.6;if(c.etat==='garage')c.k=2;continue}
+    const dx=p[0]-c.x,dy=p[1]-c.y,L=Math.hypot(dx,dy),v=2.6*dt;
+    if(L>.02){const a=Math.atan2(dy,dx);c.k=((Math.round(a/(Math.PI/4))%8)+8)%8}
+    if(L<=v){c.x=p[0];c.y=p[1];c.chemin.shift()}else{c.x+=dx/L*v;c.y+=dy/L*v}
+    if(Math.random()<dt*6)PART.push({x:c.x*T-Math.cos(c.k*Math.PI/4)*20,y:c.y*T-Math.sin(c.k*Math.PI/4)*14-6,vx:(Math.random()-.5)*6,vy:-5,v:0,max:.8,r:2,c:[150,110,80],a:.35})}
+  for(const s of ENT){if(s.k!=='chantier'||s.etat!=='construction')continue;
+    s.prog+=dt/6;
+    if(Math.random()<dt*4)PART.push({img:'poussiere',x:(s.x+Math.random()*s.w)*T,y:(s.y+s.h)*T-s.hv*Math.random()-10,vx:(Math.random()-.5)*10,vy:-8,v:0,max:1.2,a:.8});
+    if(s.prog>=1){enleve(s);const m=poseMachine(s.cible,s.x,s.y);if(m){m.fete=horloge}}}}
+
+// ---------- l'usine de départ ----------
+function construit(){
+  const f=poseMachine('chevalement',2,3);f.res='minerai';f.out={minerai:0};f.nom='Puits de fer';
+  const c=poseMachine('chevalement',13,11);c.res='charbon';c.out={charbon:0};c.nom='Puits de charbon';
+  poseMachine('concasseur',11,4);poseMachine('haut-fourneau',20,3);poseMachine('centrale',27,10);poseMachine('entrepot',31,3);
+  garage=poseMachine('garage',34,12);
+  const ligne=(x0,x1,y,d)=>{for(let x=x0;x<=x1;x++)poseTapis(x,y,d)};
+  ligne(7,9,5,1);ligne(16,18,5,1);ligne(27,29,5,1);
+  ligne(18,20,13,1);for(let y=13;y>=9;y--)poseTapis(21,y,0);poseTapis(21,8,1);ligne(22,30,8,1);
+  poseBras(10,5,1);poseBras(15,5,1);poseBras(19,5,1);poseBras(22,7,0);poseBras(26,5,1);poseBras(30,5,1);poseBras(29,9,2);
+  CAMIONS.push({x:35.1,y:14.45,k:2,etat:'garage',chemin:[],place:[35.1,14.45]},{x:36.9,y:14.45,k:2,etat:'garage',chemin:[],place:[36.9,14.45]});
+  const deco=(img,x,y,w=1,h=1)=>{if(!libre(x,y,w,h))return;const e={k:'decor',img,x,y,w,h};DECOR.push(e);for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)grille[id(i,j)]=e};
+  deco('maison',40,15,2,2);deco('maison2',43,17,2,2);deco('maison',40,19,2,2);deco('maison2',43,13,2,2);
+  let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const arbres=['chene','arbre','sapin','bouleau','sapin','chene'];
+  for(let n=0;n<420;n++){const x=Math.floor(rnd()*MW),y=Math.floor(rnd()*MH);
+    const bord=x<1||y<2||x>MW-2||y>MH-2||(x>38&&y<11)||(y>18&&x<30);
+    if(bord&&rnd()<.75)deco(arbres[Math.floor(rnd()*6)],x,y);else if(!bord&&rnd()<.025)deco(rnd()<.5?'rocher':'buisson',x,y)}}
+
+// ---------- tapis : texture de Nano Banana, animée et courbée par le programme ----------
+const BT=[],BV=[];let PER=12;
+function fabriqueTapis(){const src=document.createElement('canvas');src.width=src.height=T;const sx=src.getContext('2d');sx.drawImage(IMG.tapis,0,0);
+  const D=sx.getImageData(0,0,T,T).data;
+  for(let f=0;f<PER;f++){
+    const a=document.createElement('canvas');a.width=a.height=T;const x=a.getContext('2d'),I=x.createImageData(T,T);
+    for(let j=0;j<T;j++){const sj=(j+f)%T;for(let i=0;i<T;i++){const o=(j*T+i)*4,q=(sj*T+i)*4;for(let k=0;k<4;k++)I.data[o+k]=D[q+k]}}
+    x.putImageData(I,0,0);BT.push(a);
+    const b=document.createElement('canvas');b.width=b.height=T;const y=b.getContext('2d'),J=y.createImageData(T,T);
+    for(let j=0;j<T;j++)for(let i=0;i<T;i++){const r=Math.hypot(i+.5,j+.5);if(r>=T)continue;
+      const th=Math.atan2(j+.5,i+.5),si=Math.min(T-1,Math.floor(r)),sj=((Math.floor(th/(Math.PI/2)*T*.85+f)%T)+T)%T,o=(j*T+i)*4,q=(sj*T+si)*4;
+      for(let k=0;k<4;k++)J.data[o+k]=D[q+k]}
+    y.putImageData(J,0,0);BV.push(b)}}
+function dessineTapis(c,b,ph){c.save();c.translate(b.x*T+T/2,b.y*T+T/2);c.rotate(b.d*Math.PI/2);
+  if(b.cote<0)c.drawImage(BT[ph],-T/2,-T/2);else{if(b.cote===(b.d+1)%4)c.scale(-1,1);c.drawImage(BV[ph],-T/2,-T/2)}c.restore()}
+function butee(c,b){const n=tapis(b.x+DX[b.d],b.y+DY[b.d]);if(n&&n.d!==(b.d+2)%4)return;
+  c.save();c.translate(b.x*T+T/2,b.y*T+T/2);c.rotate(b.d*Math.PI/2);c.fillStyle='#191a1c';c.fillRect(-21,-24,42,4);c.fillStyle='#c8962e';c.fillRect(-19,-24,38,2);c.restore()}
+
+// ---------- bras articulé : pièces de Nano Banana assemblées et tournées par le programme ----------
+function seg(c,im,x1,y1,x2,y2,ep){const L=Math.hypot(x2-x1,y2-y1);c.save();c.translate(x1,y1);c.rotate(Math.atan2(y2-y1,x2-x1));c.drawImage(im,-3,-ep/2,L+6,ep);c.restore()}
+function dessineBras(c,e,fant){const cx=e.x*T+T/2,cy=e.y*T+T/2,d=e.d;
+  c.save();if(fant)c.globalAlpha=.65;
+  c.drawImage(IMG['bras-socle'],Math.round(cx-15),Math.round(cy-12));
+  const a0=Math.atan2(-DY[d],-DX[d]),ang=a0+e.a*Math.PI;
+  const hx=cx+Math.cos(ang)*T*.9,hy=cy+Math.sin(ang)*T*.9-10,px=cx,py=cy-9,ex=(px+hx)/2,ey=(py+hy)/2-15;
+  c.imageSmoothingEnabled=true;
+  seg(c,IMG['bras-1'],px,py,ex,ey,11);seg(c,IMG['bras-2'],ex,ey,hx,hy,10);
+  if(e.tient){c.imageSmoothingEnabled=false;const im=IMG[e.tient];c.drawImage(im,Math.round(hx-im.width/2),Math.round(hy-im.height/2+3));c.imageSmoothingEnabled=true}
+  c.save();c.translate(hx,hy);c.rotate(Math.atan2(hy-ey,hx-ex));c.drawImage(IMG['bras-pince'],-4,-6);c.restore();
+  c.restore()}
+
+// ---------- particules ----------
+const PART=[];
+function emet(e,dt){if(!e.marche||e.sx0==null)return;const M=e.M;
+  for(const[fx,fy,k]of M.fx||[]){if(Math.random()>dt*(k==='poussiere'?4:7))continue;const x=e.sx0+fx,y=e.sy0+fy;
+    PART.push(k==='poussiere'?{x,y,vx:(Math.random()-.5)*10,vy:-6-Math.random()*6,v:0,max:1.2,r:2,c:[160,92,58],a:.45}
+      :{x,y,vx:7+Math.random()*5,vy:-16-Math.random()*8,v:0,max:k==='fumeeN'?4.5:3,r:3,c:k==='fumeeN'?[64,62,66]:[205,205,208],a:.5})}
+  if(M.chute&&Math.random()<dt*14){const[a,b,c2,d2]=M.chute;PART.push({chute:1,x0:e.sx0+a+(Math.random()-.5)*3,y0:e.sy0+b,x1:e.sx0+c2+(Math.random()-.5)*8,y1:e.sy0+d2,v:0,max:.45})}}
+
+// ---------- caméra et rendu ----------
+let W=0,H=0,zoom=1;const cam={x:21*T,y:9.5*T};
+const vue=document.createElement('canvas'),vc=vue.getContext('2d');
+function taille(){W=cv.width=innerWidth;H=cv.height=innerHeight;ctx.imageSmoothingEnabled=false}
+addEventListener('resize',taille);
+let sol=null;
+function fabriqueSol(){sol=document.createElement('canvas');sol.width=MW*T;sol.height=MH*T;const x=sol.getContext('2d');x.fillStyle=x.createPattern(IMG.sol,'repeat');x.fillRect(0,0,sol.width,sol.height)}
+function place(e,n){const m=META[n],x0=m[2],x1=m[4],y1=m[5];
+  return[Math.round(e.x*T+e.w*T/2-(x0+x1)/2),Math.round((e.y+e.h)*T-y1+(e.k==='decor'?-6:4))]}
+let outil=null,dirOutil=1,souris={cx:-1,cy:-1,dedans:false},survol=null,pause=false;
+function ecranVersCase(sx,sy){return[Math.floor(((sx-W/2)/zoom+cam.x)/T),Math.floor(((sy-H/2)/zoom+cam.y)/T)]}
+let derniere=performance.now();
+function boucle(t){const dt=Math.min(.05,(t-derniere)/1000);derniere=t;
+  if(!pause){let r=dt;while(r>0){const s=Math.min(r,.025);pas(s);avanceCamions(s);r-=s}}
+  clavierCam(dt);if(!pause)for(const e of ENT)if(e.M&&e.k!=='chantier')emet(e,dt);
+  for(let i=PART.length-1;i>=0;i--){const p=PART[i];p.v+=dt;if(!p.chute){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.r)p.r+=dt*3}if(p.v>p.max)PART.splice(i,1)}
+  rendu();requestAnimationFrame(boucle)}
+
+function rendu(){
+  const vw=Math.ceil(W/zoom)+2,vh=Math.ceil(H/zoom)+2;if(vue.width!==vw||vue.height!==vh){vue.width=vw;vue.height=vh}
+  const c=vc;c.imageSmoothingEnabled=false;const ox=Math.round(cam.x-W/zoom/2),oy=Math.round(cam.y-H/zoom/2);
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#3a2c1c';c.fillRect(0,0,vw,vh);c.setTransform(1,0,0,1,-ox,-oy);
+  c.drawImage(sol,0,0);
+  if(outil){c.fillStyle='rgba(0,0,0,.12)';for(let x=0;x<=MW;x++)c.fillRect(x*T,0,1,MH*T);for(let y=0;y<=MH;y++)c.fillRect(0,y*T,MW*T,1)}
+  const ph=Math.floor(horloge*V*T)%PER;
+  for(const b of TAP.values())dessineTapis(c,b,ph);
+  for(const b of TAP.values())butee(c,b);
+  for(const b of TAP.values())for(let v=0;v<2;v++)for(const o of b.L[v]){const[x,y]=posObj(b,v,o.p),im=IMG[o.t];
+    c.fillStyle='rgba(0,0,0,.3)';c.fillRect(Math.round(x*T)-5,Math.round(y*T)+3,11,3);c.drawImage(im,Math.round(x*T-im.width/2),Math.round(y*T-im.height/2-2))}
+  // dalles des chantiers sous tout le reste
+  for(const s of ENT)if(s.k==='chantier')fondation(c,s);
+  const ob=[...ENT,...DECOR,...CAMIONS.map(k=>({k:'camion',c:k,x:k.x-.5,y:k.y-.6,w:1,h:1}))].sort((a,b)=>(a.y+a.h)-(b.y+b.h)||a.x-b.x);
+  for(const e of ob){
+    if(e.k==='bras'){dessineBras(c,e);continue}
+    if(e.k==='camion'){const k=e.c,im=IMG['camion-'+k.k],cc=META._camion_centre;c.drawImage(im,Math.round(k.x*T-cc[0]),Math.round(k.y*T-cc[1]));
+      if(k.etat!=='garage'&&Math.floor(horloge*4)%2){c.fillStyle='rgba(255,170,40,.9)';c.fillRect(Math.round(k.x*T)-1,Math.round(k.y*T-cc[1]+META['camion-'+k.k][3]+2),3,2)}continue}
+    if(e.k==='chantier'){dessineChantier(c,e);continue}
+    const n=e.M?e.k:e.img,im=IMG[n];if(!im)continue;const[sx,sy]=place(e,n);e.sx0=sx;e.sy0=sy;
+    c.drawImage(im,sx,sy);
+    if(e.M)animeMachine(c,e,sx,sy)}
+  for(const p of PART){const k=1-p.v/p.max;
+    if(p.chute){const t=p.v/p.max;c.fillStyle='#b4643a';c.fillRect(Math.round(p.x0+(p.x1-p.x0)*t),Math.round(p.y0+(p.y1-p.y0)*t*t),2,2);continue}
+    if(p.img){c.globalAlpha=p.a*k;c.drawImage(IMG[p.img],Math.round(p.x-20),Math.round(p.y-15));c.globalAlpha=1;continue}
+    c.fillStyle=`rgba(${p.c},${p.a*k})`;const r=Math.round(p.r);c.fillRect(Math.round(p.x)-r,Math.round(p.y)-r,r*2,r*2)}
+  for(const e of ENT){if(!e.M||e.marche||e.k==='entrepot'||e.k==='garage'||e.k==='chantier')continue;if(Math.floor(horloge*2)%2)continue;alerte(c,e.x*T+e.w*T/2,(e.y+e.h/2)*T)}
+  for(const e of ENT)if(e.k==='bras'&&e.att>3&&Math.floor(horloge*2)%2===0)alerte(c,e.x*T+T/2,e.y*T+6,1);
+  if(survol&&!outil)coins(c,survol.x*T,survol.y*T,survol.w*T,survol.h*T,'#ffd24a');
+  if(outil&&souris.dedans)fantome(c);
+  ctx.drawImage(vue,0,0,vw,vh,(ox-(cam.x-W/zoom/2))*zoom,(oy-(cam.y-H/zoom/2))*zoom,vw*zoom,vh*zoom)}
+
+function animeMachine(c,e,sx,sy){const M=e.M;
+  if(e.fete&&horloge-e.fete<1.2){const k=1-(horloge-e.fete)/1.2;coins(c,e.x*T-4*k,e.y*T-4*k,e.w*T+8*k,e.h*T+8*k,`rgba(255,220,90,${k})`)}
+  if(M.roues){const t=e.marche?horloge*3+e.ph:e.ph;for(const[wx,wy,r]of M.roues){const x=sx+wx+.5,y=sy+wy+.5;
+    c.fillStyle='rgba(36,28,24,.92)';c.beginPath();c.arc(x,y,r-1.5,0,7);c.fill();c.strokeStyle='#9a6440';c.lineWidth=1.4;c.beginPath();
+    for(let k=0;k<6;k++){const a=t*(r>10?1:-1.2)+k*Math.PI/3;c.moveTo(x,y);c.lineTo(x+Math.cos(a)*(r-1.5),y+Math.sin(a)*(r-1.5))}c.stroke();
+    c.fillStyle='#c9a37a';c.fillRect(Math.round(x)-1,Math.round(y)-1,3,3)}}
+  if(M.lueur&&e.marche){const l=.35+.25*Math.sin(horloge*11+e.ph)+.15*Math.sin(horloge*27);const[lx,ly]=M.lueur;
+    c.fillStyle=`rgba(255,120,30,${l})`;c.fillRect(sx+lx-7,sy+ly-3,14,5);c.fillStyle=`rgba(255,220,120,${l})`;c.fillRect(sx+lx-3,sy+ly-2,6,3)}
+  if(M.voyant){const on=e.marche&&Math.floor(horloge*3+e.ph)%2;c.fillStyle=on?'#8fe06a':'#4a3a2a';c.fillRect(sx+M.voyant[0],sy+M.voyant[1],3,3)}}
+
+function dessineChantier(c,s){const n=s.cible,im=IMG[n],m=META[n],[sx,sy]=place(s,n),w=m[0],h=m[1];
+  if(s.etat!=='construction'){c.globalAlpha=.28;c.drawImage(im,sx,sy);c.globalAlpha=1}
+  else{const hv=Math.max(2,Math.round(h*Math.min(1,s.prog*1.08)));s.hv=hv;c.drawImage(im,0,h-hv,w,hv,sx,sy+h-hv,w,hv);
+    const E=IMG.echafaudage,nb=Math.max(1,Math.round(s.w*T/130)),lw=s.w*T/nb,eh=Math.min(110,Math.max(34,hv*.75)),by=(s.y+s.h)*T+6;
+    if(s.prog<.97)for(let k=0;k<nb;k++)c.drawImage(E,s.x*T+k*lw,by-eh,lw,eh)}
+  if(s.livre){const P=IMG.palette;c.drawImage(P,s.x*T-P.width+10,(s.y+s.h)*T-P.height+12);c.drawImage(P,(s.x+s.w)*T-12,(s.y+s.h)*T-P.height+10)}
+  const bx=s.x*T+s.w*T/2-40,by2=s.y*T-8;c.fillStyle='#141414';c.fillRect(bx,by2,80,8);c.fillStyle='#3a3c40';c.fillRect(bx+1,by2+1,78,6);
+  c.fillStyle=s.etat==='construction'?'#f0a020':s.bloque?'#e8604c':'#6a9fd0';c.fillRect(bx+1,by2+1,Math.round(78*(s.etat==='construction'?s.prog:s.etat==='livraison'?.08:.03)),6)}
+function fondation(c,s){const x=s.x*T+3,y=s.y*T+3,w=s.w*T-6,h=s.h*T-6;   // dalle de béton coulée, fers en attente
+  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x+4,y+6,w,h);c.fillStyle='#4f4b44';c.fillRect(x,y,w,h);c.fillStyle='#8c867a';c.fillRect(x+2,y+2,w-4,h-8);
+  c.fillStyle='#a39d90';c.fillRect(x+2,y+2,w-4,2);c.fillStyle='#6d685f';c.fillRect(x+2,y+h-8,w-4,2);
+  let r=s.x*7+s.y*13;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;c.fillStyle='#7a7468';for(let k=0;k<w*h/90;k++)c.fillRect(x+2+Math.floor(rnd()*(w-6)),y+3+Math.floor(rnd()*(h-12)),2,1);
+  for(let j=y+14;j<y+h-12;j+=24)for(let i=x+14;i<x+w-10;i+=24){c.fillStyle='#2c2620';c.fillRect(i,j-6,2,7);c.fillStyle='#8a5a3a';c.fillRect(i,j-6,2,2)}
+  c.fillStyle='#e0a82e';for(const[a,b]of[[x,y],[x+w-8,y],[x,y+h-4],[x+w-8,y+h-4]])c.fillRect(a,b,8,4)}
+function alerte(c,x,y,petit){const s=petit?.8:1.2;c.save();c.translate(Math.round(x),Math.round(y));c.scale(s,s);
+  c.fillStyle='#141414';c.beginPath();c.moveTo(0,-10);c.lineTo(10,8);c.lineTo(-10,8);c.closePath();c.fill();
+  c.fillStyle='#f0b020';c.beginPath();c.moveTo(0,-7);c.lineTo(7,6);c.lineTo(-7,6);c.closePath();c.fill();
+  c.fillStyle='#141414';c.fillRect(-1,-3,2,5);c.fillRect(-1,3,2,2);c.restore()}
+function coins(c,x,y,w,h,col){c.fillStyle=col;const L=10;
+  for(const[a,b,sx,sy]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){c.fillRect(a-(sx<0?3:0),b-(sy<0?3:0),L*sx,3*sy);c.fillRect(a-(sx<0?3:0),b-(sy<0?3:0),3*sx,L*sy)}}
+function fantome(c){const[x,y]=[souris.cx,souris.cy];
+  if(outil==='demolir'){const g=dans(x,y)&&grille[id(x,y)];if(g&&g.k!=='decor')coins(c,g.x*T,g.y*T,g.w*T,g.h*T,'#ff5a40');else{c.fillStyle='rgba(255,80,60,.25)';c.fillRect(x*T,y*T,T,T)}return}
+  if(outil==='tapis'){const ok=dans(x,y)&&(!grille[id(x,y)]||grille[id(x,y)].k==='tapis');c.globalAlpha=.65;dessineTapis(c,{x,y,d:dirOutil,cote:-1},0);c.globalAlpha=1;fleche(c,x,y,dirOutil,ok);return}
+  if(outil==='bras'){const ok=libre(x,y,1,1);c.fillStyle='rgba(120,200,255,.22)';c.fillRect((x-DX[dirOutil])*T,(y-DY[dirOutil])*T,T,T);
+    c.fillStyle='rgba(255,200,80,.25)';c.fillRect((x+DX[dirOutil])*T,(y+DY[dirOutil])*T,T,T);dessineBras(c,{x,y,d:dirOutil,a:.5},true);fleche(c,x,y,dirOutil,ok);return}
+  const M=MACH[outil],mx=x-Math.floor(M.w/2),my=y-Math.floor(M.h/2),ok=libre(mx,my,M.w,M.h),[sx,sy]=place({x:mx,y:my,w:M.w,h:M.h},outil);
+  c.fillStyle=ok?'rgba(110,230,120,.22)':'rgba(255,80,60,.3)';c.fillRect(mx*T,my*T,M.w*T,M.h*T);c.globalAlpha=.55;c.drawImage(IMG[outil],sx,sy);c.globalAlpha=1}
+function fleche(c,x,y,d,ok){c.save();c.translate(x*T+T/2,y*T+T/2);c.rotate(d*Math.PI/2);c.fillStyle='#141414';c.beginPath();c.moveTo(0,-18);c.lineTo(11,-4);c.lineTo(-11,-4);c.fill();
+  c.fillStyle=ok?'#ffd24a':'#ff5a40';c.beginPath();c.moveTo(0,-15);c.lineTo(8,-5);c.lineTo(-8,-5);c.fill();c.restore()}
+
+// ---------- interface ----------
+const OUTILS=[['tapis','Tapis roulant',1],['bras','Bras articulé',2],['concasseur','Concasseur',3],['haut-fourneau','Haut fourneau',4],['centrale','Centrale à charbon',5],['entrepot','Entrepôt',6],['demolir','Démolir',0]];
+const barre=document.getElementById('barre'),bulle=document.getElementById('bulle');
+function vignette(k){const c=document.createElement('canvas');c.width=c.height=52;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  if(k==='tapis'){x.drawImage(BT[0],2,2);x.drawImage(IMG.minerai,18,10);x.drawImage(IMG.charbon,20,28)}
+  else if(k==='bras'){x.translate(2,12);dessineBras(x,{x:0,y:0,d:1,a:.6,tient:'fonte'})}
+  else if(k==='demolir'){x.strokeStyle='#141414';x.lineWidth=9;x.beginPath();x.moveTo(13,13);x.lineTo(39,39);x.moveTo(39,13);x.lineTo(13,39);x.stroke();x.strokeStyle='#e8604c';x.lineWidth=5;x.stroke()}
+  else{const im=IMG[k],f=Math.min(50/im.width,50/im.height);x.imageSmoothingEnabled=true;x.drawImage(im,26-im.width*f/2,26-im.height*f/2,im.width*f,im.height*f)}
+  return c}
+function faitBarre(){OUTILS.forEach(([k,n,t])=>{if(k==='demolir'){const s=document.createElement('div');s.className='sep';barre.append(s)}
+  const b=document.createElement('button');b.className='out creux';b.dataset.k=k;b.title=n+(t?` (${t})`:' (X)');b.setAttribute('aria-label',n);b.setAttribute('aria-pressed','false');
+  b.append(vignette(k));const kb=document.createElement('kbd');kb.textContent=t||'X';b.append(kb);b.onclick=()=>choisit(outil===k?null:k);barre.append(b)})}
+function choisit(k){outil=k;for(const b of barre.children)if(b.dataset.k)b.setAttribute('aria-pressed',String(b.dataset.k===k));
+  if(k){const n=OUTILS.find(o=>o[0]===k)[1];bulle.textContent=n+(k==='tapis'||k==='bras'?' · R pour tourner':MACH[k]?' · un camion viendra le bâtir':'')+(k==='tapis'?' · cliquer-glisser pour tracer':'');bulle.style.display='block'}
+  else bulle.style.display='none';cv.style.cursor=k?'crosshair':'grab'}
+const fiche=document.getElementById('fiche');
+function ico(r){const i=new Image();i.src=SRC+r+'.png';i.alt=NOM[r]||r;return i}
+function slot(r,n){const d=document.createElement('div');d.className='slot creux';d.append(ico(r));const b=document.createElement('b');b.textContent=n;d.append(b);d.title=NOM[r];return d}
+function ligne(a,b){const p=document.createElement('div');p.className='lg';p.innerHTML=`<span>${a}</span><span>${b}</span>`;return p}
+function majFiche(){const e=survol;if(!e||e.k==='decor'){fiche.style.display='none';return}fiche.style.display='block';fiche.innerHTML='';
+  const h=document.createElement('h2'),et=document.createElement('div');et.className='et ok';fiche.append(h,et);
+  if(e.k==='tapis'){h.textContent='Tapis roulant';const n=e.L[0].length+e.L[1].length;et.textContent=`Deux voies · ${n} objet${n>1?'s':''} sur cette case`;fiche.append(ligne('Voie gauche '+e.L[0].length,'Voie droite '+e.L[1].length));return}
+  if(e.k==='bras'){h.textContent='Bras articulé';const ok=e.att<3;et.className='et '+(ok?'ok':'ko');
+    et.textContent=ok?(e.tient?'Porte : '+NOM[e.tient].toLowerCase():'Attend un objet derrière lui'):(!e.src?'Rien à prendre derrière lui':!e.dst?'Rien devant lui pour poser':e.tient?'La case devant lui est pleine':'Rien d\'utile à prendre');
+    fiche.append(ligne('Prend : '+nomCase(e.src),'Pose : '+nomCase(e.dst)));return}
+  if(e.k==='chantier'){h.textContent='Chantier : '+e.M.nom.toLowerCase();et.className='et '+(e.bloque?'ko':'ok');
+    et.textContent=e.bloque?'Aucun chemin pour les camions':e.etat==='attente'?'Attend un camion libre':e.etat==='livraison'?'Un camion apporte les matériaux':'Construction en cours';
+    const j=document.createElement('div');j.className='jauge creux';const sp=document.createElement('span');sp.style.width=Math.round(e.prog*100)+'%';j.append(sp);fiche.append(j);
+    fiche.append(ligne('Matériaux '+(e.livre?'livrés':'à livrer'),'≈ 6 s de travaux'));return}
+  const M=e.M;h.textContent=e.nom||M.nom;
+  if(e.k==='garage'){const n=CAMIONS.filter(c=>c.etat==='garage').length;et.textContent=`${n} camion${n>1?'s':''} sur ${CAMIONS.length} au garage`;fiche.append(ligne('Les camions bâtissent','les machines posées'));return}
+  et.className='et '+(e.marche?'ok':'ko');et.textContent=e.etat;
+  const rec=document.createElement('div');rec.className='rec creux';
+  if(e.k==='chevalement'){rec.append(slot(e.res,'+1'));const s=document.createElement('span');s.className='fl';s.style.fontSize='15px';s.textContent=`toutes les ${M.t} s`;rec.append(s)}
+  else if(e.k==='entrepot'){rec.append(slot('fonte',e.stock||0));const s=document.createElement('span');s.className='fl';s.style.fontSize='15px';s.textContent='lingots stockés';rec.append(s)}
+  else{for(const r in M.ent)rec.append(slot(r,`${e.in[r]}/${M.ent[r]}`));const fl=document.createElement('span');fl.className='fl';fl.textContent='→';rec.append(fl);
+    if(M.sor)for(const r in M.sor)rec.append(slot(r,e.out[r]));else{const s=document.createElement('span');s.className='fl';s.style.fontSize='15px';s.textContent='électricité';rec.append(s)}}
+  fiche.append(rec);
+  if(e.k!=='entrepot'){const j=document.createElement('div');j.className='jauge creux';const sp=document.createElement('span');sp.style.width=Math.round((e.k==='chevalement'?e.prog/M.t:e.prog)*100)+'%';j.append(sp);fiche.append(j);
+    fiche.append(ligne('Cycle '+M.t+' s',e.k==='chevalement'?'Verse sur le tapis à l\'est':'Nourrie par des bras, tous côtés'))}}
+function nomCase(g){return !g?'rien':g.k==='tapis'?'tapis':g.k==='bras'?'bras':g.k==='chantier'?'chantier':g.nom||(g.M?g.M.nom.toLowerCase():'décor')}
+const cF=document.getElementById('cF'),cC=document.getElementById('cC'),cE=document.getElementById('cE');
+function majHaut(){cF.replaceChildren(ico('fonte'),`${fonteTot} fonte`);const i=document.createElement('i');i.textContent=` ${journalFonte.length}/min`;cF.append(i);
+  const im=new Image();im.src=SRC+'camion-1.png';const dehors=CAMIONS.filter(c=>c.etat!=='garage').length;cC.replaceChildren(im,dehors?`${dehors} camion${dehors>1?'s':''} en route`:'Camions au garage');
+  const s=document.createElement('span');s.textContent='⚡';s.style.color=puissance<1?'#ff8a70':'#ffd24a';cE.replaceChildren(s,puissance<1?' Énergie faible : tout ralentit':' Énergie 100 %')}
+
+// ---------- souris et clavier ----------
+let tire=null,trace=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const[x,y]=ecranVersCase(e.clientX,e.clientY);
+  if(e.button===2){const g=dans(x,y)&&grille[id(x,y)];if(g)enleve(g);return}
+  if(e.button!==0)return;
+  if(!outil){tire={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y};cv.style.cursor='grabbing';return}
+  if(outil==='demolir'){const g=dans(x,y)&&grille[id(x,y)];if(g)enleve(g);trace={demol:true};return}
+  if(outil==='tapis'){poseTapis(x,y,dirOutil);trace={x,y};return}
+  if(outil==='bras'){poseBras(x,y,dirOutil);return}
+  const M=MACH[outil];poseChantier(outil,x-Math.floor(M.w/2),y-Math.floor(M.h/2))});
+cv.addEventListener('pointermove',e=>{souris.dedans=true;const[x,y]=ecranVersCase(e.clientX,e.clientY);souris.cx=x;souris.cy=y;
+  if(tire){cam.x=tire.cx-(e.clientX-tire.sx)/zoom;cam.y=tire.cy-(e.clientY-tire.sy)/zoom;borne();return}
+  if(trace&&trace.demol){const g=dans(x,y)&&grille[id(x,y)];if(g&&(g.k==='tapis'||g.k==='bras'))enleve(g);return}
+  if(trace&&(x!==trace.x||y!==trace.y)){while(trace.x!==x||trace.y!==y){const dx=x-trace.x,dy=y-trace.y;let d;if(Math.abs(dx)>=Math.abs(dy))d=dx>0?1:3;else d=dy>0?2:0;
+      if(tapis(trace.x,trace.y))poseTapis(trace.x,trace.y,d);trace.x+=DX[d];trace.y+=DY[d];dirOutil=d;if(!poseTapis(trace.x,trace.y,d))break}}});
+addEventListener('pointerup',()=>{tire=null;trace=null;cv.style.cursor=outil?'crosshair':'grab'});
+cv.addEventListener('pointerleave',()=>{souris.dedans=false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const z=[1,2,3],i=z.indexOf(zoom)+(e.deltaY<0?1:-1);if(i<0||i>=z.length)return;
+  const wx=(e.clientX-W/2)/zoom+cam.x,wy=(e.clientY-H/2)/zoom+cam.y;zoom=z[i];cam.x=wx-(e.clientX-W/2)/zoom;cam.y=wy-(e.clientY-H/2)/zoom;borne()},{passive:false});
+function borne(){cam.x=Math.max(W/zoom/2-T,Math.min(MW*T-W/zoom/2+T,cam.x));cam.y=Math.max(H/zoom/2-T*2,Math.min(MH*T-H/zoom/2+T*2,cam.y));if(MW*T<W/zoom)cam.x=MW*T/2}
+const touches=new Set();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();touches.add(k);
+  if(k==='escape')choisit(null);else if(k==='x')choisit(outil==='demolir'?null:'demolir');
+  else if(k==='r'){if(outil==='tapis'||outil==='bras')dirOutil=(dirOutil+(e.shiftKey?3:1))%4;else if(survol&&(survol.k==='tapis'||survol.k==='bras')){survol.d=(survol.d+1)%4;if(survol.k==='tapis')relie()}}
+  else if(k===' '){pause=!pause;e.preventDefault()}
+  else{const o=OUTILS.find(o=>o[2]&&String(o[2])===k);if(o)choisit(outil===o[0]?null:o[0])}});
+addEventListener('keyup',e=>touches.delete(e.key.toLowerCase()));
+function clavierCam(dt){const v=800*dt/zoom;
+  if(touches.has('z')||touches.has('w')||touches.has('arrowup'))cam.y-=v;if(touches.has('s')||touches.has('arrowdown'))cam.y+=v;
+  if(touches.has('q')||touches.has('a')||touches.has('arrowleft'))cam.x-=v;if(touches.has('d')||touches.has('arrowright'))cam.x+=v;if(touches.size)borne()}
+setInterval(()=>{const[x,y]=[souris.cx,souris.cy];survol=souris.dedans&&dans(x,y)?grille[id(x,y)]:null;majFiche();majHaut()},150);
+
+// ---------- chargement ----------
+fetch(SRC+'sprites.json').then(r=>r.json()).then(js=>{META=js;PER=Math.round(js._tapis_periode)||12;
+  const noms=Object.keys(js).filter(k=>k[0]!=='_').concat('sol');
+  return Promise.all(noms.map(n=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{IMG[n]=i;ok()};i.onerror=()=>ko(n);i.src=SRC+n+'.png'})))})
+.then(()=>{taille();fabriqueSol();fabriqueTapis();construit();for(let i=0;i<1600;i++)pas(.025);faitBarre();borne();document.getElementById('charge').remove();
+  setTimeout(()=>poseChantier('concasseur',8,15),1500);
+  window.__usine6={ENT,TAP,CAMIONS,grille,MACH,pas,poseChantier,poseTapis,poseBras,get fonte(){return fonteTot},vue(x,y,z){cam.x=x*T;cam.y=y*T;zoom=z}};
+  requestAnimationFrame(boucle)})
+.catch(e=>{document.getElementById('charge').textContent='Erreur de chargement : '+e});
+}
+</script>
+</body>
+</html>
