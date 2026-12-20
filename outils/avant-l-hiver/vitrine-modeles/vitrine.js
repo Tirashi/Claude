@@ -1,6 +1,8 @@
 /* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const CATS=[
+  {id:'avalider',nom:'À valider : volumes simples (20/12)',l:[
+    ['fabricateur-bloc','Fabricateur (volumes)','7 × 5','Volumes simples à valider avant les détails (méthode des modèles) : la chaîne de montage traverse la salle blanche derrière une baie agrandie. Les cartes nues sortent du magasin bleu, trois robots prennent une puce sur leur bobine et la posent sur la carte, la carte passe sous le four de refusion puis sous la presse d\'enrobage, et le microcontrôleur part vers l\'aile de sortie. Terrasses à rambarde, échelle vers le grand toit, centrale d\'air et chemin de câbles sur le toit, groupe froid devant.']]},
   {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
     ['acierie','Aciérie','6 × 5','Refaite le 19/12 d\'après l\'image B de Nano Banana 3 choisie : trémie de charbon sur quatre pieds et monte-charge incliné jusqu\'à la tour du convertisseur, baie creusée où l\'acier en fusion coule d\'une rigole dans un bassin rougeoyant, hotte et gaine jusqu\'à la cheminée cerclée d\'orange, hall de coulée vitré aux rouleaux rougeoyants. Lingots et charbon à gauche, acier à droite.'],
     ['raffinerie','Raffinerie','7 × 5','Refaite le 19/12 d\'après l\'image B de Nano Banana 3 choisie : arrivée du pétrole à la hauteur des conduites du jeu (bride bleue au bord, vanne), four à ailettes rougeoyantes, deux colonnes cerclées de vert reliées par une passerelle, rack de tuyaux sur treillis jusqu\'à l\'atelier en sheds, torchère en treillis. Plastique et résine à droite.'],
@@ -187,7 +189,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Vis')ANIM.push(['spinY',n,7]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);
       if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
       if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
-      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(n.name==='Electrodes')ANIM.push(['electrodes',n,n.position.y]);if(n.name==='Chariot')ANIM.push(['chariot',n,n.position.x]);if(n.name==='Balancier')ANIM.push(['balancier',n,0]);if(n.name==='Manivelle')ANIM.push(['spinZ',n,-1.6]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
+      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(n.name==='Electrodes')ANIM.push(['electrodes',n,n.position.y]);if(n.name==='Chariot')ANIM.push(['chariot',n,n.position.x]);if(n.name==='Cartes')ANIM.push(['cartes',n,n.position.x]);if(/^Bras\d$/.test(n.name))ANIM.push(['bras',n,+n.name.slice(4)]);if(n.name==='Presse')ANIM.push(['presse',n,n.position.y]);if(n.name==='Balancier')ANIM.push(['balancier',n,0]);if(n.name==='Manivelle')ANIM.push(['spinZ',n,-1.6]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
       if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
       if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'});
     // puits : la tige reste à l'aplomb de la tête de puits, les bielles vont du maneton à l'égaliseur (comme dans le jeu, palier34.js)
@@ -287,6 +289,9 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       R.BL.forEach((q,i)=>{R.PM[i].getWorldPosition(va);R.PB[i].getWorldPosition(vb);q.parent.worldToLocal(va);q.parent.worldToLocal(vb);q.position.copy(va);q.quaternion.setFromUnitVectors(R.D0[i],vb.sub(va).normalize())})}else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
     else if(a==='electrodes')n.position.y=v+.12*Math.sin(tt*.8)*(.7+.3*Math.sin(tt*3.1));
     else if(a==='chariot'){const u=tt%12,sm=x=>x*x*(3-2*x);n.position.x=v+(u<5?0:u<7.5?1.3*sm((u-5)/2.5):u<9?1.3:1.3*(1-sm((u-9)/3)))}
+    else if(a==='cartes')n.position.x=v+(tt*.25)%.5;
+    else if(a==='bras'){const u=(tt*.5+v*.33)%2;n.rotation.y=Math.PI*(u<1?u*u*(3-2*u):(2-u)*(2-u)*(3-2*(2-u)))}
+    else if(a==='presse'){const u=(tt*.5)%2;n.position.y=v-.1*Math.max(0,Math.sin(u*Math.PI))}
     else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
   tir(dt);constellation(dt);
   for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
