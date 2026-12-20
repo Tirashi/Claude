@@ -119,6 +119,8 @@ def poses(vide):
     if n == 'Grue': return [('rz', a) for a in range(-30, 31, 10)]
     if n == 'Bras' or (n.startswith('Bras') and n[4:].isdigit()): return [('rz', a) for a in range(-46, 47, 11)]
     if n == 'Coulisse': return [('tz', -.25 * i / 4) for i in range(5)]
+    if n == 'Electrodes': return [('tz', d) for d in (-.08, 0, .08)]
+    if n == 'Chariot': return [('tx', .2 * i) for i in range(5)]
     if n.startswith('Patte'): return [('rx', a) for a in (-17, 0, 17)]
     return []
 
@@ -228,6 +230,7 @@ def analyser(nom):
         m0 = v.matrix_world.copy(); heurts = {}
         for (k, a) in ps:
             if k == 'tz': R = Matrix.Translation((0, 0, a))
+            elif k == 'tx': R = Matrix.Translation((a, 0, 0))
             else: R = Matrix.Rotation(math.radians(a), 4, {'rx': 'X', 'ry': 'Y', 'rz': 'Z'}[k])
             M = m0 @ R @ m0.inverted()  # rotation autour de l'origine du vide, dans son repère
             for A in membres:

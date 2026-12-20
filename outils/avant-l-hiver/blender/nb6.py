@@ -135,6 +135,77 @@ def n_fourarc():
     bouche(-2.5, -1, '-x', True, 2.5 - (-lx + lw / 2), ('sable', 'roc')); bouche(-2.5, 1, '-x', True, 2.5 - (-lx + lw / 2), ('charbon', 'roc'))
     bouche(2.5, 0, '+x', False, 2.5 - (rx + rw / 2), ('silicium', 'bloc'))
 
+# ================================================================ four à arc, volumes simples (20/12, méthode des modèles)
+# Fonctionnement (fiche) : le sable et le charbon arrivent par deux trappes dans le hall de gauche, montent par deux tapis
+# couverts jusqu'à la trémie haute, puis une goulotte les verse dans le four. Trois électrodes traversent le couvercle,
+# tenues par des mâchoires sous le plancher des électrodes (quatre poteaux) et réglées par des vérins (vide « Electrodes »,
+# monte et descend). Le transformateur, collé derrière le four, les alimente par trois barres de cuivre. Une hotte
+# aspire les fumées vers le filtre à manches et sa cheminée. Le silicium sort par le trou de coulée dans une lingotière
+# sur chariot (vide « Chariot », qui roule jusqu'au hall de sortie et sa trappe).
+def n_fourarc_bloc():
+    B = socleC(4.86, 4.86)
+    # hall d'arrivée : deux trappes à gauche (sable z = -1, charbon z = +1)
+    hx0, hx1, hh = -2.35, -.95, .9
+    box(hx1 - hx0, hh, 3.4, (hx0 + hx1) / 2, B, 0, 'coque', .02, 'hallArr')
+    # trémie haute sur quatre pieds posés sur le toit du hall
+    tx_, tz_, Yt = -1.62, -1.15, B + 2.35
+    for sx in (-1, 1):
+        for sz in (-1, 1): box(.08, Yt + .55 - (B + hh), .08, tx_ + sx * .5, B + hh, tz_ + sz * .4, 'graphite', 0, 'pieTremie')
+    enveloppe([(tx_ + sx * .55, Yt + .6, tz_ + sz * .45) for sx in (-1, 1) for sz in (-1, 1)] + [(tx_ + sx * .12, Yt, tz_ + sz * .12) for sx in (-1, 1) for sz in (-1, 1)], 'coque', 'tremie', .01)
+    # deux tapis couverts du toit du hall (devant) jusqu'au-dessus de la trémie (derrière)
+    for k, bx in enumerate((-1.88, -1.36)):
+        a_ = (bx, B + hh + .05, 1.4); b_ = (bx, Yt + .75, tz_ + .1)
+        poutre(a_, b_, .3, .22, 'graphite', 'galerieTapis')
+        t = (1.4 - .1) / (1.4 - (tz_ + .1)); ym = a_[1] + t * (b_[1] - a_[1])
+        box(.34, ym - .13 - (B + hh), .1, bx, B + hh, .1, 'graphite', 0, 'potenceTapis')   # à mi-course, sous la galerie
+    # goulotte : bas de la trémie -> bouche de chargement sur le couvercle
+    fx, fz, R = .25, .3, .95
+    gx, gz = fx + .5 * math.cos(math.radians(150)), fz + .5 * math.sin(math.radians(150))   # entre deux électrodes
+    conduite([(tx_, Yt, tz_), (tx_, Yt - .25, tz_), (gx - .1, B + 1.6, gz), (gx, B + 1.3, gz)], .09, 'graphite', 'goulotte')
+    # le four : cuve basse et large, couvercle bombé
+    cyl(R, 1.1, fx, B, fz, 'coque', 32, .02, 'cuveFour')
+    cyl(R + .02, .08, fx, B + .5, fz, 'orange', 32, 0, 'bandeFour')
+    Yc = B + 1.1
+    cyl(R - .02, .3, fx, Yc, fz, 'graphite', 32, .02, 'couvercle', r2=.55)
+    # plancher des électrodes sur quatre poteaux, vérins dessus
+    Yp = B + 2.55
+    for sx in (-1, 1):
+        for sz in (-1, 1): box(.1, Yp - B, .1, fx + sx * .78, B, fz + sz * .78, 'graphite', 0, 'poteauElec')
+    box(1.7, .1, 1.7, fx, Yp, fz, 'graphite', .01, 'plancherElec')
+    el = [(fx + .3 * math.cos(a), fz + .3 * math.sin(a)) for a in (math.pi * .5, math.pi * .5 + 2.094, math.pi * .5 - 2.094)]
+    for (ex, ez) in el: cyl(.1, .35, ex, Yp + .1, ez, 'coqueF', 12, .01, 'corpsVerin')
+    xbs = [.25, -.05, .55]                          # barre de cuivre de chaque électrode (pas de croisement)
+    g = vide('Electrodes', fx, Yp, fz)
+    for (ex, ez) in el:
+        enfant(cyl(.075, Yp + .65 - (B + .6), ex, B + .6, ez, 'noir', 12, 0, 'electrode'), g)        # plonge dans la charge, traverse le couvercle
+        enfant(cyl(.12, .14, ex, Yc + .55, ez, 'cuivre', 12, .01, 'machoire'), g)
+        enfant(cyl(.035, .45, ex, Yp + .3, ez, 'acierC', 8, 0, 'tigeVerin'), g)
+    # transformateur collé derrière le four, trois barres de cuivre jusqu'aux mâchoires
+    box(1.1, 1.2, 1.05, .25, B, -1.75, 'coque', .02, 'transfo')
+    for k, (ex, ez) in enumerate(el):
+        xb = xbs[k]
+        poutre((xb, B + 1.2, -1.3), (xb, Yc + .62, -1.0), .06, .06, 'cuivre', 'barreCuivre')
+        d = math.hypot(ex - xb, ez + 1.0); ux, uz = (ex - xb) / d, (ez + 1.0) / d
+        enfant(poutre((xb, Yc + .62 + .015 * k, -1.0), (ex - ux * .12, Yc + .62 + .015 * k, ez - uz * .12), .05, .05, 'cuivre', 'souple'), g)   # câble souple : suit la mâchoire
+    # hotte au-dessus du four, gaine vers le filtre à manches, cheminée
+    hx_, hz_ = fx + .52 * math.cos(math.radians(30)), fz + .52 * math.sin(math.radians(30))   # prise des fumées entre deux électrodes
+    cyl(.22, .25, hx_, Yc + .15, hz_, 'coqueF', 16, .02, 'hotte', r2=.15)
+    conduite([(hx_, Yc + .4, hz_), (hx_, Yc + 1.0, hz_), (1.8, Yc + 1.0, hz_), (1.8, Yc + 1.0, -1.1), (1.8, B + 1.7, -1.1)], .12, 'graphite', 'gaineFumees')
+    box(.95, 1.7, 1.3, 1.82, B, -1.65, 'coque', .02, 'filtre')
+    cyl(.14, 1.7, 2.1, B + 1.7, -2.1, 'coque', 14, .01, 'cheminee')
+    # coulée : trou de coulée devant, rigole, lingotière sur chariot, rails jusqu'au hall de sortie (trappe à droite)
+    box(.9, .85, 2.5, 1.9, B, .5, 'coque', .02, 'hallSortie')
+    box(.2, .1, .4, fx, B + .35, fz + R + .15, 'graphite', 0, 'rigole')
+    for dz in (-.15, .15): box(1.4, .04, .04, .95, B, 1.55 + dz, 'acierC', 0, 'rail')
+    c = vide('Chariot', fx + .1, B, 1.55)
+    for dx in (-.17, .17):
+        for dz in (-.15, .15): enfant(cyl(.05, .04, fx + .1 + dx, B + .09, 1.55 + dz - .02, 'graphite', 10, 0, 'roue', 'z'), c)   # roues posées sur les rails
+    enfant(box(.5, .1, .26, fx + .1, B + .1, 1.55, 'graphite', .01, 'chassisChariot'), c)
+    enfant(box(.42, .12, .26, fx + .1, B + .2, 1.55, 'braise', .01, 'lingotiere'), c)
+    dalles(4.48, 4.48, B)
+    bouche(-2.5, -1, '-x', True, 2.5 - (-hx0), ('sable', 'roc')); bouche(-2.5, 1, '-x', True, 2.5 - (-hx0), ('charbon', 'roc'))
+    bouche(2.5, 0, '+x', False, 2.5 - 2.35, ('silicium', 'bloc'))
+
 # ================================================================ puits de pétrole (4 × 4) : chevalet de pompage
 # 20/12, refait d'après la planche 2K de Nano Banana (specs/avant-l-hiver/image-3d/puits-planche-2k.jpg), mesurée au
 # quadrillage : la ligne du chevalet en z = -.35, tête de puits à gauche sous la tête de cheval, réducteur et moteur à
@@ -446,6 +517,7 @@ def n_fusion():
 
 MODELES = {
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
+    'fourarc-bloc': (n_fourarc_bloc, dict(taille=1024, relief=False)),
     'puits': (n_puits, dict(taille=2048, relief=True)),
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),

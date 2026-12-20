@@ -20,6 +20,13 @@ for o in list(sc.objects):
     p_ = o
     while p_.parent: p_ = p_.parent
     if p_ is not o and p_.name.startswith('DronePose'): bpy.data.objects.remove(o, do_unlink=True)
+# pose des pièces animées : POSE="Electrodes=tz:-0.08;Chariot=tx:0.4" (repère Blender, translation tx/ty/tz ou rotation rx/ry/rz en degrés)
+if os.environ.get('POSE'):
+    for item in os.environ['POSE'].split(';'):
+        n_, kv = item.split('='); k_, v_ = kv.split(':'); o_ = bpy.data.objects[n_]; v_ = float(v_)
+        if k_[0] == 't': o_.location['xyz'.index(k_[1])] += v_
+        else: o_.rotation_euler['xyz'.index(k_[1])] += math.radians(v_)
+    bpy.context.view_layer.update()
 dg = bpy.context.evaluated_depsgraph_get()
 lo = Vector((1e9,) * 3); hi = Vector((-1e9,) * 3)
 for o in sc.objects:
@@ -40,7 +47,7 @@ w.node_tree.nodes['Background'].inputs['Color'].default_value = (.75, .78, .82, 
 ld = bpy.data.lights.new('soleil', 'SUN'); ld.energy = 3.2; ld.angle = .2
 lo_ = bpy.data.objects.new('soleil', ld); sc.collection.objects.link(lo_); lo_.rotation_euler = (math.radians(40), math.radians(15), math.radians(35))
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
-sc.render.resolution_x = sc.render.resolution_y = 640; sc.render.film_transparent = False
+sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('TAILLE', 640)); sc.render.film_transparent = False
 # vues : (nom, direction depuis laquelle on regarde, en coordonnées Blender ; ortho ?)
 VUES = [('face', (0, -1, 0), True), ('droite', (1, 0, 0), True), ('dos', (0, 1, 0), True),
         ('gauche', (-1, 0, 0), True), ('dessus', (0, 0, 1), True), ('34', (1.2, -1.5, 1.1), True)]
