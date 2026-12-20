@@ -136,88 +136,109 @@ def n_fourarc():
     bouche(2.5, 0, '+x', False, 2.5 - (rx + rw / 2), ('silicium', 'bloc'))
 
 # ================================================================ puits de pétrole (4 × 4) : chevalet de pompage
+# 20/12, refait d'après la planche 2K de Nano Banana (specs/avant-l-hiver/image-3d/puits-planche-2k.jpg), mesurée au
+# quadrillage : la ligne du chevalet en z = -.35, tête de puits à gauche sous la tête de cheval, réducteur et moteur à
+# droite, séparateur et armoire devant, transformateur derrière ; le pétrole sort par la bride bleue du bord gauche.
 def n_puits():
-    B = socleC(3.86, 3.86)
-    # châssis du chevalet
-    box(2.9, .14, 1.1, -.15, B, 0, 'graphite', .02, 'chassis')
-    for x in (-1.4, .1, 1.0): box(.12, .06, 1.12, x, B + .14, 0, 'graphite', .01, 'traverseCh')
-    wx = 1.2   # tête de puits, sous la tête de cheval
-    # tache de pétrole, tête de puits en croix à volants, manomètre
-    peinture([(wx + .55 * math.cos(a) * (1 + .18 * math.sin(3 * a)), .35 + .45 * math.sin(a) * (1 + .12 * math.cos(2 * a))) for a in [k * math.pi / 12 for k in range(24)]], B + .008, 'charbon', 'peintTache')
-    cyl(.24, .1, wx, B, 0, 'graphite', 16, .01, 'dalleTete')
-    cyl(.1, .5, wx, B + .1, 0, 'graphite', 14, .01, 'corpsTete')
-    for y in (B + .26, B + .5): cyl(.15, .05, wx, y, 0, 'graphite', 14, 0, 'brideTete')
-    box(.42, .16, .16, wx, B + .34, 0, 'coque', .02, 'croixTete'); box(.16, .16, .42, wx, B + .34, 0, 'coque', .02, 'croixTete')
-    for s in (-1, 1):
-        poutre((wx, B + .42, s * .18), (wx, B + .42, s * .3), .03, .03, 'acierC', 'tigeVolant')
-        tore(.08, .018, wx, B + .42, s * .28, 'graphite', 14, 5, 'volantTete', 'z')
-        for d in ((1, 0), (0, 1)): poutre((wx - .08 * d[0], B + .42 - .08 * d[1], s * .28), (wx + .08 * d[0], B + .42 + .08 * d[1], s * .28), .02, .02, 'graphite', 'rayonVolant')
-    cyl(.06, .26, wx, B + .6, 0, 'graphite', 12, .01, 'presseEtoupe'); cyl(.06, .03, wx + .1, B + .55, 0, 'blanc', 12, .003, 'manometre', 'x')
-    cyl(.025, .1, wx + .05, B + .5, 0, 'acierC', 8, 0, 'tigeMano', 'x')
-    # plateforme de service au-dessus de la tête de puits, échelle et rambarde verte
-    px0, px1, pz0, pz1, Yp = .55, 1.0, -.55, .55, B + .95
-    for (x, z) in ((px0, pz0), (px0, pz1), (px1, pz0), (px1, pz1)): box(.07, Yp - B - .14, .07, x, B + .14, z, 'graphite', 0, 'pieP')
-    box(px1 - px0 + .1, .05, pz1 - pz0 + .1, (px0 + px1) / 2, Yp, 0, 'graphite', .01, 'plancherP')
-    garde_corps([(px0 + .37, pz1), (px1, pz1), (px1, pz0), (px0, pz0), (px0, pz1), (px0 + .03, pz1)], Yp + .05, .3, 'vert', .013)
-    echelle(px0 + .2, pz1 + .06, B, Yp, 'z', cage=False, m='graphite')
-    # le chevalet (samson) blanc à bandes vertes
-    sx = .05; mx = -1.05
+    B = socleC(3.86, 3.86); Z = -.35
+    # châssis du chevalet (le réducteur et le chevalet y sont boulonnés)
+    Yc = B + .22
+    box(2.3, .22, .9, .7, B, Z, 'graphite', .03, 'chassis')
+    for x in (-.35, .3, 1.0, 1.65): box(.1, .04, .92, x, Yc, Z, 'graphite', .01, 'traverseCh')
+    # tête de puits sous la tête de cheval, dans sa tache de pétrole
+    wx = -1.42
+    peinture([(wx + .5 * math.cos(a) * (1 + .15 * math.sin(3 * a)), Z + .42 * math.sin(a) * (1 + .12 * math.cos(2 * a))) for a in [k * math.pi / 12 for k in range(24)]], B + .008, 'charbon', 'peintTache')
+    cyl(.22, .1, wx, B, Z, 'graphite', 16, .01, 'dalleTete')
+    cyl(.13, .75, wx, B + .1, Z, 'graphite', 14, .01, 'corpsTete')
+    for y in (B + .3, B + .62): cyl(.19, .06, wx, y, Z, 'graphite', 14, 0, 'brideTete')
+    box(.2, .2, .56, wx, B + .38, Z, 'coque', .02, 'croixTete'); box(.4, .2, .2, wx + .1, B + .38, Z, 'coque', .02, 'croixTete')
+    for s_ in (-1, 1):
+        poutre((wx, B + .48, Z + s_ * .28), (wx, B + .48, Z + s_ * .38), .03, .03, 'acierC', 'tigeVolant')
+        tore(.1, .02, wx, B + .48, Z + s_ * .38, 'graphite', 16, 5, 'volantTete', 'z')
+        for d in ((1, 0), (0, 1)): poutre((wx - .1 * d[0], B + .48 - .1 * d[1], Z + s_ * .38), (wx + .1 * d[0], B + .48 + .1 * d[1], Z + s_ * .38), .02, .02, 'graphite', 'rayonVolant')
+    cyl(.025, .1, wx - .1, B + .6, Z, 'acierC', 8, 0, 'tigeMano', 'x'); cyl(.06, .03, wx - .14, B + .6, Z, 'blanc', 12, .003, 'manometre', 'x')
+    cyl(.06, .2, wx, B + .85, Z, 'graphite', 12, .01, 'presseEtoupe')
+    # chevalet (samson) blanc à bandes vertes : quatre jambes vers le palier, entretoises
+    px, Yp = .15, B + 2.33                          # axe du balancier en px, Yp + .2
     for sz in (-1, 1):
-        for dx in (-.55, .5):
-            poutre((sx + dx, B + .14, sz * .42), (sx, B + 1.75, sz * .1), .12, .12, 'coque', 'jambeS')
-            t = .55; poutre((sx + dx * (1 - t), B + .14 + t * 1.61 + .0, sz * (.42 * (1 - t) + .1 * t)), (sx + dx * (1 - t), B + .14 + t * 1.61 + .1, sz * (.42 * (1 - t) + .1 * t)), .13, .13, 'vert', 'bandeS')
-        poutre((sx - .45, B + .3, sz * .38), (sx + .4, B + 1.1, sz * .2), .05, .05, 'graphite', 'croixS')
-        poutre((sx + .4, B + .3, sz * .38), (sx - .45, B + 1.1, sz * .2), .05, .05, 'graphite', 'croixS')
-    box(.34, .16, .34, sx, B + 1.7, 0, 'graphite', .02, 'palierS')
-    # balancier et tête de cheval verte (vide « Balancier », oscille autour de z)
-    r = vide('Balancier', sx, B + 1.88, 0)
-    ps = [box(2.15, .22, .2, -.075, B + 1.88, 0, 'graphite', .02, 'balancier'),
-          box(1.4, .08, .21, sx + .1, B + 1.95, 0, 'vert', 0, 'bandeBal'),
-          cyl(.1, .3, sx, B + 1.99, 0, 'acierC', 14, .01, 'axeBal', 'z')]
-    for s in (-1, 1): ps.append(prisme([(wx - .32, B + 2.3), (wx - .04, B + 2.1), (wx, B + 1.85), (wx - .04, B + 1.6), (wx - .32, B + 1.66)], s * .13 - .03, s * .13 + .03, 'vert', 'teteCheval'))
-    ex_ = mx                                             # l'égaliseur au-dessus de l'axe des manivelles
-    ps.append(box(.2, .2, .9, ex_, B + 1.66, 0, 'graphite', .02, 'equilibreur'))
-    ps.append(box(.12, .1, .1, ex_, B + 1.76, 0, 'graphite', .01, 'attacheEq'))
-    for s in (-1, 1): ps.append(cyl(.05, .06, ex_, B + 1.66, s * .42, 'acierC', 10, 0, 'axeEq', 'z'))
+        for x0 in (-.4, .62):
+            poutre((x0, Yc, Z + sz * .4), (px + (x0 - px) * .12, Yp, Z + sz * .12), .12, .12, 'coque', 'jambeS')
+            t = .6; poutre((x0 + (px - x0) * .88 * t, Yc + t * (Yp - Yc), Z + sz * (.4 - .28 * t)), (x0 + (px - x0) * .88 * t, Yc + t * (Yp - Yc) + .1, Z + sz * (.4 - .28 * t)), .13, .13, 'vert', 'bandeS')
+        t = .35; xa, xb = -.4 + (px + .4) * .88 * t, .62 + (px - .62) * .88 * t; za = Z + sz * (.4 - .28 * t)
+        poutre((xa, Yc + t * (Yp - Yc), za), (xb, Yc + t * (Yp - Yc), za), .06, .06, 'graphite', 'entretoiseS')
+        poutre((-.4, Yc + .05, Z + sz * .4), (xb, Yc + t * (Yp - Yc), za), .05, .05, 'graphite', 'croixS')
+        poutre((.62, Yc + .05, Z + sz * .4), (xa, Yc + t * (Yp - Yc), za), .05, .05, 'graphite', 'croixS')
+    box(.5, .2, .4, px, Yp, Z, 'graphite', .02, 'palierS')
+    # plateforme de service autour du chevalet, côté avant, échelle depuis le sol (passage dans la rambarde)
+    x0p, x1p, z0p, z1p, Yf = -.5, .55, Z + .12, Z + .8, B + 1.25
+    for (x, z) in ((x0p, z1p), (x1p, z1p), (x0p, z0p), (x1p, z0p)): box(.07, Yf - Yc, .07, x, Yc, z, 'graphite', 0, 'pieP')
+    poutre((x0p, Yc, z1p), (x1p, Yf, z1p), .04, .04, 'graphite', 'croixP'); poutre((x1p, Yc, z1p), (x0p, Yf, z1p), .04, .04, 'graphite', 'croixP')
+    box(x1p - x0p + .1, .05, z1p - z0p + .1, (x0p + x1p) / 2, Yf, (z0p + z1p) / 2, 'graphite', .01, 'plancherP')
+    garde_corps([(x0p + .4, z1p), (x1p, z1p), (x1p, z0p), (x0p, z0p), (x0p, z1p), (x0p + .06, z1p)], Yf + .05, .3, 'vert', .013)
+    echelle(x0p + .23, z1p + .06, B, Yf, 'z', cage=False, m='graphite')
+    # balancier et tête de cheval (vide « Balancier », oscille autour de z) ; égaliseur au-dessus de l'axe des manivelles
+    mx, my = 1.05, B + .8                           # axe des manivelles
+    r = vide('Balancier', px, Yp + .2, Z); Yb = Yp + .2
+    ps = [box(2.3, .3, .24, .2, Yb - .15, Z, 'graphite', .03, 'balancier'),
+          cyl(.12, .4, px, Yb, Z - .2, 'acierC', 16, .01, 'axeBal', 'z')]
+    for s_ in (-1, 1): ps.append(box(1.95, .18, .01, .2, Yb - .09, Z + s_ * .125, 'vert', 0, 'panneauBal'))
+    hc, Rt = -.62, -.62 - wx                         # tête de cheval : arc bombé dont l'avant passe à l'aplomb de la tête de puits
+    pt = lambda R, t: (hc - R * math.cos(t), Yb + R * math.sin(t))
+    ps.append(prisme([pt(Rt, -1.15 + 2.3 * k / 14) for k in range(15)] + [(-.85, Yb + .6), (-.85, Yb - .6)], Z - .11, Z + .11, 'vert', 'teteCheval'))
+    for s_ in (-1, 1):
+        for (a0, a1) in ((-.95, -.4), (-.27, .27), (.4, .95)):
+            ps.append(prisme([pt(Rt - .13, a0 + (a1 - a0) * k / 4) for k in range(5)] + [pt(.18, (a0 + a1) / 2)], Z + s_ * .11 - .006, Z + s_ * .11 + .006, 'graphite', 'jourTete'))
+    ps.append(box(.2, .2, .9, mx, Yb - .33, Z, 'graphite', .02, 'equilibreur'))
+    ps.append(box(.12, .14, .1, mx, Yb - .2, Z, 'graphite', .01, 'attacheEq'))
+    for s_ in (-1, 1): ps.append(cyl(.05, .06, mx, Yb - .25, Z + s_ * .42, 'acierC', 10, 0, 'axeEq', 'z'))
     for p_ in ps: enfant(p_, r)
     # bride : câbles, étrier et tige polie restent verticaux (le jeu fait contre-tourner « Bride ») ; la tige coulisse dans la tête de puits
-    bd = vide('Bride', wx, B + 1.85, 0); enfant(bd, r)
-    for s in (-1, 1): enfant(box(.02, .55, .02, wx + .02, B + 1.32, s * .04, 'acierC', 0, 'cableBride'), bd)
-    enfant(box(.12, .1, .14, wx + .02, B + 1.26, 0, 'graphite', .01, 'etrier'), bd)
-    enfant(cyl(.03, .7, wx, B + .6, 0, 'acierC', 8, 0, 'tigePolie'), bd)
-    # réducteur, manivelles à contrepoids (vide « Manivelle »), bielles
-    box(.6, .66, .52, mx - .1, B + .14, 0, 'coque', .04, 'reducteur'); box(.62, .07, .54, mx - .1, B + .6, 0, 'vert', .01, 'bandeRed')
-    cyl(.07, .7, mx, B + .55, 0, 'graphite', 12, .01, 'arbreRed', 'z')
-    # manivelles : bras vers +x, contrepoids au bout, maneton à .225 de l'axe ; bielles (le jeu les tend du maneton à l'égaliseur)
-    m_ = vide('Manivelle', mx, B + .55, 0)
+    bd = vide('Bride', wx, Yb, Z); enfant(bd, r)
+    for s_ in (-1, 1): enfant(box(.02, Yb - (B + 1.75), .02, wx - .02, B + 1.75, Z + s_ * .04, 'acierC', 0, 'cableBride'), bd)
+    enfant(box(.12, .08, .16, wx, B + 1.7, Z, 'graphite', .01, 'etrier'), bd)
+    enfant(cyl(.03, 1.0, wx, B + .75, Z, 'acierC', 8, 0, 'tigePolie'), bd)
+    # réducteur, manivelles à contrepoids (vide « Manivelle »), bielles tendues par le jeu du maneton à l'égaliseur
+    box(.62, my - Yc, .5, mx, Yc, Z, 'coque', .04, 'reducteur'); cyl(.31, .5, mx, my, Z - .25, 'coque', 24, .02, 'carterRed', 'z')
+    cyl(.315, .08, mx, my, Z - .04, 'vert', 24, 0, 'bandeRed', 'z')
+    cyl(.07, .76, mx, my, Z - .38, 'graphite', 12, .01, 'arbreRed', 'z')
+    m_ = vide('Manivelle', mx, my, Z)
     for k, sz in enumerate((-1, 1)):
-        enfant(prisme([(mx - .06, B + .62), (mx + .2, B + .6), (mx + .2, B + .5), (mx - .06, B + .48)], sz * .32 - .04, sz * .32 + .04, 'graphite', 'brasManiv'), m_)
-        enfant(prisme([(mx + .16, B + .7), (mx + .35, B + .73), (mx + .35, B + .37), (mx + .16, B + .4)], sz * .32 - .05, sz * .32 + .05, 'graphite', 'contrepoids'), m_)
-        enfant(cyl(.035, .08, mx + .225, B + .55, sz * .37, 'acierC', 10, 0, 'maneton', 'z'), m_)
-        pm = vide('PinM%d' % k, mx + .225, B + .55, sz * .42); enfant(pm, m_)
-        pb = vide('PinB%d' % k, ex_, B + 1.66, sz * .42); enfant(pb, r)
-        bl = vide('Bielle%d' % k, mx + .225, B + .55, sz * .42)
-        enfant(poutre((mx + .225, B + .55, sz * .42), (ex_, B + 1.66, sz * .42), .06, .06, 'acierC', 'bielle'), bl)
-    # moteur derrière le réducteur (hors du cercle des manivelles), courroie sous carter entre les deux, armoire et câbles
-    Mx, Mz = -1.7, -.5
-    box(.45, .5, .45, Mx, B, Mz, 'coque', .04, 'moteur'); box(.47, .06, .47, Mx, B + .4, Mz, 'vert', .01, 'bandeMot')
-    for k in range(3): box(.02, .26, .1, Mx - .23, B + .1, Mz - .12 + k * .12, 'graphite', 0, 'ailetteMot')
-    box(.36, .38, .12, Mx + .2, B + .2, -.24, 'graphite', .02, 'carterCourroie')
-    box(.5, .55, .32, .95, B, -1.4, 'coque', .03, 'armoire'); box(.52, .05, .34, .95, B + .48, -1.4, 'vert', .01, 'bandeArm')
-    box(.16, .1, .02, .95, B + .3, -1.23, 'ecran', 0, 'ecranArm')
+        zc = Z + sz * .32
+        enfant(cyl(.34, .07, mx, my, zc - .035, 'graphite', 28, .01, 'disqueManiv', 'z'), m_)
+        enfant(prisme([(mx + .34 * math.cos(t), my + .34 * math.sin(t)) for t in [-1.0 + k * .25 for k in range(9)]] + [(mx + .1, my)], zc + sz * .035, zc + sz * .085, 'coque', 'contrepoids'), m_)
+        enfant(cyl(.07, .1, mx, my, zc - .05, 'acierC', 12, .01, 'moyeuManiv', 'z'), m_)
+        enfant(cyl(.035, .08, mx - .234, my, Z + sz * .37, 'acierC', 10, 0, 'maneton', 'z'), m_)
+        enfant(vide('PinM%d' % k, mx - .234, my, Z + sz * .42), m_)
+        enfant(vide('PinB%d' % k, mx, Yb - .25, Z + sz * .42), r)
+        bl = vide('Bielle%d' % k, mx - .234, my, Z + sz * .42)
+        enfant(poutre((mx - .234, my, Z + sz * .42), (mx, Yb - .25, Z + sz * .42), .06, .06, 'acierC', 'bielle'), bl)
+    # moteur accouplé au réducteur (entre les plans des manivelles), carter d'accouplement
+    box(.36, .06, .36, 1.62, Yc, Z, 'graphite', .01, 'piedMot'); cyl(.2, .42, 1.41, Yc + .26, Z, 'coque', 20, .02, 'moteur', 'x')
+    cyl(.205, .06, 1.6, Yc + .26, Z, 'vert', 20, 0, 'bandeMot', 'x'); box(.16, .12, .14, 1.52, Yc + .44, Z, 'coque', .02, 'boiteMot')
+    for k in range(4): cyl(.215, .02, 1.46 + k * .09, Yc + .26, Z, 'graphite', 20, 0, 'ailetteMot', 'x')
+    cyl(.09, .06, 1.35, Yc + .26, Z, 'graphite', 14, .01, 'accouplement', 'x')
+    # transformateur au fond (le courant arrive là), armoire de commande devant ; câbles au sol jusqu'au moteur
+    box(1.1, .55, .62, .4, B, -1.33, 'coque', .04, 'transfo'); box(1.12, .06, .64, .4, B + .48, -1.33, 'vert', .01, 'bandeTransfo')
+    for k in range(7): box(.04, .36, .02, -.05 + k * .15, B + .08, -1.33 + .32, 'graphite', 0, 'ailetteTr')
+    for k in range(2): cyl(.05, .14, .1 + k * .6, B + .55, -1.33, 'creme', 10, .005, 'borneTr')
+    box(.62, .75, .55, 1.12, B, 1.25, 'coque', .04, 'armoire'); box(.64, .06, .57, 1.12, B + .67, 1.25, 'vert', .01, 'bandeArm')
+    box(.16, .1, .02, 1.0, B + .45, 1.25 + .28, 'ecran', 0, 'ecranArm'); box(.2, .26, .02, 1.25, B + .25, 1.25 + .28, 'graphite', 0, 'porteArm')
     for k in range(3):
-        z = -1.4 + (k - 1) * .06; x = Mx + (k - 1) * .08
-        tube([(.7, B + .25, z), (.3, B + .03, z), (x, B + .03, z), (x, B + .03, Mz - .3), (x, B + .25, Mz - .2)], .025, 'noir', 'cable', 2)
-    # séparateur couché sur berceaux, conduites, sortie au bord gauche
-    tz = 1.25
-    for x in (-.65, .25): box(.12, .32, .45, x, B, tz, 'graphite', .01, 'berceauSep')
-    cyl(.3, 1.2, -.8, B + .55, tz, 'coque', 22, .02, 'separateur', 'x')
-    for x in (-.8, .4): sphere(.3, x, B + .55, tz, 'coque', 22, 8, 'fondSep', (.4, 1, 1))
-    for x in (-.55, .15): cyl(.305, .07, x, B + .52, tz, 'vert', 22, 0, 'bandeSep', 'x')
-    cyl(.04, .2, -.2, B + .85, tz, 'acierC', 8, 0, 'eventSep'); cyl(.06, .04, -.2, B + 1.05, tz, 'graphite', 10, 0, 'capotEvent')
-    conduite([(wx + .15, B + .34, 0), (wx + .35, B + .34, 0), (wx + .35, B + .34, tz), (wx + .35, B + .55, tz), (.45, B + .55, tz)], .07, 'graphite', 'versSep')
-    conduite([(-.88, B + .55, tz), (-1.3, B + .55, tz), (-1.3, YC, tz)], .09, 'acierC', 'sortieSep')
-    arrivee(-1.93, tz, -1.3, 'sortiePetrole', vanne=False)
+        x = 1.5 + (k - 1) * .07
+        tube([(x - .7, B + .3, -1.0), (x - .7, B + .03, -.96), (x, B + .03, -.96), (x, B + .03, -.62), (x, Yc + .2, -.54)], .025, 'noir', 'cableTr', 2)
+        x = 1.0 + (k - 1) * .07
+        tube([(x, B + .3, .97), (x, B + .03, .93), (x, B + .03, .2), (1.5, B + .03, .2), (1.5, Yc + .15, -.14)], .025, 'noir', 'cableArm', 2)
+    # séparateur couché devant, sur berceaux ; la tête de puits le remplit par le haut, il se vide par le bout gauche
+    sz_, sy = 1.25, B + .42
+    for x in (-1.0, -.3): box(.12, sy - B, .45, x, B, sz_, 'graphite', .01, 'berceauSep')
+    cyl(.3, 1.3, -1.3, sy, sz_, 'coque', 22, .02, 'separateur', 'x')
+    for x in (-1.3, 0.): sphere(.3, x, sy, sz_, 'coque', 22, 8, 'fondSep', (.4, 1, 1))
+    for x in (-1.1, -.2): cyl(.305, .07, x, sy - .03, sz_, 'vert', 22, 0, 'bandeSep', 'x')
+    cyl(.04, .2, -.4, sy + .28, sz_, 'acierC', 8, 0, 'eventSep'); cyl(.06, .04, -.4, sy + .48, sz_, 'graphite', 10, 0, 'capotEvent')
+    conduite([(wx + .1, B + .85, Z), (-1.1, B + .85, Z), (-1.1, B + .85, sz_), (-1.1, sy + .25, sz_)], .07, 'graphite', 'versSep')
+    conduite([(-1.42, sy, sz_), (-1.62, sy, sz_), (-1.62, YC, sz_ - .2), (-1.62, YC, -.1)], .08, 'acierC', 'sortieSep')
+    arrivee(-1.93, -.1, -1.62, 'sortiePetrole', vanne=False)
+    tube([(.1, sy, sz_), (.4, B + .2, sz_), (.81, B + .3, sz_)], .02, 'noir', 'cableSep', 2)
     coins(1.63, 1.63, B + .006, .6, .5, .12, .16); dalles(3.5, 3.5, B)
 
 # ================================================================ fabricateur (7 × 5) : aile d'entrée, salle blanche vitrée, aile de sortie
