@@ -120,6 +120,9 @@ def poses(vide):
     if n == 'Coulisse': return [('tz', -.25 * i / 4) for i in range(5)]
     if n == 'Electrodes': return [('tz', d) for d in (-.12, 0, .12)]
     if n == 'Chariot': return [('tx', .325 * i) for i in range(5)]
+    if n.startswith('Bras'): return [('rz', a) for a in (0, 60, 120, 180)]
+    if n == 'Presse': return [('tz', d) for d in (-.1, -.05, 0)]
+    if n == 'Cartes': return [('tx', d) for d in (0, .25, .5)]
     if n.startswith('Patte'): return [('rx', a) for a in (-17, 0, 17)]
     return []
 
