@@ -143,6 +143,13 @@ if(window.FUSEE){
     let pl=null;g.traverse(n=>{if(n.name==='Plasma'){pl=n;n.userData.dyn=1}});const a0=r.anim;
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(pl){pl.visible=(b.kwP||0)>0;pl.rotation.y+=dt*2.5}}})}}
 
+  // enrichisseur : les têtes des rotors tournent vite, le piston de la presse frappe
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='enrich'||!r)return r;
+    const TP=[];let pi=null;g.traverse(n=>{if(/^Toupie\d+$/.test(n.name)){TP.push(n);n.userData.dyn=1}if(n.name==='Piston'){pi=n;n.userData.dyn=1}});
+    const P0=pi&&pi.position.y,a0=r.anim;let tt=0,w=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?9:0)-w)*Math.min(1,dt*.8);tt+=dt*w/9;   // les rotors ralentissent doucement à l'arrêt
+      TP.forEach((n,i)=>{n.rotation.y+=dt*w*(1+i%3*.07)});if(pi){const u=(tt*.8)%1;pi.position.y=P0-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}}})}}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}
