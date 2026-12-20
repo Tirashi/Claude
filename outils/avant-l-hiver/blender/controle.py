@@ -53,9 +53,8 @@ class Piece:
         ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = o.matrix_world
         s.v = [mw @ v.co for v in me.vertices]
         s.t = []
-        for p in me.polygons:
-            vs = list(p.vertices)
-            for i in range(1, len(vs) - 1): s.t.append((vs[0], vs[i], vs[i + 1]))
+        me.calc_loop_triangles()   # vraie triangulation : un éventail déborde des faces concaves (seuil d'une porte percée)
+        for lt in me.loop_triangles: s.t.append(tuple(lt.vertices))
         ev.to_mesh_clear()
         s.mat = o.material_slots[0].material.name if o.material_slots and o.material_slots[0].material else '-'
         xs = [v.x for v in s.v]; ys = [v.y for v in s.v]; zs = [v.z for v in s.v]
@@ -119,8 +118,8 @@ def poses(vide):
     if n == 'Grue': return [('rz', a) for a in range(-30, 31, 10)]
     if n == 'Bras' or (n.startswith('Bras') and n[4:].isdigit()): return [('rz', a) for a in range(-46, 47, 11)]
     if n == 'Coulisse': return [('tz', -.25 * i / 4) for i in range(5)]
-    if n == 'Electrodes': return [('tz', d) for d in (-.08, 0, .08)]
-    if n == 'Chariot': return [('tx', .2 * i) for i in range(5)]
+    if n == 'Electrodes': return [('tz', d) for d in (-.12, 0, .12)]
+    if n == 'Chariot': return [('tx', .325 * i) for i in range(5)]
     if n.startswith('Patte'): return [('rx', a) for a in (-17, 0, 17)]
     return []
 

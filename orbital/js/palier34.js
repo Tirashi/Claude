@@ -158,6 +158,15 @@ if(window.FUSEE){
       if(BL.length&&bal&&man){bal.updateMatrixWorld(true);man.updateMatrixWorld(true);BL.forEach((n,i)=>{if(!D0[i])return;PM[i].getWorldPosition(va);PB[i].getWorldPosition(vb);n.parent.worldToLocal(va);n.parent.worldToLocal(vb);
         n.position.copy(va);n.quaternion.setFromUnitVectors(D0[i],vb.sub(va).normalize())})}}})}}
 
+  // four à arc : les électrodes montent et descendent dans la cuve, le chariot porte la lingotière jusqu'au hall de sortie
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fourarc'||!r)return r;
+    let el=null,ch=null;g.traverse(n=>{if(n.name==='Electrodes'){el=n;n.userData.dyn=1}if(n.name==='Chariot'){ch=n;n.userData.dyn=1}});
+    const E0=el&&el.position.y,C0=ch&&ch.position.x,a0=r.anim;let te=0,tc=0;
+    // navette de 12 s : remplissage sous la rigole, aller (lissé), arrêt dans le hall, retour
+    const nav=u=>{const L=1.3,s=x=>x*x*(3-2*x);u%=12;return u<5?0:u<7.5?L*s((u-5)/2.5):u<9?L:L*(1-s((u-9)/3))};
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){te+=dt;tc+=dt}
+      if(el)el.position.y=E0+.12*Math.sin(te*.8)*(.7+.3*Math.sin(te*3.1));if(ch)ch.position.x=C0+nav(tc)}})}}
+
   // ---- icônes (de secours : les photos 3D des ressources n'existent pas encore pour ces objets) ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ34[it]&&it!=='paquet3'&&it!=='paquet4')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)};
     if(it==='acier'){c.fillStyle='#8d98a6';c.beginPath();c.moveTo(-r*.9,r*.3);c.lineTo(-r*.5,-r*.4);c.lineTo(r*.9,-r*.4);c.lineTo(r*.5,r*.3);c.closePath();c.fill();R_(-.9,.3,1.4,.3,'#5d6875')}
