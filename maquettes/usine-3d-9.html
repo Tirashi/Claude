@@ -186,15 +186,32 @@ const ROTV={'2,3':0,'1,2':Math.PI/2,'0,1':Math.PI,'0,3':-Math.PI/2};   // virage
 function formes(x,z){for(let d=-1;d<4;d++){const b=tapis.get(cle(x+(d<0?0:DX[d]),z+(d<0?0:DZ[d])));if(b)dessineTapis(b);}}
 function dessineTapis(b){const e=entreeDe(b);const forme=e==opp(b.d)?'droit':'virage';
   if(b.obj&&b.forme==forme&&b.e==e)return;b.forme=forme;b.e=e;
-  if(b.obj)S.remove(b.obj);let o;
-  if(forme=='droit'){o=clone('tapis');o.rotation.y=(b.d%2)?0:Math.PI/2;}
-  else{o=clone('virage');const ed=[e,b.d].sort().join(',');o.rotation.y=ROTV[ed];}
+  if(b.obj)S.remove(b.obj);let m;
+  if(forme=='droit'){m=clone('tapis');m.rotation.y=(b.d%2)?0:Math.PI/2;}
+  else{m=clone('virage');const ed=[e,b.d].sort().join(',');m.rotation.y=ROTV[ed];}
+  const o=new THREE.Group();o.add(m);const bd=new THREE.Mesh(geoBande(e,b.d),MAT_BANDE);bd.receiveShadow=true;o.add(bd);
   o.position.set(b.x+.5,0,b.z+.5);S.add(o);b.obj=o;if(!b.pop){b.pop=1;pop(o);}}
+// bande du tapis qui défile : une texture partagée dont on fait glisser le décalage
+let TEX_BANDE,MAT_BANDE;const GEO_BANDE={};const STRIES=3;
+function prepareBande(){const c=document.createElement('canvas');c.width=16;c.height=32;const g=c.getContext('2d');
+  g.fillStyle='#a3a2d6';g.fillRect(0,0,16,32);g.fillStyle='#b4b3e3';g.fillRect(0,8,16,2);g.fillStyle='#7d7cb3';g.fillRect(0,0,16,6);g.fillStyle='#6c6ba0';g.fillRect(0,0,1,32);g.fillRect(15,0,1,32);
+  TEX_BANDE=new THREE.CanvasTexture(c);TEX_BANDE.encoding=THREE.sRGBEncoding;TEX_BANDE.wrapS=TEX_BANDE.wrapT=THREE.RepeatWrapping;TEX_BANDE.magFilter=THREE.NearestFilter;TEX_BANDE.anisotropy=4;
+  MAT_BANDE=new THREE.MeshLambertMaterial({map:TEX_BANDE});}
+function geoBande(e,d){const k=e+','+d;if(GEO_BANDE[k])return GEO_BANDE[k];
+  const droit=e==opp(d),n=droit?1:10,y=droit?.404:.346,larg=droit?.62:.6,lon=droit?1:Math.PI/4;const pos=[],uv=[],idx=[];
+  const pt=t=>{const it={e,p:t};const v=posItem({x:-.5,z:-.5,d},it,new THREE.Vector3());return v;};
+  for(let i=0;i<=n;i++){const t=i/n,a=pt(t),b=pt(Math.min(1,t+.01)),c=pt(Math.max(0,t-.01));const tx=b.x-c.x,tz=b.z-c.z,l=Math.hypot(tx,tz);const nx=tz/l,nz=-tx/l;
+    pos.push(a.x+nx*larg/2,y,a.z+nz*larg/2,a.x-nx*larg/2,y,a.z-nz*larg/2);uv.push(0,t*lon*STRIES,1,t*lon*STRIES);
+    if(i<n){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  if(g.attributes.normal.getY(0)<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals();}
+  return GEO_BANDE[k]=g;}
 function posItem(b,it,v){ // position d'une marchandise dans sa case
   const e=it.e,d=b.d,cx=b.x+.5,cz=b.z+.5;const ax=cx+DX[e]*.5,az=cz+DZ[e]*.5,bx=cx+DX[d]*.5,bz=cz+DZ[d]*.5;
-  if(e==opp(d)){v.set(ax+(bx-ax)*it.p,HT,az+(bz-az)*it.p);return v;}
+  const hy=b.forme=='virage'?.41:.47;
+  if(e==opp(d)){v.set(ax+(bx-ax)*it.p,hy,az+(bz-az)*it.p);return v;}
   const ox=cx+(DX[e]+DX[d])*.5,oz=cz+(DZ[e]+DZ[d])*.5;let a0=Math.atan2(az-oz,ax-ox),a1=Math.atan2(bz-oz,bx-ox);let da=a1-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
-  const a=a0+da*it.p;v.set(ox+Math.cos(a)*.5,HT,oz+Math.sin(a)*.5);return v;}
+  const a=a0+da*it.p;v.set(ox+Math.cos(a)*.5,hy,oz+Math.sin(a)*.5);return v;}
 function suivant(b){const n=tapis.get(cle(b.x+DX[b.d],b.z+DZ[b.d]));return n&&n.d!=opp(b.d)?n:null;}
 const _v=new THREE.Vector3();
 function majTapis(dt){
@@ -362,7 +379,7 @@ function majBats(dt){
         if(b.prog>=1){b.prog=0;b.sortie.push(T.sortie);}}
       else{b.actif=false;manque=Object.entries(T.entrees).filter(([t,n])=>(b.stock[t]||0)<n).map(e=>e[0])[0];}}
     if(b.t=='centrale'&&!b.actif)manque='charbon';
-    if(b.t=='eolienne'&&b.obj.userData.pales)b.obj.userData.pales.rotation.z+=dt*2.2;
+    if(b.t=='eolienne'&&b.obj.userData.pales)b.obj.userData.pales.rotation.x-=dt*2.2;
     if(b.actif&&b.fumees.length&&rnd()<dt*(b.t=='centrale'?9:6))for(const p of b.fumees)emet(p.clone().add(new THREE.Vector3(0,.1,0)),b.t=='centrale'?'#6d6a68':'#d9d6d0',b.t=='centrale'?.7:.55);
     b.manque=manque;
     const ic=manque&&k>.05?(manque=='plein'||manque=='sortie'?ICT.plein:ICT.manque):(k<=.5&&(b.t=='four'||b.t=='atelier'||b.t=='foreuse')?ICT.energie:null);
@@ -516,13 +533,13 @@ function majHud(){while(histo.length&&histo[0]<temps-60)histo.shift();const parM
 // ---------------------------------------------------------------- boucle
 let avant=performance.now(),hudT=0;
 function boucle(){const now=performance.now();const dt=Math.min(.05,(now-avant)/1000);avant=now;temps+=dt;
-  majClavier(dt);placeCam();majBats(dt);majTapis(dt);majBras(dt,.6+.4*energie.k);majChantiers(dt);majFumee(dt);majPops(dt);
+  majClavier(dt);placeCam();if(TEX_BANDE)TEX_BANDE.offset.y=(TEX_BANDE.offset.y-VIT*STRIES*dt)%1;majBats(dt);majTapis(dt);majBras(dt,.6+.4*energie.k);majChantiers(dt);majFumee(dt);majPops(dt);
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.opacity=0;}
   hudT-=dt;if(hudT<=0){hudT=.25;majHud();}
   R.render(S,cam);requestAnimationFrame(boucle);}
 charge().then(()=>{
   ICT.manque=texIcone('!','#f6c445');ICT.plein=texIcone('■','#9ad0ff');ICT.energie=texIcone('⚡','#ff8a6a');
-  prepareItems();prepareFumee();
+  prepareItems();prepareFumee();prepareBande();
   usineDeDepart();construitSol();nature();
   barre(vignettes());choisir(null);
   document.getElementById('charge').remove();placeCam();boucle();
