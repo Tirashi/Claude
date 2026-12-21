@@ -29,3 +29,8 @@ Méthode de la maquette 4 (20/12) : la forme vient de Blender, les détails de N
 - `atelier7.py` : ce qui est commun (matériaux adoucis, bande de convoyeur qui défile, ventilateur, volant, dalle, rendu caméra inclinée + points du jeu projetés : fumées, portes, lampes, gyrophare, arcs).
 - `batiments7.py <nom> <sortie> [images] [échantillons]` : concasseur, centrale, entrepot, chevalement, garage, camion (8 directions). Environ 35 min pour tout à 36 échantillons.
 - `prepare8.py <sortie> <nom>=<dossier> ... tapis=<dossier>` : une planche WebP par modèle + `rendus.json` (le haut fourneau vient de `hf7.py`).
+
+## Vitrine Kenney (21/12)
+Les packs Factory Kit, City Kit (Industrial) et Car Kit de Kenney (CC0) se téléchargent par `https://kenney.nl/download-link/<hex de "assets/<slug>">` (en-têtes User-Agent et Referer), qui renvoie l'adresse du zip.
+- `vitrine_kenney.py` : `blender -b --python vitrine_kenney.py -- <pack/Models/GLB format> <sortie> [PPU=64]` rend chaque modèle seul sous l'angle du jeu (42°, vue « Standard » pour garder les couleurs de Kenney, 64 échantillons) et écrit `vitrine.json`.
+- `vitrine_page.py` : `python3 vitrine_page.py <sortie> "<Titre>=<dossier>" ...` étire, rogne et fabrique la page (`maquettes/usine-2d-vitrine/`). Pour l'artefact, les images sont mises en base64 dans une seule page.
