@@ -24,3 +24,8 @@ Méthode de la maquette 4 (20/12) : la forme vient de Blender, les détails de N
   Écrit aussi la place exacte des fumées (points 3D projetés). `blender -b --python hf7.py -- <sortie> 24 40` : environ 45 s par image.
 - `tapis7.py` : tapis droits (4 directions) et virages (8), 8 images par période de nervure, sans contour (il marquait les jointures). Quelques minutes.
 - `prepare7.py <rendus hf> <rendus tapis> <sortie>` : étirement, réduction à 96 px par case (le jeu affiche à moitié), couleurs relevées, planches WebP et `rendus.json`.
+
+## Maquette 8 : tous les bâtiments dans Blender
+- `atelier7.py` : ce qui est commun (matériaux adoucis, bande de convoyeur qui défile, ventilateur, volant, dalle, rendu caméra inclinée + points du jeu projetés : fumées, portes, lampes, gyrophare, arcs).
+- `batiments7.py <nom> <sortie> [images] [échantillons]` : concasseur, centrale, entrepot, chevalement, garage, camion (8 directions). Environ 35 min pour tout à 36 échantillons.
+- `prepare8.py <sortie> <nom>=<dossier> ... tapis=<dossier>` : une planche WebP par modèle + `rendus.json` (le haut fourneau vient de `hf7.py`).
