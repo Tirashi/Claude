@@ -364,8 +364,8 @@ const TYPES={
    p:[['sk:platform_large',22,22,0,0,0,1],['sk:hangar_smallA',4,4,0,-9.3],['sk:hangar_smallA',4,4,0,9.3,Math.PI],['sk:hangar_smallA',4,4,-9.3,0,Math.PI/2],['sk:hangar_smallA',4,4,9.3,0,-Math.PI/2],['sk:satelliteDish_large',3.4,3.4,-6.4,6.2,0,1,0,.57],['sk:machine_generatorLarge',3.2,3.2,6.4,-6.2,0,1,0,.57]]},
 };
 // recettes de l'assembleuse I (durées tirées des cadences d'Orbital Corp : 15, 10 et 10 / min)
-const REC1={engrenage:{nom:'engrenages',entrees:{lingot:2},sortie:'engrenage',n:1,duree:4},paquet1:{nom:'paquets de recherche I',entrees:{engrenage:2},sortie:'paquet1',n:1,duree:6},plaque:{nom:'plaques de fer',entrees:{lingot:3},sortie:'plaque',n:2,duree:12},beton:{nom:'béton',entrees:{calcaire:2},sortie:'beton',n:1,duree:4},
-  plaque2:{nom:'plaques laminées',entrees:{lingot:4},sortie:'plaque',n:3,duree:12,alt:1},engrenage2:{nom:'engrenages moulés',entrees:{lingot:3},sortie:'engrenage',n:2,duree:6,alt:1},beton2:{nom:'béton léger',entrees:{calcaire:3},sortie:'beton',n:2,duree:6,alt:1}};
+const REC1={engrenage:{nom:'engrenages',entrees:{lingot:2},sortie:'engrenage',n:1,duree:4},paquet1:{nom:'paquets de recherche I',entrees:{engrenage:2},sortie:'paquet1',n:1,duree:6},plaque:{nom:'plaques de fer',entrees:{lingot:3},sortie:'plaque',n:2,duree:8},beton:{nom:'béton',entrees:{calcaire:2},sortie:'beton',n:1,duree:4},
+  plaque2:{nom:'plaques laminées',entrees:{lingot:4},sortie:'plaque',n:3,duree:9,alt:1},engrenage2:{nom:'engrenages moulés',entrees:{lingot:3},sortie:'engrenage',n:2,duree:6,alt:1},beton2:{nom:'béton léger',entrees:{calcaire:3},sortie:'beton',n:2,duree:6,alt:1}};
 const recDe=b=>b.rec?REC1[b.rec]:TYPES[b.t];   // la recette suivie par un bâtiment
 const CATS=[['log','Logistique'],['ext','Extraction'],['usi','Usines'],['ene','Énergie'],['pro','Grands projets']];
 const bats=[];
@@ -379,8 +379,11 @@ function emprise(t,d){const T=TYPES[t];return d%2?[T.h,T.w]:[T.w,T.h];}
 function libreEmprise(x,z,w,h,surEau){for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=cle(x+i,z+j);if(x+i<0||z+j<0||x+i>=W||z+j>=H)return false;const o=occupe.get(k);if(o&&o.type!='arbre')return false;if(!surEau&&!terre(x+i,z+j))return false;}return true;}
 // repères jaunes aux quatre coins de la dalle, comme dans Orbital Corp
 function reperes(o,w,h){const l=Math.min(w,h)<4?.45:.8,m=mc(0xf2b632);for(const x of [-1,1])for(const z of [-1,1])for(const [a,b] of [[l,.1],[.1,l]]){const q=new THREE.Mesh(new THREE.BoxGeometry(a,.016,b),m);q.position.set(x*(w/2-.13-a/2),.01,z*(h/2-.13-b/2));q.receiveShadow=true;o.add(q);}}
+// le blanc de Kenney brûle au soleil : la dalle de l'ascenseur est assombrie, ses hangars un peu moins
+const GRIS={};
+function grise(o,col){o.traverse(n=>{if(!n.isMesh)return;const k=n.material.uuid+col;if(!GRIS[k]){GRIS[k]=n.material.clone();const q=GRIS[k].color;q.multiplyScalar(Math.max(q.r,q.g,q.b)-Math.min(q.r,q.g,q.b)>.2?.85:col);}n.material=GRIS[k];});}
 function modeleBat(t,d){const T=TYPES[t];const o=new THREE.Group();const anim={};
-  for(const [k,w,h,dx,dz,r,m,etage,y] of T.p){const c=clone(k);if(r)c.rotation.y=r;const g=ajuste(c,w,h,m||.94);g.position.set(dx,0,dz);
+  for(const [k,w,h,dx,dz,r,m,etage,y] of T.p){const c=clone(k);if(t=='site')grise(c,k=='sk:platform_large'?.42:.62);if(r)c.rotation.y=r;const g=ajuste(c,w,h,m||.94);g.position.set(dx,0,dz);
     if(etage){const b=boite(c);g.position.y=etage*(b.max.y-b.min.y)*.98;}if(y)g.position.y=y;o.add(g);
     equipe(k,c,anim);
     if(k=='fk:piston-round')anim.piston=(anim.piston||[]).concat(c.getObjectByName('arm')||[]);
@@ -436,6 +439,7 @@ function accepte(c,t){if(!c)return false;if(c.type=='tapis')return !c.noeud;if(c
   const E=recDe(c).entrees;if(E&&E[t])return (c.stock[t]||0)<E[t]*4;return false;}
 function prendre(a){const c=cible(a,'ar'),dst=cible(a,'av');if(!c||!dst||c.noeud)return null;
   if(c.type=='tapis'){for(let i=0;i<c.items.length;i++){const it=c.items[i];if(it.p>.25&&accepte(dst,it.t)&&(dst.type!='tapis'||libreSur(dst))){c.items.splice(i,1);return it;}}return null;}
+  if(c.type=='bat'&&TYPES[c.t].entrepot){const t=pieceSortie(a,c,dst);if(!t)return null;P.stock[t]--;c.ici[t]--;compteFlux(t,-1,'c');return {t,m:meshItem(t)};}
   if(c.type=='bat'&&c.pret&&c.nb>0&&accepte(dst,c.sorte)&&(dst.type!='tapis'||libreSur(dst))){if(passeSonTour(a,c))return null;a.pris=temps;c.nb--;return {t:c.sorte,m:meshItem(c.sorte)};}
   if(c.type=='bat'&&c.pret&&c.sortie.length&&accepte(dst,c.sortie[0])&&(dst.type!='tapis'||libreSur(dst))){if(passeSonTour(a,c))return null;a.pris=temps;const t=c.sortie.shift();return {t,m:meshItem(t)};}
   return null;}

@@ -23,7 +23,7 @@ kbd{font:inherit;font-size:11px;opacity:.65;border:1px solid currentColor;border
 #objectif{position:fixed;left:12px;top:78px;width:268px;padding:11px 13px;line-height:1.4}
 #objectif small{color:#7db8f0}#objectif h3{margin:8px 0 3px;font-size:16px;color:#f6c445}#objectif p{margin:0}#objectif .l{display:flex;gap:6px;align-items:center}#objectif .l span{flex:1}
 .radio{color:#b9c1cf;font-style:italic}
-#objectif button,.fcont button[data-ct],.fcont button[data-ferme],.fcont button[data-neuf]{background:#f6c445;color:#1c1c22;border-radius:7px;padding:4px 11px}
+#objectif button,.fcont button[data-ct],.fcont button[data-ferme],.fcont button[data-neuf],.fcont button[data-demo]{background:#f6c445;color:#1c1c22;border-radius:7px;padding:4px 11px}
 #bas{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#bas>*{pointer-events:auto}
 #cats{display:flex;gap:4px;padding:4px}.cat{padding:5px 11px;border-radius:7px;background:rgba(255,255,255,.05)}.cat:hover{background:rgba(255,255,255,.14)}.cat.actif{background:#f6c445;color:#1c1c22}
 #outils{display:flex;gap:6px;padding:6px;min-height:126px}.outil{width:112px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;padding:2px 3px 5px;cursor:pointer;text-align:center}
@@ -44,6 +44,9 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 #msg,#fete{position:fixed;left:50%;transform:translateX(-50%);padding:8px 14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6}#msg{bottom:206px}#fete{top:84px;font-size:18px;color:#1c1c22;background:#f6c445}#fete.on{opacity:1}
 #etiq{position:fixed;inset:0;pointer-events:none;overflow:hidden}#etiq div{position:absolute;transform:translate(-50%,-100%);font-size:12px;padding:1px 7px;border-radius:5px;background:rgba(22,26,34,.78);white-space:nowrap}#etiq div.vitrine{color:#8fd6ff}#etiq div.marche{color:#9fe58a}
 #charge{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:#20242c;z-index:9}
+#haut b,#haut small,#haut button,#stocks span,#energie{white-space:nowrap}#menus,#stocks,#energie{flex:none}#suivi{overflow:hidden}#suivi div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sel .garde.on{background:#f6c445;color:#1c1c22}
+@media(max-width:1360px){#haut{gap:7px}#haut .pan{padding:7px 9px}#stocks{gap:9px}#stocks small{display:none}#stocks .ico{width:22px;height:22px}#energie{width:128px}#suivi{min-width:0}#menus button{padding:6px 8px}#menus i{margin:0 1px}}
 @media(max-width:1180px){#suivi{display:none}.cartes{grid-template-columns:repeat(3,1fr)}}
 .cout .ico{width:17px!important;height:17px!important;vertical-align:-4px!important}
 </style></head><body>
@@ -64,5 +67,6 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 <script src="../lib/GLTFLoader.js"></script>
 <script src="usine-3d/batiments.js"></script>
 <script src="usine-3d/moteur11.js"></script>
+<script src="usine-3d/demo11.js"></script>
 <script src="usine-3d/partie11.js"></script>
 </body></html>

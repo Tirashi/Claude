@@ -3,7 +3,7 @@
 Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modèles de **Kenney** (CC0), Three.js. Historique des maquettes 1 à 9 : `IDEES.md`. Modèles et vitrine : `maquettes/usine-3d-10.html` ([artefact](https://claude.ai/artifact/FPWhi5HmGo3MHktHKvE7Mx)). **Maquette en cours : la 11**, le palier 1 jouable, `maquettes/usine-3d-11.html` ([artefact](https://claude.ai/artifact/XAePkCUFxDcHqH2pAnnGXp)).
 
 ## Maquette 11 (22/12, à juger)
-- Fichiers dans `maquettes/usine-3d/` : `batiments.js` (modèles, partagé avec la 10), `moteur11.js` (rendu, île, tapis, bras, courant, chantiers, drones), `partie11.js` (coûts, recherche, port, ascenseur, objectifs, sauvegarde, menus). Scripts classiques, même portée globale : deux fonctions du même nom s'écrasent.
+- Fichiers dans `maquettes/usine-3d/` : `batiments.js` (modèles, partagé avec la 10), `moteur11.js` (rendu, île, tapis, bras, courant, chantiers, drones), `demo11.js` (partie automatique), `partie11.js` (coûts, recherche, port, ascenseur, objectifs, sauvegarde, menus). Scripts classiques, même portée globale : deux fonctions du même nom s'écrasent.
 - Île de 210 × 140 cases (deux fois la surface de la 10), vide : un hangar, le chantier de l'ascenseur, l'emplacement du port. Les gisements des paliers suivants sont visibles.
 - Départ : 260 plaques, 130 bétons, 90 engrenages. Hangar : 400 places par sorte, stock commun aux hangars.
 - Essayé dans cette maquette, à confirmer : drones **sans limite de portée** (16 pièces par voyage) ; tapis, bras et poteaux posés dès que le stock le permet ; gros bâtiments en hologramme bleu qui montent à mesure des livraisons ; plans posés sans matériaux ; priorité à un chantier ; démolition remboursée en entier ; les bras ne consomment pas de courant.
@@ -12,6 +12,11 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Port : 3 contrats (Sablonne, chantier naval du Cap, Mines du Sud), chacun donne à choisir une recette alternative ou un bonus.
 - Dix objectifs en messages radio du Contrôle. Fin : les fondations livrées, le premier segment du halo s'allume et la tour sort de terre.
 - Quand plusieurs bras vident une machine, ils se servent chacun leur tour. Tapis et marchandises sont dessinés par instances. Une petite usine de 26 bâtiments coûte environ 1 800 appels de dessin, ombres comprises : fluidité à vérifier sur le PC de l'utilisateur.
+- **Partie complète jouée par Claude le 22/12** (palier 1 fini en 33 minutes de jeu), défauts corrigés :
+  - un bras posé contre un hangar **en sort la pièce choisie** et garde une réserve (0, 50, 100 ou 200, 50 par défaut) ; un hangar ne rend que ce qui est entré chez lui, pour que deux hangars ne remplacent pas les tapis ;
+  - plaques à 15 / min au lieu de 10 (laminées : 20) ;
+  - la recette se choisit pendant le chantier ; bandeau du haut sur une ligne dès 1024 px ; dalle de l'ascenseur moins blanche.
+- **« Regarder une partie »** (objectif de départ et Aide) : `demo11.js` rejoue le palier 1 avec les vrais outils, en 3 min 35 (29 minutes de jeu). La partie du joueur n'est pas touchée. Sert aussi de test : `JOURNAL_DEMO` note tout ce qui n'a pas pu être posé.
 - Manque : petit bac sur tapis, sons, annuler (Ctrl+Z), mini-carte.
 
 ## Décidé avec l'utilisateur
