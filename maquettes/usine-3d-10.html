@@ -30,6 +30,13 @@ canvas{display:block}
 #aide b{color:#f6c445}
 #essai{position:fixed;left:12px;top:78px;font-size:12.5px;display:flex;flex-direction:column;gap:5px;width:150px}
 #essai b{color:#f6c445}#essai span{padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.07);cursor:pointer}#essai span:hover{background:rgba(255,255,255,.16)}#essai span.on{background:#f6c445;color:#1c1c22}
+#essai button,#choix button{font:inherit;color:#1c1c22;background:#f6c445;border:0;border-radius:7px;padding:6px 9px;cursor:pointer}#essai button{margin-top:4px;text-align:left}
+#choix{position:fixed;inset:0;z-index:5;display:none;background:rgba(14,17,23,.55);align-items:center;justify-content:center;padding:16px}#choix.ouvert{display:flex}
+#choix .cadre{background:#1c212b;border-radius:14px;padding:16px 18px;width:min(1040px,100%);max-height:100%;overflow:auto}
+#choix .tete{display:flex;gap:8px;align-items:center}#choix h2{margin:0;flex:1;font-size:19px}#choix p{margin:6px 0 12px;font-size:13.5px;color:#b9c1cf}
+#cxRoles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#cxModeles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+#choix .c{background:#2a303c;border:2px solid transparent;border-radius:10px;padding:6px 8px 8px;cursor:pointer;text-align:center;font-size:13px}#choix .c:hover{background:#343b49}#choix .c.on{border-color:#f6c445}
+#cxRoles .c{display:flex;gap:8px;align-items:center;text-align:left}#cxRoles img{width:52px;height:52px}#cxRoles small{display:block;color:#9aa4b5;font-size:11.5px}#cxModeles img{width:100%;max-width:140px;aspect-ratio:1}
 #fiche{position:fixed;pointer-events:none;font-size:12.5px;padding:8px 11px;display:none;max-width:330px;line-height:1.45}
 #fiche h4{margin:0 0 3px;font-size:14px;color:#f6c445}
 #fiche .rec{margin:2px 0;padding-left:8px;border-left:2px solid #f6c445}
@@ -51,7 +58,8 @@ canvas{display:block}
 </div>
 <div class="pan" id="essai"><b>Animations à juger</b>
   <span data-v="fonderie">Fonderie</span><span data-v="asm1">Assembleuse I</span><span data-v="depot">Hangar</span><span data-v="port">Port</span><span data-v="site">Ascenseur</span>
-  <b>Courant</b><span data-c="1" class="on">Normal</span><span data-c=".35">Faible</span><span data-c="0">Coupé</span></div>
+  <b>Courant</b><span data-c="1" class="on">Normal</span><span data-c=".35">Faible</span><span data-c="0">Coupé</span><button id="btChoix">Choisir drones et véhicules</button></div>
+<div id="choix"><div class="cadre"><div class="tete"><h2>Drones et véhicules</h2><button id="cxCopie">Copier mes choix</button><button id="cxFerme">Fermer</button></div><p>Clique un rôle, puis le modèle qui doit le tenir. Le changement se voit aussitôt autour du hangar.</p><div id="cxRoles"></div><div id="cxModeles"></div></div></div>
 <div class="pan" id="aide">
   <b>Caméra</b> : glisser = déplacer · clic droit = tourner · molette = zoom · ZQSD / flèches · A / E tournent<br>
   <b>Survol</b> : la fiche d'un bâtiment donne ses recettes (celles d'Orbital Corp) et les modèles Kenney utilisés. <b>L</b> affiche ou cache les noms.<br>
@@ -96,16 +104,16 @@ function bruit(x,z){const s=Math.sin(x*.21+z*.13)*.5+Math.sin(x*.07-z*.19)*.8+Ma
 const PACKS={fk:'factory-kit',ci:'city-kit-industrial',ck:'car-kit',sk:'space-kit',nk:'nature-kit',rd:'city-kit-roads',wc:'watercraft-kit',sv:'survival-kit',ss:'space-station-kit'};
 const NOMS_PACKS={fk:'Factory Kit',ci:'City Kit Industrial',ck:'Car Kit',sk:'Space Kit',nk:'Nature Kit',rd:'City Kit Roads',wc:'Watercraft Kit',sv:'Survival Kit',ss:'Space Station Kit'};
 const LISTE={
- fk:['conveyor-stripe-sides','conveyor-stripe-corner','conveyor-stripe-junction-t','conveyor-stripe-cross','conveyor-bars-stripe-high','robot-arm-a','machine-fortified','hopper-high-round','hopper-high-square','piston-round','cog-a','crane','box-large','door-wide-closed','cone','scanner-high','machine-connection-pipe'],
+ fk:['conveyor-stripe-sides','conveyor-stripe-corner','conveyor-stripe-junction-t','conveyor-stripe-cross','conveyor-bars-stripe-high','robot-arm-a','machine-fortified','hopper-high-round','hopper-high-square','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed','cone','scanner-high','machine-connection-pipe'],
  ci:['building-b','building-c','building-e','building-f','building-g','building-h','building-k','building-l','building-n','building-q','building-r','building-s','building-t','chimney-large','chimney-medium','detail-tank-large','windmill','solar-panel-landscape-group','water-tower'],
- ck:['truck','truck-flat','tractor-shovel'],
- sk:['hangar_roundA','hangar_roundB','hangar_roundGlass','hangar_smallA','machine_generator','machine_generatorLarge','machine_barrel','machine_barrelLarge','machine_wireless','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','pipe_straight','pipe_ring','rock_crystalsLargeA','craterLarge','craft_speederA'],
+ ck:['truck','truck-flat','tractor-shovel','tractor','delivery','delivery-flat','garbage-truck','van','suv','firetruck'],
+ sk:['hangar_roundA','hangar_roundB','hangar_roundGlass','hangar_smallA','machine_generator','machine_generatorLarge','machine_barrel','machine_barrelLarge','machine_wireless','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','pipe_straight','pipe_ring','rock_crystalsLargeA','craterLarge','craft_speederA','craft_speederB','craft_speederC','craft_speederD','craft_racer','craft_cargoA','craft_cargoB','craft_miner','rover'],
  nk:['tree_default','tree_oak','tree_pineDefaultA','tree_pineRoundC','tree_tall','tree_detailed','tree_fat','tree_cone','rock_largeA','rock_largeC','rock_tallC','stone_largeB','stone_tallC','cliff_block_rock','cliff_large_rock','plant_bushLarge','plant_bush','log_stackLarge','log_large','stump_round','flower_yellowA','flower_redA','grass_large'],
  rd:['tile-low','electricity-pole','electricity-pole-wide','construction-cone'],
  wc:['ship-cargo-a','boat-tug-a','boat-fishing-small','cargo-container-a','cargo-container-b','cargo-container-c','cargo-pile-a','buoy'],
 
  sv:['workbench','resource-wood','box-large'],
- ss:['container-tall','skip-rocks']};
+ ss:['container-tall','container-flat','skip-rocks']};
 const MOD={},PACK_DE={};
 function charge(){const lo=new THREE.GLTFLoader();const B=window.U10_B64||{};const dec=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
   const tout=[];for(const p in LISTE)for(const n of LISTE[p])tout.push([p,n]);let n=0;
@@ -454,15 +462,17 @@ function chantier(b){const g=new THREE.Group();const [w,h]=[b.w,b.h];
   for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){const p=clone('rd:construction-cone');const pb=boite(p);p.scale.multiplyScalar(.35/(pb.max.x-pb.min.x));p.position.set((i-.5)*(w-.3),0,(j-.5)*(h-.3));g.add(p);}
   if(w*h>=4){const gr=ajuste(clone('fk:crane'),1.2,1.2,1);gr.scale.multiplyScalar(1.6);gr.position.set(w/2+.4,0,-h/2+.4);g.add(gr);g.userData.grue=gr.getObjectByName('arm');}
   g.position.set(b.x+w/2,0,b.z+h/2);S.add(g);b.chantier=g;b.attend=true;chantiers.push(b);}
-function poseVehicule(k,x,z,ang){const o=clone(k);const b=boite(o);const s=1.55/(b.max.z-b.min.z);o.scale.setScalar(s);o.position.y=-b.min.y*s;
-  const g=new THREE.Group();g.add(o);g.position.set(x,0,z);g.rotation.y=ang;S.add(g);
-  const roues=[];o.traverse(n=>{if(/wheel/.test(n.name))roues.push(n);});
-  const v={g,roues,chemin:[],etat:'garé',maison:new THREE.Vector3(x,0,z),angMaison:ang,pelle:o.getObjectByName('shovel')};vehicules.push(v);return v;}
+function habilleVehicule(v,k){if(v.o)v.g.remove(v.o);const o=clone(k);const b=boite(o);const s=1.55/(b.max.z-b.min.z);o.scale.setScalar(s);const c=boite(o);o.position.set(-(c.min.x+c.max.x)/2,-c.min.y,-(c.min.z+c.max.z)/2);
+  v.g.add(o);v.o=o;v.roues=[];o.traverse(n=>{if(/wheel/.test(n.name))v.roues.push(n);});v.pelle=o.getObjectByName('shovel');}
+function poseVehicule(role,x,z,ang){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ang;S.add(g);
+  const v={g,role,chemin:[],etat:'garé',maison:new THREE.Vector3(x,0,z),angMaison:ang};habilleVehicule(v,CHOIX[role]);vehicules.push(v);return v;}
 function route(de,vers){return [new THREE.Vector3(vers.x,0,de.z),vers.clone()];}
+// un chantier ne se termine pas avant la caisse que son drone lui apporte
+const caisseEnRoute=b=>bats.some(h=>h.drones&&h.drones.some(d=>d.but==b&&['charge','monte','va','descend','livre'].includes(d.etat)));
 function majChantiers(dt){
   for(const b of chantiers){if(b.attend){const v=vehicules.find(v=>v.etat=='garé');if(v){b.attend=false;b.vehicule=v;v.etat='va';
         const but=new THREE.Vector3(b.x+b.w/2,0,b.z+b.h+.9);v.chemin=route(v.g.position,but);}}
-    else if(b.vehicule&&b.vehicule.etat=='travaille'){b.montee=Math.min(1,b.montee+dt/4.5);b.obj.position.y=(-b.haut-.05)*(1-lisse(b.montee))+(TYPES[b.t].nu?0:HPAD())*lisse(b.montee);
+    else if(b.vehicule&&b.vehicule.etat=='travaille'){if(b.montee<.6||!caisseEnRoute(b))b.montee=Math.min(1,b.montee+dt/4.5);b.obj.position.y=(-b.haut-.05)*(1-lisse(b.montee))+(TYPES[b.t].nu?0:HPAD())*lisse(b.montee);
       if(b.chantier.userData.grue)b.chantier.userData.grue.rotation.y+=dt*.8;
       if(b.montee>=1){b.pret=true;S.remove(b.chantier);if(b.dalleAFaire){dalle(b.x,b.z,b.w,b.h);poseDalles();}const v=b.vehicule;v.etat='rentre';v.chemin=route(v.g.position,v.maison);b.vehicule=null;}}}
   for(let i=chantiers.length-1;i>=0;i--)if(chantiers[i].pret)chantiers.splice(i,1);
@@ -621,18 +631,58 @@ function majAscenseur(b,u,dt){const k=energie.k;b.tAsc=(b.tAsc||0)+dt*k;
   for(const c of u.cabines){const t=(b.tAsc+c.t0)%22;   // la caisse sort du quai, la cabine la prend, monte, redescend
     const zc=t<3.4?7.2-t*1.12:3.4;c.caisse.visible=t<3.7;c.caisse.position.z=zc;
     const Y=.57;let y=Y;if(t>4.5&&t<20.5){const p=(t-4.5)/16;y=Y+78*lisse(p<.55?p/.55:Math.max(0,1-(p-.55)/.45));}c.cab.position.y=y;}}
+// ---------------------------------------------------------------- drones et véhicules au choix
+const ROLES={dBat:['Drone','Construction','Porte les caisses sur les chantiers'],dEnt:['Drone','Entretien','Visite et répare les bâtiments'],dTra:['Drone','Transport','Livre des caisses aux usines'],
+  vMat:['Véhicule','Matériaux','Livre les matériaux des chantiers'],vTer:['Véhicule','Terrassement','Prépare le sol des chantiers'],vEnt:['Véhicule','Renfort','Troisième équipe de chantier']};
+const COUL_ROLE={dBat:0xffb02e,dEnt:0x4f9be8,dTra:0x47b872};
+const CAT_DRONES=[['drone','Drone à hélices (assemblé)'],['sk:craft_speederA','Speeder A'],['sk:craft_speederB','Speeder B'],['sk:craft_speederC','Speeder C'],['sk:craft_speederD','Speeder D'],['sk:craft_racer','Racer'],['sk:craft_cargoA','Cargo A'],['sk:craft_cargoB','Cargo B'],['sk:craft_miner','Mineur']];
+const CAT_VEHIC=[['ck:truck-flat','Pick-up à plateau'],['ck:truck','Pick-up'],['ck:tractor-shovel','Tractopelle'],['ck:tractor','Tracteur'],['ck:delivery','Fourgon de livraison'],['ck:delivery-flat','Camion à plateau'],['ck:garbage-truck','Camion-benne'],['ck:van','Van'],['ck:suv','Tout-terrain'],['ck:firetruck','Camion de pompiers'],['sk:rover','Rover']];
+const DEFAUT={dBat:'drone',dEnt:'drone',dTra:'drone',vMat:'ck:truck-flat',vTer:'ck:tractor-shovel',vEnt:'ck:truck'};
+const CHOIX=Object.assign({},DEFAUT);
+try{const c=JSON.parse(localStorage.getItem('usine10.choix')||'{}');for(const k in DEFAUT)if((k[0]=='d'?CAT_DRONES:CAT_VEHIC).some(m=>m[0]==c[k]))CHOIX[k]=c[k];}catch(e){}
+// une pièce de Kenney ramenée à une taille donnée (plus grande dimension) et centrée
+function piece(o,t){const b=boite(o),v=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),s=t/Math.max(v.x,v.y,v.z);const g=new THREE.Group();o.position.sub(c);const h=new THREE.Group();h.add(o);h.scale.setScalar(s);g.add(h);return g;}
+// drone à quatre hélices : cuve du Space Station Kit, moteurs du Factory Kit, hélices = pales de l'éolienne du City Kit Industrial
+function fabriqueDrone(col){const g=new THREE.Group(),gris=mat3(0x5b5f78),clair=mat3(0xe9e9ef),coul=mat3('#'+col.toString(16).padStart(6,'0')),noir=mat3(0x20222b);
+  const bloc=(w,h,l,x,y,z,m,ry)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);b.position.set(x,y,z);if(ry)b.rotation.y=ry;b.castShadow=true;g.add(b);return b;};
+  const corps=piece(clone('ss:container-flat'),.86),v=boite(corps).getSize(new THREE.Vector3());if(v.x>v.z)corps.rotation.y=Math.PI/2;corps.position.y=.42;g.add(corps);
+  for(const a of [1,-1])bloc(.1,.08,1.56,0,.5,0,gris,a*Math.PI/4);
+  bloc(.3,.12,.36,0,.63,.02,clair);bloc(.16,.05,.2,0,.71,.02,coul);
+  const oeil=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.1,8),noir);oeil.rotation.x=Math.PI/2;oeil.position.set(0,.42,-.45);g.add(oeil);
+  const iris=new THREE.Mesh(new THREE.CircleGeometry(.06,8),new THREE.MeshBasicMaterial({color:0x8fe3ff}));iris.rotation.y=Math.PI;iris.position.set(0,.42,-.505);g.add(iris);
+  for(const x of [-.36,.36]){bloc(.06,.05,.82,x,.025,0,gris);for(const z of [-.24,.24]){const j=bloc(.045,.36,.045,x*.82,.2,z,gris);j.rotation.z=x>0?.34:-.34;}}   // patins
+  const pince=bloc(.3,.05,.3,0,.2,0,coul);pince.name='pince';
+  const helices=[];for(const x of [-.55,.55])for(const z of [-.55,.55]){const m=piece(clone('fk:piston-thin-round'),.24);m.position.set(x,.54,z);g.add(m);
+    const an=new THREE.Mesh(new THREE.TorusGeometry(.36,.032,5,14),coul);an.rotation.x=Math.PI/2;an.position.set(x,.6,z);an.castShadow=true;g.add(an);
+    const pal=MOD['ci:windmill'].getObjectByName('blades').clone(true);pal.position.set(0,0,0);pal.rotation.set(0,0,0);pal.traverse(o=>{if(o.isMesh)o.material=clair;});
+    const p=piece(pal,.62),axe=new THREE.Group();p.rotation.z=Math.PI/2;axe.add(p);axe.position.set(x,.67,z);g.add(axe);
+    const flou=new THREE.Mesh(new THREE.CircleGeometry(.33,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));flou.rotation.x=-Math.PI/2;flou.position.set(x,.675,z);g.add(flou);
+    helices.push({axe,flou,sens:x*z>0?1:-1});}
+  g.userData.helices=helices;return g;}
+function modeleDrone(k,role){if(k=='drone')return fabriqueDrone(COUL_ROLE[role]||0xffb02e);const o=clone(k),q=boite(o);o.scale.multiplyScalar(1.5/(q.max.x-q.min.x));const b=boite(o);o.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);const g=new THREE.Group();g.add(o);return g;}
+function habilleDrone(d){if(d.corps)d.o.remove(d.corps);d.corps=modeleDrone(CHOIX[d.role],d.role);d.o.add(d.corps);}
+// les hélices se lancent avant le décollage et s'arrêtent après l'atterrissage ; le drone penche vers l'avant quand il file
+function animeDrone(d,dt){const p=d.o.position,vh=d.px==null?0:Math.hypot(p.x-d.px,p.z-d.pz)/Math.max(dt,.001);d.px=p.x;d.pz=p.z;
+  d.penche=(d.penche||0)+(Math.min(.3,vh*.055)-(d.penche||0))*Math.min(1,dt*2.5);d.corps.rotation.x=-d.penche;
+  d.tours=(d.tours||0)+((d.etat=='pose'?0:1)-(d.tours||0))*Math.min(1,dt*1.8);
+  for(const h of d.corps.userData.helices||[]){h.axe.rotation.y+=h.sens*d.tours*24*dt;h.flou.material.opacity=d.tours*d.tours*.22;}}
+function changeModele(role,k){CHOIX[role]=k;try{localStorage.setItem('usine10.choix',JSON.stringify(CHOIX));}catch(e){}
+  for(const b of bats)if(b.drones)for(const d of b.drones)if(d.role==role)habilleDrone(d);
+  for(const v of vehicules)if(v.role==role)habilleVehicule(v,k);}
+
+// ---------------------------------------------------------------- hangar
 // hangar : la porte se lève, une caisse sort jusqu'à l'aire d'envol, le drone l'emporte, la dépose et revient se poser
 function majHangar(b,u,dt){
   const cx=b.x+b.w/2,cz=b.z+b.h/2,fx=DX[b.d],fz=DZ[b.d],pt=(co,av,y)=>new THREE.Vector3(cx+fx*av+fz*co,y,cz+fz*av-fx*co);
   const cap=Math.atan2(fx,fz)+Math.PI,tourne=(o,a,v)=>{a-=o.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));o.rotation.y+=a*Math.min(1,dt*v);};
   // le tas de caisses dehors suit le stock (une caisse pour cinq pièces)
   let n=0;for(const k in compte)if(ITEMS[k])n+=compte[k];n=Math.min(u.pile.length,Math.ceil(n/5));u.pile.forEach((g,i)=>g.visible=i<n);
-  if(!b.drones)b.drones=PADS.map((co,i)=>{const o=clone('sk:craft_speederA');const q=boite(o);const gg=new THREE.Group();o.scale.multiplyScalar(1.5/(q.max.x-q.min.x));const q2=boite(o);o.position.set(-(q2.min.x+q2.max.x)/2,-q2.min.y,-(q2.min.z+q2.max.z)/2);gg.add(o);S.add(gg);
-    const caisse=pose('fk:box-large',.7,.7,0,0,0);caisse.visible=false;S.add(caisse);const base=pt(co,2.5,.3);gg.position.copy(base);gg.rotation.y=cap;return {o:gg,caisse,base,co,i,porte:u.rideaux[i].g.position.x,etat:'pose',t:1.5+i*4,v:0};});
+  if(!b.drones)b.drones=PADS.map((co,i)=>{const gg=new THREE.Group();S.add(gg);
+    const caisse=pose('fk:box-large',.7,.7,0,0,0);caisse.visible=false;S.add(caisse);const base=pt(co,2.5,.3);gg.position.copy(base);gg.rotation.y=cap;const d={o:gg,role:['dBat','dEnt','dTra'][i],caisse,base,co,i,porte:u.rideaux[i].g.position.x,etat:'pose',t:1.5+i*4,v:0};habilleDrone(d);return d;});
   for(const d of b.drones){const p=d.o.position,r=u.rideaux[d.i];d.t-=dt;let ouvre=0;
     const vole=(but,vm)=>{const dx=but.x-p.x,dy=but.y-p.y,dz=but.z-p.z,L=Math.hypot(dx,dy,dz);d.v+=(Math.min(vm,.4+L*1.8)-d.v)*Math.min(1,dt*3);const q=d.v*dt;if(Math.hypot(dx,dz)>.4)tourne(d.o,Math.atan2(dx,dz)+Math.PI,3.5);if(L<=q+.02){p.copy(but);return true;}p.x+=dx/L*q;p.y+=dy/L*q;p.z+=dz/L*q;return false;};
-    if(d.etat=='pose'){tourne(d.o,cap,3);if(d.t<=0&&energie.k>.05){const but=chantiers.find(c=>!c.attend)||(()=>{const l=bats.filter(c=>c!=b&&c.pret&&!TYPES[c.t].nu&&!['site','port','tour'].includes(c.t)&&Math.hypot(c.x-b.x,c.z-b.z)<34);return l[Math.floor(rnd()*l.length)];})();
-        if(!but){d.t=3;continue;}d.but=but;d.etat='charge';d.t=4.6;}}
+    if(d.etat=='pose'){tourne(d.o,cap,3);if(d.t<=0&&energie.k>.05){const but=d.role=='dBat'?chantiers.find(c=>!c.caisse&&!c.pret):(()=>{const l=bats.filter(c=>c!=b&&c.pret&&!TYPES[c.t].nu&&!['site','port','tour'].includes(c.t)&&Math.hypot(c.x-b.x,c.z-b.z)<34);return l[Math.floor(rnd()*l.length)];})();
+        if(!but){d.t=d.role=='dBat'?.3:3;}else{if(d.role=='dBat')but.caisse=true;d.but=but;d.etat='charge';d.t=4.6;}}}
     else if(d.etat=='charge'){ouvre=d.t>1?1:0;vole({x:d.base.x,y:1.35,z:d.base.z},1.2);const e=lisse(Math.max(0,Math.min(1,(3.6-d.t)/2.4)));   // le drone se soulève, la caisse glisse dessous
       d.caisse.visible=d.t<3.8;d.caisse.position.copy(pt(d.porte+(d.co-d.porte)*e,-.1+2.6*e,.06+.24*lisse(Math.min(1,e*2.5))));d.caisse.rotation.y=cap;
       if(d.t<=0){d.etat='monte';d.v=0;}}
@@ -645,7 +695,7 @@ function majHangar(b,u,dt){
       else if(d.etat=='rentre'){if(vole({x:d.base.x,y:alt,z:d.base.z},5.5))d.etat='atterrit';}
       else if(d.etat=='atterrit'){tourne(d.o,cap,3);if(vole(d.base,2)){d.etat='pose';d.t=2+rnd()*5;}}
       if(d.caisse.visible){const l=d.etat=='livre'?1-d.t/1.4:0;d.caisse.position.set(p.x,p.y-.42-l*1.3,p.z);d.caisse.rotation.y=d.o.rotation.y;d.caisse.scale.setScalar(Math.max(.05,1-l*.95));}}
-    r.o+=Math.max(-1.4*dt,Math.min(1.4*dt,ouvre-r.o));r.g.scale.y=1-.9*lisse(r.o);}}
+    animeDrone(d,dt);r.o+=Math.max(-1.4*dt,Math.min(1.4*dt,ouvre-r.o));r.g.scale.y=1-.9*lisse(r.o);}}
 
 // ---------------------------------------------------------------- petite animation d'apparition
 const pops=[];function pop(o){o.scale.multiplyScalar(.01);pops.push({o,t:0,s:o.scale.x*100});}
@@ -693,7 +743,7 @@ function ile(){const V={vitrine:true};
   poseBateau('wc:boat-fishing-small',16,84,2.4,.6);poseBateau('wc:boat-fishing-small',96,88,2.4,2);poseBateau('wc:boat-fishing-small',138,56,2.4,1.2);
   for(const [x,z] of [[36,86],[62,87],[120,74],[142,64]])poseBateau('wc:buoy',x,z,.8,0);
   // camions de chantier près du hangar
-  poseVehicule('ck:truck-flat',47,58.6,0);poseVehicule('ck:tractor-shovel',49.2,58.6,0);poseVehicule('ck:truck',51.4,58.6,0);
+  poseVehicule('vMat',47,58.6,0);poseVehicule('vTer',49.2,58.6,0);poseVehicule('vEnt',51.4,58.6,0);
   poseDalles();
 }
 
@@ -737,6 +787,23 @@ function oriente(){if(!fantome)return;if(outil=='tapis'){fantome.userData.t.rota
 document.querySelectorAll('#essai span').forEach(e=>e.onclick=()=>{
   if(e.dataset.v){const b=bats.find(b=>b.t==e.dataset.v);if(b)Object.assign(vue,{x:b.x+b.w/2,z:b.z+b.h/2,dist:{depot:32,port:46,site:75}[b.t]||20,yaw:{depot:.75,port:.25,site:.6}[b.t]||.35,pitch:{depot:.6,port:.6,site:.36}[b.t]||.8});}
   else{courant=+e.dataset.c;document.querySelectorAll('#essai [data-c]').forEach(o=>o.classList.toggle('on',o==e));}});
+// ---------------------------------------------------------------- écran de choix
+const VCHOIX={};let roleAct='dBat';const elChoix=document.getElementById('choix');
+function photosChoix(){if(VCHOIX.fait)return;VCHOIX.fait=1;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(280,280);r.outputEncoding=THREE.sRGBEncoding;
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x887766,.8));const l=new THREE.DirectionalLight(0xffffff,.9);l.position.set(-3,6,4);sc.add(l);const c=new THREE.PerspectiveCamera(26,1,.1,100);
+  const photo=(cle,o,ry)=>{const g=new THREE.Group();g.add(o);o.rotation.y=ry;sc.add(g);const b=boite(g),s=b.getSize(new THREE.Vector3()).length(),ce=b.getCenter(new THREE.Vector3());c.position.set(ce.x+s*.9,ce.y+s*1.05,ce.z+s*1.6);c.lookAt(ce);r.render(sc,c);VCHOIX[cle]=r.domElement.toDataURL();sc.remove(g);};
+  for(const role of ['dBat','dEnt','dTra'])photo('drone'+role,modeleDrone('drone',role),Math.PI);
+  for(const [k] of CAT_DRONES.slice(1))photo(k,modeleDrone(k),Math.PI);for(const [k] of CAT_VEHIC)photo(k,clone(k),0);r.dispose();r.forceContextLoss();}
+const imgDe=(k,role)=>VCHOIX[k=='drone'?'drone'+role:k],nomDe=k=>[...CAT_DRONES,...CAT_VEHIC].find(m=>m[0]==k)[1];
+function dessineChoix(){document.getElementById('cxRoles').innerHTML=Object.entries(ROLES).map(([k,[t,n,x]])=>`<div class="c${k==roleAct?' on':''}" data-r="${k}" title="${x}"><img alt="" src="${imgDe(CHOIX[k],k)}"><span>${t} : ${n}<small>${nomDe(CHOIX[k])}</small></span></div>`).join('');
+  document.getElementById('cxModeles').innerHTML=(roleAct[0]=='d'?CAT_DRONES:CAT_VEHIC).map(([k,n])=>`<div class="c${CHOIX[roleAct]==k?' on':''}" data-k="${k}"><img alt="" src="${imgDe(k,roleAct[0]=='d'?roleAct:'')}">${n}</div>`).join('');}
+document.getElementById('btChoix').onclick=()=>{photosChoix();dessineChoix();elChoix.classList.add('ouvert');};
+document.getElementById('cxFerme').onclick=()=>{elChoix.classList.remove('ouvert');document.querySelector('#essai [data-v=depot]').click();};
+elChoix.onclick=e=>{const c=e.target.closest('.c');if(!c){if(e.target==elChoix)elChoix.classList.remove('ouvert');return;}if(c.dataset.r)roleAct=c.dataset.r;else changeModele(roleAct,c.dataset.k);dessineChoix();};
+document.getElementById('cxCopie').onclick=e=>{const t=Object.entries(ROLES).map(([k,[a,n]])=>`${a} ${n} : ${nomDe(CHOIX[k])}`).join('\n'),b=e.target,ok=x=>{b.textContent=x;setTimeout(()=>b.textContent='Copier mes choix',1800);};
+  const secours=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const o=document.execCommand('copy');a.remove();ok(o?'Copié':'Copie refusée');};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>ok('Copié'),secours);else secours();};
+addEventListener('keydown',e=>{if(e.key=='Escape')elChoix.classList.remove('ouvert');});
 // ---------------------------------------------------------------- souris
 const ray=new THREE.Raycaster(),plan=new THREE.Plane(new THREE.Vector3(0,1,0),0),souris=new THREE.Vector2();
 function caseSous(e){souris.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(souris,cam);const p=new THREE.Vector3();if(!ray.ray.intersectPlane(plan,p))return null;return [Math.floor(p.x),Math.floor(p.z),p];}
