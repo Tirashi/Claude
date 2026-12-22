@@ -7,7 +7,8 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - **Assembler plusieurs modèles** quand un seul ne suffit pas (22/12 : hangar, port, ascenseur, foreuse, tour logistique, drones).
 - **Une animation informe** : elle suit la production, ralentit quand le courant faiblit, s'arrête quand la machine est bloquée. Pas de tremblement.
 - Drone à hélices assemblé : « très bien » (22/12). Train et route retirés.
-- **Deux étages, sol et orbite** : « ça me tente bien » (22/12) ; fonctionnement à définir ensemble (questions ci-dessous).
+- **Deux étages, sol et orbite** : retenu le 22/12 ; en orbite, une **station où l'on bâtit** soi-même (pas un écran de gestion). Détails à définir ensemble (propositions ci-dessous).
+- **Les aires et les bacs de stockage restent des tampons** sur les lignes de production (22/12) : leur contenu n'est jamais mis en commun ni pris par les chantiers. Il manque encore un petit bac à poser sur un tapis.
 - Repères jaunes aux coins des dalles, comme dans Orbital Corp ; peu ou pas d'entonnoirs.
 - Le croisement de tapis est remplacé par un **pont de tapis** (3 à 8 cases). Retirés : barques de pêche, drones d'entretien et de transport.
 - Gardés tels quels : hangar, tour logistique, éolienne, champ solaire, poteau, ascenseur (à améliorer plus tard), drone de construction, cargo, bouée, forêt, plage.
@@ -44,7 +45,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Énergie d'en haut : panneaux sans nuit ; elle peut redescendre par le câble plus tard.
 
 **Construction au sol**
-- Stock commun : tout ce qui entre dans un hangar ou une aire de stockage sert aux chantiers ; plus de rayon ; un drone par voyage ; plus de hangars = plus de drones et des trajets plus courts.
+- Les chantiers se servent **dans les hangars seulement** (ce que les tapis y apportent) ; plus de rayon, à confirmer ; un drone par voyage ; plus de hangars = plus de drones et des trajets plus courts.
 - Véhicules : un seul, l'engin de terrassement qui prépare la dalle des grands bâtiments ; camionnette et remorqueur retirés.
 
 **À trancher aussi** : conduites (recommandé : garder, pour l'eau et le pétrole), sable siliceux (recommandé : garder pour le silicium), source chaude et géothermie (recommandé : retirer de la première version).

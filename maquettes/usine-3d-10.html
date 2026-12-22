@@ -67,7 +67,7 @@ canvas{display:block}
   <b>Courant</b><span data-c="1" class="on">Normal</span><span data-c=".35">Faible</span><span data-c="0">Coupé</span><button id="btVitrine">Vitrine : tout passer en revue</button><button id="btChoix">Choisir drones et véhicules</button></div>
 <div id="visite" class="pan"><div class="l1"><button id="viP" aria-label="Précédent">‹</button><div id="viNom"></div><button id="viS" aria-label="Suivant">›</button></div>
 <div class="l2"><button class="v ok" id="viOk">Ça va</button><button class="v ko" id="viKo">À revoir</button><input id="viNote" placeholder="Ce qui ne va pas, une idée…" autocomplete="off"><button id="viListe">Liste</button><button id="viFin">Quitter</button></div></div>
-<div id="liste"><div class="cadre"><div class="tete"><h2>Vitrine</h2><button id="liCopie">Copier mon avis</button><button id="liFerme">Fermer</button></div><p id="liBilan"></p><div id="liCorps"></div></div></div>
+<div id="liste"><div class="cadre"><div class="tete"><h2>Vitrine</h2><button id="liCopie">Copier mon avis</button><button id="liZero">Tout effacer</button><button id="liFerme">Fermer</button></div><p id="liBilan"></p><div id="liCorps"></div></div></div>
 <div id="choix"><div class="cadre"><div class="tete"><h2>Drones et véhicules</h2><button id="cxCopie">Copier mes choix</button><button id="cxFerme">Fermer</button></div><p>Clique un rôle, puis le modèle qui doit le tenir. Le changement se voit aussitôt autour du hangar.</p><div id="cxRoles"></div><div id="cxModeles"></div></div></div>
 <div class="pan" id="aide">
   <b>Caméra</b> : glisser = déplacer · clic droit = tourner · molette = zoom · ZQSD / flèches · A / E tournent<br>
@@ -993,6 +993,10 @@ elNote.oninput=()=>{const k=EXPO[visite.i].k;(AVIS[k]=AVIS[k]||{}).note=elNote.v
 elListe.onclick=e=>{const c=e.target.closest('.c');if(c)ouvreVisite(+c.dataset.i);};
 function copie(t,b,nom){const ok=x=>{b.textContent=x;setTimeout(()=>b.textContent=nom,1800);},secours=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const o=document.execCommand('copy');a.remove();ok(o?'Copié':'Copie refusée');};
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>ok('Copié'),secours);else secours();}
+// tout effacer : verdicts et notes, en deux clics pour ne pas les perdre par erreur
+{const bt=document.getElementById('liZero');let arme=0;const repos=()=>{clearTimeout(arme);arme=0;bt.textContent='Tout effacer';bt.style.background='';};
+  bt.onclick=()=>{if(!arme){if(!Object.values(AVIS).some(a=>a.v||a.note)){bt.textContent='Rien à effacer';setTimeout(()=>{if(!arme)repos();},1500);return;}bt.textContent='Effacer tous les avis ?';bt.style.background='#f0705a';arme=setTimeout(repos,4000);return;}
+    for(const k in AVIS)delete AVIS[k];gardeAvis();repos();dessineListe();};}
 document.getElementById('liCopie').onclick=e=>{const l=v=>EXPO.filter(x=>(AVIS[x.k]||{}).v==v).map(x=>'- '+x.n+(AVIS[x.k].note?' : '+AVIS[x.k].note:'')).join('\n')||'- rien';
   const seuls=EXPO.filter(x=>AVIS[x.k]&&!AVIS[x.k].v&&AVIS[x.k].note).map(x=>'- '+x.n+' : '+AVIS[x.k].note).join('\n');copie(`À revoir :\n${l('ko')}\n\nÇa va :\n${l('ok')}${seuls?'\n\nNotes :\n'+seuls:''}`,e.target,'Copier mon avis');};
 addEventListener('keydown',e=>{if(!visite||e.target==elNote&&e.key!='Escape')return;if(e.key=='Escape')fermeVisite();else if(e.key=='ArrowRight')montre(visite.i+1);else if(e.key=='ArrowLeft')montre(visite.i-1);else return;e.stopImmediatePropagation();},true);
