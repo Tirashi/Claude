@@ -8,17 +8,19 @@ async function joueDemo(){
   const div=(css,html)=>{const o=document.createElement('div');o.style.cssText=css;o.innerHTML=html||'';document.body.append(o);return o;};
   // un voile garde la souris du spectateur hors du jeu
   const voile=div('position:fixed;inset:0;z-index:50');
-  const dit_=div('position:fixed;z-index:51;left:300px;right:300px;top:130px;text-align:center;font-size:18px;pointer-events:none');
+  const dit_=div('position:fixed;z-index:51;left:290px;right:226px;top:60px;text-align:center;font-size:18px;pointer-events:none');
   const stop=div('position:fixed;z-index:52;left:12px;bottom:12px;padding:9px 14px;border-radius:9px;background:#f6c445;color:#1c1c22;cursor:pointer','Arrêter et revenir à ma partie');stop.onclick=()=>location.reload();
   const cur=div('position:fixed;z-index:53;pointer-events:none;width:26px;height:26px','<svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 2v19l5-5 4 8 4-2-4-8h7z" fill="#fff" stroke="#111" stroke-width="1.6"/></svg>');
   for(const t of ['keydown','keyup'])addEventListener(t,e=>{if(e.isTrusted)e.stopImmediatePropagation();},true);
   const note=t=>JOURNAL_DEMO.push(t),image=()=>new Promise(r=>requestAnimationFrame(r)),lis=k=>k*k*(3-2*k);
-  const dure=async(s,f)=>{const t0=performance.now();for(;;){await image();const k=Math.min(1,(performance.now()-t0)/1000/s);if(f)f(lis(k));if(k>=1)return;}},pause=s=>dure(s);
+  const dure=async(s,f)=>{const t0=performance.now();for(;;){await image();ditPlace();const k=Math.min(1,(performance.now()-t0)/1000/s);if(f)f(lis(k));if(k>=1)return;}},pause=s=>dure(s);
   const dit=async(t,vite)=>{dit_.innerHTML=t?`<span style="background:#10131ae6;padding:7px 14px;border-radius:8px;display:inline-block">${t}${vite?'<span style="color:#f6c445"> · accéléré</span>':''}</span>`:'';await pause(.5);};
   let mx=innerWidth/2,my=innerHeight/2;
   const ev=(cible_,t,o)=>cible_.dispatchEvent(new (t[0]=='p'?PointerEvent:MouseEvent)(t,Object.assign({bubbles:true,cancelable:true,clientX:mx,clientY:my,pointerId:1,button:0},o)));
+  // le texte reste entre les panneaux ; sous une fenêtre ouverte, il passe tout en bas
+  const ditPlace=()=>{dit_.style.right=(SEL?514:226)+'px';dit_.style.top=fen?'auto':'60px';dit_.style.bottom=fen?'18px':'auto';dit_.style.visibility=fen&&el('fenC').parentElement.getBoundingClientRect().bottom>innerHeight-62?'hidden':'';};
   const place=()=>{cur.style.left=mx-3+'px';cur.style.top=my-2+'px';};
-  const va=async(x,y,s,jeu)=>{const a=mx,b=my;await dure(s,k=>{mx=a+(x-a)*k;my=b+(y-b)*k;place();if(jeu)ev(toile,'pointermove');});};
+  const va=async(x,y,s,jeu)=>{const a=mx,b=my;await dure(s,k=>{mx=a+(x-a)*k;my=b+(y-b)*k;place();if(jeu)ev(toile,'pointermove');else if(surToile){surToile=false;ficheEl.style.display='none';}});};
   const camera=async(x,z,dist,yaw=0,pitch=1,s=.8)=>{ficheEl.style.display='none';const v={...vue};await dure(s,k=>{const m=(a,b)=>a+(b-a)*k;Object.assign(vue,{x:m(v.x,x),z:m(v.z,z),dist:m(v.dist,dist),yaw:m(v.yaw,yaw),pitch:m(v.pitch,pitch)});});};
   const bouton=async q=>{for(let i=0;i<40&&!document.querySelector(q);i++)await pause(.1);const r=(document.querySelector(q)||(note('bouton absent : '+q),document.body)).getBoundingClientRect();await va(r.x+r.width/2,r.y+r.height/2,.35);const b=document.querySelector(q);if(b){ev(b,'pointerdown');ev(b,'pointerup');if(b.isConnected)ev(b,'click');}await pause(.15);};
   const ecran=(x,z)=>{placeCam();cam.updateMatrixWorld();const v=new THREE.Vector3(x+.5,0,z+.5).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight];};
@@ -26,7 +28,7 @@ async function joueDemo(){
   const surCase=async(x,z,s=.3,essai=0)=>{const q=ecran(x,z);if(!libre(...q)&&essai<3){const L=Math.hypot(x-vue.x,z-vue.z)||1,k=Math.min(1,.5*vue.dist/L);await camera(vue.x+(x-vue.x)*k,vue.z+(z-vue.z)*k,vue.dist,vue.yaw,vue.pitch,.4);return surCase(x,z,s,essai+1);}await va(...q,s,true);};
   const clic=async()=>{ev(toile,'pointerdown');ev(toile,'pointerup');await pause(.1);};
   const touche=async(k,ctrl)=>{dispatchEvent(new KeyboardEvent('keydown',{key:k,ctrlKey:!!ctrl,code:/^\d$/.test(k)?'Digit'+k:k}));dispatchEvent(new KeyboardEvent('keyup',{key:k,code:/^\d$/.test(k)?'Digit'+k:k}));await pause(.1);};
-  const lache=()=>touche('Escape');
+  const lache=async()=>{if(fen||trace||outil||SEL)await touche('Escape');};   // Échap sans rien à lâcher ouvrirait le menu
   const prends=async t=>{if(outil==t)return;if(!document.querySelector(`.outil[data-k=${t}]`))await bouton(`.cat[data-c=${BARRE.find(c=>c[2].includes(t))[0]}]`);await bouton(`.outil[data-k=${t}]`);};
   const pose_=async(t,x,z,d)=>{await prends(t);if(d!=null)while(dir!=d)await touche('r');const [w,h]=t=='bras'||NOEUDS.includes(t)?[1,1]:emprise(t,dir);await surCase(x+Math.floor((w-1)/2),z+Math.floor((h-1)/2),t=='bras'||t=='poteau'?.25:.35);await clic();const o=occupe.get(cle(x,z));if(!o||(o.t!=t&&o.type!=t&&o.noeud!=t))note('pas posé : '+[t,x,z,o&&o.type]+' '+msgEl.textContent);};
   const poteau=(x,z)=>pose_('poteau',x,z),eol=(x,z)=>pose_('eol',x,z);

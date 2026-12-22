@@ -26,6 +26,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 
 **Retours de partie du 22/12 : reprise d'Orbital Corp** (à juger)
 - Interface d'Orbital Corp dans `interface11.js` : bandeau noir (phase, recherche, courant, drones, chantiers, port, vues, vitesses, menu Échap), pièces au-dessus de leur catégorie, une touche par pièce, favoris et recherche (Ctrl F), mini-carte, panneau des hangars avec courbes. Vues débits (F), énergie (N), bilan par minute (B), recettes (J), noms (L, cachés par défaut).
+- Débits (précisés le 22/12 au soir) : « Produit 14 / min, sur 15 possibles », « Il lui faut 22,5 / min », « Il en arrive 20 / min » ; « Produira » et « Il lui faudra » pendant le chantier. Pas de fiche au survol pour la machine sélectionnée, annonces au-dessus du menu du bas, tuiles sur une seule ligne dès 1280 px.
 - Débits partout sous la forme « réel sur possible, par minute » : fiche au survol, inspecteur (avec ce qui manque), étiquettes de la vue F, bilan.
 - Tapis : séparateur et fusionneur posés sur un tapis ou un virage prennent le bon sens ; un tapis tiré du flanc d'une ligne en marche y pose un séparateur ; R pivote aussi ce qui est posé ; une aire de stockage se pose sur une ligne droite et s'y branche avec deux bras. Débits mesurés : tapis 217 / min, séparateur 200 à 217 en tout, bras 45 puis 65 et 90 avec la recherche « Bras rapides » I et II.
 - Séparateur : une pièce promise à une sortie lente retenait toutes les suivantes. Les sorties presque pleines sont maintenant sautées.
