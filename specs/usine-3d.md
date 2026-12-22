@@ -34,7 +34,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Île agrandie de 210 × 140 à 340 × 220 cases sans déplacer l'existant (les parties gardées restent valables), 15 gisements de plus, baie abritée ; l'îlot des terres rares part au large. Le navire sort par la baie, jamais sur la terre.
 - Tractopelle retirée : elle n'avait aucun rôle et se coinçait. Grille du sol carrée (elle était étirée). Câbles accrochés aux isolateurs. Lingots en pile, plaques en tôles bleutées, paquets lumineux, aire de stockage qui montre son contenu.
 
-- **Confort, lot 2 (proposé)** : débit réel et frein sur la fiche, alerte de courant avant la pose, copier un groupe. Plus tard : mini-carte, amélioration sur place.
+- **Confort, lot 2** (fini le 22/12) : débits et freins sur la fiche, alerte de courant avant la pose, mini-carte, et **copie de groupe** (`groupe11.js`). Ordre voulu par l'utilisateur : sélectionner d'abord (Maj + glisser, sans outil), puis Ctrl C, Ctrl X ou Suppr ; R tourne la copie, un clic la pose, Ctrl V la reprend. Pose refusée si une case est prise (rouge) ; une foreuse sans gisement est laissée de côté (orange) ; une pièce déjà en place n'est pas recomptée. Un déplacement est gratuit, garde le contenu et s'annule. Reste pour le palier 2 : amélioration sur place.
 - Manque : petit bac sur tapis, sons.
 
 ## Décidé avec l'utilisateur

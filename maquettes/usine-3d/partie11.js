@@ -132,9 +132,10 @@ function vignettes(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,
 const ico=(t,c)=>`<img class="ico" src="${VIGN['i_'+t]}" alt="${nomItem(t)}" title="${nomItem(t)}">`+(c==null?'':c);
 const coutHtml=(c,n)=>Object.entries(c||{}).map(([m,q])=>`<span class="ct${(P.stock[m]||0)<q*(n||1)?' non':''}">${ico(m)}${q==.5?(n?Math.ceil(n/2):'½'):q*(n||1)}</span>`).join('');
 let outil=null,dir=1,fantome=null,catAct='ext',copieRec=null;let surToile=false;const ficheEl=el('fiche');
-function choisir(k,rec){outil=k;copieRec=rec||null;if(k){selection(null);const c=BARRE.find(c=>c[2].includes(k));if(c)catAct=c[0];}barre();ficheEl.style.display='none';if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.1:0;
+function choisir(k,rec){outil=k;if(k!='groupe')DEPLACE=null;copieRec=rec||null;if(k){selection(null);const c=BARRE.find(c=>c[2].includes(k));if(c)catAct=c[0];}barre();ficheEl.style.display='none';if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.1:0;
   if(k&&k!='demolir'){fantome=modeleFantome(k);S.add(fantome);if(dernier)survol(caseSous(dernier));}document.body.classList.toggle('demol',k=='demolir');majCouverture();}
-function modeleFantome(k){const o=new THREE.Group();let m;
+function modeleFantome(k){if(k=='groupe')return fantomeGroupe();
+  const o=new THREE.Group();let m;
   if(k=='tapis'){m=new THREE.Group();m.add(tapisDroit(1,false,false),new THREE.Mesh(geoBande(3,1),MAT_BANDE));m.position.set(.5,0,.5);}
   else if(k=='bras'){m=clone('fk:robot-arm-a');m.scale.setScalar(SA);m.position.set(.5,0,.5);m.getObjectByName('element-b').rotation.x=POSE_HAUT[0];m.getObjectByName('element-d').rotation.x=POSE_HAUT[1];m.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][dir];}
   else{const [w,h]=emprise(k,dir);m=modeleBat(k,k=='port'?2:dir);m.position.set(w/2,0,h/2);}
@@ -158,14 +159,15 @@ let glisse=null,trace=null,dernier=null;const toile=R.domElement;
 toile.addEventListener('contextmenu',e=>e.preventDefault());
 toile.addEventListener('pointerdown',e=>{toile.setPointerCapture(e.pointerId);if(document.activeElement)document.activeElement.blur();dernier=e;
   if(e.button==2||e.button==1){glisse={mode:'tourne',x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};return;}
-  const c=caseSous(e);if(!c)return;if(outil)debutGeste();if(outil=='tapis'||outil=='poteau'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],libre:e.shiftKey};majTrace();return;}
+  const c=caseSous(e);if(!c)return;if(!outil&&e.shiftKey){selection(null);glisse={mode:'zone',x0:c[0],z0:c[1],x1:c[0],z1:c[1]};traceZone(glisse);return;}if(outil)debutGeste();if(outil=='tapis'||outil=='poteau'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],libre:e.shiftKey};majTrace();return;}
   if(outil=='demolir'){glisse={mode:'demolir'};clicOutil(c);return;}if(outil){clicOutil(c);return;}glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
-addEventListener('pointerup',e=>{if(trace&&e.button==0){trace.libre=e.shiftKey;finTrace();}if(e.button==0)finGeste();const g=glisse;glisse=null;if(!g)return;
+addEventListener('pointerup',e=>{if(trace&&e.button==0){trace.libre=e.shiftKey;finTrace();}if(e.button==0)finGeste();const g=glisse;glisse=null;if(!g)return;if(g.mode=='zone'){finZone(g);return;}
   if(g.mode=='tourne'&&Math.hypot(e.clientX-g.x0,e.clientY-g.y0)<5){trace=null;otrace();choisir(null);selection(null);}
   if(g.mode=='deplace'&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5){const o=occupe.get(cle(g.c[0],g.c[1]));selection(o&&['bat','bras','tapis'].includes(o.type)?o:null);}});
 toile.addEventListener('pointermove',e=>{const c=caseSous(e);dernier=e;
   if(glisse&&glisse.mode=='tourne'){vue.yaw-=(e.clientX-glisse.x)*.006;vue.pitch+=(e.clientY-glisse.y)*.004;glisse.x=e.clientX;glisse.y=e.clientY;return;}
   if(glisse&&glisse.mode=='deplace'&&c){vue.x+=glisse.p.x-c[2].x;vue.z+=glisse.p.z-c[2].z;placeCam();cam.updateMatrixWorld();return;}
+  if(glisse&&glisse.mode=='zone'){if(c&&(c[0]!=glisse.x1||c[1]!=glisse.z1)){glisse.x1=c[0];glisse.z1=c[1];traceZone(glisse);}return;}
   if(glisse&&glisse.mode=='demolir'&&c){clicOutil(c);return;}
   if(trace&&c){if(trace.x1!=c[0]||trace.z1!=c[1]||trace.libre!=e.shiftKey){trace.libre=e.shiftKey;trace.x1=c[0];trace.z1=c[1];majTrace();}return;}survol(c);});
 toile.addEventListener('pointerleave',()=>{surToile=false;ficheEl.style.display='none';});toile.addEventListener('pointermove',()=>surToile=true);
@@ -261,21 +263,23 @@ function finGeste(){if(!avantGeste)return;const A=avantGeste,B=structure(),G=[];
   for(const k of new Set([...A.keys(),...B.keys()]))if(sig(A.get(k))!=sig(B.get(k)))G.push([A.get(k)||null,B.get(k)||null]);
   if(G.length){FAITS.push(G);if(FAITS.length>60)FAITS.shift();DEFAITS.length=0;}}
 const geste=f=>{debutGeste();f();finGeste();};
-function rejoue(de,vers,sens){const G=de.pop();if(!G){message(sens?'Rien à annuler':'Rien à refaire');return;}selection(null);let manque=0;
+function rejoue(de,vers,sens){const G=de.pop();if(!G){message(sens?'Rien à annuler':'Rien à refaire');return;}selection(null);let manque=0;const otes=[];
   const enPlace=q=>{const o=occupe.get(cle(q.x,q.z));return o&&(o.type=='bat'?o.t:o.noeud||o.type)==q.k&&(o.type!='bat'||o.x==q.x&&o.z==q.z)?o:null;},T=G.map(([a,b])=>sens?[b,a]:[a,b]);
   const change=(q,r)=>q&&r&&q.k==r.k&&q.k!='pont'&&(!q.bat||q.d==r.d)&&q.k!='bras'||q&&r&&q.k=='bras'&&r.k=='bras'&&q.d==r.d;
-  for(const [q,r] of T)if(q&&!change(q,r)){const o=enPlace(q);if(o)demolir(o);}
+  for(const [q,r] of T)if(q&&!change(q,r)){const o=enPlace(q);if(o){demolir(o);if(o.type=='bat')otes.push(o);}}
   // d'abord les ponts, puis le reste ; ce qui était construit revient construit si le hangar peut payer
   for(const [q,r] of T.filter(e=>e[1]).sort((a,b)=>(b[1].k=='pont')-(a[1].k=='pont'))){
     if(change(q,r)){const o=enPlace(r);if(!o)continue;if(r.k=='bras'){o.prend=r.p;o.reserve=r.g;}else if(r.bat){if(r.r)regle(o,r.r);}else{o.d=r.d;o.cl=null;formes(o.x,o.z);TSALE=true;}continue;}
-    const cout=COUTS[r.k],net=r.fait&&paye(cout);let o;
+    const o=remet(r,r.fait&&paye(COUTS[r.k])),i=r.bat?otes.findIndex(q=>q.t==r.k):-1;if(!o)manque++;else if(i>=0)reprend(o,otes.splice(i,1)[0]);}   // un déplacement annulé garde son contenu
+  RSALE=true;TSALE=true;barre();majCouverture();vers.push(G);message((sens?'Annulé':'Refait')+(manque?' en partie : la place est prise':''));}
+// repose un élément relevé par structure() ou par une copie ; net : déjà payé, donc construit aussitôt
+function remet(r,net){const cout=COUTS[r.k];let o;
     if(r.k=='tapis')o=poseTapis(r.x,r.z,r.d,!net);else if(r.k=='pont')o=posePont(r.x,r.z,r.d,r.L,!net);else if(r.k=='bras'){o=poseBras(r.x,r.z,r.d,!net);if(o){o.prend=r.p;o.reserve=r.g;}}
     else if(r.k=='port')o=posePortIci(net);else o=r.bat?poseBat(r.k,r.x,r.z,r.d,net,{rec:r.r}):poseNoeud(r.k,r.x,r.z,r.d,!net);
-    if(!o){if(net)rembourse(cout);manque++;}else if(o.attend)PLANS.push({o,cout});}
-  RSALE=true;TSALE=true;barre();majCouverture();vers.push(G);message((sens?'Annulé':'Refait')+(manque?' en partie : la place est prise':''));}
+    if(!o){if(net)rembourse(cout);}else if(o.attend)PLANS.push({o,cout});return o;}
 const annule=()=>{if(!trace)rejoue(FAITS,DEFAITS,true);},refait=()=>{if(!trace)rejoue(DEFAITS,FAITS,false);};
 const coinOutil=(k,x,z)=>{const [w,h]=emprise(k,dir);return [x-Math.floor((w-1)/2),z-Math.floor((h-1)/2),w,h];};
-function clicOutil(c){const [x,z]=c;
+function clicOutil(c){const [x,z]=c;if(outil=='groupe'){colleGroupe(x,z);return;}
   if(outil=='demolir'){const o=occupe.get(cle(x,z));if(o&&['tapis','bras','bat'].includes(o.type))demolir(o);return;}
   if(outil=='bras'){const a=!sousPont(x,z,1,1)&&poseBras(x,z,dir,true);if(a){PLANS.push({o:a,cout:COUTS.bras});if(MAT.includes(copieRec))a.prend=copieRec;if(sortDuHangar(a)&&!a.prend)message('Ce bras sort des pièces du hangar : clique dessus pour choisir lesquelles');}else message('Case occupée');return;}
   if(outil=='port'){posePortIci(false);choisir(null);return;}
@@ -306,6 +310,7 @@ function etatBat(b){const T=TYPES[b.t];if(!b.pret)return b.attend?'Attend sa pla
   if(b.manque)return MANQUE(b);if(SOURCE[b.t])return b.net?'En marche':'Aucun poteau à portée';if(T.entrepot)return 'Stock commun aux hangars';if(T.tampon)return b.nb?b.nb+' '+nomItem(b.sorte).toLowerCase():'Vide';if(T.ascenseur)return P.phase.faite?'Phase 1 livrée':'Phase 1 : '+Math.round(avancePhase()*100)+' %';
   if(T.port){const c=contratCours();return c?'Contrat : '+c.client:'Aucun contrat en cours';}if(T.nu)return '';return b.actif?(b.k<.98&&KW[b.t]?'Ralentie : '+Math.round(b.k*100)+' % du courant':'En marche'):'';}
 function survol(c){if(!c||!P){ficheEl.style.display='none';return;}const [x,z]=c;
+  if(outil=='groupe'){survolGroupe(x,z);return;}
   if(fantome){const fl=fantome.userData.fl,zo=fantome.userData.zone,un=outil=='tapis'||outil=='bras'||NOEUDS.includes(outil);let ox=x,oz=z,w=1,h=1,ok,mot='';
     if(outil=='port'){ox=QUAI.x0+1;oz=QUAI.z-8;w=24;h=8;ok=true;}
     else if(un){const o=occupe.get(cle(x,z));if(outil=='tapis'&&o&&o.type=='bat'&&(donneBras(o)||TYPES[o.t].foreuse))mot=TYPES[o.t].foreuse?'Glisse : le tapis part de la flèche':'Glisse : un bras sortira les pièces';ok=!!mot||terre(x,z)&&(!o||o.type=='arbre'||outil!='bras'&&o.type=='tapis'&&!o.noeud);}
@@ -329,7 +334,7 @@ function mineraiSous(x,z,w,h){const c={};for(let j=0;j<h;j++)for(let i=0;i<w;i++
 let SEL=null;const selEl=el('sel');
 const recetteHtml=Q=>Object.entries(Q.entrees).map(([t,n])=>n+' '+ico(t)).join(' + ')+' → '+(Q.n||1)+' '+ico(Q.sortie);
 const CADRE=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:0xf6c445});for(let i=0;i<4;i++)CADRE.add(new THREE.Mesh(new THREE.BoxGeometry(1,.05,.08),m));S.add(CADRE);CADRE.visible=false;}
-function selection(o){ficheEl.style.display='none';if(o&&o.de)o=o.de;SEL=o;CADRE.visible=!!o;selEl.style.display=o?'block':'none';selEl.dataset.h='';if(o){const w=o.w||1,h=o.h||1;[[w,0,-h/2,0],[w,0,h/2,0],[h,-w/2,0,1],[h,w/2,0,1]].forEach(([l,x,z,r],i)=>{const m=CADRE.children[i];m.scale.x=l+.1;m.position.set(x,.1,z);m.rotation.y=r?Math.PI/2:0;});CADRE.position.set(o.x+w/2,0,o.z+h/2);majSel();}}
+function selection(o){videGroupe();ficheEl.style.display='none';if(o&&o.de)o=o.de;SEL=o;CADRE.visible=!!o;selEl.style.display=o?'block':'none';selEl.dataset.h='';if(o){const w=o.w||1,h=o.h||1;[[w,0,-h/2,0],[w,0,h/2,0],[h,-w/2,0,1],[h,w/2,0,1]].forEach(([l,x,z,r],i)=>{const m=CADRE.children[i];m.scale.x=l+.1;m.position.set(x,.1,z);m.rotation.y=r?Math.PI/2:0;});CADRE.position.set(o.x+w/2,0,o.z+h/2);majSel();}}
 function majSel(){const o=SEL;if(!o)return;let h='';const bt=(a,t,c)=>`<button data-a="${a}"${c?' class="'+c+'"':''}>${t}</button>`,barreQ=(t,a,b)=>`<div class="q">${ico(t)}<span>${nomItem(t)}</span><b>${nf(a)} / ${nf(b)}</b></div><div class="jauge"><div style="width:${Math.min(100,a/b*100)}%"></div></div>`;
   if(o.type=='bat'){const T=TYPES[o.t];h=`<h3>${T.nom}</h3><div class="etat ${o.manque||!o.pret?'mal':'bien'}">${etatBat(o)}</div>`;if(T.tampon&&o.pret)h+=barreQ(o.sorte||'plaque',o.nb||0,200).replace(o.sorte?'~':nomItem('plaque'),o.sorte?'~':'Vide');
     if(!o.pret&&T.choix){h+='<h4>Recette</h4>';for(const r of T.choix)h+=boutonRecette(r,o.rec==r);}
@@ -356,13 +361,14 @@ function copier(o){if(!o)return;const k=o.type=='bat'?o.t:o.type=='bras'?'bras':
 
 // ---------------------------------------------------------------- clavier
 const touches=new Set();let avantPause=1;
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key.toLowerCase();if(q=='z'&&!e.shiftKey){e.preventDefault();annule();return;}if(q=='y'||q=='z'){e.preventDefault();refait();return;}}
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key.toLowerCase();if(q=='z'&&!e.shiftKey){e.preventDefault();annule();return;}if(q=='y'||q=='z'){e.preventDefault();refait();return;}
+    const g={c:copieGroupe,x:deplaceGroupe,v:colleOutil}[q];if(g&&!e.shiftKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();if(!e.repeat&&!glisse&&!trace)g();return;}}
   if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;const k=e.key.toLowerCase();touches.add(k);if(!P)return;
   if(k==' '){e.preventDefault();if(vit11){avantPause=vit11;vitesse11(0);}else vitesse11(avantPause);}
   const vise=()=>{const c=dernier&&caseSous(dernier);return SEL||c&&occupe.get(cle(c[0],c[1]));};
-  if(k=='r'){if(outil&&outil!='demolir'&&outil!='port'){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
-  if(k=='escape'){if(fen)ouvreFen(fen);else if(trace){trace=null;otrace();}else if(outil)choisir(null);else if(SEL)selection(null);else ouvreFen('menu');}
-  if(k=='delete'&&SEL)geste(()=>demolir(SEL));if(k=='c'||k=='i')copier(vise());
+  if(k=='r'){if(outil&&outil!='demolir'&&outil!='port'){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
+  if(k=='escape'){if(fen)ouvreFen(fen);else if(trace){trace=null;otrace();}else if(glisse&&glisse.mode=='zone'){glisse=null;selection(null);}else if(outil)choisir(null);else if(SEL||GROUPE.length)selection(null);else ouvreFen('menu');}
+  if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());
   if(k=='l')etiqOn=!etiqOn;if(k=='f')bascule('debits');if(k=='n')bascule('energie');if(k=='b')bascule('bilan');if(k=='j')ouvreFen('recettes');
   const t=TOUCHES[/^Digit\d$/.test(e.code)?e.code[5]:k];if(t&&!fen){if(t=='demolir')choisir(outil==t?null:t);else if(ouvert(t)&&!(t=='port'&&bats.some(b=>b.t=='port')))choisir(outil==t?null:t);else message('Pas encore débloqué : '+infoType(t).nom.toLowerCase());}});
 addEventListener('keyup',e=>touches.delete(e.key.toLowerCase()));addEventListener('blur',()=>touches.clear());
