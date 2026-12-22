@@ -30,6 +30,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 
 - **Des pièces faites en orbite seront exigées par la recherche** (22/12), une fois la station ouverte.
 - **D'abord les paliers 1 à 3 au sol** (22/12) : rien de l'orbite n'est conçu avant qu'ils soient bien en place.
+- **Stock partagé entre les hangars seulement** (22/12) : ce qui entre dans un hangar sert à construire partout ; les aires et bacs des lignes de production n'en font jamais partie.
 - Défense mise de côté pour se concentrer sur l'usine.
 - **La portée du hangar limite trop** et rend les choses moins amusantes (22/12, constat fait sur Orbital Corp, rayon de 64 cases).
 
@@ -64,6 +65,8 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 
 **Construction au sol**
 - Les chantiers se servent **dans les hangars seulement** (ce que les tapis y apportent) ; plus de rayon, à confirmer ; un drone par voyage ; plus de hangars = plus de drones et des trajets plus courts.
+- Proposé le 22/12, à confirmer : tapis, bras et poteaux posés presque tout de suite, gros bâtiments montés par étapes ; plans posés d'avance, avec priorités ; démolition remboursée en entier.
+- **Où partent les ressources** (proposé le 22/12) : ascenseur, recherche, construction, contrats du port, combustible ; pour que l'usine ne s'arrête jamais faute de but, contrats et recherches **sans fin**, puis l'orbite ; pas d'entretien.
 - Véhicules : un seul, l'engin de terrassement qui prépare la dalle des grands bâtiments ; camionnette retirée.
 
 **Les paliers 1 à 3 au sol** (proposition du 22/12, à partir d'Orbital Corp ; quantités à régler en jouant)
