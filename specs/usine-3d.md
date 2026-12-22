@@ -31,6 +31,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - **Des pièces faites en orbite seront exigées par la recherche** (22/12), une fois la station ouverte.
 - **D'abord les paliers 1 à 3 au sol** (22/12) : rien de l'orbite n'est conçu avant qu'ils soient bien en place.
 - **Stock partagé entre les hangars seulement** (22/12) : ce qui entre dans un hangar sert à construire partout ; les aires et bacs des lignes de production n'en font jamais partie.
+- **Scénario : « Rallumer le ciel »** (22/12, point de départ) : une civilisation remet son réseau en marche après un cataclysme. Une tempête solaire a grillé les satellites ; l'île sur l'équateur les relance, les clients du port sont ceux qui en ont besoin, l'ascenseur est la solution durable. Ni ennemis ni défaite ; histoire par courts messages radio (proposé).
 - Défense mise de côté pour se concentrer sur l'usine.
 - **La portée du hangar limite trop** et rend les choses moins amusantes (22/12, constat fait sur Orbital Corp, rayon de 64 cases).
 
@@ -68,7 +69,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Proposé le 22/12, à confirmer : tapis, bras et poteaux posés presque tout de suite, gros bâtiments montés par étapes ; plans posés d'avance, avec priorités ; démolition remboursée en entier.
 - **Où partent les ressources** : ascenseur, recherche, construction, contrats du port (qui ont une fin), combustible. Contrats et recherches **sans fin** : écartés le 22/12, « très artificiel ».
 - **Le besoin permanent** (piste de l'utilisateur, 22/12) : comme l'essaim de *Dyson Sphere Program*, des ressources qui se combinent en un objet qu'on lance, qui sert, et qui a une durée de vie.
-- Proposition de Claude, à trancher : une **constellation de satellites** lancés par fusée depuis l'île (palier 2). Chaque sorte améliore l'usine tant qu'elle est là-haut, vit environ 20 min puis retombe en étoile filante. Exemple : 10 verres + 5 circuits + 2 moteurs par satellite ; en garder 30 = 1,5 par minute, soit 15 verres, 7,5 circuits et 3 moteurs par minute. Sans relance, l'usine perd ses bonus mais ne s'arrête pas.
+- Va avec le scénario choisi, réglages à trancher : une **constellation de satellites** lancés par fusée depuis l'île (palier 2). Chaque sorte améliore l'usine tant qu'elle est là-haut, vit environ 20 min puis retombe en étoile filante. Exemple : 10 verres + 5 circuits + 2 moteurs par satellite ; en garder 30 = 1,5 par minute, soit 15 verres, 7,5 circuits et 3 moteurs par minute. Sans relance, l'usine perd ses bonus mais ne s'arrête pas.
 - Véhicules : un seul, l'engin de terrassement qui prépare la dalle des grands bâtiments ; camionnette retirée.
 
 **Les paliers 1 à 3 au sol** (proposition du 22/12, à partir d'Orbital Corp ; quantités à régler en jouant)
@@ -91,6 +92,8 @@ Recherches (paquets I / II / III) :
 - **Palier 3** (150 / 150 / 200) : acier et poutres 50 / 50, silicium 50 / 50, pylône haute tension 20 / 20 / 20, foreuse rapide 10 / 10 / 60, hangar II 10 / 10 / 50, tête de l'ascenseur 10 / 10 / 70.
 
 Un palier s'ouvre quand la phase précédente de l'ascenseur est livrée. La station s'ouvrirait donc **à la fin du palier 3**, et les pièces d'orbite seraient exigées **à partir du paquet IV**.
+
+**Après l'orbite** (horizon proposé le 22/12, rien à concevoir maintenant) : la **Lune** comme troisième étage (ni vent, ni eau, ni port ; combustible de fusion, lancement par catapulte), puis un **bouclier contre les tempêtes solaires** qui clôt l'histoire ; le système solaire par **expéditions** qu'on équipe et qu'on lance, sans nouvelle carte à bâtir.
 
 **Paliers 4 à 6** (plus tard) : Câble (pétrole, plastique, fibre de carbone), Grimpeurs (uranium, vaisseaux-cargos), Station (terres rares, supraconducteurs, fusion).
 
