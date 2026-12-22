@@ -80,6 +80,7 @@ canvas{display:block}
 <div class="pan" id="msg"></div>
 <script src="../lib/three.min.js"></script>
 <script src="../lib/GLTFLoader.js"></script>
+<script src="usine-3d/batiments.js"></script>
 <script>
 'use strict';
 // ---------------------------------------------------------------- rendu
@@ -102,7 +103,7 @@ function placeCam(){vue.pitch=Math.max(.42,Math.min(1.38,vue.pitch));vue.dist=Ma
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();});
 
 // ---------------------------------------------------------------- outils
-const rnd=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647;})();
+let graine=11;const rnd=()=>(graine=(graine*16807)%2147483647)/2147483647;
 const DX=[0,1,0,-1],DZ=[-1,0,1,0];
 const opp=d=>(d+2)%4, cle=(x,z)=>x+','+z;
 const msgEl=document.getElementById('msg');let msgT=0;
@@ -113,16 +114,16 @@ function bruit(x,z){const s=Math.sin(x*.21+z*.13)*.5+Math.sin(x*.07-z*.19)*.8+Ma
 const PACKS={fk:'factory-kit',ci:'city-kit-industrial',ck:'car-kit',sk:'space-kit',nk:'nature-kit',rd:'city-kit-roads',wc:'watercraft-kit',sv:'survival-kit',ss:'space-station-kit'};
 const NOMS_PACKS={fk:'Factory Kit',ci:'City Kit Industrial',ck:'Car Kit',sk:'Space Kit',nk:'Nature Kit',rd:'City Kit Roads',wc:'Watercraft Kit',sv:'Survival Kit',ss:'Space Station Kit'};
 const LISTE={
- fk:['conveyor-long-stripe-sides-part-middle','conveyor-long-stripe-sides-part-end','arrow','arrow-rounded','cog-c','warning-traffic','machine-window','pipe-large','conveyor-stripe-sides','conveyor-stripe-corner','conveyor-stripe-junction-t','conveyor-stripe-cross','conveyor-bars-stripe-high','robot-arm-a','machine-fortified','hopper-high-round','hopper-high-square','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed','cone','scanner-high','machine-connection-pipe'],
- ci:['building-b','building-c','building-e','building-f','building-g','building-h','building-k','building-l','building-n','building-q','building-r','building-s','building-t','chimney-large','chimney-medium','detail-tank-large','windmill','solar-panel-landscape-group','water-tower'],
+ fk:['conveyor-long-stripe-sides-part-middle','conveyor-long-stripe-sides-part-end','arrow','arrow-rounded','cog-c','warning-traffic','machine-window','conveyor-stripe-sides','conveyor-stripe-cross','robot-arm-a','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed'],
+ ci:['building-c','building-k','building-l','building-n','building-r','chimney-large','chimney-medium','detail-tank-large','windmill','solar-panel-landscape-group'],
  ck:['truck','truck-flat','tractor-shovel','tractor','delivery','delivery-flat','garbage-truck','van','suv','firetruck'],
- sk:['hangar_roundA','hangar_roundB','hangar_roundGlass','hangar_smallA','machine_generator','machine_generatorLarge','machine_barrel','machine_barrelLarge','machine_wireless','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','pipe_straight','pipe_ring','rock_crystalsLargeA','craterLarge','structure_closed','satelliteDish','platform_high','craft_speederA','craft_speederB','craft_speederC','craft_speederD','craft_racer','craft_cargoA','craft_cargoB','craft_miner','rover'],
- nk:['tree_default','tree_oak','tree_pineDefaultA','tree_pineRoundC','tree_tall','tree_detailed','tree_fat','tree_cone','rock_largeA','rock_largeC','rock_tallC','stone_largeB','stone_tallC','cliff_block_rock','cliff_large_rock','plant_bushLarge','plant_bush','log_stackLarge','log_large','stump_round','flower_yellowA','flower_redA','grass_large'],
- rd:['tile-low','electricity-pole','electricity-pole-wide','construction-cone'],
- wc:['ship-cargo-a','boat-tug-a','boat-fishing-small','cargo-container-a','cargo-container-b','cargo-container-c','cargo-pile-a','buoy'],
+ sk:['hangar_roundA','hangar_smallA','machine_generator','machine_generatorLarge','machine_barrel','machine_barrelLarge','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','structure_closed','satelliteDish','platform_high','craft_speederA','craft_speederB','craft_speederC','craft_speederD','craft_racer','craft_cargoA','craft_cargoB','craft_miner','rover'],
+ nk:['tree_default','tree_oak','tree_pineDefaultA','tree_pineRoundC','tree_tall','tree_detailed','tree_fat','tree_cone','rock_largeA','rock_largeC','rock_tallC','stone_largeB','stone_tallC','plant_bushLarge','plant_bush','log_stackLarge','flower_yellowA','flower_redA','grass_large'],
+ rd:['tile-low','electricity-pole','construction-cone'],
+ wc:['ship-cargo-a','boat-tug-a','cargo-container-a','cargo-container-b','cargo-container-c','buoy'],
 
- sv:['workbench','resource-wood','box-large'],
- ss:['container-tall','container-flat','skip-rocks']};
+ sv:[],
+ ss:['computer-system','container-flat','skip-rocks']};
 const MOD={},PACK_DE={};
 function charge(){const lo=new THREE.GLTFLoader();const B=window.U10_B64||{};const dec=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
   const tout=[];for(const p in LISTE)for(const n of LISTE[p])tout.push([p,n]);let n=0;
@@ -147,21 +148,24 @@ function matrice(x,y,z,ry,s,sy){const q=new THREE.Quaternion().setFromAxisAngle(
 
 // ---------------------------------------------------------------- l'île : terre, mer, gisements
 const occupe=new Map(),gis=new Map();
-const terreG=new Uint8Array(W*H);
+const terreG=new Uint8Array(W*H),QUAI={x0:37,x1:63,z:79};
 function estTerre(x,z){
   const n=bruit(x,z)*.12;
   const a=((x-68)/64)**2+((z-46)/38)**2+n<1;
   const cap=((x-123)/25)**2+((z-40)/16.5)**2+n<1;
   const ile=((x-131)/8.5)**2+((z-81)/6.5)**2+n*.6<1;
+  if(x>=QUAI.x0&&x<QUAI.x1&&z>QUAI.z-9)return z<QUAI.z;   // le quai : une côte droite, l'eau au ras du béton
   return a||cap||ile;}
 for(let z=0;z<H;z++)for(let x=0;x<W;x++)terreG[z*W+x]=estTerre(x+.5,z+.5)?1:0;
 const terre=(x,z)=>x>=0&&z>=0&&x<W&&z<H&&terreG[z*W+x]==1;
 // distance à la mer (pour la plage)
 const plage=new Uint8Array(W*H);
 for(let z=0;z<H;z++)for(let x=0;x<W;x++){if(!terre(x,z))continue;let d=9;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){if(!terre(x+i,z+j))d=Math.min(d,Math.hypot(i,j));}plage[z*W+x]=d<9?Math.ceil(d):9;}
-const GIS={fer:{nom:'fer',col:'rgba(150,78,50,.6)',caillou:0x8c4a30},charbon:{nom:'charbon',col:'rgba(40,38,44,.62)',caillou:0x26262b},calcaire:{nom:'calcaire',col:'rgba(235,228,205,.7)',caillou:0xe6e0cf},
-  cuivre:{nom:'cuivre',col:'rgba(196,110,60,.55)',caillou:0xc0703a},sable:{nom:'sable siliceux',col:'rgba(240,226,170,.75)',caillou:0xf0e2a8},uranium:{nom:'uranium',col:'rgba(120,190,60,.55)',caillou:0x7ab83c},
-  terres:{nom:'terres rares',col:'rgba(150,100,200,.55)',caillou:0x9a64c8},petrole:{nom:'nappe de pétrole',col:'rgba(20,20,24,.7)',caillou:0x18181c},source:{nom:'source chaude',col:'rgba(90,200,210,.6)',caillou:0x9ad6dc}};
+// c : fond, éclats foncés, éclats, éclats clairs, reflet (peints dans le sol, comme dans Orbital Corp)
+const GIS={fer:{nom:'fer',caillou:0x8c5a48,c:['#7d5a48','#5e3f34','#935c46','#b5795c','#e0b09a']},charbon:{nom:'charbon',caillou:0x26262b,c:['#4a4746','#1c1c20','#2b2b31','#41424a','#8b93a3']},
+  calcaire:{nom:'calcaire',caillou:0xe6e0cf,c:['#c2b999','#a59c82','#d6cdb3','#ebe4cf','#fffaea']},cuivre:{nom:'cuivre',caillou:0xc0703a,c:['#9a7a52','#7c4b2a','#c0703a','#3fa287','#9fe0cc']},
+  sable:{nom:'sable siliceux',caillou:0xf0e2a8,c:['#dcc88e','#c4ae74','#ecdca4','#f7efc9','#ffffff']},uranium:{nom:'uranium',caillou:0x7ab83c,c:['#6c7350','#3f4a34','#5c7a38','#86c640','#d8ff9a']},
+  terres:{nom:'terres rares',caillou:0x9a64c8,c:['#84748e','#503e62','#7a4fa0','#a674d6','#e6ccff']},petrole:{nom:'nappe de pétrole',caillou:0x18181c,c:['#6b5a40','#453827','#54452f','#3a2f22','#7d6b4e']},source:{nom:'source chaude',caillou:0x9ad6dc,c:['#c9c4a4','#b3a886','#dcd8c0','#eef0e2','#ffffff']}};
 function gisement(cx,cz,r,type){const Rr=Math.ceil(r);for(let z=cz-Rr;z<=cz+Rr;z++)for(let x=cx-Rr;x<=cx+Rr;x++){const d=Math.hypot(x-cx,z-cz)+rnd()*1.2;if(d<r&&terre(x,z))gis.set(cle(x,z),type);}}
 gisement(21,25,3.8,'fer');gisement(21,40,3.6,'charbon');gisement(21,54,3.6,'calcaire');gisement(12,33,3,'cuivre');gisement(10,46,3,'sable');
 gisement(80,10,3.2,'uranium');gisement(131,81,3.2,'terres');gisement(99,52,5.2,'petrole');gisement(101,23,2.6,'source');gisement(108,20,2,'source');
@@ -175,50 +179,65 @@ function peintSol(){
   for(let i=0;i<4000;i++){const x=rnd()*c.width,y=rnd()*c.height,r=6+rnd()*26;const t=rnd();
     g.fillStyle=t<.45?'rgba(120,140,80,.13)':t<.75?'rgba(170,140,98,.12)':'rgba(220,206,160,.12)';g.beginPath();g.arc(x,y,r,0,7);g.fill();}
   for(let i=0;i<14000;i++){g.fillStyle=rnd()<.5?'rgba(80,70,40,.10)':'rgba(240,230,200,.10)';g.fillRect(rnd()*c.width,rnd()*c.height,2,2);}
-  for(const [kz,t] of gis){const [x,z]=kz.split(',').map(Number);g.fillStyle=GIS[t].col;g.beginPath();g.arc((x+.5)*k,(z+.5)*k,k*.9,0,7);g.fill();}
-  // sous la voie : ballast ; la route est faite de tuiles du City Kit Roads
-
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;}
 let grille;
 function construitSol(){
   const s=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshLambertMaterial({map:peintSol()}));s.rotation.x=-Math.PI/2;s.position.set(W/2,0,H/2);s.receiveShadow=true;S.add(s);
   // la grande mer hors carte, sous le sol peint
-  const large=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:new THREE.Color(0x4a92c2),roughness:.35}));large.rotation.x=-Math.PI/2;large.position.set(W/2,-.05,H/2);S.add(large);
+  const large=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshBasicMaterial({color:new THREE.Color(0x5ba5d3).convertSRGBToLinear(),toneMapped:false}));large.rotation.x=-Math.PI/2;large.position.set(W/2,-.05,H/2);S.add(large);
   const c=document.createElement('canvas');c.width=W*4;c.height=H*4;const g=c.getContext('2d');
   for(let z=0;z<H;z++)for(let x=0;x<W;x++){if(terre(x,z))continue;let pres=9;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(terre(x+i,z+j))pres=Math.min(pres,Math.hypot(i,j));
     g.fillStyle=pres<=1.5?'#78c3d4':pres<=3?'#5eaccd':'#4a92c2';g.fillRect(x*4,z*4,4,4);}
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;
   const al=document.createElement('canvas');al.width=W;al.height=H;const ga=al.getContext('2d');ga.fillStyle='#000';ga.fillRect(0,0,W,H);ga.fillStyle='#fff';for(let z=0;z<H;z++)for(let x=0;x<W;x++)if(!terre(x,z))ga.fillRect(x,z,1,1);
   const at=new THREE.CanvasTexture(al);at.magFilter=THREE.LinearFilter;
-  const eau=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:tx,alphaMap:at,transparent:true,roughness:.25,metalness:.05,opacity:.95}));eau.rotation.x=-Math.PI/2;eau.position.set(W/2,.05,H/2);S.add(eau);
-  // cailloux des gisements
-  const geo=new THREE.DodecahedronGeometry(.18,0);
-  for(const t in GIS){const cases=[...gis].filter(e=>e[1]==t);if(!cases.length||t=='source'||t=='petrole')continue;const n=cases.length*3;
-    const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:GIS[t].caillou,roughness:.9,flatShading:true,emissive:t=='uranium'?0x3a7a10:0,emissiveIntensity:.4}),n);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();let i=0;
-    for(const [kz] of cases){const [x,z]=kz.split(',').map(Number);for(let j=0;j<3;j++){e.set(rnd()*3,rnd()*3,rnd()*3);q.setFromEuler(e);const s=.5+rnd()*.9;
-      m.compose(new THREE.Vector3(x+rnd(),.04,z+rnd()),q,new THREE.Vector3(s,s*.6,s));im.setMatrixAt(i++,m);}}
-    im.castShadow=true;im.receiveShadow=true;S.add(im);}
-  // flaques des sources chaudes et nappes de pétrole (disques)
-  for(const [kz,t] of gis){if(t!='source'&&t!='petrole')continue;if(rnd()>.35)continue;const [x,z]=kz.split(',').map(Number);
-    const d=new THREE.Mesh(new THREE.CircleGeometry(.35+rnd()*.3,12),new THREE.MeshStandardMaterial({color:t=='source'?0x6fd6e0:0x111114,roughness:t=='source'?.2:.1,metalness:t=='petrole'?.4:0}));d.rotation.x=-Math.PI/2;d.position.set(x+.5,.025+rnd()*.012,z+.5);S.add(d);flaques.push({x,z,d});
-    if(t=='source')sources.push(new THREE.Vector3(x+.5,.1,z+.5));}
-  const gr=new THREE.GridHelper(W,W,0x000000,0x000000);gr.scale.z=H/W;gr.position.set(W/2,.02,H/2);gr.material.transparent=true;gr.material.opacity=0;S.add(gr);grille=gr;}
-const sources=[],flaques=[];
+  const eau=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:tx,alphaMap:at,transparent:true,depthWrite:false,roughness:.25,metalness:.05,opacity:.95}));eau.rotation.x=-Math.PI/2;eau.position.set(W/2,.05,H/2);S.add(eau);
+  // gisements : une plaque de sol minéralisé par case, qui se fond dans ses voisines, et de petits cailloux plats
+  const plq=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),peb=new THREE.IcosahedronGeometry(.1,0);peb.scale(1,.42,1);const oo=new THREE.Object3D(),col=new THREE.Color();
+  for(const t in GIS){const cases=[...gis].filter(e=>e[1]==t).map(e=>e[0].split(',').map(Number));if(!cases.length)continue;const eau=t=='source'||t=='petrole';
+    const pl=new THREE.InstancedMesh(plq,new THREE.MeshLambertMaterial({map:texGisement(t),transparent:true,depthWrite:false}),cases.length);pl.receiveShadow=true;pl.renderOrder=1;
+    const pc=new THREE.InstancedMesh(peb,new THREE.MeshStandardMaterial({roughness:t=='charbon'?.4:.85,flatShading:true,emissive:t=='uranium'?0x2c5a08:t=='terres'?0x2a1040:0}),cases.length*4);let n=0;
+    cases.forEach(([x,z],i)=>{let v=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(gis.get(cle(x+a,z+b))==t)v++;const q=1.2+v/9*1.3+rnd()*.35;oo.position.set(x+.5+(rnd()-.5)*.6,.010+rnd()*.004,z+.5+(rnd()-.5)*.6);oo.rotation.set(0,rnd()*6.28,0);oo.scale.set(q,1,q);oo.updateMatrix();pl.setMatrixAt(i,oo.matrix);
+      if(!eau)for(let j=0;j<4;j++){if(rnd()>.35+v*.05)continue;const e=.7+rnd()*1.3;oo.position.set(x+rnd(),.012,z+rnd());oo.scale.set(e,e,e);oo.updateMatrix();CAILLOUX.push([pc,n,oo.position.x,oo.position.z]);pc.setMatrixAt(n,oo.matrix);pc.setColorAt(n++,col.set(GIS[t].c[1+Math.floor(rnd()*3)]).convertSRGBToLinear());}});
+    pc.count=n;pc.receiveShadow=pc.castShadow=true;pl.frustumCulled=pc.frustumCulled=false;S.add(pl);if(n)S.add(pc);}
+  // pétrole et eau chaude : une vraie mare d'un seul tenant, avec son bord et ses bulles
+  for(const [x,z,q,t] of MARES)mare(x,z,q,t);
+  const gr=new THREE.GridHelper(W,W,0x000000,0x000000);gr.scale.z=H/W;gr.position.set(W/2,.02,H/2);gr.material.transparent=true;gr.material.depthWrite=false;gr.material.opacity=0;S.add(gr);grille=gr;}
+const sources=[],bulles=[],CAILLOUX=[];
+function texGisement(t){const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),P=GIS[t].c,gros=t=='calcaire'?1.6:t=='sable'?.55:1;g.fillStyle=P[0];g.fillRect(0,0,N,N);
+  for(let i=0;i<220;i++){g.globalAlpha=.25+rnd()*.3;g.fillStyle=P[1+Math.floor(rnd()*3)];g.beginPath();g.arc(rnd()*N,rnd()*N,3+rnd()*8,0,7);g.fill();}g.globalAlpha=1;
+  if(t!='petrole'&&t!='source')for(let i=0;i<(gros>1?30:gros<1?90:52);i++){const x=rnd()*N,y=rnd()*N,q=(7+rnd()*12)*gros,n=5+Math.floor(rnd()*3),a0=rnd()*7,p=[];for(let j=0;j<n;j++){const a=a0+j/n*6.283,k=q*(.65+rnd()*.45);p.push([x+Math.cos(a)*k,y+Math.sin(a)*k]);}
+    const poly=(dx,dy,l)=>{g.beginPath();l.forEach(([u,v],j)=>j?g.lineTo(u+dx,v+dy):g.moveTo(u+dx,v+dy));g.closePath();g.fill();};g.fillStyle='rgba(0,0,0,.3)';poly(3,4,p);g.fillStyle=P[1+Math.floor(rnd()*3)];poly(0,0,p);g.globalAlpha=.4;g.fillStyle=P[4];poly(0,0,[p[0],p[1],[x,y]]);g.globalAlpha=1;}
+  // bord fondu et irrégulier
+  const m=document.createElement('canvas');m.width=m.height=N;const h=m.getContext('2d'),q=h.createRadialGradient(N/2,N/2,0,N/2,N/2,N/2);q.addColorStop(0,'rgba(0,0,0,.95)');q.addColorStop(.5,'rgba(0,0,0,.8)');q.addColorStop(1,'rgba(0,0,0,0)');h.fillStyle=q;h.fillRect(0,0,N,N);h.globalCompositeOperation='destination-out';
+  for(let i=0;i<12;i++){const a=rnd()*6.283,d=N*(.3+rnd()*.18),x=N/2+Math.cos(a)*d,y=N/2+Math.sin(a)*d,k=N*(.06+rnd()*.08),e=h.createRadialGradient(x,y,0,x,y,k);e.addColorStop(0,'rgba(0,0,0,.85)');e.addColorStop(1,'rgba(0,0,0,0)');h.fillStyle=e;h.fillRect(0,0,N,N);}
+  g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);const x=new THREE.CanvasTexture(c);x.encoding=THREE.sRGBEncoding;x.anisotropy=8;return x;}
+const MARES=[[95.6,56.4,1.5,'petrole'],[100.6,56.6,2.0,'petrole'],[103.2,52.6,1.5,'petrole'],[98.4,48.6,1.1,'petrole'],[106.6,27.4,1.4,'source'],[109,21,1.7,'source']];
+function mare(x,z,q,t){const pet=t=='petrole',n=22,f=[...Array(n)].map((_,i)=>1+.16*Math.sin(i/n*6.283*2+x)+.12*Math.sin(i/n*6.283*3+z)+(rnd()-.5)*.08);const forme=k=>{const s=new THREE.Shape();for(let i=0;i<=n;i++){const a=i/n*6.283,d=q*k*f[i%n];i?s.lineTo(Math.cos(a)*d,Math.sin(a)*d):s.moveTo(Math.cos(a)*d,Math.sin(a)*d);}return new THREE.ShapeGeometry(s).rotateX(-Math.PI/2);};
+  const add=(k,y,m)=>{const o=new THREE.Mesh(forme(k),m);o.position.set(x,y,z);o.receiveShadow=true;S.add(o);return o;};add(1.22,.046,mat3(pet?0x3f3325:0xe8ead8));add(1.08,.054,mat3(pet?0x2a2119:0xf4f6ea));if(!pet)add(1,.06,mat3(0x9fe6e4,{roughness:.2}));add(pet?1:.72,.068,mat3(pet?0x0d0c12:0x36b9c9,{roughness:pet?.12:.15,metalness:pet?.35:0}));if(pet)add(.5,.076,new THREE.MeshBasicMaterial({color:0x5a4a86,transparent:true,opacity:.16}));
+  for(let i=0;i<4;i++){const a=i*1.9+x,d=q*(.2+.13*i);const b=new THREE.Mesh(new THREE.SphereGeometry(.17,9,5,0,6.3,0,1.57),mat3(pet?0x1c1a24:0xd9fbff,{roughness:.1,metalness:pet?.3:0}));b.position.set(x+Math.cos(a)*d,.07,z+Math.sin(a)*d);S.add(b);bulles.push({b,t:rnd()*3,v:.35+rnd()*.3});}
+  if(!pet)sources.push(new THREE.Vector3(x,.1,z));}
+function majBulles(dt){for(const q of bulles){q.t+=dt*q.v;const k=q.t%1.6;q.b.visible=k<1;q.b.scale.setScalar(Math.max(.01,k*k*(1.1-.1*k)));}}
 
 // ---------------------------------------------------------------- nature (Nature Kit), voie ferrée, route, bateaux
 const ARBRES=['nk:tree_default','nk:tree_oak','nk:tree_pineDefaultA','nk:tree_pineRoundC','nk:tree_tall','nk:tree_detailed','nk:tree_fat','nk:tree_cone'];
 function hauteurDe(k){const b=boite(MOD[k]);return b.max.y-b.min.y;}
+// massif rocheux : un relief à facettes dont les bords tombent à pic ; l'herbe ne pousse que sur les replats
+function massif(set){const h=(i,j)=>Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,P=new Map();const pt=(i,j)=>{const k=i+','+j;if(P.has(k))return P.get(k);let d=9;for(let b=-4;b<4;b++)for(let a=-4;a<4;a++)if(!set.has(cle(i+a,j+b)))d=Math.min(d,Math.max(a<0?-a-1:a,b<0?-b-1:b));
+    const bord=d<=0,y=bord?-.12:Math.round((1.5+(d-1)*.95+bruit(i*1.3,j*1.7)*.9+h(i,j)*.35)/.55)*.55+h(j,i)*.12;const v=[i+(h(i,j)-.5)*(bord?.25:.5),Math.max(bord?-.12:.9,y),j+(h(j+9,i)-.5)*(bord?.25:.5)];P.set(k,v);return v;};
+  const pos=[],coul=[],ro=[0x9b8d7c,0x8a7d6e,0xa89a87].map(c=>new THREE.Color(c).convertSRGBToLinear()),he=[0x93b05c,0xa3bd68].map(c=>new THREE.Color(c).convertSRGBToLinear()),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
+  const tri=(a,b,c)=>{A.set(...a);B.set(...b);C.set(...c);const n=B.clone().sub(A).cross(C.clone().sub(A)).normalize();const plat=n.y>.8&&Math.min(a[1],b[1],c[1])>.5,q=(plat?he:ro)[Math.floor(h(a[0],c[2])*(plat?2:3))];for(const v of [a,b,c]){pos.push(...v);coul.push(q.r,q.g,q.b);}};
+  for(const c of set){const [x,z]=c.split(',').map(Number),a=pt(x,z),b=pt(x+1,z),d=pt(x,z+1),e=pt(x+1,z+1);if(h(x,z)<.5){tri(a,d,b);tri(b,d,e);}else{tri(a,d,e);tri(a,e,b);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(coul,3));g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));m.castShadow=m.receiveShadow=true;S.add(m);}
 function nature(){
   const pos={};const add=(k,M)=>{(pos[k]=pos[k]||[]).push(M);};
   const libre=(x,z)=>terre(x,z)&&!occupe.has(cle(x,z))&&!gis.has(cle(x,z))&&plage[z*W+x]>2;
   const H0={};for(const k of ARBRES)H0[k]=hauteurDe(k);
   // les cols du nord : falaises le long de la côte, posées sur une grille de 2 cases
-  for(const k of ['nk:cliff_block_rock','nk:cliff_large_rock'])MOD[k].traverse(o=>{if(!o.isMesh)return;const h={};o.material.color.getHSL(h);if(h.h<.15||h.h>.9){o.material=o.material.clone();o.material.color.set(h.l>.6?0xa89c8a:0x8d8377).convertSRGBToLinear();}});
-  const CF=['nk:cliff_block_rock','nk:cliff_large_rock'].map(k=>{const b=boite(MOD[k]);return {k,b,s:2.04/Math.max(b.max.x-b.min.x,b.max.z-b.min.z)};});
-  for(let x=30;x<112;x+=2){let z0=0;while(z0<H&&!terre(x,z0)&&!terre(x+1,z0))z0++;z0-=z0%2;
-    for(let r=0;r<3;r++){const z=z0+r*2;if(r==2&&bruit(x*.6,z)<.05)continue;let ok=true;for(let j=0;j<2;j++)for(let i=0;i<2;i++){const c=cle(x+i,z+j);if(occupe.has(c)||gis.has(c))ok=false;}if(!ok)continue;
-      const f=CF[rnd()<.6?0:1],hy=Math.max(1,(r==0?3.6:r==1?2.3:1.3)+Math.round(bruit(x*.9,z*2)*3)*.6)/(f.b.max.y-f.b.min.y),cx=(f.b.min.x+f.b.max.x)/2*f.s,cz=(f.b.min.z+f.b.max.z)/2*f.s;
-      add(f.k,matrice(x+1-cx,-f.b.min.y*hy-.02,z+1-cz,0,f.s,hy));for(let j=0;j<2;j++)for(let i=0;i<2;i++)occupe.set(cle(x+i,z+j),{type:'roche'});}}
+  {const dedans=new Set();for(let x=30;x<112;x+=2){let z0=0;while(z0<H&&!terre(x,z0)&&!terre(x+1,z0))z0++;z0-=z0%2;for(let q=0;q<3;q++){const z=z0+q*2;if(q==2&&bruit(x*.6,z)<.05)continue;let ok=true;for(let j=0;j<2;j++)for(let i=0;i<2;i++){const c=cle(x+i,z+j);if(occupe.has(c)||gis.has(c))ok=false;}if(ok)for(let j=0;j<2;j++)for(let i=0;i<2;i++)dedans.add(cle(x+i,z+j));}}
+    // pas de rocher isolé : on ne garde que les massifs d'au moins seize cases
+    const vus=new Set();for(const c0 of [...dedans]){if(vus.has(c0))continue;const g=[c0];vus.add(c0);for(let i=0;i<g.length;i++){const [x,z]=g[i].split(',').map(Number);for(let d=0;d<4;d++){const n=cle(x+DX[d],z+DZ[d]);if(dedans.has(n)&&!vus.has(n)){vus.add(n);g.push(n);}}}if(g.length<16)for(const c of g)dedans.delete(c);}
+    for(const c of dedans)occupe.set(c,{type:'roche'});massif(dedans);}
   const forets=[[6,10,7],[4,62,8],[14,72,6],[34,10,7],[58,8,6],[66,58,5],[118,62,6],[90,76,6],[24,84,5],[128,22,4],[8,24,4],[45,88,4],[110,8,5],[140,44,3]];
   for(const [fx,fz,r] of forets){const n=Math.floor(r*r*2.6);for(let i=0;i<n;i++){const a=rnd()*6.3,d=Math.sqrt(rnd())*r;const x=Math.floor(fx+Math.cos(a)*d),z=Math.floor(fz+Math.sin(a)*d);if(!libre(x,z))continue;
     const k=fz<20||fx>100?ARBRES[2+Math.floor(rnd()*2)]:ARBRES[Math.floor(rnd()*ARBRES.length)];const s=(2+rnd()*1.4)/H0[k];
@@ -237,7 +256,7 @@ function nature(){
 // voie ferrée et train (Train Kit), route (City Kit Roads)
 const bateaux=[];
 function majBateaux(dt){  for(const b of bateaux){b.t+=dt;if(b.boucle){const a=b.t*b.v;b.g.position.set(b.cx+Math.cos(a)*b.rx,.05,b.cz+Math.sin(a)*b.rz);b.g.rotation.y=-a+(b.v>0?0:Math.PI);}
-    else{b.g.position.y=.05+Math.sin(b.t*1.3+b.ph)*.05;b.g.rotation.z=Math.sin(b.t*.9+b.ph)*.03;}}}
+    else{const a=b.quai?.3:1;b.g.position.y=.05+Math.sin(b.t*1.3+b.ph)*.05*a;b.g.rotation.z=b.quai?0:Math.sin(b.t*.9+b.ph)*.03;}}}
 function poseBateau(k,x,z,long,ang,boucle){const o=clone(k);const b=boite(o);const s=long/Math.max(b.max.z-b.min.z,b.max.x-b.min.x);o.scale.setScalar(s);
   const bb=boite(o);o.position.y=-bb.min.y*.55;const g=new THREE.Group();g.add(o);g.position.set(x,.05,z);g.rotation.y=ang||0;S.add(g);
   const r={g,k,t:rnd()*9,ph:rnd()*6};if(boucle)Object.assign(r,boucle,{boucle:true});bateaux.push(r);return r;}
@@ -264,11 +283,11 @@ const VIT=1.5, ECART=.34, HT=.36;       // cases par seconde, écart entre march
 const tapis=new Map();                  // case -> {x,z,d,items:[{t,p,e,m}],obj,forme}
 function poseTapis(x,z,d){const k=cle(x,z);if(occupe.has(k))return false;
   const b={type:'tapis',x,z,d,items:[],obj:null};tapis.set(k,b);occupe.set(k,b);formes(x,z);return true;}
-// carrefours : séparateur (une entrée, trois sorties), fusionneur (trois entrées, une sortie), croisement (deux voies droites)
-const NOEUDS=['separ','fusion_t','passage'];
-const sortVers=(b,dir)=>b.noeud=='separ'?dir!=opp(b.d):b.noeud=='passage'?true:b.d==dir;
-const entreEn=(n,dir)=>n.noeud=='separ'?n.d==dir:n.noeud=='passage'?true:n.d!=opp(dir);
-function voisin(b,dir){const n=tapis.get(cle(b.x+DX[dir],b.z+DZ[dir]));return n&&sortVers(b,dir)&&entreEn(n,dir)?n:null;}
+// carrefours : séparateur (une entrée, trois sorties), fusionneur (trois entrées, une sortie) ; pont : une rampe d'entrée et une de sortie liées
+const NOEUDS=['separ','fusion_t','pont'];
+const sortVers=(b,dir)=>b.noeud=='separ'?dir!=opp(b.d):b.noeud=='pont'?false:b.d==dir;
+const entreEn=(n,dir)=>n.noeud=='separ'||n.noeud=='pont'?n.d==dir:n.noeud=='pontB'?false:n.d!=opp(dir);
+function voisin(b,dir){if(b.noeud=='pont')return dir==b.d?b.vers:null;const n=tapis.get(cle(b.x+DX[dir],b.z+DZ[dir]));return n&&sortVers(b,dir)&&entreEn(n,dir)?n:null;}
 const vientDe=(b,s)=>{const n=tapis.get(cle(b.x+DX[s],b.z+DZ[s]));return !!n&&sortVers(n,opp(s))&&entreEn(b,opp(s));};
 function entreeDe(b){ // côté d'entrée : derrière, sinon un tapis de côté qui y mène
   const der=opp(b.d);if(vientDe(b,der))return der;const cotes=[(b.d+1)%4,(b.d+3)%4].filter(s=>vientDe(b,s));return cotes.length==1?cotes[0]:der;}
@@ -277,41 +296,56 @@ function formes(x,z){for(let d=-1;d<4;d++){const b=tapis.get(cle(x+(d<0?0:DX[d])
 const versD=d=>Math.atan2(-DZ[d],DX[d]);   // tourne un modèle couché selon +x vers la direction d
 function tapisDroit(d,suite,avant){const o=new THREE.Group();for(const [s,plein] of [[1,suite],[-1,avant]]){const m=clone('fk:conveyor-long-stripe-sides-part-'+(plein?'middle':'end'));m.position.x=.25*s;m.rotation.y=s>0?0:Math.PI;o.add(m);}
   o.rotation.y=versD(d);const g=new THREE.Group();g.add(o);return g;}
+// la pièce droite du kit, répétée et déformée : elle sert aux virages et aux ponts, qui ont donc exactement la même coupe
+const GEO_T={};
+function pieceCourbee(nom,n,f){if(GEO_T[nom])return GEO_T[nom];const m=MOD['fk:conveyor-long-stripe-sides-part-middle'];m.updateMatrixWorld(true);const pos=[],uv=[],v=new THREE.Vector3();let mat;
+  m.traverse(o=>{if(!o.isMesh)return;mat=o.material;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,P=g.attributes.position,U=g.attributes.uv;for(let i=0;i<n;i++)for(let j=0;j<P.count;j++){v.fromBufferAttribute(P,j).applyMatrix4(o.matrixWorld);f(v,(i+v.x*2+.5)/n);pos.push(v.x,v.y,v.z);uv.push(U.getX(j),U.getY(j));}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return GEO_T[nom]={g,mat};}
+const maille=q=>{const m=new THREE.Mesh(q.g,q.mat);m.castShadow=m.receiveShadow=true;return m;};
+const tapisVirage=()=>maille(pieceCourbee('virage',6,(v,u)=>{const a=u*Math.PI/2,q=.5-v.z;v.x=-.5+q*Math.sin(a);v.z=.5-q*Math.cos(a);}));   // relie l'ouest et le sud
+const HPONT=.78,monte=(p,L)=>HPONT*lisse(Math.max(0,Math.min(1,p,L-p)));   // hauteur ajoutée le long d'un pont de L cases
+function modelePont(L){const o=new THREE.Group();const m=maille(pieceCourbee('pont'+L,L*6,(v,u)=>{const p=u*L,h=monte(p,L);v.x=p-.5;v.y=v.y*(1-.45*h/HPONT)+.4*.45*h/HPONT+h;}));o.add(m);
+  const k='pont'+L;if(!GEO_BANDE[k]){const pos=[],uv=[],idx=[],n=L*8;for(let i=0;i<=n;i++){const p=i/n*L,y=.404+monte(p,L);pos.push(p-.5,y,-.31,p-.5,y,.31);uv.push(0,p*STRIES,1,p*STRIES);if(i<n){const j=i*2;idx.push(j,j+1,j+2,j+1,j+3,j+2);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();GEO_BANDE[k]=g;}
+  const b=new THREE.Mesh(GEO_BANDE[k],MAT_BANDE);b.receiveShadow=true;o.add(b);
+  for(let c=1;c<L;c++)for(const z of [-.44,.44]){if(c>1&&c<L-1&&(c-1)%2)continue;cy(o,.055,monte(c,L)+.2,c-.5,0,z,CO.lilas,null,8);cy(o,.1,.06,c-.5,0,z,CO.jaune,null,8);}
+  return o;}
+function posePont(x,z,d,L){const dx=DX[d],dz=DZ[d],fin=[x+dx*(L-1),z+dz*(L-1)];for(const [a,b] of [[x,z],fin]){const o=occupe.get(cle(a,b));if(!terre(a,b)||o&&o.type!='arbre'&&(o.type!='tapis'||o.noeud))return null;}
+  for(let i=1;i<L-1;i++){const o=occupe.get(cle(x+dx*i,z+dz*i));if(o&&o.type!='arbre'&&o.type!='tapis')return null;if(o&&o.type=='arbre')occupe.delete(cle(x+dx*i,z+dz*i));}
+  const it=n=>({type:'tapis',noeud:n,x,z,d,items:[],obj:null,pret:true});const a=it('pont'),b=it('pontB');b.x=fin[0];b.z=fin[1];a.long=L-1;a.vers=b;b.de=a;
+  for(const q of [a,b]){const o=occupe.get(cle(q.x,q.z));if(o&&o.type=='tapis')demolir(o);tapis.set(cle(q.x,q.z),q);occupe.set(cle(q.x,q.z),q);}formes(a.x,a.z);formes(b.x,b.z);return a;}
 // carrefour vu de face (+z) : un capot sur quatre pieds, une flèche jaune par entrée, une bleue par sortie
 function modeleNoeud(t,lie){const o=new THREE.Group();o.add(clone('fk:conveyor-stripe-cross'));const gris=mat3(0x3d4054),capot=mat3(0x2c2f3e);
   for(const x of [-.41,.41])for(const z of [-.41,.41]){const p=new THREE.Mesh(new THREE.BoxGeometry(.1,.86,.1),gris);p.position.set(x,.43,z);p.castShadow=true;o.add(p);}
   const c=new THREE.Mesh(new THREE.BoxGeometry(.96,.12,.96),capot);c.position.y=.88;c.castShadow=true;o.add(c);
-  const S4={f:[0,1],b:[0,-1],r:[1,0],l:[-1,0]},R=t=='separ'?{b:0,f:1,r:1,l:1}:t=='fusion_t'?{b:0,r:0,l:0,f:1}:null;
-  const fleche=(cote,sort)=>{const [x,z]=S4[cote];const a=clone(sort?'fk:arrow-rounded':'fk:arrow');a.scale.setScalar(.6);a.position.set(x*.4,.94,z*.4);const sx=sort?x:-x,sz=sort?z:-z;a.rotation.y=Math.atan2(-sz,sx)+ANG_FLECHE;o.add(a);};
-  if(R)for(const k in R){if(!lie||lie[k])fleche(k,R[k]);}
-  else for(const [a,b] of [['b','f'],['l','r']]){const sens=!lie?1:lie.sens[a];fleche(a,sens<0);fleche(b,sens>0);}
+  const S4={f:[0,1],b:[0,-1],r:[1,0],l:[-1,0]},R=t=='separ'?{b:0,f:1,r:1,l:1}:{b:0,r:0,l:0,f:1};
+  const fleche=(cote,sort)=>{const [x,z]=S4[cote];const a=clone(sort?'fk:arrow-rounded':'fk:arrow');a.scale.setScalar(.36);a.position.set(x*.3,.94,z*.3);const sx=sort?x:-x,sz=sort?z:-z;a.rotation.y=Math.atan2(-sz,sx)+ANG_FLECHE;o.add(a);};
+  for(const k in R)if(!lie||lie[k])fleche(k,R[k]);
   return o;}
 const ANG_FLECHE=Math.PI;   // la flèche du kit pointe vers -x
-function dessineNoeud(b){const L={f:b.d,b:opp(b.d),r:(b.d+3)%4,l:(b.d+1)%4},lie={sens:{}};
-  for(const k in L){const s=L[k],ent=vientDe(b,s),sor=!!voisin(b,s);lie[k]=ent||sor;if(b.noeud=='passage')lie.sens[k]=ent?1:sor?-1:1;}
-  if(b.noeud=='passage'){for(const [a,c] of [['b','f'],['l','r']])if(!lie[a]&&lie[c])lie.sens[a]=-lie.sens[c];}
+function dessineNoeud(b){if(b.noeud=='pontB')return;if(b.noeud=='pont'){if(b.obj)return;const o=new THREE.Group();const m=modelePont(b.long+1);m.rotation.y=versD(b.d);o.add(m);o.position.set(b.x+.5,0,b.z+.5);S.add(o);b.obj=o;return;}
+  const L={f:b.d,b:opp(b.d),r:(b.d+3)%4,l:(b.d+1)%4},lie={};for(const k in L)lie[k]=vientDe(b,L[k])||!!voisin(b,L[k]);
   const cl=JSON.stringify(lie);if(b.obj&&b.cl==cl)return;b.cl=cl;if(b.obj)S.remove(b.obj);
   const rien=!['f','b','r','l'].some(k=>lie[k]);const o=new THREE.Group();const m=modeleNoeud(b.noeud,rien?null:lie);m.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][b.d];o.add(m);
   o.position.set(b.x+.5,0,b.z+.5);S.add(o);b.obj=o;if(!b.pop){b.pop=1;pop(o);}}
-function poseNoeud(t,x,z,d){const k=cle(x,z),oc=occupe.get(k);if(!terre(x,z)||oc&&oc.type!='arbre'&&(oc.type!='tapis'||oc.noeud))return null;
+function poseNoeud(t,x,z,d){if(t=='pont')return posePont(x,z,d,3);const k=cle(x,z),oc=occupe.get(k);if(!terre(x,z)||oc&&oc.type!='arbre'&&(oc.type!='tapis'||oc.noeud))return null;
   if(oc&&oc.type=='tapis'){d=oc.d;demolir(oc);}   // posé sur un tapis, il en garde le sens
   const b={type:'tapis',noeud:t,x,z,d,items:[],obj:null,vu:{},att:{},rr:0,pret:true};tapis.set(k,b);occupe.set(k,b);formes(x,z);return b;}
 function dessineTapis(b){if(b.noeud)return dessineNoeud(b);const e=entreeDe(b);const forme=e==opp(b.d)?'droit':'virage',suite=!!voisin(b,b.d),avant=vientDe(b,e),cl=[forme,e,suite,avant].join();
   if(b.obj&&b.cl==cl)return;b.cl=cl;b.forme=forme;b.e=e;
   if(b.obj)S.remove(b.obj);let m;
   if(forme=='droit')m=tapisDroit(b.d,suite,avant);
-  else{m=clone('fk:conveyor-stripe-corner');const ed=[e,b.d].sort().join(',');m.rotation.y=ROTV[ed];}
+  else{m=tapisVirage();const ed=[e,b.d].sort().join(',');m.rotation.y=ROTV[ed];}
   const o=new THREE.Group();o.add(m);const bd=new THREE.Mesh(geoBande(e,b.d),MAT_BANDE);bd.receiveShadow=true;o.add(bd);
   o.position.set(b.x+.5,0,b.z+.5);S.add(o);b.obj=o;if(!b.pop){b.pop=1;pop(o);}}
 // bande du tapis qui défile : une texture partagée dont on fait glisser le décalage
-let TEX_BANDE,MAT_BANDE;const GEO_BANDE={};const STRIES=2;
-function prepareBande(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');   // bande sombre à chevrons : le sens se lit même à l'arrêt
-  g.fillStyle='#4a4c66';g.fillRect(0,0,128,128);g.fillStyle='#555877';g.fillRect(0,0,128,8);g.fillStyle='#3b3d54';g.fillRect(0,0,9,128);g.fillRect(119,0,9,128);
-  g.fillStyle='#ffc65c';g.beginPath();g.moveTo(64,30);g.lineTo(101,72);g.lineTo(101,98);g.lineTo(64,56);g.lineTo(27,98);g.lineTo(27,72);g.closePath();g.fill();
+let TEX_BANDE,MAT_BANDE;const GEO_BANDE={};const STRIES=1;
+function prepareBande(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');   // une case de bande : huit lattes et un chevron, collés aux marchandises
+  g.fillStyle='#4a4c66';g.fillRect(0,0,128,256);for(let i=0;i<8;i++){g.fillStyle='#40425a';g.fillRect(0,i*32,128,3);g.fillStyle='#585b78';g.fillRect(0,i*32+3,128,2);}g.fillStyle='#3b3d54';g.fillRect(0,0,9,256);g.fillRect(119,0,9,256);
+  g.fillStyle='#ffc65c';g.beginPath();g.moveTo(64,92);g.lineTo(94,136);g.lineTo(94,168);g.lineTo(64,124);g.lineTo(34,168);g.lineTo(34,136);g.closePath();g.fill();
   TEX_BANDE=new THREE.CanvasTexture(c);TEX_BANDE.encoding=THREE.sRGBEncoding;TEX_BANDE.wrapS=TEX_BANDE.wrapT=THREE.RepeatWrapping;TEX_BANDE.anisotropy=8;
   MAT_BANDE=new THREE.MeshLambertMaterial({map:TEX_BANDE});}
 function geoBande(e,d){const k=e+','+d;if(GEO_BANDE[k])return GEO_BANDE[k];
-  const droit=e==opp(d),n=droit?1:10,y=droit?.404:.346,larg=droit?.62:.6,lon=droit?1:Math.PI/4;const pos=[],uv=[],idx=[];
+  const droit=e==opp(d),n=droit?1:18,y=.404,larg=.62,lon=1;const pos=[],uv=[],idx=[];
   const pt=t=>{const it={e,p:t};const v=posItem({x:-.5,z:-.5,d},it,new THREE.Vector3());return v;};
   for(let i=0;i<=n;i++){const t=i/n,a=pt(t),b=pt(Math.min(1,t+.01)),c=pt(Math.max(0,t-.01));const tx=b.x-c.x,tz=b.z-c.z,l=Math.hypot(tx,tz);const nx=tz/l,nz=-tx/l;
     pos.push(a.x+nx*larg/2,y,a.z+nz*larg/2,a.x-nx*larg/2,y,a.z-nz*larg/2);uv.push(0,t*lon*STRIES,1,t*lon*STRIES);
@@ -320,24 +354,24 @@ function geoBande(e,d){const k=e+','+d;if(GEO_BANDE[k])return GEO_BANDE[k];
   if(g.attributes.normal.getY(0)<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals();}
   return GEO_BANDE[k]=g;}
 function posItem(b,it,v){ // position d'une marchandise dans sa case
-  if(b.noeud=='separ'||b.noeud=='passage'){const e=it.e,s=b.noeud=='passage'?opp(e):it.s==null?b.d:it.s,q=it.p<.5?.5-it.p:it.p-.5,k=it.p<.5?e:s;v.set(b.x+.5+DX[k]*q,.47,b.z+.5+DZ[k]*q);return v;}
+  if(b.noeud=='pont'||b.noeud=='pontB'){const q=b.noeud=='pont'?it.p:it.p+b.de.long,L=(b.de||b).long+1,o=b.de||b;v.set(o.x+.5+DX[b.d]*(q-.5),.47+monte(q,L),o.z+.5+DZ[b.d]*(q-.5));return v;}
+  if(b.noeud=='separ'){const e=it.e,s=it.s==null?b.d:it.s,q=it.p<.5?.5-it.p:it.p-.5,k=it.p<.5?e:s;v.set(b.x+.5+DX[k]*q,.47,b.z+.5+DZ[k]*q);return v;}
   const e=it.e,d=b.d,cx=b.x+.5,cz=b.z+.5;const ax=cx+DX[e]*.5,az=cz+DZ[e]*.5,bx=cx+DX[d]*.5,bz=cz+DZ[d]*.5;
-  const hy=b.forme=='virage'?.41:.47;
+  const hy=.47;
   if(e==opp(d)){v.set(ax+(bx-ax)*it.p,hy,az+(bz-az)*it.p);return v;}
   const ox=cx+(DX[e]+DX[d])*.5,oz=cz+(DZ[e]+DZ[d])*.5;let a0=Math.atan2(az-oz,ax-ox),a1=Math.atan2(bz-oz,bx-ox);let da=a1-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
   const a=a0+da*it.p;v.set(ox+Math.cos(a)*.5,hy,oz+Math.sin(a)*.5);return v;}
 const _v=new THREE.Vector3();
 // jusqu'où peut avancer une marchandise qui quitte b dans la direction dir
-function butee(b,dir){const n=voisin(b,dir);if(!n)return .86;const l=n.noeud=='passage'?n.items.filter(i=>i.e==opp(dir)):n.items;return 1+(l.length?Math.min(...l.map(i=>i.p)):9)-ECART;}
+function butee(b,dir){const n=voisin(b,dir),L=b.long||1;if(!n)return L-.14;const l=n.items;return L+(l.length?Math.min(...l.map(i=>i.p)):9)-ECART;}
 // fusionneur : chaque entrée passe à son tour
 function sonTour(n,e){n.att[e]=temps;for(const k in n.att)if(+k!=e&&temps-n.att[k]<.12&&(n.vu[k]||0)<(n.vu[e]||0))return false;return true;}
 function avance1(b,l,dir,dt){let limite=butee(b,dir);const n=voisin(b,dir),t=l[0];if(n&&n.noeud=='fusion_t'&&t&&t.p>.55&&!sonTour(n,opp(dir)))limite=Math.min(limite,.95);
   for(const it of l){it.p=Math.max(it.p,Math.min(it.p+VIT*dt,limite));limite=it.p-ECART;}
-  if(n&&t&&t.p>=1){b.items.splice(b.items.indexOf(t),1);t.p-=1;t.e=opp(dir);t.s=null;n.items.push(t);if(n.noeud=='fusion_t')n.vu[t.e]=temps;}}
+  const L=b.long||1;if(n&&t&&t.p>=L){b.items.splice(b.items.indexOf(t),1);t.p-=L;t.e=opp(dir);t.s=null;n.items.push(t);if(n.noeud=='fusion_t')n.vu[t.e]=temps;}}
 function majTapis(dt){
   for(const b of tapis.values()){if(!b.items.length)continue;b.items.sort((a,c)=>c.p-a.p);
-    if(b.noeud=='passage'){for(let e=0;e<4;e++){const l=b.items.filter(i=>i.e==e);if(l.length)avance1(b,l,opp(e),dt);}}
-    else if(b.noeud=='separ'){let prec=9;for(const it of [...b.items]){
+    if(b.noeud=='separ'){let prec=9;for(const it of [...b.items]){
         if(it.s==null&&it.p>=.45){const D=[b.d,(b.d+1)%4,(b.d+3)%4];for(let i=0;i<3;i++){const j=(b.rr+i)%3;if(voisin(b,D[j])&&butee(b,D[j])>=1){it.s=D[j];b.rr=(j+1)%3;break;}}}
         const lim=Math.min(prec-ECART,it.s==null?.45:butee(b,it.s));it.p=Math.max(it.p,Math.min(it.p+VIT*dt,lim));prec=it.p;
         if(it.s!=null&&it.p>=1){const n=voisin(b,it.s);if(n){b.items.splice(b.items.indexOf(it),1);it.p-=1;it.e=opp(it.s);it.s=null;n.items.push(it);if(n.noeud=='fusion_t')n.vu[it.e]=temps;}else it.p=.86;}}}
@@ -353,43 +387,43 @@ const TYPES={
  // logistique
  fusion_t:{nom:'Fusionneur',cat:'log',w:1,h:1,rec:['Réunit jusqu\'à trois tapis en un seul, chacun son tour','Flèche jaune : entrée. Flèche bleue : sortie'],p:[],nu:1},
  separ:{nom:'Séparateur',cat:'log',w:1,h:1,rec:['Partage un tapis entre l\'avant et les deux côtés','Flèche jaune : entrée. Flèche bleue : sortie'],p:[],nu:1},
- passage:{nom:'Croisement',cat:'log',w:1,h:1,rec:['Deux tapis se croisent sans se mélanger','Flèche jaune : entrée. Flèche bleue : sortie'],p:[],nu:1},
- stock:{nom:'Aire de stockage',cat:'log',w:5,h:4,rec:['Tampon de 200 ressources d\'une seule sorte'],p:[['wc:cargo-container-a',1.3,3,-1.6,0,0],['wc:cargo-container-b',1.3,3,-.2,0,0],['wc:cargo-pile-a',1.6,1.6,1.5,-.8],['sv:box-large',1,1,1.5,1.1]]},
+ pont:{nom:'Pont de tapis',cat:'log',w:1,h:1,rec:['Le tapis monte, passe par-dessus les autres et redescend','Clic : 3 cases. Glisser : jusqu\'à 8 cases'],p:[],nu:1},
+ stock:{nom:'Aire de stockage',cat:'log',w:5,h:4,rec:['Tampon de 200 ressources d\'une seule sorte'],p:[]},
  depot:{nom:'Hangar de stockage',cat:'log',w:8,h:8,rec:['Stock commun qui sert à construire ; ses 3 drones bâtissent et réparent'],p:[['ci:building-k',5.9,4,1,-1.9,0,1],['sk:platform_small',2.4,2.4,-2.6,2.5,0,1],['sk:platform_small',2.4,2.4,0,2.5,0,1],['sk:platform_small',2.4,2.4,2.6,2.5,0,1]],entrepot:1},
  tour:{nom:'Tour logistique',cat:'log',w:5,h:5,rec:['Ses cargos portent des conteneurs d\'une tour à l\'autre, même par-dessus la mer'],p:[],mod:'platform_high, structure_closed, structure_detailed, satelliteDish (Space Kit), cargo-container (Watercraft Kit)'},
  // extraction
- foreuse:{nom:'Foreuse',cat:'ext',w:4,h:4,rec:['Gisement → minerai, 30 / min (fer, charbon, cuivre, calcaire, sable)'],foreuse:1,p:[],mod:'structure_detailed (Space Kit), cog-c, machine-window, hopper-high-round, pipe-large, warning-traffic (Factory Kit)'},
- foret:{nom:'Exploitation forestière',cat:'ext',w:4,h:4,rec:['Arbres alentour → bois, sans électricité'],p:[['sv:workbench',1.6,1.6,-1,-1],['nk:log_stackLarge',2.4,1.6,.7,-.9],['nk:log_large',2.2,1,.3,1.1],['sv:resource-wood',1.2,1.2,-1.2,1.1],['nk:stump_round',.9,.9,1.4,.4]]},
- puits:{nom:'Puits de pétrole',cat:'ext',w:4,h:4,rec:['Nappe de pétrole → pétrole (par conduite)'],p:[['fk:piston-round',2.4,2.4,-.6,-.2],['sk:machine_barrel',1.5,1.5,1.2,-1],['sk:pipe_straight',1,1,1.3,1.2]]},
- minu:{nom:'Mine d\'uranium',cat:'ext',w:4,h:4,rec:['Gisement d\'uranium → uranium'],p:[['fk:hopper-high-square',2.2,2.2,-.7,-.5],['ss:skip-rocks',1.6,1.3,1,1.1],['fk:scanner-high',1,2,1.4,-.9]]},
- mint:{nom:'Extracteur de terres rares',cat:'ext',w:4,h:4,rec:['Gisement de terres rares (île au large) → terres rares'],p:[['sk:rock_crystalsLargeA',2.4,2.4,-.5,-.5],['sk:machine_wireless',1.8,1.8,1,1]]},
+ foreuse:{nom:'Foreuse',cat:'ext',w:4,h:4,rec:['Gisement → minerai, 30 / min (fer, charbon, cuivre, calcaire, sable)'],foreuse:1,p:[],mod:'structure_detailed (Space Kit), cog-c, machine-window, warning-traffic (Factory Kit)'},
+ foret:{nom:'Exploitation forestière',cat:'ext',w:4,h:4,rec:['Arbres alentour → bois, sans électricité'],p:[]},
+ puits:{nom:'Puits de pétrole',cat:'ext',w:4,h:4,rec:['Nappe de pétrole → pétrole (par conduite)'],p:[]},
+ minu:{nom:'Mine d\'uranium',cat:'ext',w:4,h:4,rec:['Gisement d\'uranium → uranium'],p:[]},
+ mint:{nom:'Extracteur de terres rares',cat:'ext',w:4,h:4,rec:['Gisement de terres rares (île au large) → terres rares'],p:[]},
  // usines
- fonderie:{nom:'Fonderie',cat:'usi',w:5,h:5,rec:['1 minerai de fer → 1 lingot de fer','1 minerai de cuivre → 1 lingot de cuivre','2 sables siliceux → 1 verre'],p:[['ci:building-c',5,5,0,0,0,.97]],entrees:{fer:1},sortie:'lingot',duree:4},
- cim:{nom:'Cimenterie',cat:'usi',w:7,h:5,rec:['2 calcaires → 1 béton'],p:[['ci:building-s',4.6,3.2,-1.1,.6],['fk:hopper-high-round',1.7,1.7,2.4,-1.2],['fk:hopper-high-round',1.7,1.7,2.4,1.1],['ci:chimney-medium',.8,.8,-3,-1.8]],entrees:{calcaire:2},sortie:'beton',duree:4},
- asm1:{nom:'Assembleuse I',cat:'usi',w:6,h:5,rec:['3 lingots de fer → 2 plaques','2 lingots de fer → 1 engrenage','2 engrenages → 1 paquet de recherche I','1 lingot de cuivre → 2 fils','2 aciers → 1 poutre d\'acier'],p:[['ci:building-r',6,5,0,0,0,.97]],choix:['engrenage','paquet1','plaque'],alt:['Fil étiré : 1 lingot de cuivre → 3 fils','Plaque laminée : 2 lingots de fer → 1 plaque','Aimant fritté : 3 lingots de fer → 1 aimant']},
- asm2:{nom:'Assembleuse II',cat:'usi',w:6,h:6,rec:['1 plaque + 3 fils → 1 circuit imprimé','1 lingot + 2 fils → 1 aimant','1 circuit + 1 aimant → 1 paquet II','2 engrenages + 1 aimant → 1 moteur','2 lingots de cuivre + 1 plaque → 1 batterie','1 silicium + 2 fils → 1 semi-conducteur','1 semi-conducteur + 1 poutre → 1 paquet III','2 charbons + 1 résine → 1 fibre de carbone','1 microcontrôleur + 2 fibres → 1 paquet IV','4 fibres + 1 acier → 1 câble tressé','1 moteur linéaire + 1 câble → 1 paquet V','1 terre rare + 2 lingots de cuivre → 1 supraconducteur','2 microcontrôleurs + 1 supra → 1 processeur','1 processeur + 1 supra → 1 paquet VI'],p:[['ci:building-q',6,6,0,0,0,.97]],alt:['Plaque rivetée : 2 lingots + 1 béton → 3 plaques','Béton armé : 2 calcaires + 1 lingot → 4 bétons','Béton prompt : 1 calcaire + 1 sable siliceux → 2 bétons','Moteur à engrenages : 3 engrenages + 2 fils → 1 moteur','Circuit sur verre : 1 verre + 2 fils → 1 circuit']},
- lab:{nom:'Laboratoire',cat:'usi',w:4,h:4,rec:['Consomme les paquets de recherche pour la recherche'],p:[['sk:hangar_roundA',3,3,-.4,.3],['sk:satelliteDish_detailed',1.5,1.5,1.3,-1.3]],labo:1},
- acierie:{nom:'Aciérie',cat:'usi',w:6,h:5,rec:['2 lingots de fer + 1 charbon → 1 acier'],p:[['ci:building-l',6,5,0,0,0,.97]]},
- fourarc:{nom:'Four à arc',cat:'usi',w:5,h:5,rec:['2 sables siliceux + 1 charbon → 1 silicium'],p:[['ci:building-f',5,5,0,0,0,.97]]},
- raff:{nom:'Raffinerie',cat:'usi',w:7,h:5,rec:['2 pétroles → 1 plastique + 1 résine'],p:[['ci:building-n',3.4,3.4,1.6,0],['ci:detail-tank-large',2.2,2.2,-2.3,-1.2],['ci:detail-tank-large',2.2,2.2,-2.3,1.2],['ci:chimney-medium',.8,.8,0,-1.9]]},
- fab:{nom:'Fabricateur',cat:'usi',w:7,h:5,rec:['1 circuit + 2 semi-conducteurs + 1 plastique → 1 microcontrôleur','2 moteurs + 4 aimants + 1 micro → 1 moteur linéaire','2 moteurs linéaires + 4 batteries + 4 poutres → 1 grimpeur','6 poutres + 4 verres + 2 processeurs → 1 module de station','6 supras + 4 processeurs + 8 aciers → 1 cœur de fusion'],p:[['ci:building-b',7,5,0,0,0,.97]]},
- enrich:{nom:'Enrichisseur',cat:'usi',w:5,h:5,rec:['2 uraniums + 4 eaux → 1 combustible'],p:[['sk:machine_generatorLarge',4,4,-.3,-.3],['sk:machine_barrelLarge',1.4,1.4,1.8,1.8]]},
+ fonderie:{nom:'Fonderie',cat:'usi',w:5,h:5,rec:['1 minerai de fer → 1 lingot de fer','1 minerai de cuivre → 1 lingot de cuivre','2 sables siliceux → 1 verre'],p:[['ci:building-c',3.9,3.9,0.5,-.45,0,1]],entrees:{fer:1},sortie:'lingot',duree:4},
+ cim:{nom:'Cimenterie',cat:'usi',w:7,h:5,rec:['2 calcaires → 1 béton'],p:[],entrees:{calcaire:2},sortie:'beton',duree:4},
+ asm1:{nom:'Assembleuse I',cat:'usi',w:6,h:5,rec:['3 lingots de fer → 2 plaques','2 lingots de fer → 1 engrenage','2 engrenages → 1 paquet de recherche I','1 lingot de cuivre → 2 fils','2 aciers → 1 poutre d\'acier'],p:[['ci:building-r',4.3,4.3,0.75,-.1,0,1]],choix:['engrenage','paquet1','plaque'],alt:['Fil étiré : 1 lingot de cuivre → 3 fils','Plaque laminée : 2 lingots de fer → 1 plaque','Aimant fritté : 3 lingots de fer → 1 aimant']},
+ asm2:{nom:'Assembleuse II',cat:'usi',w:6,h:6,rec:['1 plaque + 3 fils → 1 circuit imprimé','1 lingot + 2 fils → 1 aimant','1 circuit + 1 aimant → 1 paquet II','2 engrenages + 1 aimant → 1 moteur','2 lingots de cuivre + 1 plaque → 1 batterie','1 silicium + 2 fils → 1 semi-conducteur','1 semi-conducteur + 1 poutre → 1 paquet III','2 charbons + 1 résine → 1 fibre de carbone','1 microcontrôleur + 2 fibres → 1 paquet IV','4 fibres + 1 acier → 1 câble tressé','1 moteur linéaire + 1 câble → 1 paquet V','1 terre rare + 2 lingots de cuivre → 1 supraconducteur','2 microcontrôleurs + 1 supra → 1 processeur','1 processeur + 1 supra → 1 paquet VI'],p:[],alt:['Plaque rivetée : 2 lingots + 1 béton → 3 plaques','Béton armé : 2 calcaires + 1 lingot → 4 bétons','Béton prompt : 1 calcaire + 1 sable siliceux → 2 bétons','Moteur à engrenages : 3 engrenages + 2 fils → 1 moteur','Circuit sur verre : 1 verre + 2 fils → 1 circuit']},
+ lab:{nom:'Laboratoire',cat:'usi',w:4,h:4,rec:['Consomme les paquets de recherche pour la recherche'],p:[],labo:1},
+ acierie:{nom:'Aciérie',cat:'usi',w:6,h:5,rec:['2 lingots de fer + 1 charbon → 1 acier'],p:[]},
+ fourarc:{nom:'Four à arc',cat:'usi',w:5,h:5,rec:['2 sables siliceux + 1 charbon → 1 silicium'],p:[]},
+ raff:{nom:'Raffinerie',cat:'usi',w:7,h:5,rec:['2 pétroles → 1 plastique + 1 résine'],p:[]},
+ fab:{nom:'Fabricateur',cat:'usi',w:7,h:5,rec:['1 circuit + 2 semi-conducteurs + 1 plastique → 1 microcontrôleur','2 moteurs + 4 aimants + 1 micro → 1 moteur linéaire','2 moteurs linéaires + 4 batteries + 4 poutres → 1 grimpeur','6 poutres + 4 verres + 2 processeurs → 1 module de station','6 supras + 4 processeurs + 8 aciers → 1 cœur de fusion'],p:[]},
+ enrich:{nom:'Enrichisseur',cat:'usi',w:5,h:5,rec:['2 uraniums + 4 eaux → 1 combustible'],p:[]},
  // énergie
  eol:{nom:'Éolienne',cat:'ene',w:4,h:4,rec:['Jusqu\'à 5 kW selon le vent'],p:[['ci:windmill',2.6,2.6,0,0,0,1]],kw:5},
- genb:{nom:'Centrale à bois',cat:'ene',w:5,h:5,rec:['1 bois → 10 kW'],p:[['ci:building-g',3.6,3.6,-.5,-.5],['nk:log_stackLarge',2,1.4,1.3,1.7]]},
- gen:{nom:'Centrale au charbon',cat:'ene',w:6,h:6,rec:['Charbon (6 / min à pleine charge) → 20 kW'],p:[['ci:building-h',4.6,4.6,-.6,-.6],['ci:chimney-medium',1.2,1.2,2.2,2.2]],centrale:1},
- pompe:{nom:'Pompe à eau',cat:'ene',w:3,h:3,rec:['Au bord de l\'eau → 120 eau / min dans les conduites'],p:[['fk:machine-connection-pipe',2.6,2.6,0,0]]},
- vapeur:{nom:'Centrale à vapeur',cat:'ene',w:7,h:7,rec:['Charbon + eau → 60 kW'],p:[['ci:building-t',4,4,-1.4,-1.4],['ci:chimney-large',3,3,1.8,1.8]]},
+ genb:{nom:'Centrale à bois',cat:'ene',w:5,h:5,rec:['1 bois → 10 kW'],p:[]},
+ gen:{nom:'Centrale au charbon',cat:'ene',w:6,h:6,rec:['Charbon (6 / min à pleine charge) → 20 kW'],p:[],centrale:1},
+ pompe:{nom:'Pompe à eau',cat:'ene',w:3,h:3,rec:['Au bord de l\'eau → 120 eau / min dans les conduites'],p:[]},
+ vapeur:{nom:'Centrale à vapeur',cat:'ene',w:7,h:7,rec:['1 charbon + 10 eaux → 60 kW','L\'eau arrive par conduite, le charbon par tapis'],p:[]},
  solaire:{nom:'Champ solaire',cat:'ene',w:6,h:4,rec:['1 kW par panneau, le jour'],p:[['ci:solar-panel-landscape-group',2.9,3.8,-1.5,0],['ci:solar-panel-landscape-group',2.9,3.8,1.5,0]]},
- batt:{nom:'Banc de batteries',cat:'ene',w:3,h:3,rec:['Garde le courant du vent pour plus tard'],p:[['ss:container-tall',1.3,1.3,-.7,-.7],['ss:container-tall',1.3,1.3,.7,-.7],['ss:container-tall',1.3,1.3,-.7,.7],['ss:container-tall',1.3,1.3,.7,.7]]},
- geo:{nom:'Centrale géothermique',cat:'ene',w:5,h:5,rec:['Sur une source chaude → beaucoup de courant sur peu de place'],p:[['sk:machine_generator',3.2,3.2,-.7,-.5],['sk:pipe_ring',1.5,1.5,1.6,1.6]]},
- fission:{nom:'Centrale à fission',cat:'ene',w:7,h:7,rec:['1 combustible + eau → beaucoup de kW'],p:[['ci:chimney-large',3,3,-1.8,-1.8],['ci:chimney-large',3,3,1.8,-1.8],['sk:hangar_roundB',3.2,3.2,0,1.8]]},
- fusionC:{nom:'Centrale à fusion',cat:'ene',w:8,h:8,rec:['De l\'eau seulement → énormément de kW'],p:[['sk:hangar_roundGlass',6.4,6.4,0,0],['sk:machine_wireless',1.6,1.6,3,3]]},
+ batt:{nom:'Banc de batteries',cat:'ene',w:3,h:3,rec:['Garde le courant du vent pour plus tard'],p:[]},
+ geo:{nom:'Centrale géothermique',cat:'ene',w:5,h:5,rec:['Sur une source chaude → beaucoup de courant sur peu de place'],p:[]},
+ fission:{nom:'Centrale à fission',cat:'ene',w:10,h:9,rec:['1 combustible + eau → beaucoup de kW'],p:[]},
+ fusionC:{nom:'Centrale à fusion',cat:'ene',w:12,h:12,rec:['De l\'eau seulement → énormément de kW'],p:[]},
  poteau:{nom:'Poteau électrique',cat:'ene',w:1,h:1,rec:['Relie le courant à 12 cases'],p:[['rd:electricity-pole',1,1,0,0,0,1]],nu:1},
- pylone:{nom:'Pylône haute tension',cat:'ene',w:1,h:1,rec:['Porte le courant à 30 cases'],p:[['rd:electricity-pole-wide',1.4,1.4,0,0,0,1]],nu:1},
- conduite:{nom:'Conduite',cat:'ene',w:1,h:1,rec:['Porte l\'eau ou le pétrole'],p:[['sk:pipe_straight',1,1,0,0,0,1]],nu:1},
+ pylone:{nom:'Pylône haute tension',cat:'ene',w:2,h:2,rec:['Porte le courant à 30 cases'],p:[],nu:1},
+ conduite:{nom:'Conduite',cat:'ene',w:1,h:1,rec:['Un tuyau : il amène l\'eau d\'une pompe à une centrale, ou le pétrole d\'un puits à la raffinerie','Remplace le tapis pour les liquides'],p:[],nu:1},
  // grands projets
- port:{nom:'Terminal du port',cat:'pro',w:24,h:6,rec:['Charge les livraisons des contrats sur le navire'],port:1,p:[]},
+ port:{nom:'Terminal du port',cat:'pro',w:24,h:8,rec:['Charge les livraisons des contrats sur le navire'],port:1,p:[]},
  site:{nom:'Ascenseur orbital',cat:'pro',w:23,h:23,rec:['Six phases de pièces livrées par tapis dans les quatre quais','Phase 1 : 400 bétons, 200 plaques, 100 engrenages'],ascenseur:1,
    p:[['sk:platform_large',22,22,0,0,0,1],['sk:hangar_smallA',4,4,0,-9.3],['sk:hangar_smallA',4,4,0,9.3,Math.PI],['sk:hangar_smallA',4,4,-9.3,0,Math.PI/2],['sk:hangar_smallA',4,4,9.3,0,-Math.PI/2],['sk:satelliteDish_large',3.4,3.4,-6.4,6.2,0,1,0,.57],['sk:machine_generatorLarge',3.2,3.2,6.4,-6.2,0,1,0,.57]]},
 };
@@ -401,6 +435,7 @@ function changeRecette(b){const c=TYPES[b.t].choix;b.rec=c[(c.indexOf(b.rec)+1)%
   message('Assembleuse I : '+REC1[b.rec].nom);}
 const CATS=[['log','Logistique'],['ext','Extraction'],['usi','Usines'],['ene','Énergie'],['pro','Grands projets']];
 const bats=[];
+for(const k in MODS_BAT)TYPES[k].mod=MODS_BAT[k];
 let PAD=null;   // dalle de béton : la tuile « tile-low » du City Kit Roads
 function prepareDalle(){const t=MOD['rd:tile-low'];const b=boite(t);PAD={s:1/(b.max.x-b.min.x),sz:1/(b.max.z-b.min.z),h:(b.max.y-b.min.y)/(b.max.x-b.min.x),geo:[]};
   t.updateMatrixWorld(true);t.traverse(o=>{if(o.isMesh)PAD.geo.push(o);});PAD.cx=(b.min.x+b.max.x)/2;PAD.cz=(b.min.z+b.max.z)/2;PAD.y0=b.min.y;}
@@ -411,6 +446,8 @@ function poseDalles(){if(!dallesEnAttente.length)return;const mats=dallesEnAtten
 const HPAD=()=>PAD?PAD.h:.06;
 function emprise(t,d){const T=TYPES[t];return d%2?[T.h,T.w]:[T.w,T.h];}
 function libreEmprise(x,z,w,h,surEau){for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=cle(x+i,z+j);if(x+i<0||z+j<0||x+i>=W||z+j>=H)return false;const o=occupe.get(k);if(o&&o.type!='arbre')return false;if(!surEau&&!terre(x+i,z+j))return false;}return true;}
+// repères jaunes aux quatre coins de la dalle, comme dans Orbital Corp
+function reperes(o,w,h){const l=Math.min(w,h)<4?.45:.8,m=mc(0xf2b632);for(const x of [-1,1])for(const z of [-1,1])for(const [a,b] of [[l,.1],[.1,l]]){const q=new THREE.Mesh(new THREE.BoxGeometry(a,.016,b),m);q.position.set(x*(w/2-.13-a/2),.01,z*(h/2-.13-b/2));q.receiveShadow=true;o.add(q);}}
 function modeleBat(t,d){const T=TYPES[t];const o=new THREE.Group();const anim={};
   for(const [k,w,h,dx,dz,r,m,etage,y] of T.p){const c=clone(k);if(r)c.rotation.y=r;const g=ajuste(c,w,h,m||.94);g.position.set(dx,0,dz);
     if(etage){const b=boite(c);g.position.y=etage*(b.max.y-b.min.y)*.98;}if(y)g.position.y=y;o.add(g);
@@ -418,23 +455,22 @@ function modeleBat(t,d){const T=TYPES[t];const o=new THREE.Group();const anim={}
     if(k=='fk:piston-round')anim.piston=(anim.piston||[]).concat(c.getObjectByName('arm')||[]);
     if(k=='ci:windmill')anim.pales=c.getObjectByName('blades');
 }
-  if(EQUIPE_BAT[t])EQUIPE_BAT[t](o,anim);
+  if(EQUIPE_BAT[t])EQUIPE_BAT[t](o,anim);if(BATIMENTS[t]||t=='port'||t=='pont')soude(o,anim);if(!T.nu){const q=new THREE.Group();reperes(q,T.w,T.h);soude(q);o.add(q);}
   const g=new THREE.Group();g.add(o);o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];g.userData=anim;return g;}
 function poseBat(t,x,z,d,instant,opt){if(NOEUDS.includes(t))return poseNoeud(t,x,z,d);const [w,h]=emprise(t,d);const T=TYPES[t];if(!libreEmprise(x,z,w,h))return null;
   if(T.foreuse){let n=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(gis.has(cle(x+i,z+j)))n++;if(n<w*h/2){message('Une foreuse se pose sur un gisement (au moins la moitié de l\'emprise)');return null;}}
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=occupe.get(cle(x+i,z+j));if(o&&o.type=='arbre')occupe.delete(cle(x+i,z+j));}
   const b={type:'bat',t,x,z,d,w,h,stock:{},sortie:[],prog:0,actif:false,pret:!!instant,montee:instant?1:0,manque:'',vitrine:!!(opt&&opt.vitrine)};if(T.choix)b.rec=opt&&opt.rec||T.choix[0];
-  for(const q of flaques)if(q.x>=x&&q.x<x+w&&q.z>=z&&q.z<z+h)q.d.visible=false;   // sous la dalle, sinon elles clignotent
+
+  for(const [m,i,u,v] of CAILLOUX)if(u>x-.05&&u<x+w+.05&&v>z-.05&&v<z+h+.05){m.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0));m.instanceMatrix.needsUpdate=true;}
   b.obj=modeleBat(t,d);const hp=T.nu?0:HPAD();b.obj.position.set(x+w/2,hp,z+h/2);S.add(b.obj);if(!T.nu){if(instant)dalle(x,z,w,h);else{b.dalleAFaire=true;}}
   b.haut=boite(b.obj).max.y;
   if(T.foreuse){const c={};for(let j=0;j<h;j++)for(let i=0;i<w;i++){const g=gis.get(cle(x+i,z+j));if(g)c[g]=(c[g]||0)+1;}b.minerai=Object.keys(c).sort((a,e)=>c[e]-c[a])[0];}
-  b.fumees=[];if(['cim','gen','acierie','fourarc','raff','fab','vapeur','genb','fission','geo'].includes(t)){
-    const s=sommet(b.obj);if(s)b.fumees.push(s);}
   for(let j=0;j<h;j++)for(let i=0;i<w;i++)occupe.set(cle(x+i,z+j),b);
   bats.push(b);
   if(!instant){b.obj.position.y=-b.haut-.05;chantier(b);}
   b.icone=icone();b.icone.position.set(b.x+w/2,b.haut+.7,b.z+h/2);S.add(b.icone);
-  if(!T.nu)etiquette(b);
+  if(!T.nu)etiquette(b);if(t=='conduite'||LIQUIDE[t])majConduites();
   return b;}
 function poseProche(t,x,z,d,instant,opt){for(let r=0;r<9;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!=r)continue;
     const [w,h]=emprise(t,d);if(!libreEmprise(x+i,z+j,w,h))continue;if(TYPES[t].foreuse){let n=0;for(let jj=0;jj<h;jj++)for(let ii=0;ii<w;ii++)if(gis.has(cle(x+i+ii,z+j+jj)))n++;if(n<w*h/2)continue;}
@@ -449,6 +485,18 @@ function icone(){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ICT.manq
 // étiquettes (noms des bâtiments)
 const etiqEl=document.getElementById('etiq');let etiqOn=true;const etiqs=[];
 function etiquette(b){const d=document.createElement('div');d.textContent=TYPES[b.t].nom;etiqEl.appendChild(d);etiqs.push({b,d});b.etiq=d;}
+// conduites : chaque case se relie à ses voisines ; le liquide part de la pompe ou du puits
+const LIQUIDE={pompe:'eau',puits:'petrole',vapeur:0,raff:0,enrich:0,fission:0,fusionC:0};for(const k in LIQUIDE)LIQUIDE[k]=LIQUIDE[k]||'client';
+let FLUX;function matFlux(l){if(!FLUX){const c=document.createElement('canvas');c.width=8;c.height=64;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,8,64);g.fillStyle='#8f8f9a';g.fillRect(0,0,8,30);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;FLUX={t,eau:new THREE.MeshLambertMaterial({map:t,color:0x3fb4ee,emissive:0x0a3a5a}),petrole:new THREE.MeshLambertMaterial({map:t,color:0x2a2532}),vide:mat3(0x8f93a8)};}return FLUX[l||'vide'];}
+function majConduites(){const L=bats.filter(b=>b.t=='conduite'),M=new Map(L.map(b=>[cle(b.x,b.z),b]));for(const b of L){b.dist=1e9;b.liq=null;}const file=[];
+  for(const b of L)for(let d=0;d<4;d++){const n=occupe.get(cle(b.x+DX[d],b.z+DZ[d]));if(n&&n.type=='bat'&&(LIQUIDE[n.t]=='eau'||LIQUIDE[n.t]=='petrole')&&b.dist>0){b.dist=0;b.liq=LIQUIDE[n.t];b.source=d;file.push(b);}}
+  while(file.length){const b=file.shift();for(let d=0;d<4;d++){const n=M.get(cle(b.x+DX[d],b.z+DZ[d]));if(n&&n.dist>b.dist+1){n.dist=b.dist+1;n.liq=b.liq;file.push(n);}}}
+  for(const b of L){const o=b.obj.children[0];while(o.children.length)o.remove(o.children[0]);o.rotation.y=0;const bras_=[];for(let d=0;d<4;d++){const n=occupe.get(cle(b.x+DX[d],b.z+DZ[d]));if(!n||n.type!='bat')continue;if(n.t=='conduite')bras_.push([d,n.dist<b.dist?-1:1]);else if(LIQUIDE[n.t])bras_.push([d,LIQUIDE[n.t]=='client'?1:-1,1]);}
+    modeleConduite(o,bras_.length?bras_:[[b.d,1],[opp(b.d),-1]],b.liq);}}
+function modeleConduite(o,l,liq){const droit=l.length==2&&l[0][0]==opp(l[1][0]);for(const [d,s,bat] of l){const q=new THREE.Group();q.rotation.y=versD(d);const n=bat?.85:.5;hz(q,.2,n,n/2,.36,0,'x',VERRE(),null,10);const c=hz(q,.14,n,n/2,.36,0,'x',matFlux(liq),null,8);if(s<0){c.rotation.z=Math.PI/2;}const u=c.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,u.getY(i)*n*2);hz(q,.25,.07,bat?.8:.465,.36,0,'x',CO.lilas,null,10);o.add(q);}
+  if(!droit)_om(o,new THREE.IcosahedronGeometry(.28,1),CO.lilas,0,.36,0);bx(o,.16,.2,.16,0,0,0,CO.gris);soude(o);}
+// câbles entre deux pylônes (ou deux poteaux)
+function cable(a,b,y,r0,S_){const S=S_,n=12;for(let i=0;i<n;i++){const p=k=>[a[0]+(b[0]-a[0])*k,y-Math.sin(k*Math.PI)*Math.hypot(a[0]-b[0],a[1]-b[1])*.045,a[1]+(b[1]-a[1])*k];entre(S,p(i/n),p((i+1)/n),r0||.025,CO.noir,4);}}
 const _p=new THREE.Vector3();
 function majEtiquettes(){etiqEl.style.display=etiqOn?'block':'none';if(!etiqOn)return;
   for(const e of etiqs){const b=e.b;_p.set(b.x+b.w/2,b.haut+.4,b.z+b.h/2).project(cam);const vis=_p.z<1&&Math.abs(_p.x)<1.1&&Math.abs(_p.y)<1.1&&vue.dist<150;
@@ -490,8 +538,8 @@ function majBras(dt,vit){
       if(a.t>=desc){if(dst&&deposer(a,a.porte)){a.porte=null;a.phase='revient';a.t=0;}else{a.t=desc;}}}
     if(a.phase=='revient'){const k=lisse(Math.min(1,a.t/swing));yaw=Math.PI*k;pose=mix(POSE_BAT,POSE_HAUT,Math.min(1,k*3));ouv=k;if(a.t>=swing){a.phase='attend';a.t=0;}}
     a.A.rotation.y=yaw;a.B.rotation.x=pose[0];a.D.rotation.x=pose[1];
-    a.cA.position.x=.1+.1*ouv;a.cB.position.x=-(.1+.1*ouv);
-    if(a.porte){a.cA.getWorldPosition(_pa);a.cB.getWorldPosition(_pb);_pa.add(_pb).multiplyScalar(.5);_pa.y-=.16;a.porte.m.position.copy(_pa);a.porte.m.rotation.y=a.obj.rotation.y+yaw;}
+    a.cA.position.x=.2+.12*ouv;a.cB.position.x=-(.2+.12*ouv);
+    if(a.porte){a.cA.localToWorld(_pa.set(0,.34,0));a.cB.localToWorld(_pb.set(0,.34,0));_pa.add(_pb).multiplyScalar(.5);a.porte.m.position.copy(_pa);a.porte.m.rotation.y=a.obj.rotation.y+yaw;}
   }}
 const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
 const lisse=k=>k*k*(3-2*k);
@@ -529,9 +577,9 @@ const FUM=[];let texFum;
 function prepareFumee(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,2,32,32,30);
   r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.6,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
   texFum=new THREE.CanvasTexture(c);
-  for(let i=0;i<260;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texFum,transparent:true,depthWrite:false,opacity:0}));s.visible=false;S.add(s);FUM.push({s,v:0});}}
+  for(let i=0;i<380;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texFum,transparent:true,depthWrite:false,opacity:0}));s.visible=false;S.add(s);FUM.push({s,v:0});}}
 let iFum=0;
-function emet(p,col,taille){const f=FUM[iFum++%FUM.length];f.s.position.copy(p);f.s.visible=true;f.age=0;f.vie=3+rnd()*1.5;f.taille=taille||.6;f.s.material.color.set(col);
+function emet(p,col,taille){if(muet)return;const f=FUM[iFum++%FUM.length];f.s.position.copy(p);f.s.visible=true;f.age=0;f.vie=3+rnd()*1.5;f.taille=taille||.6;f.s.material.color.set(col);
   f.vx=.35+rnd()*.25;f.vz=-.15+rnd()*.3;f.vy=.8+rnd()*.4;}
 function majFumee(dt){for(const f of FUM){if(!f.s.visible)continue;f.age+=dt;const k=f.age/f.vie;if(k>=1){f.s.visible=false;continue;}
   f.s.position.x+=f.vx*dt;f.s.position.y+=f.vy*dt*(1-k*.6);f.s.position.z+=f.vz*dt;const t=f.taille*(1+k*2.6);f.s.scale.set(t,t,1);f.s.material.opacity=.55*(1-k)*Math.min(1,k*6);}}
@@ -552,8 +600,7 @@ function majBats(dt){
   for(const b of bats){const T=TYPES[b.t];if(!b.pret||T.nu){b.icone.visible=false;continue;}let manque='';const u=b.obj.userData;
     if(u.pales)u.pales.rotation.x-=dt*2.2;
     if(b.vitrine){if(u.piston)for(const a of u.piston)a.position.y=Math.abs(Math.sin(temps*2+b.x))*.35;
-      if(b.fumees.length&&rnd()<dt*3)for(const p of b.fumees)emet(p.clone().add(new THREE.Vector3(0,.1,0)),'#d9d6d0',.6);
-      if(b.t=='geo'||b.t=='fission'){}b.icone.visible=false;continue;}
+      b.icone.visible=false;continue;}
     if(T.foreuse){const [x,z]=caseSortie(b);const tp=tapis.get(cle(x,z));
       b.actif=!!tp&&k>.05;if(!tp)manque='sortie';
       if(b.actif){b.prog+=dt*k/2;if(b.prog>=1){if(placeSurTapis(tp,b.minerai,.15,opp(b.d)==tp.d?opp(tp.d):opp(b.d)))b.prog=0;else{b.prog=1;b.actif=false;manque='plein';}}}
@@ -568,7 +615,6 @@ function majBats(dt){
       else{b.actif=false;manque=Object.entries(Q.entrees).filter(([t,n])=>(b.stock[t]||0)<n).map(e=>e[0])[0];}}
     if(T.labo){if(b.prog>0||(b.stock.paquet1||0)>0){if(b.prog==0)b.stock.paquet1--;b.prog+=dt*k/6;b.actif=k>.05;if(b.prog>=1){b.prog=0;compte.recherche=(compte.recherche||0)+1;histo.push(temps);}}else{b.actif=false;manque='paquet1';}}
     if(T.centrale&&!b.actif)manque='charbon';
-    if(b.actif&&b.fumees.length&&rnd()<dt*(T.centrale?9:6))for(const p of b.fumees)emet(p.clone().add(new THREE.Vector3(0,.1,0)),T.centrale?'#6d6a68':'#d9d6d0',T.centrale?.8:.6);
     b.manque=manque;
     const ic=manque&&k>.05?(manque=='plein'||manque=='sortie'?ICT.plein:ICT.manque):(k<=.5&&(Q.entrees||T.foreuse)?ICT.energie:null);
     b.icone.visible=!!ic&&!T.entrepot&&!(b.t=='eol'||b.t=='solaire');if(ic)b.icone.material.map=ic;b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;}
@@ -596,7 +642,7 @@ function prepareAnims(){
   TEX_BAIN=rad([[0,'#fff6c8'],[.45,'#ffc04a'],[.8,'#ff7a1c'],[1,'#c43c08']]);TEX_HALO=rad([[0,'rgba(255,170,70,.85)'],[.35,'rgba(255,120,30,.35)'],[1,'rgba(255,90,10,0)']]);
   for(let i=0;i<48;i++){const e=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,color:0xffe0a0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));e.visible=false;e.scale.set(.2,.2,1);S.add(e);ETIN.push({s:e,v:new THREE.Vector3(),t:0});}}
 const ETIN=[];let iEt=0;
-function etincelle(p){const e=ETIN[iEt++%ETIN.length];e.s.visible=true;e.s.position.copy(p);e.t=.7+rnd()*.5;const a=rnd()*6.3,v=.5+rnd()*1.1;e.v.set(Math.cos(a)*v,2.4+rnd()*1.6,Math.sin(a)*v);}
+function etincelle(p){if(muet)return;const e=ETIN[iEt++%ETIN.length];e.s.visible=true;e.s.position.copy(p);e.t=.7+rnd()*.5;const a=rnd()*6.3,v=.5+rnd()*1.1;e.v.set(Math.cos(a)*v,2.4+rnd()*1.6,Math.sin(a)*v);}
 // ce que chaque exemplaire a en propre (appelé à la création du bâtiment)
 function equipe(k,c,anim){
   if(k=='ci:building-r')anim.tambour=c.getObjectByName('tambour');
@@ -607,9 +653,12 @@ function equipe(k,c,anim){
     anim.cheminees=[.17,-.18].map(z=>{const o=new THREE.Object3D();o.position.set(.34,1.27,z);par.add(o);return o;});}
 }
 const FROID=new THREE.Color(0x2a1c18),CHAUD=new THREE.Color(0xffffff),_q=new THREE.Vector3();
-function majAnims(dt){const k=energie.k;
+function majAnims(dt){const k=energie.k;majBulles(dt);if(FLUX)FLUX.t.offset.y=(FLUX.t.offset.y-dt*1.6*Math.min(1,k))%1;majDemo(dt);
   for(const b of bats){const u=b.obj.userData;if(!b.pret)continue;
-    if(u.tambour||u.bain||u.vitres){b.regime=(b.regime||0)+((b.actif?k:0)-(b.regime||0))*Math.min(1,dt*2.2);const g=b.regime;   // inertie : la machine se lance et ralentit
+    if(u.vie||u.tambour||u.bain||u.vitres){b.regime=(b.regime||0)+(((b.vitrine?k>.05:b.actif||b.t=='batt')?k:0)-(b.regime||0))*Math.min(1,dt*2.2);const g=b.regime;
+      if(b.vitrine)b.pv=((b.pv==null?(b.x*.37)%1:b.pv)+dt*g/9)%1;const pr=b.vitrine?b.pv:TYPES[b.t].centrale?(b.feu>0?1-b.feu/10:0):b.prog;
+      if(u.vie)for(const f of u.vie)f(dt,g,b,pr);
+      if(u.fum&&g>.05)for(const [o,c,t,n] of u.fum)if(rnd()<dt*n*g)emet(o.getWorldPosition(new THREE.Vector3()),c,t);   // inertie : la machine se lance et ralentit
       if(u.tambour)u.tambour.rotation.x+=dt*g*2.6;
       if(u.vitres)for(const m of u.vitres){m.emissiveIntensity=g*.7;m.color.setRGB(1-g*.4,1-g*.6,1-g*.85);}
       if(u.bain){const ch=Math.max(0,Math.min(1,g*(.45+.55*b.prog)));   // le métal chauffe pendant la fonte, puis la coulée part
@@ -633,7 +682,7 @@ function teinte(o,col){o.traverse(m=>{if(!m.isMesh||!m.material.map)return;const
 const PADS=[-2.6,0,2.6],PLACES=[];for(let y=0;y<3;y++)for(let j=0;j<4;j++)for(let i=0;i<2;i++)PLACES.push([-3.45+i*1.0,y*.55,-3.35+j*.98]);
 const DECK=2.62;   // hauteur du pont d'envol des tours logistiques
 const EQUIPE_BAT={
-  separ(o){o.add(modeleNoeud('separ'));},fusion_t(o){o.add(modeleNoeud('fusion_t'));},passage(o){o.add(modeleNoeud('passage'));},
+  separ(o){o.add(modeleNoeud('separ'));},fusion_t(o){o.add(modeleNoeud('fusion_t'));},
   // foreuse : un trépan d'engrenages empilés qui descend dans le gisement en tournant, sous un chevalement
   foreuse(o,anim){const X=-.45,Z=-.45,gris=mat3(0x5b5f78);
     const trou=new THREE.Mesh(new THREE.CircleGeometry(.92,14),mat3(0x1d1713));trou.rotation.x=-Math.PI/2;trou.position.set(X,.03,Z);o.add(trou);
@@ -646,10 +695,10 @@ const EQUIPE_BAT={
     const capot=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.5),gris);capot.position.y=3.28;tete.add(capot);
     for(const x of [-1,1]){const g=new THREE.Mesh(new THREE.BoxGeometry(.12,4.1,.12),gris);g.position.set(X+x*.52,2.05,Z);g.castShadow=true;o.add(g);}
     const lin=new THREE.Mesh(new THREE.BoxGeometry(1.5,.16,.4),mat3(0xe9e9ef));lin.position.set(X,4.12,Z);lin.castShadow=true;o.add(lin);
-    o.add(pose('fk:machine-window',1.3,1.5,1.3,0,-1.05));
-    const tr=pose('fk:hopper-high-round',1.05,1.05,.5,.3,1.0);o.add(tr);
-    const tube=pose('fk:pipe-large',.42,.42,0,0,0);tube.children[0].scale.y*=2.6;tube.position.set(.02,1.35,.62);tube.rotation.set(.75,0,-.75);o.add(tube);
-    const t=new THREE.Group();t.add(tapisDroit(2,true,false),new THREE.Mesh(geoBande(0,2),MAT_BANDE));t.position.set(.5,0,1.5);o.add(t);
+    o.add(pose('fk:machine-window',1.25,1.45,.5,0,1.18));   // le minerai sort sur le tapis, sous l'arche
+    bx(o,.75,1.0,.9,1.4,0,-1.2,CO.gris);bx(o,.8,.1,.95,1.4,1.0,-1.2,CO.jaune);for(let i=0;i<3;i++)bx(o,.02,.1,.7,1.785,.25+i*.2,-1.2,CO.noir);
+    tuyau(o,[[1.4,.7,-.7],[1.4,1.5,-.4],[.75,2.05,-.4]],.1,CO.lilas);tuyau(o,[[.0,.75,.35],[.35,1.05,.6]],.2,CO.lilas);
+    const t=new THREE.Group();t.add(tapisDroit(2,true,false),new THREE.Mesh(geoBande(0,2),MAT_BANDE));t.position.set(.5,0,1.5);o.add(t);{const q=new THREE.Group();q.add(tapisDroit(2,true,false),new THREE.Mesh(geoBande(0,2),MAT_BANDE));q.position.set(.5,0,.5);o.add(q);}
     const feu=pose('fk:warning-traffic',.42,.42,-1.65,0,1.6);o.add(feu);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.set(1.3,1.3,1);h.position.set(-1.65,1.72,1.6);o.add(h);const lampe=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),new THREE.MeshBasicMaterial({color:0x4dff88}));lampe.position.copy(h.position);o.add(lampe);
     anim.foret={tete,rot,feu:h.material,lampe:lampe.material};},
   // tour logistique : un silo, un pont d'envol à deux places et un mât avec sa parabole
@@ -666,12 +715,23 @@ const EQUIPE_BAT={
     anim.pile=PLACES.map(([x,y,z],i)=>{const g=pose('fk:box-large',.92,.92,x,y,z,(i*7%5-2)*.04);g.visible=false;o.add(g);return g;});},
   // port : trois grues de couleurs différentes qui déplacent chacune un conteneur à l'échelle du navire
   port(o,anim){const K=['a','b','c'],COL=['#e0523f','#4a86d8','#3fae74'];
-    anim.gruesPort=[-8,0,8].map((x,i)=>{const c=teinte(clone('fk:crane'),COL[i]);c.scale.setScalar(1.5);c.position.set(x,0,-1.4);o.add(c);
+    // au centre, la grue charge le navire ; les deux autres rangent la cour
+    anim.gruesPort=[-8,0,8].map((x,i)=>{const z=i==1?2:-.3,c=teinte(clone('fk:crane'),COL[i]);c.scale.setScalar(1.5);c.position.set(x,0,z);o.add(c);
       const bras=c.getObjectByName('arm'),cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1,6),mat3(0x2b2d38));cable.geometry.translate(0,-.5,0);cable.position.set(0,.1,-2.8);bras.add(cable);
       const pince=new THREE.Mesh(new THREE.BoxGeometry(1.1,.14,.5),mat3(0xf0b840));pince.castShadow=true;o.add(pince);
-      const charge=pose('wc:cargo-container-'+K[(i+1)%3],1.31,2.62,0,0,0);o.add(charge);return {x,z:-1.4,bras,cable,pince,charge,t0:i*5.3};});
-    for(const [x,z,y,k] of [[-4,-2.3,0,'b'],[-4,-2.3,1.045,'a'],[4,-2.3,0,'c'],[4,-2.3,1.045,'b'],[-10.6,-2.3,0,'c']])o.add(pose('wc:cargo-container-'+k,2.62,1.31,x,y,z,Math.PI/2));
-    o.add(pose('wc:cargo-pile-a',1.8,1.8,10.8,0,-1.9));},
+      const charge=pose('wc:cargo-container-'+K[(i+1)%3],1.31,2.62,0,0,0);o.add(charge);return {x,z,mer:i==1,bras,cable,pince,charge,t0:i*5.3};});
+    // cour de stockage au fond, marquée au sol
+    for(const [x,y,k] of [[-4.2,0,'b'],[-4.2,1,'a'],[4.2,0,'c'],[4.2,1,'b'],[-10.4,0,'c'],[-10.4,1,'c']])o.add(pose('wc:cargo-container-'+k,2.62,1.31,x,y*1.045,-3.1,Math.PI/2));o.add(pose('wc:cargo-container-a',2.62,1.31,-4.2,0,-1.5,Math.PI/2),pose('wc:cargo-container-b',2.62,1.31,4.2,0,-1.5,Math.PI/2));
+    for(const x of [-10.4,-4.2,4.2])for(const s of [-1,1]){bx(o,.06,.014,3.4,x+s*1.45,.004,-2.3,CO.clair);}
+    // quai : mur, bordure jaune et noire, bollards, défenses
+    bx(o,24,1.2,.5,0,-1.25,4.12,CO.fonce);bx(o,24,.2,.34,0,-.02,3.83,CO.beton);for(let i=0;i<24;i++)bx(o,.5,.012,.35,-11.75+i,.18,3.83,i%2?CO.noir:0xf2b632);
+    for(let i=0;i<8;i++){const x=-10.5+i*3;cy(o,.13,.3,x,.18,3.8,CO.noir);cy(o,.2,.09,x,.45,3.8,CO.noir);const p=_om(o,new THREE.TorusGeometry(.24,.11,6,12),CO.noir,x+1.5,-.05,4.44);p.position.y=-.02;}
+    for(const s of [-.42,.42])bx(o,23.6,.02,.07,0,.002,2.9+s,CO.lilas);bx(o,23,.014,.09,0,.004,1.2,0xf2b632);for(let i=0;i<11;i++)bx(o,1.1,.014,.08,-10.5+i*2.1,.004,.2,CO.clair);
+    // bureau, mâts d'éclairage, clôture et portail
+    bx(o,2.3,1.1,1.9,10.5,0,-2.6,CO.clair);bx(o,2.36,.35,1.96,10.5,0,-2.6,CO.fonce);bx(o,2.5,.12,2.1,10.5,1.1,-2.6,CO.gris);bx(o,1.5,.8,1.3,10.8,1.22,-2.7,CO.bleu);bx(o,1.62,.1,1.42,10.8,2.02,-2.7,CO.gris);for(const x of [10,11])fenetre(o,.6,.4,x,.5,-1.62,0,anim);fenetre(o,1.2,.34,10.8,1.5,-2.03,0,anim);cy(o,.03,1,11.3,2.1,-3,CO.gris);
+    for(const x of [-7.3,7.3]){cy(o,.09,4.6,x,0,-3.6,CO.gris,.06);bx(o,1.2,.14,.3,x,4.6,-3.5,CO.gris);for(const s of [-.4,0,.4])bx(o,.26,.06,.3,x+s,4.55,-3.4,mc(0xfff2c0,.8));}
+    for(let i=0;i<=16;i++){const x=-11.85+i*1.48;if(Math.abs(x)<1.3)continue;cy(o,.035,.8,x,0,-3.88,CO.gris);if(i<16&&Math.abs(x+1.48)>=1.3)for(const y of [.35,.7])bx(o,1.48,.035,.035,x+.74,y,-3.88,CO.lilas);}for(const s of [-1,1])bx(o,.2,1,.2,s*1.3,0,-3.88,0xf2b632);
+    rouleaux(o,2.4,0,-2.75,0,0,.7);o.add(pose('fk:box-large',.55,.55,0,.38,-2.4));},
   // ascenseur : quatre quais dont les caisses montent en cabine, halo de six segments (un par phase)
   site(o,anim){const Y=.57;anim.cabines=[];
     for(let i=0;i<3;i++)o.add(pose('sk:structure_diagonal',3.64,3.64,0,i*3.6,0));   // pied renforcé
@@ -687,19 +747,22 @@ const EQUIPE_BAT={
     const H=9.5;anim.halo6=[];for(let i=0;i<6;i++){const g=new THREE.TorusGeometry(5,.3,6,8,Math.PI/3*.88);const m=new THREE.Mesh(g,mat3(i<1?0xffb23e:0x8b90a6,{emissive:0xff9a20,emissiveIntensity:0,flatShading:true}));m.rotation.set(-Math.PI/2,0,i*Math.PI/3-Math.PI/2);m.position.y=H;m.castShadow=true;o.add(m);anim.halo6.push(m.material);}
     for(let a=0;a<4;a++){const b=new THREE.Mesh(new THREE.BoxGeometry(3.2,.22,.22),mat3(0xe9e9ee));const w=a*Math.PI/2+Math.PI/4;b.position.set(Math.cos(w)*3.5,H,Math.sin(w)*3.5);b.rotation.y=-w;b.castShadow=true;o.add(b);}
     anim.feux=[];for(let i=1;i<9;i++)for(const [x,z] of [[1.8,1.8],[-1.8,-1.8]]){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,color:0xff6a50,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,i*10.5,z);m.scale.set(1.5,1.5,1);o.add(m);anim.feux.push(m.material);}}};
+Object.assign(EQUIPE_BAT,BATIMENTS,{pont(o){const m=modelePont(3);m.rotation.y=versD(2);o.add(m);},conduite(o){modeleConduite(o,[[2,1],[0,-1]],null);}});
 const melange=(a,b,t)=>a+(b-a)*lisse(Math.max(0,Math.min(1,t)));
-function majPort(b,u,dt){const k=b.vitrine?energie.k:1;b.tPort=(b.tPort||0)+dt*k;const R=4.2,DX_=2.6,DZ_=3.3;const angle=s=>s?Math.PI-.667:Math.PI+.667;   // les deux places de part et d'autre de la grue
-  for(const g of u.gruesPort){const T=16,t=(b.tPort+g.t0)%(2*T),sens=t<T?0:1,p=t%T;const A=angle(sens),B=angle(1-sens);
+function majPort(b,u,dt){const k=b.vitrine?energie.k:1;b.tPort=(b.tPort||0)+dt*k;const R=4.2;
+  for(const g of u.gruesPort){const T=16,t=(b.tPort+g.t0)%(2*T),sens=t<T?0:1,p=t%T;const angle=s=>g.mer?(s?0:Math.PI):s?Math.PI-.667:Math.PI+.667,A=angle(sens),B=angle(1-sens),pont_=q=>g.mer&&Math.cos(q)<0?.98:0,ya=pont_(A),yb=pont_(B);
     // 0-3 descend, 3-5.5 remonte chargée, 5.5-9 tourne, 9-11.5 dépose, 11.5-13.5 remonte à vide, puis attend
-    const a=melange(A,B,(p-5.5)/3.5),haut=3.3,bas=1.12;let y=p<5.5?(p<3?melange(haut,bas,p/2.6):melange(bas,haut,(p-3)/2.5)):p<9?haut:p<11.5?melange(haut,bas,(p-9)/2.3):melange(bas,haut,(p-11.5)/2);
+    const a=melange(A,B,(p-5.5)/3.5),haut=3.4,bas=1.12;let y=p<5.5?(p<3?melange(haut,bas+ya,p/2.6):melange(bas+ya,haut,(p-3)/2.5)):p<9?haut:p<11.5?melange(haut,bas+yb,(p-9)/2.3):melange(bas+yb,haut,(p-11.5)/2);
     g.bras.rotation.y=a;const x=g.x-Math.sin(a)*R,z=g.z-Math.cos(a)*R;g.pince.position.set(x,y,z);g.cable.scale.y=(3.1*1.5+.1-y)/1.5+.05;
-    const pris=p>=2.8&&p<11.5;const f=p<2.8?A:B;if(pris)g.charge.position.set(x,Math.max(0,y-bas),z);else g.charge.position.set(g.x-Math.sin(f)*R,0,g.z-Math.cos(f)*R);}}
+    const pris=p>=2.8&&p<11.5;const f=p<2.8?A:B;if(pris)g.charge.position.set(x,Math.max(0,y-bas),z);else g.charge.position.set(g.x-Math.sin(f)*R,p<2.8?ya:yb,g.z-Math.cos(f)*R);}}
 function majAscenseur(b,u,dt){const k=energie.k;b.tAsc=(b.tAsc||0)+dt*k;
   u.halo6[0].emissiveIntensity=k*(.45+.35*Math.sin(temps*1.6));for(const f of u.feux)f.opacity=Math.pow(Math.max(0,Math.sin(temps*2)),3)*.9;
   for(const c of u.cabines){const t=(b.tAsc+c.t0)%22;   // la caisse sort du quai, la cabine la prend, monte, redescend
     const zc=t<3.4?7.2-t*1.12:3.4;c.caisse.visible=t<3.7;c.caisse.position.z=zc;
     const Y=.57;let y=Y;if(t>4.5&&t<20.5){const p=(t-4.5)/16;y=Y+78*lisse(p<.55?p/.55:Math.max(0,1-(p-.55)/.45));}c.cab.position.y=y;}}
 const VERT=new THREE.Color(0x4dff88),ORANGE=new THREE.Color(0xffa030),ROUGE=new THREE.Color(0xff4030);
+// chantier de démonstration : près du hangar, un banc de batteries se construit, reste un moment, puis on recommence
+const DEMO={x:56,z:53,t:6,b:null};function majDemo(dt){DEMO.t-=dt;if(DEMO.b&&!bats.includes(DEMO.b)){DEMO.b=null;DEMO.t=20;}if(DEMO.b&&!DEMO.b.pret)DEMO.t=16;if(DEMO.t>0)return;if(DEMO.b){demolir(DEMO.b);DEMO.b=null;DEMO.t=5;}else{DEMO.b=poseBat('batt',DEMO.x,DEMO.z,2,false,{vitrine:true});DEMO.t=16;}}
 function majForeuse(b,u,dt){const F=u.foret,k=energie.k,va=b.vitrine?k>.05:b.actif;b.regime=(b.regime||0)+((va?k:0)-(b.regime||0))*Math.min(1,dt*2);
   F.rot.rotation.y-=dt*b.regime*5;b.tFor=((b.tFor==null?b.x*.7:b.tFor)+dt*b.regime)%6;const t=b.tFor;F.tete.position.y=t<4?.55-1.0*lisse(t/4):-.45+1.0*lisse((t-4)/2);   // 4 s de forage, 2 s de remontée
   F.feu.color.copy(va?VERT:k<=.05?ROUGE:ORANGE);F.feu.opacity=.8;F.lampe.color.copy(F.feu.color);}
@@ -728,12 +791,12 @@ function majTour(b,u,dt){u.parabole.rotation.y+=dt*.5*Math.min(1,energie.k);u.fe
   animeDrone(d,dt);}
 
 // ---------------------------------------------------------------- drones et véhicules au choix
-const ROLES={dBat:['Drone','Construction','Porte les caisses sur les chantiers'],dEnt:['Drone','Entretien','Visite et répare les bâtiments'],dTra:['Drone','Transport','Livre des caisses aux usines'],dCar:['Drone','Cargo des tours','Porte un conteneur de tour en tour'],
+const ROLES={dBat:['Drone','Construction','Porte les caisses sur les chantiers'],dCar:['Drone','Cargo des tours','Porte un conteneur de tour en tour'],
   vMat:['Véhicule','Matériaux','Livre les matériaux des chantiers'],vTer:['Véhicule','Terrassement','Prépare le sol des chantiers'],vEnt:['Véhicule','Renfort','Troisième équipe de chantier']};
-const COUL_ROLE={dBat:0xffb02e,dEnt:0x4f9be8,dTra:0x47b872,dCar:0xf0683a};
-const CAT_DRONES=[['drone','Drone à hélices (assemblé)'],['cargo','Drone cargo (assemblé)'],['sk:craft_speederA','Speeder A'],['sk:craft_speederB','Speeder B'],['sk:craft_speederC','Speeder C'],['sk:craft_speederD','Speeder D'],['sk:craft_racer','Racer'],['sk:craft_cargoA','Cargo A'],['sk:craft_cargoB','Cargo B'],['sk:craft_miner','Mineur']];
+const COUL_ROLE={dBat:0xffb02e,dCar:0xf0683a};
+const CAT_DRONES=[['drone','Drone à hélices (assemblé)'],['vaisseau','Vaisseau-cargo (assemblé)'],['sk:craft_speederA','Speeder A'],['sk:craft_speederB','Speeder B'],['sk:craft_speederC','Speeder C'],['sk:craft_speederD','Speeder D'],['sk:craft_racer','Racer'],['sk:craft_cargoA','Cargo A'],['sk:craft_cargoB','Cargo B'],['sk:craft_miner','Mineur']];
 const CAT_VEHIC=[['ck:truck-flat','Pick-up à plateau'],['ck:truck','Pick-up'],['ck:tractor-shovel','Tractopelle'],['ck:tractor','Tracteur'],['ck:delivery','Fourgon de livraison'],['ck:delivery-flat','Camion à plateau'],['ck:garbage-truck','Camion-benne'],['ck:van','Van'],['ck:suv','Tout-terrain'],['ck:firetruck','Camion de pompiers'],['sk:rover','Rover']];
-const DEFAUT={dBat:'drone',dEnt:'drone',dTra:'drone',dCar:'cargo',vMat:'ck:truck-flat',vTer:'ck:tractor-shovel',vEnt:'ck:truck'};
+const DEFAUT={dBat:'drone',dCar:'vaisseau',vMat:'ck:truck-flat',vTer:'ck:tractor-shovel',vEnt:'ck:truck'};
 const CHOIX=Object.assign({},DEFAUT);
 try{const c=JSON.parse(localStorage.getItem('usine10.choix')||'{}');for(const k in DEFAUT)if((k[0]=='d'?CAT_DRONES:CAT_VEHIC).some(m=>m[0]==c[k]))CHOIX[k]=c[k];}catch(e){}
 // une pièce de Kenney ramenée à une taille donnée (plus grande dimension) et centrée
@@ -755,25 +818,20 @@ function fabriqueDrone(col){const g=new THREE.Group(),gris=mat3(0x5b5f78),clair=
     const flou=new THREE.Mesh(new THREE.CircleGeometry(.33,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));flou.rotation.x=-Math.PI/2;flou.position.set(x,.675,z);g.add(flou);
     helices.push({axe,flou,sens:x*z>0?1:-1});}
   g.userData.helices=helices;return g;}
-// drone cargo : six hélices sur un châssis haut sur pattes, le conteneur s'accroche dessous
-function fabriqueCargo(col){const g=new THREE.Group(),gris=mat3(0x5b5f78),clair=mat3(0xe9e9ef),coul=mat3('#'+col.toString(16).padStart(6,'0')),helices=[];
-  const bloc=(w,h,l,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b;};
-  bloc(.5,.16,1.75,0,.72,0,clair);bloc(.34,.12,1.3,0,.86,.1,coul);bloc(.4,.26,.34,0,.86,-.72,coul);const vit=bloc(.32,.13,.06,0,.89,-.9,new THREE.MeshBasicMaterial({color:0x8fe3ff}));vit.castShadow=false;
-  for(const s of [-.17,.17]){const c=piece(clone('ss:container-flat'),.62),v=boite(c).getSize(new THREE.Vector3());if(v.x>v.z)c.rotation.y=Math.PI/2;c.position.set(s*1.05,1.0,.32);c.scale.setScalar(.8);g.add(c);}
-  for(const z of [-.62,.62])for(const x of [-.46,.46]){bloc(.07,.7,.07,x,.35,z,gris);bloc(.16,.05,.22,x,.025,z,gris);}
-  for(const z of [-.82,0,.82]){bloc(1.5,.07,.1,0,.8,z,gris);for(const x of [-.78,.78]){const m=piece(clone('fk:piston-thin-round'),.24);m.position.set(x,.84,z);g.add(m);
-    const an=new THREE.Mesh(new THREE.TorusGeometry(.37,.034,5,14),coul);an.rotation.x=Math.PI/2;an.position.set(x,.9,z);an.castShadow=true;g.add(an);helices.push(helice(g,x,.97,z,.64,clair));}}
-  g.userData.helices=helices;return g;}
-function helice(g,x,y,z,t,m){const pal=MOD['ci:windmill'].getObjectByName('blades').clone(true);pal.position.set(0,0,0);pal.rotation.set(0,0,0);pal.traverse(o=>{if(o.isMesh)o.material=m;});
-  const p=piece(pal,t),axe=new THREE.Group();p.rotation.z=Math.PI/2;axe.add(p);axe.position.set(x,y,z);g.add(axe);
-  const flou=new THREE.Mesh(new THREE.CircleGeometry(t*.53,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));flou.rotation.x=-Math.PI/2;flou.position.set(x,y+.005,z);g.add(flou);return {axe,flou,sens:x*(z||1)>0?1:-1};}
-function modeleDrone(k,role){if(k=='cargo')return fabriqueCargo(COUL_ROLE[role]||0xf0683a);if(k=='drone')return fabriqueDrone(COUL_ROLE[role]||0xffb02e);const o=clone(k),q=boite(o);const cargo=role=='dCar';o.scale.multiplyScalar((cargo?2.1:1.5)/(q.max.x-q.min.x));const b=boite(o);o.position.set(-(b.min.x+b.max.x)/2,(cargo?.6:0)-b.min.y,-(b.min.z+b.max.z)/2);const g=new THREE.Group();g.add(o);if(cargo)for(const x of [-.46,.46])for(const z of [-.5,.5]){const j=new THREE.Mesh(new THREE.BoxGeometry(.07,.75,.07),mat3(0x5b5f78));j.position.set(x,.37,z);j.castShadow=true;g.add(j);}return g;}
+// vaisseau-cargo : coque du Space Kit, berceau et pinces pour le conteneur, deux propulseurs qui s'allument en vol
+function fabriqueVaisseau(col){const g=new THREE.Group(),c='#'+col.toString(16).padStart(6,'0');const coque=pose('sk:craft_cargoA',2.2,2.5,0,.7,-.05,Math.PI);g.add(coque);
+  for(const z of [-.62,.62]){bx(g,.98,.1,.14,0,.62,z,CO.fonce);for(const x of [-.46,.46]){bx(g,.08,.62,.12,x,0,z,CO.gris);bx(g,.2,.05,.26,x,0,z,CO.fonce);}}
+  const flammes=[];for(const x of [-.86,.86]){hz(g,.21,.75,x,.95,.62,'z',CO.gris,.17,10);hz(g,.24,.12,x,.95,.98,'z',parseInt(c.slice(1),16),null,10);const f=_om(g,new THREE.ConeGeometry(.15,.8,9),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.85,depthWrite:false}),x,.95,1.4);f.rotation.x=Math.PI/2;f.castShadow=false;const h=lueur(g,0x60c8ff,1.1,x,.95,1.12);flammes.push({f,h});}
+  const feux=[[-1.0,0xff5040],[1.0,0x50ff80]].map(([x,q])=>lueur(g,q,.5,x,1.12,.2).material);g.userData.flammes=flammes;g.userData.feux=feux;return g;}
+function modeleDrone(k,role){if(k=='vaisseau')return fabriqueVaisseau(COUL_ROLE[role]||0xf0683a);if(k=='drone')return fabriqueDrone(COUL_ROLE[role]||0xffb02e);const o=clone(k),q=boite(o);const cargo=role=='dCar';o.scale.multiplyScalar((cargo?2.1:1.5)/(q.max.x-q.min.x));const b=boite(o);o.position.set(-(b.min.x+b.max.x)/2,(cargo?.6:0)-b.min.y,-(b.min.z+b.max.z)/2);const g=new THREE.Group();g.add(o);if(cargo)for(const x of [-.46,.46])for(const z of [-.5,.5]){const j=new THREE.Mesh(new THREE.BoxGeometry(.07,.75,.07),mat3(0x5b5f78));j.position.set(x,.37,z);j.castShadow=true;g.add(j);}return g;}
 function habilleDrone(d){if(d.corps)d.o.remove(d.corps);d.corps=modeleDrone(CHOIX[d.role],d.role);d.o.add(d.corps);}
 // les hélices se lancent avant le décollage et s'arrêtent après l'atterrissage ; le drone penche vers l'avant quand il file
 function animeDrone(d,dt){const p=d.o.position,vh=d.px==null?0:Math.hypot(p.x-d.px,p.z-d.pz)/Math.max(dt,.001);d.px=p.x;d.pz=p.z;
   d.penche=(d.penche||0)+(Math.min(.3,vh*.055)-(d.penche||0))*Math.min(1,dt*2.5);d.corps.rotation.x=-d.penche;
   d.tours=(d.tours||0)+((d.etat=='pose'?0:1)-(d.tours||0))*Math.min(1,dt*1.8);
-  for(const h of d.corps.userData.helices||[]){h.axe.rotation.y+=h.sens*d.tours*24*dt;h.flou.material.opacity=d.tours*d.tours*.22;}}
+  const F=d.corps.userData;if(F.flammes){d.pousse=(d.pousse||0)+((d.etat=='pose'||d.etat=='livre'||d.etat=='charge'?.12:Math.min(1,.4+vh*.09))*(d.etat=='pose'?0:1)-(d.pousse||0))*Math.min(1,dt*2);const q=d.pousse;for(const {f,h} of F.flammes){f.scale.set(.6+q*.5,Math.max(.01,q*(1+.07*Math.sin(temps*9))),.6+q*.5);f.position.z=1.02+.4*q;f.visible=q>.05;h.material.opacity=q*.9;}F.feux.forEach((m,i)=>m.opacity=Math.max(.15,Math.sin(temps*3+i*3.14)));
+    if(vh>3&&rnd()<dt*9)emet(p.clone().add(new THREE.Vector3(Math.sin(d.o.rotation.y)*1.4,1,Math.cos(d.o.rotation.y)*1.4)),'#dff3ff',.22);}
+  for(const h of F.helices||[]){h.axe.rotation.y+=h.sens*d.tours*24*dt;h.flou.material.opacity=d.tours*d.tours*.22;}}
 function changeModele(role,k){CHOIX[role]=k;try{localStorage.setItem('usine10.choix',JSON.stringify(CHOIX));}catch(e){}
   for(const b of bats)if(b.drones)for(const d of b.drones)if(d.role==role)habilleDrone(d);
   for(const v of vehicules)if(v.role==role)habilleVehicule(v,k);}
@@ -786,11 +844,11 @@ function majHangar(b,u,dt){
   // le tas de caisses dehors suit le stock (une caisse pour cinq pièces)
   let n=0;for(const k in compte)if(ITEMS[k])n+=compte[k];n=Math.min(u.pile.length,Math.ceil(n/5));u.pile.forEach((g,i)=>g.visible=i<n);
   if(!b.drones)b.drones=PADS.map((co,i)=>{const gg=new THREE.Group();S.add(gg);
-    const caisse=pose('fk:box-large',.7,.7,0,0,0);caisse.visible=false;S.add(caisse);const base=pt(co,2.5,.3);gg.position.copy(base);gg.rotation.y=cap;const d={o:gg,role:['dBat','dEnt','dTra'][i],caisse,base,co,i,porte:u.rideaux[i].g.position.x,etat:'pose',t:1.5+i*4,v:0};habilleDrone(d);return d;});
+    const caisse=pose('fk:box-large',.7,.7,0,0,0);caisse.visible=false;S.add(caisse);const base=pt(co,2.5,.3);gg.position.copy(base);gg.rotation.y=cap;const d={o:gg,role:'dBat',caisse,base,co,i,porte:u.rideaux[i].g.position.x,etat:'pose',t:1.5+i*4,v:0};habilleDrone(d);return d;});
   for(const d of b.drones){const p=d.o.position,r=u.rideaux[d.i];d.t-=dt;let ouvre=0;
     const vole=(but,vm)=>{const dx=but.x-p.x,dy=but.y-p.y,dz=but.z-p.z,L=Math.hypot(dx,dy,dz);d.v+=(Math.min(vm,.4+L*1.8)-d.v)*Math.min(1,dt*3);const q=d.v*dt;if(Math.hypot(dx,dz)>.4)tourne(d.o,Math.atan2(dx,dz)+Math.PI,3.5);if(L<=q+.02){p.copy(but);return true;}p.x+=dx/L*q;p.y+=dy/L*q;p.z+=dz/L*q;return false;};
-    if(d.etat=='pose'){tourne(d.o,cap,3);if(d.t<=0&&energie.k>.05){const but=d.role=='dBat'?chantiers.find(c=>!c.caisse&&!c.pret):(()=>{const l=bats.filter(c=>c!=b&&c.pret&&!TYPES[c.t].nu&&!['site','port','tour'].includes(c.t)&&Math.hypot(c.x-b.x,c.z-b.z)<34);return l[Math.floor(rnd()*l.length)];})();
-        if(!but){d.t=d.role=='dBat'?.3:3;}else{if(d.role=='dBat')but.caisse=true;d.but=but;d.etat='charge';d.t=4.6;}}}
+    if(d.etat=='pose'){tourne(d.o,cap,3);if(d.t<=0&&energie.k>.05){const but=chantiers.find(c=>!c.pret&&(c.caisse||0)<Math.min(3,Math.ceil(c.w*c.h/8)));
+        if(!but){d.t=.3;}else{but.caisse=(but.caisse||0)+1;d.but=but;d.etat='charge';d.t=4.6;}}}
     else if(d.etat=='charge'){ouvre=d.t>1?1:0;vole({x:d.base.x,y:1.35,z:d.base.z},1.2);const e=lisse(Math.max(0,Math.min(1,(3.6-d.t)/2.4)));   // le drone se soulève, la caisse glisse dessous
       d.caisse.visible=d.t<3.8;d.caisse.position.copy(pt(d.porte+(d.co-d.porte)*e,-.1+2.6*e,.06+.24*lisse(Math.min(1,e*2.5))));d.caisse.rotation.y=cap;
       if(d.t<=0){d.etat='monte';d.v=0;}}
@@ -831,29 +889,32 @@ function ile(){const V={vitrine:true};
   // le reste, posé pour juger son allure
   poseProche('foreuse',10,31,1,true,V);poseProche('foreuse',8,44,1,true,V);
   poseProche('foret',11,57,1,true,V);poseProche('stock',40,30,1,true,V);
-  for(const [t,x] of [['poteau',39],['pylone',41],['conduite',43]])poseProche(t,x,46,1,true,V);
-  // boucle de démonstration : un séparateur, trois croisements, un fusionneur, et des marchandises qui tournent en rond
-  poseBat('separ',43,39,1);poseBat('fusion_t',48,39,1);for(const z of [37,39,41])poseBat('passage',45,z,1);
-  tracer([[39,39],[50,39],[50,35],[45,35],[45,43],[39,43],[39,40]]);tracer([[43,38],[43,37],[48,37],[48,38]]);tracer([[43,40],[43,41],[48,41],[48,40]]);
-  [[40,39],[42,39],[44,39],[46,39],[49,39],[50,38],[50,36],[48,35],[46,35],[44,37],[44,41],[47,41],[43,43],[41,43],[39,42]].forEach(([x,z],i)=>placeSurTapis(tapis.get(cle(x,z)),['lingot','engrenage','plaque','paquet1','beton'][i%5],.3));
+  {const a=poseBat('poteau',38,46,1,true,V),c=poseBat('poteau',46,46,1,true,V);if(a&&c){const q=new THREE.Group();cable([a.x+.5,a.z+.5],[c.x+.5,c.z+.5],a.haut-.18,0,q);soude(q);S.add(q);}}
+  // boucle de démonstration : un séparateur, un fusionneur, un pont, et des marchandises qui tournent en rond
+  poseBat('separ',43,39,1);poseBat('fusion_t',48,39,1);
+  tracer([[39,39],[50,39],[50,34],[45,34],[45,35]]);tracer([[45,43],[39,43],[39,40]]);tracer([[43,38],[43,37],[48,37],[48,38]]);tracer([[43,40],[43,41],[48,41],[48,40]]);
+  posePont(45,35,2,8);
+  [[40,39],[42,39],[44,39],[46,39],[49,39],[50,38],[50,36],[48,34],[46,34],[44,37],[44,41],[47,41],[43,43],[41,43],[39,42]].forEach(([x,z],i)=>placeSurTapis(tapis.get(cle(x,z)),['lingot','engrenage','plaque','paquet1','beton'][i%5],.3));
   poseProche('tour',58,44,2,true,V);poseProche('tour',74,62,2,true,V);
   poseProche('eol',64,14,2,true,V);poseProche('eol',70,14,2,true,V);poseProche('eol',76,15,2,true,V);poseProche('eol',58,15,2,true,V);
-  poseProche('solaire',71,21,2,true,V);poseProche('solaire',78,21,2,true,V);poseProche('batt',85,21,2,true,V);poseProche('batt',85,25,2,true,V);
-  poseProche('genb',66,28,2,true,V);poseProche('vapeur',72,28,2,true,V);poseProche('pompe',28,72,2,true,V);
+  poseProche('solaire',71,21,2,true,V);poseProche('solaire',78,21,2,true,V);poseProche('batt',85,21,2,true,V);
+  poseProche('genb',66,28,2,true,V);poseBat('vapeur',28,61,2,true,V);poseBat('pompe',28,73,2,true,V);
+  // l'eau de la pompe monte à la centrale à vapeur, le pétrole des puits va à la raffinerie
+  for(const [x,z] of [[29,72],[29,71],[30,71],[31,71],[31,70],[31,69],[31,68]])poseBat('conduite',x,z,0,true,V);
   poseProche('asm2',66,38,2,true,V);poseProche('acierie',74,38,2,true,V);poseProche('fourarc',82,38,2,true,V);
-  poseProche('fab',66,48,2,true,V);poseProche('raff',75,48,2,true,V);poseProche('puits',95,50,2,true,V);poseProche('puits',99,50,2,true,V);
+  poseProche('fab',66,48,2,true,V);poseBat('raff',83,48,2,true,V);poseBat('puits',94,50,2,true,V);poseBat('puits',99,50,2,true,V);for(let x=90;x<94;x++)poseBat('conduite',x,51,3,true,V);poseBat('conduite',98,51,3,true,V);
+  {const a=poseBat('pylone',76,46,1,true,V),c=poseBat('pylone',94,46,1,true,V);if(a&&c){const q=new THREE.Group();for(const [y,l] of ACCROCHES)cable([a.x+1,a.z+1+l],[c.x+1,c.z+1+l],y,0,q);soude(q);S.add(q);}}
   poseProche('geo',99,21,2,true,V);
-  poseProche('minu',78,8,2,true,V);poseProche('enrich',85,9,2,true,V);poseProche('fission',92,13,2,true,V);
+  poseProche('minu',78,8,2,true,V);poseProche('enrich',85,9,2,true,V);poseBat('fission',88,28,2,true,V);
   poseProche('mint',129,79,2,true,V);poseProche('tour',122,80,2,true,V);
-  poseProche('fusionC',102,34,2,true,V);
-  const port=poseProche('port',38,73,2,true,V);
+  poseProche('fusionC',100,33,2,true,V);
+  const port=poseBat('port',38,71,2,true,V);
   poseProche('site',113,29,2,true,V);
   // la tour de l'ascenseur : des structures empilées qui montent dans le ciel
   const sb=boite(MOD['sk:structure_detailed']);const ss=3.6/(sb.max.x-sb.min.x),sh=(sb.max.y-sb.min.y)*ss;const tm=[];const si=bats.find(b=>b.t=='site');const cx=si.x+11.5-(sb.min.x+sb.max.x)/2*ss,cz=si.z+11.5-(sb.min.z+sb.max.z)/2*ss;for(let i=0;i<22;i++)tm.push(matrice(cx,HPAD()+i*sh,cz,0,ss));instancier('sk:structure_detailed',tm);
   // navire à quai, remorqueur, barques
-  poseBateau('wc:ship-cargo-a',port?port.x+12:49,port?port.z+11:84,10,Math.PI/2);poseBateau('wc:boat-tug-a',30,90,3.2,0,{cx:60,cz:90,rx:30,rz:4,v:.08});
-  poseBateau('wc:boat-fishing-small',16,84,2.4,.6);poseBateau('wc:boat-fishing-small',96,88,2.4,2);poseBateau('wc:boat-fishing-small',138,56,2.4,1.2);
-  for(const [x,z] of [[36,86],[62,87],[120,74],[142,64]])poseBateau('wc:buoy',x,z,.8,0);
+  {const n=poseBateau('wc:ship-cargo-a',50,81.2,10.54,Math.PI/2);n.quai=1;n.g.traverse(o=>{if(o.name=='cargo-a')o.visible=false;});}poseBateau('wc:boat-tug-a',30,90,3.2,0,{cx:60,cz:90,rx:30,rz:4,v:.08});
+  for(const [x,z] of [[36,87],[64,88],[120,74],[142,64]])poseBateau('wc:buoy',x,z,.8,0);
   // camions de chantier près du hangar
   poseVehicule('vMat',47,58.6,0);poseVehicule('vTer',49.2,58.6,0);poseVehicule('vEnt',51.4,58.6,0);
   poseDalles();
@@ -881,7 +942,7 @@ function barre(){const ce=document.getElementById('cats');ce.innerHTML='';
     d.onclick=()=>choisir(outil==k?null:k);d.onmouseenter=()=>{if(TYPES[k])ficheType(k,d);};d.onmouseleave=()=>ficheEl.style.display='none';el.appendChild(d);}}
 const ficheEl=document.getElementById('fiche');
 function modelesDe(k){return [...new Set(TYPES[k].p.map(p=>p[0]))].map(m=>m.split(':')[1]+' ('+NOMS_PACKS[m.split(':')[0]]+')').join(', ');}
-function htmlFiche(k,etat){const T=TYPES[k];return `<h4>${T.nom}</h4>${etat?'<div>'+etat+'</div>':''}${T.rec.map(r=>`<div class="rec">${r}</div>`).join('')}${T.alt?'<div class="alt">Alternatives (contrats du port)</div>'+T.alt.map(r=>`<div class="rec rb">${r}</div>`).join(''):''}<div class="mod">Emprise ${T.w} × ${T.h} · ${modelesDe(k)}</div>`;}
+function htmlFiche(k,etat){const T=TYPES[k];return `<h4>${T.nom}</h4>${etat?'<div>'+etat+'</div>':''}${T.rec.map(r=>`<div class="rec">${r}</div>`).join('')}${T.alt?'<div class="alt">Alternatives (contrats du port)</div>'+T.alt.map(r=>`<div class="rec rb">${r}</div>`).join(''):''}<div class="mod">Emprise ${T.w} × ${T.h} · ${T.mod||modelesDe(k)}</div>`;}
 function ficheType(k,el){ficheEl.innerHTML=htmlFiche(k);ficheEl.style.display='block';const r=el.getBoundingClientRect();ficheEl.style.left=Math.max(8,Math.min(innerWidth-340,r.left))+'px';ficheEl.style.top=Math.max(8,r.top-ficheEl.offsetHeight-8)+'px';}
 function choisir(k){outil=k;barre();if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.1:0;
   if(k&&k!='demolir'){fantome=modeleFantome(k);S.add(fantome);}}
@@ -903,16 +964,16 @@ document.querySelectorAll('#essai span').forEach(e=>e.onclick=()=>{
 const AVIS={};try{Object.assign(AVIS,JSON.parse(localStorage.getItem('usine10.avis')||'{}'));}catch(e){}
 let EXPO=null,vueAvant=null,orbite=true;const elVis=document.getElementById('visite'),elListe=document.getElementById('liste'),elNote=document.getElementById('viNote');
 function construitExpo(){const E=[],ou=(x,z,dist,y)=>()=>({x,z,dist,y:y||0});const cat=Object.fromEntries(CATS);
-  E.push({k:'tapis',n:'Tapis droit',g:cat.log,m:'conveyor-long-stripe-sides-part (Factory Kit)',ou:ou(37,23.5,9)},{k:'virage',n:'Tapis en virage',g:cat.log,m:'conveyor-stripe-corner (Factory Kit)',ou:ou(50.5,35.5,8)},{k:'bras',n:'Bras articulé',g:cat.log,m:'robot-arm-a (Factory Kit)',ou:ou(41.5,23.5,7)});
+  E.push({k:'tapis',n:'Tapis droit',g:cat.log,m:'conveyor-long-stripe-sides-part (Factory Kit)',ou:ou(37,23.5,9)},{k:'virage',n:'Tapis en virage',g:cat.log,m:'conveyor-long-stripe-sides-part-middle (Factory Kit), cintré',ou:ou(50.5,34.5,8)},{k:'bras',n:'Bras articulé',g:cat.log,m:'robot-arm-a (Factory Kit)',ou:ou(41.5,23.5,7)});
   for(const [c,nc] of CATS)for(const k in TYPES){const T=TYPES[k];if(T.cat!=c)continue;const m=T.mod||[...new Set((T.p||[]).map(p=>p[0].slice(3)))].join(', ');
-    if(NOEUDS.includes(k)){const b=[...tapis.values()].filter(b=>b.noeud==k&&b.x>40)[0];if(b)E.push({k,n:T.nom,g:nc,m:'conveyor-stripe-cross, arrow, arrow-rounded (Factory Kit)',ou:ou(b.x+.5,b.z+.5,8)});continue;}
-    const l=bats.filter(b=>b.t==k),b=l.find(b=>!b.vitrine)||l[0];if(b)E.push({k,n:T.nom,g:nc,m,ou:ou(b.x+b.w/2,b.z+b.h/2,k=='site'?62:Math.max(6,Math.hypot(b.w,b.h,Math.min(b.haut,16))*2.35),Math.min(b.haut,k=='site'?18:16)*.38)});}
+    if(NOEUDS.includes(k)){const b=[...tapis.values()].filter(b=>b.noeud==k&&b.x>40)[0];if(b)E.push({k,n:T.nom,g:nc,m:k=='pont'?T.mod:'conveyor-stripe-cross, arrow, arrow-rounded (Factory Kit)',ou:k=='pont'?ou(45.5,39.5,14):ou(b.x+.5,b.z+.5,7)});continue;}
+    const l=bats.filter(b=>b.t==k),b=k=='conduite'?l[2]:l.find(b=>!b.vitrine)||l[0];if(b)E.push({k,n:T.nom,g:nc,m,ou:ou(b.x+b.w/2,b.z+b.h/2,k=='site'?62:Math.max(6,Math.hypot(b.w,b.h,Math.min(b.haut,16))*2.35),Math.min(b.haut,k=='site'?18:16)*.38)});}
   for(const r in ROLES){const dr=r[0]=='d';E.push({k:r,n:ROLES[r][0]+' : '+ROLES[r][1].toLowerCase(),g:'Drones et véhicules',m:()=>nomDe(CHOIX[r]),img:()=>imgDe(CHOIX[r],dr?r:''),ou:()=>{const o=dr?bats.filter(b=>b.drones).flatMap(b=>b.drones).find(d=>d.role==r):vehicules.find(v=>v.role==r);if(!o)return {x:50,z:53,dist:20,y:0};const p=(o.o&&dr?o.o:o.g).position;return {x:p.x,z:p.z,dist:9,y:p.y+.4};}});}
-  for(const [k,n] of [['wc:ship-cargo-a','Cargo du port'],['wc:boat-tug-a','Remorqueur'],['wc:boat-fishing-small','Barque de pêche'],['wc:buoy','Bouée']]){const b=bateaux.find(b=>b.k==k);if(b)E.push({k,n,g:'Mer',m:k.slice(3)+' (Watercraft Kit)',ou:()=>({x:b.g.position.x,z:b.g.position.z,dist:k=='wc:ship-cargo-a'?26:11,y:.5})});}
-  for(const t in GIS){const c=[...gis].filter(e=>e[1]==t).map(e=>e[0].split(',').map(Number)).sort((a,b)=>a[0]-b[0]);if(!c.length)continue;const libre=c.filter(([x,z])=>!occupe.has(cle(x,z))),q=(libre.length?libre:c)[(libre.length||c.length)>>1];E.push({k:'gis_'+t,n:'Gisement : '+GIS[t].nom,g:'Nature',m:'cailloux et sol peints par le jeu',ou:ou(q[0]+.5,q[1]+.5,15)});}
+  for(const [k,n] of [['wc:ship-cargo-a','Cargo du port'],['wc:boat-tug-a','Remorqueur'],['wc:buoy','Bouée']]){const b=bateaux.find(b=>b.k==k);if(b)E.push({k,n,g:'Mer',m:k.slice(3)+' (Watercraft Kit)',ou:()=>({x:b.g.position.x,z:b.g.position.z,dist:k=='wc:ship-cargo-a'?26:11,y:.5})});}
+  for(const t in GIS){const c=[...gis].filter(e=>e[1]==t).map(e=>e[0].split(',').map(Number)).sort((a,b)=>a[0]-b[0]);if(!c.length)continue;const libre=c.filter(([x,z])=>!occupe.has(cle(x,z))),q=(libre.length?libre:c)[(libre.length||c.length)>>1];E.push({k:'gis_'+t,n:'Gisement : '+GIS[t].nom,g:'Nature',m:'sol minéralisé et cailloux dessinés par le jeu',ou:ou(q[0]+.5,q[1]+.5,15)});}
   const foret=[...occupe].filter(e=>e[1].type=='arbre').map(e=>e[0].split(',').map(Number));let best=null,bn=0;for(let i=0;i<foret.length;i+=9){const [x,z]=foret[i],n=foret.filter(f=>Math.abs(f[0]-x)<5&&Math.abs(f[1]-z)<5).length;if(n>bn){bn=n;best=foret[i];}}
   if(best)E.push({k:'foret_n',n:'Forêt',g:'Nature',m:'arbres, buissons et rochers (Nature Kit)',ou:ou(best[0],best[1],26,1)});
-  E.push({k:'falaises',n:'Falaises',g:'Nature',m:'cliff_block_rock (Nature Kit)',ou:ou(60,5,34,1)},{k:'rivage',n:'Plage et mer',g:'Nature',m:'peintes par le jeu',ou:ou(30,80,34)});return E;}
+  E.push({k:'falaises',n:'Falaises',g:'Nature',m:'massif taillé par le jeu',ou:ou(60,10,30,1)},{k:'rivage',n:'Plage et mer',g:'Nature',m:'peintes par le jeu',ou:ou(30,80,34)});return E;}
 function gardeAvis(){try{localStorage.setItem('usine10.avis',JSON.stringify(AVIS));}catch(e){}}
 function montre(i){const n=EXPO.length;visite.i=(i+n)%n;const e=EXPO[visite.i],v=e.ou();Object.assign(vue,{dist:v.dist,pitch:.62});orbite=true;
   document.getElementById('viNom').innerHTML=`${e.n}<small>${e.g} · ${visite.i+1} / ${n} · ${typeof e.m=='function'?e.m():e.m}</small>`;elNote.value=(AVIS[e.k]||{}).note||'';boutonsAvis();}
@@ -940,13 +1001,13 @@ const VCHOIX={};let roleAct='dBat';const elChoix=document.getElementById('choix'
 function photosChoix(){if(VCHOIX.fait)return;VCHOIX.fait=1;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(280,280);r.outputEncoding=THREE.sRGBEncoding;
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x887766,.8));const l=new THREE.DirectionalLight(0xffffff,.9);l.position.set(-3,6,4);sc.add(l);const c=new THREE.PerspectiveCamera(26,1,.1,100);
   const photo=(cle,o,ry)=>{const g=new THREE.Group();g.add(o);o.rotation.y=ry;sc.add(g);const b=boite(g),s=b.getSize(new THREE.Vector3()).length(),ce=b.getCenter(new THREE.Vector3());c.position.set(ce.x+s*.9,ce.y+s*1.05,ce.z+s*1.6);c.lookAt(ce);r.render(sc,c);VCHOIX[cle]=r.domElement.toDataURL();sc.remove(g);};
-  for(const role of ['dBat','dEnt','dTra','dCar'])for(const m of ['drone','cargo'])photo(m+role,modeleDrone(m,role),Math.PI);
+  for(const role of ['dBat','dCar'])for(const m of ['drone','vaisseau'])photo(m+role,modeleDrone(m,role),Math.PI);
   for(const [k] of CAT_DRONES.slice(2))photo(k,modeleDrone(k),Math.PI);for(const [k] of CAT_VEHIC)photo(k,clone(k),0);
-  for(const k of ['wc:ship-cargo-a','wc:boat-tug-a','wc:boat-fishing-small','wc:buoy'])photo(k,clone(k),.6);{const o=new THREE.Group();o.add(clone('fk:conveyor-stripe-corner'),new THREE.Mesh(geoBande(2,3),MAT_BANDE));photo('virage',o,0);}
-  const grp=l=>{const o=new THREE.Group();l.forEach(([k,x,z,t])=>o.add(pose(k,t,t,x,0,z)));return o;};photo('foret_n',grp([['nk:tree_default',0,0,1.6],['nk:tree_pineDefaultA',1.3,.6,1.5],['nk:tree_oak',-1.2,.9,1.7]]),0);photo('falaises',grp([['nk:cliff_block_rock',0,0,2]]),0);
-  for(const t in GIS){const o=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:GIS[t].caillou||GIS[t].col,flatShading:true,roughness:.9});[[0,0,.5],[.7,.3,.35],[-.6,.4,.4],[.2,-.6,.3]].forEach(([x,z,q])=>{const d=new THREE.Mesh(new THREE.DodecahedronGeometry(q,0),m);d.position.set(x,q*.6,z);o.add(d);});photo('gis_'+t,o,0);}
+  for(const k of ['wc:ship-cargo-a','wc:boat-tug-a','wc:buoy'])photo(k,clone(k),.6);{const o=new THREE.Group();o.add(tapisVirage(),new THREE.Mesh(geoBande(3,2),MAT_BANDE));photo('virage',o,0);}
+  const grp=l=>{const o=new THREE.Group();l.forEach(([k,x,z,t])=>o.add(pose(k,t,t,x,0,z)));return o;};photo('foret_n',grp([['nk:tree_default',0,0,1.6],['nk:tree_pineDefaultA',1.3,.6,1.5],['nk:tree_oak',-1.2,.9,1.7]]),0);
+  for(const t in GIS){const o=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:GIS[t].caillou,flatShading:true,roughness:.9});[[0,0,.5],[.7,.3,.35],[-.6,.4,.4],[.2,-.6,.3]].forEach(([x,z,q])=>{const d=new THREE.Mesh(new THREE.DodecahedronGeometry(q,0),m);d.position.set(x,q*.6,z);o.add(d);});photo('gis_'+t,o,0);}
   r.dispose();r.forceContextLoss();}
-const imgDe=(k,role)=>VCHOIX[k=='drone'||k=='cargo'?k+role:k],nomDe=k=>[...CAT_DRONES,...CAT_VEHIC].find(m=>m[0]==k)[1];
+const imgDe=(k,role)=>VCHOIX[k=='drone'||k=='vaisseau'?k+role:k],nomDe=k=>[...CAT_DRONES,...CAT_VEHIC].find(m=>m[0]==k)[1];
 function dessineChoix(){document.getElementById('cxRoles').innerHTML=Object.entries(ROLES).map(([k,[t,n,x]])=>`<div class="c${k==roleAct?' on':''}" data-r="${k}" title="${x}"><img alt="" src="${imgDe(CHOIX[k],k)}"><span>${t} : ${n}<small>${nomDe(CHOIX[k])}</small></span></div>`).join('');
   document.getElementById('cxModeles').innerHTML=(roleAct[0]=='d'?CAT_DRONES:CAT_VEHIC).map(([k,n])=>`<div class="c${CHOIX[roleAct]==k?' on':''}" data-k="${k}"><img alt="" src="${imgDe(k,roleAct[0]=='d'?roleAct:'')}">${n}</div>`).join('');}
 document.getElementById('btChoix').onclick=()=>{photosChoix();dessineChoix();elChoix.classList.add('ouvert');};
@@ -962,7 +1023,7 @@ R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 R.domElement.addEventListener('pointerdown',e=>{orbite=false;R.domElement.setPointerCapture(e.pointerId);
   if(e.button==2||e.button==1){glisse={mode:'tourne',x:e.clientX,y:e.clientY};if(outil&&e.button==2){choisir(null);glisse=null;}return;}
   const c=caseSous(e);if(!c)return;
-  if(outil=='tapis'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1]};majTrace();return;}
+  if(outil=='tapis'||outil=='pont'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1]};majTrace();return;}
   if(outil){clicOutil(c);return;}
   glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
 addEventListener('pointerup',e=>{if(trace){finTrace();}
@@ -974,6 +1035,7 @@ R.domElement.addEventListener('pointermove',e=>{const c=caseSous(e);dernier=e;
   survol(c);});
 R.domElement.addEventListener('wheel',e=>{e.preventDefault();vue.dist*=Math.pow(1.0015,e.deltaY);},{passive:false});
 let traceObjs=[];
+function tracePont(){const t=trace,dx=t.x1-t.x0,dz=t.z1-t.z0,n=Math.max(Math.abs(dx),Math.abs(dz));const d=!n?dir:Math.abs(dx)>=Math.abs(dz)?(dx>0?1:3):(dz>0?2:0);return [t.x0,t.z0,d,Math.max(3,Math.min(8,n+1))];}
 function cheminTrace(){const t=trace;const pts=[];const dx=Math.sign(t.x1-t.x0),dz=Math.sign(t.z1-t.z0);
   const horizFirst=Math.abs(t.x1-t.x0)>=Math.abs(t.z1-t.z0);let x=t.x0,z=t.z0;
   if(t.x0==t.x1&&t.z0==t.z1){pts.push([x,z,dir]);return pts;}
@@ -983,23 +1045,26 @@ function cheminTrace(){const t=trace;const pts=[];const dx=Math.sign(t.x1-t.x0),
   else{seg(Math.abs(t.z1-t.z0),dv);if(t.x1!=t.x0)seg(Math.abs(t.x1-t.x0),dh);pts.push([x,z,t.x1!=t.x0?dh:dv]);}
   return pts;}
 function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome)fantome.visible=false;
+  if(outil=='pont'){const [x,z,d,L]=tracePont(),o=modelePont(L);o.rotation.y=versD(d);o.position.set(x+.5,0,z+.5);o.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.transparent=true;n.material.opacity=.6;}});S.add(o);traceObjs.push(o);return;}
   for(const [x,z,d] of cheminTrace()){const o=clone('fk:conveyor-stripe-sides');o.rotation.y=(d%2)?0:Math.PI/2;o.position.set(x+.5,0,z+.5);
     const oc=occupe.get(cle(x,z));const ok=terre(x,z)&&(!oc||oc.type=='tapis'&&!oc.noeud||oc.type=='arbre');
     o.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.transparent=true;n.material.opacity=.55;if(!ok)n.material.color=new THREE.Color(0xff6666);}});S.add(o);traceObjs.push(o);}}
-function finTrace(){const pts=cheminTrace();for(const o of traceObjs)S.remove(o);traceObjs=[];trace=null;if(fantome)fantome.visible=true;
-  for(const [x,z,d] of pts){const b=tapis.get(cle(x,z));if(b){b.d=d;if(b.obj){S.remove(b.obj);b.obj=null;}dessineTapis(b);}else if(terre(x,z)){const oc=occupe.get(cle(x,z));if(oc&&oc.type=='arbre')occupe.delete(cle(x,z));poseTapis(x,z,d);}}
+function finTrace(){if(outil=='pont'){const q=tracePont();for(const o of traceObjs)S.remove(o);traceObjs=[];trace=null;if(fantome)fantome.visible=true;if(!posePont(...q))message('Le pont doit partir et arriver sur une case libre ou un tapis, sans bâtiment dessous');return;}
+  const pts=cheminTrace();for(const o of traceObjs)S.remove(o);traceObjs=[];trace=null;if(fantome)fantome.visible=true;
+  for(const [x,z,d] of pts){const b=tapis.get(cle(x,z));if(b&&/^pont/.test(b.noeud||''))continue;if(b){b.d=d;if(b.obj){S.remove(b.obj);b.obj=null;}dessineTapis(b);}else if(terre(x,z)){const oc=occupe.get(cle(x,z));if(oc&&oc.type=='arbre')occupe.delete(cle(x,z));poseTapis(x,z,d);}}
   for(const [x,z] of pts)formes(x,z);}
 function clicOutil(c){const [x,z]=c;
   if(outil=='demolir'){const o=occupe.get(cle(x,z));if(!o||!['tapis','bras','bat'].includes(o.type))return;demolir(o);return;}
   if(outil=='bras'){const oc=occupe.get(cle(x,z));if(oc&&oc.type=='arbre')occupe.delete(cle(x,z));if(!poseBras(x,z,dir))message('Case occupée');return;}
   const [w,h]=emprise(outil,dir);const b=poseBat(outil,x-Math.floor((w-1)/2),z-Math.floor((h-1)/2),dir,TYPES[outil].nu);if(!b&&!TYPES[outil].foreuse)message('Pas la place ici');}
 function demolir(o){
-  if(o.type=='tapis'){for(const it of o.items)S.remove(it.m);S.remove(o.obj);tapis.delete(cle(o.x,o.z));occupe.delete(cle(o.x,o.z));formes(o.x,o.z);}
+  if(o.type=='tapis'&&/^pont/.test(o.noeud||'')){const a=o.de||o;for(const q of [a,a.vers]){for(const it of q.items)S.remove(it.m);if(q.obj)S.remove(q.obj);tapis.delete(cle(q.x,q.z));occupe.delete(cle(q.x,q.z));}for(const q of [a,a.vers])formes(q.x,q.z);}
+  else if(o.type=='tapis'){for(const it of o.items)S.remove(it.m);S.remove(o.obj);tapis.delete(cle(o.x,o.z));occupe.delete(cle(o.x,o.z));formes(o.x,o.z);}
   else if(o.type=='bras'){if(o.porte)S.remove(o.porte.m);S.remove(o.obj);bras.splice(bras.indexOf(o),1);occupe.delete(cle(o.x,o.z));}
   else if(o.type=='bat'){if(o.t=='site'||o.t=='port'){message('On garde les grands projets');return;}S.remove(o.obj);S.remove(o.icone);if(o.chantier)S.remove(o.chantier);if(o.etiq){o.etiq.remove();etiqs.splice(etiqs.findIndex(e=>e.b==o),1);}
     if(o.vehicule){o.vehicule.etat='rentre';o.vehicule.chemin=route(o.vehicule.g.position,o.vehicule.maison);}
     const ci=chantiers.indexOf(o);if(ci>=0)chantiers.splice(ci,1);
-    if(o.drones)for(const d of o.drones){S.remove(d.o);S.remove(d.caisse);}bats.splice(bats.indexOf(o),1);for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)occupe.delete(cle(o.x+i,o.z+j));}}
+    if(o.drones)for(const d of o.drones){S.remove(d.o);S.remove(d.caisse);}bats.splice(bats.indexOf(o),1);for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)occupe.delete(cle(o.x+i,o.z+j));if(o.t=='conduite'||LIQUIDE[o.t])majConduites();}}
 function survol(c){if(!c){ficheEl.style.display='none';return;}const [x,z]=c;
   if(fantome){if(outil=='tapis'||outil=='bras'){fantome.position.set(x,0,z);const fl=fantome.userData.fl;fl.position.set(.5+DX[dir]*.35,.75,.5+DZ[dir]*.35);fl.rotation.z=[0,-Math.PI/2,Math.PI,Math.PI/2][dir];
       const zo=fantome.userData.zone;zo.position.set(.5,.06,.5);zo.scale.set(1,1,1);const oc=occupe.get(cle(x,z));zo.material.color.set(oc&&oc.type!='arbre'||!terre(x,z)?0xff5555:0x7cff9a);}
@@ -1017,6 +1082,7 @@ function survol(c){if(!c){ficheEl.style.display='none';return;}const [x,z]=c;
     else if(T.labo)etat=(compte.recherche||0)+' paquets étudiés';
     else if(T.entrepot)etat=Object.entries(compte).filter(e=>e[1]&&ITEMS[e[0]]).map(([k,v])=>v+' '+ITEMS[k].nom.toLowerCase()).join(', ')||'vide';
     html=htmlFiche(o.t,etat);}
+  else if(o&&o.type=='tapis'&&/^pont/.test(o.noeud||''))html='<h4>Pont de tapis</h4>'+TYPES.pont.rec[0];
   else if(o&&o.type=='tapis')html=o.noeud?`<h4>${TYPES[o.noeud].nom}</h4>${TYPES[o.noeud].rec.join('<br>')}<div class="mod">conveyor-stripe-cross, arrow, arrow-rounded (Factory Kit)</div>`:'<h4>Tapis</h4>'+o.items.length+' objet(s)<div class="mod">conveyor-long-stripe-sides-part / corner (Factory Kit)</div>';
   else if(o&&o.type=='bras')html='<h4>Bras</h4>'+(o.porte?'Porte : '+ITEMS[o.porte.t].nom.toLowerCase():'Attend')+'<div class="mod">robot-arm-a (Factory Kit), animé pièce par pièce</div>';
 
