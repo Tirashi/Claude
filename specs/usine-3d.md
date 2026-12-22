@@ -66,7 +66,9 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 **Construction au sol**
 - Les chantiers se servent **dans les hangars seulement** (ce que les tapis y apportent) ; plus de rayon, à confirmer ; un drone par voyage ; plus de hangars = plus de drones et des trajets plus courts.
 - Proposé le 22/12, à confirmer : tapis, bras et poteaux posés presque tout de suite, gros bâtiments montés par étapes ; plans posés d'avance, avec priorités ; démolition remboursée en entier.
-- **Où partent les ressources** (proposé le 22/12) : ascenseur, recherche, construction, contrats du port, combustible ; pour que l'usine ne s'arrête jamais faute de but, contrats et recherches **sans fin**, puis l'orbite ; pas d'entretien.
+- **Où partent les ressources** : ascenseur, recherche, construction, contrats du port (qui ont une fin), combustible. Contrats et recherches **sans fin** : écartés le 22/12, « très artificiel ».
+- **Le besoin permanent** (piste de l'utilisateur, 22/12) : comme l'essaim de *Dyson Sphere Program*, des ressources qui se combinent en un objet qu'on lance, qui sert, et qui a une durée de vie.
+- Proposition de Claude, à trancher : une **constellation de satellites** lancés par fusée depuis l'île (palier 2). Chaque sorte améliore l'usine tant qu'elle est là-haut, vit environ 20 min puis retombe en étoile filante. Exemple : 10 verres + 5 circuits + 2 moteurs par satellite ; en garder 30 = 1,5 par minute, soit 15 verres, 7,5 circuits et 3 moteurs par minute. Sans relance, l'usine perd ses bonus mais ne s'arrête pas.
 - Véhicules : un seul, l'engin de terrassement qui prépare la dalle des grands bâtiments ; camionnette retirée.
 
 **Les paliers 1 à 3 au sol** (proposition du 22/12, à partir d'Orbital Corp ; quantités à régler en jouant)
