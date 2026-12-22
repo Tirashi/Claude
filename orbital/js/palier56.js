@@ -150,6 +150,19 @@ if(window.FUSEE){
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?9:0)-w)*Math.min(1,dt*.8);tt+=dt*w/9;   // les rotors ralentissent doucement à l'arrêt
       TP.forEach((n,i)=>{n.rotation.y+=dt*w*(1+i%3*.07)});if(pi){const u=(tt*.8)%1;pi.position.y=P0-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}}})}}
 
+  // foreuse (et mine d'uranium, extracteur de terres rares) : la tête descend en 6 s et remonte en 2, les mottes glissent sur le tapis ;
+  // le minerai (matière minFer des vides « Minerai… ») prend la couleur du gisement ; une matière par ressource, partagée entre les foreuses
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),TEINTE={fer:'#6c7f94',charbon:'#26292e',cuivre:'#c0703a',calcaire:'#d8d0bc',silice:'#e6d196',uranium:'#7fbf3a',terres:'#b07ad8'},MT={},CRAN=1.3/5,PENTE=.4/1.3;
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='drill'&&k!=='minu'&&k!=='mint')return r;
+      const V={},res=k==='minu'?'uranium':k==='mint'?'terres':b.res;
+      g.traverse(n=>{if(/^(Forage|MineraiTapis|MineraiBac)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}
+        if(/^Minerai/.test(n.name)&&TEINTE[res])n.traverse(q=>{if(q.isMesh){if(!MT[res]){MT[res]=q.material.clone();MT[res].name='minerai-'+res;MT[res].color.set(TEINTE[res]).convertSRGBToLinear();if(res!=='fer'&&res!=='cuivre')MT[res].metalness=0}q.material=MT[res]}})});
+      if(!V.Forage)return r;const a0=r.anim;let tc=(b.x*7+b.y*13)%8;// chaque foreuse a son propre temps
+      const pose=()=>{const u=tc%8,l=x=>x*x*(3-2*x),d=tc/2%1*CRAN;V.Forage.position.y=V.Forage.userData.p0.y-.5*(u<6?u/6:1-l((u-6)/2));
+        const m=V.MineraiTapis;if(m){m.position.x=m.userData.p0.x+d;m.position.y=m.userData.p0.y-d*PENTE}if(V.MineraiBac)V.MineraiBac.rotation.y=tc*1.2};
+      pose();
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;pose()}}})}}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}

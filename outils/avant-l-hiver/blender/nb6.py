@@ -1518,6 +1518,87 @@ def n_raffinerie_bloc():
     dalles(6.16, 4.48, B)
     bouche(3.5, -1, '+x', False, .5, ('plastique', 'bloc')); bouche(3.5, 1, '+x', False, .5, ('resine', 'bloc'))
 
+# ================================================================ foreuse détaillée (méthode des modèles, 22/12) : portique, tête coulissante, vis visible, bac, tapis incliné
+# machine la plus nombreuse : boulons en normal map (rivet), mottes du tapis en un seul vide « MineraiTapis » qui avance d'un cran (TAPIS_FOR) et revient
+def n_foreuse():
+    B = socleC(3.86, 3.86); J = 'jaune'; ax, az = -.75, .3; zp = .78; H = 3.2
+    # ---- A. cratère : terre retournée, fond sombre, éclats de minerai
+    tour([(.6, 0), (.7, .05), (.6, .13), (.44, .06), (.4, .01), (0, .01)], ax, B - .003, az, 'terre', 20, 'cratere'); cyl(.41, .012, ax, B + .012, az, 'noir', 18, 0, 'fondCratere')
+    for k, a in enumerate((.9, 2.2, 3.5, 5.1)): roc(.1, ax + .6 * math.cos(a), B + .07, az + .6 * math.sin(a), 'rocheF', seed=k + 60, sub=1, nom='roche')
+    s = vide('MineraiSol', ax, B, az)
+    for k in range(7): a = k * .9 + .3; enfant(roc((.09, .065, .08)[k % 3], ax + .57 * math.cos(a), B + .1, az + .57 * math.sin(a), 'minFer', seed=k + 2, sub=1, nom='eclat'), s)
+    # ---- B. portique : montants boulonnés, crémaillères, jambes de force, traverse à projecteurs, rail conducteur (la tête y prend son courant)
+    for sz in (-1, 1):
+        z = az + sz * zp; f = z + sz * .08
+        box(.2, H, .16, ax, B, z, 'coque', .02, 'montant'); box(.42, .12, .34, ax, B, z, 'graphite', .015, 'piedMontant'); box(.26, .14, .22, ax, B + .1, z, 'graphite', .01, 'sabotMontant')
+        for y in (1.32, 2.95): box(.24, .12, .2, ax, B + y, z, 'graphite', .01, 'manchon')
+        for y in (.5, .9, 1.8, 2.3, 2.7): rivet(ax - .05, B + y, f, 'z', .022); rivet(ax + .05, B + y, f, 'z', .022)
+        poutre((ax - .75, B + .08, z), (ax - .08, B + 1.4, z), .1, .1, 'graphite', 'jambeForce'); box(.26, .1, .22, ax - .75, B, z, 'graphite', .01, 'piedForce')
+        box(.04, 1.7, .08, ax + .11, B + 1.45, z, 'acierC', 0, 'cremaillere')
+        o = box(.05, .035, .07, ax + .142, B + 1.49, z, 'acierC', 0, 'dentCrem'); reseau(o, 23, dy=.072)
+        box(.06, .07, .16, ax + .19, B + H + .02, z - sz * .2, 'graphite', .005, 'projecteur'); box(.015, .045, .13, ax + .225, B + H + .032, z - sz * .2, 'chaud', 0, 'lampeProj')
+    box(.34, .24, 2 * zp + .3, ax, B + H, az, 'graphite', .025, 'traverse'); box(.37, .07, 2 * zp + .33, ax, B + H + .14, az, J, .008, 'bandeTraverse')
+    box(.24, .14, .4, ax, B + H + .23, az, 'coqueF', .02, 'pompeVerins'); voyant(ax, B + H + .25, az + .62)
+    for sz in (-1, 1): conduite([(ax, B + H + .29, az + sz * .17), (ax, B + H + .29, az + sz * .4), (ax, B + H + .2, az + sz * .4)], .025, 'graphite', 'flexVerin')
+    box(.05, 1.7, .05, ax - .125, B + 1.45, az - zp, 'cuivreBrut', 0, 'railConducteur')
+    # ---- C. tête (vide Forage : descend de .5) et vis (vide Vis : tourne)
+    y = B + 2.35; f = vide('Forage', ax, y, az); E = lambda o: enfant(o, f)
+    E(box(.42, .3, 2 * zp - .2, ax, y - .08, az, 'graphite', .025, 'chariotTete')); E(box(.45, .09, 2 * zp - .3, ax, y + .02, az, J, .008, 'bandeTete'))
+    E(cyl(.22, .46, ax, y + .22, az, 'coque', 22, .02, 'moteurTete')); E(cyl(.15, .06, ax, y + .67, az, 'graphite', 18, .01, 'capotMoteur'))
+    for k in range(4): E(cyl(.237, .028, ax, y + .3 + k * .085, az, 'graphite', 22, 0, 'ailetteTete'))
+    E(box(.12, .16, .14, ax + .25, y + .3, az, 'graphite', .01, 'boiteBornes')); E(cyl(.2, .1, ax, y - .17, az, 'graphite', 20, .01, 'mandrin')); E(cyl(.14, .1, ax, y - .26, az, J, 18, .008, 'bagueMandrin'))
+    for sz in (-1, 1):
+        E(box(.32, .26, .1, ax + .02, y - .06, az + sz * (zp - .135), 'acierC', .008, 'patin')); E(cyl(.032, .72, ax - .02, y + .2, az + sz * .4, 'acierC', 12, 0, 'verinTige'))
+        E(cyl(.055, .05, ax - .02, y + .21, az + sz * .4, 'graphite', 12, .005, 'piedVerin')); cyl(.055, .6, ax - .02, B + H - .58, az + sz * .4, 'coqueF', 14, 0, 'verinCorps'); cyl(.066, .05, ax - .02, B + H - .6, az + sz * .4, 'graphite', 14, .005, 'nezVerin')
+    E(box(.1, .1, .26, ax - .2, y + .03, az - zp + .19, 'graphite', .008, 'brasFrotteur')); E(box(.09, .12, .09, ax - .2, y + .02, az - zp + .02, 'cuivreBrut', .008, 'frotteur'))
+    v = vide('Vis', ax, B, az); W = lambda o: enfant(o, v)
+    W(cyl(.075, y - B - .33, ax, B + .1, az, 'acierC', 14, 0, 'arbreVis')); W(vis_sans_fin(ax, az, B + .1, B + 1.78, .06, .34, 4.25, 'acierC'))
+    W(tour([(0, -.04), (.05, .04), (.1, .12), (.1, .17), (0, .17)], ax, B, az, 'graphite', 12, 'pointeVis'))
+    for k in range(3): a = k * 2.094; W(poutre((ax + .17 * math.cos(a) * .4, B + .1, az + .17 * math.sin(a) * .4), (ax + .2 * math.cos(a), B + .02, az + .2 * math.sin(a)), .06, .05, 'orange', 'dentVis'))
+    enfant(v, f)
+    # ---- D. bac de collecte : anneau autour de la vis, tenu aux montants ; goulotte à joues
+    yb = B + 1.12
+    tour([(.4, 0), (.4, .02), (.54, .3), (.5, .3), (.37, .05), (.37, 0)], ax, yb, az, J, 26, 'bacCollecte'); tore(.52, .022, ax, yb + .3, az, 'graphite', 26, 5, 'levreBac'); tore(.4, .025, ax, yb + .012, az, 'graphite', 26, 5, 'levreBas')
+    for sz in (-1, 1): box(.14, .1, zp - .42, ax, yb + .08, az + sz * (zp + .42) / 2, 'graphite', .01, 'brasBac')
+    g = vide('MineraiBac', ax, yb, az)
+    for k in range(10): a = k * .628; enfant(roc(.06, ax + .41 * math.cos(a), yb + .24, az + .41 * math.sin(a), 'minFer', seed=k + 20, sub=1, nom='grainBac'), g)
+    bz = .5; A = (-.12, B + .98, bz); Z = (1.18, BH + .02, bz); g0, g1 = (ax + .42, yb + .11, az + .1), (A[0] + .1, A[1] + .13, bz)
+    poutre(g0, g1, .28, .035, J, 'goulotte')
+    for s_ in (-1, 1): poutre((g0[0] - .012, g0[1] + .056, g0[2] + s_ * .135), (g1[0], g1[1] + .05, g1[2] + s_ * .135), .025, .11, J, 'joueGoulotte')
+    # ---- E. tapis incliné : longerons, rouleaux, moteur, pieds ; mottes
+    poutre((A[0], A[1] - .04, bz), (Z[0], Z[1] - .04, bz), .4, .05, 'graphite', 'bandeInclinee')
+    for s_ in (-1, 1): poutre((A[0], A[1] - .02, bz + s_ * .235), (Z[0], Z[1] - .02, bz + s_ * .235), .045, .15, 'coque', 'longeron')
+    cyl(.05, .56, A[0] - .01, A[1] - .045, bz - .28, 'acierC', 14, 0, 'rouleauTete', 'z'); cyl(.075, .14, A[0] - .01, A[1] - .045, bz + .27, 'graphite', 14, .01, 'moteurTapis', 'z')
+    for x in (.1, .55):
+        h = A[1] - .1 - (x - A[0]) * .4 / 1.3 - B
+        for s_ in (-1, 1): box(.07, h, .07, x, B, bz + s_ * .2, 'graphite', 0, 'piedTapis')
+        box(.05, .05, .4, x, B + .2, bz, 'graphite', 0, 'traversePied')
+    m = vide('MineraiTapis', A[0], A[1], bz)
+    for k in range(5):                                             # mottes toutes pareilles : un cran plus loin, l'image est la même
+        t = k / 5; x, yy = A[0] + t * (Z[0] - A[0]), A[1] + t * (Z[1] - A[1])
+        for j, (dx_, dz, r) in enumerate(((0, .03, .095), (.09, -.08, .07), (-.08, -.06, .065))): enfant(roc(r, x + dx_, yy + .025 - dx_ * .3, bz + dz, 'minFer', seed=j + 40, sub=1, nom='motte'), m)
+    # ---- F. caisson de sortie : plus large que la bouche ; ouverture encadrée, toit équipé
+    hx, hw, hh = 1.2, .6, 1.12; xg = hx - hw / 2; Yh = B + hh
+    corps(hw, hh, 1.6, hx, B, bz, J, yb=.24)
+    _percer(xg, bz, 1, B + .45, B + .86, .54, ep=.7, noms=('coqueC',))
+    for s_ in (-1, 1): box(.08, .5, .05, xg - .01, B + .41, bz + s_ * .285, 'graphite', .008, 'cadreOuv')
+    box(.09, .05, .64, xg - .014, B + .845, bz, 'graphite', .008, 'linteauOuv')
+    box(hw - .14, .05, 1.46, hx, Yh - .015, bz, 'graphite', .015, 'toitCaisson'); grille_toit(hx, Yh + .03, bz - .35, .34, .5, 4); box(.3, .13, .34, hx, Yh + .03, bz + .3, 'coqueF', .02, 'boitierToit'); voyant(hx - .1, Yh + .04, bz + .62)
+    ouies(hx, B + .5, bz + .81, 3, 'x', .3)
+    # ---- G. groupe électrique : porte, écran, ventilateur, chemin de câble jusqu'au rail conducteur ; tiges de rechange
+    gx, gz = -.55, -1.35; gh = .95; Yg = B + gh; Zg = gz + .375
+    corps(1.5, gh, .75, gx, B, gz, J, yb=.24)
+    box(1.36, .05, .61, gx, Yg - .015, gz, 'graphite', .015, 'toitGroupe'); ventilo(gx - .4, Yg + .03, gz, .19, 0, 'ventGroupe'); grille_toit(gx + .45, Yg + .03, gz, .4, .4, 4)
+    box(.34, .4, .03, gx + .5, B + .24, Zg + .01, 'coqueF', .008, 'porteGroupe'); box(.03, .1, .03, gx + .38, B + .4, Zg + .03, 'graphite', 0, 'poigneeGroupe'); box(.2, .12, .02, gx + .5, B + .47, Zg + .03, 'cyan', 0, 'ecranGroupe')
+    ouies(gx, B + .45, gz - .38, 3, 'x', .8)
+    ouies(gx + .755, B + .48, gz, 3, 'z', .4)
+    conduite([(ax + .02, Yg - .02, gz), (ax + .02, B + 1.24, gz), (ax + .02, B + 1.24, az - zp - .06)], .045, 'graphite', 'cablePuissance')
+    for x in (.62, 1.5): box(.08, .5, .5, x, B, -1.35, 'graphite', .01, 'ratelier'); box(.05, .1, .06, x, B + .49, -1.35, J, .005, 'cale')
+    for z in (-1.48, -1.22): cyl(.05, 1.05, .5, B + .56, z, 'acierC', 14, 0, 'tigeRechange', 'x'); cyl(.066, .11, .49, B + .56, z, 'graphite', 14, .005, 'embout', 'x'); cyl(.066, .11, 1.45, B + .56, z, 'graphite', 14, .005, 'emboutB', 'x')
+    garde_corps([(-1.68, 1.5), (-.15, 1.5)], B, .38, J, .018)
+    coins(1.63, 1.63, B + .006, l=.7, l2=.6); dalles(3.3, 3.3, B)
+    bouche(2, .5, '+x', False, .5, ('minFer', 'roc'))
+
 # ================================================================ foreuse, ébauche (volumes simples, 22/12) : on voit enfin la vis forer
 # comment ça marche : la tête coulisse le long de deux montants et fait tourner la vis, qui descend dans le gisement ; les spires remontent
 # le minerai jusqu'au bac de collecte ; il glisse sur le tapis incliné et entre dans le caisson de sortie. Le groupe électrique, derrière, alimente la tête.
@@ -1579,6 +1660,7 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'foreuse': (n_foreuse, dict(taille=2048, relief=True)),
     'foreuse-bloc': (n_foreuse_bloc, dict(taille=1024, relief=False)),
     'raffinerie': (n_raffinerie, dict(taille=2048, relief=True, distance=1.6)),
     'raffinerie-bloc': (n_raffinerie_bloc, dict(taille=1024, relief=False)),
