@@ -1653,7 +1653,61 @@ def n_foreuse_bloc():
     dalles(3.3, 3.3, B)
     bouche(2, .5, '+x', False, .5, ('minFer', 'roc'))
 
+# ================================================================ géothermie, ébauche (5 × 5) : puits dans la source, séparateur, turbine à découvert, aérocondenseur, réinjection
+def n_geothermie_bloc():
+    B = socleC(4.86, 4.86); J = 'sarcelle'
+    # A. source chaude et puits de production planté dedans
+    px, pz = -1.55, 1.2
+    cyl(.6, .03, px, B - .005, pz, 'eau', 24, 0, 'eauSource')
+    for k in range(13): a = k * 2 * math.pi / 13; roc(.14 + .03 * (k % 3), px + .64 * math.cos(a), B + .03, pz + .64 * math.sin(a), 'rocheC', seed=k + 20, sub=1, nom='pierreSource')
+    cyl(.24, .16, px, B, pz, 'graphite', 18, 0, 'massifPuits'); cyl(.11, .96, px, B + .15, pz, 'graphite', 16, 0, 'fut')
+    for y in (.3, .62, .94): cyl(.16, .07, px, B + y, pz, 'graphite', 16, 0, 'brideFut')
+    cyl(.03, .2, px + .1, B + .8, pz, 'acierC', 10, 0, 'axeVolant', 'x'); tore(.13, .022, px + .3, B + .8, pz, 'orange', 16, 5, 'volant', 'x'); box(.03, .26, .03, px + .29, B + .67, pz, 'orange', 0, 'rayonVolant')
+    vide('FumeeV0', px, B + .3, pz)
+    # B. eau et vapeur mêlées vers le séparateur (cyclone vertical) : la vapeur sort en haut, l'eau en bas
+    sx, sz = -1.55, -1.35; ye = B + 1.17
+    conduite([(px, B + 1.0, pz), (px, ye, pz), (px, ye, sz + .3)], .1, 'coque', 'melange')
+    for z in (.45, -.45): poutre((px, B, z), (px, ye - .08, z), .08, .08, 'graphite', 'piedConduite')
+    for k in range(4): a = math.pi / 4 + k * math.pi / 2; poutre((sx + .33 * math.cos(a), B, sz + .33 * math.sin(a)), (sx + .33 * math.cos(a), B + .9, sz + .33 * math.sin(a)), .08, .08, 'graphite', 'piedSep')
+    tour([(0, 0), (.12, 0), (.12, .12), (.42, .5), (.42, 1.75), (.3, 1.95), (.12, 2.03), (0, 2.03)], sx, B + .2, sz, 'coque', 26, 'separateur'); cyl(.435, .12, sx, B + 1.6, sz, J, 26, 0, 'bandeSep')
+    # C. vapeur sèche : du haut du séparateur au coffre de la turbine
+    ty, tz = B + .98, .05; yv = B + 1.75
+    conduite([(sx, B + 2.18, sz), (sx, B + 2.45, sz), (-.95, B + 2.45, sz), (-.95, yv, sz), (-.95, yv, tz), (-.12, yv, tz), (-.12, B + 1.38, tz)], .1, 'coque', 'vapeur')
+    poutre((-.95, B, -.5), (-.95, yv - .08, -.5), .08, .08, 'graphite', 'piedVapeur')
+    # D. turbine : massif, demi-carter bas, rotor à découvert (vide Turbine, tourne autour de x), arceaux ; alternateur au bout de l'arbre
+    box(2.45, .36, 1.15, .95, B, tz, 'coqueF', .02, 'massifTurbine')
+    box(1.42, .52, 1.12, .62, B + .35, tz, 'coque', .02, 'carterBas'); box(1.46, .08, 1.16, .62, B + .8, tz, J, 0, 'bandeCarter'); box(.3, .56, .5, -.12, B + .84, tz, 'coque', .02, 'coffreVapeur')
+    t = vide('Turbine', .7, ty, tz); W = lambda o: enfant(o, t)
+    W(cyl(.075, 1.6, -.02, ty, tz, 'acierC', 14, 0, 'arbreTurbine', 'x'))
+    for k in range(5):
+        r = .24 + k * .06; x = .2 + k * .24
+        W(cyl(r * .74, .07, x - .035, ty, tz, 'graphite', 24, 0, 'disque', 'x'))
+        for j in range(16): a = j * math.pi / 8; W(poutre((x, ty + r * .7 * math.cos(a), tz + r * .7 * math.sin(a)), (x, ty + r * math.cos(a), tz + r * math.sin(a)), .09, .055, 'acierC', 'aube'))
+    for x in (.32, .8, 1.28):
+        P = [(x, B + .85, tz - .54), (x, B + 1.25, tz - .52), (x, B + 1.55, tz - .28), (x, B + 1.63, tz), (x, B + 1.55, tz + .28), (x, B + 1.25, tz + .52), (x, B + .85, tz + .54)]
+        for a, b in zip(P, P[1:]): poutre(a, b, .06, .06, 'graphite', 'arceau')
+    cyl(.4, .7, 1.45, ty, tz, 'coque', 24, .03, 'alternateur', 'x'); cyl(.415, .12, 1.72, ty, tz, J, 24, 0, 'bandeAlt', 'x'); box(.6, .3, .6, 1.8, B + .34, tz, 'graphite', .01, 'berceauAlt')
+    # E. aérocondenseur sur pieds derrière : la vapeur détendue y redevient eau
+    ax, az, ah = 1.05, -1.5, 1.35
+    for x in (-1, 1):
+        for z in (-1, 1): poutre((ax + x * .98, B, az + z * .5), (ax + x * .98, B + ah, az + z * .5), .1, .1, 'graphite', 'piedAero')
+    box(2.2, .42, 1.2, ax, B + ah, az, 'coque', .02, 'caissonAero'); box(2.24, .1, 1.24, ax, B + ah + .12, az, J, 0, 'bandeAero')
+    for k in range(2): ventilo(ax - .53 + k * 1.06, B + ah + .41, az, .42, k, 'aero')
+    conduite([(1.05, B + .6, tz - .54), (1.05, B + .6, az), (1.05, B + ah + .02, az)], .2, 'coque', 'echappement')
+    # F. l'eau (bleu) : celle du séparateur et celle du condenseur vont au puits de réinjection
+    ry = B + .13
+    conduite([(sx, B + .24, sz), (sx, ry, sz), (-.56, ry, sz), (-.56, ry, 1.75), (-.02, ry, 1.75)], .06, 'bleu', 'eauReinjection')
+    conduite([(.2, B + ah + .02, -1.2), (.2, ry, -1.2), (-.53, ry, -1.2)], .05, 'bleu', 'eauCondenseur')
+    cyl(.24, .08, .12, B, 1.75, 'graphite', 18, 0, 'dalleReinj'); cyl(.12, .62, .12, B + .06, 1.75, 'bleu', 16, 0, 'futReinj')
+    for y in (.3, .62): cyl(.17, .07, .12, B + y, 1.75, 'graphite', 16, 0, 'brideReinj')
+    # G. transformateur, câbles de l'alternateur
+    gx, gz = 1.55, 1.5
+    box(.8, .62, .55, gx, B, gz, 'coqueF', .02, 'transfo')
+    for k in range(3): x = gx - .22 + k * .22; cyl(.045, .3, x, B + .61, gz, 'cuivre', 10, 0, 'borneTr'); box(.6, .3, .1, 1.6, B + .9, tz + .37, 'graphite', .01, 'boiteBornes') if k == 0 else None; conduite([(x, B + .88, gz), (x, B + 1.05, gz), (x, B + 1.05, tz + .4)], .018, 'noir', 'cableTr')
+    dalles(4.3, 4.3, B)
+
 MODELES = {
+    'geothermie-bloc': (n_geothermie_bloc, dict(taille=1024, relief=False)),
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
     'fourarc-bloc': (n_fourarc_bloc, dict(taille=1024, relief=False)),
     'puits': (n_puits, dict(taille=2048, relief=True)),
