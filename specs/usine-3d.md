@@ -19,13 +19,22 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - **L'île de la maquette sera trop petite** : l'agrandir, et pourquoi pas plusieurs îles (22/12).
 - **Modèles : tout ce qui touche doit tenir** (22/12) : un tuyau part d'une bride et arrive à une bride, un poteau soutient quelque chose, pas de turbine à l'air libre sous un tuyau, pas de petite cabane posée à côté. Remorqueur retiré.
 - Validés dans la vitrine le 22/12 : bras, fusionneur, séparateur, tour logistique, four à arc, fabricateur (sauf son petit bâtiment), éolienne, centrale à bois, champ solaire, batteries, fusion, pylône, conduite, ascenseur, drone de construction, cargo du port, tous les gisements, forêt, falaises, plage.
+- **Énergie : quatre étages** (validé le 22/12), sans centrale au charbon ni centrale à bois ; la géothermie n'est qu'un bonus d'île volcanique.
+
+| Étage | Sources | Palier | Ce que ça change |
+|---|---|---|---|
+| 1 | éolienne, puis champ solaire et batteries | 1 | rien à alimenter, mais il faut de la place |
+| 2 | centrale à vapeur (charbon + eau) | 2 | première énergie qu'on ravitaille |
+| 3 | fission (uranium + eau) | 5 | combustible à enrichir |
+| 4 | fusion | 6 | fin de partie |
+
 - Défense mise de côté pour se concentrer sur l'usine.
 - **La portée du hangar limite trop** et rend les choses moins amusantes (22/12, constat fait sur Orbital Corp, rayon de 64 cases).
 
 ## À juger (22/12, troisième lot)
 - Tapis : une marchandise qui changeait de case avançait deux fois dans la même image (les petits à-coups) ; corrigé et mesuré. Les marchandises tournent dans les virages et se penchent sur le pont ; plus de barres qui dépassent de la bande.
 - Refaits : foret, mine d'uranium (treuil à l'air libre), cimenterie, assembleuse I (quatre robots de couleur sur une ligne à rouleaux, sans bâtiment), aciérie, pompe, géothermie. Repris : puits, terres rares, fonderie, assembleuse II, laboratoire, raffinerie, enrichisseur, charbon, vapeur, fission, fabricateur (trois bobines de matière à la place du petit bâtiment), aire de stockage, foreuse (arche dans le bon sens), hangar (aires d'atterrissage), poteau à un seul mât, port sans marques blanches, cargo des tours dessiné d'après celui d'Orbital Corp.
-- Groupe turbo-alternateur **fermé**, commun aux centrales au charbon, à vapeur, géothermique et à fission.
+- Groupe turbo-alternateur **fermé**, commun aux centrales à vapeur, géothermique et à fission.
 
 ## Technique
 - Un bâtiment de `BATIMENTS` reçoit `(o, anim)` : il pousse dans `anim.vie` des fonctions `(dt, régime, bâtiment, avancement)` et ses fumées dans `anim.fum`.
@@ -54,16 +63,6 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 **Construction au sol**
 - Les chantiers se servent **dans les hangars seulement** (ce que les tapis y apportent) ; plus de rayon, à confirmer ; un drone par voyage ; plus de hangars = plus de drones et des trajets plus courts.
 - Véhicules : un seul, l'engin de terrassement qui prépare la dalle des grands bâtiments ; camionnette retirée.
-
-**Énergie** (22/12) : quatre étages, chacun remplace ou complète le précédent
-| Étage | Sources | Palier | Ce que ça change |
-|---|---|---|---|
-| 1 | éolienne, puis champ solaire et batteries | 1 | rien à alimenter, mais il faut de la place |
-| 2 | centrale à vapeur (charbon + eau) | 2 | première énergie qu'on ravitaille |
-| 3 | fission (uranium + eau) | 5 | combustible à enrichir |
-| 4 | fusion | 6 | fin de partie |
-
-Recommandé : retirer la **centrale au charbon** (la vapeur fait la même chose en mieux) et la **centrale à bois** (validée comme modèle : la garder seulement comme secours de départ) ; **géothermie** gardée comme bonus d'une île volcanique.
 
 **Arbre de technologie** (à partir des six paliers d'Orbital Corp) : 1. Fondations (fer, béton, engrenages), 2. Ancrage (cuivre, verre, circuits, moteurs), 3. Tour (acier, silicium), première cabine et **premier quartier de la station**, 4. Câble (pétrole, plastique, fibre de carbone), 5. Grimpeurs (uranium), **vaisseaux-cargos**, 6. Station (terres rares, supraconducteurs, fusion). Recherche à paquets ; à partir du palier 3, chaque paquet demande une pièce faite en orbite.
 

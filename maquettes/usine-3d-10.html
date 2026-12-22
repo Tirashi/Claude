@@ -73,7 +73,7 @@ canvas{display:block}
   <b>Caméra</b> : glisser = déplacer · clic droit = tourner · molette = zoom · ZQSD / flèches · A / E tournent<br>
   <b>Survol</b> : la fiche d'un bâtiment donne ses recettes (celles d'Orbital Corp) et les modèles Kenney utilisés. <b>L</b> affiche ou cache les noms.<br>
   <b>Construire</b> : une catégorie en bas (un clic sur une assembleuse I change sa recette), <b>R</b> pivote, clic pour poser, tapis en glissant, <b>X</b> démolit, <b>Échap</b> annule.<br>
-  La ligne du palier 1 tourne (fer → lingots → engrenages → paquets I → laboratoire ; calcaire → béton → hangar ; charbon → centrale). Les autres bâtiments sont posés pour juger leur allure.
+  La ligne du palier 1 tourne (fer → lingots → engrenages → paquets I → laboratoire ; calcaire → béton → hangar ; charbon et eau → centrale à vapeur). Les autres bâtiments sont posés pour juger leur allure.
 </div>
 <div id="bas"><div class="pan" id="cats"></div><div class="pan" id="outils"></div></div>
 <div class="pan" id="fiche"></div>
@@ -115,7 +115,7 @@ const PACKS={fk:'factory-kit',ci:'city-kit-industrial',ck:'car-kit',sk:'space-ki
 const NOMS_PACKS={fk:'Factory Kit',ci:'City Kit Industrial',ck:'Car Kit',sk:'Space Kit',nk:'Nature Kit',rd:'City Kit Roads',wc:'Watercraft Kit',sv:'Survival Kit',ss:'Space Station Kit'};
 const LISTE={
  fk:['conveyor-long-stripe-sides-part-middle','conveyor-long-stripe-sides-part-end','arrow','arrow-rounded','cog-c','warning-traffic','machine-window','conveyor-stripe-sides','conveyor-stripe-cross','robot-arm-a','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed'],
- ci:['building-c','building-k','building-n','chimney-large','chimney-medium','windmill','solar-panel-landscape-group'],
+ ci:['building-c','building-k','chimney-large','chimney-medium','windmill','solar-panel-landscape-group'],
  ck:['truck','truck-flat','tractor-shovel','tractor','delivery','delivery-flat','garbage-truck','van','suv','firetruck'],
  sk:['hangar_roundA','hangar_smallA','machine_generatorLarge','machine_barrelLarge','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','structure_closed','satelliteDish','platform_high','craft_speederA','craft_speederB','craft_speederC','craft_speederD','craft_racer','craft_cargoA','craft_cargoB','craft_miner','rover'],
  nk:['tree_default','tree_oak','tree_pineDefaultA','tree_pineRoundC','tree_tall','tree_detailed','tree_fat','tree_cone','rock_largeA','rock_largeC','rock_tallC','stone_largeB','stone_tallC','plant_bushLarge','plant_bush','log_stackLarge','flower_yellowA','flower_redA','grass_large'],
@@ -416,10 +416,8 @@ const TYPES={
  enrich:{nom:'Enrichisseur',cat:'usi',w:5,h:5,rec:['2 uraniums + 4 eaux → 1 combustible'],p:[]},
  // énergie
  eol:{nom:'Éolienne',cat:'ene',w:4,h:4,rec:['Jusqu\'à 5 kW selon le vent'],p:[['ci:windmill',2.6,2.6,0,0,0,1]],kw:5},
- genb:{nom:'Centrale à bois',cat:'ene',w:5,h:5,rec:['1 bois → 10 kW'],p:[]},
- gen:{nom:'Centrale au charbon',cat:'ene',w:6,h:6,rec:['Charbon (6 / min à pleine charge) → 20 kW'],p:[],centrale:1},
  pompe:{nom:'Pompe à eau',cat:'ene',w:3,h:3,rec:['Au bord de l\'eau → 120 eau / min dans les conduites'],p:[]},
- vapeur:{nom:'Centrale à vapeur',cat:'ene',w:7,h:7,rec:['1 charbon + 10 eaux → 60 kW','L\'eau arrive par conduite, le charbon par tapis'],p:[]},
+ vapeur:{nom:'Centrale à vapeur',cat:'ene',w:7,h:7,rec:['1 charbon + 10 eaux → 60 kW','L\'eau arrive par conduite, le charbon par tapis'],p:[],centrale:1},
  solaire:{nom:'Champ solaire',cat:'ene',w:6,h:4,rec:['1 kW par panneau, le jour'],p:[['ci:solar-panel-landscape-group',2.9,3.8,-1.5,0],['ci:solar-panel-landscape-group',2.9,3.8,1.5,0]]},
  batt:{nom:'Banc de batteries',cat:'ene',w:3,h:3,rec:['Garde le courant du vent pour plus tard'],p:[]},
  geo:{nom:'Centrale géothermique',cat:'ene',w:5,h:5,rec:['Sur une source chaude → beaucoup de courant sur peu de place'],p:[]},
@@ -593,10 +591,12 @@ function majFumee(dt){for(const f of FUM){if(!f.s.visible)continue;f.age+=dt;con
 // ---------------------------------------------------------------- simulation (ligne du palier 1)
 const compte={};const histo=[];let temps=0;let energie={offre:0,demande:0,k:1};
 let courant=1;   // réglage du panneau d'essai
+// une conduite pleine d'eau touche-t-elle ce bâtiment ?
+function aEau(b){return bats.some(c=>c.t=='conduite'&&c.liq=='eau'&&[0,1,2,3].some(d=>occupe.get(cle(c.x+DX[d],c.z+DZ[d]))==b));}
 function majBats(dt){
   let offre=0,demande=0;
   for(const b of bats){if(!b.pret)continue;const T=TYPES[b.t];
-    if(T.centrale&&!b.vitrine){if(b.feu>0){b.feu-=dt;offre+=20;}else if(b.stock.charbon>0){b.stock.charbon--;b.feu=10;offre+=20;}b.actif=b.feu>0;}
+    if(T.centrale&&!b.vitrine){b.eau=aEau(b);if(b.eau&&b.feu>0){b.feu-=dt;offre+=60;}else if(b.eau&&b.stock.charbon>0){b.stock.charbon--;b.feu=10;offre+=60;}b.actif=b.eau&&b.feu>0;}
     if(b.t=='eol'){offre+=4+Math.sin(temps*.3+b.x)*1;b.actif=true;}
     if(b.t=='solaire'){offre+=4;b.actif=true;}
     if(b.vitrine)continue;
@@ -620,7 +620,7 @@ function majBats(dt){
         if(b.prog>=1){b.prog=0;b.cycles=(b.cycles||0)+1;const n=Q.n||1;for(let i=0;i<n;i++)b.sortie.push(Q.sortie);compte[Q.sortie]=(compte[Q.sortie]||0)+n;}}
       else{b.actif=false;manque=Object.entries(Q.entrees).filter(([t,n])=>(b.stock[t]||0)<n).map(e=>e[0])[0];}}
     if(T.labo){if(b.prog>0||(b.stock.paquet1||0)>0){if(b.prog==0)b.stock.paquet1--;b.prog+=dt*k/6;b.actif=k>.05;if(b.prog>=1){b.prog=0;compte.recherche=(compte.recherche||0)+1;histo.push(temps);}}else{b.actif=false;manque='paquet1';}}
-    if(T.centrale&&!b.actif)manque='charbon';
+    if(T.centrale&&!b.actif)manque=b.eau?'charbon':'eau';
     b.manque=manque;
     const ic=manque&&k>.05?(manque=='plein'||manque=='sortie'?ICT.plein:ICT.manque):(k<=.5&&(Q.entrees||T.foreuse)?ICT.energie:null);
     b.icone.visible=!!ic&&!T.entrepot&&!(b.t=='eol'||b.t=='solaire');if(ic)b.icone.material.map=ic;b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;}
@@ -898,7 +898,9 @@ function ile(){const V={vitrine:true};
   poseBat('asm1',53,21,1,true,{rec:'paquet1'});poseBras(58,23,1);tracer([[59,23],[61,23]]);poseBras(62,23,1);
   poseBat('lab',63,21,1,true);
   poseBat('foreuse',19,38,1,true);tracer([[23,39],[30,39]]);poseBras(31,39,1);
-  poseBat('gen',32,37,1,true);
+  // l'énergie : charbon par le tapis, eau par la conduite depuis la côte
+  poseBat('vapeur',32,36,2,true);poseBat('pompe',5,48,3,true,V);
+  for(let x=8;x<36;x++)poseBat('conduite',x,49,0,true,V);for(let z=48;z>42;z--)poseBat('conduite',35,z,0,true,V);
   poseBat('foreuse',19,52,1,true);tracer([[23,53],[30,53]]);poseBras(31,53,1);
   poseBat('cim',32,51,1,true);poseBras(37,53,1);tracer([[38,53],[44,53]]);poseBras(45,53,1);
   poseBat('depot',46,49,1,true);
@@ -914,9 +916,8 @@ function ile(){const V={vitrine:true};
   poseProche('tour',58,44,2,true,V);poseProche('tour',74,62,2,true,V);
   poseProche('eol',64,14,2,true,V);poseProche('eol',70,14,2,true,V);poseProche('eol',76,15,2,true,V);poseProche('eol',58,15,2,true,V);
   poseProche('solaire',71,21,2,true,V);poseProche('solaire',78,21,2,true,V);poseProche('batt',85,21,2,true,V);
-  poseProche('genb',66,28,2,true,V);poseBat('vapeur',28,61,2,true,V);poseBat('pompe',28,73,2,true,V);
-  // l'eau de la pompe monte à la centrale à vapeur, le pétrole des puits va à la raffinerie
-  for(const [x,z] of [[29,72],[29,71],[30,71],[31,71],[31,70],[31,69],[31,68]])poseBat('conduite',x,z,0,true,V);
+  
+  // le pétrole des puits va à la raffinerie par conduite
   poseProche('asm2',66,38,2,true,V);poseProche('acierie',74,38,2,true,V);poseProche('fourarc',82,38,2,true,V);
   poseProche('fab',66,48,2,true,V);poseBat('raff',83,48,2,true,V);poseBat('puits',94,50,2,true,V);poseBat('puits',99,50,2,true,V);for(let x=90;x<94;x++)poseBat('conduite',x,51,3,true,V);poseBat('conduite',98,51,3,true,V);
   {const a=poseBat('pylone',76,46,1,true,V),c=poseBat('pylone',94,46,1,true,V);if(a&&c){const q=new THREE.Group();for(const [y,l] of ACCROCHES)cable([a.x+1,a.z+1+l],[c.x+1,c.z+1+l],y,0,q);soude(q);S.add(q);}}
@@ -1098,7 +1099,7 @@ function survol(c){if(!c){ficheEl.style.display='none';return;}const [x,z]=c;
     if(!o.pret)etat='En chantier';else if(o.vitrine)etat='<i>posé pour juger son allure</i>';
     else if(T.foreuse)etat='Gisement de '+GIS[o.minerai].nom+(o.actif?' · en marche':o.manque=='sortie'?' · pas de tapis devant':' · arrêtée');
     else if(recDe(o).entrees)etat=(o.rec?'Fabrique : '+REC1[o.rec].nom+' (clic pour changer)<br>':'')+(o.actif?'En marche':o.manque=='plein'?'Sortie pleine':'Manque : '+(ITEMS[o.manque]||{nom:'?'}).nom.toLowerCase())+' · '+Math.round(o.prog*100)+' %';
-    else if(T.centrale)etat=o.actif?'Brûle du charbon':'À l\'arrêt : il faut du charbon';
+    else if(T.centrale)etat=o.actif?'Brûle du charbon':o.eau?'À l\'arrêt : il faut du charbon':'À l\'arrêt : il faut de l\'eau (pompe et conduites)';
     else if(T.labo)etat=(compte.recherche||0)+' paquets étudiés';
     else if(T.entrepot)etat=Object.entries(compte).filter(e=>e[1]&&ITEMS[e[0]]).map(([k,v])=>v+' '+ITEMS[k].nom.toLowerCase()).join(', ')||'vide';
     html=htmlFiche(o.t,etat);}
