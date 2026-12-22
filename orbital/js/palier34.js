@@ -167,6 +167,18 @@ if(window.FUSEE){
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){te+=dt;tc+=dt}
       if(el)el.position.y=E0+.12*Math.sin(te*.8)*(.7+.3*Math.sin(te*3.1));if(ch)ch.position.x=C0+nav(tc)}})}}
 
+  // aciérie, un cycle de 12 s (2 aciers) : la poche se remplit au four, va au répartiteur, s'y vide et revient ; la lance souffle, la brame coupée part dans le hall
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='acierie'||!r)return r;
+    const V={};g.traverse(n=>{if(/^(Poche|Bain|Lance|JetFour|JetPoche|Brame)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+    if(!V.Poche)return r;const a0=r.anim;let tc=0;
+    const pose=marche=>{const u=tc*14/12%14,s=(d,f)=>{const x=Math.max(0,Math.min(1,(u-d)/(f-d)));return x*x*(3-2*x)},P=n=>V[n].userData.p0;
+      V.Poche.position.z=P('Poche').z+1.4*(s(3.4,6)-s(10,12.8));V.Bain.position.y=P('Bain').y-.32*(1-s(.3,3.1)+s(6.4,9.4));
+      V.Lance.position.y=P('Lance').y-.55*(s(4,5)-s(11.5,12.5));
+      V.JetFour.visible=marche&&u>.2&&u<3.1;V.JetPoche.visible=marche&&u>6.3&&u<9.5;
+      V.Brame.visible=u>6.8&&u<13;V.Brame.position.x=P('Brame').x+.34*s(7,10);V.Brame.position.z=P('Brame').z-.6*s(10.4,12.8)};
+    pose(false);
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)tc+=dt;pose(!!b.work)}})}}
+
   // fabricateur : les cartes avancent sur le convoyeur, les robots vont de la bobine à la carte, la presse descend
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fab'||!r)return r;
     let ca=null,pr=null;const RB=[];g.traverse(n=>{if(n.name==='Cartes'){ca=n;n.userData.dyn=1}if(n.name==='Presse'){pr=n;n.userData.dyn=1}const m=/^Robot(\d)$/.exec(n.name);if(m){RB[+m[1]]=n;n.userData.dyn=1}});
