@@ -12,4 +12,4 @@ Jeu d'usine 3D pour ordinateur (ex-« Avant l'hiver »). Cahier des charges : `s
 - Un script qui lit une `const` d'un fichier chargé après lui doit attendre (`setTimeout`) : ex. `RECS` (ui.js).
 - Restes des anciennes maquettes encore présents et dormants (canons, saboteurs, Refuge, village) : à retirer quand on touche le fichier.
 - Essai local : serveur à la racine du dépôt (la page lit `../lib/three.min.js`), Chromium sans écran très lent (quelques images/s).
-- Sauvegarde : `orbital.partie`.
+- Sauvegarde : `orbital.partie`, copie de secours `orbital.partie.secours` (la partie trouvée au lancement). `charger()` restaure **les recherches et recettes d'abord**, puis les bâtiments avec `S.fz.free` : sinon `why()` les refuse (22/12 : 30 sur 42 perdus). Un nouveau champ d'un bâtiment à garder s'ajoute dans `etat()` **et** `charger()`. Test : `node outils/logique.js 1 orbital` (un exemplaire de chaque bâtiment, 25 s, aussi dans la CI).
