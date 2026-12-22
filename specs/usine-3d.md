@@ -16,8 +16,15 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
   - un bras posé contre un hangar **en sort la pièce choisie** et garde une réserve (0, 50, 100 ou 200, 50 par défaut) ; un hangar ne rend que ce qui est entré chez lui, pour que deux hangars ne remplacent pas les tapis ;
   - plaques à 15 / min au lieu de 10 (laminées : 20) ;
   - la recette se choisit pendant le chantier ; bandeau du haut sur une ligne dès 1024 px ; dalle de l'ascenseur moins blanche.
-- **« Regarder une partie »** (objectif de départ et Aide) : `demo11.js` rejoue le palier 1 avec les vrais outils, en 3 min 35 (29 minutes de jeu). La partie du joueur n'est pas touchée. Sert aussi de test : `JOURNAL_DEMO` note tout ce qui n'a pas pu être posé.
-- Manque : petit bac sur tapis, sons, annuler (Ctrl+Z), mini-carte.
+- **« Regarder une partie »** (objectif de départ et Aide) : `demo11.js` rejoue le palier 1 avec les vrais outils, en 3 min 15 (29 minutes de jeu). La partie du joueur n'est pas touchée. Sert aussi de test : `JOURNAL_DEMO` note tout ce qui n'a pas pu être posé.
+- **Confort, lot 1 (22/12, demandé par l'utilisateur)** :
+  - un tapis tracé à travers d'autres **passe par-dessus tout seul** (pont de 3 à 8 cases, sans recherche, retiré du menu) ; finir sur un tapis le rejoint ; tracer le long le détourne ;
+  - tracé d'une machine à l'autre (ou d'un tapis à une machine), il **pose ses bras** ; Maj maintenue : sans bras ; une foreuse part toujours de sa flèche ;
+  - les deux coudes sont essayés, l'aperçu montre prix, pont et bras, et la case qui bloque en rouge avec la raison ; un tracé impossible ne pose rien ;
+  - poteaux en ligne en glissant ; Ctrl+Z / Ctrl+Y et bouton Annuler (60 gestes, comparaison de l'usine avant et après chaque geste) ;
+  - la recherche « Ponts et stockage » devient « Aires de stockage ».
+- **Confort, lot 2 (proposé)** : débit réel et frein sur la fiche, alerte de courant avant la pose, copier un groupe. Plus tard : mini-carte, amélioration sur place.
+- Manque : petit bac sur tapis, sons.
 
 ## Décidé avec l'utilisateur
 - 3D, modèles de Kenney (direction validée le 21/12) ; sol en béton sous les bâtiments ; pas de personnage ; lumière neutre de milieu d'après-midi.

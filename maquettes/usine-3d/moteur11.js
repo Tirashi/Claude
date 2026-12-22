@@ -376,7 +376,9 @@ function prepareDalle(){const t=MOD['rd:tile-low'];const b=boite(t);PAD={s:1/(b.
 function dalle(b){const m=[];for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)m.push(new THREE.Matrix4().compose(new THREE.Vector3(b.x+i+.5-PAD.cx*PAD.s,-PAD.y0*PAD.s,b.z+j+.5-PAD.cz*PAD.sz),new THREE.Quaternion(),new THREE.Vector3(PAD.s,PAD.s,PAD.sz)));b.dalle=instancier('rd:tile-low',m);}
 const HPAD=()=>PAD?PAD.h:.06;
 function emprise(t,d){const T=TYPES[t];return d%2?[T.h,T.w]:[T.w,T.h];}
-function libreEmprise(x,z,w,h,surEau){for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=cle(x+i,z+j);if(x+i<0||z+j<0||x+i>=W||z+j>=H)return false;const o=occupe.get(k);if(o&&o.type!='arbre')return false;if(!surEau&&!terre(x+i,z+j))return false;}return true;}
+let CHARGE=false;const sousPont=(x,z,w,h)=>{for(const b of tapis.values())if(b.noeud=='pont')for(let i=1;i<b.long;i++){const a=b.x+DX[b.d]*i,c=b.z+DZ[b.d]*i;if(a>=x&&a<x+w&&c>=z&&c<z+h)return true;}return false;};
+function libreEmprise(x,z,w,h,surEau){if(!CHARGE&&sousPont(x,z,w,h))return false;   // (une ancienne partie peut en avoir)
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=cle(x+i,z+j);if(x+i<0||z+j<0||x+i>=W||z+j>=H)return false;const o=occupe.get(k);if(o&&o.type!='arbre')return false;if(!surEau&&!terre(x+i,z+j))return false;}return true;}
 // repères jaunes aux quatre coins de la dalle, comme dans Orbital Corp
 function reperes(o,w,h){const l=Math.min(w,h)<4?.45:.8,m=mc(0xf2b632);for(const x of [-1,1])for(const z of [-1,1])for(const [a,b] of [[l,.1],[.1,l]]){const q=new THREE.Mesh(new THREE.BoxGeometry(a,.016,b),m);q.position.set(x*(w/2-.13-a/2),.01,z*(h/2-.13-b/2));q.receiveShadow=true;o.add(q);}}
 // le blanc de Kenney brûle au soleil : la dalle de l'ascenseur est assombrie, ses hangars un peu moins
