@@ -134,7 +134,7 @@ const coutHtml=(c,n)=>Object.entries(c||{}).map(([m,q])=>`<span class="ct${(P.st
 let outil=null,dir=1,fantome=null,catAct='ext',copieRec=null;let surToile=false;const ficheEl=el('fiche');
 function choisir(k,rec){outil=k;if(k!='groupe')DEPLACE=null;copieRec=rec||null;if(k){selection(null);const c=BARRE.find(c=>c[2].includes(k));if(c)catAct=c[0];}barre();ficheEl.style.display='none';if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.1:0;
   if(k&&k!='demolir'){fantome=modeleFantome(k);S.add(fantome);if(dernier)survol(caseSous(dernier));}document.body.classList.toggle('demol',k=='demolir');majCouverture();}
-function modeleFantome(k){if(k=='groupe')return fantomeGroupe();
+function modeleFantome(k){if(k=='groupe')return fantomeGroupe();if(k=='reglage')return fantomeReglage();
   const o=new THREE.Group();let m;
   if(k=='tapis'){m=new THREE.Group();m.add(tapisDroit(1,false,false),new THREE.Mesh(geoBande(3,1),MAT_BANDE));m.position.set(.5,0,.5);}
   else if(k=='bras'){m=clone('fk:robot-arm-a');m.scale.setScalar(SA);m.position.set(.5,0,.5);m.getObjectByName('element-b').rotation.x=POSE_HAUT[0];m.getObjectByName('element-d').rotation.x=POSE_HAUT[1];m.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][dir];}
@@ -160,7 +160,8 @@ toile.addEventListener('contextmenu',e=>e.preventDefault());
 toile.addEventListener('pointerdown',e=>{toile.setPointerCapture(e.pointerId);if(document.activeElement)document.activeElement.blur();dernier=e;
   if(e.button==2||e.button==1){glisse={mode:'tourne',x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};return;}
   const c=caseSous(e);if(!c)return;if(!outil&&e.shiftKey){selection(null);glisse={mode:'zone',x0:c[0],z0:c[1],x1:c[0],z1:c[1]};traceZone(glisse);return;}if(outil)debutGeste();if(outil=='tapis'||outil=='poteau'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],libre:e.shiftKey};majTrace();return;}
-  if(outil=='demolir'){glisse={mode:'demolir'};clicOutil(c);return;}if(outil){clicOutil(c);return;}glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
+  if(e.shiftKey&&enRangee(outil)){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],rang:true,libre:true};majTrace();return;}
+  if(outil=='demolir'||outil=='reglage'){glisse={mode:'demolir'};clicOutil(c);glisse.bouge=true;return;}if(outil){clicOutil(c);return;}glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
 addEventListener('pointerup',e=>{if(trace&&e.button==0){trace.libre=e.shiftKey;finTrace();}if(e.button==0)finGeste();const g=glisse;glisse=null;if(!g)return;if(g.mode=='zone'){finZone(g);return;}
   if(g.mode=='tourne'&&Math.hypot(e.clientX-g.x0,e.clientY-g.y0)<5){trace=null;otrace();choisir(null);selection(null);}
   if(g.mode=='deplace'&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5){const o=occupe.get(cle(g.c[0],g.c[1]));selection(o&&['bat','bras','tapis'].includes(o.type)?o:null);}});
@@ -171,7 +172,7 @@ toile.addEventListener('pointermove',e=>{const c=caseSous(e);dernier=e;
   if(glisse&&glisse.mode=='demolir'&&c){clicOutil(c);return;}
   if(trace&&c){if(trace.x1!=c[0]||trace.z1!=c[1]||trace.libre!=e.shiftKey){trace.libre=e.shiftKey;trace.x1=c[0];trace.z1=c[1];majTrace();}return;}survol(c);});
 toile.addEventListener('pointerleave',()=>{surToile=false;ficheEl.style.display='none';});toile.addEventListener('pointermove',()=>surToile=true);
-toile.addEventListener('wheel',e=>{e.preventDefault();vue.dist*=Math.pow(1.0015,e.deltaY);},{passive:false});
+toile.addEventListener('wheel',e=>{e.preventDefault();if(molette(e))return;vue.dist*=Math.pow(1.0015,e.deltaY);},{passive:false});
 // ---------------------------------------------------------------- tracé : tapis, ponts et bras calculés ensemble
 // Un seul calcul sert à l'aperçu et à la pose. Les deux coudes possibles sont essayés, le premier qui passe est gardé.
 let traceObjs=[];const otrace=()=>{for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome)fantome.visible=true;ficheEl.style.display='none';};
@@ -224,6 +225,7 @@ const APERCU={};function apercu(k,f){if(!APERCU[k]){const o=APERCU[k]=f();o.trav
 function aCote(html){ficheEl.innerHTML=html;ficheEl.style.display='block';ficheEl.style.left=Math.min(innerWidth-330,dernier.clientX+18)+'px';ficheEl.style.top=Math.max(8,Math.min(innerHeight-ficheEl.offsetHeight-8,dernier.clientY+16))+'px';}
 const flecheEn=(x,y,z,d)=>{const f=new THREE.Mesh(GF,MF);f.position.set(x+.5,y,z+.5);f.rotation.y=[0,-Math.PI/2,Math.PI,Math.PI/2][d];return f;};
 function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome)fantome.visible=false;const met=(...l)=>{S.add(...l);traceObjs.push(...l);};
+  if(trace.rang){traceRangee(met);return;}
   if(outil=='poteau'){const {pts,mot,ancre}=planPoteaux();let p=ancre;for(const q of pts){const m=new THREE.Mesh(GT,MT[0]);m.position.set(q[0]+.5,.08,q[1]+.5);const r=cercle(DESSERT+.5);r.position.set(q[0]+.5,.06,q[1]+.5);const o=apercu('poteau',()=>modeleBat('poteau',0));o.position.set(q[0]+.5,0,q[1]+.5);met(m,r,o);if(p){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),l=new THREE.Mesh(new THREE.BoxGeometry(L,.06,.06),MF);l.position.set((p[0]+q[0])/2+.5,2.6,(p[1]+q[1])/2+.5);l.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0]);met(l);}p=q;}
     aCote(`<h4>${pts.length} poteau${pts.length>1?'x':''}</h4>${mot?mot+'<br>':''}<div class="ligne">${coutHtml(COUTS.poteau,pts.length)}</div>`);return;}
   const Q=meilleurPlan(),k={};let n=0;const compte=(c,q)=>{if(q)for(const m in c)k[m]=(k[m]||0)+c[m]*q;};
@@ -235,6 +237,7 @@ function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome
   compte(COUTS.tapis,n);compte(COUTS.pont,Q.ponts.length);compte(COUTS.bras,Q.bras.length);if(Q.sep)compte(COUTS.separ,1);for(const m in k)k[m]=Math.ceil(k[m]);const s=(q,m)=>q?q+' '+m+(q>1&&!/s$/.test(m)?'s':''):'';
   aCote(`<h4>${[s(n,'case')+(n?' de tapis':''),s(Q.ponts.length,'pont'),s(Q.bras.length,'bras'),Q.sep?'1 séparateur':''].filter(Boolean).join(', ')||'Tapis'}</h4>${Q.mot?`<div style="color:#ffb59f">${Q.mot}</div>`:''}<div class="ligne">${coutHtml(k,1)}</div>`);}
 function finTrace(){
+  if(trace.rang){poseRangee();return;}
   if(outil=='poteau'){const {pts}=planPoteaux();otrace();trace=null;for(const [x,z] of pts)clicOutil([x,z]);return;}
   const Q=meilleurPlan();otrace();trace=null;if(Q.rouge.length){message(Q.mot);return;}if(!Q.cases.length&&!Q.bras.length&&!Q.ponts.length){if(Q.mot)message(Q.mot);return;}
   if(Q.sep){const o=poseNoeud('separ',Q.sep[0],Q.sep[1],0,true);if(o)PLANS.push({o,cout:COUTS.separ});}
@@ -279,7 +282,7 @@ function remet(r,net){const cout=COUTS[r.k];let o;
     if(!o){if(net)rembourse(cout);}else if(o.attend)PLANS.push({o,cout});return o;}
 const annule=()=>{if(!trace)rejoue(FAITS,DEFAITS,true);},refait=()=>{if(!trace)rejoue(DEFAITS,FAITS,false);};
 const coinOutil=(k,x,z)=>{const [w,h]=emprise(k,dir);return [x-Math.floor((w-1)/2),z-Math.floor((h-1)/2),w,h];};
-function clicOutil(c){const [x,z]=c;if(outil=='groupe'){colleGroupe(x,z);return;}
+function clicOutil(c){const [x,z]=c;if(outil=='groupe'){colleGroupe(x,z);return;}if(outil=='reglage'){const o=occupe.get(cle(x,z));if(!colleReglage(o)&&o&&['bat','bras'].includes(o.type)&&!(glisse&&glisse.bouge))message('Ne peut pas prendre ce réglage');survolReglage(x,z);return;}
   if(outil=='demolir'){const o=occupe.get(cle(x,z));if(o&&['tapis','bras','bat'].includes(o.type))demolir(o);return;}
   if(outil=='bras'){const a=!sousPont(x,z,1,1)&&poseBras(x,z,dir,true);if(a){PLANS.push({o:a,cout:COUTS.bras});if(MAT.includes(copieRec))a.prend=copieRec;if(sortDuHangar(a)&&!a.prend)message('Ce bras sort des pièces du hangar : clique dessus pour choisir lesquelles');}else message('Case occupée');return;}
   if(outil=='port'){posePortIci(false);choisir(null);return;}
@@ -310,7 +313,7 @@ function etatBat(b){const T=TYPES[b.t];if(!b.pret)return b.attend?'Attend sa pla
   if(b.manque)return MANQUE(b);if(SOURCE[b.t])return b.net?'En marche':'Aucun poteau à portée';if(T.entrepot)return 'Stock commun aux hangars';if(T.tampon)return b.nb?b.nb+' '+nomItem(b.sorte).toLowerCase():'Vide';if(T.ascenseur)return P.phase.faite?'Phase 1 livrée':'Phase 1 : '+Math.round(avancePhase()*100)+' %';
   if(T.port){const c=contratCours();return c?'Contrat : '+c.client:'Aucun contrat en cours';}if(T.nu)return '';return b.actif?(b.k<.98&&KW[b.t]?'Ralentie : '+Math.round(b.k*100)+' % du courant':'En marche'):'';}
 function survol(c){if(!c||!P){ficheEl.style.display='none';return;}const [x,z]=c;
-  if(outil=='groupe'){survolGroupe(x,z);return;}
+  if(outil=='groupe'){survolGroupe(x,z);return;}if(outil=='reglage'){survolReglage(x,z);return;}
   if(fantome){const fl=fantome.userData.fl,zo=fantome.userData.zone,un=outil=='tapis'||outil=='bras'||NOEUDS.includes(outil);let ox=x,oz=z,w=1,h=1,ok,mot='';
     if(outil=='port'){ox=QUAI.x0+1;oz=QUAI.z-8;w=24;h=8;ok=true;}
     else if(un){const o=occupe.get(cle(x,z));if(outil=='tapis'&&o&&o.type=='bat'&&(donneBras(o)||TYPES[o.t].foreuse))mot=TYPES[o.t].foreuse?'Glisse : le tapis part de la flèche':'Glisse : un bras sortira les pièces';ok=!!mot||terre(x,z)&&(!o||o.type=='arbre'||outil!='bras'&&o.type=='tapis'&&!o.noeud);}
@@ -352,10 +355,11 @@ function majSel(){const o=SEL;if(!o)return;let h='';const bt=(a,t,c)=>`<button d
     if(o.net&&(KW[o.t]||SOURCE[o.t]||o.t=='poteau'))h+=`<div class="dl"><span>Son réseau</span><b class="${o.net.demande>o.net.offre?'non':''}">${Math.round(o.net.demande)} / ${Math.round(o.net.offre)} kW</b></div>`;}
   else h=`<h3>${o.type=='bras'?'Bras':o.noeud?TYPES[o.noeud].nom:'Tapis'}</h3><div class="etat">${o.attend?'Attend ses matériaux':o.type=='bras'?(o.porte?'Porte : '+nomItem(o.porte.t).toLowerCase():'Attend une pièce'):Math.round(debitTapis(o))+' pièces / min'}</div>`;
   if(o.type=='bras'&&sortDuHangar(o)){const g=o.reserve==null?RESERVE:o.reserve;h+='<h4>Pièce à sortir du hangar</h4>'+MAT.map(t=>`<button class="recette${o.prend==t?' on':''}" data-prend="${t}">${ico(t)} ${nomItem(t)}</button>`).join('')+'<h4>Toujours garder au hangar</h4><div class="ligne">'+[0,50,100,200].map(n=>`<button class="garde${g==n?' on':''}" data-garde="${n}">${n}</button>`).join('')+'</div>';}
+  if(reglable(o))h+=bt('reglage','Copier ce réglage <kbd>K</kbd>');
   h+='<div class="bas">'+(o!=HANGAR&&o!=SITE&&o.t!='port'?bt('copier','Copier <kbd>C</kbd>'):'')+(o!=HANGAR&&o!=SITE?bt('demolir','Démolir <kbd>Suppr</kbd>','rouge'):'')+'</div>';
   if(selEl.dataset.h!=h){selEl.dataset.h=h;selEl.innerHTML=h;}}
 selEl.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!SEL)return;e.preventDefault();const o=SEL,a=b.dataset.a;debutGeste();   // au pointerdown : la fiche se redessine pendant le clic
-  if(b.dataset.prend)o.prend=b.dataset.prend;else if(b.dataset.garde)o.reserve=+b.dataset.garde;else if(b.dataset.r){regle(o,b.dataset.r);}else if(a=='premier'){chantiers.splice(chantiers.indexOf(o),1);chantiers.unshift(o);}else if(a=='copier')copier(o);else if(a=='demolir')demolir(o);else if(a&&a.startsWith('fen-'))ouvreFen(a.slice(4));finGeste();majSel();});
+  if(b.dataset.prend)o.prend=b.dataset.prend;else if(b.dataset.garde)o.reserve=+b.dataset.garde;else if(b.dataset.r){regle(o,b.dataset.r);}else if(a=='premier'){chantiers.splice(chantiers.indexOf(o),1);chantiers.unshift(o);}else if(a=='copier')copier(o);else if(a=='reglage')prendReglage(o);else if(a=='demolir')demolir(o);else if(a&&a.startsWith('fen-'))ouvreFen(a.slice(4));finGeste();majSel();});
 function regle(b,r){if(b.rec==r)return;b.rec=r;b.prog=0;for(const t in b.stock)if(!REC1[r].entrees[t])b.stock[t]=0;for(const a of bras)if(a.porte&&cible(a,'av')==b&&!REC1[r].entrees[a.porte.t]){oteItem(a.porte.m);a.porte=null;a.phase='revient';a.t=0;}}
 function copier(o){if(!o)return;const k=o.type=='bat'?o.t:o.type=='bras'?'bras':o.noeud&&!/^pont/.test(o.noeud)?o.noeud:'tapis';if(k=='site'||k=='port')return;if(o.d!=null)dir=o.d;choisir(k,o.type=='bras'?o.prend:o.rec);}
 
@@ -366,9 +370,9 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key
   if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;const k=e.key.toLowerCase();touches.add(k);if(!P)return;
   if(k==' '){e.preventDefault();if(vit11){avantPause=vit11;vitesse11(0);}else vitesse11(avantPause);}
   const vise=()=>{const c=dernier&&caseSous(dernier);return SEL||c&&occupe.get(cle(c[0],c[1]));};
-  if(k=='r'){if(outil&&outil!='demolir'&&outil!='port'){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
+  if(k=='r'){if(outil&&!['demolir','port','reglage'].includes(outil)&&!(trace&&trace.rang&&(dir=(dir+(e.shiftKey?3:1))%4,majTrace(),1))){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
   if(k=='escape'){if(fen)ouvreFen(fen);else if(trace){trace=null;otrace();}else if(glisse&&glisse.mode=='zone'){glisse=null;selection(null);}else if(outil)choisir(null);else if(SEL||GROUPE.length)selection(null);else ouvreFen('menu');}
-  if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());
+  if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());if(k=='k'&&!fen)prendReglage(vise());if(k=='o'&&!fen)vaProbleme();
   if(k=='l')etiqOn=!etiqOn;if(k=='f')bascule('debits');if(k=='n')bascule('energie');if(k=='b')bascule('bilan');if(k=='j')ouvreFen('recettes');
   const t=TOUCHES[/^Digit\d$/.test(e.code)?e.code[5]:k];if(t&&!fen){if(t=='demolir')choisir(outil==t?null:t);else if(ouvert(t)&&!(t=='port'&&bats.some(b=>b.t=='port')))choisir(outil==t?null:t);else message('Pas encore débloqué : '+infoType(t).nom.toLowerCase());}});
 addEventListener('keyup',e=>touches.delete(e.key.toLowerCase()));addEventListener('blur',()=>touches.clear());
@@ -381,7 +385,7 @@ function pas(dt){temps+=dt;majBats(dt);majTapis(dt);majBras(dt,1);majChantiers(d
 function boucle(){const now=performance.now(),dt=Math.min(.05,(now-avant)/1000);avant=now;const g=dt*vit11;
   majClavier(dt);placeCam();if(g){TEX_BANDE.offset.y=(TEX_BANDE.offset.y-VIT*STRIES*g)%1;for(let i=0;i<vit11;i++)pas(dt);majFumee(g);majBateaux(g);majAnims(g);}majPops(dt);dessineTousTapis();dessineItems();majPortNavire();
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.opacity=0;}if(feteT>0){feteT-=dt;if(feteT<=0)el('fete').classList.remove('on');}
-  hudT-=dt;if(hudT<=0){hudT=.25;if(COUV_SALE||energieOn)majCouverture();majBandeau();majEtapes();majCouts();majSel();if(surToile&&!outil&&!trace&&!fen&&dernier)survol(caseSous(dernier));if(fen)dessineFen();}
+  hudT-=dt;if(hudT<=0){hudT=.25;if(COUV_SALE||energieOn)majCouverture();majProblemes();majBandeau();majEtapes();majCouts();majSel();if(surToile&&!outil&&!trace&&!fen&&dernier)survol(caseSous(dernier));if(fen)dessineFen();}
   sauveT-=dt;if(sauveT<=0){sauveT=15;sauve();}
   R.render(S,cam);majEtiquettes();requestAnimationFrame(boucle);}
 addEventListener('visibilitychange',()=>{if(document.hidden)sauve();});addEventListener('pagehide',sauve);

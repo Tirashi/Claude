@@ -35,6 +35,8 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Tractopelle retirée : elle n'avait aucun rôle et se coinçait. Grille du sol carrée (elle était étirée). Câbles accrochés aux isolateurs. Lingots en pile, plaques en tôles bleutées, paquets lumineux, aire de stockage qui montre son contenu.
 
 - **Confort, lot 2** (fini le 22/12) : débits et freins sur la fiche, alerte de courant avant la pose, mini-carte, et **copie de groupe** (`groupe11.js`). Ordre voulu par l'utilisateur : sélectionner d'abord (Maj + glisser, sans outil), puis Ctrl C, Ctrl X ou Suppr ; R tourne la copie, un clic la pose, Ctrl V la reprend. Pose refusée si une case est prise (rouge) ; une foreuse sans gisement est laissée de côté (orange) ; une pièce déjà en place n'est pas recomptée. Un déplacement est gratuit, garde le contenu et s'annule. Reste pour le palier 2 : amélioration sur place.
+- **Confort, lot 3** (22/12, `confort11.js`) : Maj + glisser avec un bâtiment (ou un bras) en main pose une **rangée**, molette = écart gardé par bâtiment, places impossibles sautées ; **K** copie la recette d'une machine (ou le réglage d'un bras du hangar) et chaque clic la colle ; **O** ou le triangle du bandeau va de machine arrêtée en machine arrêtée (depuis 10 s ; rouge = vraie panne, orange = seulement des sorties pleines) ; recette réglable pour tout un groupe encadré.
+- **Plans enregistrés** (à faire, idée de l'utilisateur du 22/12) : garder des groupes sous un nom, comme **technologie à débloquer** dans l'arbre de recherche.
 - Manque : petit bac sur tapis, sons.
 
 ## Décidé avec l'utilisateur
