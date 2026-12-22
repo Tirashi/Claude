@@ -12,7 +12,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Repères jaunes aux coins des dalles, comme dans Orbital Corp ; peu ou pas d'entonnoirs.
 - Le croisement de tapis est remplacé par un **pont de tapis** (3 à 8 cases). Retirés : barques de pêche, drones d'entretien et de transport.
 - Gardés tels quels : hangar, tour logistique, éolienne, champ solaire, poteau, ascenseur (à améliorer plus tard), drone de construction, cargo, bouée, forêt, plage.
-- Ordre : 1. fonctionnement sol et orbite, 2. jeu au sol (hangars, construction, véhicules), 3. menus au niveau d'Orbital Corp.
+- Ordre (revu le 22/12) : 1. les trois premiers paliers au sol, avec hangars, construction, port et menus au niveau d'Orbital Corp ; 2. l'orbite ensuite.
 - **Le port sert à valider des contrats** qui débloquent des bonus, comme dans Orbital Corp (22/12).
 - **L'arbre de technologie part de celui d'Orbital Corp** (22/12).
 - **Des vaisseaux-cargos entre l'orbite et le sol** (22/12), à un moment de la partie, en plus de l'ascenseur et plus lents que lui.
@@ -28,6 +28,8 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 | 3 | fission (uranium + eau) | 5 | combustible à enrichir |
 | 4 | fusion | 6 | fin de partie |
 
+- **Des pièces faites en orbite seront exigées par la recherche** (22/12), une fois la station ouverte.
+- **D'abord les paliers 1 à 3 au sol** (22/12) : rien de l'orbite n'est conçu avant qu'ils soient bien en place.
 - Défense mise de côté pour se concentrer sur l'usine.
 - **La portée du hangar limite trop** et rend les choses moins amusantes (22/12, constat fait sur Orbital Corp, rayon de 64 cases).
 
@@ -64,14 +66,35 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Les chantiers se servent **dans les hangars seulement** (ce que les tapis y apportent) ; plus de rayon, à confirmer ; un drone par voyage ; plus de hangars = plus de drones et des trajets plus courts.
 - Véhicules : un seul, l'engin de terrassement qui prépare la dalle des grands bâtiments ; camionnette retirée.
 
-**Arbre de technologie** (à partir des six paliers d'Orbital Corp) : 1. Fondations (fer, béton, engrenages), 2. Ancrage (cuivre, verre, circuits, moteurs), 3. Tour (acier, silicium), première cabine et **premier quartier de la station**, 4. Câble (pétrole, plastique, fibre de carbone), 5. Grimpeurs (uranium), **vaisseaux-cargos**, 6. Station (terres rares, supraconducteurs, fusion). Recherche à paquets ; à partir du palier 3, chaque paquet demande une pièce faite en orbite.
+**Les paliers 1 à 3 au sol** (proposition du 22/12, à partir d'Orbital Corp ; quantités à régler en jouant)
 
-**Port** : trois contrats au choix, clients à spécialité ; récompense = une recette alternative parmi deux ; plus tard, plans de vaisseau-cargo ou accès à une île.
+| | 1. Fondations | 2. Ancrage | 3. Tour |
+|---|---|---|---|
+| Matières nouvelles | fer, calcaire, charbon | cuivre, sable, eau | (charbon pour l'acier) |
+| Pièces nouvelles | plaque, engrenage, béton | fil, verre, circuit, aimant, moteur | acier, poutre, silicium, semi-conducteur |
+| Machines nouvelles | foreuse, fonderie, assembleuse I, cimenterie, laboratoire | assembleuse II | aciérie, four à arc |
+| Énergie | éoliennes, champ solaire | vapeur, batteries | plus de centrales à vapeur |
+| Paquet de recherche | I : 2 engrenages | II : 1 circuit + 1 aimant | III : 1 semi-conducteur + 1 poutre |
+| L'ascenseur demande | 400 bétons, 200 plaques, 100 engrenages | 300 circuits, 200 aimants, 300 verres, 100 moteurs | 600 poutres, 300 semi-conducteurs, 200 moteurs |
+| Usine de référence | 4 foreuses, 4 fonderies, 4 assembleuses, 2 cimenteries | 6 foreuses, 9 fonderies, 13 assembleuses | 8 foreuses, 9 fonderies, 13 assembleuses, 4 aciéries, 1 four à arc |
+| À pleine marche | 25 min | 40 min | 50 min |
+| Courant (sans les bras ni les laboratoires) | ≈ 52 kW (11 éoliennes de 5 kW, ou du solaire) | ≈ 118 kW (2 centrales à vapeur) | ≈ 176 kW (3 centrales) |
+
+Recherches (paquets I / II / III) :
+- **Palier 1** (180 / 0 / 0) : ponts et aire de stockage 20, drones rapides 30, un drone de plus par hangar 30, champ solaire 40, le port 60.
+- **Palier 2** (200 / 200 / 0) : cuivre 30, verre 30, assembleuse II 40, moteurs 20 / 30, eau et vapeur 40 / 50, batteries 20 / 40, tapis II 20 / 40, tours logistiques 0 / 40.
+- **Palier 3** (150 / 150 / 200) : acier et poutres 50 / 50, silicium 50 / 50, pylône haute tension 20 / 20 / 20, foreuse rapide 10 / 10 / 60, hangar II 10 / 10 / 50, tête de l'ascenseur 10 / 10 / 70.
+
+Un palier s'ouvre quand la phase précédente de l'ascenseur est livrée. La station s'ouvrirait donc **à la fin du palier 3**, et les pièces d'orbite seraient exigées **à partir du paquet IV**.
+
+**Paliers 4 à 6** (plus tard) : Câble (pétrole, plastique, fibre de carbone), Grimpeurs (uranium, vaisseaux-cargos), Station (terres rares, supraconducteurs, fusion).
+
+**Port** (dès la recherche « le port », palier 1) : trois contrats au choix, clients à spécialité ; récompense = une recette alternative parmi deux ; plus tard, plans de vaisseau-cargo ou accès à une île.
 
 **Vaisseaux-cargos orbite-sol** : palier 5 ; plus lents, petite soute, mais vont de n'importe quelle île à n'importe quel quai de la station, sans passer par l'ascenseur ; brûlent un carburant issu du pétrole.
 
 **Véhicules et entretien** : recommandé : pas d'entretien qui casse les machines ; un seul véhicule (terrassement). Si on veut un coût : un **atelier d'entretien** consomme des engrenages et donne un bonus de vitesse autour de lui, sans jamais bloquer l'usine quand il est vide.
 
-**Carte** : une île principale environ trois fois plus grande, puis trois îles : sable et cuivre, volcan (géothermie, terres rares), plateforme pétrolière ; reliées par les tours logistiques, ouvertes par la recherche ou un contrat.
+**Carte** : une île principale environ trois fois plus grande, puis trois îles : sable et cuivre, volcan (géothermie, terres rares), plateforme pétrolière ; reliées par les tours logistiques, ouvertes par la recherche ou un contrat. Pour les paliers 1 à 3, l'île principale agrandie suffit.
 
 **À trancher aussi** : conduites (recommandé : garder, pour l'eau et le pétrole), sable siliceux (recommandé : garder pour le silicium).
