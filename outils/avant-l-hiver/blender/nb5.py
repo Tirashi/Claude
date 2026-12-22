@@ -17,7 +17,7 @@ def arrivee(x_bord, z, x_fin, nom, vanne=True):
     conduite([(x_bord + math.copysign(.03, x_fin - x_bord), YC, z), (x_fin, YC, z)], .09, 'acierC', nom)   # le bout dans la bride, pas à fleur (clignotait)
     bride(x_bord, YC, z)
     xm = (x_bord + x_fin) / 2
-    box(.14, YC - .2 - .09, .14, xm, .2, z, 'graphite', .01, 'supportArr')
+    box(.11, YC - .2 - .09, .14, xm, .2, z, 'graphite', .01, 'supportArr')
     if vanne:
         cyl(.13, .14, xm - .07, YC, z, 'graphite', 14, .01, 'corpsVanne', 'x')
         cyl(.03, .28, xm, YC, z, 'acierC', 8, 0, 'tigeVanne'); tore(.13, .022, xm, YC + .29, z, 'bleu', 18, 6, 'volantVanne')

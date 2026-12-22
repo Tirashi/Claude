@@ -124,6 +124,11 @@ def poses(vide):
     if n == 'Piston': return [('tz', d) for d in (-.12, -.06, 0)]
     if n.startswith('Robot'): return [('rz', a) for a in range(0, -181, -30)]
     if n == 'Presse': return [('tz', d) for d in (-.1, -.05, 0)]
+    if n.startswith('Agitateur') or n == 'Carrousel': return [('rz', a) for a in range(0, 360, 20)]
+    if n == 'Moule': return [('tz', d) for d in (-.32, -.16, 0)]
+    if n == 'Bobines': return [('tx', d) for d in (0, .15, .3, .5)]
+    if n == 'Buse': return [('tz', d) for d in (-.12, 0)]
+    if n == 'PotSortie': return [('tx', d) for d in (0, .3, .6, .9)]
     if n == 'Poche': return [('ty', -d) for d in (0, .35, .7, 1.05, 1.4)]          # du four au répartiteur (vers l'avant)
     if n == 'Bain': return [('tz', d) for d in (-.32, -.16, 0)]
     if n == 'Lance': return [('tz', d) for d in (-.55, -.3, 0)]

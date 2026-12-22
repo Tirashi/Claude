@@ -1297,6 +1297,91 @@ def n_acierie_bloc():
     bouche(-3, -1, '-x', True, .5, ('lingot', 'bloc')); bouche(-3, 1, '-x', True, .5, ('charbon', 'roc'))
     bouche(3, 0, '+x', False, .5, ('acier', 'bloc'))
 
+# ================================================================ raffinerie, ébauche (volumes simples, 22/12)
+# comment ça marche : le pétrole arrive par la conduite, le four le chauffe, la colonne le sépare par hauteur (lourd en bas, gaz en haut) ;
+# la coupe du milieu va au réacteur à plastique (sphère) puis à la presse, celle du bas au réacteur à résine puis au carrousel de pots ;
+# les gaz du haut brûlent à la torchère, le fond de colonne retourne au four comme combustible
+def n_raffinerie_bloc():
+    B = socleC(6.86, 4.86); V = 'vertF'
+    # A. four (avant gauche) : regard rougeoyant devant, cheminée
+    fx, fz, fh = -2.3, 1.0, 1.15
+    arrivee(-3.43, fz, fx - .56, 'arriveePetrole')
+    box(1.15, fh, 1.3, fx, B, fz, 'coque', .02, 'four'); box(1.21, .1, 1.36, fx, B + .85, fz, V, 0, 'bandeFour')
+    box(.7, .5, .06, fx, B + .2, fz + .66, 'graphite', 0, 'cadreFeu'); box(.54, .34, .06, fx, B + .28, fz + .68, 'braise', 0, 'feu')
+    cyl(.17, 1.5, fx - .25, B + fh - .02, fz - .2, 'coque', 18, 0, 'chemineeFour'); vide('Fumee', fx - .25, B + fh + 1.5, fz - .2)
+    # B. colonne de distillation (arrière gauche), cerclée aux hauteurs de soutirage
+    cx, cz, cr, ch = -2.0, -1.15, .55, 4.3
+    cyl(cr + .1, .25, cx, B, cz, 'graphite', 24, 0, 'jupeColonne'); cyl(cr, ch, cx, B + .23, cz, 'coque', 28, 0, 'colonne'); sphere(cr, cx, B + .23 + ch, cz, 'coque', 28, 8, 'domeColonne', (1, .45, 1))
+    for y in (1.3, 2.5, 3.7): cyl(cr + .03, .09, cx, B + y, cz, V, 28, 0, 'cercleColonne')
+    conduite([(fx + .25, B + fh - .02, fz - .2), (fx + .25, B + 1.75, fz - .2), (fx + .25, B + 1.75, cz + cr - .04)], .09, 'acierC', 'petroleChaud')
+    conduite([(cx - .3, B + .5, cz + cr - .12), (cx - .3, B + .5, fz - .63)], .06, 'graphite', 'fondColonne')
+    # C. torchère (arrière) : gaz du sommet de la colonne
+    tx, tz = .75, -2.0
+    for a in range(4): poutre((tx + (.24 if a in (0, 1) else -.24), B, tz + (.24 if a in (1, 2) else -.24)), (tx + (.07 if a in (0, 1) else -.07), B + 3.3, tz + (.07 if a in (1, 2) else -.07)), .06, .06, 'graphite', 'mat')
+    cyl(.06, 3.6, tx, B, tz, 'acierC', 12, 0, 'tubeTorchere'); cyl(.11, .16, tx, B + 3.55, tz, 'graphite', 14, 0, 'nezTorchere')
+    f = vide('Flamme', tx, B + 3.7, tz); enfant(tour([(.0, 0), (.09, .06), (.1, .16), (.05, .36), (0, .52)], tx, B + 3.69, tz, 'braise', 14, 'flamme'), f)
+    top = B + .23 + ch + cr * .45
+    conduite([(cx, top - .03, cz), (cx, top + .3, cz), (cx, top + .3, tz), (cx + 1.0, top + .3, tz), (cx + 1.0, B + .3, tz), (tx - .05, B + .3, tz)], .07, 'acierC', 'gazTorchere')
+    # D. réacteur à plastique : sphère sur pieds, moteur d'agitation dessus
+    px, pz, py = -.3, -1.0, B + 1.75
+    sphere(.52, px, py, pz, 'coque', 28, 16, 'spherePlastique'); cyl(.545, .09, px, py - .045, pz, V, 28, 0, 'ceintureSphere')
+    for a in range(4): x, z = px + .4 * math.cos(a * math.pi / 2 + .78), pz + .4 * math.sin(a * math.pi / 2 + .78); cyl(.05, 1.62, x, B, z, 'graphite', 10, 0, 'piedSphere')
+    cyl(.1, .16, px, py + .48, pz, 'graphite', 14, 0, 'colSphere')
+    def agit(k, x, y, z):
+        g = vide('Agitateur%d' % k, x, y, z); enfant(cyl(.035, .3, x, y - .02, z, 'acierC', 10, 0, 'arbre'), g)
+        for s in (0, 1): enfant(box(.54 if s else .09, .07, .09 if s else .54, x, y + .07, z, 'orange', 0, 'croisillon'), g)
+        for s in (-1, 1): box(.04, .36, .04, x + s * .31, y - .06, z, 'graphite', 0, 'montantMoteur')
+        box(.68, .05, .24, x, y + .27, z, 'graphite', 0, 'ponceau'); cyl(.13, .26, x, y + .31, z, 'graphite', 16, 0, 'moteurAgit')
+    box(.68, .06, .24, px, py + .6, pz, 'graphite', 0, 'plaqueMoteur'); agit(0, px, py + .66, pz)
+    conduite([(cx + cr - .03, B + 2.55, cz), (px - .62, B + 2.55, cz), (px - .62, py, cz), (px - .44, py, cz)], .07, 'acierC', 'coupeMoyenne')
+    # E. extrudeuse et presse : la vis pousse le plastique dans le moule, qui forme des bobines blanches ; un tapis les emmène
+    lz = -1.0
+    conduite([(px, py - .5, pz), (px, B + .72, pz)], .1, 'graphite', 'descentePlastique')
+    box(.42, .42, .42, px, B + .34, lz, 'graphite', 0, 'teteVis'); cyl(.13, .75, px + .2, B + .56, lz, 'orange', 18, 0, 'fourreauVis', 'x')
+    for x in (px, px + .7): box(.12, .4, .3, x, B, lz, 'graphite', 0, 'piedVis')
+    mx = .85
+    box(.5, .4, .62, mx, B, lz, 'graphite', 0, 'tableMoule')
+    for s in (-1, 1): box(.12, 1.35, .1, mx, B + .3, lz + s * .3, 'coqueF', 0, 'colonnePresse')
+    box(.46, .3, .74, mx, B + 1.5, lz, 'coqueF', 0, 'tetePresse'); cyl(.07, .34, mx, B + 1.2, lz, 'acierC', 12, 0, 'verinPresse')
+    m = vide('Moule', mx, B + 1.0, lz); enfant(box(.4, .22, .46, mx, B + .98, lz, V, 0, 'moule'), m); enfant(cyl(.045, .3, mx, B + 1.18, lz, 'acierC', 12, 0, 'tigeMoule'), m)
+    box(1.1, .06, .42, 1.6, B + .36, lz, 'graphite', 0, 'tapisPlastique')
+    for x in (1.25, 1.85):
+        for s in (-1, 1): box(.06, .37, .06, x, B, lz + s * .16, 'graphite', 0, 'piedTapis')
+    b = vide('Bobines', mx, B + .42, lz)
+    for k in range(3): enfant(cyl(.15, .22, mx + k * .5, B + .425, lz, 'plastique', 16, 0, 'bobine'), b)
+    # F. réacteur à résine : cuve droite, agitateur, buse au-dessus du carrousel
+    rx, rz, rr = -.45, .75, .45
+    cyl(rr, 1.3, rx, B + .3, rz, 'coque', 26, 0, 'cuveResine'); cyl(rr + .03, .09, rx, B + 1.2, rz, V, 26, 0, 'cercleResine')
+    for a in range(4): box(.09, .34, .09, rx + .32 * math.cos(a * math.pi / 2 + .78), B, rz + .32 * math.sin(a * math.pi / 2 + .78), 'graphite', 0, 'piedResine')
+    box(.68, .06, .24, rx, B + 1.58, rz, 'graphite', 0, 'plaqueMoteur'); agit(1, rx, B + 1.64, rz)
+    conduite([(cx + cr - .03, B + 1.35, cz + .15), (-1.25, B + 1.35, cz + .15), (-1.25, B + 1.35, rz), (rx - rr + .03, B + 1.35, rz)], .07, 'acierC', 'coupeLourde')
+    # carrousel : 6 places ; 0 le magasin lâche un pot vide, 2 la buse le remplit, 4 il part vers le hall, 5 reste vide
+    kx, kz, kr = .85, 1.1, .43; y = B + .46
+    ang = lambda s: math.radians((4 - s) * 60); P = lambda s: (kx + kr * math.cos(ang(s)), kz - kr * math.sin(ang(s)))
+    cyl(.14, .4, kx, B, kz, 'graphite', 18, 0, 'piedCarrousel')
+    c = vide('Carrousel', kx, y, kz); enfant(cyl(.62, .06, kx, B + .4, kz, 'coqueF', 36, 0, 'plateau'), c); enfant(cyl(.1, .1, kx, B + .45, kz, 'orange', 6, 0, 'moyeu'), c)
+    for s in range(6):
+        x, z = P(s); p = vide('Pot%d' % s, x, y, z)
+        enfant(tour([(.11, 0), (.14, .24), (.115, .24), (.1, .03), (0, .03)], x, y + .002, z, 'acierC', 16, 'pot'), p)
+        r = vide('Resine%d' % s, x, y + .2, z); enfant(cyl(.112, .02, x, y + .19, z, 'resine', 16, 0, 'resinePot'), r); enfant(r, p); enfant(p, c)
+    x, z = P(0); cyl(.17, .75, x, y + .42, z, 'coqueF', 18, 0, 'magasinPots'); cyl(.185, .07, x, y + .5, z, V, 18, 0, 'cercleMagasin')
+    box(.08, 1.2, .08, x - .36, B, z, 'graphite', 0, 'poteauMagasin'); box(.22, .06, .07, x - .23, B + 1.1, z, 'graphite', 0, 'brasMagasin')
+    x, z = P(2); conduite([(rx + rr - .03, B + 1.15, rz), (x, B + 1.15, rz), (x, B + 1.15, z)] if abs(z - rz) > .05 else [(rx + rr - .03, B + 1.15, rz), (x, B + 1.15, rz)], .06, 'acierC', 'versBuse')
+    cyl(.09, .16, x, B + 1.03, z, 'graphite', 14, 0, 'corpsBuse')
+    u = vide('Buse', x, B + .95, z); enfant(cyl(.04, .24, x, B + .86, z, 'acierC', 12, 0, 'buse'), u)
+    j = vide('JetResine', x, B + .86, z); enfant(cyl(.022, .3, x, B + .56, z, 'resine', 10, 0, 'jetResine'), j)
+    # tapis de sortie des pots et pot en route vers le hall
+    x4, z4 = P(4)
+    box(.75, .06, .4, 1.88, B + .4, kz, 'graphite', 0, 'tapisResine')
+    for s in (-1, 1): box(.06, .41, .06, 1.7, B, kz + s * .15, 'graphite', 0, 'piedTapis')
+    q = vide('PotSortie', x4, y, z4); enfant(tour([(.108, 0), (.138, .245), (.113, .245), (.1, .03), (0, .03)], x4, y + .004, z4, 'acierC', 16, 'pot'), q); enfant(cyl(.112, .02, x4, y + .195, z4, 'resine', 16, 0, 'resinePot'), q)
+    # G. hall de sortie : contient les deux bouches, les deux tapis y entrent par la gauche
+    hx, hw, hh, hd = 2.55, .9, 1.05, 3.7
+    box(hw, hh, hd, hx, B, 0, 'coque', .02, 'hallSortie'); box(hw + .06, .1, hd + .06, hx, B + .78, 0, V, 0, 'bandeHall')
+    for z in (lz, kz): _percer(hx - hw / 2, z, 1, B + .34, B + .76, .5, ep=.96, noms=('hallSortie',))
+    dalles(6.16, 4.48, B)
+    bouche(3.5, -1, '+x', False, .5, ('plastique', 'bloc')); bouche(3.5, 1, '+x', False, .5, ('resine', 'bloc'))
+
 MODELES = {
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
     'fourarc-bloc': (n_fourarc_bloc, dict(taille=1024, relief=False)),
@@ -1304,6 +1389,7 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'raffinerie-bloc': (n_raffinerie_bloc, dict(taille=1024, relief=False)),
     'acierie': (n_acierie, dict(taille=2048, relief=True)),
     'acierie-bloc': (n_acierie_bloc, dict(taille=1024, relief=False)),
     'fusion-bloc': (n_fusion_bloc, dict(taille=1024, relief=False)),
