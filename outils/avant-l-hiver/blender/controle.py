@@ -124,7 +124,8 @@ def poses(vide):
     if n == 'Piston': return [('tz', d) for d in (-.12, -.06, 0)]
     if n.startswith('Robot'): return [('rz', a) for a in range(0, -181, -30)]
     if n == 'Presse': return [('tz', d) for d in (-.1, -.05, 0)]
-    if n == 'Convertisseur': return [('ry', a) for a in range(-40, 106, 15)]          # charge à gauche, verse à droite
+    if n == 'Poche': return [('ty', -d) for d in (0, .35, .7, 1.05, 1.4)]          # du four au répartiteur (vers l'avant)
+    if n == 'Bain': return [('tz', d) for d in (-.32, -.16, 0)]
     if n == 'Lance': return [('tz', d) for d in (-.55, -.3, 0)]
     if n == 'Brame': return [('tx', d) for d in (0, .17, .34)]                             # puis de côté dans le hall (ouverture, voir en vitrine)
     if n == 'Cartes': return [('tx', d) for d in (0, .25, .5)]
