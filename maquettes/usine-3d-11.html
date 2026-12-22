@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usine 3D, maquette 11 : Rallumer le ciel</title>
+<style>
+@font-face{font-family:Titillium;src:url(../polices/titillium-web-600.woff2)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#20242c;font-family:Titillium,system-ui,sans-serif;color:#eef1f6;user-select:none;font-size:14px}
+canvas{display:block}body.demol canvas{cursor:crosshair}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+kbd{font:inherit;font-size:11px;opacity:.65;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin:0 5px 0 0}
+.pan{background:rgba(22,26,34,.92);border:1px solid rgba(255,255,255,.1);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ico{width:26px;height:26px;vertical-align:-8px}
+.jauge{height:6px;border-radius:3px;background:#3a4150;overflow:hidden;margin:4px 0 8px}.jauge div{height:100%;background:#f6c445}
+.ligne{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:5px}
+.ct{white-space:nowrap}.ct .ico{width:20px;height:20px;vertical-align:-5px}.ct.non{color:#ff9a85}
+#haut{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:stretch;pointer-events:none;z-index:6}#haut .pan{pointer-events:auto;padding:7px 12px}
+#stocks{display:flex;gap:16px;align-items:center}#stocks b{font-size:17px;margin:0 3px 0 5px}#stocks small{color:#aab3c2}
+#energie{width:158px;font-size:13px}#energie .jauge{margin:5px 0 0}
+#suivi{font-size:13px;color:#c9d0dc;line-height:1.35;min-width:150px}
+#menus{margin-left:auto;display:flex;gap:5px;align-items:center}
+#menus button{background:rgba(255,255,255,.07);border-radius:7px;padding:6px 10px}#menus button:hover{background:rgba(255,255,255,.16)}#menus button.actif{background:#f6c445;color:#1c1c22}#menus i{width:1px;height:20px;background:#444c5c;margin:0 4px}
+#objectif{position:fixed;left:12px;top:78px;width:268px;padding:11px 13px;line-height:1.4}
+#objectif small{color:#7db8f0}#objectif h3{margin:8px 0 3px;font-size:16px;color:#f6c445}#objectif p{margin:0}#objectif .l{display:flex;gap:6px;align-items:center}#objectif .l span{flex:1}
+.radio{color:#b9c1cf;font-style:italic}
+#objectif button,.fcont button[data-ct],.fcont button[data-ferme],.fcont button[data-neuf]{background:#f6c445;color:#1c1c22;border-radius:7px;padding:4px 11px}
+#bas{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#bas>*{pointer-events:auto}
+#cats{display:flex;gap:4px;padding:4px}.cat{padding:5px 11px;border-radius:7px;background:rgba(255,255,255,.05)}.cat:hover{background:rgba(255,255,255,.14)}.cat.actif{background:#f6c445;color:#1c1c22}
+#outils{display:flex;gap:6px;padding:6px;min-height:126px}.outil{width:112px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;padding:2px 3px 5px;cursor:pointer;text-align:center}
+.outil>img{width:66px;height:66px}.outil b{font-weight:inherit;line-height:1.1}.outil:hover{background:rgba(255,255,255,.12)}.outil.actif{background:rgba(246,196,69,.22);border-color:#f6c445}.cout{display:flex;gap:4px;font-size:12.5px;margin-top:auto}.vide{align-self:center;padding:0 20px}
+#fiche{position:fixed;pointer-events:none;padding:8px 11px;display:none;max-width:310px;line-height:1.4;z-index:3}#fiche h4{margin:0 0 2px;font-size:15px;color:#f6c445}#fiche .rec{margin:3px 0;padding-left:8px;border-left:2px solid #f6c445}
+#sel{position:fixed;right:12px;top:78px;width:264px;padding:11px 13px;display:none;max-height:calc(100vh - 250px);overflow:auto}
+#sel h3{margin:0 0 3px;font-size:17px;color:#f6c445}#sel h4{margin:10px 0 4px;font-size:13px;color:#aab3c2}#sel .etat{margin-bottom:8px}#sel .mal{color:#ffb59f}#sel .bien{color:#9fe58a}
+.q{display:flex;gap:7px;align-items:center}.q span{flex:1}
+#sel button{background:rgba(255,255,255,.09);border-radius:7px;padding:5px 10px;margin-top:5px}#sel button:hover{background:rgba(255,255,255,.18)}#sel .recette{display:flex;width:100%;gap:4px;align-items:center;border:2px solid transparent;text-align:left}#sel .recette i{margin-left:auto;font-style:normal;color:#aab3c2}#sel .recette.on{border-color:#f6c445}#sel .bas{display:flex;gap:6px;margin-top:8px}#sel .rouge{background:#6d2f28}
+#fen{position:fixed;inset:0;z-index:5;display:none;background:rgba(14,17,23,.5);align-items:center;justify-content:center;padding:74px 16px 16px}#fen.on{display:flex}
+.fcont{background:#1c212b;border-radius:14px;padding:18px 20px;width:min(980px,100%);max-height:100%;overflow:auto;position:relative}.fcont h2{margin:0 40px 4px 0;font-size:21px}.fcont p{color:#c3cad6;margin:4px 0 14px;max-width:70ch;line-height:1.45}
+#fenX{position:absolute;right:14px;top:14px;color:#eef1f6!important;background:#2f3644!important;border-radius:7px;padding:5px 11px}
+.cartes{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.cartes.trois{grid-template-columns:repeat(3,1fr)}.cartes.deux{grid-template-columns:repeat(2,1fr)}
+.carte{background:#2a303c;border:2px solid transparent;border-radius:10px;padding:10px 11px;text-align:left;display:flex;flex-direction:column;gap:5px;line-height:1.35}button.carte:hover{background:#343b49}.carte>img{width:92px;height:92px;align-self:center}.carte b{font-size:15.5px}.carte span{color:#c3cad6}.carte em{font-style:normal;margin-top:auto}.carte .jauge{width:100%;margin:4px 0}.carte.encours{border-color:#f6c445}.carte.file{border-color:#7db8f0}.carte.faite{border-color:#58c27d}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.phase{background:#2a303c;border-radius:10px;padding:10px 12px;border:2px solid transparent}.phase>b{display:block;font-size:16px;margin-bottom:5px}.phase.encours{border-color:#f6c445}.phase.faite{border-color:#58c27d}.phase.ferme{color:#9aa4b5}
+table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10px;font-weight:inherit;border-bottom:1px solid #313846}th{color:#aab3c2}td:nth-child(2),th:nth-child(2){text-align:left}.plus{color:#9fe58a}.moins{color:#ff9a85}
+.aide{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;line-height:1.45;margin:10px 0}.aide b{display:block;color:#f6c445;font-size:15.5px}
+#msg,#fete{position:fixed;left:50%;transform:translateX(-50%);padding:8px 14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6}#msg{bottom:206px}#fete{top:84px;font-size:18px;color:#1c1c22;background:#f6c445}#fete.on{opacity:1}
+#etiq{position:fixed;inset:0;pointer-events:none;overflow:hidden}#etiq div{position:absolute;transform:translate(-50%,-100%);font-size:12px;padding:1px 7px;border-radius:5px;background:rgba(22,26,34,.78);white-space:nowrap}#etiq div.vitrine{color:#8fd6ff}#etiq div.marche{color:#9fe58a}
+#charge{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:#20242c;z-index:9}
+@media(max-width:1180px){#suivi{display:none}.cartes{grid-template-columns:repeat(3,1fr)}}
+.cout .ico{width:17px!important;height:17px!important;vertical-align:-4px!important}
+</style></head><body>
+<div id="charge">Chargement de l'île…</div>
+<div id="etiq"></div>
+<div id="haut">
+  <div class="pan" id="stocks"></div>
+  <div class="pan" id="energie">Courant <span id="enTxt"></span><div class="jauge"><div id="enBar"></div></div></div>
+  <div class="pan" id="suivi"><div id="enRech"></div><div id="enCh"></div></div>
+  <div class="pan" id="menus"><button data-f="rech">Recherche</button><button data-f="port">Port</button><button data-f="asc">Ascenseur</button><button data-f="prod">Production</button><button data-f="aide">Aide</button><i></i><button data-v="0" aria-label="Pause">Pause</button><button data-v="1">× 1</button><button data-v="2">× 2</button><button data-v="4">× 4</button></div>
+</div>
+<div id="objectif" class="pan"></div>
+<div id="sel" class="pan"></div>
+<div id="bas"><div class="pan" id="cats"></div><div class="pan" id="outils"></div></div>
+<div id="fen"><div class="fcont"><button id="fenX" data-ferme="1">Fermer</button><div id="fenC"></div></div></div>
+<div class="pan" id="fiche"></div><div class="pan" id="msg"></div><div class="pan" id="fete"></div>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="usine-3d/batiments.js"></script>
+<script src="usine-3d/moteur11.js"></script>
+<script src="usine-3d/partie11.js"></script>
+</body></html>
