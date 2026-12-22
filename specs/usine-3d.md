@@ -8,7 +8,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Départ : 260 plaques, 130 bétons, 90 engrenages. Hangar : 400 places par sorte, stock commun aux hangars.
 - Essayé dans cette maquette, à confirmer : drones **sans limite de portée** (16 pièces par voyage) ; tapis, bras et poteaux posés dès que le stock le permet ; gros bâtiments en hologramme bleu qui montent à mesure des livraisons ; plans posés sans matériaux ; priorité à un chantier ; démolition remboursée en entier ; les bras ne consomment pas de courant.
 - Courant : poteaux à 12 cases entre eux, 6 cases jusqu'aux machines, un bilan par réseau.
-- Recherche : 5 au palier 1 (180 paquets I). « Un drone de plus par hangar » est devenu « Grosses caisses » (le hangar n'a que trois aires d'envol).
+- Recherche : 8 au palier 1 (360 paquets I). « Un drone de plus par hangar » est devenu « Grosses caisses » (le hangar n'a que trois aires d'envol).
 - Port : 3 contrats (Sablonne, chantier naval du Cap, Mines du Sud), chacun donne à choisir une recette alternative ou un bonus.
 - Dix objectifs en messages radio du Contrôle. Fin : les fondations livrées, le premier segment du halo s'allume et la tour sort de terre.
 - Quand plusieurs bras vident une machine, ils se servent chacun leur tour. Tapis et marchandises sont dessinés par instances. Une petite usine de 26 bâtiments coûte environ 1 800 appels de dessin, ombres comprises : fluidité à vérifier sur le PC de l'utilisateur.
@@ -36,7 +36,7 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 
 - **Confort, lot 2** (fini le 22/12) : débits et freins sur la fiche, alerte de courant avant la pose, mini-carte, et **copie de groupe** (`groupe11.js`). Ordre voulu par l'utilisateur : sélectionner d'abord (Maj + glisser, sans outil), puis Ctrl C, Ctrl X ou Suppr ; R tourne la copie, un clic la pose, Ctrl V la reprend. Pose refusée si une case est prise (rouge) ; une foreuse sans gisement est laissée de côté (orange) ; une pièce déjà en place n'est pas recomptée. Un déplacement est gratuit, garde le contenu et s'annule. Reste pour le palier 2 : amélioration sur place.
 - **Confort, lot 3** (22/12, `confort11.js`) : Maj + glisser avec un bâtiment (ou un bras) en main pose une **rangée**, molette = écart gardé par bâtiment, places impossibles sautées ; **K** copie la recette d'une machine (ou le réglage d'un bras du hangar) et chaque clic la colle ; **O** ou le triangle du bandeau va de machine arrêtée en machine arrêtée (depuis 10 s ; rouge = vraie panne, orange = seulement des sorties pleines) ; recette réglable pour tout un groupe encadré.
-- **Plans enregistrés** (à faire, idée de l'utilisateur du 22/12) : garder des groupes sous un nom, comme **technologie à débloquer** dans l'arbre de recherche.
+- **Plans** (22/12, `plans11.js`, idée de l'utilisateur) : dernière recherche du palier 1 (60 paquets I, après « Le port »). Encadrer, « Garder en plan », nommer ; U ouvre la bibliothèque (vue de dessus, prix, courant, Poser, Supprimer). 40 plans au plus, gardés à part de la partie (`usine11.plans`), donc réutilisables dans une nouvelle partie une fois la recherche refaite.
 - Manque : petit bac sur tapis, sons.
 
 ## Décidé avec l'utilisateur

@@ -18,7 +18,8 @@ const RECH=[
   {id:'bras1',nom:'Bras rapides',prix:40,don:'Tous les bras passent de 45 à 65 pièces par minute',img:'bras',fait(){REG.bras=Math.max(REG.bras,1.6);}},
   {id:'bras2',nom:'Bras à servomoteurs',prix:80,apres:'bras1',don:'Tous les bras passent à 90 pièces par minute',img:'bras',fait(){REG.bras=2.5;}},
   {id:'solaire',nom:'Champ solaire',prix:40,don:'9 kW sur 6 × 4 cases, contre 5 kW pour une éolienne',img:'solaire'},
-  {id:'port',nom:'Le port',prix:60,don:'Le terminal : il reçoit les commandes de ceux qui comptent sur nous',img:'port'}];
+  {id:'port',nom:'Le port',prix:60,don:'Le terminal : il reçoit les commandes de ceux qui comptent sur nous',img:'port'},
+  {id:'plans',nom:'Plans',prix:60,apres:'port',don:'Garder un groupe de machines sous un nom et le reposer quand on veut',img:'plans'}];
 const DEBLOQUE={stock:'pont',solaire:'solaire',port:'port'};   // élément -> recherche qui l'ouvre
 const CONTRATS=[
   {id:'ville',client:'Ville de Sablonne',q:{beton:80},mot:'Notre digue a cédé pendant la tempête et plus aucun satellite ne nous annonce la prochaine. Il nous faut du béton.',
@@ -372,7 +373,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key
   const vise=()=>{const c=dernier&&caseSous(dernier);return SEL||c&&occupe.get(cle(c[0],c[1]));};
   if(k=='r'){if(outil&&!['demolir','port','reglage'].includes(outil)&&!(trace&&trace.rang&&(dir=(dir+(e.shiftKey?3:1))%4,majTrace(),1))){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
   if(k=='escape'){if(fen)ouvreFen(fen);else if(trace){trace=null;otrace();}else if(glisse&&glisse.mode=='zone'){glisse=null;selection(null);}else if(outil)choisir(null);else if(SEL||GROUPE.length)selection(null);else ouvreFen('menu');}
-  if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());if(k=='k'&&!fen)prendReglage(vise());if(k=='o'&&!fen)vaProbleme();
+  if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());if(k=='k'&&!fen)prendReglage(vise());if(k=='o'&&!fen)vaProbleme();if(k=='u'&&(!fen||fen=='plans')){if(plansOuverts())planOte=-1,ouvreFen('plans');else message('Il faut d\'abord la recherche « Plans »');}
   if(k=='l')etiqOn=!etiqOn;if(k=='f')bascule('debits');if(k=='n')bascule('energie');if(k=='b')bascule('bilan');if(k=='j')ouvreFen('recettes');
   const t=TOUCHES[/^Digit\d$/.test(e.code)?e.code[5]:k];if(t&&!fen){if(t=='demolir')choisir(outil==t?null:t);else if(ouvert(t)&&!(t=='port'&&bats.some(b=>b.t=='port')))choisir(outil==t?null:t);else message('Pas encore débloqué : '+infoType(t).nom.toLowerCase());}});
 addEventListener('keyup',e=>touches.delete(e.key.toLowerCase()));addEventListener('blur',()=>touches.clear());
