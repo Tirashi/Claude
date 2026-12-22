@@ -124,6 +124,9 @@ def poses(vide):
     if n == 'Piston': return [('tz', d) for d in (-.12, -.06, 0)]
     if n.startswith('Robot'): return [('rz', a) for a in range(0, -181, -30)]
     if n == 'Presse': return [('tz', d) for d in (-.1, -.05, 0)]
+    if n == 'Convertisseur': return [('ry', a) for a in range(-40, 106, 15)]          # charge à gauche, verse à droite
+    if n == 'Lance': return [('tz', d) for d in (-.55, -.3, 0)]
+    if n == 'Brame': return [('tx', d) for d in (0, .17, .34)]                             # puis de côté dans le hall (ouverture, voir en vitrine)
     if n == 'Cartes': return [('tx', d) for d in (0, .25, .5)]
     if n.startswith('Patte'): return [('rx', a) for a in (-17, 0, 17)]
     return []
@@ -235,6 +238,7 @@ def analyser(nom):
         for (k, a) in ps:
             if k == 'tz': R = Matrix.Translation((0, 0, a))
             elif k == 'tx': R = Matrix.Translation((a, 0, 0))
+            elif k == 'ty': R = Matrix.Translation((0, a, 0))
             else: R = Matrix.Rotation(math.radians(a), 4, {'rx': 'X', 'ry': 'Y', 'rz': 'Z'}[k])
             M = m0 @ R @ m0.inverted()  # rotation autour de l'origine du vide, dans son repère
             for A in membres:

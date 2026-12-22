@@ -1085,6 +1085,68 @@ def n_fusion_bloc():
         tube([(hx + hw / 2 + .02, B + 1.1, hz - .7 + k * .3), (3.35, B + 1.1, hz - .7 + k * .3), (3.35, B + 1.1, z + .32)], .025, 'noir', 'cableTr', 2)
     dalles(7.48, 7.48, B)
 
+# ================================================================ aciérie, ébauche (volumes simples, 22/12) : convertisseur à oxygène et coulée continue
+# cycle : 1. la cuve s'incline à gauche, la goulotte y verse lingots et charbon ; 2. elle se redresse, la lance descend et souffle l'oxygène ;
+#         3. elle bascule à droite et verse l'acier dans le répartiteur ; 4. la barre rouge sort de la lingotière, est coupée, la brame part dans le hall
+def n_acierie_bloc():
+    B = socleC(5.86, 4.86)
+    tx, tz, tw, td = -.05, .25, 2.0, 1.7; vz = .3; Yp = B + 1.55          # tour ; axe de bascule de la cuve
+    # A. hall d'arrivée (gauche), élévateur à godets, goulotte
+    lx, lw, ld, lh = -1.85, 1.3, 3.2, 1.05
+    box(lw, lh, ld, lx, B, 0, 'coque', .02, 'hallArrivee')
+    box(.4, 2.95, .6, -1.27, B, vz, 'coqueF', .02, 'elevateur')
+    poutre((-1.1, B + 2.62, vz), (tx - .52, B + 2.17, vz), .3, .1, 'orange', 'goulotte')
+    # B. tour : soubassement, dos et côté gauche pleins, avant et droite ouverts, chapeau
+    box(tw, .45, td, tx, B, tz, 'coque', .02, 'soubassement')
+    box(tw - .1, 2.0, .1, tx, B + .45, tz - td / 2 + .06, 'coqueF', 0, 'dosTour')
+    # le poteau avant droit est reculé : dans l'angle, il cachait la cuve sous l'angle de vue du jeu ; une console porte le coin du chapeau
+    for x, z in ((-1, -1), (1, -1), (-1, 1), (1, -.25)): box(.12, 2.02, .12, tx + x * (tw / 2 - .07), B + .44, tz + z * (td / 2 - .07), 'graphite', .01, 'poteauTour')
+    poutre((tx + tw / 2 - .07, B + 2.0, tz - .2), (tx + tw / 2 - .07, B + 2.47, tz + .5), .09, .09, 'graphite', 'console')
+    box(tw, .6, td, tx, B + 2.45, tz, 'coque', .02, 'chapeau')
+    tour([(.4, 0), (.3, .22)], tx, B + 2.25, vz, 'graphite', 24, 'hotte')
+    # C. cuve basculante sur ses deux paliers
+    c = vide('Convertisseur', tx, Yp, vz)
+    enfant(tour([(.16, -.52), (.36, -.38), (.42, -.2), (.42, .18), (.26, .52), (.26, .56)], tx, Yp, vz, 'graphite', 28, 'cuve'), c)
+    enfant(cyl(.45, .16, tx, Yp - .08, vz, 'orange', 28, .01, 'ceintureCuve'), c)
+    enfant(cyl(.2, .02, tx, Yp + .55, vz, 'braise', 20, 0, 'bainCuve'), c)
+    enfant(cyl(.07, 1.3, tx, Yp, vz - .65, 'acierC', 14, 0, 'tourillon', 'z'), c)
+    for z in (vz - .58, vz + .58):
+        poutre((tx - .22, B + .44, z), (tx, Yp, z), .1, .1, 'graphite', 'chevalet'); poutre((tx + .22, B + .44, z), (tx, Yp, z), .1, .1, 'graphite', 'chevalet')
+        cyl(.13, .12, tx, Yp, z - .06, 'orange', 16, .01, 'palier', 'z')
+    # D. lance à oxygène et son mât sur le toit ; réservoir d'oxygène derrière à gauche
+    box(.1, 1.45, .1, tx - .32, B + 3.04, vz, 'graphite', 0, 'matLance')
+    la = vide('Lance', tx, B + 2.3, vz)
+    enfant(cyl(.045, 1.95, tx, B + 2.3, vz, 'acierC', 12, 0, 'tubeLance'), la); enfant(box(.4, .14, .16, tx - .14, B + 4.1, vz, 'bleu', .01, 'chariotLance'), la)
+    cyl(.28, 1.9, -1.9, B, -2.0, 'bleu', 20, .02, 'reservoirO2')
+    conduite([(-1.9, B + 1.85, -2.0), (-1.9, B + 2.2, -2.0), (tx - .32, B + 2.2, -2.0), (tx - .32, B + 2.2, -.78), (tx - .32, B + 3.14, -.78), (tx - .32, B + 3.14, vz - .04)], .04, 'bleu', 'oxygene')
+    # E. fumées : gaine du chapeau au dépoussiéreur, puis cheminée
+    box(1.0, 1.5, .8, .95, B, -1.75, 'coqueF', .02, 'depoussiereur')
+    conduite([(tx + .5, B + 2.75, tz - td / 2 + .05), (tx + .5, B + 2.75, -1.75), (.95, B + 2.75, -1.75), (.95, B + 1.45, -1.75)], .15, 'graphite', 'gaineFumees')
+    cyl(.24, 4.2, 2.05, B, -1.75, 'coque', 20, .01, 'cheminee'); vide('Fumee', 2.05, B + 4.25, -1.75)
+    conduite([(1.44, B + .6, -1.75), (1.84, B + .6, -1.75)], .13, 'graphite', 'versCheminee')
+    # F. coulée continue devant à droite : répartiteur, lingotière, barre rouge sur rouleaux, coupe, brame
+    lz = .8                                                        # axe de la ligne de coulée
+    box(.36, .3, .95, tx + .66, B + .62, .55, 'graphite', .02, 'repartiteur'); box(.28, .02, .85, tx + .66, B + .91, .55, 'braise', 0, 'bainRepartiteur')
+    box(.3, .2, .3, tx + .66, B + .44, lz, 'graphite', 0, 'lingotiere')
+    j = vide('Jet', tx + .64, B + 1.35, vz)
+    enfant(cyl(.045, .45, tx + .64, B + .92, vz, 'braise', 10, 0, 'jetAcier'), j)
+    for k in range(8): cyl(.06, .4, 1.1 + k * .18, B + .42, lz - .2, 'acierC', 10, 0, 'rouleau', 'z')
+    for z in (lz - .22, lz + .22): box(1.5, .1, .04, 1.72, B + .37, z, 'graphite', 0, 'longeron')
+    for x in (1.1, 2.36):
+        for z in (lz - .22, lz + .22): box(.07, .38, .07, x, B, z, 'graphite', 0, 'pied')
+    box(.78, .07, .24, 1.1, B + .485, lz, 'braise', 0, 'barreAcier')
+    for z in (lz - .3, lz + .3): box(.1, .85, .08, 1.52, B, z, 'orange', 0, 'portiqueCoupe')
+    box(.1, .12, .68, 1.52, B + .8, lz, 'orange', 0, 'portiqueCoupe')
+    b = vide('Brame', 1.76, B + .5, lz)
+    enfant(box(.36, .07, .24, 1.76, B + .485, lz, 'braise', 0, 'brame'), b)
+    # G. hall de sortie : la brame y entre par une ouverture à l'avant, l'acier sort à droite
+    rx, rw, rd, rh = 1.75, 1.5, 1.5, 1.1; rz = -.25
+    box(rw, rh, rd, rx, B, rz, 'coque', .02, 'hallSortie')
+    _percer(2.1, rz + rd / 2, 0, B + .36, B + .75, .55, ep=.8, noms=('hallSortie',))
+    dalles(5.16, 4.48, B)
+    bouche(-3, -1, '-x', True, .5, ('lingot', 'bloc')); bouche(-3, 1, '-x', True, .5, ('charbon', 'roc'))
+    bouche(3, 0, '+x', False, .5, ('acier', 'bloc'))
+
 MODELES = {
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
     'fourarc-bloc': (n_fourarc_bloc, dict(taille=1024, relief=False)),
@@ -1092,6 +1154,7 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'acierie-bloc': (n_acierie_bloc, dict(taille=1024, relief=False)),
     'fusion-bloc': (n_fusion_bloc, dict(taille=1024, relief=False)),
     'enrichisseur-bloc': (n_enrichisseur_bloc, dict(taille=1024, relief=False)),
     'fusion': (n_fusion, dict(taille=2048, relief=True)),
