@@ -27,7 +27,7 @@ async function joueDemo(){
   const clic=async()=>{ev(toile,'pointerdown');ev(toile,'pointerup');await pause(.1);};
   const touche=async(k,ctrl)=>{dispatchEvent(new KeyboardEvent('keydown',{key:k,ctrlKey:!!ctrl,code:/^\d$/.test(k)?'Digit'+k:k}));dispatchEvent(new KeyboardEvent('keyup',{key:k,code:/^\d$/.test(k)?'Digit'+k:k}));await pause(.1);};
   const lache=()=>touche('Escape');
-  const prends=async t=>{if(outil==t)return;const i=BARRE.findIndex(c=>c[2].includes(t));await touche(String(i+1));await bouton(`.outil[data-k=${t}]`);};
+  const prends=async t=>{if(outil==t)return;if(!document.querySelector(`.outil[data-k=${t}]`))await bouton(`.cat[data-c=${BARRE.find(c=>c[2].includes(t))[0]}]`);await bouton(`.outil[data-k=${t}]`);};
   const pose_=async(t,x,z,d)=>{await prends(t);if(d!=null)while(dir!=d)await touche('r');const [w,h]=t=='bras'||NOEUDS.includes(t)?[1,1]:emprise(t,dir);await surCase(x+Math.floor((w-1)/2),z+Math.floor((h-1)/2),t=='bras'||t=='poteau'?.25:.35);await clic();const o=occupe.get(cle(x,z));if(!o||(o.t!=t&&o.type!=t&&o.noeud!=t))note('pas posé : '+[t,x,z,o&&o.type]+' '+msgEl.textContent);};
   const poteau=(x,z)=>pose_('poteau',x,z),eol=(x,z)=>pose_('eol',x,z);
   const trait=async(x0,z0,x1,z1,t='tapis')=>{await prends(t);await surCase(x0,z0);msgEl.textContent='';const n=FAITS.length;ev(toile,'pointerdown');await pause(.05);await va(...ecran(x1,z1),.35+Math.hypot(x1-x0,z1-z0)/80,true);await pause(.12);ev(toile,'pointerup');await pause(.1);if(FAITS.length==n&&n<60)note('tracé refusé : '+[t,x0,z0,x1,z1]+' '+msgEl.textContent);};

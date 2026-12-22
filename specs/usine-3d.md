@@ -23,6 +23,16 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
   - les deux coudes sont essayés, l'aperçu montre prix, pont et bras, et la case qui bloque en rouge avec la raison ; un tracé impossible ne pose rien ;
   - poteaux en ligne en glissant ; Ctrl+Z / Ctrl+Y et bouton Annuler (60 gestes, comparaison de l'usine avant et après chaque geste) ;
   - la recherche « Ponts et stockage » devient « Aires de stockage ».
+
+**Retours de partie du 22/12 : reprise d'Orbital Corp** (à juger)
+- Interface d'Orbital Corp dans `interface11.js` : bandeau noir (phase, recherche, courant, drones, chantiers, port, vues, vitesses, menu Échap), pièces au-dessus de leur catégorie, une touche par pièce, favoris et recherche (Ctrl F), mini-carte, panneau des hangars avec courbes. Vues débits (F), énergie (N), bilan par minute (B), recettes (J), noms (L, cachés par défaut).
+- Débits partout sous la forme « réel sur possible, par minute » : fiche au survol, inspecteur (avec ce qui manque), étiquettes de la vue F, bilan.
+- Tapis : séparateur et fusionneur posés sur un tapis ou un virage prennent le bon sens ; un tapis tiré du flanc d'une ligne en marche y pose un séparateur ; R pivote aussi ce qui est posé ; une aire de stockage se pose sur une ligne droite et s'y branche avec deux bras. Débits mesurés : tapis 217 / min, séparateur 200 à 217 en tout, bras 45 puis 65 et 90 avec la recherche « Bras rapides » I et II.
+- Séparateur : une pièce promise à une sortie lente retenait toutes les suivantes. Les sorties presque pleines sont maintenant sautées.
+- Courant : un réseau = poteau à poteau (12 cases), poteau à machine (6 cases), sources collées entre elles ou à une machine (une case d'écart au plus). Le bandeau additionnait des réseaux séparés, d'où « 127 / 306 » avec des machines éteintes : il passe au rouge dès qu'un réseau manque.
+- Île agrandie de 210 × 140 à 340 × 220 cases sans déplacer l'existant (les parties gardées restent valables), 15 gisements de plus, baie abritée ; l'îlot des terres rares part au large. Le navire sort par la baie, jamais sur la terre.
+- Tractopelle retirée : elle n'avait aucun rôle et se coinçait. Grille du sol carrée (elle était étirée). Câbles accrochés aux isolateurs. Lingots en pile, plaques en tôles bleutées, paquets lumineux, aire de stockage qui montre son contenu.
+
 - **Confort, lot 2 (proposé)** : débit réel et frein sur la fiche, alerte de courant avant la pose, copier un groupe. Plus tard : mini-carte, amélioration sur place.
 - Manque : petit bac sur tapis, sons.
 
