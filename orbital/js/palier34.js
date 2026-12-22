@@ -179,6 +179,20 @@ if(window.FUSEE){
     pose(false);
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work)tc+=dt;pose(!!b.work)}})}}
 
+  // raffinerie, un pas de 3 s (le rythme de la recette) : le carrousel avance d'une place (0 pot vide lâché, 2 remplissage, 4 départ vers le hall, 5 vide), la presse forme une bobine
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='raff'||!r)return r;
+    const V={};g.traverse(n=>{if(/^(Agitateur\d|Flamme|Moule|Bobines|Carrousel|PotSortie|Buse|JetResine|Pot\d|Resine\d)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+    if(!V.Carrousel)return r;const a0=r.anim,P=k=>V[k].userData.p0;let tc=0;
+    const pose=marche=>{const n=Math.floor(tc/3),u=tc-3*n,s=(d,f)=>{const x=Math.max(0,Math.min(1,(u-d)/(f-d)));return x*x*(3-2*x)};
+      V.Moule.position.y=P('Moule').y-.32*(s(1.2,1.8)-s(2.4,3));V.Bobines.position.x=P('Bobines').x+(u<1.9?.5*s(0,1):0);
+      V.Carrousel.rotation.y=-(n%6-1+s(0,1))*Math.PI/3;V.PotSortie.visible=u<1.9;V.PotSortie.position.x=P('PotSortie').x+1.07*s(0,1.8);
+      V.Buse.position.y=P('Buse').y-.1*(s(1.1,1.5)-s(2.5,2.9));V.JetResine.visible=marche&&u>1.5&&u<2.5;V.Flamme.visible=marche;
+      for(let k=0;k<6;k++){const t=(k+n)%6,p=V['Pot'+k],q=V['Resine'+k];p.visible=t===0?u>1.1:t!==5;p.position.y=P('Pot'+k).y+(t===0?.26*(1-s(1.1,1.6)):0);
+        q.visible=t===3||t===4||t===2&&u>1.6;q.position.y=P('Resine'+k).y-(t===2?.14*(1-s(1.6,2.5)):0)}};
+    pose(false);
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;for(const k of['Agitateur0','Agitateur1'])V[k].rotation.y+=dt*3;
+        V.Flamme.scale.set(1+.08*Math.sin(t*11),1+.16*Math.sin(t*7)+.1*Math.sin(t*17),1+.08*Math.cos(t*9))}pose(!!b.work)}})}}
+
   // fabricateur : les cartes avancent sur le convoyeur, les robots vont de la bobine à la carte, la presse descend
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fab'||!r)return r;
     let ca=null,pr=null;const RB=[];g.traverse(n=>{if(n.name==='Cartes'){ca=n;n.userData.dyn=1}if(n.name==='Presse'){pr=n;n.userData.dyn=1}const m=/^Robot(\d)$/.exec(n.name);if(m){RB[+m[1]]=n;n.userData.dyn=1}});

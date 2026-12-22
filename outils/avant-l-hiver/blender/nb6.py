@@ -1297,6 +1297,142 @@ def n_acierie_bloc():
     bouche(-3, -1, '-x', True, .5, ('lingot', 'bloc')); bouche(-3, 1, '-x', True, .5, ('charbon', 'roc'))
     bouche(3, 0, '+x', False, .5, ('acier', 'bloc'))
 
+# ================================================================ raffinerie détaillée (méthode des modèles, 22/12) : four, colonne, deux réacteurs, presse à bobines, carrousel de pots, torchère
+def n_raffinerie():
+    from nb5 import plateforme
+    B = socleC(6.86, 4.86); V = 'vertF'
+    # ---- A. four : coque cerclée, regard à barreaux, armoire de brûleur, cheminée à grille
+    fx, fz, fh = -2.3, 1.0, 1.15; Yt = B + fh; Zf = fz + .65
+    arrivee(-3.43, fz, fx - .56, 'arriveePetrole')
+    box(1.15, fh, 1.3, fx, B, fz, 'coque', .06, 'four'); box(1.23, .2, 1.38, fx, B, fz, 'graphite', .03, 'jupeFour'); box(1.21, .1, 1.36, fx, B + .85, fz, V, .01, 'bandeFour')
+    box(1.03, .05, 1.18, fx, Yt - .02, fz, 'graphite', .02, 'toitFour')
+    box(.74, .52, .06, fx - .1, B + .25, Zf + .01, 'graphite', .015, 'cadreFeu'); box(.56, .34, .05, fx - .1, B + .34, Zf + .025, 'braise', 0, 'feu')
+    for k in range(-2, 3): box(.03, .36, .03, fx - .1 + k * .11, B + .33, Zf + .05, 'graphite', 0, 'barreauFeu')
+    box(.84, .05, .13, fx - .1, B + .78, Zf + .05, 'graphite', .01, 'auventFeu')
+    ouies(fx + .575 + .005, B + .5, fz + .25, 3, 'z', .45)
+    box(.24, .46, .16, fx + .44, B, Zf + .13, 'coqueF', .02, 'armoireFour'); box(.15, .1, .02, fx + .44, B + .31, Zf + .215, 'cyan', 0, 'ecranFour')
+    hx_, hz_ = fx - .25, fz - .2
+    cyl(.24, .12, hx_, Yt + .02, hz_, 'graphite', 20, .01, 'baseCheminee'); cyl(.17, 1.4, hx_, Yt + .1, hz_, 'coque', 20, .005, 'chemineeFour')
+    for y in (.45, 1.2): cyl(.182, .07, hx_, Yt + y, hz_, V, 20, 0, 'anneauCh')
+    grilleCh(hx_, Yt + 1.5, hz_, .17, 14); vide('Fumee', hx_, Yt + 1.56, hz_); voyant(fx + .4, Yt + .05, fz + .48)
+    # ---- B. colonne : cerclages, deux passerelles à garde-corps, échelle, hublots de niveau
+    cx, cz, cr, ch = -2.0, -1.15, .55, 4.3; top = B + .23 + ch + cr * .45
+    cyl(cr + .1, .25, cx, B, cz, 'graphite', 28, .02, 'jupeColonne'); cyl(cr, ch, cx, B + .23, cz, 'coque', 32, 0, 'colonne'); sphere(cr, cx, B + .23 + ch, cz, 'coque', 32, 8, 'domeColonne', (1, .45, 1))
+    for y in (1.0, 2.2, 3.35, 4.35): cyl(cr + .03, .09, cx, B + y, cz, V, 32, .008, 'cercleColonne')
+    for y in (2.85, 3.95):
+        plateforme(cx, cz, .85, B + y, 'graphite', math.pi)
+        for a in (.5, 1.5, 2.5, 3.5): poutre((cx + (cr - .02) * math.cos(a * math.pi / 2), B + y - .3, cz + (cr - .02) * math.sin(a * math.pi / 2)), (cx + .8 * math.cos(a * math.pi / 2), B + y + .01, cz + .8 * math.sin(a * math.pi / 2)), .045, .045, 'graphite', 'consolePass')
+    ex = cx - .9
+    echelle(ex, cz, B, B + 4.3, '-x', cage=False, m='graphite')
+    for y in (.52, 1.64, 2.44):
+        for s in (-1, 1): box(cx - cr - ex + .1, .03, .03, (ex + cx - cr) / 2 + .05, B + y, cz + s * .165, 'graphite', 0, 'patteEchelle')
+    a = .62                                                        # hublots de niveau, face à la caméra : un par produit
+    for y, m in ((1.6, 'resine'), (2.42, 'plastique'), (3.55, 'cyan')):
+        x, z = cx + cr * math.cos(a), cz + cr * math.sin(a)
+        o = box(.06, .34, .16, cx + (cr + .005) * math.cos(a), B + y - .14, cz + (cr + .005) * math.sin(a), 'graphite', .01, 'cadreNiveau', ry=-a); box(.03, .24, .07, cx + (cr + .03) * math.cos(a), B + y - .09, cz + (cr + .03) * math.sin(a), m, 0, 'niveau', ry=-a)
+    conduite([(fx + .25, Yt, hz_), (fx + .25, B + 1.75, hz_), (fx + .25, B + 1.75, cz + cr - .04)], .09, 'acierC', 'petroleChaud')
+    cyl(.125, .06, fx + .25, B + 1.75, .1, V, 16, 0, 'bagueChaud', 'z')
+    conduite([(cx - .3, B + .5, cz + cr - .12), (cx - .3, B + .5, fz - .63)], .06, 'graphite', 'fondColonne')
+    # ---- C. torchère : pylône contreventé, ligne de gaz, siphon au pied
+    tx, tz = .75, -2.0; pt = lambda k, y: (tx + (.24 - .17 * y / 3.3) * (1 if k in (0, 1) else -1), B + y, tz + (.24 - .17 * y / 3.3) * (1 if k in (1, 2) else -1))
+    for k in range(4):
+        poutre(pt(k, 0), pt(k, 3.3), .06, .06, 'graphite', 'mat'); box(.13, .04, .13, *[pt(k, 0)[i] for i in range(3)], 'acierC', .005, 'platineMat')
+        for y0, y1 in ((.75, 1.6), (1.6, 2.4), (2.4, 3.1)): poutre(pt(k, y0), pt((k + 1) % 4, y1), .028, .028, 'graphite', 'croisillonMat')
+        for y in (.75, 1.6, 2.4, 3.1): poutre(pt(k, y), pt((k + 1) % 4, y), .035, .035, 'graphite', 'ceintureMat')
+    cyl(.06, 3.6, tx, B, tz, 'acierC', 12, 0, 'tubeTorchere'); cyl(.11, .16, tx, B + 3.55, tz, 'graphite', 16, .01, 'nezTorchere'); cyl(.13, .05, tx, B + 3.48, tz, V, 16, .005, 'bagueTorchere')
+    cyl(.12, .34, tx, B + .1, tz, 'graphite', 16, .02, 'siphon')
+    f = vide('Flamme', tx, B + 3.7, tz); enfant(tour([(.0, 0), (.09, .06), (.1, .16), (.05, .36), (0, .52)], tx, B + 3.69, tz, 'braise', 16, 'flamme'), f)
+    conduite([(cx, top - .03, cz), (cx, top + .3, cz), (cx, top + .3, tz), (cx + 1.0, top + .3, tz), (cx + 1.0, B + .3, tz), (tx - .1, B + .3, tz)], .07, 'acierC', 'gazTorchere')
+    for y in (1.2, 3.1): cyl(.1, .06, cx + 1.0, B + y, tz, V, 14, 0, 'bagueGaz')
+    poutre((cx + 1.0, B + 2.2, tz), (cx + .36, B + 2.2, cz - .36), .05, .05, 'graphite', 'supportGaz')
+    for x in (-.55, .2): box(.08, .24, .08, x, B, tz, 'graphite', 0, 'supportLigne')
+    # ---- D. réacteur à plastique : sphère, plaques boulonnées, pieds contreventés, agitateur
+    px, pz, py = -.3, -1.0, B + 1.75
+    sphere(.52, px, py, pz, 'coque', 32, 16, 'spherePlastique'); cyl(.55, .1, px, py - .05, pz, V, 32, .01, 'ceintureSphere')
+    for k in range(12): sphere(.022, px + .55 * math.cos(k * math.pi / 6 + .26), py, pz + .55 * math.sin(k * math.pi / 6 + .26), 'acierC', 6, 4, 'boulonSphere')
+    pp = [(px + .4 * math.cos(k * math.pi / 2 + .78), pz + .4 * math.sin(k * math.pi / 2 + .78)) for k in range(4)]
+    for k, (x, z) in enumerate(pp):
+        cyl(.05, 1.62, x, B, z, 'graphite', 12, 0, 'piedSphere'); cyl(.09, .04, x, B, z, 'acierC', 12, 0, 'platineSphere')
+        if k != 0: q = pp[(k + 1) % 4]; poutre((x, B + .95, z), (q[0], B + 1.32, q[1]), .03, .03, 'graphite', 'tirantSphere')
+    cyl(.1, .16, px, py + .48, pz, 'graphite', 16, 0, 'colSphere')
+    def agit(k, x, y, z):
+        box(.68, .06, .26, x, y - .06, z, 'graphite', .01, 'plaqueMoteur')
+        g = vide('Agitateur%d' % k, x, y, z); enfant(cyl(.035, .3, x, y - .02, z, 'acierC', 12, 0, 'arbre'), g); enfant(cyl(.075, .1, x, y + .055, z, 'orange', 14, .005, 'moyeuAgit'), g)
+        for s in (0, 1): enfant(box(.54 if s else .08, .06, .08 if s else .54, x, y + .075, z, 'orange', .01, 'croisillon'), g)
+        for s in (-1, 1): box(.04, .32, .1, x + s * .31, y - .03, z, 'graphite', 0, 'montantMoteur')
+        box(.7, .05, .26, x, y + .27, z, 'graphite', .01, 'ponceau'); cyl(.13, .26, x, y + .31, z, 'coqueF', 18, .015, 'moteurAgit'); cyl(.137, .04, x, y + .42, z, V, 18, 0, 'bagueMoteur')
+        for j in range(8): b_ = j * math.pi / 4 + .39; box(.02, .1, .02, x + .135 * math.cos(b_), y + .325, z + .135 * math.sin(b_), 'graphite', 0, 'ailetteMoteur')
+    agit(0, px, py + .66, pz)
+    conduite([(cx + cr - .03, B + 2.55, cz), (px - .62, B + 2.55, cz), (px - .62, py, cz), (px - .44, py, cz)], .07, 'acierC', 'coupeMoyenne')
+    cyl(.1, .06, -1.2, B + 2.55, cz, V, 14, 0, 'bagueMoyenne', 'x')
+    # ---- E. extrudeuse à vis chauffée, presse à deux colonnes, tapis des bobines
+    lz = -1.0; mx = .85
+    conduite([(px, py - .5, pz), (px, B + .72, pz)], .1, 'graphite', 'descentePlastique')
+    box(.42, .42, .42, px, B + .34, lz, 'graphite', .02, 'teteVis'); cyl(.13, .75, px + .2, B + .56, lz, 'orange', 20, 0, 'fourreauVis', 'x')
+    for k in range(3): cyl(.15, .07, px + .3 + k * .17, B + .56, lz, 'graphite', 20, .005, 'collierChauffant', 'x')
+    for x in (px, px + .7): box(.12, .4, .3, x, B, lz, 'graphite', .01, 'piedVis')
+    cyl(.12, .3, px - .5, B + .55, lz, 'coqueF', 16, .01, 'moteurVis', 'x'); box(.2, .45, .16, px - .36, B, lz, 'graphite', .01, 'piedMoteurVis')
+    box(.5, .4, .62, mx, B, lz, 'graphite', .02, 'tableMoule'); cyl(.18, .03, mx, B + .39, lz, 'acierC', 20, 0, 'plateauMoule')
+    for s in (-1, 1): cyl(.055, 1.3, mx, B + .3, lz + s * .3, 'acierC', 14, 0, 'colonnePresse'); cyl(.085, .1, mx, B + .39, lz + s * .3, 'graphite', 14, .005, 'embasePresse')
+    box(.5, .28, .8, mx, B + 1.5, lz, 'coqueF', .03, 'tetePresse'); box(.54, .06, .84, mx, B + 1.58, lz, V, .01, 'bandePresse'); cyl(.12, .2, mx, B + 1.76, lz, 'graphite', 16, .01, 'pompePresse')
+    cyl(.07, .34, mx, B + 1.2, lz, 'acierC', 14, 0, 'verinPresse')
+    m = vide('Moule', mx, B + 1.0, lz); enfant(box(.4, .2, .46, mx, B + .99, lz, V, .02, 'moule'), m); enfant(cyl(.175, .04, mx, B + .96, lz, 'acierC', 20, 0, 'empreinteMoule'), m); enfant(cyl(.045, .3, mx, B + 1.18, lz, 'acierC', 12, 0, 'tigeMoule'), m)
+    for s in (-1, 1): enfant(cyl(.075, .16, mx, B + 1.01, lz + s * .3, 'graphite', 14, .005, 'guideMoule'), m)
+    def tapis(x0, x1, y, z, n):                                    # tapis court : bande, longerons, rouleaux de bout, pieds
+        xm, L = (x0 + x1) / 2, x1 - x0
+        box(L, .05, .36, xm, y - .05, z, 'graphite', 0, 'bandeTapis')
+        for s in (-1, 1):
+            box(L + .02, .1, .035, xm, y - .085, z + s * .2, 'acierC', .005, 'longeronTapis')
+            for k in range(n): box(.05, y - B - .06, .05, x0 + .12 + k * (L - .45) / max(1, n - 1), B, z + s * .2, 'graphite', 0, 'piedTapis')
+        cyl(.045, .33, x0 + .01, y - .05, z - .165, 'acierC', 12, 0, 'rouleauTapis', 'z')
+    tapis(1.12, 2.3, B + .42, lz, 2)
+    b = vide('Bobines', mx, B + .42, lz)
+    for k in range(3): enfant(cyl(.15, .22, mx + k * .5, B + .425, lz, 'plastique', 20, .015, 'bobine'), b)
+    # ---- F. réacteur à résine : cuve à dôme, trappe, hublot ambré, agitateur, buse ; magasin de pots et carrousel
+    rx, rz, rr = -.45, .75, .45
+    cyl(rr, 1.2, rx, B + .3, rz, 'coque', 30, .01, 'cuveResine'); sphere(rr, rx, B + 1.5, rz, 'coque', 30, 8, 'domeResine', (1, .3, 1))
+    for y in (.42, 1.2): cyl(rr + .03, .09, rx, B + y, rz, V if y > 1 else 'graphite', 30, .008, 'cercleResine')
+    for k in range(4): b_ = k * math.pi / 2 + .78; box(.09, .34, .09, rx + .34 * math.cos(b_), B, rz + .34 * math.sin(b_), 'graphite', .01, 'piedResine'); box(.15, .03, .15, rx + .34 * math.cos(b_), B, rz + .34 * math.sin(b_), 'acierC', 0, 'platineResine')
+    cyl(.16, .05, rx - .06, B + .82, rz + rr - .03, 'graphite', 20, .01, 'cadreHublot', 'z'); cyl(.115, .04, rx - .06, B + .82, rz + rr, 'resine', 20, 0, 'hublotResine', 'z')
+    for k in range(6): b_ = k * math.pi / 3; sphere(.016, rx - .06 + .138 * math.cos(b_), B + .82 + .138 * math.sin(b_), rz + rr + .022, 'acierC', 6, 4, 'boulonHublot')
+    cyl(.12, .14, rx, B + 1.56, rz, 'graphite', 16, 0, 'colResine'); agit(1, rx, B + 1.74, rz)
+    conduite([(cx + cr - .04, B + 1.35, cz + .15), (-1.25, B + 1.35, cz + .15), (-1.25, B + 1.35, rz), (rx - rr + .03, B + 1.35, rz)], .07, 'acierC', 'coupeLourde')
+    box(.07, 1.3, .07, -1.25, B, -.1, 'graphite', 0, 'supportLourde'); cyl(.1, .06, -1.25, B + 1.35, -.13, V, 14, 0, 'bagueLourde', 'z')
+    kx, kz, kr = .85, 1.1, .43; y = B + .46
+    ang = lambda s: math.radians((4 - s) * 60); P = lambda s: (kx + kr * math.cos(ang(s)), kz - kr * math.sin(ang(s)))
+    cyl(.2, .08, kx, B, kz, 'graphite', 20, .01, 'embaseCarrousel'); cyl(.14, .4, kx, B, kz, 'graphite', 20, 0, 'piedCarrousel')
+    c = vide('Carrousel', kx, y, kz); enfant(cyl(.62, .06, kx, B + .4, kz, 'coqueF', 40, .01, 'plateau'), c); enfant(cyl(.628, .025, kx, B + .417, kz, V, 40, 0, 'chantPlateau'), c)
+    enfant(cyl(.13, .08, kx, B + .45, kz, 'orange', 6, .01, 'moyeu'), c); enfant(cyl(.06, .05, kx, B + .52, kz, 'graphite', 14, .005, 'ecrouMoyeu'), c)
+    pot = [(.11, 0), (.14, .24), (.115, .24), (.1, .03), (0, .03)]
+    for s in range(6):
+        x, z = P(s); enfant(cyl(.145, .015, x, B + .455, z, 'graphite', 18, 0, 'logement'), c); p = vide('Pot%d' % s, x, y, z)
+        enfant(tour(pot, x, y + .012, z, 'acierC', 18, 'pot'), p)
+        r = vide('Resine%d' % s, x, y + .2, z); enfant(cyl(.112, .02, x, y + .2, z, 'resine', 18, 0, 'resinePot'), r); enfant(r, p); enfant(p, c)
+    x, z = P(0); cyl(.17, .7, x, y + .42, z, 'coqueF', 20, .01, 'magasinPots'); cyl(.155, .03, x, y + .41, z, 'graphite', 20, 0, 'boucheMagasin'); cyl(.185, .05, x, y + 1.1, z, 'graphite', 20, .01, 'couvercleMagasin')
+    for h in (.5, .92): cyl(.185, .06, x, y + h, z, V, 20, .005, 'cercleMagasin')
+    box(.08, 1.4, .08, x - .36, B, z, 'graphite', .01, 'poteauMagasin'); box(.16, .04, .16, x - .36, B, z, 'acierC', .005, 'platineMagasin')
+    for h in (.99, 1.31): box(.22, .05, .06, x - .24, B + h, z, 'graphite', 0, 'brasMagasin')
+    x, z = P(2); conduite([(rx + rr - .03, B + 1.05, rz), (x, B + 1.05, rz)], .055, 'acierC', 'versBuse')
+    cyl(.09, .2, x, B + .97, z, 'graphite', 16, .01, 'corpsBuse'); cyl(.05, .1, x, B + 1.17, z, 'orange', 12, .005, 'vanneBuse'); cyl(.085, .05, .15, B + 1.05, rz, V, 14, 0, 'bagueBuse', 'x')
+    u = vide('Buse', x, B + .95, z); enfant(cyl(.04, .24, x, B + .86, z, 'acierC', 12, 0, 'buse'), u)
+    j = vide('JetResine', x, B + .86, z); enfant(cyl(.022, .3, x, B + .56, z, 'resine', 10, 0, 'jetResine'), j)
+    x4, z4 = P(4); tapis(1.52, 2.3, B + .46, kz, 1)
+    q = vide('PotSortie', x4, y, z4); enfant(tour([(.108, 0), (.138, .245), (.113, .245), (.1, .03), (0, .03)], x4, y + .018, z4, 'acierC', 18, 'pot'), q); enfant(cyl(.11, .02, x4, y + .208, z4, 'resine', 18, 0, 'resinePot'), q)
+    box(.26, .4, .18, .45, B, 2.1, 'coqueF', .02, 'pupitre'); box(.3, .05, .24, .45, B + .39, 2.1, 'graphite', .01, 'tablettePupitre'); box(.18, .015, .12, .45, B + .435, 2.1, 'cyan', 0, 'ecranPupitre')
+    # ---- G. hall de sortie : plus large que les deux bouches ; deux ouvertures encadrées, toit équipé
+    hx, hw, hh, hd = 2.55, .9, 1.05, 3.7; xg = hx - hw / 2; Yh = B + hh
+    corps(hw, hh, hd, hx, B, 0, V, yb=.28)
+    for z in (lz, kz):
+        _percer(xg, z, 1, B + .36, B + .765, .5, ep=.96, noms=('coqueC',))
+        for s in (-1, 1): box(.09, .5, .05, xg - .01, B + .33, z + s * .265, 'graphite', .008, 'cadreOuv')
+        box(.1, .05, .6, xg - .012, B + .755, z, 'graphite', .008, 'linteauOuv')
+    box(hw - .14, .06, hd - .14, hx, Yh - .02, 0, 'graphite', .02, 'toitHall')
+    grille_toit(hx, Yh + .04, -1.2, .5, .6, 5); ventilo(hx, Yh + .04, 0, .2, 0, 'ventHall'); box(.4, .18, .5, hx, Yh + .04, 1.1, 'coqueF', .03, 'climHall'); ouies(hx, Yh + .13, 1.355, 2, 'x', .28)
+    for z in (-1.65, 1.65): voyant(hx + .28, Yh + .05, z)
+    porte(hx - .1, B, hd / 2 + .015)
+    coins(3.13, 2.13, B + .006); dalles(6.16, 4.48, B)
+    bouche(3.5, -1, '+x', False, .5, ('plastique', 'bloc')); bouche(3.5, 1, '+x', False, .5, ('resine', 'bloc'))
+
 # ================================================================ raffinerie, ébauche (volumes simples, 22/12)
 # comment ça marche : le pétrole arrive par la conduite, le four le chauffe, la colonne le sépare par hauteur (lourd en bas, gaz en haut) ;
 # la coupe du milieu va au réacteur à plastique (sphère) puis à la presse, celle du bas au réacteur à résine puis au carrousel de pots ;
@@ -1389,6 +1525,7 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'raffinerie': (n_raffinerie, dict(taille=2048, relief=True, distance=1.6)),
     'raffinerie-bloc': (n_raffinerie_bloc, dict(taille=1024, relief=False)),
     'acierie': (n_acierie, dict(taille=2048, relief=True)),
     'acierie-bloc': (n_acierie_bloc, dict(taille=1024, relief=False)),

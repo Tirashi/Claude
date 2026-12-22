@@ -39,7 +39,7 @@ def plateforme(cx, cz, R, y, m_rambarde='graphite', ouverture=None):
     cyl(R, .05, cx, y, cz, 'graphite', 28, 0, 'passerelle')
     n = 24; pts = []
     for k in range(n + 1):
-        a = k / n * 2 * math.pi
+        a = (ouverture or 0) + k / n * 2 * math.pi      # on part de l'ouverture : sinon deux poteaux se superposent à la jointure
         if ouverture is not None and abs(((a - ouverture + math.pi) % (2 * math.pi)) - math.pi) < .3:
             if pts: garde_corps(pts, y + .05, .3, m_rambarde, .013); pts = []
             continue
