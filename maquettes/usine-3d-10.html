@@ -30,10 +30,16 @@ canvas{display:block}
 #aide b{color:#f6c445}
 #essai{position:fixed;left:12px;top:78px;font-size:12.5px;display:flex;flex-direction:column;gap:5px;width:150px}
 #essai b{color:#f6c445}#essai span{padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.07);cursor:pointer}#essai span:hover{background:rgba(255,255,255,.16)}#essai span.on{background:#f6c445;color:#1c1c22}
-#essai button,#choix button{font:inherit;color:#1c1c22;background:#f6c445;border:0;border-radius:7px;padding:6px 9px;cursor:pointer}#essai button{margin-top:4px;text-align:left}
-#choix{position:fixed;inset:0;z-index:5;display:none;background:rgba(14,17,23,.55);align-items:center;justify-content:center;padding:16px}#choix.ouvert{display:flex}
-#choix .cadre{background:#1c212b;border-radius:14px;padding:16px 18px;width:min(1040px,100%);max-height:100%;overflow:auto}
-#choix .tete{display:flex;gap:8px;align-items:center}#choix h2{margin:0;flex:1;font-size:19px}#choix p{margin:6px 0 12px;font-size:13.5px;color:#b9c1cf}
+#essai button,#choix button,#liste button,#visite button{font:inherit;color:#1c1c22;background:#f6c445;border:0;border-radius:7px;padding:6px 9px;cursor:pointer}#essai button{margin-top:4px;text-align:left}
+#choix,#liste{position:fixed;inset:0;z-index:5;display:none;background:rgba(14,17,23,.55);align-items:center;justify-content:center;padding:16px}#choix.ouvert,#liste.ouvert{display:flex}
+#choix .cadre,#liste .cadre{background:#1c212b;border-radius:14px;padding:16px 18px;width:min(1040px,100%);max-height:100%;overflow:auto}
+#choix .tete,#liste .tete{display:flex;gap:8px;align-items:center}#choix h2,#liste h2{margin:0;flex:1;font-size:19px}#choix p,#liste p{margin:6px 0 12px;font-size:13.5px;color:#b9c1cf}
+#visite{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(720px,94vw);display:none;z-index:4;padding:10px 12px}
+#visite .l1,#visite .l2{display:flex;gap:8px;align-items:center}#visite .l2{margin-top:8px;flex-wrap:wrap}#viNom{flex:1;text-align:center;font-size:17px;line-height:1.3}#viNom small{display:block;font-size:12px;color:#aab3c2}
+#viP,#viS{font-size:22px!important;width:44px}#viNote{flex:1;min-width:180px;font:inherit;font-size:14px;color:#eef1f6;background:#12161e;border:1px solid #3c4453;border-radius:7px;padding:6px 9px}
+#visite .v{background:#2f3644;color:#eef1f6}#visite .ok.on{background:#58c27d;color:#10231a}#visite .ko.on{background:#ef7a62;color:#2a0f0a}
+.envisite #bas,.envisite #essai,.envisite #aide,.envisite #stocks,.envisite #energie,.envisite #etiq,.envisite #fiche{display:none!important}
+#liCorps h3{margin:14px 0 6px;font-size:14px;color:#f6c445}#liCorps .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}#liste .c{background:#2a303c;border:2px solid transparent;border-radius:9px;padding:4px 5px 6px;text-align:center;font-size:12px;cursor:pointer}#liste .c:hover{background:#343b49}#liste .c img{width:84px;height:84px}#liste .c.ok{border-color:#58c27d}#liste .c.ko{border-color:#ef7a62}#liste .c i{display:block;font-size:11px;color:#f3b3a5}
 #cxRoles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#cxModeles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 #choix .c{background:#2a303c;border:2px solid transparent;border-radius:10px;padding:6px 8px 8px;cursor:pointer;text-align:center;font-size:13px}#choix .c:hover{background:#343b49}#choix .c.on{border-color:#f6c445}
 #cxRoles .c{display:flex;gap:8px;align-items:center;text-align:left}#cxRoles img{width:52px;height:52px}#cxRoles small{display:block;color:#9aa4b5;font-size:11.5px}#cxModeles img{width:100%;max-width:140px;aspect-ratio:1}
@@ -58,7 +64,10 @@ canvas{display:block}
 </div>
 <div class="pan" id="essai"><b>Animations à juger</b>
   <span data-v="fonderie">Fonderie</span><span data-v="asm1">Assembleuse I</span><span data-v="depot">Hangar</span><span data-v="port">Port</span><span data-v="site">Ascenseur</span>
-  <b>Courant</b><span data-c="1" class="on">Normal</span><span data-c=".35">Faible</span><span data-c="0">Coupé</span><button id="btChoix">Choisir drones et véhicules</button></div>
+  <b>Courant</b><span data-c="1" class="on">Normal</span><span data-c=".35">Faible</span><span data-c="0">Coupé</span><button id="btVitrine">Vitrine : tout passer en revue</button><button id="btChoix">Choisir drones et véhicules</button></div>
+<div id="visite" class="pan"><div class="l1"><button id="viP" aria-label="Précédent">‹</button><div id="viNom"></div><button id="viS" aria-label="Suivant">›</button></div>
+<div class="l2"><button class="v ok" id="viOk">Ça va</button><button class="v ko" id="viKo">À revoir</button><input id="viNote" placeholder="Ce qui ne va pas, une idée…" autocomplete="off"><button id="viListe">Liste</button><button id="viFin">Quitter</button></div></div>
+<div id="liste"><div class="cadre"><div class="tete"><h2>Vitrine</h2><button id="liCopie">Copier mon avis</button><button id="liFerme">Fermer</button></div><p id="liBilan"></p><div id="liCorps"></div></div></div>
 <div id="choix"><div class="cadre"><div class="tete"><h2>Drones et véhicules</h2><button id="cxCopie">Copier mes choix</button><button id="cxFerme">Fermer</button></div><p>Clique un rôle, puis le modèle qui doit le tenir. Le changement se voit aussitôt autour du hangar.</p><div id="cxRoles"></div><div id="cxModeles"></div></div></div>
 <div class="pan" id="aide">
   <b>Caméra</b> : glisser = déplacer · clic droit = tourner · molette = zoom · ZQSD / flèches · A / E tournent<br>
@@ -85,9 +94,9 @@ const sol=new THREE.DirectionalLight(0xfff3e2,1.05);sol.castShadow=true;
 sol.shadow.mapSize.set(4096,4096);const sc=sol.shadow.camera;sc.left=-55;sc.right=55;sc.top=45;sc.bottom=-45;sc.near=1;sc.far=160;sol.shadow.bias=-.0004;sol.shadow.normalBias=.03;
 S.add(sol);S.add(sol.target);
 const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.5,700);
-const vue={x:52,z:42,dist:78,yaw:.3,pitch:.95};
-function placeCam(){vue.pitch=Math.max(.42,Math.min(1.38,vue.pitch));vue.dist=Math.max(10,Math.min(220,vue.dist));
-  const cx=vue.x,cz=vue.z,d=vue.dist;cam.position.set(cx+Math.sin(vue.yaw)*Math.cos(vue.pitch)*d,Math.sin(vue.pitch)*d,cz+Math.cos(vue.yaw)*Math.cos(vue.pitch)*d);cam.lookAt(cx,0,cz);
+const vue={x:52,z:42,dist:78,yaw:.3,pitch:.95};let visite=null;   // visite : vitrine des modèles en cours
+function placeCam(){vue.pitch=Math.max(.42,Math.min(1.38,vue.pitch));vue.dist=Math.max(visite?4:10,Math.min(220,vue.dist));
+  const cx=vue.x,cz=vue.z,d=vue.dist;cam.position.set(cx+Math.sin(vue.yaw)*Math.cos(vue.pitch)*d,Math.sin(vue.pitch)*d,cz+Math.cos(vue.yaw)*Math.cos(vue.pitch)*d);if(vue.y)cam.position.y+=vue.y;cam.lookAt(cx,vue.y||0,cz);
   const e=Math.min(1.6,Math.max(.6,d/60));sc.left=-55*e;sc.right=55*e;sc.top=45*e;sc.bottom=-45*e;sc.far=160*e;sc.updateProjectionMatrix();
   sol.position.set(cx-30,55,cz+36);sol.target.position.set(cx,0,cz);}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();});
@@ -104,10 +113,10 @@ function bruit(x,z){const s=Math.sin(x*.21+z*.13)*.5+Math.sin(x*.07-z*.19)*.8+Ma
 const PACKS={fk:'factory-kit',ci:'city-kit-industrial',ck:'car-kit',sk:'space-kit',nk:'nature-kit',rd:'city-kit-roads',wc:'watercraft-kit',sv:'survival-kit',ss:'space-station-kit'};
 const NOMS_PACKS={fk:'Factory Kit',ci:'City Kit Industrial',ck:'Car Kit',sk:'Space Kit',nk:'Nature Kit',rd:'City Kit Roads',wc:'Watercraft Kit',sv:'Survival Kit',ss:'Space Station Kit'};
 const LISTE={
- fk:['conveyor-stripe-sides','conveyor-stripe-corner','conveyor-stripe-junction-t','conveyor-stripe-cross','conveyor-bars-stripe-high','robot-arm-a','machine-fortified','hopper-high-round','hopper-high-square','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed','cone','scanner-high','machine-connection-pipe'],
+ fk:['conveyor-long-stripe-sides-part-middle','conveyor-long-stripe-sides-part-end','arrow','arrow-rounded','cog-c','warning-traffic','machine-window','pipe-large','conveyor-stripe-sides','conveyor-stripe-corner','conveyor-stripe-junction-t','conveyor-stripe-cross','conveyor-bars-stripe-high','robot-arm-a','machine-fortified','hopper-high-round','hopper-high-square','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed','cone','scanner-high','machine-connection-pipe'],
  ci:['building-b','building-c','building-e','building-f','building-g','building-h','building-k','building-l','building-n','building-q','building-r','building-s','building-t','chimney-large','chimney-medium','detail-tank-large','windmill','solar-panel-landscape-group','water-tower'],
  ck:['truck','truck-flat','tractor-shovel','tractor','delivery','delivery-flat','garbage-truck','van','suv','firetruck'],
- sk:['hangar_roundA','hangar_roundB','hangar_roundGlass','hangar_smallA','machine_generator','machine_generatorLarge','machine_barrel','machine_barrelLarge','machine_wireless','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','pipe_straight','pipe_ring','rock_crystalsLargeA','craterLarge','craft_speederA','craft_speederB','craft_speederC','craft_speederD','craft_racer','craft_cargoA','craft_cargoB','craft_miner','rover'],
+ sk:['hangar_roundA','hangar_roundB','hangar_roundGlass','hangar_smallA','machine_generator','machine_generatorLarge','machine_barrel','machine_barrelLarge','machine_wireless','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','pipe_straight','pipe_ring','rock_crystalsLargeA','craterLarge','structure_closed','satelliteDish','platform_high','craft_speederA','craft_speederB','craft_speederC','craft_speederD','craft_racer','craft_cargoA','craft_cargoB','craft_miner','rover'],
  nk:['tree_default','tree_oak','tree_pineDefaultA','tree_pineRoundC','tree_tall','tree_detailed','tree_fat','tree_cone','rock_largeA','rock_largeC','rock_tallC','stone_largeB','stone_tallC','cliff_block_rock','cliff_large_rock','plant_bushLarge','plant_bush','log_stackLarge','log_large','stump_round','flower_yellowA','flower_redA','grass_large'],
  rd:['tile-low','electricity-pole','electricity-pole-wide','construction-cone'],
  wc:['ship-cargo-a','boat-tug-a','boat-fishing-small','cargo-container-a','cargo-container-b','cargo-container-c','cargo-pile-a','buoy'],
@@ -156,7 +165,6 @@ const GIS={fer:{nom:'fer',col:'rgba(150,78,50,.6)',caillou:0x8c4a30},charbon:{no
 function gisement(cx,cz,r,type){const Rr=Math.ceil(r);for(let z=cz-Rr;z<=cz+Rr;z++)for(let x=cx-Rr;x<=cx+Rr;x++){const d=Math.hypot(x-cx,z-cz)+rnd()*1.2;if(d<r&&terre(x,z))gis.set(cle(x,z),type);}}
 gisement(21,25,3.8,'fer');gisement(21,40,3.6,'charbon');gisement(21,54,3.6,'calcaire');gisement(12,33,3,'cuivre');gisement(10,46,3,'sable');
 gisement(80,10,3.2,'uranium');gisement(131,81,3.2,'terres');gisement(99,52,5.2,'petrole');gisement(101,23,2.6,'source');gisement(108,20,2,'source');
-// rangées réservées : voie ferrée et route
 
 function peintSol(){
   const k=12,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const g=c.getContext('2d');
@@ -232,7 +240,7 @@ function majBateaux(dt){  for(const b of bateaux){b.t+=dt;if(b.boucle){const a=b
     else{b.g.position.y=.05+Math.sin(b.t*1.3+b.ph)*.05;b.g.rotation.z=Math.sin(b.t*.9+b.ph)*.03;}}}
 function poseBateau(k,x,z,long,ang,boucle){const o=clone(k);const b=boite(o);const s=long/Math.max(b.max.z-b.min.z,b.max.x-b.min.x);o.scale.setScalar(s);
   const bb=boite(o);o.position.y=-bb.min.y*.55;const g=new THREE.Group();g.add(o);g.position.set(x,.05,z);g.rotation.y=ang||0;S.add(g);
-  const r={g,t:rnd()*9,ph:rnd()*6};if(boucle)Object.assign(r,boucle,{boucle:true});bateaux.push(r);return r;}
+  const r={g,k,t:rnd()*9,ph:rnd()*6};if(boucle)Object.assign(r,boucle,{boucle:true});bateaux.push(r);return r;}
 
 // ---------------------------------------------------------------- marchandises
 const ITEMS={fer:{nom:'Minerai de fer',col:'#83432a'},charbon:{nom:'Charbon',col:'#2d2d33'},calcaire:{nom:'Calcaire',col:'#e6e0cf'},lingot:{nom:'Lingots de fer',col:'#c8ccd4'},
@@ -256,24 +264,51 @@ const VIT=1.5, ECART=.34, HT=.36;       // cases par seconde, écart entre march
 const tapis=new Map();                  // case -> {x,z,d,items:[{t,p,e,m}],obj,forme}
 function poseTapis(x,z,d){const k=cle(x,z);if(occupe.has(k))return false;
   const b={type:'tapis',x,z,d,items:[],obj:null};tapis.set(k,b);occupe.set(k,b);formes(x,z);return true;}
+// carrefours : séparateur (une entrée, trois sorties), fusionneur (trois entrées, une sortie), croisement (deux voies droites)
+const NOEUDS=['separ','fusion_t','passage'];
+const sortVers=(b,dir)=>b.noeud=='separ'?dir!=opp(b.d):b.noeud=='passage'?true:b.d==dir;
+const entreEn=(n,dir)=>n.noeud=='separ'?n.d==dir:n.noeud=='passage'?true:n.d!=opp(dir);
+function voisin(b,dir){const n=tapis.get(cle(b.x+DX[dir],b.z+DZ[dir]));return n&&sortVers(b,dir)&&entreEn(n,dir)?n:null;}
+const vientDe=(b,s)=>{const n=tapis.get(cle(b.x+DX[s],b.z+DZ[s]));return !!n&&sortVers(n,opp(s))&&entreEn(b,opp(s));};
 function entreeDe(b){ // côté d'entrée : derrière, sinon un tapis de côté qui y mène
-  const der=opp(b.d),nb=tapis.get(cle(b.x+DX[der],b.z+DZ[der]));if(nb&&nb.x+DX[nb.d]==b.x&&nb.z+DZ[nb.d]==b.z)return der;
-  const cotes=[(b.d+1)%4,(b.d+3)%4].filter(s=>{const n=tapis.get(cle(b.x+DX[s],b.z+DZ[s]));return n&&n.x+DX[n.d]==b.x&&n.z+DZ[n.d]==b.z;});
-  return cotes.length==1?cotes[0]:der;}
+  const der=opp(b.d);if(vientDe(b,der))return der;const cotes=[(b.d+1)%4,(b.d+3)%4].filter(s=>vientDe(b,s));return cotes.length==1?cotes[0]:der;}
 const ROTV={'2,3':0,'1,2':Math.PI/2,'0,1':Math.PI,'0,3':-Math.PI/2};   // virage du kit : relie le sud et l'ouest
 function formes(x,z){for(let d=-1;d<4;d++){const b=tapis.get(cle(x+(d<0?0:DX[d]),z+(d<0?0:DZ[d])));if(b)dessineTapis(b);}}
-function dessineTapis(b){const e=entreeDe(b);const forme=e==opp(b.d)?'droit':'virage';
-  if(b.obj&&b.forme==forme&&b.e==e)return;b.forme=forme;b.e=e;
+const versD=d=>Math.atan2(-DZ[d],DX[d]);   // tourne un modèle couché selon +x vers la direction d
+function tapisDroit(d,suite,avant){const o=new THREE.Group();for(const [s,plein] of [[1,suite],[-1,avant]]){const m=clone('fk:conveyor-long-stripe-sides-part-'+(plein?'middle':'end'));m.position.x=.25*s;m.rotation.y=s>0?0:Math.PI;o.add(m);}
+  o.rotation.y=versD(d);const g=new THREE.Group();g.add(o);return g;}
+// carrefour vu de face (+z) : un capot sur quatre pieds, une flèche jaune par entrée, une bleue par sortie
+function modeleNoeud(t,lie){const o=new THREE.Group();o.add(clone('fk:conveyor-stripe-cross'));const gris=mat3(0x3d4054),capot=mat3(0x2c2f3e);
+  for(const x of [-.41,.41])for(const z of [-.41,.41]){const p=new THREE.Mesh(new THREE.BoxGeometry(.1,.86,.1),gris);p.position.set(x,.43,z);p.castShadow=true;o.add(p);}
+  const c=new THREE.Mesh(new THREE.BoxGeometry(.96,.12,.96),capot);c.position.y=.88;c.castShadow=true;o.add(c);
+  const S4={f:[0,1],b:[0,-1],r:[1,0],l:[-1,0]},R=t=='separ'?{b:0,f:1,r:1,l:1}:t=='fusion_t'?{b:0,r:0,l:0,f:1}:null;
+  const fleche=(cote,sort)=>{const [x,z]=S4[cote];const a=clone(sort?'fk:arrow-rounded':'fk:arrow');a.scale.setScalar(.6);a.position.set(x*.4,.94,z*.4);const sx=sort?x:-x,sz=sort?z:-z;a.rotation.y=Math.atan2(-sz,sx)+ANG_FLECHE;o.add(a);};
+  if(R)for(const k in R){if(!lie||lie[k])fleche(k,R[k]);}
+  else for(const [a,b] of [['b','f'],['l','r']]){const sens=!lie?1:lie.sens[a];fleche(a,sens<0);fleche(b,sens>0);}
+  return o;}
+const ANG_FLECHE=Math.PI;   // la flèche du kit pointe vers -x
+function dessineNoeud(b){const L={f:b.d,b:opp(b.d),r:(b.d+3)%4,l:(b.d+1)%4},lie={sens:{}};
+  for(const k in L){const s=L[k],ent=vientDe(b,s),sor=!!voisin(b,s);lie[k]=ent||sor;if(b.noeud=='passage')lie.sens[k]=ent?1:sor?-1:1;}
+  if(b.noeud=='passage'){for(const [a,c] of [['b','f'],['l','r']])if(!lie[a]&&lie[c])lie.sens[a]=-lie.sens[c];}
+  const cl=JSON.stringify(lie);if(b.obj&&b.cl==cl)return;b.cl=cl;if(b.obj)S.remove(b.obj);
+  const rien=!['f','b','r','l'].some(k=>lie[k]);const o=new THREE.Group();const m=modeleNoeud(b.noeud,rien?null:lie);m.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][b.d];o.add(m);
+  o.position.set(b.x+.5,0,b.z+.5);S.add(o);b.obj=o;if(!b.pop){b.pop=1;pop(o);}}
+function poseNoeud(t,x,z,d){const k=cle(x,z),oc=occupe.get(k);if(!terre(x,z)||oc&&oc.type!='arbre'&&(oc.type!='tapis'||oc.noeud))return null;
+  if(oc&&oc.type=='tapis'){d=oc.d;demolir(oc);}   // posé sur un tapis, il en garde le sens
+  const b={type:'tapis',noeud:t,x,z,d,items:[],obj:null,vu:{},att:{},rr:0,pret:true};tapis.set(k,b);occupe.set(k,b);formes(x,z);return b;}
+function dessineTapis(b){if(b.noeud)return dessineNoeud(b);const e=entreeDe(b);const forme=e==opp(b.d)?'droit':'virage',suite=!!voisin(b,b.d),avant=vientDe(b,e),cl=[forme,e,suite,avant].join();
+  if(b.obj&&b.cl==cl)return;b.cl=cl;b.forme=forme;b.e=e;
   if(b.obj)S.remove(b.obj);let m;
-  if(forme=='droit'){m=clone('fk:conveyor-stripe-sides');m.rotation.y=(b.d%2)?0:Math.PI/2;}
+  if(forme=='droit')m=tapisDroit(b.d,suite,avant);
   else{m=clone('fk:conveyor-stripe-corner');const ed=[e,b.d].sort().join(',');m.rotation.y=ROTV[ed];}
   const o=new THREE.Group();o.add(m);const bd=new THREE.Mesh(geoBande(e,b.d),MAT_BANDE);bd.receiveShadow=true;o.add(bd);
   o.position.set(b.x+.5,0,b.z+.5);S.add(o);b.obj=o;if(!b.pop){b.pop=1;pop(o);}}
 // bande du tapis qui défile : une texture partagée dont on fait glisser le décalage
-let TEX_BANDE,MAT_BANDE;const GEO_BANDE={};const STRIES=3;
-function prepareBande(){const c=document.createElement('canvas');c.width=16;c.height=32;const g=c.getContext('2d');
-  g.fillStyle='#a3a2d6';g.fillRect(0,0,16,32);g.fillStyle='#b4b3e3';g.fillRect(0,8,16,2);g.fillStyle='#7d7cb3';g.fillRect(0,0,16,6);g.fillStyle='#6c6ba0';g.fillRect(0,0,1,32);g.fillRect(15,0,1,32);
-  TEX_BANDE=new THREE.CanvasTexture(c);TEX_BANDE.encoding=THREE.sRGBEncoding;TEX_BANDE.wrapS=TEX_BANDE.wrapT=THREE.RepeatWrapping;TEX_BANDE.magFilter=THREE.NearestFilter;TEX_BANDE.anisotropy=4;
+let TEX_BANDE,MAT_BANDE;const GEO_BANDE={};const STRIES=2;
+function prepareBande(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');   // bande sombre à chevrons : le sens se lit même à l'arrêt
+  g.fillStyle='#4a4c66';g.fillRect(0,0,128,128);g.fillStyle='#555877';g.fillRect(0,0,128,8);g.fillStyle='#3b3d54';g.fillRect(0,0,9,128);g.fillRect(119,0,9,128);
+  g.fillStyle='#ffc65c';g.beginPath();g.moveTo(64,30);g.lineTo(101,72);g.lineTo(101,98);g.lineTo(64,56);g.lineTo(27,98);g.lineTo(27,72);g.closePath();g.fill();
+  TEX_BANDE=new THREE.CanvasTexture(c);TEX_BANDE.encoding=THREE.sRGBEncoding;TEX_BANDE.wrapS=TEX_BANDE.wrapT=THREE.RepeatWrapping;TEX_BANDE.anisotropy=8;
   MAT_BANDE=new THREE.MeshLambertMaterial({map:TEX_BANDE});}
 function geoBande(e,d){const k=e+','+d;if(GEO_BANDE[k])return GEO_BANDE[k];
   const droit=e==opp(d),n=droit?1:10,y=droit?.404:.346,larg=droit?.62:.6,lon=droit?1:Math.PI/4;const pos=[],uv=[],idx=[];
@@ -285,39 +320,45 @@ function geoBande(e,d){const k=e+','+d;if(GEO_BANDE[k])return GEO_BANDE[k];
   if(g.attributes.normal.getY(0)<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals();}
   return GEO_BANDE[k]=g;}
 function posItem(b,it,v){ // position d'une marchandise dans sa case
+  if(b.noeud=='separ'||b.noeud=='passage'){const e=it.e,s=b.noeud=='passage'?opp(e):it.s==null?b.d:it.s,q=it.p<.5?.5-it.p:it.p-.5,k=it.p<.5?e:s;v.set(b.x+.5+DX[k]*q,.47,b.z+.5+DZ[k]*q);return v;}
   const e=it.e,d=b.d,cx=b.x+.5,cz=b.z+.5;const ax=cx+DX[e]*.5,az=cz+DZ[e]*.5,bx=cx+DX[d]*.5,bz=cz+DZ[d]*.5;
   const hy=b.forme=='virage'?.41:.47;
   if(e==opp(d)){v.set(ax+(bx-ax)*it.p,hy,az+(bz-az)*it.p);return v;}
   const ox=cx+(DX[e]+DX[d])*.5,oz=cz+(DZ[e]+DZ[d])*.5;let a0=Math.atan2(az-oz,ax-ox),a1=Math.atan2(bz-oz,bx-ox);let da=a1-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
   const a=a0+da*it.p;v.set(ox+Math.cos(a)*.5,hy,oz+Math.sin(a)*.5);return v;}
-function suivant(b){const n=tapis.get(cle(b.x+DX[b.d],b.z+DZ[b.d]));return n&&n.d!=opp(b.d)?n:null;}
 const _v=new THREE.Vector3();
+// jusqu'où peut avancer une marchandise qui quitte b dans la direction dir
+function butee(b,dir){const n=voisin(b,dir);if(!n)return .86;const l=n.noeud=='passage'?n.items.filter(i=>i.e==opp(dir)):n.items;return 1+(l.length?Math.min(...l.map(i=>i.p)):9)-ECART;}
+// fusionneur : chaque entrée passe à son tour
+function sonTour(n,e){n.att[e]=temps;for(const k in n.att)if(+k!=e&&temps-n.att[k]<.12&&(n.vu[k]||0)<(n.vu[e]||0))return false;return true;}
+function avance1(b,l,dir,dt){let limite=butee(b,dir);const n=voisin(b,dir),t=l[0];if(n&&n.noeud=='fusion_t'&&t&&t.p>.55&&!sonTour(n,opp(dir)))limite=Math.min(limite,.95);
+  for(const it of l){it.p=Math.max(it.p,Math.min(it.p+VIT*dt,limite));limite=it.p-ECART;}
+  if(n&&t&&t.p>=1){b.items.splice(b.items.indexOf(t),1);t.p-=1;t.e=opp(dir);t.s=null;n.items.push(t);if(n.noeud=='fusion_t')n.vu[t.e]=temps;}}
 function majTapis(dt){
-  for(const b of tapis.values()){b.items.sort((a,c)=>c.p-a.p);
-    const n=suivant(b);let limite;
-    if(n){const mn=n.items.length?Math.min(...n.items.map(i=>i.p)):9;limite=1+mn-ECART;}else limite=.86;
-    for(const it of b.items){it.p=Math.min(it.p+VIT*dt,limite);limite=it.p-ECART;}
-    const premier=b.items[0];
-    if(n&&premier&&premier.p>=1){b.items.shift();premier.p-=1;premier.e=opp(b.d);
-      if(n.x!=b.x+DX[b.d]||n.z!=b.z+DZ[b.d]){}n.items.push(premier);}
-  }
-  for(const b of tapis.values())for(const it of b.items){posItem(b,it,_v);it.m.position.copy(_v);it.m.rotation.y=b.d*Math.PI/2+(it.t=='engr'?0:0);}
+  for(const b of tapis.values()){if(!b.items.length)continue;b.items.sort((a,c)=>c.p-a.p);
+    if(b.noeud=='passage'){for(let e=0;e<4;e++){const l=b.items.filter(i=>i.e==e);if(l.length)avance1(b,l,opp(e),dt);}}
+    else if(b.noeud=='separ'){let prec=9;for(const it of [...b.items]){
+        if(it.s==null&&it.p>=.45){const D=[b.d,(b.d+1)%4,(b.d+3)%4];for(let i=0;i<3;i++){const j=(b.rr+i)%3;if(voisin(b,D[j])&&butee(b,D[j])>=1){it.s=D[j];b.rr=(j+1)%3;break;}}}
+        const lim=Math.min(prec-ECART,it.s==null?.45:butee(b,it.s));it.p=Math.max(it.p,Math.min(it.p+VIT*dt,lim));prec=it.p;
+        if(it.s!=null&&it.p>=1){const n=voisin(b,it.s);if(n){b.items.splice(b.items.indexOf(it),1);it.p-=1;it.e=opp(it.s);it.s=null;n.items.push(it);if(n.noeud=='fusion_t')n.vu[it.e]=temps;}else it.p=.86;}}}
+    else avance1(b,b.items,b.d,dt);}
+  for(const b of tapis.values())for(const it of b.items){posItem(b,it,_v);it.m.position.copy(_v);it.m.rotation.y=b.d*Math.PI/2;}
 }
 function placeSurTapis(b,t,p,e){ // pose une marchandise si la place est libre
-  if(b.items.some(i=>Math.abs(i.p-p)<ECART))return false;b.items.push({t,p,e:e==null?opp(b.d):e,m:meshItem(t)});return true;}
+  if(b.noeud||b.items.some(i=>Math.abs(i.p-p)<ECART))return false;b.items.push({t,p,e:e==null?opp(b.d):e,m:meshItem(t)});return true;}
 
 // ---------------------------------------------------------------- bâtiments d'Orbital Corp, faits de modèles Kenney
 // pièces : [modèle, largeur, profondeur, décalage x, décalage z (depuis le centre de l'emprise), rotation, marge]
 const TYPES={
  // logistique
- fusion_t:{nom:'Fusionneur',cat:'log',w:1,h:1,rec:['Réunit jusqu\'à trois tapis en un seul'],p:[['fk:conveyor-stripe-junction-t',1,1,0,0,0,1]],nu:1},
- separ:{nom:'Séparateur',cat:'log',w:1,h:1,rec:['Partage un tapis entre l\'avant et les deux côtés'],p:[['fk:conveyor-stripe-cross',1,1,0,0,0,1]],nu:1},
- passage:{nom:'Passage',cat:'log',w:1,h:1,rec:['Un tapis enjambe l\'autre'],p:[['fk:conveyor-bars-stripe-high',1,1,0,0,0,1]],nu:1},
+ fusion_t:{nom:'Fusionneur',cat:'log',w:1,h:1,rec:['Réunit jusqu\'à trois tapis en un seul, chacun son tour','Flèche jaune : entrée. Flèche bleue : sortie'],p:[],nu:1},
+ separ:{nom:'Séparateur',cat:'log',w:1,h:1,rec:['Partage un tapis entre l\'avant et les deux côtés','Flèche jaune : entrée. Flèche bleue : sortie'],p:[],nu:1},
+ passage:{nom:'Croisement',cat:'log',w:1,h:1,rec:['Deux tapis se croisent sans se mélanger','Flèche jaune : entrée. Flèche bleue : sortie'],p:[],nu:1},
  stock:{nom:'Aire de stockage',cat:'log',w:5,h:4,rec:['Tampon de 200 ressources d\'une seule sorte'],p:[['wc:cargo-container-a',1.3,3,-1.6,0,0],['wc:cargo-container-b',1.3,3,-.2,0,0],['wc:cargo-pile-a',1.6,1.6,1.5,-.8],['sv:box-large',1,1,1.5,1.1]]},
  depot:{nom:'Hangar de stockage',cat:'log',w:8,h:8,rec:['Stock commun qui sert à construire ; ses 3 drones bâtissent et réparent'],p:[['ci:building-k',5.9,4,1,-1.9,0,1],['sk:platform_small',2.4,2.4,-2.6,2.5,0,1],['sk:platform_small',2.4,2.4,0,2.5,0,1],['sk:platform_small',2.4,2.4,2.6,2.5,0,1]],entrepot:1},
- tour:{nom:'Tour logistique',cat:'log',w:5,h:5,rec:['Envoie des cargos d\'une tour à l\'autre'],p:[['sk:structure_detailed',3,3,0,0],['sk:structure_detailed',3,3,0,0,0,.94,1],['sk:structure_detailed',3,3,0,0,0,.94,2],['sk:satelliteDish_detailed',2,2,0,0,0,.94,3]]},
+ tour:{nom:'Tour logistique',cat:'log',w:5,h:5,rec:['Ses cargos portent des conteneurs d\'une tour à l\'autre, même par-dessus la mer'],p:[],mod:'platform_high, structure_closed, structure_detailed, satelliteDish (Space Kit), cargo-container (Watercraft Kit)'},
  // extraction
- foreuse:{nom:'Foreuse',cat:'ext',w:4,h:4,rec:['Gisement → minerai, 30 / min (fer, charbon, cuivre, calcaire, sable)'],foreuse:1,p:[['fk:machine-fortified',3,3,-.3,-.2],['fk:hopper-high-round',1.3,1.3,1.3,1.3],['fk:piston-round',1.1,1.1,-1.3,1.3]]},
+ foreuse:{nom:'Foreuse',cat:'ext',w:4,h:4,rec:['Gisement → minerai, 30 / min (fer, charbon, cuivre, calcaire, sable)'],foreuse:1,p:[],mod:'structure_detailed (Space Kit), cog-c, machine-window, hopper-high-round, pipe-large, warning-traffic (Factory Kit)'},
  foret:{nom:'Exploitation forestière',cat:'ext',w:4,h:4,rec:['Arbres alentour → bois, sans électricité'],p:[['sv:workbench',1.6,1.6,-1,-1],['nk:log_stackLarge',2.4,1.6,.7,-.9],['nk:log_large',2.2,1,.3,1.1],['sv:resource-wood',1.2,1.2,-1.2,1.1],['nk:stump_round',.9,.9,1.4,.4]]},
  puits:{nom:'Puits de pétrole',cat:'ext',w:4,h:4,rec:['Nappe de pétrole → pétrole (par conduite)'],p:[['fk:piston-round',2.4,2.4,-.6,-.2],['sk:machine_barrel',1.5,1.5,1.2,-1],['sk:pipe_straight',1,1,1.3,1.2]]},
  minu:{nom:'Mine d\'uranium',cat:'ext',w:4,h:4,rec:['Gisement d\'uranium → uranium'],p:[['fk:hopper-high-square',2.2,2.2,-.7,-.5],['ss:skip-rocks',1.6,1.3,1,1.1],['fk:scanner-high',1,2,1.4,-.9]]},
@@ -379,7 +420,7 @@ function modeleBat(t,d){const T=TYPES[t];const o=new THREE.Group();const anim={}
 }
   if(EQUIPE_BAT[t])EQUIPE_BAT[t](o,anim);
   const g=new THREE.Group();g.add(o);o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];g.userData=anim;return g;}
-function poseBat(t,x,z,d,instant,opt){const [w,h]=emprise(t,d);const T=TYPES[t];if(!libreEmprise(x,z,w,h))return null;
+function poseBat(t,x,z,d,instant,opt){if(NOEUDS.includes(t))return poseNoeud(t,x,z,d);const [w,h]=emprise(t,d);const T=TYPES[t];if(!libreEmprise(x,z,w,h))return null;
   if(T.foreuse){let n=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(gis.has(cle(x+i,z+j)))n++;if(n<w*h/2){message('Une foreuse se pose sur un gisement (au moins la moitié de l\'emprise)');return null;}}
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=occupe.get(cle(x+i,z+j));if(o&&o.type=='arbre')occupe.delete(cle(x+i,z+j));}
   const b={type:'bat',t,x,z,d,w,h,stock:{},sortie:[],prog:0,actif:false,pret:!!instant,montee:instant?1:0,manque:'',vitrine:!!(opt&&opt.vitrine)};if(T.choix)b.rec=opt&&opt.rec||T.choix[0];
@@ -427,10 +468,10 @@ function ik(f,h){ // f, h en cases depuis le pied du bras → angles épaule / c
   const be=Math.acos((L1*L1+D*D-L2*L2)/(2*L1*D));const ga=Math.acos((L1*L1+L2*L2-D*D)/(2*L1*L2));return [al-be,Math.PI-ga];}
 const POSE_HAUT=ik(.75,1.05),POSE_TAPIS=ik(1,.52),POSE_BAT=ik(1,.9);
 function cible(a,cote){const d=cote=='av'?a.d:opp(a.d);return occupe.get(cle(a.x+DX[d],a.z+DZ[d]));}
-function accepte(c,t){if(!c)return false;if(c.type=='tapis')return true;if(c.type!='bat'||!c.pret)return false;
+function accepte(c,t){if(!c)return false;if(c.type=='tapis')return !c.noeud;if(c.type!='bat'||!c.pret)return false;
   const T=TYPES[c.t];if(c.vitrine)return false;if(T.entrepot)return true;if(T.labo)return t=='paquet1'&&(c.stock.paquet1||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;
   const E=recDe(c).entrees;if(E&&E[t])return (c.stock[t]||0)<E[t]*4;return false;}
-function prendre(a){const c=cible(a,'ar'),dst=cible(a,'av');if(!c||!dst)return null;
+function prendre(a){const c=cible(a,'ar'),dst=cible(a,'av');if(!c||!dst||c.noeud)return null;
   if(c.type=='tapis'){for(let i=0;i<c.items.length;i++){const it=c.items[i];if(it.p>.25&&accepte(dst,it.t)&&(dst.type!='tapis'||libreSur(dst))){c.items.splice(i,1);return it;}}return null;}
   if(c.type=='bat'&&c.pret&&c.sortie.length&&accepte(dst,c.sortie[0])&&(dst.type!='tapis'||libreSur(dst))){const t=c.sortie.shift();return {t,m:meshItem(t)};}
   return null;}
@@ -576,7 +617,7 @@ function majAnims(dt){const k=energie.k;
         if(b.actif&&rnd()<dt*2*g)for(const c of u.cheminees)emet(c.getWorldPosition(new THREE.Vector3()),'#d9d6d0',.35);
         if((b.cycles||0)!=(b.vus||0)){b.vus=b.cycles;for(const c of u.cheminees)for(let i=0;i<4;i++){const p=c.getWorldPosition(new THREE.Vector3());p.y+=i*.16;emet(p,'#f1ede6',.6);}
           u.halo.getWorldPosition(_q);for(let i=0;i<9;i++)etincelle(_q);}}}
-    if(u.rideaux)majHangar(b,u,dt);if(u.gruesPort)majPort(b,u,dt);if(u.cabines)majAscenseur(b,u,dt);}
+    if(u.rideaux)majHangar(b,u,dt);if(u.gruesPort)majPort(b,u,dt);if(u.cabines)majAscenseur(b,u,dt);if(u.foret)majForeuse(b,u,dt);if(u.parabole)majTour(b,u,dt);}
   for(const e of ETIN){if(!e.s.visible)continue;e.t-=dt;if(e.t<=0){e.s.visible=false;continue;}e.v.y-=7*dt;e.s.position.addScaledVector(e.v,dt);e.s.material.opacity=Math.min(1,e.t*2.5);}}
 // ---------------------------------------------------------------- bâtiments assemblés avec plusieurs modèles
 const mat3=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.85},o||{}));
@@ -590,7 +631,34 @@ function teinte(o,col){o.traverse(m=>{if(!m.isMesh||!m.material.map)return;const
     g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.flipY=m.material.map.flipY;const M=m.material.clone();M.map=t;TEINTES[k]=M;}
   m.material=TEINTES[k];});return o;}
 const PADS=[-2.6,0,2.6],PLACES=[];for(let y=0;y<3;y++)for(let j=0;j<4;j++)for(let i=0;i<2;i++)PLACES.push([-3.45+i*1.0,y*.55,-3.35+j*.98]);
+const DECK=2.62;   // hauteur du pont d'envol des tours logistiques
 const EQUIPE_BAT={
+  separ(o){o.add(modeleNoeud('separ'));},fusion_t(o){o.add(modeleNoeud('fusion_t'));},passage(o){o.add(modeleNoeud('passage'));},
+  // foreuse : un trépan d'engrenages empilés qui descend dans le gisement en tournant, sous un chevalement
+  foreuse(o,anim){const X=-.45,Z=-.45,gris=mat3(0x5b5f78);
+    const trou=new THREE.Mesh(new THREE.CircleGeometry(.92,14),mat3(0x1d1713));trou.rotation.x=-Math.PI/2;trou.position.set(X,.03,Z);o.add(trou);
+    const bord=new THREE.Mesh(new THREE.TorusGeometry(.95,.1,5,14),mat3(0x8d8a86));bord.rotation.x=Math.PI/2;bord.position.set(X,.05,Z);bord.castShadow=true;o.add(bord);
+    o.add(pose('sk:structure_detailed',2.7,2.7,X,0,Z));
+    const tete=new THREE.Group();tete.position.set(X,0,Z);o.add(tete);const rot=new THREE.Group();tete.add(rot);
+    const arbre=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,2.6,8),gris);arbre.position.y=2.1;arbre.castShadow=true;rot.add(arbre);
+    for(let i=0;i<6;i++){const c=clone('fk:cog-c'),t=.45+i*.24;c.scale.set(t,1.1,t);c.position.y=.14+i*.24;c.rotation.y=i*.32;c.traverse(m=>{if(m.isMesh)m.material=i%2?mat3(0xf0a83a):mat3(0x9ea3b8);});rot.add(c);}
+    const moteur=new THREE.Mesh(new THREE.BoxGeometry(.8,.5,.8),mat3(0xf0a83a));moteur.position.y=2.95;moteur.castShadow=true;tete.add(moteur);
+    const capot=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.5),gris);capot.position.y=3.28;tete.add(capot);
+    for(const x of [-1,1]){const g=new THREE.Mesh(new THREE.BoxGeometry(.12,4.1,.12),gris);g.position.set(X+x*.52,2.05,Z);g.castShadow=true;o.add(g);}
+    const lin=new THREE.Mesh(new THREE.BoxGeometry(1.5,.16,.4),mat3(0xe9e9ef));lin.position.set(X,4.12,Z);lin.castShadow=true;o.add(lin);
+    o.add(pose('fk:machine-window',1.3,1.5,1.3,0,-1.05));
+    const tr=pose('fk:hopper-high-round',1.05,1.05,.5,.3,1.0);o.add(tr);
+    const tube=pose('fk:pipe-large',.42,.42,0,0,0);tube.children[0].scale.y*=2.6;tube.position.set(.02,1.35,.62);tube.rotation.set(.75,0,-.75);o.add(tube);
+    const t=new THREE.Group();t.add(tapisDroit(2,true,false),new THREE.Mesh(geoBande(0,2),MAT_BANDE));t.position.set(.5,0,1.5);o.add(t);
+    const feu=pose('fk:warning-traffic',.42,.42,-1.65,0,1.6);o.add(feu);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.set(1.3,1.3,1);h.position.set(-1.65,1.72,1.6);o.add(h);const lampe=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),new THREE.MeshBasicMaterial({color:0x4dff88}));lampe.position.copy(h.position);o.add(lampe);
+    anim.foret={tete,rot,feu:h.material,lampe:lampe.material};},
+  // tour logistique : un silo, un pont d'envol à deux places et un mât avec sa parabole
+  tour(o,anim){const p=clone('sk:platform_high'),b=boite(p);p.scale.set(4.9,DECK,4.9);p.position.set(-(b.min.x+b.max.x)/2*4.9,0,-(b.min.z+b.max.z)/2*4.9);o.add(p);
+    o.add(pose('sk:structure_closed',2.3,2.3,0,0,0));for(let i=0;i<3;i++)o.add(pose('sk:structure_detailed',1.05,1.05,0,DECK-.1+i*1.04,0));
+    const par=pose('sk:satelliteDish',1.5,1.5,0,DECK+3.05,0);o.add(par);anim.parabole=par;
+    for(const [x,c] of [[1.55,0xf0a83a],[-1.55,0x4f9be8]]){const a=new THREE.Mesh(new THREE.RingGeometry(.62,.74,20),mat3(c));a.rotation.x=-Math.PI/2;a.position.set(x,DECK+.03,0);a.receiveShadow=true;o.add(a);}
+    ['a','b','c'].forEach((k,i)=>o.add(pose('wc:cargo-container-'+k,.62,1.24,[-1.6,-1.6,1.6][i],0,[-.9,.7,.1][i])));
+    const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,color:0xff6a50,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));h.position.set(0,DECK+4.6,0);h.scale.set(1.4,1.4,1);o.add(h);anim.feuTour=h.material;},
   // hangar : entrepôt fermé, trois portes, une aire d'envol par drone, et le stock empilé dehors
   depot(o,anim){anim.rideaux=[-.7,1,2.7].map(x=>{const cadre=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.6,.12),mat3(0x4d5064));cadre.position.set(x,.8,.12);cadre.castShadow=true;o.add(cadre);
       const fond=new THREE.Mesh(new THREE.PlaneGeometry(1.24,1.42),mat3(0x17181f));fond.position.set(x,.72,.185);o.add(fond);
@@ -608,7 +676,7 @@ const EQUIPE_BAT={
   site(o,anim){const Y=.57;anim.cabines=[];
     for(let i=0;i<3;i++)o.add(pose('sk:structure_diagonal',3.64,3.64,0,i*3.6,0));   // pied renforcé
     for(const a of [0,1,2,3]){const q=new THREE.Group();q.rotation.y=a*Math.PI/2;o.add(q);
-      for(let i=0;i<4;i++){const c=clone('fk:conveyor-stripe-sides');c.position.set(0,Y,6.6-i);c.rotation.y=Math.PI/2;const p=new THREE.Group();p.position.set(0,Y,6.6-i);c.position.set(0,0,0);c.rotation.y=0;p.add(c);const b=new THREE.Mesh(geoBande(2,0),MAT_BANDE);p.add(b);q.add(p);}
+      for(let i=0;i<4;i++){const c=clone('fk:conveyor-stripe-sides');const p=new THREE.Group();p.position.set(0,Y,6.6-i);c.position.set(0,0,0);c.rotation.y=0;p.add(c);const b=new THREE.Mesh(geoBande(2,0),MAT_BANDE);p.add(b);q.add(p);}
       const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,86,.16),mat3(0x5a5d70));rail.position.set(0,43+Y,2.02);q.add(rail);
       const cab=pose('sk:monorail_trainBox',1.3,1.5,0,0,2.85);q.add(cab);const caisse=pose('fk:box-large',.62,.62,0,Y+.42,6.8);q.add(caisse);
       anim.cabines.push({cab,caisse,t0:a*5.5});
@@ -631,13 +699,41 @@ function majAscenseur(b,u,dt){const k=energie.k;b.tAsc=(b.tAsc||0)+dt*k;
   for(const c of u.cabines){const t=(b.tAsc+c.t0)%22;   // la caisse sort du quai, la cabine la prend, monte, redescend
     const zc=t<3.4?7.2-t*1.12:3.4;c.caisse.visible=t<3.7;c.caisse.position.z=zc;
     const Y=.57;let y=Y;if(t>4.5&&t<20.5){const p=(t-4.5)/16;y=Y+78*lisse(p<.55?p/.55:Math.max(0,1-(p-.55)/.45));}c.cab.position.y=y;}}
+const VERT=new THREE.Color(0x4dff88),ORANGE=new THREE.Color(0xffa030),ROUGE=new THREE.Color(0xff4030);
+function majForeuse(b,u,dt){const F=u.foret,k=energie.k,va=b.vitrine?k>.05:b.actif;b.regime=(b.regime||0)+((va?k:0)-(b.regime||0))*Math.min(1,dt*2);
+  F.rot.rotation.y-=dt*b.regime*5;b.tFor=((b.tFor==null?b.x*.7:b.tFor)+dt*b.regime)%6;const t=b.tFor;F.tete.position.y=t<4?.55-1.0*lisse(t/4):-.45+1.0*lisse((t-4)/2);   // 4 s de forage, 2 s de remontée
+  F.feu.color.copy(va?VERT:k<=.05?ROUGE:ORANGE);F.feu.opacity=.8;F.lampe.color.copy(F.feu.color);}
+function tourneVers(o,a,v,dt){a-=o.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));o.rotation.y+=a*Math.min(1,dt*v);}
+function voleVers(d,but,vm,dt){const p=d.o.position,dx=but.x-p.x,dy=but.y-p.y,dz=but.z-p.z,L=Math.hypot(dx,dy,dz);d.v+=(Math.min(vm,.4+L*1.5)-d.v)*Math.min(1,dt*2);const q=d.v*dt;
+  if(Math.hypot(dx,dz)>.4)tourneVers(d.o,Math.atan2(dx,dz)+Math.PI,2.5,dt);if(L<=q+.02){p.copy(but);return true;}p.x+=dx/L*q;p.y+=dy/L*q;p.z+=dz/L*q;return false;}
+// tours logistiques : le cargo de chaque tour porte un conteneur à la tour suivante, puis rentre à vide
+function majTour(b,u,dt){u.parabole.rotation.y+=dt*.5*Math.min(1,energie.k);u.feuTour.opacity=Math.pow(Math.max(0,Math.sin(temps*2+b.x)),3)*.9;
+  const place=(t,co)=>new THREE.Vector3(t.x+2.5+DZ[t.d]*co,HPAD()+DECK,t.z+2.5-DX[t.d]*co),cap=Math.atan2(DX[b.d],DZ[b.d])+Math.PI;const tours=bats.filter(t=>t.t=='tour'&&t.pret);
+  if(!b.drones){const n=tours.indexOf(b),gg=new THREE.Group();S.add(gg);gg.position.copy(place(b,1.55));gg.rotation.y=cap;const caisse=pose('wc:cargo-container-'+['a','b','c'][n%3],.68,1.36,0,0,0);caisse.visible=false;S.add(caisse);
+    const d={o:gg,caisse,role:'dCar',n,etat:'pose',t:2+n*3,v:0,laisse:0};habilleDrone(d);b.drones=[d];}
+  const d=b.drones[0],p=d.o.position,alt=11+d.n*1.6,home=place(b,1.55);d.t-=dt;
+  if(d.but&&!tours.includes(d.but)&&['charge','monte','va','descend','livre'].includes(d.etat)){d.caisse.visible=false;d.etat='rentre';}
+  const cible=d.but&&place(d.but,-1.55);
+  if(d.etat=='pose'){tourneVers(d.o,cap,3,dt);if(d.t<=0&&energie.k>.05&&tours.length>1){d.but=tours[(tours.indexOf(b)+1)%tours.length];d.etat='charge';d.t=2.6;d.laisse=0;}}
+  else if(d.etat=='charge'){const e=lisse(Math.max(0,Math.min(1,(2.6-d.t)/1.8)));d.caisse.visible=true;d.caisse.scale.y=Math.max(.02,e);d.caisse.position.copy(home);d.caisse.rotation.y=d.o.rotation.y;if(d.t<=0){d.etat='monte';d.v=0;}}
+  else if(d.etat=='monte'){if(voleVers(d,{x:home.x,y:alt,z:home.z},3,dt))d.etat='va';}
+  else if(d.etat=='va'){if(voleVers(d,{x:cible.x,y:alt,z:cible.z},8,dt))d.etat='descend';}
+  else if(d.etat=='descend'){tourneVers(d.o,Math.atan2(DX[d.but.d],DZ[d.but.d])+Math.PI,3,dt);if(voleVers(d,cible,2.6,dt)){d.etat='livre';d.t=1.2;}}
+  else if(d.etat=='livre'){if(d.t<=0){d.etat='remonte';d.laisse=1;d.v=0;}}
+  else if(d.etat=='remonte'){if(voleVers(d,{x:cible.x,y:alt+.8,z:cible.z},3,dt))d.etat='rentre';}
+  else if(d.etat=='rentre'){if(voleVers(d,{x:home.x,y:alt+.8,z:home.z},8,dt))d.etat='atterrit';}
+  else if(d.etat=='atterrit'){tourneVers(d.o,cap,3,dt);if(voleVers(d,home,2.6,dt)){d.etat='pose';d.t=2+rnd()*3;}}
+  if(['monte','va','descend','livre'].includes(d.etat)&&d.caisse.visible){d.caisse.scale.y=1;d.caisse.position.copy(p);d.caisse.rotation.y=d.o.rotation.y;}
+  if(d.laisse>0){d.laisse-=dt*.6;d.caisse.scale.y=Math.max(.02,lisse(d.laisse));if(d.laisse<=0)d.caisse.visible=false;}   // le conteneur descend dans le silo
+  animeDrone(d,dt);}
+
 // ---------------------------------------------------------------- drones et véhicules au choix
-const ROLES={dBat:['Drone','Construction','Porte les caisses sur les chantiers'],dEnt:['Drone','Entretien','Visite et répare les bâtiments'],dTra:['Drone','Transport','Livre des caisses aux usines'],
+const ROLES={dBat:['Drone','Construction','Porte les caisses sur les chantiers'],dEnt:['Drone','Entretien','Visite et répare les bâtiments'],dTra:['Drone','Transport','Livre des caisses aux usines'],dCar:['Drone','Cargo des tours','Porte un conteneur de tour en tour'],
   vMat:['Véhicule','Matériaux','Livre les matériaux des chantiers'],vTer:['Véhicule','Terrassement','Prépare le sol des chantiers'],vEnt:['Véhicule','Renfort','Troisième équipe de chantier']};
-const COUL_ROLE={dBat:0xffb02e,dEnt:0x4f9be8,dTra:0x47b872};
-const CAT_DRONES=[['drone','Drone à hélices (assemblé)'],['sk:craft_speederA','Speeder A'],['sk:craft_speederB','Speeder B'],['sk:craft_speederC','Speeder C'],['sk:craft_speederD','Speeder D'],['sk:craft_racer','Racer'],['sk:craft_cargoA','Cargo A'],['sk:craft_cargoB','Cargo B'],['sk:craft_miner','Mineur']];
+const COUL_ROLE={dBat:0xffb02e,dEnt:0x4f9be8,dTra:0x47b872,dCar:0xf0683a};
+const CAT_DRONES=[['drone','Drone à hélices (assemblé)'],['cargo','Drone cargo (assemblé)'],['sk:craft_speederA','Speeder A'],['sk:craft_speederB','Speeder B'],['sk:craft_speederC','Speeder C'],['sk:craft_speederD','Speeder D'],['sk:craft_racer','Racer'],['sk:craft_cargoA','Cargo A'],['sk:craft_cargoB','Cargo B'],['sk:craft_miner','Mineur']];
 const CAT_VEHIC=[['ck:truck-flat','Pick-up à plateau'],['ck:truck','Pick-up'],['ck:tractor-shovel','Tractopelle'],['ck:tractor','Tracteur'],['ck:delivery','Fourgon de livraison'],['ck:delivery-flat','Camion à plateau'],['ck:garbage-truck','Camion-benne'],['ck:van','Van'],['ck:suv','Tout-terrain'],['ck:firetruck','Camion de pompiers'],['sk:rover','Rover']];
-const DEFAUT={dBat:'drone',dEnt:'drone',dTra:'drone',vMat:'ck:truck-flat',vTer:'ck:tractor-shovel',vEnt:'ck:truck'};
+const DEFAUT={dBat:'drone',dEnt:'drone',dTra:'drone',dCar:'cargo',vMat:'ck:truck-flat',vTer:'ck:tractor-shovel',vEnt:'ck:truck'};
 const CHOIX=Object.assign({},DEFAUT);
 try{const c=JSON.parse(localStorage.getItem('usine10.choix')||'{}');for(const k in DEFAUT)if((k[0]=='d'?CAT_DRONES:CAT_VEHIC).some(m=>m[0]==c[k]))CHOIX[k]=c[k];}catch(e){}
 // une pièce de Kenney ramenée à une taille donnée (plus grande dimension) et centrée
@@ -659,7 +755,19 @@ function fabriqueDrone(col){const g=new THREE.Group(),gris=mat3(0x5b5f78),clair=
     const flou=new THREE.Mesh(new THREE.CircleGeometry(.33,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));flou.rotation.x=-Math.PI/2;flou.position.set(x,.675,z);g.add(flou);
     helices.push({axe,flou,sens:x*z>0?1:-1});}
   g.userData.helices=helices;return g;}
-function modeleDrone(k,role){if(k=='drone')return fabriqueDrone(COUL_ROLE[role]||0xffb02e);const o=clone(k),q=boite(o);o.scale.multiplyScalar(1.5/(q.max.x-q.min.x));const b=boite(o);o.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);const g=new THREE.Group();g.add(o);return g;}
+// drone cargo : six hélices sur un châssis haut sur pattes, le conteneur s'accroche dessous
+function fabriqueCargo(col){const g=new THREE.Group(),gris=mat3(0x5b5f78),clair=mat3(0xe9e9ef),coul=mat3('#'+col.toString(16).padStart(6,'0')),helices=[];
+  const bloc=(w,h,l,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b;};
+  bloc(.5,.16,1.75,0,.72,0,clair);bloc(.34,.12,1.3,0,.86,.1,coul);bloc(.4,.26,.34,0,.86,-.72,coul);const vit=bloc(.32,.13,.06,0,.89,-.9,new THREE.MeshBasicMaterial({color:0x8fe3ff}));vit.castShadow=false;
+  for(const s of [-.17,.17]){const c=piece(clone('ss:container-flat'),.62),v=boite(c).getSize(new THREE.Vector3());if(v.x>v.z)c.rotation.y=Math.PI/2;c.position.set(s*1.05,1.0,.32);c.scale.setScalar(.8);g.add(c);}
+  for(const z of [-.62,.62])for(const x of [-.46,.46]){bloc(.07,.7,.07,x,.35,z,gris);bloc(.16,.05,.22,x,.025,z,gris);}
+  for(const z of [-.82,0,.82]){bloc(1.5,.07,.1,0,.8,z,gris);for(const x of [-.78,.78]){const m=piece(clone('fk:piston-thin-round'),.24);m.position.set(x,.84,z);g.add(m);
+    const an=new THREE.Mesh(new THREE.TorusGeometry(.37,.034,5,14),coul);an.rotation.x=Math.PI/2;an.position.set(x,.9,z);an.castShadow=true;g.add(an);helices.push(helice(g,x,.97,z,.64,clair));}}
+  g.userData.helices=helices;return g;}
+function helice(g,x,y,z,t,m){const pal=MOD['ci:windmill'].getObjectByName('blades').clone(true);pal.position.set(0,0,0);pal.rotation.set(0,0,0);pal.traverse(o=>{if(o.isMesh)o.material=m;});
+  const p=piece(pal,t),axe=new THREE.Group();p.rotation.z=Math.PI/2;axe.add(p);axe.position.set(x,y,z);g.add(axe);
+  const flou=new THREE.Mesh(new THREE.CircleGeometry(t*.53,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));flou.rotation.x=-Math.PI/2;flou.position.set(x,y+.005,z);g.add(flou);return {axe,flou,sens:x*(z||1)>0?1:-1};}
+function modeleDrone(k,role){if(k=='cargo')return fabriqueCargo(COUL_ROLE[role]||0xf0683a);if(k=='drone')return fabriqueDrone(COUL_ROLE[role]||0xffb02e);const o=clone(k),q=boite(o);const cargo=role=='dCar';o.scale.multiplyScalar((cargo?2.1:1.5)/(q.max.x-q.min.x));const b=boite(o);o.position.set(-(b.min.x+b.max.x)/2,(cargo?.6:0)-b.min.y,-(b.min.z+b.max.z)/2);const g=new THREE.Group();g.add(o);if(cargo)for(const x of [-.46,.46])for(const z of [-.5,.5]){const j=new THREE.Mesh(new THREE.BoxGeometry(.07,.75,.07),mat3(0x5b5f78));j.position.set(x,.37,z);j.castShadow=true;g.add(j);}return g;}
 function habilleDrone(d){if(d.corps)d.o.remove(d.corps);d.corps=modeleDrone(CHOIX[d.role],d.role);d.o.add(d.corps);}
 // les hélices se lancent avant le décollage et s'arrêtent après l'atterrissage ; le drone penche vers l'avant quand il file
 function animeDrone(d,dt){const p=d.o.position,vh=d.px==null?0:Math.hypot(p.x-d.px,p.z-d.pz)/Math.max(dt,.001);d.px=p.x;d.pz=p.z;
@@ -711,7 +819,7 @@ function ile(){const V={vitrine:true};
   poseBat('foreuse',19,22,1,true);tracer([[23,23],[30,23]]);
   poseBras(30,22,0);poseBat('fonderie',28,17,1,true);poseBras(33,19,1);
   poseBras(30,24,2);poseBat('fonderie',28,25,1,true);poseBras(33,27,1);
-  tracer([[34,23],[40,23]]);tracer([[34,19],[34,22]]);tracer([[34,27],[34,24]]);poseBras(41,23,1);
+  poseBat('fusion_t',34,23,1,true);tracer([[34,23],[40,23]]);tracer([[34,19],[34,22]]);tracer([[34,27],[34,24]]);poseBras(41,23,1);
   poseBat('asm1',42,21,1,true,{rec:'engrenage'});poseBras(47,23,1);tracer([[48,23],[51,23]]);poseBras(52,23,1);
   poseBat('asm1',53,21,1,true,{rec:'paquet1'});poseBras(58,23,1);tracer([[59,23],[61,23]]);poseBras(62,23,1);
   poseBat('lab',63,21,1,true);
@@ -723,8 +831,12 @@ function ile(){const V={vitrine:true};
   // le reste, posé pour juger son allure
   poseProche('foreuse',10,31,1,true,V);poseProche('foreuse',8,44,1,true,V);
   poseProche('foret',11,57,1,true,V);poseProche('stock',40,30,1,true,V);
-  for(const [t,x] of [['fusion_t',40],['separ',42],['passage',44],['poteau',46],['pylone',48],['conduite',50]])poseProche(t,x,36,1,true,V);
-  poseProche('tour',60,46,1,true,V);
+  for(const [t,x] of [['poteau',39],['pylone',41],['conduite',43]])poseProche(t,x,46,1,true,V);
+  // boucle de démonstration : un séparateur, trois croisements, un fusionneur, et des marchandises qui tournent en rond
+  poseBat('separ',43,39,1);poseBat('fusion_t',48,39,1);for(const z of [37,39,41])poseBat('passage',45,z,1);
+  tracer([[39,39],[50,39],[50,35],[45,35],[45,43],[39,43],[39,40]]);tracer([[43,38],[43,37],[48,37],[48,38]]);tracer([[43,40],[43,41],[48,41],[48,40]]);
+  [[40,39],[42,39],[44,39],[46,39],[49,39],[50,38],[50,36],[48,35],[46,35],[44,37],[44,41],[47,41],[43,43],[41,43],[39,42]].forEach(([x,z],i)=>placeSurTapis(tapis.get(cle(x,z)),['lingot','engrenage','plaque','paquet1','beton'][i%5],.3));
+  poseProche('tour',58,44,2,true,V);poseProche('tour',74,62,2,true,V);
   poseProche('eol',64,14,2,true,V);poseProche('eol',70,14,2,true,V);poseProche('eol',76,15,2,true,V);poseProche('eol',58,15,2,true,V);
   poseProche('solaire',71,21,2,true,V);poseProche('solaire',78,21,2,true,V);poseProche('batt',85,21,2,true,V);poseProche('batt',85,25,2,true,V);
   poseProche('genb',66,28,2,true,V);poseProche('vapeur',72,28,2,true,V);poseProche('pompe',28,72,2,true,V);
@@ -732,7 +844,7 @@ function ile(){const V={vitrine:true};
   poseProche('fab',66,48,2,true,V);poseProche('raff',75,48,2,true,V);poseProche('puits',95,50,2,true,V);poseProche('puits',99,50,2,true,V);
   poseProche('geo',99,21,2,true,V);
   poseProche('minu',78,8,2,true,V);poseProche('enrich',85,9,2,true,V);poseProche('fission',92,13,2,true,V);
-  poseProche('mint',129,79,2,true,V);
+  poseProche('mint',129,79,2,true,V);poseProche('tour',122,80,2,true,V);
   poseProche('fusionC',102,34,2,true,V);
   const port=poseProche('port',38,73,2,true,V);
   poseProche('site',113,29,2,true,V);
@@ -750,11 +862,11 @@ function ile(){const V={vitrine:true};
 // ---------------------------------------------------------------- interface
 let outil=null,dir=1,fantome=null,catAct='usi';
 const VIGN={};
-function vignettes(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(120,120);r.outputEncoding=THREE.sRGBEncoding;
+function vignettes(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(200,200);r.outputEncoding=THREE.sRGBEncoding;
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x887766,.8));const l=new THREE.DirectionalLight(0xffffff,.9);l.position.set(-3,6,4);sc.add(l);
   const c=new THREE.PerspectiveCamera(28,1,.1,400);
   const liste=[['tapis'],['bras'],...Object.keys(TYPES).map(k=>[k])];
-  for(const [k] of liste){let o;if(k=='tapis')o=ajuste(clone('fk:conveyor-stripe-sides'),1,1);else if(k=='bras'){o=clone('fk:robot-arm-a');o.getObjectByName('element-b').rotation.x=.5;o.getObjectByName('element-d').rotation.x=1;o=ajuste(o,1,1);}
+  for(const [k] of liste){let o;if(k=='tapis'){o=new THREE.Group();o.add(tapisDroit(1,true,true),new THREE.Mesh(geoBande(3,1),MAT_BANDE));}else if(k=='bras'){o=clone('fk:robot-arm-a');o.getObjectByName('element-b').rotation.x=.5;o.getObjectByName('element-d').rotation.x=1;o=ajuste(o,1,1);}
     else o=modeleBat(k,2);
     sc.add(o);const b=boite(o);const s=b.getSize(new THREE.Vector3()).length();const ce=b.getCenter(new THREE.Vector3());
     c.position.set(ce.x+s*.75,ce.y+s*.85,ce.z+s*1.1);c.lookAt(ce);r.render(sc,c);VIGN[k]=r.domElement.toDataURL();sc.remove(o);}
@@ -774,7 +886,7 @@ function ficheType(k,el){ficheEl.innerHTML=htmlFiche(k);ficheEl.style.display='b
 function choisir(k){outil=k;barre();if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.1:0;
   if(k&&k!='demolir'){fantome=modeleFantome(k);S.add(fantome);}}
 function modeleFantome(k){let o;
-  if(k=='tapis'){o=new THREE.Group();const t=clone('fk:conveyor-stripe-sides');t.position.set(.5,0,.5);o.add(t);o.userData.t=t;}
+  if(k=='tapis'){o=new THREE.Group();const t=new THREE.Group();t.add(tapisDroit(1,false,false));const bd=new THREE.Mesh(geoBande(3,1),MAT_BANDE);t.add(bd);t.position.set(.5,0,.5);o.add(t);o.userData.t=t;}
   else if(k=='bras'){o=new THREE.Group();const b=clone('fk:robot-arm-a');b.scale.setScalar(SA);b.position.set(.5,0,.5);b.getObjectByName('element-b').rotation.x=POSE_HAUT[0];b.getObjectByName('element-d').rotation.x=POSE_HAUT[1];o.add(b);o.userData.t=b;}
   else{o=new THREE.Group();const m=modeleBat(k,dir);const [w,h]=emprise(k,dir);m.position.set(w/2,0,h/2);o.add(m);o.userData.t=m;}
   const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,3),new THREE.MeshBasicMaterial({color:0xf6c445,depthTest:false}));fl.renderOrder=6;fl.rotation.x=-Math.PI/2;o.add(fl);o.userData.fl=fl;
@@ -787,29 +899,67 @@ function oriente(){if(!fantome)return;if(outil=='tapis'){fantome.userData.t.rota
 document.querySelectorAll('#essai span').forEach(e=>e.onclick=()=>{
   if(e.dataset.v){const b=bats.find(b=>b.t==e.dataset.v);if(b)Object.assign(vue,{x:b.x+b.w/2,z:b.z+b.h/2,dist:{depot:32,port:46,site:75}[b.t]||20,yaw:{depot:.75,port:.25,site:.6}[b.t]||.35,pitch:{depot:.6,port:.6,site:.36}[b.t]||.8});}
   else{courant=+e.dataset.c;document.querySelectorAll('#essai [data-c]').forEach(o=>o.classList.toggle('on',o==e));}});
+// ---------------------------------------------------------------- vitrine : chaque modèle à sa place sur la carte, avec un avis
+const AVIS={};try{Object.assign(AVIS,JSON.parse(localStorage.getItem('usine10.avis')||'{}'));}catch(e){}
+let EXPO=null,vueAvant=null,orbite=true;const elVis=document.getElementById('visite'),elListe=document.getElementById('liste'),elNote=document.getElementById('viNote');
+function construitExpo(){const E=[],ou=(x,z,dist,y)=>()=>({x,z,dist,y:y||0});const cat=Object.fromEntries(CATS);
+  E.push({k:'tapis',n:'Tapis droit',g:cat.log,m:'conveyor-long-stripe-sides-part (Factory Kit)',ou:ou(37,23.5,9)},{k:'virage',n:'Tapis en virage',g:cat.log,m:'conveyor-stripe-corner (Factory Kit)',ou:ou(50.5,35.5,8)},{k:'bras',n:'Bras articulé',g:cat.log,m:'robot-arm-a (Factory Kit)',ou:ou(41.5,23.5,7)});
+  for(const [c,nc] of CATS)for(const k in TYPES){const T=TYPES[k];if(T.cat!=c)continue;const m=T.mod||[...new Set((T.p||[]).map(p=>p[0].slice(3)))].join(', ');
+    if(NOEUDS.includes(k)){const b=[...tapis.values()].filter(b=>b.noeud==k&&b.x>40)[0];if(b)E.push({k,n:T.nom,g:nc,m:'conveyor-stripe-cross, arrow, arrow-rounded (Factory Kit)',ou:ou(b.x+.5,b.z+.5,8)});continue;}
+    const l=bats.filter(b=>b.t==k),b=l.find(b=>!b.vitrine)||l[0];if(b)E.push({k,n:T.nom,g:nc,m,ou:ou(b.x+b.w/2,b.z+b.h/2,k=='site'?62:Math.max(6,Math.hypot(b.w,b.h,Math.min(b.haut,16))*2.35),Math.min(b.haut,k=='site'?18:16)*.38)});}
+  for(const r in ROLES){const dr=r[0]=='d';E.push({k:r,n:ROLES[r][0]+' : '+ROLES[r][1].toLowerCase(),g:'Drones et véhicules',m:()=>nomDe(CHOIX[r]),img:()=>imgDe(CHOIX[r],dr?r:''),ou:()=>{const o=dr?bats.filter(b=>b.drones).flatMap(b=>b.drones).find(d=>d.role==r):vehicules.find(v=>v.role==r);if(!o)return {x:50,z:53,dist:20,y:0};const p=(o.o&&dr?o.o:o.g).position;return {x:p.x,z:p.z,dist:9,y:p.y+.4};}});}
+  for(const [k,n] of [['wc:ship-cargo-a','Cargo du port'],['wc:boat-tug-a','Remorqueur'],['wc:boat-fishing-small','Barque de pêche'],['wc:buoy','Bouée']]){const b=bateaux.find(b=>b.k==k);if(b)E.push({k,n,g:'Mer',m:k.slice(3)+' (Watercraft Kit)',ou:()=>({x:b.g.position.x,z:b.g.position.z,dist:k=='wc:ship-cargo-a'?26:11,y:.5})});}
+  for(const t in GIS){const c=[...gis].filter(e=>e[1]==t).map(e=>e[0].split(',').map(Number)).sort((a,b)=>a[0]-b[0]);if(!c.length)continue;const libre=c.filter(([x,z])=>!occupe.has(cle(x,z))),q=(libre.length?libre:c)[(libre.length||c.length)>>1];E.push({k:'gis_'+t,n:'Gisement : '+GIS[t].nom,g:'Nature',m:'cailloux et sol peints par le jeu',ou:ou(q[0]+.5,q[1]+.5,15)});}
+  const foret=[...occupe].filter(e=>e[1].type=='arbre').map(e=>e[0].split(',').map(Number));let best=null,bn=0;for(let i=0;i<foret.length;i+=9){const [x,z]=foret[i],n=foret.filter(f=>Math.abs(f[0]-x)<5&&Math.abs(f[1]-z)<5).length;if(n>bn){bn=n;best=foret[i];}}
+  if(best)E.push({k:'foret_n',n:'Forêt',g:'Nature',m:'arbres, buissons et rochers (Nature Kit)',ou:ou(best[0],best[1],26,1)});
+  E.push({k:'falaises',n:'Falaises',g:'Nature',m:'cliff_block_rock (Nature Kit)',ou:ou(60,5,34,1)},{k:'rivage',n:'Plage et mer',g:'Nature',m:'peintes par le jeu',ou:ou(30,80,34)});return E;}
+function gardeAvis(){try{localStorage.setItem('usine10.avis',JSON.stringify(AVIS));}catch(e){}}
+function montre(i){const n=EXPO.length;visite.i=(i+n)%n;const e=EXPO[visite.i],v=e.ou();Object.assign(vue,{dist:v.dist,pitch:.62});orbite=true;
+  document.getElementById('viNom').innerHTML=`${e.n}<small>${e.g} · ${visite.i+1} / ${n} · ${typeof e.m=='function'?e.m():e.m}</small>`;elNote.value=(AVIS[e.k]||{}).note||'';boutonsAvis();}
+function boutonsAvis(){const a=AVIS[EXPO[visite.i].k]||{};document.getElementById('viOk').classList.toggle('on',a.v=='ok');document.getElementById('viKo').classList.toggle('on',a.v=='ko');}
+function note(v){const k=EXPO[visite.i].k,a=AVIS[k]=AVIS[k]||{};a.v=a.v==v?'':v;gardeAvis();boutonsAvis();}
+function ouvreVisite(i){photosChoix();if(!EXPO)EXPO=construitExpo();if(!visite){vueAvant=Object.assign({},vue);visite={i:0};if(outil)choisir(null);}document.body.classList.add('envisite');elVis.style.display='block';elListe.classList.remove('ouvert');montre(i);}
+function fermeVisite(){visite=null;Object.assign(vue,vueAvant,{y:0});document.body.classList.remove('envisite');elVis.style.display='none';elListe.classList.remove('ouvert');}
+function majVisite(dt){if(!visite)return;const v=EXPO[visite.i].ou();vue.x=v.x;vue.z=v.z;vue.y=v.y;if(orbite)vue.yaw+=dt*.22;}
+function dessineListe(){const G={};EXPO.forEach((e,i)=>(G[e.g]=G[e.g]||[]).push([e,i]));const ok=EXPO.filter(e=>(AVIS[e.k]||{}).v=='ok').length,ko=EXPO.filter(e=>(AVIS[e.k]||{}).v=='ko').length;
+  document.getElementById('liBilan').textContent=`${EXPO.length} éléments : ${ok} ça va, ${ko} à revoir, ${EXPO.length-ok-ko} sans avis. Clique une image pour la voir en 3D sur la carte.`;const net=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  document.getElementById('liCorps').innerHTML=Object.entries(G).map(([g,l])=>`<h3>${g}</h3><div class="g">${l.map(([e,i])=>{const a=AVIS[e.k]||{},im=e.img?e.img():VIGN[e.k]||VCHOIX[e.k];return `<div class="c ${a.v||''}" data-i="${i}">${im?`<img alt="" src="${im}">`:''}<div>${e.n}</div>${a.note?`<i>${net(a.note)}</i>`:''}</div>`;}).join('')}</div>`).join('');}
+document.getElementById('btVitrine').onclick=()=>{ouvreVisite(0);dessineListe();elListe.classList.add('ouvert');};
+document.getElementById('viListe').onclick=()=>{dessineListe();elListe.classList.add('ouvert');};
+document.getElementById('viP').onclick=()=>montre(visite.i-1);document.getElementById('viS').onclick=()=>montre(visite.i+1);document.getElementById('viFin').onclick=fermeVisite;document.getElementById('liFerme').onclick=fermeVisite;
+document.getElementById('viOk').onclick=()=>note('ok');document.getElementById('viKo').onclick=()=>note('ko');
+elNote.oninput=()=>{const k=EXPO[visite.i].k;(AVIS[k]=AVIS[k]||{}).note=elNote.value;gardeAvis();};for(const t of ['keydown','keyup'])elNote.addEventListener(t,e=>e.stopPropagation());
+elListe.onclick=e=>{const c=e.target.closest('.c');if(c)ouvreVisite(+c.dataset.i);};
+function copie(t,b,nom){const ok=x=>{b.textContent=x;setTimeout(()=>b.textContent=nom,1800);},secours=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const o=document.execCommand('copy');a.remove();ok(o?'Copié':'Copie refusée');};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>ok('Copié'),secours);else secours();}
+document.getElementById('liCopie').onclick=e=>{const l=v=>EXPO.filter(x=>(AVIS[x.k]||{}).v==v).map(x=>'- '+x.n+(AVIS[x.k].note?' : '+AVIS[x.k].note:'')).join('\n')||'- rien';
+  const seuls=EXPO.filter(x=>AVIS[x.k]&&!AVIS[x.k].v&&AVIS[x.k].note).map(x=>'- '+x.n+' : '+AVIS[x.k].note).join('\n');copie(`À revoir :\n${l('ko')}\n\nÇa va :\n${l('ok')}${seuls?'\n\nNotes :\n'+seuls:''}`,e.target,'Copier mon avis');};
+addEventListener('keydown',e=>{if(!visite||e.target==elNote&&e.key!='Escape')return;if(e.key=='Escape')fermeVisite();else if(e.key=='ArrowRight')montre(visite.i+1);else if(e.key=='ArrowLeft')montre(visite.i-1);else return;e.stopImmediatePropagation();},true);
 // ---------------------------------------------------------------- écran de choix
 const VCHOIX={};let roleAct='dBat';const elChoix=document.getElementById('choix');
 function photosChoix(){if(VCHOIX.fait)return;VCHOIX.fait=1;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(280,280);r.outputEncoding=THREE.sRGBEncoding;
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x887766,.8));const l=new THREE.DirectionalLight(0xffffff,.9);l.position.set(-3,6,4);sc.add(l);const c=new THREE.PerspectiveCamera(26,1,.1,100);
   const photo=(cle,o,ry)=>{const g=new THREE.Group();g.add(o);o.rotation.y=ry;sc.add(g);const b=boite(g),s=b.getSize(new THREE.Vector3()).length(),ce=b.getCenter(new THREE.Vector3());c.position.set(ce.x+s*.9,ce.y+s*1.05,ce.z+s*1.6);c.lookAt(ce);r.render(sc,c);VCHOIX[cle]=r.domElement.toDataURL();sc.remove(g);};
-  for(const role of ['dBat','dEnt','dTra'])photo('drone'+role,modeleDrone('drone',role),Math.PI);
-  for(const [k] of CAT_DRONES.slice(1))photo(k,modeleDrone(k),Math.PI);for(const [k] of CAT_VEHIC)photo(k,clone(k),0);r.dispose();r.forceContextLoss();}
-const imgDe=(k,role)=>VCHOIX[k=='drone'?'drone'+role:k],nomDe=k=>[...CAT_DRONES,...CAT_VEHIC].find(m=>m[0]==k)[1];
+  for(const role of ['dBat','dEnt','dTra','dCar'])for(const m of ['drone','cargo'])photo(m+role,modeleDrone(m,role),Math.PI);
+  for(const [k] of CAT_DRONES.slice(2))photo(k,modeleDrone(k),Math.PI);for(const [k] of CAT_VEHIC)photo(k,clone(k),0);
+  for(const k of ['wc:ship-cargo-a','wc:boat-tug-a','wc:boat-fishing-small','wc:buoy'])photo(k,clone(k),.6);{const o=new THREE.Group();o.add(clone('fk:conveyor-stripe-corner'),new THREE.Mesh(geoBande(2,3),MAT_BANDE));photo('virage',o,0);}
+  const grp=l=>{const o=new THREE.Group();l.forEach(([k,x,z,t])=>o.add(pose(k,t,t,x,0,z)));return o;};photo('foret_n',grp([['nk:tree_default',0,0,1.6],['nk:tree_pineDefaultA',1.3,.6,1.5],['nk:tree_oak',-1.2,.9,1.7]]),0);photo('falaises',grp([['nk:cliff_block_rock',0,0,2]]),0);
+  for(const t in GIS){const o=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:GIS[t].caillou||GIS[t].col,flatShading:true,roughness:.9});[[0,0,.5],[.7,.3,.35],[-.6,.4,.4],[.2,-.6,.3]].forEach(([x,z,q])=>{const d=new THREE.Mesh(new THREE.DodecahedronGeometry(q,0),m);d.position.set(x,q*.6,z);o.add(d);});photo('gis_'+t,o,0);}
+  r.dispose();r.forceContextLoss();}
+const imgDe=(k,role)=>VCHOIX[k=='drone'||k=='cargo'?k+role:k],nomDe=k=>[...CAT_DRONES,...CAT_VEHIC].find(m=>m[0]==k)[1];
 function dessineChoix(){document.getElementById('cxRoles').innerHTML=Object.entries(ROLES).map(([k,[t,n,x]])=>`<div class="c${k==roleAct?' on':''}" data-r="${k}" title="${x}"><img alt="" src="${imgDe(CHOIX[k],k)}"><span>${t} : ${n}<small>${nomDe(CHOIX[k])}</small></span></div>`).join('');
   document.getElementById('cxModeles').innerHTML=(roleAct[0]=='d'?CAT_DRONES:CAT_VEHIC).map(([k,n])=>`<div class="c${CHOIX[roleAct]==k?' on':''}" data-k="${k}"><img alt="" src="${imgDe(k,roleAct[0]=='d'?roleAct:'')}">${n}</div>`).join('');}
 document.getElementById('btChoix').onclick=()=>{photosChoix();dessineChoix();elChoix.classList.add('ouvert');};
 document.getElementById('cxFerme').onclick=()=>{elChoix.classList.remove('ouvert');document.querySelector('#essai [data-v=depot]').click();};
 elChoix.onclick=e=>{const c=e.target.closest('.c');if(!c){if(e.target==elChoix)elChoix.classList.remove('ouvert');return;}if(c.dataset.r)roleAct=c.dataset.r;else changeModele(roleAct,c.dataset.k);dessineChoix();};
-document.getElementById('cxCopie').onclick=e=>{const t=Object.entries(ROLES).map(([k,[a,n]])=>`${a} ${n} : ${nomDe(CHOIX[k])}`).join('\n'),b=e.target,ok=x=>{b.textContent=x;setTimeout(()=>b.textContent='Copier mes choix',1800);};
-  const secours=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const o=document.execCommand('copy');a.remove();ok(o?'Copié':'Copie refusée');};
-  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>ok('Copié'),secours);else secours();};
+document.getElementById('cxCopie').onclick=e=>copie(Object.entries(ROLES).map(([k,[a,n]])=>`${a} ${n} : ${nomDe(CHOIX[k])}`).join('\n'),e.target,'Copier mes choix');
 addEventListener('keydown',e=>{if(e.key=='Escape')elChoix.classList.remove('ouvert');});
 // ---------------------------------------------------------------- souris
 const ray=new THREE.Raycaster(),plan=new THREE.Plane(new THREE.Vector3(0,1,0),0),souris=new THREE.Vector2();
 function caseSous(e){souris.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(souris,cam);const p=new THREE.Vector3();if(!ray.ray.intersectPlane(plan,p))return null;return [Math.floor(p.x),Math.floor(p.z),p];}
 let glisse=null,trace=null,dernier=null;
 R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-R.domElement.addEventListener('pointerdown',e=>{R.domElement.setPointerCapture(e.pointerId);
+R.domElement.addEventListener('pointerdown',e=>{orbite=false;R.domElement.setPointerCapture(e.pointerId);
   if(e.button==2||e.button==1){glisse={mode:'tourne',x:e.clientX,y:e.clientY};if(outil&&e.button==2){choisir(null);glisse=null;}return;}
   const c=caseSous(e);if(!c)return;
   if(outil=='tapis'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1]};majTrace();return;}
@@ -834,7 +984,7 @@ function cheminTrace(){const t=trace;const pts=[];const dx=Math.sign(t.x1-t.x0),
   return pts;}
 function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome)fantome.visible=false;
   for(const [x,z,d] of cheminTrace()){const o=clone('fk:conveyor-stripe-sides');o.rotation.y=(d%2)?0:Math.PI/2;o.position.set(x+.5,0,z+.5);
-    const oc=occupe.get(cle(x,z));const ok=terre(x,z)&&(!oc||oc.type=='tapis'||oc.type=='arbre');
+    const oc=occupe.get(cle(x,z));const ok=terre(x,z)&&(!oc||oc.type=='tapis'&&!oc.noeud||oc.type=='arbre');
     o.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.transparent=true;n.material.opacity=.55;if(!ok)n.material.color=new THREE.Color(0xff6666);}});S.add(o);traceObjs.push(o);}}
 function finTrace(){const pts=cheminTrace();for(const o of traceObjs)S.remove(o);traceObjs=[];trace=null;if(fantome)fantome.visible=true;
   for(const [x,z,d] of pts){const b=tapis.get(cle(x,z));if(b){b.d=d;if(b.obj){S.remove(b.obj);b.obj=null;}dessineTapis(b);}else if(terre(x,z)){const oc=occupe.get(cle(x,z));if(oc&&oc.type=='arbre')occupe.delete(cle(x,z));poseTapis(x,z,d);}}
@@ -867,7 +1017,7 @@ function survol(c){if(!c){ficheEl.style.display='none';return;}const [x,z]=c;
     else if(T.labo)etat=(compte.recherche||0)+' paquets étudiés';
     else if(T.entrepot)etat=Object.entries(compte).filter(e=>e[1]&&ITEMS[e[0]]).map(([k,v])=>v+' '+ITEMS[k].nom.toLowerCase()).join(', ')||'vide';
     html=htmlFiche(o.t,etat);}
-  else if(o&&o.type=='tapis')html='<h4>Tapis</h4>'+o.items.length+' objet(s)<div class="mod">conveyor-stripe-sides / corner (Factory Kit)</div>';
+  else if(o&&o.type=='tapis')html=o.noeud?`<h4>${TYPES[o.noeud].nom}</h4>${TYPES[o.noeud].rec.join('<br>')}<div class="mod">conveyor-stripe-cross, arrow, arrow-rounded (Factory Kit)</div>`:'<h4>Tapis</h4>'+o.items.length+' objet(s)<div class="mod">conveyor-long-stripe-sides-part / corner (Factory Kit)</div>';
   else if(o&&o.type=='bras')html='<h4>Bras</h4>'+(o.porte?'Porte : '+ITEMS[o.porte.t].nom.toLowerCase():'Attend')+'<div class="mod">robot-arm-a (Factory Kit), animé pièce par pièce</div>';
 
   else if(gis.has(cle(x,z)))html='<h4>Gisement</h4>'+GIS[gis.get(cle(x,z))].nom;
@@ -894,7 +1044,7 @@ function majHud(){while(histo.length&&histo[0]<temps-60)histo.shift();const parM
 let avant=performance.now(),hudT=0;
 function pas(dt){temps+=dt;majBats(dt);majTapis(dt);majBras(dt,energie.k>.05?.6+.4*energie.k:0);majChantiers(dt);}
 function boucle(){const now=performance.now();const dt=Math.min(.05,(now-avant)/1000);avant=now;
-  majClavier(dt);placeCam();if(TEX_BANDE)TEX_BANDE.offset.y=(TEX_BANDE.offset.y-VIT*STRIES*dt)%1;
+  if(!visite)majClavier(dt);majVisite(dt);placeCam();if(TEX_BANDE)TEX_BANDE.offset.y=(TEX_BANDE.offset.y-VIT*STRIES*dt)%1;
   pas(dt);majFumee(dt);majPops(dt);majBateaux(dt);majAnims(dt);
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.opacity=0;}
   hudT-=dt;if(hudT<=0){hudT=.25;majHud();}
