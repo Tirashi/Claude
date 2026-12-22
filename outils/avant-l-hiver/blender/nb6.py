@@ -5,7 +5,7 @@
 # de pétrole au bord de l'empreinte à la hauteur des conduites du jeu (YC).
 import math
 from lib import *
-from semifutur import _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture
+from semifutur import _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
 from paliers import coins, porte, fenetres, bride
 from nb3 import grille_toit
 from nb5 import YC, arrivee, treillis
@@ -1518,6 +1518,60 @@ def n_raffinerie_bloc():
     dalles(6.16, 4.48, B)
     bouche(3.5, -1, '+x', False, .5, ('plastique', 'bloc')); bouche(3.5, 1, '+x', False, .5, ('resine', 'bloc'))
 
+# ================================================================ foreuse, ébauche (volumes simples, 22/12) : on voit enfin la vis forer
+# comment ça marche : la tête coulisse le long de deux montants et fait tourner la vis, qui descend dans le gisement ; les spires remontent
+# le minerai jusqu'au bac de collecte ; il glisse sur le tapis incliné et entre dans le caisson de sortie. Le groupe électrique, derrière, alimente la tête.
+# Tout le minerai est en 'minFer' dans des vides « Minerai… » : le jeu le teinte selon le gisement (b.res).
+def n_foreuse_bloc():
+    B = socleC(3.86, 3.86); J = 'jaune'
+    ax, az = -.75, .3
+    # A. cratère : terre retournée, fond sombre, éclats de minerai
+    tour([(.62, 0), (.7, .05), (.58, .12), (.44, .06), (.4, .01), (0, .01)], ax, B - .003, az, 'terre', 22, 'cratere'); cyl(.41, .012, ax, B + .012, az, 'noir', 20, 0, 'fondCratere')
+    s = vide('MineraiSol', ax, B, az)
+    for k in range(8): a = k * .785 + .3; enfant(roc((.09, .065, .08)[k % 3], ax + .58 * math.cos(a), B + .1, az + .58 * math.sin(a), 'minFer', seed=k + 2, sub=1, nom='eclat'), s)
+    # B. montants, traverse, pieds
+    zp = .78; H = 3.2
+    for sz in (-1, 1):
+        box(.2, H, .16, ax, B, az + sz * zp, 'coque', .02, 'montant'); box(.4, .12, .32, ax, B, az + sz * zp, 'graphite', .01, 'piedMontant')
+        poutre((ax - .75, B + .05, az + sz * zp), (ax - .08, B + 1.5, az + sz * zp), .1, .1, 'graphite', 'jambeForce'); box(.24, .1, .2, ax - .75, B, az + sz * zp, 'graphite', 0, 'piedForce')
+        box(.05, 1.75, .06, ax + .11, B + 1.4, az + sz * zp, 'acierC', 0, 'rail')
+    box(.34, .24, 2 * zp + .3, ax, B + H, az, 'graphite', .02, 'traverse'); box(.36, .08, 2 * zp + .32, ax, B + H + .08, az, J, 0, 'bandeTraverse')
+    # C. tête de forage (vide Forage, descend de .5) et vis (vide Vis, tourne)
+    y = B + 2.35; f = vide('Forage', ax, y, az)
+    enfant(box(.42, .34, 2 * zp - .2, ax, y - .1, az, 'graphite', .02, 'chariotTete'), f); enfant(box(.46, .1, 2 * zp - .22, ax, y + .02, az, J, 0, 'bandeTete'), f)
+    enfant(cyl(.24, .5, ax, y + .24, az, 'coqueF', 22, .02, 'moteurTete'), f); enfant(cyl(.2, .14, ax, y - .24, az, 'graphite', 20, 0, 'mandrin'), f)
+    for sz in (-1, 1): enfant(box(.3, .26, .1, ax + .02, y - .06, az + sz * (zp - .13), 'acierC', 0, 'patin'), f)
+    v = vide('Vis', ax, B, az)
+    enfant(cyl(.075, y - B + .04, ax, B - .2, az, 'acierC', 14, 0, 'arbreVis'), v); enfant(vis_sans_fin(ax, az, B - .15, B + 1.75, .06, .34, 4.5, 'acierC'), v); enfant(v, f)
+    for sz in (-1, 1): cyl(.055, .6, ax - .02, B + H - .58, az + sz * .4, 'graphite', 12, 0, 'verinCorps'); enfant(cyl(.032, .72, ax - .02, y + .2, az + sz * .4, 'acierC', 10, 0, 'verinTige'), f)
+    # D. bac de collecte : anneau ouvert autour de la vis, tenu aux montants ; goulotte vers le tapis
+    yb = B + 1.12
+    tour([(.4, 0), (.4, .02), (.54, .3), (.5, .3), (.37, .05), (.37, 0)], ax, yb, az, J, 26, 'bacCollecte')
+    for sz in (-1, 1): box(.12, .1, zp - .42, ax, yb + .08, az + sz * (zp + .42) / 2, 'graphite', 0, 'brasBac')
+    g = vide('MineraiBac', ax, yb, az)
+    for k in range(9): a = k * .698; enfant(roc(.085, ax + .44 * math.cos(a), yb + .19, az + .44 * math.sin(a), 'minFer', seed=k + 20, sub=1, nom='grainBac'), g)
+    bz = .5; A = (-.12, B + .98, bz); Z = (1.18, BH + .02, bz)
+    poutre((ax + .42, yb + .13, az + .1), (A[0] + .1, A[1] + .12, bz), .3, .05, J, 'goulotte')
+    # E. tapis incliné et ses mottes
+    poutre((A[0], A[1] - .04, bz), (Z[0], Z[1] - .04, bz), .42, .06, 'graphite', 'bandeInclinee')
+    for sz in (-1, 1): poutre((A[0], A[1] - .02, bz + sz * .24), (Z[0], Z[1] - .02, bz + sz * .24), .05, .16, 'coque', 'longeron')
+    for sz in (-1, 1): box(.08, A[1] - B - .15, .08, .1, B, bz + sz * .2, 'graphite', 0, 'piedTapis')
+    for k in range(5):
+        t = k / 5; x, yy = A[0] + t * (Z[0] - A[0]), A[1] + t * (Z[1] - A[1]); m = vide('Minerai%d' % k, x, yy, bz)
+        for j, (dx, dz, r) in enumerate(((0, .03, .095), (.09, -.07, .07), (-.07, -.05, .065))): enfant(roc(r, x + dx, yy + .025 - dx * .28, bz + dz, 'minFer', seed=k * 3 + j + 40, sub=1, nom='motte'), m)
+    # F. caisson de sortie : plus large que la bouche, ouvert à gauche pour le tapis
+    hx, hw = 1.2, .6; hh = 1.12
+    box(hw, hh, 1.6, hx, B, bz, 'coque', .02, 'caissonSortie'); box(hw + .06, .1, 1.66, hx, B + .86, bz, J, 0, 'bandeCaisson')
+    _percer(hx - hw / 2, bz, 1, B + .45, B + .855, .52, ep=.7, noms=('caissonSortie',))
+    # G. groupe électrique derrière, câble en chaîne jusqu'à la tête ; tiges de rechange au râtelier
+    gx, gz = -.55, -1.35
+    box(1.5, .95, .75, gx, B, gz, 'coque', .02, 'groupe'); box(1.56, .1, .81, gx, B + .66, gz, J, 0, 'bandeGroupe'); box(.5, .16, .4, gx - .3, B + .94, gz, 'graphite', 0, 'grilleGroupe')
+    conduite([(ax + .02, B + .93, gz), (ax + .02, B + 1.3, gz), (ax + .02, B + 1.3, az - zp - .06)], .05, 'graphite', 'cablePuissance')
+    for x in (.62, 1.5): box(.08, .5, .5, x, B, -1.35, 'graphite', 0, 'ratelier')
+    for z in (-1.48, -1.22): cyl(.05, 1.15, .5, B + .56, z, 'acierC', 12, 0, 'tigeRechange', 'x')
+    dalles(3.3, 3.3, B)
+    bouche(2, .5, '+x', False, .5, ('minFer', 'roc'))
+
 MODELES = {
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
     'fourarc-bloc': (n_fourarc_bloc, dict(taille=1024, relief=False)),
@@ -1525,6 +1579,7 @@ MODELES = {
     'fabricateur': (n_fabricateur, dict(taille=2048, relief=True)),
     'fabricateur-bloc': (n_fabricateur_bloc, dict(taille=1024, relief=False)),
     'enrichisseur': (n_enrichisseur, dict(taille=2048, relief=True)),
+    'foreuse-bloc': (n_foreuse_bloc, dict(taille=1024, relief=False)),
     'raffinerie': (n_raffinerie, dict(taille=2048, relief=True, distance=1.6)),
     'raffinerie-bloc': (n_raffinerie_bloc, dict(taille=1024, relief=False)),
     'acierie': (n_acierie, dict(taille=2048, relief=True)),
