@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bonshommes de neige</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#2c3a78">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ludothèque">
+<link rel="stylesheet" href="../polices/neige.css" data-google="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Jeu de neige"></canvas>
+<p id="aide" aria-live="polite"></p>
+<button id="b-menu" aria-label="Menu"><i></i><i></i><i></i></button>
+<div id="voile" hidden>
+  <section id="menu" role="dialog" aria-label="Menu">
+    <h1>Bonshommes de neige</h1>
+    <p id="compte"></p>
+    <button id="b-jouer" class="fort">Continuer</button>
+    <button id="b-son">Son : oui</button>
+    <button id="b-raz">Tout effacer</button>
+    <a href="../index.html" class="ludo-retour">Retour à la Ludothèque</a>
+  </section>
+</div>
+<script src="jeu.js"></script>
+<script>
+/* Ludothèque : mode hors connexion. Pas de bouton « ◀ MENU » ajouté par-dessus le jeu :
+   le retour à la Ludothèque est dans le menu du jeu. */
+(function () {
+  try {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+      navigator.serviceWorker.register("../sw.js").catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
