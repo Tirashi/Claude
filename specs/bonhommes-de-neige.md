@@ -43,3 +43,32 @@ Dans le jeu :
 - feu d'artifice les nuits du 31 décembre et du 1er janvier ; guirlandes du 1er décembre au 6 janvier.
 
 À essayer sur le téléphone : toucher (habiller) contre tirer (soulever), délais, sons, fluidité la nuit.
+
+## Géants et boules lancées (23/12, demandé par l'utilisateur, v224)
+- **Six boules** au plus, de la plus grosse à la plus petite. Dès quatre, la pile se balance (`penchant`). Quand elle touche le haut de l'écran, toutes les boules rapetissent ensemble (`echelle`, `M.ech`) : les tailles en cm ne changent pas.
+- **Lancer** : lâcher une boule d'un geste vif (vitesse sur le dernier dixième de seconde, `elanGeste`). Force = grosseur × vitesse, plus la pile est haute plus elle est fragile.
+  - petite boule : grimace, il vacille ; à la tête, le chapeau s'envole (le toucher le rend, sinon il revient après 7 s) ;
+  - boule d'au moins un tiers du ventre et lancée fort : il s'écroule ; sa tenue attend (`M.garde`, sauvegardé) et revient au prochain bonhomme bâti, qui n'est pas compté comme nouveau.
+- Souvenirs ajoutés : « Un géant de six boules », « La grande dégringolade ».
+
+## Lots suivants (à ne pas oublier)
+**Lot A, les secrets du village** (l'utilisateur aime beaucoup l'idée de petits décors à débloquer, 23/12 ; « toquer à la porte » et « cliquer sur la lune » sont de lui, le reste est proposé, à valider). Chaque secret donne un décor à poser et déplacer, gardé dans un coffre :
+| Secret | Ce qui se passe | Décor gagné |
+|---|---|---|
+| Toquer trois fois à la porte du chalet | la lumière bouge, un lutin ouvre et râle | lanterne |
+| Toucher la lune | elle fait un clin d'œil ; trois nuits différentes | croissant de lune sur pied |
+| Toucher une étoile filante avant qu'elle file | elle tombe dans la neige | étoile pour la cime du sapin |
+| Lancer une boule dans la cheminée | la fumée tousse, la suie vole | luge |
+| Secouer un grand sapin | la neige tombe, un écureuil sort | petit sapin à décorer |
+| Caresser le renard quand il s'arrête | il se roule dans la neige | niche |
+| Toucher le hibou | il hulule et laisse une plume | nichoir |
+| Voir l'aube, le jour, le crépuscule et la nuit | carillon | horloge de village |
+| Sortir pendant une tempête et garder un bonhomme debout | le vent tombe | moulin à vent |
+| Réunir cinq bonshommes | ils chantent | feu de camp |
+| Bâtir un géant de six boules | drapeau planté au sommet | toise géante |
+
+Indices : dans l'album, une ligne « ? » par secret avec une petite devinette, pour ne pas devoir tout toucher au hasard.
+
+**Lot B, les tenues** : couronne (géant de cinq boules), bois de renne (Père Noël vu cinq fois), chapeau de sorcier, bonnet péruvien, nœud papillon, moustache, pipe, balai, cape.
+
+**Lot C** : bouton photo (image à enregistrer ou à envoyer), chien qui rapporte les boules, bataille (un bonhomme touché renvoie une boule qui s'écrase sur l'écran).

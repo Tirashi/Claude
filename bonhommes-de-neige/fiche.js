@@ -6,7 +6,7 @@ Ludo.fiche({
     tags: ["DETENTE", "SANS FIN"]},
   meta: {added: "2026-12-23", updated: "2026-12-23", genres: ["DETENTE"]},
   nom: "Bonshommes de neige",
-  records: () => { const d = rk("neige.v1", {}) || {}; return [["Bonshommes de neige", num(d.total)], ["Le plus grand", num(d.grand, "cm")], ["Souvenirs", d.vus && Object.keys(d.vus).length ? Object.keys(d.vus).length + " / 8" : ""]].filter(r => r[1]); },
+  records: () => { const d = rk("neige.v1", {}) || {}; return [["Bonshommes de neige", num(d.total)], ["Le plus grand", num(d.grand, "cm")], ["Souvenirs", d.vus && Object.keys(d.vus).length ? Object.keys(d.vus).length + " / 10" : ""]].filter(r => r[1]); },
   transfert: {cles: ["neige.v1"],
     collecter(g){ const d = readKey("neige.v1", null); if (d && (d.total > 0 || d.vus)) g.neige = d; },
     decrire(g, out){ if (g.neige && g.neige.total > 0) out.push(`Bonshommes de neige : ${Math.round(g.neige.total)}`); },
@@ -17,7 +17,7 @@ Ludo.fiche({
       // tenues gagnées et souvenirs : on garde ceux des deux appareils, avec la date la plus ancienne
       const tenues = Array.isArray(m.tenues) ? m.tenues : [], vus = m.vus && typeof m.vus === "object" ? m.vus : {};
       for (const t of ["lutin", "lunettes", "guirlande"]) if (Array.isArray(o.tenues) && o.tenues.includes(t) && !tenues.includes(t)){ tenues.push(t); n++; }
-      for (const v of ["noel", "cadeau", "etoile", "aurore", "renard", "hibou", "tempete", "feux"]){ const d = o.vus && o.vus[v]; if (/^\d{4}-\d\d-\d\d$/.test(d) && !(vus[v] <= d)){ vus[v] = d; n++; } }
+      for (const v of ["noel", "cadeau", "etoile", "aurore", "renard", "hibou", "tempete", "feux", "geant", "chute"]){ const d = o.vus && o.vus[v]; if (/^\d{4}-\d\d-\d\d$/.test(d) && !(vus[v] <= d)){ vus[v] = d; n++; } }
       m.tenues = tenues; m.vus = vus;
       if (n){ writeKey("neige.v1", m); done.push("Bonshommes de neige : records"); }
     }}

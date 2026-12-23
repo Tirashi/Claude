@@ -82,6 +82,7 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-23", "maj", "bonhommes-de-neige", "Bonshommes de neige : empile jusqu'à six boules pour bâtir un géant qui se balance, et lance des boules d'un geste vif. Une petite fait voler le chapeau, une grosse fait tout écrouler ; reconstruis le bonhomme et il retrouve sa tenue."],
   ["2026-12-23", "maj", "bonhommes-de-neige", "Bonshommes de neige suit maintenant la vraie heure : aube, jour, crépuscule et nuit étoilée. La nuit, guette le Père Noël devant la lune et les cadeaux qu'il laisse tomber. Touche un bonhomme pour changer sa tenue, et retrouve tes surprises dans l'album de souvenirs."],
   ["2026-12-23", "neuf", "bonhommes-de-neige", "Nouveau : Bonshommes de neige. Il neige sur le village : roule une boule qui grossit, attrape-la et pose-la sur une plus grosse pour faire un bonhomme de neige. Il garde la forme de tes boules, te suit des yeux, et la scène reste là jusqu'à ta prochaine visite."],
   ["2026-12-19", "neuf", "orbital", "Nouveau, pour ordinateur : Orbital Corp (démo). Un jeu d'usine en 3D : ton entreprise doit bâtir un ascenseur orbital sur une île avant un concurrent. Foreuses, fonderies, assembleuses, longs tapis, éoliennes, hangars et drones de construction, recherche à paquets. Pour l'instant, la première des six phases : les fondations."],

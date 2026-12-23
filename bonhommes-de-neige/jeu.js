@@ -12,7 +12,7 @@ let g = cv.getContext('2d'), W, H, D, T = 0; // g change le temps de dessiner le
 /* Couleurs de la neige : base, ombre, lumière */
 const TEINTE = { neige: '#f4eef6', ombre: '#b3aed8', clair: '#fff6ea', flocon: '#fffaf4', bois: '#5b3a35', charbon: '#2a2440' };
 /* M : la scène. ents = boules et bonshommes, neige = épaisseur par colonne de 2 px, etape = où en est l'aide */
-const M = { st: TEINTE, ents: [], grains: [], flocons: [], neige: null, fond: null, etape: 0 };
+const M = { st: TEINTE, ents: [], grains: [], flocons: [], neige: null, fond: null, etape: 0, ech: 1, chutes: [], garde: [] };
 
 /* ---------- Sauvegardes ----------
    neige.v1 = { total, grand, tenues, vus, habille } (records, tenues gagnées, souvenirs ; transférés) ; neige.scene = la scène, en proportion de l'écran ; neige.son = false si coupé */
@@ -23,18 +23,20 @@ if (!Array.isArray(score.tenues)) score.tenues = [];
 if (!score.vus || typeof score.vus !== 'object') score.vus = {};
 const rond = v => Math.round(v * 1e4) / 1e4;
 function sauver() {
-  const l = M.ents.filter(e => e.etat !== 'fond' && (e.b.length > 1 || e.b[0].r > 9)).map(e => ({ x: rond(e.x / W), tenue: e.tenue, teinte: e.teinte, plus: e.plus,
+  const l = M.ents.filter(e => e.etat !== 'fond' && (e.b.length > 1 || e.b[0].r > 9 * M.ech)).map(e => ({ x: rond(e.x / W), tenue: e.tenue, teinte: e.teinte, plus: e.plus,
     b: e.b.map(b => ({ r: rond(b.r / M.rmax), rot: rond(b.rot), bosses: b.bosses.map(rond), taches: b.taches.map(t => t.map(rond)) })) }));
-  ecrire('neige.scene', { etape: M.etape, ents: l, cadeaux: EV.cadeaux.map(c => rond(c.x / W)) });
+  ecrire('neige.scene', { etape: M.etape, ents: l, garde: M.garde.map(({ tenue, teinte, plus }) => ({ tenue, teinte, plus })), cadeaux: EV.cadeaux.map(c => rond(c.x / W)) });
 }
 function charger() {
   const s = lire('neige.scene', null); if (!s || !Array.isArray(s.ents)) return;
   M.etape = borne(s.etape | 0, 0, 3);
   for (const o of s.ents) {
     if (!o || !(o.x >= 0 && o.x <= 1) || !Array.isArray(o.b) || !o.b.length || !o.b.every(b => b && b.r > 0 && b.r <= 1.01 && Array.isArray(b.bosses) && b.bosses.length === 40 && Array.isArray(b.taches))) continue;
-    const e = creer(M, o.x * W, 10); e.b = o.b.map(b => ({ ...b, r: b.r * M.rmax })); e.tenue = o.tenue; e.teinte = o.teinte; e.plus = Array.isArray(o.plus) ? o.plus : []; e.n = 1;
+    const e = creer(M, o.x * W, 10); e.b = o.b.slice(0, MAX).map(b => ({ ...b, r: b.r * M.rmax })); e.tenue = o.tenue; e.teinte = o.teinte; e.plus = Array.isArray(o.plus) ? o.plus : []; e.n = 1;
     e.y = sol(M, e.x, e.b[0].r) - e.b[0].r * .93;
   }
+  if (Array.isArray(s.garde)) M.garde = s.garde.filter(q => q && q.tenue && Array.isArray(q.plus)).slice(0, 12);
+  echelle(M, 1);
   if (Array.isArray(s.cadeaux)) EV.cadeaux = s.cadeaux.slice(0, 3).filter(x => x >= 0 && x <= 1).map(x => ({ x: x * W, y: surf(M, x * W) - 1, p: 0, pose: true }));
 }
 
@@ -63,7 +65,7 @@ function carillon() {
 /* ---------- Mise en place d'un décor ---------- */
 function disposer(m) {
   const av = m.x1 && { l: m.x1, rmax: m.rmax };
-  m.x0 = 0; m.x1 = W; m.y = Math.round(H * .74); m.rmax = Math.min(88, W * .16, H * .15);
+  m.x0 = 0; m.x1 = W; m.y = Math.round(H * .74); m.rmax = Math.min(88, W * .16, H * .15) * m.ech;
   m.base = x => m.y + Math.sin(x / 170 + 1) * 13 + Math.sin(x / 71) * 4; m.aideY = m.y + (H - m.y) * .42;
   const n = Math.ceil((m.x1 - m.x0) / PAS) + 1, vieux = m.neige;
   m.neige = new Float32Array(n);
@@ -100,17 +102,29 @@ function centres(e) {
   for (let i = 1; i < e.b.length; i++) { y -= e.b[i - 1].r * .86 + e.b[i].r * .8; o.push(y); }
   return o;
 }
+const MAX = 6; // boules par bonhomme
+/* Au-delà de trois boules la pile se balance : décalage de la boule i */
+const penchant = (e, i) => e.b.length < 4 ? 0 : Math.sin(T * 1.7 + e.b[0].bosses[3] * 40 - i * .35) * e.b[0].r * .085 * (e.b.length - 3) * (i / (e.b.length - 1)) ** 1.4;
+/* Un géant qui touche le haut de l'écran : toutes les boules rapetissent ensemble, comme si on reculait */
+function echelle(m, k) {
+  let h = 1; for (const e of m.ents) if (e.b.length > 2 && e.etat !== 'fond') h = Math.max(h, e.b[0].r * 1.93 - centres(e).at(-1) + e.b.at(-1).r * 2.4);
+  const but = borne(m.ech * (m.y - 12) / h, .36, 1), v = m.ech + (but - m.ech) * k; if (Math.abs(but - m.ech) < .002) return;
+  const f = v / m.ech; m.ech = v; m.rmax *= f; P.dx *= f; for (const c of m.chutes) c.r *= f;
+  for (const e of m.ents) { e.y += e.b[0].r * (1 - f) * .93; for (const b of e.b) b.r *= f; }
+}
 const TENUES = ['haut', 'bonnet', 'echarpe', 'cache', 'seau'], TEINTES = ['#d8413a', '#2f7fc1', '#2f9566', '#e8a321', '#8b4fb0'];
 function assembler(m, bas, haut) {
   const o = centres(bas), i = bas.b.length - 1;
   haut.b[0].rot = 0; bas.b.push(haut.b[0]);
   m.ents.splice(m.ents.indexOf(haut), 1);
   m.ents.splice(m.ents.indexOf(bas), 1); m.ents.push(bas);
-  if (!bas.tenue) { bas.tenue = TENUES[score.total % TENUES.length]; bas.teinte = TEINTES[(score.total * 2 + 1) % TEINTES.length]; score.total++; }
+  bas.eboule = 0; const garde = !bas.tenue && M.garde.shift(); // un bonhomme écroulé qu'on reconstruit retrouve sa tenue
+  if (garde) { Object.assign(bas, garde); const c = m.chutes.find(c => c.garde === garde); if (c) { c.garde = null; c.e = bas; bas.nu = true; c.etat = 'retour'; c.k = 0; c.x0 = c.x; c.y0 = c.y; } }
+  else if (!bas.tenue) { bas.tenue = TENUES[score.total % TENUES.length]; bas.teinte = TEINTES[(score.total * 2 + 1) % TEINTES.length]; score.total++; }
   bas.n = 0; bas.ecrase = 1; bas.vx = 0;
   poudre(m, bas.x, bas.y + o[i] - bas.b[i].r * .8, 34, haut.b[0].r);
   score.grand = Math.max(score.grand, taille(bas)); ecrire('neige.v1', score); carillon();
-  m.etape = 3; dire(); sauver();
+  m.etape = 3; dire(bas.b.length === 3 && !score.vus.geant ? 'Il peut grandir jusqu’à six boules !' : ''); if (bas.b.length === MAX) voir('geant'); sauver();
 }
 /* Taille en centimètres : le même rapport à l'écran partout */
 const taille = e => { const n = e.b.length; return Math.round((e.b[0].r + e.b[n - 1].r - centres(e)[n - 1]) / M.rmax * 60); };
@@ -120,11 +134,13 @@ function poudre(m, x, y, n, f = 20) {
 
 /* ---------- Pointeur ---------- */
 let mode = null; // le bonhomme qu'on habille
-const P = { x: -999, y: -999, bas: false, vx: 0, vy: 0, dedans: false, course: 0, tenu: null, roule: null, attente: null };
+const P = { x: -999, y: -999, bas: false, vx: 0, vy: 0, dedans: false, course: 0, tenu: null, roule: null, attente: null, trace: [] };
+/* Vitesse du geste au moment de lâcher : chemin fait pendant le dernier dixième de seconde, quel que soit le nombre d'images */
+function elanGeste(t) { const h = P.trace.filter(p => t - p[0] < 100); if (h.length < 2) return [0, 0]; const a = h[0], z = h.at(-1), d = Math.max(16, t - a[0]) / 1000; return [(z[1] - a[1]) / d, (z[2] - a[2]) / d]; }
 function sousPointeur(m, marge) {
   for (let i = m.ents.length - 1; i >= 0; i--) {
     const e = m.ents[i], o = centres(e);
-    if (e.b.some((b, k) => Math.hypot(P.x - e.x, P.y - e.y - o[k]) < b.r + marge)) return e;
+    if (e.b.some((b, k) => Math.hypot(P.x - e.x - penchant(e, k), P.y - e.y - o[k]) < b.r + marge)) return e;
   }
 }
 function attraper(e) {
@@ -136,6 +152,8 @@ function attraper(e) {
 function lacher() {
   const e = P.tenu; P.tenu = null; if (!e) return;
   if (P.y > H - ZONE) { fondre(e); return; }
+  const vite = e.b.length < 2 && Math.abs(P.vx) > 300 && Math.hypot(P.vx, P.vy) > 480; // d'un geste vif, la boule est lancée
+  if (vite) { e.etat = 'air'; e.lance = true; e.eboule = 0; e.vx = borne(P.vx, -1500, 1500) * 1.05; e.vy = borne(P.vy, -1300, 500) * .85; return; }
   const c = cible(e);
   if (c && c.ok) { e.etat = 'pose'; e.vers = c.e; e.k = 0; return; }
   e.etat = 'air'; e.vx = borne(P.vx, -700, 700) * .7; e.vy = borne(P.vy, -700, 500) * .7;
@@ -148,10 +166,10 @@ function cible(e) {
   if (e.b.length > 1) return;
   const r = e.b[0].r; let mieux = null, dm = 1e9;
   for (const f of M.ents) {
-    if (f === e || f.b.length > 2 || f.etat !== 'sol') continue;
+    if (f === e || f.b.length >= MAX || f.etat !== 'sol') continue;
     const o = centres(f), t = f.b[f.b.length - 1], ty = f.y + o[o.length - 1];
-    const dx = Math.abs(e.x - f.x), dy = ty - t.r - e.y;
-    if (dx < t.r * .9 + r * .3 && dy > -t.r - r * .5 && dy < r * 1.6 + 40 && dx < dm) { dm = dx; mieux = { e: f, ok: r < t.r, x: f.x, y: ty - t.r * .86 - r * .8, r }; }
+    const fx = f.x + penchant(f, o.length - 1), dx = Math.abs(e.x - fx), dy = ty - t.r - e.y;
+    if (dx < t.r * .9 + r * .3 && dy > -t.r - r * .5 && dy < r * 1.6 + 40 && dx < dm) { dm = dx; mieux = { e: f, ok: r < t.r, x: fx, y: ty - t.r * .86 - r * .8, r }; }
   }
   return mieux;
 }
@@ -164,7 +182,7 @@ function bouge(ev) {
   const x = ev.clientX, y = ev.clientY, dx = x - P.x, dy = y - P.y, t = ev.timeStamp, dt = Math.max(4, t - (P.t || t - 16)) / 1000;
   tactile = ev.pointerType !== 'mouse';
   if (P.dedans && !(tactile && !P.bas)) { P.vx += (dx / dt - P.vx) * .4; P.vy += (dy / dt - P.vy) * .4; }
-  P.x = x; P.y = y; P.t = t;
+  P.x = x; P.y = y; P.t = t; P.trace.push([t, x, y]); if (P.trace.length > 40) P.trace.shift();
   if (!P.dedans) { P.dedans = true; P.course = 0; return; }
   if (P.bas && Math.hypot(x - P.sx, y - P.sy) > 9) P.loin = true;
   if (P.tenu) return;
@@ -189,8 +207,8 @@ function bouge(ev) {
 cv.addEventListener('pointermove', bouge);
 cv.addEventListener('pointerdown', ev => {
   if (P.bas) return; cv.setPointerCapture(ev.pointerId); P.id = ev.pointerId; audio(); tactile = ev.pointerType !== 'mouse';
-  P.x = ev.clientX; P.y = ev.clientY; P.t = ev.timeStamp; P.bas = true; P.vx = P.vy = 0; P.dedans = true; P.course = 0; P.sx = P.x; P.sy = P.y; P.loin = false;
-  habiller(null); if (ouvrirCadeau()) { P.bas = false; return; }
+  P.x = ev.clientX; P.y = ev.clientY; P.t = ev.timeStamp; P.bas = true; P.vx = P.vy = 0; P.dedans = true; P.course = 0; P.sx = P.x; P.sy = P.y; P.loin = false; P.trace = [[P.t, P.x, P.y]];
+  habiller(null); if (ouvrirCadeau() || ramasser()) { P.bas = false; return; }
   const e = sousPointeur(M, tactile ? 14 : 5);
   if (e && e.etat !== 'pose' && e.etat !== 'fond') { if (tactile) { P.attente = e; P.sx = P.x; P.sy = P.y; } else attraper(e); }
 });
@@ -198,7 +216,7 @@ function fin(ev) {
   if (!P.bas || ev.pointerId !== P.id) return;
   P.bas = false; const touche = ev.type === 'pointerup' && !P.loin && (P.attente || P.tenu);
   if (P.attente) { const e = P.attente; if (e.b.length > 1) { e.n = .2; e.ecrase = 1; } P.attente = null; }
-  lacher(); P.roule = null; P.course = 0;
+  [P.vx, P.vy] = elanGeste(ev.timeStamp); lacher(); P.roule = null; P.course = 0;
   if (touche && touche.b.length > 1 && touche.etat !== 'fond') habiller(touche);
   if (ev.pointerType !== 'mouse') P.dedans = false;
   sauver();
@@ -240,7 +258,9 @@ function avancer(m, dt) {
   }
   for (let i = m.grains.length - 1; i >= 0; i--) { const p = m.grains[i]; p.t -= dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t <= 0) m.grains.splice(i, 1); }
 
+  echelle(m, 1 - Math.exp(-2.5 * dt)); tomber(m, dt);
   for (const e of [...m.ents]) {
+    e.choc = Math.max(0, (e.choc || 0) - dt); if (e.eboule > 0) e.eboule -= dt;
     const b = e.b[0]; e.age += dt; e.n = Math.min(1, e.n + dt * 1.5); e.ecrase *= Math.exp(-5 * dt);
     if (e.etat === 'fond') { e.k += dt * 1.6; if (e.k >= 1) m.ents.splice(m.ents.indexOf(e), 1), sauver(); }
     else if (e.etat === 'main') {
@@ -249,22 +269,23 @@ function avancer(m, dt) {
       e.penche = (e.penche || 0) * .85 + borne((e.x - ax) * .02, -.25, .25) * .15 * 3; limites(m, e);
     } else if (e.etat === 'pose') {
       const f = e.vers, t = f.b[f.b.length - 1], o = centres(f); e.k += dt * 7;
-      const c = 1 - Math.exp(-20 * dt); e.x += (f.x - e.x) * c; e.y += (f.y + o[o.length - 1] - t.r * .86 - b.r * .8 - e.y) * c;
+      const c = 1 - Math.exp(-20 * dt); e.x += (f.x + penchant(f, o.length - 1) - e.x) * c; e.y += (f.y + o[o.length - 1] - t.r * .86 - b.r * .8 - e.y) * c;
       if (e.k >= 1) assembler(m, f, e);
     } else if (e.etat === 'air') {
-      e.vy += 1500 * dt; e.x += e.vx * dt; e.y += e.vy * dt; b.rot += e.b.length < 2 ? e.vx * dt / b.r : 0; e.penche = (e.penche || 0) * .9; limites(m, e);
-      if (e.b.length < 2 && e.vy > 0) for (const f of m.ents) {
+      e.vy += (e.lance ? 1000 : 1500) * dt; e.x += e.vx * dt; e.y += e.vy * dt; b.rot += e.b.length < 2 ? e.vx * dt / b.r : 0; e.penche = (e.penche || 0) * .9; limites(m, e);
+      if (e.lance && heurter(m, e)) continue;
+      if (e.b.length < 2 && e.vy > 0 && !(e.eboule > 0)) for (const f of m.ents) {
         if (f === e || f.etat !== 'sol') continue;
-        const o = centres(f), t = f.b[f.b.length - 1], dx = e.x - f.x, dy = f.y + o[o.length - 1] - e.y;
+        const o = centres(f), t = f.b[f.b.length - 1], dx = e.x - f.x - penchant(f, o.length - 1), dy = f.y + o[o.length - 1] - e.y;
         if (dy > 0 && Math.hypot(dx, dy) < (t.r + b.r) * .95) {
-          if (b.r < t.r && f.b.length < 3 && Math.abs(dx) < t.r * .85) { e.etat = 'pose'; e.vers = f; e.k = 0; }
-          else { e.vx = (dx < 0 ? -1 : 1) * 190; e.vy = -190; poudre(m, e.x, e.y + b.r, 8, 14); if (b.r >= t.r && f.b.length < 3) dire('Il faut une boule plus grosse en dessous.'); }
+          if (b.r < t.r && f.b.length < MAX && Math.abs(dx) < t.r * .85) { e.etat = 'pose'; e.vers = f; e.k = 0; }
+          else { e.vx = (dx < 0 ? -1 : 1) * 190; e.vy = -190; poudre(m, e.x, e.y + b.r, 8, 14); if (b.r >= t.r && f.b.length < MAX) dire('Il faut une boule plus grosse en dessous.'); }
           break;
         }
       }
       if (e.etat === 'air' && dansSol(m, e.x) && e.vy > 0) {
         const s = sol(m, e.x, b.r) - b.r * .93;
-        if (e.y > s && e.y - s < 60 + b.r) { e.ecrase = borne(e.vy / 900, .15, 1); if (e.vy > 220) pouf(380, borne(e.vy / 2600, .1, .4)), poudre(m, e.x, s + b.r, 14, b.r * .8 + 8); e.y = s; e.vy = 0; e.etat = 'sol'; if (e.b.length > 1) e.vx = 0; }
+        if (e.y > s && e.y - s < 60 + b.r) { e.ecrase = borne(e.vy / 900, .15, 1); if (e.vy > 220) pouf(380, borne(e.vy / 2600, .1, .4)), poudre(m, e.x, s + b.r, 14, b.r * .8 + 8); e.y = s; e.vy = 0; e.etat = 'sol'; e.lance = false; if (e.b.length > 1) e.vx = 0; }
       }
       if (e.y > H + 200) m.ents.splice(m.ents.indexOf(e), 1);
     } else {
@@ -276,11 +297,51 @@ function avancer(m, dt) {
         e.vx *= Math.exp(-4.5 * dt);
         if (Math.abs(e.vx) > 6) { const x = borne(e.x + e.vx * dt, m.x0 + b.r * .4, m.x1 - b.r * .4); rouler(m, e, x - e.x); }
         for (const f of m.ents) if (f !== e && f.etat === 'sol' && P.roule !== f) { const dx = e.x - f.x, l = (b.r + f.b[0].r) * .97 - Math.abs(dx); if (l > 0) { const p = Math.min(l, 90 * dt) * (dx < 0 ? -1 : 1); e.x = borne(e.x + p, m.x0 + b.r * .4, m.x1 - b.r * .4); b.rot += p / b.r; } }
-        if (b.r < 9 && P.roule !== e && e.age > 3) { b.r -= dt * 5; if (b.r < 2) { m.ents.splice(m.ents.indexOf(e), 1); continue; } } // les miettes fondent
+        if (b.r < 9 * m.ech && P.roule !== e && e.age > 3) { b.r -= dt * 5; if (b.r < 2) { m.ents.splice(m.ents.indexOf(e), 1); continue; } } // les miettes fondent
       }
       const s = sol(m, e.x, b.r) - b.r * .93; e.y += (s - e.y) * (1 - Math.exp(-18 * dt)); limites(m, e);
     }
   }
+}
+/* ---------- Boules lancées ---------- */
+function heurter(m, e) {
+  const b = e.b[0];
+  for (const f of m.ents) {
+    if (f === e || f.b.length < 2 || f.etat !== 'sol') continue;
+    const o = centres(f), n = f.b.length, i = f.b.findLastIndex((c, k) => Math.hypot(e.x - f.x - penchant(f, k), e.y - f.y - o[k]) < (c.r + b.r) * .93); if (i < 0) continue;
+    const v = Math.hypot(e.vx, e.vy), sens = Math.sign(e.vx) || 1, force = b.r / f.b[0].r * v / 750 * (1 + .12 * (n - 2)) * (i ? 1 : .7);
+    e.lance = false; poudre(m, (e.x + f.x) / 2, e.y, 26, b.r + 12); if (calme || !navigator.vibrate) ; else navigator.vibrate(force > 1 ? 45 : 18);
+    if (force > 1 && b.r > f.b[0].r * .35) ecrouler(m, f, sens, i); else { f.choc = 1.8; f.sens = sens; f.elan = borne(force, .3, 1); f.ecrase = .5; pouf(620, .4); if (i === n - 1) decoiffer(f, sens); }
+    if (b.r < m.rmax * .3) { poudre(m, e.x, e.y, 20, b.r + 10); m.ents.splice(m.ents.indexOf(e), 1); } else { e.vx *= -.22; e.vy = -140; e.eboule = .8; }
+    setTimeout(sauver, 0); return true;
+  }
+}
+const CHAPEAUX = ['haut', 'bonnet', 'cache', 'seau', 'lutin'];
+function decoiffer(f, sens, garde) {
+  if (f.nu) { const c = M.chutes.find(c => c.e === f); if (c && garde) { c.e = null; c.garde = garde; c.etat = 'sol'; } return; }
+  if (!CHAPEAUX.includes(f.tenue)) return; const n = f.b.length - 1, r = f.b[n].r;
+  M.chutes.push({ x: f.x + penchant(f, n), y: f.y + centres(f)[n] - r * .62, vx: sens * rnd(130, 230), vy: rnd(-380, -270), a: 0, va: sens * rnd(4, 7), r, tenue: f.tenue, teinte: f.teinte, etat: 'air', t: 0, e: garde ? null : f, garde: garde || null }); f.nu = true;
+}
+function ecrouler(m, f, sens, touche) {
+  if (mode === f) habiller(null);
+  const o = centres(f), garde = { tenue: f.tenue, teinte: f.teinte, plus: f.plus }; m.garde.push(garde); decoiffer(f, sens, garde);
+  f.b.slice(1).forEach((b, k) => { const i = k + 1, e = creer(m, f.x + penchant(f, i), 5); e.b = [b]; e.y = f.y + o[i]; e.etat = 'air'; e.eboule = 1.4; e.vx = sens * (90 + 75 * i) * rnd(.7, 1.25) * (i < touche ? .6 : 1); e.vy = -rnd(40, 170); });
+  f.b.length = 1; f.tenue = null; f.plus = []; f.nu = false; f.choc = 0; f.age = 0; f.vx = sens * 60; f.ecrase = .8;
+  poudre(m, f.x, f.y - f.b[0].r, 40, f.b[0].r + 10); pouf(300, .55); note([392, 311, 233], .09, .06); voir('chute'); dire('Patatras ! Empile deux boules et il retrouvera sa tenue.');
+}
+/* Les chapeaux tombés : ils attendent dans la neige, puis reviennent sur la tête */
+function tomber(m, dt) {
+  for (const c of [...m.chutes]) {
+    if (c.e && !m.ents.includes(c.e)) { m.chutes.splice(m.chutes.indexOf(c), 1); continue; }
+    c.t += dt;
+    if (c.etat === 'air') { c.vy += 1100 * dt; c.x = borne(c.x + c.vx * dt, 18, W - 18); c.y += c.vy * dt; c.a += c.va * dt; if (c.vy > 0 && c.y > surf(m, c.x) - 2) { c.etat = 'sol'; c.a = Math.sign(c.va) * .22; poudre(m, c.x, c.y, 8, 12); pouf(900, .1); } }
+    else if (c.etat === 'sol') { c.x = Math.min(c.x, W - 18); c.y = surf(m, c.x) - 2; if (c.e && c.t > 7) { c.etat = 'retour'; c.k = 0; c.x0 = c.x; c.y0 = c.y; } }
+    else { const f = c.e, n = f.b.length - 1, u = c.k = Math.min(1, c.k + dt * 1.7), s = u * u * (3 - 2 * u); c.x = c.x0 + (f.x + penchant(f, n) - c.x0) * s; c.y = c.y0 + (f.y + centres(f)[n] - f.b[n].r * .62 - c.y0) * s - Math.sin(Math.PI * u) * 60; c.r += (f.b[n].r - c.r) * s; c.a *= 1 - s; if (u >= 1) { f.nu = false; f.ecrase = .5; m.chutes.splice(m.chutes.indexOf(c), 1); pouf(900, .1); } }
+  }
+}
+function ramasser() {
+  const c = M.chutes.find(c => c.etat === 'sol' && Math.hypot(P.x - c.x, P.y - c.y + c.r * .4) < Math.max(26, c.r)); if (!c) return false;
+  if (c.e) { c.etat = 'retour'; c.k = 0; c.x0 = c.x; c.y0 = c.y; } else dire('Son bonhomme est en morceaux : empile deux boules pour le reconstruire.'); return true;
 }
 function depose(m, x, aire) {
   const k = col(m, x), l = 6; for (let j = -l; j <= l; j++) { const q = k + j; if (q < 0 || q >= m.neige.length) continue; const c = m.pmax; m.neige[q] = m.neige[q] > c ? m.neige[q] : Math.min(c, m.neige[q] + aire / PAS / 13 * (1 + Math.cos(j / l * Math.PI)) * Math.min(1, (c - m.neige[q]) / c * 2.5)); }
@@ -337,23 +398,27 @@ function dessBoule(b, x, y, st) {
 const elan = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 function dessEnt(m, e) {
   const st = m.st, o = centres(e), pied = e.b[0].r, q = e.ecrase * Math.cos(e.age * 22) * .13;
-  g.save(); g.translate(e.x, e.y + pied); g.rotate((e.penche || 0) + (EV.meteo === 2 && e.b.length > 1 ? Math.sin(T * 38 + e.x) * .012 : 0)); const fonte = e.etat === 'fond' ? e.k : 0; g.globalAlpha = 1 - fonte ** 3; g.scale(1 + q + fonte * .5, (1 - q) * (1 - fonte * .92)); g.translate(0, -pied);
+  g.save(); g.translate(e.x, e.y + pied); g.rotate((e.penche || 0) + (e.choc ? e.sens * e.elan * .3 * (e.choc / 1.8) ** 2 * Math.cos((1.8 - e.choc) * 11 - .9) : 0) + (EV.meteo === 2 && e.b.length > 1 ? Math.sin(T * 38 + e.x) * .012 : 0)); const fonte = e.etat === 'fond' ? e.k : 0; g.globalAlpha = 1 - fonte ** 3; g.scale(1 + q + fonte * .5, (1 - q) * (1 - fonte * .92)); g.translate(0, -pied);
   if (e.b.length < 2) { dessBoule(e.b[0], 0, 0, st); g.restore(); return; }
   const n = e.b.length, tr = e.b[n - 2], tete = e.b[n - 1], ty = o[n - 2], hy = o[n - 1], r = tete.r;
   const k = s => elan(borne((e.n - s) * 3, 0, 1));
+  const dt1 = penchant(e, n - 2), dt2 = penchant(e, n - 1), mal = e.choc > .2;
   // bras en branches
   const salut = Math.sin(T * 9) * .28 * borne(2.2 - Math.abs(e.age % 9 - 1.2) * 2.2, 0, 1), L = tr.r * .95 * k(.15);
   g.strokeStyle = st.bois; g.lineCap = 'round'; g.lineWidth = Math.max(1.6, tr.r * .075);
-  for (const s of [-1, 1]) { g.save(); g.translate(s * tr.r * .8, ty - tr.r * .3); g.scale(s, 1); g.rotate(-.55 + (s > 0 ? -salut - (salut ? .25 : 0) : 0)); g.beginPath(); g.moveTo(-tr.r * .1, 0); g.lineTo(L, 0); if (L > 4) { g.moveTo(L * .62, 0); g.lineTo(L * .9, -L * .24); g.moveTo(L * .7, 0); g.lineTo(L * .95, L * .18); } g.stroke(); g.restore(); }
-  for (let i = 0; i < n; i++) dessBoule(e.b[i], 0, o[i], st);
+  for (const s of [-1, 1]) { g.save(); g.translate(dt1 + s * tr.r * .8, ty - tr.r * .3); g.scale(s, 1); g.rotate(-.55 + (s > 0 ? -salut - (salut ? .25 : 0) : 0)); g.beginPath(); g.moveTo(-tr.r * .1, 0); g.lineTo(L, 0); if (L > 4) { g.moveTo(L * .62, 0); g.lineTo(L * .9, -L * .24); g.moveTo(L * .7, 0); g.lineTo(L * .95, L * .18); } g.stroke(); g.restore(); }
+  for (let i = 0; i < n; i++) dessBoule(e.b[i], penchant(e, i), o[i], st);
   // boutons
+  g.translate(dt1, 0);
   g.fillStyle = st.charbon; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, ty + tr.r * (-.3 + i * .32), tr.r * .06 * k(.1 + i * .08), 0, TAU); g.fill(); }
+  g.translate(dt2 - dt1, 0);
   // visage : il regarde le pointeur
   const ami = voisin(e), vise = EV.noel && EV.noel.x != null ? borne((EV.noel.x - e.x) / 160, -1, 1) : P.dedans ? borne((P.x - e.x) / 160, -1, 1) : ami && (T + 3) % 14 < 6 ? Math.sign(ami.x - e.x) : Math.sin(T * .5 + e.x), vy = P.dedans ? borne((P.y - e.y - hy) / 260, -.6, .6) : 0;
   e.regard += (vise - e.regard) * .12; const fx = e.regard * r * .2, fy = hy + vy * r * .12;
   const clin = dort(e) || (T + e.x) % 4.2 < .13 ? .15 : 1;
-  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * r * .3, fy - r * .2, r * .1 * k(.2), r * .12 * k(.2) * clin, 0, 0, TAU); g.fill(); }
-  for (let i = -2; i <= 2; i++) { g.beginPath(); g.arc(fx + i * r * .15, fy + r * (.48 - Math.abs(i) ** 1.6 * .05), r * .048 * k(.35 + (i + 2) * .04), 0, TAU); g.fill(); }
+  if (mal) { g.strokeStyle = st.charbon; g.lineWidth = r * .07; g.lineCap = 'round'; g.beginPath(); for (const s of [-1, 1]) { const X = fx + s * r * .3, Y = fy - r * .2; g.moveTo(X + s * r * .12, Y - r * .11); g.lineTo(X - s * r * .1, Y); g.lineTo(X + s * r * .12, Y + r * .11); } g.stroke(); g.beginPath(); g.ellipse(fx, fy + r * .5, r * .13, r * .16, 0, 0, TAU); g.fill(); }
+  else for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * r * .3, fy - r * .2, r * .1 * k(.2), r * .12 * k(.2) * clin, 0, 0, TAU); g.fill(); }
+  if (!mal) for (let i = -2; i <= 2; i++) { g.beginPath(); g.arc(fx + i * r * .15, fy + r * (.48 - Math.abs(i) ** 1.6 * .05), r * .048 * k(.35 + (i + 2) * .04), 0, TAU); g.fill(); }
   const nz = k(.25), sn = e.regard < 0 ? -1 : 1, nl = r * (.32 + .38 * Math.abs(e.regard)) * nz * sn;
   g.fillStyle = '#f0762b'; g.beginPath(); g.moveTo(fx, fy - r * .1 * nz); g.quadraticCurveTo(fx + nl * .8, fy - r * .06, fx + nl, fy + r * .1); g.quadraticCurveTo(fx + nl * .4, fy + r * .15, fx, fy + r * .11 * nz); g.arc(fx, fy, r * .105 * nz, Math.PI / 2, Math.PI * 1.5, sn > 0); g.fill();
   tenue(e, r, hy, tr, k(.45)); g.restore();
@@ -368,14 +433,16 @@ function tenue(e, r, y, tr, k) {
     for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, X = (t * 2 - 1) * R * .93 * k, Y = cy - R * .25 + 2 * t * (1 - t) * R, a = .5 + .5 * Math.sin(T * 2.4 + i * Math.PI); if (J.pal.nuit > .3) halo(g, X, Y, R * .3, C[i % 4] + '66'); g.fillStyle = C[i % 4]; g.globalAlpha = .6 + .4 * a; g.beginPath(); g.arc(X, Y, R * .085, 0, TAU); g.fill(); g.globalAlpha = 1; }
   }
   if (e.plus && e.plus.includes('lunettes')) { const f = e.regard * r * .2, yy = y - r * .2; g.strokeStyle = '#25262e'; g.lineWidth = r * .07; g.fillStyle = 'rgba(255,255,255,.28)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(f + s * r * .31, yy, r * .24 * k, 0, TAU); g.fill(); g.stroke(); } g.beginPath(); g.moveTo(f - r * .07, yy); g.lineTo(f + r * .07, yy); g.moveTo(f - r * .55, yy); g.lineTo(-r * .93, yy - r * .08); g.moveTo(f + r * .55, yy); g.lineTo(r * .93, yy - r * .08); g.stroke(); }
-  g.translate(0, y - r * .62 - (1 - k) * r * 1.4); g.globalAlpha = Math.min(1, k * 1.5);
-  if (e.tenue === 'haut') { g.rotate(-.1); g.fillStyle = '#25262e'; g.beginPath(); g.roundRect(-r * .52, -r * .95, r * 1.04, r, r * .08); g.fill(); g.fillStyle = '#3b3d49'; g.fillRect(-r * .44, -r * .9, r * .16, r * .66); g.fillStyle = c; g.fillRect(-r * .52, -r * .24, r * 1.04, r * .2); g.fillStyle = '#25262e'; g.beginPath(); g.roundRect(-r * .88, -r * .08, r * 1.76, r * .16, r * .08); g.fill(); }
-  else if (e.tenue === 'bonnet') { g.fillStyle = c; g.beginPath(); g.moveTo(-r * .8, r * .02); g.bezierCurveTo(-r * .75, -r * .95, r * .75, -r * .95, r * .8, r * .02); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -r * .78, r * .2, 0, TAU); g.fill(); g.beginPath(); g.roundRect(-r * .88, -r * .1, r * 1.76, r * .26, r * .13); g.fill(); }
-  else if (e.tenue === 'lutin') { g.fillStyle = c; g.beginPath(); g.moveTo(-r * .8, r * .04); g.quadraticCurveTo(-r * .55, -r * .95, r * .15, -r * 1.3); g.quadraticCurveTo(r * .8, -r * 1.5, r * 1.12, -r * .85); g.quadraticCurveTo(r * .75, -r * 1.05, r * .6, -r * .7); g.quadraticCurveTo(r * .78, -r * .3, r * .8, r * .04); g.fill();
-    g.fillStyle = '#ffd14a'; g.beginPath(); g.arc(r * 1.12, -r * .76, r * .15, 0, TAU); g.fill(); g.fillStyle = '#fff3e6'; g.beginPath(); for (let i = 0; i < 6; i++) { const x = (-.88 + i * .293) * r; g.moveTo(x, -r * .08); g.lineTo(x + r * .3, -r * .08); g.lineTo(x + r * .147, r * .27); } g.fill(); g.beginPath(); g.roundRect(-r * .88, -r * .14, r * 1.76, r * .16, r * .07); g.fill(); }
-  else if (e.tenue === 'cache') { g.strokeStyle = c; g.lineWidth = r * .12; g.beginPath(); g.arc(0, r * .62, r * 1.04, Math.PI * 1.06, Math.PI * 1.94); g.stroke(); g.fillStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * r * .98, r * .6, r * .2, r * .32, 0, 0, TAU); g.fill(); } }
-  else if (e.tenue === 'seau') { g.rotate(.12); g.fillStyle = c; g.beginPath(); g.moveTo(-r * .72, r * .06); g.lineTo(-r * .5, -r * .85); g.lineTo(r * .5, -r * .85); g.lineTo(r * .72, r * .06); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-r * .78, -r * .06, r * 1.56, r * .15); }
+  if (!e.nu) { g.translate(0, y - r * .62 - (1 - k) * r * 1.4); g.globalAlpha = Math.min(1, k * 1.5); chapeau(e.tenue, c, r); }
   g.restore();
+}
+function chapeau(t, c, r) { // l'origine est au bord du chapeau
+  if (t === 'haut') { g.rotate(-.1); g.fillStyle = '#25262e'; g.beginPath(); g.roundRect(-r * .52, -r * .95, r * 1.04, r, r * .08); g.fill(); g.fillStyle = '#3b3d49'; g.fillRect(-r * .44, -r * .9, r * .16, r * .66); g.fillStyle = c; g.fillRect(-r * .52, -r * .24, r * 1.04, r * .2); g.fillStyle = '#25262e'; g.beginPath(); g.roundRect(-r * .88, -r * .08, r * 1.76, r * .16, r * .08); g.fill(); }
+  else if (t === 'bonnet') { g.fillStyle = c; g.beginPath(); g.moveTo(-r * .8, r * .02); g.bezierCurveTo(-r * .75, -r * .95, r * .75, -r * .95, r * .8, r * .02); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -r * .78, r * .2, 0, TAU); g.fill(); g.beginPath(); g.roundRect(-r * .88, -r * .1, r * 1.76, r * .26, r * .13); g.fill(); }
+  else if (t === 'lutin') { g.fillStyle = c; g.beginPath(); g.moveTo(-r * .8, r * .04); g.quadraticCurveTo(-r * .55, -r * .95, r * .15, -r * 1.3); g.quadraticCurveTo(r * .8, -r * 1.5, r * 1.12, -r * .85); g.quadraticCurveTo(r * .75, -r * 1.05, r * .6, -r * .7); g.quadraticCurveTo(r * .78, -r * .3, r * .8, r * .04); g.fill();
+    g.fillStyle = '#ffd14a'; g.beginPath(); g.arc(r * 1.12, -r * .76, r * .15, 0, TAU); g.fill(); g.fillStyle = '#fff3e6'; g.beginPath(); for (let i = 0; i < 6; i++) { const x = (-.88 + i * .293) * r; g.moveTo(x, -r * .08); g.lineTo(x + r * .3, -r * .08); g.lineTo(x + r * .147, r * .27); } g.fill(); g.beginPath(); g.roundRect(-r * .88, -r * .14, r * 1.76, r * .16, r * .07); g.fill(); }
+  else if (t === 'cache') { g.strokeStyle = c; g.lineWidth = r * .12; g.beginPath(); g.arc(0, r * .62, r * 1.04, Math.PI * 1.06, Math.PI * 1.94); g.stroke(); g.fillStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * r * .98, r * .6, r * .2, r * .32, 0, 0, TAU); g.fill(); } }
+  else if (t === 'seau') { g.rotate(.12); g.fillStyle = c; g.beginPath(); g.moveTo(-r * .72, r * .06); g.lineTo(-r * .5, -r * .85); g.lineTo(r * .5, -r * .85); g.lineTo(r * .72, r * .06); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-r * .78, -r * .06, r * 1.56, r * .15); }
 }
 function traceNeige(m, dy) {
   g.beginPath(); const n = m.neige; g.moveTo(m.x0, m.base(m.x0) + 999);
@@ -405,6 +472,7 @@ function dessiner(m) {
   for (const e of m.ents) dessEnt(m, e);
   for (const e of m.ents) if (e.b.length > 1 && dort(e)) ronfle(e);
   if (mode) { const y = mode.y + centres(mode).at(-1) - mode.b.at(-1).r * 2.6 - 8 + Math.sin(T * 5) * 4; g.fillStyle = '#ff8a3c'; g.beginPath(); g.moveTo(mode.x - 11, y - 13); g.lineTo(mode.x + 11, y - 13); g.lineTo(mode.x, y); g.fill(); }
+  for (const c of m.chutes) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); chapeau(c.tenue, c.teinte, c.r); g.restore(); }
   if (EV.hibou) dessHibou(); for (const c of EV.cadeaux) dessCadeau(c);
   for (const p of EV.etincelles) { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); } g.globalAlpha = 1;
   g.fillStyle = st.clair; for (const p of m.grains) { g.globalAlpha = Math.min(1, p.t * 2.5); g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); } g.globalAlpha = 1;
@@ -517,7 +585,7 @@ function dessRenard() {
   const r = f.pause > 0 ? Math.sin(T * 3) * .12 : 0; g.translate(20, -28); g.rotate(r); g.fillStyle = c; g.beginPath(); g.moveTo(-8, -4); g.lineTo(-7, -16); g.lineTo(-1, -9); g.lineTo(5, -16); g.lineTo(7, -5); g.quadraticCurveTo(12, 0, 18, 4); g.quadraticCurveTo(8, 10, -2, 8); g.quadraticCurveTo(-10, 5, -8, -4); g.fill();
   g.fillStyle = b; g.beginPath(); g.moveTo(18, 4); g.quadraticCurveTo(8, 10, -2, 8); g.quadraticCurveTo(5, 5, 7, 2); g.fill(); g.fillStyle = J.pal.charbon; g.beginPath(); g.arc(17.5, 4, 1.9, 0, TAU); g.arc(5, -1, 1.6, 0, TAU); g.fill(); g.restore();
 }
-function perchoir() { const s = M.ents.filter(e => e.b.length > 1 && e.etat === 'sol').sort((a, b) => a.y + centres(a).at(-1) - b.y - centres(b).at(-1))[0]; if (!s) return { x: M.fumee.x - M.fumee.l * .255, y: M.y - M.fumee.l * .9 }; const r = s.b.at(-1).r; return { x: s.x + (s.tenue === 'haut' ? r * .1 : 0), y: s.y + centres(s).at(-1) - r * ({ haut: 1.6, lutin: 1.5, rien: .97, bonnet: 1.58, cache: 1.02, seau: 1.46, echarpe: .97 }[s.tenue] || 1) }; }
+function perchoir() { const s = M.ents.filter(e => e.b.length > 1 && e.etat === 'sol').sort((a, b) => a.y + centres(a).at(-1) - b.y - centres(b).at(-1))[0]; if (!s) return { x: M.fumee.x - M.fumee.l * .255, y: M.y - M.fumee.l * .9 }; const r = s.b.at(-1).r; return { x: s.x + penchant(s, s.b.length - 1) + (s.tenue === 'haut' ? r * .1 : 0), y: s.y + centres(s).at(-1) - r * ({ haut: 1.6, lutin: 1.5, rien: .97, bonnet: 1.58, cache: 1.02, seau: 1.46, echarpe: .97 }[s.tenue] || 1) }; }
 function dessHibou() {
   const h = EV.hibou, vol = h.etat !== 'pose', c = melange('#8a6a55', J.pal.ombre, J.pal.nuit * .3), b = melange('#e6d3b8', J.pal.ombre, J.pal.nuit * .25);
   g.save(); g.translate(h.x, h.y); g.fillStyle = c;
@@ -542,7 +610,7 @@ function lueur() { // les fenêtres éclairent la neige
   const n = J.pal.nuit; if (n < .3) return; const l = M.fumee.l, x = M.fumee.x - l * .255, a = Math.round(borne((n - .25) * 150, 0, 110)).toString(16).padStart(2, '0');
   g.save(); traceNeige(M, 0); g.clip(); g.translate(x, M.y - 4); g.scale(1, .34); halo(g, 0, 0, l * 1.25, '#ffb545' + a); g.restore();
 }
-function dort(e) { return J.pal.nuit > .8 && e.etat === 'sol' && !(P.dedans && Math.hypot(P.x - e.x, P.y - e.y + e.b[0].r) < 150) && !EV.noel && !EV.feux && e !== mode && (T + e.x) % 40 > 6; }
+function dort(e) { return !e.choc && J.pal.nuit > .8 && e.etat === 'sol' && !(P.dedans && Math.hypot(P.x - e.x, P.y - e.y + e.b[0].r) < 150) && !EV.noel && !EV.feux && e !== mode && (T + e.x) % 40 > 6; }
 function ronfle(e) { const r = e.b.at(-1).r, y = e.y + centres(e).at(-1); g.fillStyle = J.pal.clair; for (let i = 0; i < 3; i++) { const t = (T * .28 + i / 3) % 1; g.globalAlpha = Math.sin(Math.PI * t) * .9; g.font = `600 ${Math.round(r * (.4 + t * .45))}px Outfit,sans-serif`; g.textAlign = 'center'; g.fillText('z', e.x + r * (1 + t * .9) + Math.sin(t * 7) * 3, y - r * (.5 + t * 1.9)); } g.globalAlpha = 1; }
 const voisin = e => M.ents.find(f => f !== e && f.b.length > 1 && f.etat === 'sol' && Math.abs(f.x - e.x) < e.b[0].r + f.b[0].r + 90);
 const METEO = [{ nom: 'Neige calme', v: 1, vent: 1, nb: 1, r: 1 }, { nom: 'Gros flocons', v: .75, vent: .7, nb: 1.5, r: 1.9 }, { nom: 'Tempête', v: 2.4, vent: 24, nb: 2.6, r: 1.1 }, { nom: 'Ciel dégagé', v: 1, vent: 1, nb: 0, r: 1 }];
@@ -558,7 +626,7 @@ function hasard(dt) {
   if ((d.meteo -= dt) < 0) { const h = Math.random(); changerMeteo(EV.meteo ? 0 : h < .5 ? 1 : h < .8 ? 2 : 3); d.meteo = EV.meteo === 2 ? 22 : EV.meteo ? rnd(40, 70) : rnd(100, 200); }
 }
 /* Les souvenirs : la date où chaque surprise a été vue pour la première fois */
-const SOUVENIRS = { noel: 'Le Père Noël devant la lune', cadeau: 'Un cadeau tombé du ciel', etoile: 'Une étoile filante', aurore: 'Une aurore boréale', renard: 'Le renard', hibou: 'Le hibou', tempete: 'Une tempête de neige', feux: 'Le feu d’artifice du Nouvel An' };
+const SOUVENIRS = { noel: 'Le Père Noël devant la lune', cadeau: 'Un cadeau tombé du ciel', etoile: 'Une étoile filante', aurore: 'Une aurore boréale', renard: 'Le renard', hibou: 'Le hibou', tempete: 'Une tempête de neige', feux: 'Le feu d’artifice du Nouvel An', geant: 'Un géant de six boules', chute: 'La grande dégringolade' };
 function voir(id) { if (score.vus[id]) return; const d = new Date(); score.vus[id] = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); ecrire('neige.v1', score); if (id !== 'cadeau') dire('Nouveau souvenir : ' + SOUVENIRS[id] + '.'); }
 function note(f, ecart, vol) { const a = son && ac; if (!a) return; f.forEach((h, i) => { const t = a.currentTime + i * ecart, o = a.createOscillator(), v = a.createGain(); o.type = 'sine'; o.frequency.value = h; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .005); v.gain.exponentialRampToValueAtTime(.0008, t + .28); o.connect(v).connect(a.destination); o.start(t); o.stop(t + .3); }); }
 function eclat(x, y, n, cs, f) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(.2, 1) * f; EV.etincelles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - f * .3, t: rnd(.5, 1.1), c: cs[i % cs.length], r: rnd(1.2, 2.8) }); } }
@@ -647,7 +715,7 @@ addEventListener('keydown', ev => { if (ev.key === 'Escape') mode ? habiller(nul
 $('b-son').onclick = () => { son = !son; ecrire('neige.son', son); if (son) { audio(); pouf(500, .3); } else if (ac) ac.suspend(); $('b-son').textContent = 'Son : ' + (son ? 'oui' : 'non'); };
 $('b-raz').onclick = () => {
   if (!sur) { sur = true; $('b-raz').textContent = 'Effacer la scène ?'; return; }
-  M.ents = []; EV.cadeaux = []; M.grains = []; M.etape = 0; M.neige = null; disposer(M); reglerFlocons(); sauver(); dire(); menu(false);
+  M.ents = []; EV.cadeaux = []; M.chutes = []; M.garde = []; M.grains = []; M.etape = 0; M.neige = null; disposer(M); reglerFlocons(); sauver(); dire(); menu(false);
 };
 function ajuster() { const av = W; W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; disposer(M); reglerFlocons(); J.cle = ''; majHeure(); if (av) for (const c of EV.cadeaux) { c.x *= W / av; if (c.pose) c.y = surf(M, c.x) - 1; } dire(); }
 addEventListener('resize', ajuster); ajuster(); charger(); dire();
@@ -665,5 +733,5 @@ function image(t) {
   requestAnimationFrame(image);
 }
 requestAnimationFrame(image);
-window.Neige = { J, EV, SOUVENIRS, appelerNoel, etoileFilante, renard, hibou, tirerFeux, changerMeteo, habiller, majHeure, M, P, score, creer, assembler, sauver, charger, avancer };
+window.Neige = { J, EV, SOUVENIRS, appelerNoel, etoileFilante, renard, hibou, tirerFeux, changerMeteo, habiller, majHeure, M, P, score, creer, assembler, sauver, charger, avancer, attraper, lacher };
 })();
