@@ -84,7 +84,26 @@ if(window.FUSEE){
       toast('Recherche terminée : '+t.nom+'. '+t.don+'.','ok');sfx('ding');S.ver++;try{buildTools();updTools()}catch(e){}if(S.modal==='rch')ouvrir()}}
   step=(f=>function(dt){f(dt);if(!S.over)labStep(dt)})(step);
 
-  // ---- modèle 3D écrit en code (un modèle Blender viendra plus tard) : socle, un module vitré par étage, coupole ----
+  // ---- modèle 3D : le modèle Blender « laboratoire » (nb6.py, 23/12) ; le modèle écrit en code (touche M) reste en secours ----
+  // la pile : Corps = rez-de-chaussée, un module (Phase2, Carrousel2, Verriere2) par étage au-dessus, le toit (Phase3…) posé sur le dernier
+  const ETAGE=1.3;let verre=null;// hauteur d'un étage : LAB_E de nb6.py ; verre : matière partagée par tous les laboratoires
+  if(typeof B3D_K!=='undefined'&&window.B3D&&B3D.sc&&B3D.sc.laboratoire)B3D_K.lab='laboratoire';
+  function pile(r,g,b){const N={};g.traverse(o=>{if(o.name&&!N[o.name])N[o.name]=o});const n=b.et||1,mod=['Phase2','Carrousel2','Verriere2'].map(k=>N[k]);
+    if(mod.some(o=>!o)||!N.Cabine||!N.PaquetMC)return r;
+    const car=[N.Carrousel1];if(n>1)car.push(N.Carrousel2);
+    for(let i=2;i<n;i++)mod.forEach((o,j)=>{const c=o.clone(true);c.position.y+=ETAGE*(i-1);o.parent.add(c);if(j===1)car.push(c)});
+    if(n<2)mod.forEach(o=>o.parent.remove(o));
+    for(const k of['Phase3','Verriere3','Parabole','Helice0'])if(N[k])N[k].position.y+=ETAGE*(n-2);
+    let lu=null;for(const o of[...car,N.Cabine,N.PaquetMC])o.userData.dyn=1;
+    g.traverse(o=>{if(/^Verriere\d$/.test(o.name)){o.userData.dyn=1;o.traverse(q=>{if(!q.isMesh)return;if(!verre){verre=q.material.clone();verre.name='verreLab';verre.transparent=true;verre.opacity=.2;verre.depthWrite=false}q.material=verre;q.castShadow=false})}
+      // chambres de mesure : une matière par laboratoire, elles s'éteignent quand il attend
+      if(o.isMesh&&o.material&&o.material.name==='lueurLab'){if(!lu){lu=o.material.clone();lu.userData.e0=lu.emissiveIntensity}o.material=lu;o.userData.dyn=1}});
+    const a0=r.anim,Y0=N.Cabine.position.y,ss=(u,p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)};let cy=0,vi=0,et=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const w=!!b.work;vi+=((w?1:0)-vi)*Math.min(1,dt*2);
+      car.forEach((o,i)=>o.rotation.y+=dt*(i%2?-.7:.7)*vi);if(lu)lu.emissiveIntensity=lu.userData.e0*(.12+.88*vi);
+      // un voyage dure de 4 à 9 s selon l'étage servi, chacun son tour ; à l'arrêt, la cabine finit son voyage et attend en bas
+      const H=.12+ETAGE*et,T=1.2+.5*H,D=2*T+1.6;if(w||cy>0){cy+=dt;if(cy>=D){cy=0;et=(et+1)%n}}
+      N.Cabine.position.y=Y0+H*(ss(cy,.6,.6+T)-ss(cy,1.2+T,1.2+2*T));N.PaquetMC.position.y=N.Cabine.position.y+.05;N.PaquetMC.visible=cy>0?cy<.9+T:w}})}
   const base=window.R3HOOK||{};
   window.R3HOOK=Object.assign({},base,{
     items(RG,RM,o){if(base.items)base.items(RG,RM,o);const T=o.T;
@@ -92,12 +111,13 @@ if(window.FUSEE){
     models(M,H){if(base.models)base.models(M,H);const{mat,box,cyl,slab,glow}=H;
       const conc=mat('#9a9890',{roughness:.95}),wall=mat('#e4e6e3',{roughness:.5,metalness:.1}),dark=mat('#2a2e33',{roughness:.6}),
         vitre=mat('#7fd3ff',{roughness:.15,metalness:.2,emissive:'#3aa6e8',emissiveIntensity:.8}),stl=mat('#8a939b',{roughness:.4,metalness:.6}),yel=mat('#e2ad2b',{roughness:.5});
-      M.lab=(g,b)=>{const B=.16,E=1.05,n=b.et||1;slab(g,4,4,conc);box(3.6,.25,3.6,0,B,0,dark,g);
+      const code=(g,b)=>{const B=.16,E=1.05,n=b.et||1;slab(g,4,4,conc);box(3.6,.25,3.6,0,B,0,dark,g);
         for(let i=0;i<n;i++){const y=B+.25+i*E;box(3.2,E-.12,3.2,0,y,0,wall,g);box(3.26,.16,3.26,0,y+E-.28,0,vitre,g);box(3.3,.06,3.3,0,y+E-.12,0,stl,g);
           for(const x of[-1.5,1.5])box(.12,E-.12,.12,x,y,1.5,dark,g),box(.12,E-.12,.12,x,y,-1.5,dark,g)}
         const top=B+.25+n*E;cyl(1.1,.18,0,top-.06,0,stl,g,24);const dome=cyl(.9,.5,0,top+.1,0,vitre,g,24);
         cyl(.05,1.1,0,top+.55,0,stl,g,6);const lp=glow(g,0,top+1.7,0,.45,0x8fdcff);box(1.2,.5,.12,0,B,1.95,yel,g);
-        return{anim(dt,t){dome.rotation.y+=dt*(b.work?1.2:0);if(lp&&lp.material)lp.material.opacity=b.work?.6+.4*Math.sin(t*5):.25}}}}});
+        return{anim(dt,t){dome.rotation.y+=dt*(b.work?1.2:0);if(lp&&lp.material)lp.material.opacity=b.work?.6+.4*Math.sin(t*5):.25}}};
+      M.lab=(g,b)=>typeof B3DM!=='undefined'&&B3D_K.lab&&B3D.on&&!b.vueCode?pile(B3DM.batiment('lab',g,b,H),g,b):code(g,b)}});
 
   // ---- icônes des paquets : une petite caisse colorée, marquée I ou II ----
   iconRes=(f=>function(c,it,x,y,r){const P=PAQ[it];if(!P)return f(c,it,x,y,r);c.save();c.translate(x,y);
