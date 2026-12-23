@@ -168,6 +168,13 @@ if(window.FUSEE){
       if(el)el.position.y=E0+.12*Math.sin(te*.8)*(.7+.3*Math.sin(te*3.1));if(ch)ch.position.x=C0+nav(tc)}})}}
 
   // aciérie, un cycle de 12 s (2 aciers) : la poche se remplit au four, va au répartiteur, s'y vide et revient ; la lance souffle, la brame coupée part dans le hall
+  // centrale géothermique : la turbine prend de la vitesse quand la centrale est reliée au réseau et ralentit doucement sinon ; verrière transparente (une matière partagée)
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);let verre=null;B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='geo'||!r)return r;
+    let tu=null;g.traverse(n=>{if(n.name==='Turbine'){tu=n;n.userData.dyn=1}
+      if(n.name==='Verriere'){n.userData.dyn=1;n.traverse(q=>{if(!q.isMesh)return;if(!verre){verre=q.material.clone();verre.name='verriere';verre.transparent=true;verre.opacity=.22;verre.depthWrite=false}q.material=verre;q.castShadow=false})}});
+    if(!tu)return r;const a0=r.anim;let w=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((S.on&&S.on.has(b)?7:0)-w)*Math.min(1,dt*.7);tu.rotation.x+=dt*w}})}}
+
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='acierie'||!r)return r;
     const V={};g.traverse(n=>{if(/^(Poche|Bain|Lance|JetFour|JetPoche|Brame)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
     if(!V.Poche)return r;const a0=r.anim;let tc=0;
