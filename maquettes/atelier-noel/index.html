@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>L'atelier en pagaille</title>
-<meta name="claude:search" content="Maquette jouable en 3D à la première personne, sur ordinateur : l'atelier du père Noël est sens dessus dessous et le joueur range des centaines de jouets dans les bons casiers. Trois règles du jeu à comparer : la hotte, les jouets remontés qui s'enfuient, et haut comme un jouet. Ambiance chaude de chalet la nuit. Jeu de rangement façon Librarian: Tidy Up the Arcane Library.">
+<meta name="claude:search" content="Maquette jouable en 3D à la première personne, sur ordinateur : l'atelier du père Noël est sens dessus dessous et le joueur range des centaines de jouets dans les bons casiers. Trois modes de jeu : la hotte, les jouets remontés qui s'enfuient, et haut comme un jouet. Ambiance chaude de chalet la nuit. Jeu de rangement façon Librarian: Tidy Up the Arcane Library.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:'Baloo 2';font-weight:400 800;font-display:swap;src:url(../../polices/baloo2.woff2) format('woff2')}
@@ -42,9 +42,9 @@ h1{margin:0;font-size:clamp(38px,6vw,76px);font-weight:800;line-height:.95;text-
 #hotte{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:flex-end}
 #hotte div{position:relative;width:58px;height:58px;border-radius:12px;background:#140b08b0}
 #hotte div.sel{background:var(--creme);transform:translateY(-8px)}
-#hotte.serre div{width:38px;height:38px;border-radius:9px}#hotte.serre b{right:3px;font-size:13px}
-#hotte canvas{width:100%;height:100%}#hotte b{position:absolute;right:5px;bottom:0;font-size:16px}#hotte .sel b{color:#2a1610;text-shadow:none}
-#place{padding:1px 12px;border-radius:9px;background:#140b0899;position:absolute;left:50%;bottom:92px;transform:translateX(-50%);font-size:15px}
+#hotte div.vide{background:#140b0860;box-shadow:inset 0 0 0 2px #fff2da38}#hotte.serre{gap:4px;flex-wrap:wrap;justify-content:center;width:364px}#place.haut{bottom:114px}#hotte.serre div{width:42px;height:42px;border-radius:9px}
+#hotte canvas{width:100%;height:100%}
+#place{padding:1px 12px;border-radius:9px;background:#140b0899;position:absolute;left:50%;bottom:92px;transform:translateX(-50%);font-size:15px;white-space:nowrap}
 #pouv{position:absolute;left:20px;bottom:18px;display:grid;gap:6px;font-size:15px}
 #pouv div{display:flex;gap:8px;align-items:center;justify-self:start;padding:4px 12px 4px 5px;border-radius:9px;background:#140b0899;color:#fff2daa8}#pouv div.ok{background:var(--sapin);color:var(--creme)}#pouv i{display:flex;gap:3px}#pouv u{width:7px;height:7px;border-radius:50%;background:#fff2da40}#pouv u.on{background:#ffd36b}
 kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;border-radius:6px;padding:2px 8px;text-shadow:none;white-space:nowrap}
