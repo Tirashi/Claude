@@ -35,7 +35,7 @@ const LISTE={
  fk:['conveyor-long-stripe-sides-part-middle','conveyor-long-stripe-sides-part-end','arrow','arrow-rounded','cog-c','warning-traffic','machine-window','conveyor-stripe-sides','conveyor-stripe-cross','robot-arm-a','piston-round','piston-thin-round','cog-a','crane','box-large','door-wide-closed'],
  ci:['building-c','building-k','chimney-large','chimney-medium','windmill','solar-panel-landscape-group'],
  ck:[],
- sk:['hangar_roundA','hangar_smallA','machine_generatorLarge','machine_barrelLarge','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','structure_closed','satelliteDish','platform_high'],
+ sk:['hangar_roundA','hangar_smallA','machine_generatorLarge','machine_barrelLarge','satelliteDish_large','satelliteDish_detailed','structure_detailed','platform_large','platform_small','monorail_trainBox','barrels','structure_diagonal','structure_closed','satelliteDish','platform_high','rocket_baseA','rocket_sidesB','rocket_fuelA','rocket_topB'],
  nk:['tree_default','tree_oak','tree_pineDefaultA','tree_pineRoundC','tree_tall','tree_detailed','tree_fat','tree_cone','rock_largeA','rock_largeC','rock_tallC','stone_largeB','stone_tallC','plant_bushLarge','plant_bush','log_stackLarge','flower_yellowA','flower_redA','grass_large'],
  rd:['tile-low','construction-cone'],
  wc:['ship-cargo-a','cargo-container-a','cargo-container-b','cargo-container-c','buoy'],
@@ -462,7 +462,7 @@ function ik(f,h){ // f, h en cases depuis le pied du bras → angles épaule / c
 const POSE_HAUT=ik(.75,1.05),POSE_TAPIS=ik(1,.52),POSE_BAT=ik(1,.9);
 function cible(a,cote){const d=cote=='av'?a.d:opp(a.d);const o=occupe.get(cle(a.x+DX[d],a.z+DZ[d]));return o&&!o.attend?o:null;}
 function accepte(c,t){if(!c)return false;if(c.type=='tapis')return !c.noeud;if(c.type!='bat'||!c.pret)return false;
-  const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.labo)return !!PAQUETS[t]&&(c.stock[t]||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;
+  const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.labo)return !!PAQUETS[t]&&(c.stock[t]||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;if(T.tir)return t in FUSEE&&!(c.vol>0)&&(c.stock[t]||0)<FUSEE[t];
   const E=recDe(c).entrees;if(E&&E[t])return (c.stock[t]||0)<E[t]*4;return false;}
 function prendre(a){const c=cible(a,'ar'),dst=cible(a,'av');if(!c||!dst||c.noeud)return null;
   if(c.type=='tapis'){for(let i=0;i<c.items.length;i++){const it=c.items[i];if(it.p>.25&&accepte(dst,it.t)&&(dst.type!='tapis'||libreSur(dst))){c.items.splice(i,1);return it;}}return null;}
@@ -552,7 +552,7 @@ function majFumee(dt){for(const f of FUM){if(!f.s.visible)continue;f.age+=dt;con
 // ---------------------------------------------------------------- courant : les poteaux se relient entre eux à 12 cases et servent ce qui est à 6 cases
 let temps=0,RSALE=true;const RESEAUX=[],LIEN=12,DESSERT=6;let energie={offre:0,demande:0,k:1};const FILS_G=new THREE.Group();S.add(FILS_G);
 const KW={foreuse:3,fonderie:4,asm1:4,cim:4,lab:4},SOURCE={eol:5,solaire:9};
-const BONUS={eol:1,foreuse:1,cap:0};   // récompenses des contrats
+const BONUS={eol:1,foreuse:1,cap:0,meteo:1,releve:1,relais:1};   // récompenses des contrats
 const ecart=(b,x,z)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.z-z,0,z-b.z-b.h));
 // deux emprises collées, ou séparées d'une case au plus
 const colles=(a,b)=>Math.max(a.x-b.x-b.w,b.x-a.x-a.w)<=1&&Math.max(a.z-b.z-b.h,b.z-a.z-a.h)<=1;
@@ -579,7 +579,7 @@ function debitBat(b,k){const i=Math.floor(temps/5);if(b.fx0==null)return 0;const
 function compteFlux(t,n,sens){const i=Math.floor(temps/5),F=FLUX_T[t]=FLUX_T[t]||[];let e=F[F.length-1];if(!e||e.i!=i){F.push(e={i,p:0,c:0,h:0,l:0});if(F.length>13)F.shift();}e[sens]+=n;if(sens=='p')P.fait[t]=(P.fait[t]||0)+n;}
 function parMinute(t,sens){const i=Math.floor(temps/5),n=Math.max(2,Math.min(12,i-(P.debut||0)));let q=0;for(const e of FLUX_T[t]||[])if(e.i<i&&e.i>=i-n)q+=e[sens];return q*12/n;}
 function majBats(dt){majReseaux();for(const r of RESEAUX)r.offre=r.demande=0;
-  for(const b of bats){if(!b.pret||!b.net)continue;if(b.t=='eol')b.net.offre+=(SOURCE.eol+Math.sin(temps*.3+b.x)*.4)*BONUS.eol;else if(b.t=='solaire')b.net.offre+=SOURCE.solaire;else if(TYPES[b.t].centrale)b.net.offre+=b.feu>0?SOURCE[b.t]:0;else if(KW[b.t])b.net.demande+=b.actif||b.t=='foreuse'?KW[b.t]:.8;}
+  for(const b of bats){if(!b.pret||!b.net)continue;if(b.t=='eol')b.net.offre+=(SOURCE.eol+Math.sin(temps*.3+b.x)*.4)*BONUS.eol*BONUS.meteo;else if(b.t=='solaire')b.net.offre+=SOURCE.solaire*BONUS.meteo;else if(TYPES[b.t].centrale)b.net.offre+=b.feu>0?SOURCE[b.t]:0;else if(KW[b.t])b.net.demande+=b.actif||b.t=='foreuse'?KW[b.t]:.8;}
   majEau(dt);
   energie={offre:0,demande:0,k:1};for(const r of RESEAUX){r.k=r.offre<=0?0:Math.min(1,r.offre/Math.max(.01,r.demande));energie.offre+=r.offre;energie.demande+=r.demande;}energie.k=energie.demande?Math.min(1,energie.offre/energie.demande):1;
   for(const b of bats){const T=TYPES[b.t],u=b.obj.userData;if(!b.pret){b.icone.visible=!T.nu&&attendMateriel(b);if(b.icone.visible){b.icone.material.map=ICT.attend;b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;}continue;}if(T.nu){b.icone.visible=false;continue;}
@@ -591,9 +591,9 @@ function majBats(dt){majReseaux();for(const r of RESEAUX)r.offre=r.demande=0;
     if(Q.entrees){const ok=Object.entries(Q.entrees).every(([t,n])=>(b.stock[t]||0)>=n);
       if(b.sortie.length>=4){b.actif=false;manque='plein';}
       else if(b.prog>0||ok){if(k>.05){if(b.prog==0)for(const [t,n] of Object.entries(Q.entrees)){b.stock[t]-=n;compteFlux(t,n,'c');}b.prog+=dt*k/Q.duree;}b.actif=k>.05;
-        if(b.prog>=1){b.prog=0;b.cycles=(b.cycles||0)+1;const n=Q.n||1;for(let i=0;i<n;i++)b.sortie.push(Q.sortie);compteFlux(Q.sortie,n,'p');note(b,'p',n);}}
+        if(b.prog>=1){b.prog=0;b.cycles=(b.cycles||0)+1;const n=(Q.n||1)+(b.t=='fonderie'?enPlus(b,(BONUS.releve-1)*(Q.n||1)):0);for(let i=0;i<n;i++)b.sortie.push(Q.sortie);compteFlux(Q.sortie,n,'p');note(b,'p',n);}}
       else{b.actif=false;manque=Object.entries(Q.entrees).filter(([t,n])=>(b.stock[t]||0)<n).map(e=>e[0])[0];}}
-    if(T.labo){const R_=P.rech;if(!R_.cours){b.actif=false;manque='recherche';}else{const pq=b.prog>0?b.paq||'paquet1':choisitPaquet(b);if(pq){if(k>.05){if(b.prog==0){b.paq=pq;b.stock[pq]--;compteFlux(pq,1,'c');}b.prog+=dt*k/6*BONUS.labo;}b.actif=k>.05;if(b.prog>=1){b.prog=0;note(b,'p',1);if(!paquetEtudie(pq))b.stock[pq]=(b.stock[pq]||0)+1;}}else{b.actif=false;manque=Object.keys(resteRech())[0]||'paquet1';}}}
+    if(T.labo){const R_=P.rech;if(!R_.cours){b.actif=false;manque='recherche';}else{const pq=b.prog>0?b.paq||'paquet1':choisitPaquet(b);if(pq){if(k>.05){if(b.prog==0){b.paq=pq;b.stock[pq]--;compteFlux(pq,1,'c');}b.prog+=dt*k/6*BONUS.labo;}b.actif=k>.05;if(b.prog>=1){b.prog=0;note(b,'p',1);if(!paquetEtudie(pq))b.stock[pq]=(b.stock[pq]||0)+1;else for(let i=enPlus(P.sat,BONUS.relais-1);i>0;i--)paquetEtudie(pq);}}else{b.actif=false;manque=Object.keys(resteRech())[0]||'paquet1';}}}
     b.manque=KW[b.t]&&!b.net?'poteau':KW[b.t]&&k<=.05?'courant':manque;
     const m=b.manque,ic=!m?(KW[b.t]&&k<.6?ICT.energie:null):m=='poteau'?ICT.prise:m=='courant'?ICT.energie:m=='plein'?(vue.dist<60?ICT.plein:null):m=='sortie'?ICT.manque:ICT.manque;
     b.icone.visible=!!ic;if(ic){b.icone.material.map=ic;const e=tailleIcone();b.icone.scale.set(e,e,1);}b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;if(T.tampon){b.actif=!!(b.nb&&(debitBat(b,'s')||debitBat(b,'e'+b.sorte)));majTas(b);}}

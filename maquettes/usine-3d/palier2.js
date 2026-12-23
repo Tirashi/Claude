@@ -34,9 +34,9 @@ const ouvreRecette=(t,r)=>{const c=TYPES[t].choix;if(!c.includes(r))c.push(r);},
 
 // ---------------------------------------------------------------- recherches : prix en paquets I, prix2 en paquets II
 RECH.push(
-  {id:'cuivre',palier:2,nom:'Le cuivre',prix:30,don:'La fonderie coule le cuivre, l\'assembleuse I en tire du fil',img:'i_lcuivre',fait(){ouvreRecette('fonderie','lcuivre');ouvreRecette('asm1','fil');}},
-  {id:'verre',palier:2,nom:'Le verre',prix:30,don:'La fonderie fait du verre avec le sable du rivage',img:'i_verre',fait(){ouvreRecette('fonderie','verre');ouvrePiece('verre');}},
-  {id:'asm2',palier:2,nom:'Assembleuse II',prix:40,apres:'cuivre',don:'Circuits, aimants et paquets de recherche II : des pièces à deux ingrédients',img:'asm2',fait(){ouvrePiece('circuit','aimant');}},
+  {id:'cuivre',palier:2,nom:'Le cuivre',prix:20,don:'La fonderie coule le cuivre, l\'assembleuse I en tire du fil',img:'i_lcuivre',fait(){ouvreRecette('fonderie','lcuivre');ouvreRecette('asm1','fil');}},
+  {id:'verre',palier:2,nom:'Le verre',prix:20,don:'La fonderie fait du verre avec le sable du rivage',img:'i_verre',fait(){ouvreRecette('fonderie','verre');ouvrePiece('verre');}},
+  {id:'asm2',palier:2,nom:'Assembleuse II',prix:30,apres:'cuivre',don:'Circuits, aimants et paquets de recherche II : des pièces à deux ingrédients',img:'asm2',fait(){ouvrePiece('circuit','aimant');}},
   {id:'moteur',palier:2,nom:'Les moteurs',prix:20,prix2:30,apres:'asm2',don:'Assembleuse II : 2 engrenages et 1 aimant font un moteur',img:'i_moteur',fait(){ouvreRecette('asm2','moteur');ouvrePiece('moteur');}},
   {id:'vapeur',palier:2,nom:'Eau et vapeur',prix:40,prix2:50,apres:'asm2',don:'Pompe, conduites et centrale à vapeur : 60 kW avec du charbon et de l\'eau',img:'vapeur'},
   {id:'tapis2',palier:2,nom:'Tapis rapides',prix:20,prix2:40,apres:'asm2',don:'Tous les tapis avancent moitié plus vite : environ 300 pièces par minute',img:'tapis',fait(){VIT=2.25;TYP_OUTIL.tapis.rec[0]='Jusqu\'à 300 pièces / min. Se trace en glissant';}},
@@ -71,8 +71,8 @@ ETAPES.push(
   {t:'L\'ancrage',m:'Le câble doit tenir à quelque chose. Il ne tiendra qu\'à vous.',a:'Livre à l\'ascenseur : 300 circuits, 200 aimants, 300 verres et 100 moteurs.',v:[151,61],f:'asc',q:()=>[P.phase.fin2?900:P.phase.no?fraction():0,900]});
 
 // ---------------------------------------------------------------- phases de l'ascenseur
-function reglePhase(){if(P.phase.faite&&!P.phase.no){P.phase.no=1;P.phase.livre={};}PHASE=P.phase.no?PHASE2:PHASE1;}
-function phaseLivree(){if(!P.phase.no){P.phase.faite=true;reglePhase();fete('Les fondations de l\'ascenseur sont terminées');}else{P.phase.fin2=true;fete('L\'ancrage de l\'ascenseur est terminé');}
+function reglePhase(){if(P.phase.faite&&!P.phase.no){P.phase.no=1;P.phase.livre={};}PHASE=P.phase.no?PHASE2:PHASE1;if(P.phase.no)ouvrePiece('charbon');}
+function phaseLivree(){if(!P.phase.no){P.phase.faite=true;reglePhase();barre();fete('Les fondations de l\'ascenseur sont terminées');}else{P.phase.fin2=true;fete('L\'ancrage de l\'ascenseur est terminé');}
   setTimeout(()=>{if(fen!='fin')ouvreFen('fin');},5200);Object.assign(vue,{x:SITE.x+11.5,z:SITE.z+11.5,dist:80,pitch:.5});}
 function texteFin(){const m=Math.round(temps/60);return P.phase.fin2?`<h2>La tour est ancrée</h2><p class="radio">« Ici le Contrôle. Un deuxième segment brille dans le halo. Des gens montent sur les toits pour le regarder. »</p><p>Palier 2 terminé en ${m} minutes de jeu. L'usine continue de tourner ; la suite viendra dans une prochaine mise à jour.</p><button data-ferme="1">Continuer</button>`
-  :`<h2>Les fondations tiennent</h2><p class="radio">« Ici le Contrôle. On voit le halo de votre chantier depuis le continent. C'est la première lumière qu'on allume depuis la tempête. »</p><p>Palier 1 terminé en ${m} minutes de jeu. <b>Le palier 2 s'ouvre</b> : cuivre, verre, circuits, moteurs et vapeur. Il commence par la recherche « Le cuivre ».</p><button data-ferme="1">Continuer</button>`;}
+  :`<h2>Les fondations tiennent</h2><p class="radio">« Ici le Contrôle. On voit le halo de votre chantier depuis le continent. C'est la première lumière qu'on allume depuis la tempête. »</p><p>Palier 1 terminé en ${m} minutes de jeu. <b>Le palier 2 s'ouvre</b> : cuivre, verre, circuits, moteurs et vapeur. Il commence par la recherche « Le cuivre ».</p><p><b>Le pas de tir est prêt à construire</b> (menu Projets) : pendant que le laboratoire cherche, lance un premier satellite.</p><button data-ferme="1">Continuer</button>`;}
