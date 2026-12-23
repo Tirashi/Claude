@@ -10,11 +10,11 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 
 ## Maquette 1 (23/12) : `maquettes/atelier-noel/` ([artefact](https://claude.ai/artifact/7zUwxJqyxz3o2ir7zFAiuH))
 Jouable au clavier et à la souris. Même pièce, 24 sortes de jouets en 4 rayons (Peluches, Roulettes, Éveil, Noël), trois règles, **à choisir par l'utilisateur** :
-- **A La hotte** : 360 jouets en montagne, hotte de 10 à 32 places ; le socle du genre, reposant.
+- **A La hotte** : 360 jouets en montagne, hotte de 10 à 32 places (fixe depuis, voir « Progression ») ; le socle du genre, reposant.
 - **B Les jouets remontés** : 240 jouets ; une clé dans le dos = jouet réveillé, qui se promène (roule, saute, marche, tourne selon sa sorte) et file quand on approche vite. Maj = marcher sans bruit. Un jouet essoufflé s'arrête. Un casier commencé mais pas fini peut laisser échapper un jouet ; complet, il dort pour de bon. **Recommandée** : c'est l'idée qui nous distingue, et rabattre des jouets à plusieurs fait un bon multijoueur.
 - **C Haut comme un jouet** : 120 jouets, lutin de 50 cm, 2 à 5 jouets portés, on escalade les étagères (Espace) et on lance.
 
-Commun : clic maintenu pour prendre ou ranger, clic droit pour lancer (arc calculé vers le point visé), molette, trois pouvoirs (1 Grelot : montre les mêmes jouets ; 2 Aimant ; 3 À vos places) à 6, 20 et 40 % ; notes qui montent quand on enchaîne ; rayon fini = lampe, guirlande, train plus rapide ; boîte à musique qui s'étoffe. Pause : « Ranger 90 % à ma place » pour voir la fin.
+Commun : clic maintenu pour prendre ou ranger, clic droit pour lancer (arc calculé vers le point visé), molette, trois pouvoirs (1 Grelot : montre les mêmes jouets ; 2 Aimant ; 3 À vos places) à 6, 20 et 40 % (changé, voir « Progression ») ; notes qui montent quand on enchaîne ; rayon fini = lampe, guirlande, train plus rapide ; boîte à musique qui s'étoffe. Pause : « Ranger 90 % à ma place » pour voir la fin.
 
 Technique : Three.js r128, physique **Rapier 0.21.0** (`maquettes/atelier-noel/rapier3d.js`, WebAssembly dans un script classique ; à passer dans `lib/` et dans `FILES` avec le vrai jeu, 4 Mo), un `InstancedMesh` par sorte, tous les modèles sur un seul matériau à couleurs de sommets (`outils/atelier-noel/modeles.py`). Si la souris ne peut pas être capturée, on tourne la tête en l'approchant des bords. `Atelier.pas(n)` avance le jeu sans affichage (tests). Vérifié ainsi : 24 lancers sur 24 à 2 et 4 m dans chaque règle, pouvoirs, escalade, partie finie. **Pas vérifié** : fluidité sur un vrai PC (rendu logiciel ici), sensation de la souris, volume des sons.
 
@@ -26,6 +26,16 @@ Retours de l'utilisateur : jour entre les lattes, train dans la cheminée, affic
 - **Calcul** : seuls les jouets actifs sont parcourus ; un tas calme est arrêté net et s'endort seul (**jamais `sleep()`** : avec Rapier 0.21 le tas perdait parfois le plancher et s'y enfonçait, trouvé et corrigé le 23/12) ; une pièce hors de vue depuis 1,5 s sort de la simulation (`geler`) ; compteurs tenus à jour au lieu d'être recomptés.
 - **Mesuré ici** (règle A, vers le tas, sans la passe d'ombres) : 371 000 triangles avant pour 360 jouets ; 316 000 après ; 312 000 dans la maison de 1 440 jouets (646 000 avec trois pièces en enfilade). Calcul au repos : environ 1 ms dans la maison ; 2 à 5 ms en B, autant que la pièce seule. Entrée dans la maison : 3 à 4 s. Sur le PC de l'utilisateur (touche **F**) : **169 images/s**, 4 pièces visibles, 593 000 triangles, résolution pleine.
 - Retour du 23/12 : marche un peu plus rapide (3,1 → 3,5 m/s ; lutin 1,9 → 2,15), course inchangée.
+
+## Progression (décidé le 23/12)
+« C'est un jeu chill » : modes, pièces, tout est ouvert dès le début. **Seuls les pouvoirs progressent** : le pouvoir lui-même arrive, puis sa recharge raccourcit (un niveau gagné ne se perd pas). Appliqué à la maquette :
+| Pouvoir | Arrive à (pièce seule) | Recharge plus courte à | Recharge |
+|---|---|---|---|
+| Grelot | 4 % | 16, 38, 62 % | 20, 16, 12, 8 s |
+| Aimant | 10 % | 24, 46, 72 % | 36, 27, 19, 12 s |
+| À vos places | 20 % | 31, 54, 82 % | 60, 45, 32, 20 s |
+
+Dans la maison, les pouvoirs arrivent après 1,5 fois plus de jouets que dans la pièce seule (24, 60 et 108 en « La hotte »), et les recharges suivent la part de toute la maison. La hotte ne grandit donc plus : 16, 12 et 3 places (24, 18 et 5 dans la maison). Valeurs à régler en jouant.
 
 ## Packs graphiques
 Utilisés (tous **Kenney, CC0**, pris sur OpenGameArt) : **Holiday Kit, Cube Pets, Toy Car Kit** pour la première pièce (17 jouets sur 24 ; ours, ballon, cubes, tambour, canard, toupie et robot sont construits par le code, comme les pièces et les étagères) ; pour les trois autres : **Food Kit** (24 sortes), **Pirate Kit, Watercraft Kit, Castle Kit, Space Kit, Graveyard Kit** (le port), **Car Kit, Train Kit, Mini Characters, Mini Arcade, Furniture Kit** (le garage).
@@ -47,4 +57,4 @@ Piste : un joueur héberge et fait autorité sur la physique ; les autres envoie
 ## Décisions ouvertes
 1. ~~La règle~~ : **décidé le 23/12, les trois sont gardées** comme trois modes du même jeu (La hotte, Les jouets remontés, Haut comme un jouet), avec la même maison, les mêmes jouets et les mêmes gestes. **Tous ouverts dès le début** (décidé le 23/12).
 2. Le nom.
-3. Une grande pièce ou plusieurs salles : les quatre pièces de la maison sont une proposition (thèmes, portes ouvertes dès le début ou à débloquer).
+3. ~~Les pièces~~ : **toutes ouvertes dès le début** (décidé le 23/12, voir « Progression »). Les thèmes des quatre pièces restent une proposition.

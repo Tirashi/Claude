@@ -2,6 +2,8 @@
 
 ## 23/12 : L'atelier en pagaille
 Jeux de rangement regardés sur Steam (le thème de l'atelier de Noël y est déjà pris au moins cinq fois), packs Kenney CC0 trouvés, maquette 1 jouable à trois règles ; détail dans [`atelier-noel.md`](atelier-noel.md). Itch.io bloque maintenant `itch.py` (vérification de navigateur) : passer par OpenGameArt ou un zip.
+
+Décisions du 23/12 : trois modes gardés, tout ouvert dès le début, seuls les pouvoirs progressent (arrivée, puis recharge plus courte en trois paliers) ; appliqué à la maquette, hotte à taille fixe.
 2e passe : murs, train et affichettes corrigés, maison de 4 pièces et 96 sortes (11 packs Kenney de plus), rendu et calcul allégés ; 169 images/s sur le PC de l'utilisateur ; marche un peu plus rapide.
 
 ## 23/12 : Bonshommes de neige
