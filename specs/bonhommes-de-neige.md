@@ -27,14 +27,19 @@ Choix faits sans demande : un simple jouet, sans but ni classement ; nom gardé.
 Idées : nuit et lampions, tenues à choisir, boule à neige à secouer (décor C).
 
 ## Suite validée le 23/12 (« je valide toutes tes idées »)
-[Maquette 2](https://claude.ai/artifact/Nsj8yXQSmEJ8FLYSZuryDQ) : `maquettes/bonhommes-de-neige-2.html`, copie du jeu + curseur d'heure et boutons de surprises. **À choisir : la nuit**, A Lune (bleue), B Violette ou C Polaire (verte).
+[Maquette 2](https://claude.ai/artifact/Nsj8yXQSmEJ8FLYSZuryDQ) : `maquettes/bonhommes-de-neige-2.html`, copie du jeu + curseur d'heure et boutons de surprises. **Nuit A Lune choisie le 23/12** (B Violette et C Polaire écartées) ; tout est dans le jeu depuis le 23/12 (v223).
 1. **Heure réelle** : palettes aube, jour, crépuscule et nuit mélangées ; lever et coucher calculés d'après la date pour le centre de la France, sans position ; fenêtres qui éclairent la neige.
 2. **Père Noël** : traîneau devant la lune, grelots, après 2 ou 3 min de nuit puis rarement ; plus souvent le 24 décembre ; lâche un cadeau en parachute.
 3. **Surprises rares** : étoile filante, aurore, renard, hibou qui se pose sur le plus haut bonhomme.
 4. **Bonshommes vivants** : dorment la nuit, se regardent quand ils sont voisins, frissonnent dans la tempête.
-5. **Tenues à gagner** dans les cadeaux (bonnet de lutin, lunettes, guirlande), à poser soi-même : pas dans la maquette.
+5. **Tenues à gagner** dans les cadeaux (bonnet de lutin, lunettes, guirlande), à poser soi-même ; bonnets et chapeaux au choix, lunettes et guirlande en plus.
 6. **Météo** : neige calme, gros flocons, tempête, ciel dégagé.
-7. **Album de souvenirs** daté des surprises vues : pas dans la maquette.
+7. **Album de souvenirs** daté des surprises vues, dans le menu.
 8. **Dates spéciales** : guirlandes en décembre, feu d'artifice au Nouvel An.
 
-Ordre proposé : lot 1 = 1, 2 (sans tenue), étoile filante, guirlandes ; lot 2 = 5 et 7 ; lot 3 = le reste.
+Dans le jeu :
+- **garde-robe** (demandée le 23/12) : toucher un bonhomme sans le déplacer ouvre les tenues et cinq couleurs ; les trois tenues de cadeau sont montrées fermées ; un cadeau ouvert donne la première qui manque ;
+- délais (temps passé à l'écran) : Père Noël après 2 min 20 de nuit puis toutes les 8 à 12 min (30 s puis 2 min 30 à 4 min le 24) ; étoile filante toutes les 45 à 120 s ; aurore, renard ou hibou toutes les 80 à 170 s ; météo toutes les 2 à 3 min, tempête de 22 s ;
+- feu d'artifice les nuits du 31 décembre et du 1er janvier ; guirlandes du 1er décembre au 6 janvier.
+
+À essayer sur le téléphone : toucher (habiller) contre tirer (soulever), délais, sons, fluidité la nuit.

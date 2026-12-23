@@ -2,6 +2,7 @@
 
 ## 23/12 : Bonshommes de neige
 Maquette jouable à trois décors, B Village choisie, puis jeu dans `bonhommes-de-neige/` (scène gardée, sons, menu, faire fondre), sur l'accueil en disquette, transfert `LUDO1-`, tests ; cache v222.
+Puis maquette 2 (heure réelle, Père Noël, surprises), nuit **A Lune** choisie, et programmation des huit idées validées d'un coup (ciel, Père Noël et cadeaux, surprises au hasard, météo, garde-robe, album) ; cache v223.
 
 ## 09/12 : Mon journal, lot 1
 Annuler / refaire pour tout, tailles et pointes (stylo, crayon, feutre), sommaire en vignettes, date du jour, page en image (PNG), tourner la page en glissant ; lots 2 (maquette) et 3 notés dans [`journal.md`](journal.md) ; cache v203.
