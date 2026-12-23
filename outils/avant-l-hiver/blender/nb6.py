@@ -5,7 +5,7 @@
 # de pétrole au bord de l'empreinte à la hauteur des conduites du jeu (YC).
 import math
 from lib import *
-from semifutur import hachures, _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
+from semifutur import hachures, trait, _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
 from paliers import coins, porte, fenetres, bride
 from nb3 import grille_toit, manometre
 from nb5 import YC, arrivee, treillis
@@ -2154,7 +2154,155 @@ def n_ascenseur_bloc():
     for sx in (-1, 1):
         for sz in (-1, 1): hachures((sx * 10.9, sz * 10.8), (sx * 8.9, sz * 10.8), .3, B + .012, .4); hachures((sx * 10.8, sz * 10.6), (sx * 10.8, sz * 8.9), .3, B + .012, .4)
 
+def n_ascenseur():
+    """ascenseur orbital détaillé ; les pièces marquées phase = 2 ou 3 sont cuites avec le corps puis séparées (lib.finir) : Phase2 (contreforts), Phase3 (tour de guidage), enfants de Corps"""
+    import bpy
+    B = socleC(22.86, 22.86); J = 'sarcelle'; pi = math.pi; rd = math.radians; D4 = [pi / 4 + k * pi / 2 for k in range(4)]
+    dalles(21.6, 21.6, B, 1.35, .03)
+    R1, H1, RP = 6.4, 2.3, 1.95; Y2 = B + H1; TT = 2 * pi
+    joint = [0.]
+    def AN(y, r0, r1, h, m, nom, n=64):                                       # anneau plein ; chaque jointure décalée, sinon leurs bouts se superposent
+        joint[0] += .013; return secteur(0, 0, y, [(r1, 0), (r1, h), (r0, h), (r0, 0)], joint[0], TT + joint[0] - 1e-4, m, nom, n)
+    AR = lambda y, r0, r1, h, a, b, m, nom, n=12: secteur(0, 0, y, [(r1, 0), (r1, h), (r0, h), (r0, 0)], a, b, m, nom, n)          # arc
+    RB = lambda a, r, y, lr, h, lt, m, nom, bev=0: box(lr, h, lt, r * math.cos(a), y, r * math.sin(a), m, bev, nom, ry=-a)          # pavé tourné vers le centre
+    PC = lambda a, r: (r * math.cos(a), r * math.sin(a))
+    def marque(n, avant):
+        for o in bpy.data.objects:
+            if o not in avant: o['phase'] = n
+    # ---- A. tambour : jupe, bandeau, corniche, fenêtres entre montants, garde-corps du toit
+    secteur(0, 0, B, [(R1, 0), (R1, H1), (RP, H1), (RP, .02), (0.02, .02), (0.02, 0)], 0, TT - 1e-4, 'coque', 'tambour', 64)
+    AN(B, R1 - .1, R1 + .15, .25, 'graphite', 'jupeT'); AN(Y2 - .02, R1 - .3, R1 + .1, .16, 'graphite', 'corniche'); AN(B + 1.5, R1 - .05, R1 + .06, .14, J, 'bandeT')
+    for k in range(4):
+        for d in (-1, 1):
+            for j, e in enumerate((20.5, 32)): a = k * pi / 2 + d * rd(e); RB(a, R1 - .01, B + .62, .1, .56, .92, 'graphite', 'cadreFen', .01); RB(a, R1 + .02, B + .68, .08, .44, .8, 'lumBleu', 'fenetreT'); RB(a, R1 + .045, B + .66, .06, .48, .05, 'graphite', 'meneau')
+            for e in (14.8, 26.2, 37.6): RB(k * pi / 2 + d * rd(e), R1 + .02, B + .24, .12, H1 - .28, .16, 'coqueF', 'montantT')
+        a0 = k * pi / 2; pts = [PC(a0 + rd(15 + i * 6), R1 - .13) for i in range(11)]; garde_corps(pts, Y2 + .13, .42, 'jaune', .02)
+    # ---- B. puits : margelle lumineuse, rambardes, échelle, massif boulonné, mâchoire, vérins et leurs flexibles
+    AN(Y2 - .01, RP + .03, RP + .12, .04, 'lumBleu', 'margelle', 48); AN(Y2 - .01, RP + .12, RP + .34, .025, 'graphite', 'bordPuits', 48)
+    for a in D4: garde_corps([PC(a + rd(e), RP + .24) for e in (-22, -11, 0, 11, 22)], Y2 + .01, .34, 'jaune', .016)
+    AN(B + .75, RP - .06, RP + .02, .06, 'lumBleu', 'feuPuits', 40)
+    cyl(1.75, .1, 0, B + .02, 0, 'graphite', 40, 0, 'fondPuits'); tour([(1.1, 0), (1.1, .5), (.7, .8), (.7, 1.25), (0, 1.25)], 0, B + .1, 0, 'coqueF', 32, 'massifAncrage'); cyl(1.13, .1, 0, B + .3, 0, 'graphite', 32, 0, 'cercleMassif')
+    cyl(.82, .16, 0, B + 1.3, 0, 'orange', 28, .01, 'machoire'); cyl(.6, .22, 0, B + 1.44, 0, 'graphite', 24, .01, 'collierCable')
+    for k in range(10): x, z = PC(k * pi / 5 + .15, .71); cyl(.045, .05, x, B + 1.45, z, 'acierC', 6, 0, 'ecrouM')
+    for a in D4:
+        c, s = math.cos(a), math.sin(a); p, q = (1.55 * c, B + .1, 1.55 * s), (.8 * c, B + 1.38, .8 * s); L = lambda t: tuple(u + (v - u) * t for u, v in zip(p, q))
+        tube([L(0), L(.52)], .14, 'graphite', 'verin', 1); tube([L(.48), L(.56)], .165, J, 'bagueVerin', 1); tube([L(.5), q], .075, 'acierC', 'tigeVerin', 1); RB(a, 1.55, B + .1, .42, .12, .42, 'orange', 'piedVerin', .01)
+        w = a + .32; courbe([(1.45 * c, B + .3, 1.45 * s), (1.62 * math.cos(w), B + .25, 1.62 * math.sin(w)), (1.7 * math.cos(w), B + .9, 1.7 * math.sin(w)), (1.93 * math.cos(w), B + 1.3, 1.93 * math.sin(w))], .03, 'noir', 'flexible', n=4)
+    # ---- C. couronne en quatre arcs : baies à meneaux, bandeau, toits équipés
+    H2 = 1.1; g = pi / 11
+    for k in range(4):
+        a0, a1 = k * pi / 2 + g, (k + 1) * pi / 2 - g; am = (a0 + a1) / 2
+        AR(Y2 - .02, 3.0, 4.5, H2, a0, a1, 'coque', 'couronne', 14); AR(Y2 + H2 - .1, 2.9, 4.6, .16, a0 - .02, a1 + .02, 'graphite', 'toitCouronne', 14); AR(Y2 + H2 + .05, 3.12, 4.38, .03, a0 + .05, a1 - .05, 'coqueF', 'dessusCouronne', 14)
+        AR(Y2 + .42, 4.4, 4.53, .42, a0 + .1, a1 - .1, 'graphite', 'cadreBaie', 12); AR(Y2 + .47, 4.43, 4.56, .32, a0 + .12, a1 - .12, 'lumBleu', 'baie', 12)
+        for j in range(5): RB(a0 + .12 + (a1 - a0 - .24) * j / 4, 4.54, Y2 + .43, .07, .4, .05, 'graphite', 'meneauC')
+        AR(Y2 + .2, 4.4, 4.55, .12, a0 + .01, a1 - .01, J, 'bandeCour', 14); AR(Y2 + .13, 4.4, 4.58, .06, a0 - .01, a1 + .01, 'graphite', 'plintheCour', 14)
+        for d, a in ((-1, a0), (1, a1)): RB(a, 3.75, Y2 + .12, 1.2, .8, .06, 'graphite', 'jouePassage', .01)
+        yt = Y2 + H2 + .08
+        if k in (1, 2): RB(am, 3.75, yt, .75, .3, .95, 'coqueF', 'groupeAir', .03); [RB(am, 3.75 - .24 + i * .16, yt + .3, .07, .02, .75, 'grille', 'lameAir') for i in range(4)]
+        elif k == 0: RB(am, 3.75, yt, .7, .07, .7, 'graphite', 'trappeToit', .01); RB(am, 3.75, yt + .06, .5, .04, .5, 'jaune', 'dessusTrappe', .01)
+        else: x, z = PC(am, 3.75); cyl(.18, .1, x, yt, z, 'graphite', 16, .01, 'piedAntenne'); cyl(.025, 1.3, x, yt + .08, z, 'acierC', 8, 0, 'antenne'); voyant(x, yt + 1.42, z); RB(am, 3.45, yt, .3, .22, .8, 'coqueF', 'coffretRadio', .02)
+    # ---- D. quais
+    for k in range(4):
+        c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[k]; P = lambda u, v=0: (c * u - s * v, s * u + c * v); a = k * pi / 2; X3 = lambda u, y, v=0: (P(u, v)[0], y, P(u, v)[1])
+        def bx(u, y, lr, h, lt, m, nom, v=0, bev=0): x, z = P(u, v); return box(lt if s else lr, h, lr if s else lt, x, y, z, m, bev, nom)
+        bx(7.55, B, 3.1, 2.75, 3.0, 'coque', 'quai', bev=.1); bx(7.55, B - .01, 3.22, .24, 3.12, 'graphite', 'jupeQuai', bev=.02); bx(7.55, B + 2.73, 3.2, .16, 3.1, 'graphite', 'toitQuai', bev=.02); bx(7.55, B + 2.87, 2.9, .04, 2.8, 'coqueF', 'dessusQuai'); bx(7.55, B + 1.95, 3.18, .16, 3.08, J, 'bandeQuai')
+        for v in (-1.46, 1.46): bx(9.05, B + .2, .16, 2.55, .2, 'graphite', 'angleQuai', v, .02)
+        for v in (-1, 1):
+            bx(9.12, B + 1.5, .05, .34, .62, 'graphite', 'cadreEcran', v * .82); bx(9.14, B + 1.55, .04, .24, .5, 'lumVerte', 'ecranQuai', v * .82)
+            for u in (6.95, 8.15): bx(u, B + .7, .8, .5, .04, 'graphite', 'cadreGrille', v * 1.51); [bx(u, B + .78 + i * .13, .66, .05, .04, 'grille', 'lameGrille', v * 1.53) for i in range(3)]
+            for i in range(5): x, z = P(6.5 + i * .55, v * 1.51); rivet(x, B + 2.4, z, 'x' if s else 'z', .035)
+        x, z = P(7.55, -1.62); echelle(x, z, B, B + 2.95, ('-z', 'x', 'z', '-x')[k], cage=False, m='acierC')
+        garde_corps([P(8.9, -1.35), P(8.9, 1.35), P(6.85, 1.35)], B + 2.9, .4, 'jaune', .018)
+        bx(8.1, B + 2.9, .9, .3, 1.1, 'coqueF', 'groupeQuai', .5, .03); [bx(7.8 + i * .2, B + 3.2, .09, .02, .9, 'grille', 'lameQuai', .5) for i in range(4)]
+        x, z = P(8.55, -1.05); cyl(.07, .12, x, B + 2.9, z, 'graphite', 10, 0, 'piedGyro'); sphere(.09, x, B + 3.08, z, 'orange', 12, 8, 'gyro')
+        # monte-charge et passage du chariot
+        bx(5.95, Y2 - .02, 1.5, 1.6, 1.9, 'coque', 'monteCharge', bev=.05); bx(5.95, Y2 + 1.56, 1.6, .12, 2.0, 'graphite', 'toitMonte', bev=.015); bx(5.95, Y2 + 1.3, 1.56, .1, 1.96, J, 'bandeMonte')
+        bx(5.19, Y2 + .1, .06, 1.22, 1.5, 'graphite', 'cadrePorte'); bx(5.165, Y2 + .1, .06, 1.12, 1.24, 'noir', 'porteMonte'); bx(5.15, Y2 + 1.24, .06, .06, 1.1, 'lumVerte', 'feuPorte')
+        for v in (-.68, .68): [bx(5.155, Y2 + .14 + i * .22, .05, .11, .1, 'jaune', 'hachurePorte', v) for i in range(5)]
+        for v in (-1, 1): [bx(5.95, Y2 + .35 + i * .17, .8, .06, .05, 'graphite', 'ouieMonte', v * .96) for i in range(4)]
+        for v in (-.32, .32): bx(3.36, Y2 + .035, 3.62, .07, .09, 'acierC', 'rail', v)
+        for i in range(8): bx(2.45 + i * .36, Y2 - .01, .14, .05, .95, 'graphite', 'traverse')
+        bx(1.94, Y2 - .06, .82, .1, 1.1, 'graphite', 'passerelle', bev=.01); bx(1.94, Y2 + .035, .8, .015, .36, 'jaune', 'milieuPasserelle')
+        for v in (-.32, .32): bx(1.565, Y2 + .03, .07, .22, .14, 'orange', 'butoir', v); poutre(X3(1.62, Y2 - .05, v), X3(1.99, Y2 - .45, v), .07, .07, 'graphite', 'consolePass')
+        xc, zc = P(5.75); ch = vide('Chariot%d' % k, xc, Y2 + .1, zc); V = lambda o: enfant(o, ch)
+        V(bx(5.75, Y2 + .19, .86, .1, 1.0, 'graphite', 'chassisCh')); [V(bx(5.75 + u, Y2 + .27, .08, .09, 1.0, 'jaune', 'butee')) for u in (-.38, .38)]
+        for u in (-.28, .28):
+            for v in (-.32, .32): x, z = P(5.75 + u, v); V(cyl(.1, .08, x - (.04 if s else 0), Y2 + .2, z - (0 if s else .04), 'acierC', 14, 0, 'roue', 'x' if s else 'z'))
+        ca = vide('Caisse%d' % k, xc, Y2 + .29, zc); V = lambda o: enfant(o, ca)
+        V(bx(5.75, Y2 + .3, .6, .55, .8, 'orange', 'caisse', bev=.03)); [V(bx(5.75, Y2 + .29, .64, .58, .07, 'graphite', 'cerclage', v)) for v in (-.24, .24)]; V(bx(5.75, Y2 + .85, .3, .03, .3, 'coque', 'etiquette'))
+        x, z = P(11.5); bouche(round(x, 3), round(z, 3), ('+x', '+z', '-x', '-z')[k], True, 2.4, None)
+        # ---- halo : pilier, socle, nœud, émetteur d'énergie du grimpeur
+        YH = 7.2
+        RB(a, 5.95, Y2 + 1.67, .7, YH - Y2 - 1.6, .8, 'graphite', 'pilier', .04); RB(a, 5.95, Y2 + 1.67, 1.0, .4, 1.1, 'coque', 'piedPilier', .05); RB(a, 5.95, Y2 + 2.02, .8, .1, .9, J, 'baguePilier', .01)
+        for v in (-1, 1): bx(5.95, Y2 + 2.25, .36, 1.75, .06, 'coqueF', 'flancPilier', v * .4, .01); [rivet(*(lambda q: (q[0], Y2 + 1.85, q[1]))(P(5.95 + u, v * .555)), 'x' if s else 'z', .04) for u in (-.35, .35)]
+        tube([X3(6.33, Y2 + 2.0, .2), X3(6.33, YH - .1, .2)], .04, 'noir', 'cablePilier', 1); tube([X3(6.33, Y2 + 2.0, .05), X3(6.33, YH - .1, .05)], .04, 'orange', 'cablePilier', 1)
+        RB(a, 5.75, YH - .15, 1.1, 1.2, 1.3, 'coque', 'noeudHalo', .08); RB(a, 5.75, YH + 1.04, .9, .06, 1.1, 'graphite', 'dessusNoeud', .01); RB(a, 5.18, YH + .5, .06, .14, .8, 'lumBleu', 'feuNoeud')
+        x, z = P(5.75); cyl(.13, .2, x, YH + 1.08, z, 'graphite', 14, 0, 'piedEmetteur'); tour([(.08, 0), (.4, .26), (.42, .3), (.36, .28), (.06, .08), (0, .08)], x, YH + 1.26, z, 'coqueF', 24, 'emetteur'); cyl(.025, .34, x, YH + 1.32, z, 'acierC', 8, 0, 'mireEmetteur'); sphere(.05, x, YH + 1.68, z, 'cyan', 10, 6, 'voyantC')
+        # projecteurs aux coins de la dalle
+        a = D4[k]; x, z = PC(a, 14.3); cyl(.28, .14, x, B, z, 'graphite', 16, .01, 'piedMat'); cyl(.07, 3.14, x, B + .1, z, 'coqueF', 12, 0, 'mat'); RB(a, 14.2, B + 3.2, .26, .1, 1.1, 'graphite', 'traverseMat', .01); [box(.2, .24, .4, x - .16 * math.cos(a) - v * math.sin(a), B + 3.02, z - .16 * math.sin(a) + v * math.cos(a), 'graphite', .02, 'projecteur', ry=-a) or box(.03, .17, .32, x - .275 * math.cos(a) - v * math.sin(a), B + 3.055, z - .275 * math.sin(a) + v * math.cos(a), 'blanc', 0, 'lampe', ry=-a) for v in (-.32, .32)]
+    secteur(0, 0, YH, [(6.4, 0), (6.4, .2), (6.3, .2), (6.3, .7), (6.4, .7), (6.4, .9), (5.65, .9), (5.65, 0)], 0, TT - 1e-4, 'coque', 'halo', 72)
+    AN(YH + .88, 5.8, 6.25, .04, 'graphite', 'dessusHalo', 72); AN(YH + .38, 5.62, 5.7, .14, J, 'bandeHalo', 72)
+    for k in range(24):
+        a = (k + .5) * pi / 12
+        if min(abs((a - q * pi / 2 + pi) % TT - pi) for q in range(4)) > .15: RB(a, 6.02, YH + .9, .5, .045, .09, 'coqueF', 'jointHalo'); RB(a, 6.02, YH - .03, .5, .05, .2, 'lumBleu', 'feuHalo')
+    # ---- E. grimpeur (vide Grimpeur)
+    gr = vide('Grimpeur', 0, Y2 + .35, 0); G_ = lambda o: enfant(o, gr); y = Y2 + .35
+    for a in (0, pi):
+        G_(secteur(0, 0, y, [(.62, 0), (1.05, 0), (1.28, .25), (1.28, 1.75), (1.05, 2.15), (.62, 2.3)], a + .24, a + pi - .24, 'coque', 'coqueGr', 16))
+        for h in (.4, 1.5): G_(secteur(0, 0, y + h, [(1.33, 0), (1.33, .2), (1.1, .2), (1.1, 0)], a + .22, a + pi - .22, 'jaune', 'bandeGr', 16))
+        G_(secteur(0, 0, y + .76, [(1.31, 0), (1.31, .58), (1.1, .58), (1.1, 0)], a + .56, a + pi - .56, 'graphite', 'cadreGr', 12)); G_(secteur(0, 0, y + .82, [(1.33, 0), (1.33, .46), (1.14, .46), (1.14, 0)], a + .6, a + pi - .6, 'lumBleu', 'baieGr', 12))
+        for j in range(1, 4): G_(RB(a + .6 + (pi - 1.2) * j / 4, 1.32, y + .8, .08, .5, .05, 'graphite', 'meneauGr'))
+        x, z = PC(a + pi / 2, .9); G_(cyl(.1, .16, x, y + 2.2, z, 'graphite', 12, 0, 'piedFeuGr')); G_(sphere(.1, x, y + 2.4, z, 'orange', 12, 8, 'feuGr'))
+    for h in (.45, 1.15, 1.85):
+        for sx in (-1, 1): G_(cyl(.27, .3, sx * .72, y + h, -.15, 'graphite', 18, 0, 'galet', 'z')); G_(cyl(.13, .38, sx * .72, y + h, -.19, 'acierC', 12, 0, 'moyeuGalet', 'z'))
+    for sx in (-1, 1): [G_(box(.12, 1.85, .05, sx * .72, y + .22, sz * .235, 'coqueF', .01, 'chape')) for sz in (-1, 1)]
+    G_(secteur(0, 0, y - .14, [(1.42, 0), (1.42, .15), (.55, .15), (.55, 0)], 0, TT - 1e-4, 'graphite', 'recepteur', 36)); G_(tore(1.2, .06, 0, y - .14, 0, 'cyan', 36, 6, 'feuRecepteur'))
+    # semelles et tirants : la partie basse des contreforts attend dès la phase 1
+    for a in D4:
+        RB(a, 9.8, B, 1.7, .3, 2.2, 'graphite', 'semelle', .04); RB(a, 9.8, B + .28, 1.5, .03, 2.0, 'coqueF', 'dessusSemelle')
+    # ---- F. phase 2 : contreforts, arête, nervures, tirants serrés dans la roche
+    av = set(bpy.data.objects)
+    for a in D4:
+        c, s = math.cos(a), math.sin(a); Q = lambda r, h, v=0: (c * r - s * v, B + h, s * r + c * v)
+        enveloppe([Q(r, h, v) for v in (-.7, .7) for r, h in ((6.0, .02), (6.0, 2.1), (6.7, 2.1), (9.85, .5), (9.85, .02))], 'coque', 'contrefort'); poutre(Q(10.0, .55), Q(6.35, 2.32), .7, .22, 'graphite', 'arete'); poutre(Q(9.6, .74), Q(6.75, 2.13), .3, .3, J, 'filetArete')
+        for v in (-1, 1):
+            for r in (7.4, 8.1, 8.8): poutre(Q(r, .3, v * .72), Q(r, 2.15 - (r - 6.7) * .508 - .14, v * .72), .12, .1, 'coqueF', 'nervureC')
+            poutre(Q(6.75, .3, v * .72), Q(9.75, .3, v * .72), .1, .12, 'graphite', 'lisseC')
+            x, _, z = Q(9.95, 0, v * .86)
+            cyl(.27, .07, x, B + .3, z, 'graphite', 18, 0, 'plaqueTirant'); cyl(.17, .4, x, B + .36, z, 'orange', 18, .01, 'tirant'); cyl(.1, .16, x, B + .74, z, 'acierC', 6, 0, 'ecrouTirant')
+            x, _, z = Q(9.2, 0, v * .95); cyl(.09, .16, x, B + .3, z, 'acierC', 6, 0, 'ecrouSem')
+        x, _, z = Q(10.35, 0); cyl(.06, .3, x, B + .3, z, 'graphite', 10, 0, 'piedFeu'); sphere(.09, x, B + .66, z, 'orange', 10, 6, 'feuPied')
+    marque(2, av)
+    # ---- G. phase 3 : tour de guidage, huit jambes, anneau et quatre bras haubanés
+    av = set(bpy.data.objects); yg = YH + .15; yb = Y2 + H2 + .07
+    for k in range(4):
+        a = k * pi / 2; c, s = math.cos(a), math.sin(a); poutre((1.75 * c, yg + .3, 1.75 * s), (5.3 * c, yg + .3, 5.3 * s), .34, .3, 'graphite', 'bras'); poutre((2.0 * c, yg + .47, 2.0 * s), (5.15 * c, yg + .47, 5.15 * s), .16, .08, J, 'dessusBras')
+        for d in (-1, 1):
+            u, w = a + d * (g + .1), a + d * .3; p, q = (3.5 * math.cos(u), yb, 3.5 * math.sin(u)), (1.8 * math.cos(w), yg + .1, 1.8 * math.sin(w)); L = lambda t: tuple(m + (n - m) * t for m, n in zip(p, q))
+            poutre(p, q, .16, .16, 'coque', 'jambe'); RB(u, 3.5, yb, .55, .1, .45, 'graphite', 'piedJambe', .01); poutre(L(.05), L(.13), .24, .24, 'graphite', 'gaineJambe'); poutre(L(.5), L(.55), .22, .22, J, 'bagueJambe')
+            for e in (-.2, .2): x, z = PC(u + e * .28, 3.5 + e * .8); cyl(.045, .05, x, yb + .1, z, 'acierC', 6, 0, 'ecrouJ')
+    AN(yb + (yg + .1 - yb) * .55, 2.5, 2.62, .1, 'graphite', 'ceintureTour', 48)
+    AN(yg, 1.52, 1.95, .6, 'coque', 'anneauGuide', 40); AN(yg + .22, 1.85, 2.0, .16, J, 'bandeGuide', 40); AN(yg + .58, 1.6, 1.88, .05, 'graphite', 'dessusGuide', 40); AN(yg - .04, 1.6, 1.88, .05, 'lumBleu', 'feuGuide', 40)
+    for a in D4: x, z = PC(a, 1.74); cyl(.05, .1, x, yg + .62, z, 'graphite', 10, 0, 'piedVG'); sphere(.07, x, yg + .77, z, 'cyan', 10, 6, 'voyantC'); RB(a, 1.98, yg + .08, .12, .44, .4, 'graphite', 'boitierGuide', .015)
+    marque(3, av)
+    # ---- H. sol : bandes de danger en vraies pièces (la peinture cuite bave sur une dalle aussi grande)
+    def bandes(a, b, larg=.36, pas=.5):
+        L = math.dist(a, b); ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; q = larg / 2; cl = lambda u: max(.02, min(L - .02, u))
+        W = lambda u, v, y: (a[0] + ux * u - uz * v, y, a[1] + uz * u + ux * v)
+        enveloppe([W(u, v, y) for u in (0, L) for v in (-q, q) for y in (B - .01, B + .02)], 'graphite', 'fondBande')
+        n = int((L + larg) / pas) + 1
+        for i in range(n):
+            u = i * pas - larg; U = [cl(u), cl(u + pas / 2), cl(u + pas / 2 + larg), cl(u + larg)]
+            if U[2] - U[3] < .03 and U[1] - U[0] < .03: continue
+            enveloppe([W(m, v, y) for m, v in zip(U, (-q + .02, -q + .02, q - .02, q - .02)) for y in (B, B + .032)], 'jaune', 'bandeJaune')
+    for sx in (-1, 1):
+        for sz in (-1, 1): bandes((sx * 10.9, sz * 10.8), (sx * 8.4, sz * 10.8)); bandes((sx * 10.8, sz * 10.58), (sx * 10.8, sz * 8.4))
+    for k in range(4):
+        c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[k]; P = lambda u, v=0: (c * u - s * v, s * u + c * v)
+        for v in (-1, 1): bandes(P(9.45, v * .85), P(9.45, v * 2.35)); (x0, z0), w = P(10.3, v * .78), (.1, 1.6); box(w[0] if s else w[1], .035, w[1] if s else w[0], x0, B - .005, z0, 'jaune', 0, 'ligneQuai')
+
 MODELES = {
+    'ascenseur': (n_ascenseur, dict(taille=3072, relief=True, distance=3)),
     'ascenseur-bloc': (n_ascenseur_bloc, dict(taille=1024, relief=False, distance=3)),
     'fission': (n_fission, dict(taille=2048, relief=True)),
     'fission-bloc': (n_fission_bloc, dict(taille=1024, relief=False)),
