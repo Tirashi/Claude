@@ -45,6 +45,6 @@ Itch.io demande maintenant une vérification de navigateur (le téléchargement 
 Piste : un joueur héberge et fait autorité sur la physique ; les autres envoient des actions (prendre, ranger, lancer) et reçoivent les positions des jouets qui bougent. Liaison par WebRTC, mise en relation par Supabase ou par le futur serveur ([`serveur.md`](serveur.md)). Impossible dans un artefact, à essayer sur le site publié. Dans le jeu, séparer dès la session 1 l'état des jouets et l'affichage.
 
 ## Décisions ouvertes
-1. La règle (A, B, C ou un mélange, par exemple B avec la montagne de A).
+1. ~~La règle~~ : **décidé le 23/12, les trois sont gardées** comme trois modes du même jeu (La hotte, Les jouets remontés, Haut comme un jouet), avec la même maison, les mêmes jouets et les mêmes gestes. Reste à décider : tous ouverts dès le début ou débloqués l'un après l'autre.
 2. Le nom.
 3. Une grande pièce ou plusieurs salles : les quatre pièces de la maison sont une proposition (thèmes, portes ouvertes dès le début ou à débloquer).
