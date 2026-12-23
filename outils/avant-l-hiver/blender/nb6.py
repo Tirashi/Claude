@@ -2964,7 +2964,97 @@ def n_assembleuse1():
     hachures((X1 - .7, 1.2), (X1 + .7, 1.2), .13, B + .006); trait((-2.6, 2.25), (2.6, 2.25), .04, B + .006)
 
 
+# assembleuse II : les deux robots (x, z du pied), hauteur d'épaule, longueur des deux segments ; postes du convoyeur (pas AS2_P)
+AS2_R = {'A': (.15, -.95), 'B': (.15, 1.95)}; AS2_Y, AS2_L, AS2_P = 1.0, .95, .9
+AS2_X, AS2_Z, AS2_YP = (-.75, .15, 1.05), .5, .98                    # palettes : cachée dans le carter, dépose, assemblage
+
+
+def _robot(k, mat_='jaune'):
+    """bras à deux segments, modelé tout droit vers le haut : vides Robot (tourne, axe y), Epaule, Coude, Poignet (axe z) ; la main pend sous le poignet"""
+    x, z = AS2_R[k]; Y, L = AS2_Y, AS2_L; B = .22
+    cyl(.36, .12, x, B, z, 'graphite', 24, .02, 'embaseR'); cyl(.28, .22, x, B + .12, z, 'coqueF', 24, .02, 'piedR')
+    r = vide('Robot' + k, x, B + .34, z); e = vide('Epaule' + k, x, Y, z); c = vide('Coude' + k, x, Y + L, z); p = vide('Poignet' + k, x, Y + 2 * L, z)
+    P = lambda objs, v: [enfant(o, v) for o in objs]
+    P([cyl(.27, .16, x, B + .34, z, mat_, 24, .02, 'tourelleR'), box(.3, .42, .12, x, .66, z - .17, mat_, .02, 'joueR'), box(.3, .42, .12, x, .66, z + .17, mat_, .02, 'joueR'), cyl(.1, .5, x, Y, z - .25, 'graphite', 18, .01, 'axeEpaule', 'z')], r)
+    P([box(.2, L, .18, x, Y, z, mat_, .04, 'segment1'), cyl(.15, .2, x, Y, z - .1, mat_, 18, .01, 'rotule1', 'z')], e)
+    P([cyl(.14, .32, x, Y + L, z - .16, 'graphite', 18, .01, 'rotule2', 'z'), box(.15, L, .13, x, Y + L, z, mat_, .03, 'segment2'), box(.24, .2, .2, x - .1, Y + L - .02, z, 'coqueF', .03, 'moteurCoude')], c)
+    y = Y + 2 * L
+    P([cyl(.09, .24, x, y, z - .12, 'graphite', 16, .01, 'rotule3', 'z'), cyl(.06, .16, x, y - .18, z, 'acierC', 14, 0, 'tigeMain'), box(.26, .05, .26, x, y - .23, z, 'graphite', .01, 'platineMain')]
+      + [cyl(.045, .07, x + a, y - .3, z + b, 'noir', 10, 0, 'ventouse') for a in (-.09, .09) for b in (-.09, .09)], p)
+    enfant(p, c); enfant(c, e); enfant(e, r)
+    return r, e, c, p
+
+
+def _pose_robot(k, R, tx, ty, tz):
+    """place le poignet du robot en (tx, ty, tz) (mêmes formules que le jeu et la vitrine)"""
+    x, z = AS2_R[k]; L = AS2_L; h, v = math.hypot(tx - x, tz - z), ty - AS2_Y; d = min(math.hypot(h, v), 2 * L - .01); f, q = math.atan2(h, v), math.acos(d / (2 * L)); t1, t2 = f - q, f + q
+    R[0].rotation_euler = (0, 0, math.atan2(-(tz - z), tx - x))
+    for o, a in ((R[1], t1), (R[2], t2 - t1), (R[3], -t2)): o.rotation_euler = (0, a, 0)
+
+
+def n_assembleuse_bloc():
+    """assembleuse II, ébauche : cellule robotisée. Deux matières sortent du magasin (ouest), chacune sur sa table ; deux robots les posent sur la même
+       palette ; le convoyeur avance d'un pas, la tête de montage les assemble, la pièce part au contrôle et sort à l'est.
+       vides : RobotA/B, EpauleA/B, CoudeA/B, PoignetA/B, Palettes (avance de AS2_P), Monteur (descend de .36), Eclair, PieceA/B (tables et mains),
+       PieceA2/B2 (posées), PieceA3/B3 (sous la tête), Produit"""
+    B = socleC(5.86, 5.86); A = 'bleu'; X0, X1, X2 = AS2_X; Z, yp = AS2_Z, AS2_YP
+    # A. magasin à deux entrées, cabine au-dessus
+    box(.75, 1.5, 4.5, -2.075, B, 0, 'coque', .04, 'magasin'); box(.79, .14, 4.54, -2.075, B, 0, 'graphite', .01, 'plinthe'); box(.79, .08, 4.54, -2.075, B + 1.44, 0, 'graphite', .01, 'coiffe'); box(.77, .08, 4.52, -2.075, B + 1.3, 0, A, 0, 'bande')
+    box(.66, .72, 1.5, -2.075, B + 1.52, 0, 'coque', .04, 'cabine'); box(.7, .07, 1.54, -2.075, B + 2.22, 0, 'graphite', .01, 'toitCabine'); box(.03, .36, 1.2, -1.74, B + 1.72, 0, 'cyan', 0, 'vitreCabine')
+    for z in (-1.5, 1.5):
+        bouche(-3, z, '-x', True, .55, None); box(.03, .46, .8, -1.695, .9, z, 'noir', 0, 'ouverture'); box(.1, .07, .96, -1.66, 1.36, z, A, .01, 'linteauO')
+        # table à rouleaux et butée
+        box(.95, .1, .66, -1.24, .8, z, 'graphite', .01, 'table')
+        for x in (-1.55, -.88): box(.08, .6, .5, x, B, z, 'graphite', 0, 'piedTable')
+        for k in range(6): cyl(.045, .52, -1.6 + k * .15, .9, z - .26, 'acierC', 10, 0, 'rouleau', 'z')
+        for v in (-.31, .31): box(.93, .12, .04, -1.24, .86, z + v * 1.05, A, 0, 'joueTable')
+        box(.05, .16, .5, -.79, .9, z, 'jaune', 0, 'butee')
+    # B. convoyeur à palettes : carter de renvoi, bâti, palettes
+    box(.64, 1.02, .8, -.76, B, Z, 'coque', .03, 'carter'); box(.66, .07, .82, -.76, B + .84, Z, A, 0, 'bandeCarter')
+    box(2.1, .5, .5, .55, B, Z, 'graphite', .02, 'batiConv')
+    for v in (-.33, .33): box(2.1, .16, .06, .55, .8, Z + v, A, .01, 'joueConv')
+    box(2.1, .06, .56, .55, .82, Z, 'noir', 0, 'bandeConv')
+    m = vide('Palettes', 0, 0, 0)
+    for x in (X0, X1, X2): enfant(box(.56, .09, .54, x, .885, Z, 'coqueF', .01, 'palette'), m)
+    # C. les deux robots
+    RA, RB = _robot('A'), _robot('B')
+    # D. tête de montage : col de cygne derrière le convoyeur, tête, éclair
+    box(.36, 2.3, .34, X2, B, Z - .62, 'coque', .03, 'montant'); box(.42, .14, .4, X2, B, Z - .62, 'graphite', .01, 'piedM')
+    box(.32, .3, .84, X2, B + 2.0, Z - .06, 'coque', .03, 'potence'); box(.34, .07, .86, X2, B + 2.06, Z - .06, A, 0, 'bandeP')
+    t = vide('Monteur', X2, 1.75, Z)
+    for o in (cyl(.07, .75, X2, 1.75, Z, 'acierC', 14, 0, 'verin'), cyl(.24, .14, X2, 1.64, Z, 'jaune', 22, .02, 'teteM'), cyl(.2, .05, X2, 1.6, Z, 'graphite', 22, 0, 'porteOutils')): enfant(o, t)
+    for k in range(4): a = math.pi / 4 + k * math.pi / 2; enfant(cyl(.025, .1, X2 + .13 * math.cos(a), 1.51, Z + .13 * math.sin(a), 'acierC', 8, 0, 'visseuse'), t)
+    enfant(cyl(.05, .12, X2, 1.5, Z, 'cyan', 10, 0, 'eclair'), vide('Eclair', X2, 1.5, Z))
+    # E. contrôle et sortie
+    box(.9, 1.4, 1.5, 2.0, B, Z, 'coque', .04, 'controle'); box(.94, .14, 1.54, 2.0, B, Z, 'graphite', .01, 'plinthe'); box(.94, .08, 1.54, 2.0, B + 1.34, Z, 'graphite', .01, 'coiffe'); box(.92, .08, 1.52, 2.0, B + 1.2, Z, A, 0, 'bande')
+    box(.03, .5, .7, 1.545, .84, Z, 'noir', 0, 'ouverture'); box(.1, .07, .86, 1.52, 1.34, Z, A, .01, 'linteauO'); bouche(3, .5, '+x', False, .55, None)
+    # F. pièces : plaque et bobine, puis le circuit
+    pa = lambda x, y, z: [box(.36, .04, .36, x, y, z, 'acierC', 0, 'plaque')]
+    pb = lambda x, y, z: [cyl(.1, .13, x, y, z, 'cuivre', 16, 0, 'bobine'), cyl(.13, .02, x, y, z, 'graphite', 16, 0, 'flasque'), cyl(.13, .02, x, y + .13, z, 'graphite', 16, 0, 'flasque')]
+    for n, f, x, y, z in (('PieceA', pa, -1.1, .945, -1.5), ('PieceB', pb, -1.1, .945, 1.5), ('PieceA2', pa, X1, yp, Z), ('PieceB2', pb, X1, yp + .04, Z), ('PieceA3', pa, X2, yp, Z), ('PieceB3', pb, X2, yp + .04, Z)):
+        v = vide(n, x, y, z); [enfant(o, v) for o in f(x, y, z)]
+    v = vide('Produit', X2, yp, Z); [enfant(o, v) for o in [box(.355, .05, .355, X2, yp, Z, 'vert', 0, 'carte'), box(.14, .05, .14, X2 - .04, yp + .05, Z, 'noir', 0, 'puce')] + [box(.05, .06, .1, X2 + .12, yp + .05, Z + a, 'cuivre', 0, 'composant') for a in (-.1, .08)]]
+    # G. autour : baies des robots et pompe à vide derrière, pupitre et clôture basse devant
+    ax, az = 1.75, -1.95
+    for k in (0, 1): box(.68, 1.5, .62, ax - .36 + k * .72, B, az, 'coqueF', .03, 'baie'); box(.56, 1.2, .03, ax - .36 + k * .72, B + .16, az + .32, 'coque', .01, 'porteBaie')
+    box(1.44, .07, .66, ax, B + 1.5, az, 'graphite', .01, 'toitBaies')
+    conduite([(ax - .72, B + .3, az + .1), (AS2_R['A'][0], B + .3, az + .1), (AS2_R['A'][0], B + .3, AS2_R['A'][1] - .27)], .05, 'graphite', 'cableA')
+    for z0, z1 in ((-.62, .27), (.73, 1.62)): box(.24, .06, z1 - z0, AS2_R['A'][0], B, (z0 + z1) / 2, 'graphite', .01, 'cheminCables')   # sous le convoyeur, vers le robot B
+    vx, vz = -.55, -2.3
+    conduite([(vx, B + .36, vz + .22), (vx, B + .36, AS2_R['A'][1]), (AS2_R['A'][0] - .26, B + .36, AS2_R['A'][1])], .04, 'acierC', 'tuyauVide')
+    cyl(.24, .8, vx - .4, B + .36, vz, 'coque', 20, .05, 'cuveVide', 'x'); box(.4, .2, .34, vx, B + .6, vz, A, .02, 'pompeVide')
+    for d in (-.25, .25): box(.08, .16, .4, vx + d, B, vz, 'graphite', 0, 'berceau')
+    for a, b in (((-1.6, 2.7), (2.7, 2.7)), ((2.7, 1.45), (2.7, 1.46)), ((-1.6, -2.72), (2.7, -2.72))):
+        n = max(1, round(math.dist(a, b) / 1.1)) if a[0] != b[0] else 0
+        for i in range(n + 1): box(.07, .8, .07, a[0] + (b[0] - a[0]) * i / max(1, n), B, a[1], 'jaune', .005, 'poteauCl')
+        for y in (.3, .74): poutre((a[0], B + y, a[1]), (b[0], B + y, b[1] if n else 2.7), .035, .045, 'graphite', 'lisseCl')
+    box(.5, .8, .4, 1.9, B, 2.05, 'coqueF', .02, 'pupitre'); poutre((1.9, B + .78, 2.0), (1.9, B + 1.08, 1.88), .5, .05, 'graphite', 'ecran')
+    # pose de départ : A dépose, B attend au-dessus de sa table
+    _pose_robot('A', RA, X1, yp + .34 + .3, Z); _pose_robot('B', RB, -1.1, 1.75, 1.5)
+
+
 MODELES = {
+    'assembleuse-bloc': (n_assembleuse_bloc, dict(taille=1024, relief=False)),
     'assembleuse1': (n_assembleuse1, dict(taille=2048, relief=True)),
     'assembleuse1-bloc': (n_assembleuse1_bloc, dict(taille=1024, relief=False)),
     'fonderie': (n_fonderie, dict(taille=2048, relief=True)),

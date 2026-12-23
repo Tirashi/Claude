@@ -2,6 +2,8 @@
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
+  {id:'avalider',nom:'À valider',l:[
+    ['assembleuse-bloc','Assembleuse II (ébauche)','6 × 6','Volumes et animation seulement, les détails viendront après ton accord. C\'est une cellule robotisée : elle réunit deux matières. Chacune sort du magasin sur sa table à rouleaux ; deux grands bras les prennent avec leurs ventouses et les posent l\'une sur l\'autre, sur la même palette. Le convoyeur avance d\'un pas, la tête de montage descend visser et souder le tout, puis la pièce finie passe au contrôle et sort à l\'est. Derrière : les deux armoires des robots et la pompe à vide des ventouses. Devant : le pupitre. Au-dessus du magasin, la cabine de pilotage vitrée.']]},
   {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
     ['assembleuse1','Assembleuse I','6 × 5','Refaite le 23/12 avec la méthode des modèles : un atelier de presse, une matière entre et prend sa forme. Le lingot sort du sas ; deux barres à doigts le pincent et le passent de poste en poste. La presse l\'écrase d\'un coup, menée par un grand volant que le moteur entraîne par sa courroie ; la fraiseuse, arrosée, le termine ; il passe au contrôle et sort à l\'est. Les pièces suivent la recette : ici engrenage, plaque, fil de cuivre, poutre, aimant puis paquet de recherche. Devant : le bac à copeaux, les matrices de rechange (une par recette) et le pupitre. Derrière : l\'armoire électrique et le compresseur.'],
     ['fonderie','Fonderie','5 × 5','Refaite le 23/12 avec la méthode des modèles : on suit le métal de bout en bout. Le minerai entre par le sas, une benne le hisse le long de sa tour et le verse dans la trémie. Le four le fond dans un creuset entouré d\'une bobine de cuivre, alimentée par l\'armoire électrique et refroidie par le groupe froid. Le métal coule par la rigole dans une chaîne de moules ; les lingots passent sous la rampe d\'eau et sortent. Les fumées traversent le filtre, puis la cheminée. Dans le jeu, le minerai et les lingots prennent la couleur de la recette : fer, cuivre ou verre.'],
@@ -193,6 +195,9 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       const cb=new T.Mesh(new T.CylinderGeometry(.42,.42,60,12),new T.MeshStandardMaterial({color:new T.Color(0x2a2f36).convertSRGBToLinear(),roughness:.4}));cb.position.y=31.7;o.add(cb);// le câble et les six segments du halo, dessinés par le jeu
       for(let k=0;k<6;k++){const t=new T.Mesh(new T.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new T.MeshBasicMaterial({color:new T.Color(0x35c4ff).convertSRGBToLinear()}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;o.add(t)}
       ANIM.push(['orbital',n,{C,K}])}
+      if(n.name==='Monteur'){// assembleuse II : deux robots (cinématique inverse à deux segments), un pas de convoyeur toutes les 4 s
+        const f=k=>o.getObjectByName(k),P={M:n};['Palettes','Eclair','PieceA','PieceB','PieceA2','PieceB2','PieceA3','PieceB3','Produit'].forEach(k=>P[k]=f(k));for(const k in P)P[k].userData.p0=P[k].position.clone();
+        for(const k of'AB')P['R'+k]=['Robot','Epaule','Coude','Poignet'].map(q=>f(q+k));ANIM.push(['cellule',n,P])}
       if(n.name==='Coulisseau'){// assembleuse I : un coup de presse et un pas de transfert toutes les 4 s ; les pièces reprennent les formes Forme_…
         const f=k=>o.getObjectByName(k),P={C:n,F:{},P:[0,1,2,3].map(i=>f('Poste'+i))};['Volant','Poulie','Fraiseuse','Broche','BarreA','BarreB'].forEach(k=>P[k]=f(k));if(f('Forme_lingot')){
           for(const k in P)if(P[k].position)P[k].userData.p0=P[k].position.clone();P.P.forEach(q=>{q.userData.p0=q.position.clone();while(q.children.length)q.remove(q.children[0])});
@@ -311,6 +316,19 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       const u=tt%16,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},e=ss(.4,3)-ss(4,6.4),h=ss(4.6,10.6)-ss(10.8,15.8);
       n.position.y=n.userData.y0+28*h*h;for(const q of[...v.C,...v.K]){const p0=q.userData.p0,l=Math.hypot(p0.x,p0.z)||1;q.position.set(p0.x*(1-3.72*e/l),p0.y,p0.z*(1-3.72*e/l))}
       v.K.forEach(q=>q.visible=u<3.5)}
+    else if(a==='cellule'){const V=v,u=tt%4/4,PAS=.9,L=.95,YE=1,MAIN=.3,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)};
+      // un robot : pied (x, z), épaisseur H de sa pièce, hauteurs de prise et de dépose, w = 0 à sa table et 1 à la palette, bas et pose = main descendue
+      const bras=(k,x,z,H,yp,yd,w,bas,pose)=>{const s=k==='A'?-1:1,a0=Math.atan2(-(1.5*s-z),-1.1-x),a1=k==='A'?Math.PI*1.5:Math.PI/2,r0=Math.hypot(-1.1-x,1.5*s-z),r1=Math.abs(.5-z);
+        const cap=a0+(a1-a0)*w,r=r0+(r1-r0)*w,yh=1.62,y=H+yh-(yh-yp)*bas-(yh-yd)*pose+MAIN,h=y-YE,d=Math.min(2*L-.01,Math.hypot(r,h)),f=Math.atan2(r,h),q=Math.acos(d/(2*L)),R=V['R'+k];
+        R[0].rotation.set(0,cap,0);R[1].rotation.set(0,0,q-f);R[2].rotation.set(0,0,-2*q);R[3].rotation.set(0,0,f+q);return[x+r*Math.cos(cap),y-MAIN-H,z-r*Math.sin(cap)]};
+      const YT=.945,YP=.98,pas=PAS*ss(.77,.95),A=bras('A',.15,-.95,.04,YT,YP,ss(.1,.28)-ss(.47,.66),Math.max(1-ss(.02,.1),ss(.88,1)),ss(.28,.36)-ss(.4,.47)),
+        B=bras('B',.15,1.95,.15,YT,YP+.04,ss(.37,.55)-ss(.74,.92),ss(.2,.28)-ss(.3,.37),ss(.55,.63)-ss(.67,.74));
+      V.Palettes.position.x=V.Palettes.userData.p0.x+pas;
+      const piece=(k,H,pris,pose,neuf)=>{const p=V['Piece'+k],q=V['Piece'+k+'2'],p0=p.userData.p0;q.visible=u>=pose;q.position.x=q.userData.p0.x+pas;p.visible=u<pose||u>neuf;
+        if(u>=pris&&u<pose)p.position.set(H[0],H[1],H[2]);else{p.position.copy(p0);if(u>neuf)p.position.x=p0.x-.75*(1-ss(neuf,neuf+.22))}};
+      piece('A',A,.02,.38,.6);piece('B',B,.29,.65,.72);
+      const m=ss(.05,.14)-ss(.42,.52),fait=u>.34;V.M.position.y=V.M.userData.p0.y-.36*m;V.M.rotation.y+=dt*(m>.9?9:.6);V.Eclair.visible=m>.95&&(tt*14%1)<.6;V.Eclair.position.y=V.Eclair.userData.p0.y-.36*m;
+      V.PieceA3.visible=V.PieceB3.visible=!fait;V.Produit.visible=fait;V.Produit.position.x=V.Produit.userData.p0.x+pas}
     else if(a==='presse'){const V=v,u=tt%4/4,n=Math.floor(tt/4),PAS=.7,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},av=ss(.44,.66),Y=(q,d)=>q.position.y=q.userData.p0.y-d;
       V.Volant.rotation.z-=dt*3.2;V.Poulie.rotation.z-=dt*15.5;V.Broche.rotation.y+=dt*(u<.36?22:5);Y(V.C,.45*(ss(.03,.13)-ss(.17,.32)));Y(V.Fraiseuse,.36*(ss(.02,.1)-ss(.28,.36)));
       const pi=ss(.36,.42)-ss(.68,.74),bx=PAS*(av-ss(.76,.98)),tr=u<.7,d=tr?PAS*av:0;for(const[k,s]of[['BarreA',1],['BarreB',-1]]){V[k].position.x=V[k].userData.p0.x+bx;V[k].position.z=V[k].userData.p0.z-s*.1*pi}
