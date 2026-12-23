@@ -3,9 +3,9 @@
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), borne = (v, a, b) => Math.max(a, Math.min(b, v));
 /* n : jouets par sorte ; y : hauteur des yeux ; hotte : places selon la part rangée */
 const REGLES = {
-  hotte: { n: 15, rangs: 3, yeux: 1.5, ht: 1.6, ray: .28, v: 3.1, court: 5, saut: 3.4, portee: 2.9, hotte: [10, 16, 24, 32], maj: 'courir', t: 'La hotte', d: "Une montagne de jouets par pièce. On remplit sa hotte, on vide casier par casier, et les coups de main magiques accélèrent tout.", k: 'Le plus reposant' },
-  remontes: { n: 10, rangs: 2, yeux: 1.5, ht: 1.6, ray: .28, v: 3.1, court: 1.35, saut: 3.4, portee: 2.7, hotte: [8, 12, 18, 24], maj: 'marcher sans bruit', t: 'Les jouets remontés', d: "Quelqu'un a remonté les clés : les jouets se réveillent et filent quand on court. Il faut les attraper et finir leur casier pour qu'ils s'endorment.", k: 'Le plus surprenant' },
-  petit: { n: 5, rangs: 1, yeux: .46, ht: .54, ray: .13, v: 1.9, court: 3, saut: 3.3, portee: 1.25, hotte: [2, 3, 4, 5], maj: 'courir', t: 'Haut comme un jouet', d: "On est un lutin de 50 cm : on escalade les étagères, on porte deux jouets, et on lance le reste vers le bon casier.", k: 'Le plus physique' },
+  hotte: { n: 15, rangs: 3, yeux: 1.5, ht: 1.6, ray: .28, v: 3.5, court: 5, saut: 3.4, portee: 2.9, hotte: [10, 16, 24, 32], maj: 'courir', t: 'La hotte', d: "Une montagne de jouets par pièce. On remplit sa hotte, on vide casier par casier, et les coups de main magiques accélèrent tout.", k: 'Le plus reposant' },
+  remontes: { n: 10, rangs: 2, yeux: 1.5, ht: 1.6, ray: .28, v: 3.5, court: 1.35, saut: 3.4, portee: 2.7, hotte: [8, 12, 18, 24], maj: 'marcher sans bruit', t: 'Les jouets remontés', d: "Quelqu'un a remonté les clés : les jouets se réveillent et filent quand on court. Il faut les attraper et finir leur casier pour qu'ils s'endorment.", k: 'Le plus surprenant' },
+  petit: { n: 5, rangs: 1, yeux: .46, ht: .54, ray: .13, v: 2.15, court: 3, saut: 3.3, portee: 1.25, hotte: [2, 3, 4, 5], maj: 'courir', t: 'Haut comme un jouet', d: "On est un lutin de 50 cm : on escalade les étagères, on porte deux jouets, et on lance le reste vers le bon casier.", k: 'Le plus physique' },
 };
 const POUV = [{ n: 'Grelot', d: 'montre les mêmes jouets', a: .06, r: 8 }, { n: 'Aimant', d: 'attire les mêmes jouets', a: .2, r: 14 }, { n: 'À vos places', d: 'la hotte se range seule', a: .4, r: 25 }];
 let suit, cam, rendu, monde, S = [], groupes = [], etageres = [], grande = true, NS = 96, base = 1, jouets = [], casiers = [], J, regle, cle = '', etat = 'charge', temps = 0, chrono = 0, sac = [], sel = -1, cible = null, poses = 0, total = 0, suite = 0, tSuite = 0, etoiles, cles, icones = [], eclats, surligne, cadre, enMain, souris = 1, capture = false, repli = false, appui = null, tAppui = 0, reveilT = 0, recharge = [0, 0, 0], grelot = 0, grelotG = -1, stats, msgT = 0, planTitre = 0;
@@ -110,12 +110,13 @@ function repandre(k) {
 }
 let attente = 0;
 function deverser(dt) { if (!attente) return; planTitre += dt; for (const j of jouets) if (j.etat === 'attente' && planTitre > j.t0) { attente--; const D = S[j.dep], a = Math.random() * 6.3, r = Math.sqrt(Math.random()) * .95, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)); const b = corps(j, V(D.X0 + Math.sin(a) * r, 1.7 + Math.random() * 1, D.Z0 + .1 + Math.cos(a) * r), q); b.setLinvel({ x: Math.sin(a) * .8 * Math.random(), y: -2, z: Math.cos(a) * .8 * Math.random() }, true); } }
-/* Un tas qui ne bouge presque plus est endormi d'un bloc (un tas éveillé coûte des millisecondes) ; hors de vue, on est moins exigeant. */
+/* Un tas qui ne bouge presque plus est arrêté net : le moteur l'endort alors tout seul (un tas éveillé coûte des millisecondes).
+   Ne jamais appeler sleep() : Rapier perd parfois le contact avec le plancher et le tas passe au travers. */
 let tRepos = 0;
 function repos(actifs, dt) {
-  if ((tRepos -= dt) > 0) return; tRepos = .3; const vm = S.map(() => 0);
+  if ((tRepos -= dt) > 0) return; tRepos = .3; const vm = S.map(() => 0), z = { x: 0, y: 0, z: 0 };
   for (const j of actifs) if (j.b && !j.eveil && j.sa >= 0) { const v = j.b.linvel(), q = v.x * v.x + v.y * v.y + v.z * v.z; vm[j.sa] = Math.max(vm[j.sa], j.lance && j.lance.t > 0 ? 99 : q); }
-  for (const j of actifs) if (j.b && !j.eveil && j.sa >= 0 && vm[j.sa] < .04) j.b.sleep();
+  for (const j of actifs) if (j.b && !j.eveil && j.sa >= 0 && vm[j.sa] < .04) { j.b.setLinvel(z, false); j.b.setAngvel(z, false); }
 }
 /* Une pièce hors de vue depuis un moment sort de la simulation ; elle y revient dès qu'on l'aperçoit. */
 function geler(dt) {
@@ -130,7 +131,7 @@ function jouer(k, g = grande) {
   const col = monde.createCollider(RAPIER.ColliderDesc.capsule(r.ht / 2 - r.ray, r.ray).setCollisionGroups(GR(G_JOUEUR, petit ? 0 : G_JOUET)), b), c = monde.createCharacterController(.015);
   c.enableAutostep(petit ? .16 : .3, .05, petit); c.enableSnapToGround(petit ? .06 : .2); c.setApplyImpulsesToDynamicBodies(petit); if (petit) c.setCharacterMass(12); c.setMaxSlopeClimbAngle(1.1);
   J = { b, col, c, p: V(x0, r.ht / 2 + .03, z0), vy: 0, sol: true, yaw: 0, pitch: -.12, pas: 0, vit: 0, bob: 0, groupe: GR(0xffff, petit ? G_FIXE | G_JOUET : G_FIXE) };
-  { const z = { x: 0, y: 0, z: 0 }; jouets.forEach(j => { j.b.setLinvel(z, false); j.b.setAngvel(z, false); }); for (let i = 0; i < 3; i++) { jouets.forEach(j => j.b.sleep()); monde.step(); } jouets.forEach(suivre); }   // les tas dorment d'un bloc : sinon ils se réveillent entre eux
+  { const z = { x: 0, y: 0, z: 0 }; jouets.forEach(j => { j.b.setLinvel(z, false); j.b.setAngvel(z, false); }); monde.step(); jouets.forEach(suivre); }
   S.forEach(D => { D.vuT = 1.4; });
   if (k === 'remontes') for (let i = 0; i < S.length * (grande ? 12 : 26); i++) reveiller(false, i % S.length);
   for (const t in touches) touches[t] = false; appui = null; ecran('jeu'); regard(); hud(true); capturer();
