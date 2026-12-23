@@ -2,6 +2,8 @@
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
+  {id:'avalider',nom:'À valider',l:[
+    ['cimenterie-bloc','Cimenterie (ébauche)','7 × 5','Volumes et animation seulement, les détails viendront après ton accord. On suit la pierre jusqu\'au bloc : elle tombe entre deux rouleaux dentés qui la broient, un élévateur à godets la monte dans le silo, le four tournant la cuit, puis le malaxeur la mêle à l\'eau et remplit les coffrages. Chaque coffrage avance d\'un poste, passe au démoulage et le béton sort à l\'est. Devant : la cuve d\'eau, le pupitre et des blocs finis sur palette.']]},
   {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
     ['assembleuse','Assembleuse II','6 × 6','Refaite le 23/12 avec la méthode des modèles : une cellule robotisée, qui réunit deux matières. Chacune sort du magasin sur sa table à rouleaux ; deux grands bras les prennent avec leurs ventouses et les empilent sur la même palette ; le convoyeur avance d\'un pas, la tête de montage descend les visser et les souder, puis la pièce finie passe au contrôle et sort à l\'est (les ratés tombent dans le bac rouge). Les pièces suivent la recette choisie ; ici six recettes défilent, deux pièces de chaque : circuit, moteur, paquet III, batterie, fibre, processeur. Derrière : les armoires des robots et la pompe à vide des ventouses. Au-dessus du magasin : la cabine de pilotage.'],
     ['assembleuse1','Assembleuse I','6 × 5','Refaite le 23/12 avec la méthode des modèles : un atelier de presse, une matière entre et prend sa forme. Le lingot sort du sas ; deux barres à doigts le pincent et le passent de poste en poste. La presse l\'écrase d\'un coup, menée par un grand volant que le moteur entraîne par sa courroie ; la fraiseuse, arrosée, le termine ; il passe au contrôle et sort à l\'est. Les pièces suivent la recette : ici engrenage, plaque, fil de cuivre, poutre, aimant puis paquet de recherche. Devant : le bac à copeaux, les matrices de rechange (une par recette) et le pupitre. Derrière : l\'armoire électrique et le compresseur.'],
@@ -194,6 +196,8 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       const cb=new T.Mesh(new T.CylinderGeometry(.42,.42,60,12),new T.MeshStandardMaterial({color:new T.Color(0x2a2f36).convertSRGBToLinear(),roughness:.4}));cb.position.y=31.7;o.add(cb);// le câble et les six segments du halo, dessinés par le jeu
       for(let k=0;k<6;k++){const t=new T.Mesh(new T.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new T.MeshBasicMaterial({color:new T.Color(0x35c4ff).convertSRGBToLinear()}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;o.add(t)}
       ANIM.push(['orbital',n,{C,K}])}
+      if(n.name==='Malaxe1'){// cimenterie : un coffrage rempli toutes les 4 s
+        const P={};['Broyeur1','Broyeur2','Pierres','Godets','Tambour','Malaxe1','Malaxe2','Gachee','Coffrages','Dose','Dose2'].forEach(k=>{P[k]=o.getObjectByName(k);if(P[k])P[k].userData.p0=P[k].position.clone()});if(P.Dose2)ANIM.push(['ciment',n,P])}
       if(n.name==='Monteur'){// assembleuse II : deux robots (cinématique inverse à deux segments), un pas de convoyeur toutes les 4 s
         const f=k=>o.getObjectByName(k),P={M:n};['Palettes','Eclair','PieceA','PieceB','PieceA2','PieceB2','PieceA3','PieceB3'].forEach(k=>P[k]=f(k));for(const k in P)P[k].userData.p0=P[k].position.clone();
         for(const k of'AB')P['R'+k]=['Robot','Epaule','Coude','Poignet'].map(q=>f(q+k));P.F={};o.traverse(q=>{const m=/^Forme_(.*)/.exec(q.name);if(m){const h=new T.Box3().setFromObject(q),w=new T.Vector3();q.getWorldPosition(w);P.F[m[1]]=q;q.userData.h=h.max.y-w.y;q.visible=false}});if(P.F.carte)ANIM.push(['cellule',n,P])}
@@ -315,6 +319,10 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       const u=tt%16,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},e=ss(.4,3)-ss(4,6.4),h=ss(4.6,10.6)-ss(10.8,15.8);
       n.position.y=n.userData.y0+28*h*h;for(const q of[...v.C,...v.K]){const p0=q.userData.p0,l=Math.hypot(p0.x,p0.z)||1;q.position.set(p0.x*(1-3.72*e/l),p0.y,p0.z*(1-3.72*e/l))}
       v.K.forEach(q=>q.visible=u<3.5)}
+    else if(a==='ciment'){const V=v,u=tt%4/4,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},pas=.8*ss(.66,.92),P0=k=>V[k].userData.p0;
+      V.Broyeur1.rotation.z-=dt*1.6;V.Broyeur2.rotation.z+=dt*1.6;V.Tambour.rotation.x+=dt*.7;V.Malaxe1.rotation.x+=dt*2.6;V.Malaxe2.rotation.x-=dt*2.6;V.Godets.position.y=P0('Godets').y+.4*(tt*.9%1);
+      V.Pierres.position.y=P0('Pierres').y+.03*Math.sin(tt*9)-.12*(tt%1.4/1.4);V.Pierres.rotation.y=.12*Math.sin(tt*5);
+      V.Gachee.visible=u>.08&&u<.56;V.Dose.visible=u>.1;V.Dose.scale.y=.05+.95*ss(.1,.56);V.Coffrages.position.x=P0('Coffrages').x+pas;V.Dose.position.x=P0('Dose').x+pas;V.Dose2.position.x=P0('Dose2').x+pas}
     else if(a==='cellule'){const V=v,u=tt%4/4,PAS=.9,L=.95,YE=1,MAIN=.3,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)};
       // un robot : pied (x, z), épaisseur H de sa pièce, hauteurs de prise et de dépose, w = 0 à sa table et 1 à la palette, bas et pose = main descendue
       const bras=(k,x,z,H,yp,yd,w,bas,pose)=>{const s=k==='A'?-1:1,a0=Math.atan2(-(1.5*s-z),-1.1-x),a1=k==='A'?Math.PI*1.5:Math.PI/2,r0=Math.hypot(-1.1-x,1.5*s-z),r1=Math.abs(.5-z);

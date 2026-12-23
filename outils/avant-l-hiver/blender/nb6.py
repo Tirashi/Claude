@@ -3225,7 +3225,90 @@ def n_assembleuse():
     _pose_robot('A', RA, -1.1, 1.95, -1.5); _pose_robot('B', RB, -1.1, 1.95, 1.5)
 
 
+CIM_P, CIM_X, CIM_Y = .8, (-.7, .1, .9, 1.7), .92                 # coffrages : pas ; carter, attente, remplissage, prise ; hauteur
+
+
+def n_cimenterie_bloc():
+    """cimenterie, ébauche : la pierre tombe entre deux rouleaux dentés (ouest), un élévateur à godets la monte au silo, le four tournant la cuit, le malaxeur la
+       mêle à l'eau et remplit les coffrages, qui passent au démoulage et sortent à l'est.
+       vides : Broyeur1/2 (axe z), Pierres, Godets (montent de .4), Tambour (axe x), Malaxe1/2 (axe x), Gachee (coulée), Coffrages (avancent de CIM_P), Dose (béton qui monte), Dose2 (béton coulé)"""
+    PAL.update(calcP=('#d8d2c0', .85, 0), betonP=('#8f918d', .8, 0), betonM=('#62665f', .45, 0))
+    B = socleC(6.86, 4.86); A, N = 'vert', 'graphite'; pi = math.pi
+    # A. arrivée et broyeur ouvert
+    box(.5, 1.4, 1.5, -2.62, B, 0, 'coque', .04, 'sas'); box(.54, .14, 1.54, -2.62, B, 0, N, .01, 'plinthe'); box(.54, .08, 1.54, -2.62, B + 1.34, 0, N, .01, 'coiffe'); box(.52, .08, 1.52, -2.62, B + 1.18, 0, A, 0, 'bande')
+    bouche(-3.5, 0, '-x', True, .63, None)
+    for z in (-.56, .56): box(1.1, 1.0, .1, -1.83, B, z, 'coque', .02, 'paroiBroyeur'); box(1.12, .06, .14, -1.83, B + .98, z, A, .01, 'rebord')
+    box(.1, 1.0, 1.02, -1.33, B, 0, 'coque', .02, 'paroiBroyeur'); box(.14, .06, 1.0, -1.33, B + .98, 0, A, .01, 'rebord'); box(1.0, .3, 1.02, -1.87, B, 0, N, 0, 'fondBroyeur'); box(.03, .4, .8, -2.36, .8, 0, 'noir', 0, 'ouverture')
+    for k, x in ((1, -2.1), (2, -1.62)):
+        v = vide('Broyeur%d' % k, x, .84, 0); enfant(cyl(.17, .98, x, .84, -.49, N, 18, 0, 'rouleauB', 'z'), v)
+        for j in range(5):
+            for i in range(4): a = i * pi / 2 + j * .5; enfant(box(.1, .1, .1, x + .19 * math.cos(a), .79 + .19 * math.sin(a), -.38 + j * .19, 'acierC', 0, 'dent'), v)
+    v = vide('Pierres', -1.86, 1.05, 0)
+    for k, (x, z) in enumerate(((-2.0, -.3), (-1.8, .05), (-1.95, .32), (-1.72, -.2), (-2.15, .08))): enfant(roc(.12, x, 1.08, z, 'calcP', seed=k + 2, sub=1, nom='pierre'), v)
+    box(.3, .3, .3, -1.6, B + .1, .76, 'coqueF', .02, 'moteurB')
+    # B. élévateur à godets contre le sas, silo à pierre broyée
+    ex, ez = -2.62, -.96; H = 4.75
+    for s in (-1, 1): box(.06, H - B, .4, ex + s * .19, B, ez, 'coque', .01, 'gaineE')
+    box(.34, H - B, .06, ex, B, ez - .17, N, 0, 'fondE'); box(.34, 1.45, .05, ex, B, ez + .175, 'coque', 0, 'avantE'); box(.5, .5, .5, ex, H - .1, ez, 'coqueF', .03, 'teteE'); box(.52, .07, .52, ex, H, ez, A, 0, 'bandeE')
+    v = vide('Godets', ex, 0, ez)
+    for k in range(9): y = 1.35 + k * .4; enfant(box(.26, .14, .18, ex, y, ez + .06, 'jaune', .01, 'godet'), v); enfant(box(.2, .06, .13, ex, y + .11, ez + .06, 'calcP', 0, 'charge'), v)
+    sx, sz, r = -1.55, -1.45, .6
+    cyl(r, 1.2, sx, 3.05, sz, 'coque', 32, .02, 'silo'); tour([(.02, .32), (r * .6, .24), (r, 0)], sx, 4.25, sz, 'coqueF', 32, 'domeSilo'); tour([(r, .42), (.2, 0)], sx, 2.63, sz, N, 32, 'coneSilo')
+    for y in (3.05, 4.13): cyl(r + .02, .08, sx, y, sz, A, 32, 0, 'cercleSilo')
+    for a in (45, 135, 225, 315): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); cyl(.05, 2.95, sx + c * r * .93, B, sz + s * r * .93, N, 10, 0, 'piedSilo')
+    poutre((ex + .2, H + .1, ez - .05), (sx - .1, 4.45, sz + .1), .22, .2, N, 'goulotteE')
+    # C. four tournant : boîte d'entrée et cheminée, tambour, galets, tête de chauffe
+    y, R = 2.3, .44
+    box(.5, .95, .8, -1.25, y - .5, sz, 'coqueF', .03, 'boiteEntree'); cyl(.2, .3, sx, 2.36, sz, N, 16, 0, 'colSilo'); box(.4, .5, .5, sx - .02, 1.86, sz, N, .02, 'sasPierre')
+    cyl(.15, 1.7, -.95, B + 2.35, -2.12, 'coque', 18, .01, 'cheminee'); cyl(.17, .1, -.95, B + 4.0, -2.12, N, 18, 0, 'colCheminee'); cyl(.16, .35, -.95, B + 2.02, -2.12, N, 18, 0, 'piedCheminee'); box(.3, .3, .5, -1.1, y - .1, -1.95, N, .01, 'gaineFumee')
+    t = vide('Tambour', 0, y, sz)
+    P = [cyl(R, 1.95, -1.0, y, sz, 'coque', 28, 0, 'tambour', 'x')]
+    for x in (-.65, .5): P.append(cyl(R + .06, .14, x - .07, y, sz, N, 28, .01, 'bandage', 'x'))
+    P.append(cyl(R + .05, .1, -.1, y, sz, 'jaune', 28, 0, 'couronne', 'x'))
+    for x in (-.4, .2): P += [box(.34, .06, .12, x, y + math.sin(a) * R - .03, sz + math.cos(a) * R, 'orange', 0, 'repereT') for a in (0, 2 * pi / 3, 4 * pi / 3)]
+    for o in P: enfant(o, t)
+    for x in (-.65, .5):
+        box(.4, y - R - .26 - B, .9, x, B, sz, 'coqueF', .03, 'massif'); box(.44, .1, .94, x, y - R - .28, sz, N, .01, 'chapeauM')
+        for s in (-1, 1): cyl(.1, .16, x - .08, y - .52, sz + s * .3, 'acierC', 14, 0, 'galet', 'x')
+    box(.3, .3, .36, -.1, 1.45, sz + .5, 'coqueF', .02, 'moteurT'); box(.24, 1.45 - B, .24, -.1, B, sz + .5, N, .01, 'piedMoteurT')
+    hx = 1.3; box(.66, 1.95, 1.1, hx, B + .85, sz, 'coque', .04, 'teteFour'); box(.7, .1, 1.14, hx, B + 2.78, sz, N, .01, 'coiffeF'); box(.68, .08, 1.12, hx, B + 2.55, sz, A, 0, 'bandeF'); box(.6, .9, .9, hx, B, sz, N, .02, 'piedTete')
+    cyl(.24, .04, hx + .32, y, sz, N, 20, .01, 'cadreFeu', 'x'); cyl(.18, .05, hx + .325, y, sz, 'chaud', 20, 0, 'hublotFeu', 'x')
+    poutre((hx - .05, 2.02, sz + .5), (1.0, 1.74, -.36), .4, .28, N, 'goulotteF')
+    # D. malaxeur ouvert sur pieds, au-dessus des coffrages ; cuve d'eau
+    mx = CIM_X[2]
+    for z in (-.46, .46): box(.96, .46, .06, mx, 1.24, z, 'jaune', .01, 'cuveM')
+    for x in (-.45, .45): box(.06, .46, .86, mx + x, 1.24, 0, 'jaune', .01, 'cuveM')
+    box(.86, .3, .86, mx, 1.24, 0, 'betonM', 0, 'melange')
+    for x in (-.4, .4):
+        for z in (-.52, .52): box(.09, 1.1, .09, mx + x, B, z, N, 0, 'piedMal')
+    for k, z in ((1, -.2), (2, .2)):
+        v = vide('Malaxe%d' % k, mx, 1.56, z); enfant(cyl(.035, .84, mx - .42, 1.56, z, 'acierC', 10, 0, 'axeM', 'x'), v)
+        for j in range(5): a = j * 1.26; enfant(box(.06, .34, .1, mx - .32 + j * .16, 1.39, z, 'acierC', 0, 'pale'), v)
+    box(.3, .3, .7, mx - .62, 1.32, 0, 'coqueF', .02, 'moteurM')
+    cx, cz = .25, 1.6; cyl(.42, 1.3, cx, B + .25, cz, 'coque', 26, .04, 'cuveEau'); cyl(.44, .08, cx, B + 1.2, cz, 'bleu', 26, 0, 'cercleEau')
+    for a in (45, 135, 225, 315): cyl(.04, .3, cx + .33 * math.cos(math.radians(a)), B, cz + .33 * math.sin(math.radians(a)), N, 8, 0, 'piedEau')
+    conduite([(cx + .42, B + .45, cz), (mx, B + .45, cz), (mx, 1.85, cz), (mx, 1.85, .3), (mx, 1.6, .3)], .05, 'bleu', 'tuyauEau')
+    # E. coffrages : carter, table, démoulage
+    yb = CIM_Y; box(.62, 1.05, .9, -.7, B, 0, 'coque', .03, 'carter'); box(.64, .07, .92, -.7, B + .85, 0, A, 0, 'bandeC')
+    box(2.62, .46, .5, .9, B, 0, N, .02, 'batiC'); box(2.62, .06, .62, .9, .86, 0, 'noir', 0, 'bandeC')
+    for z in (-.35, .35): box(2.62, .16, .06, .9, .8, z, A, .01, 'joueC')
+    v = vide('Coffrages', 0, 0, 0)
+    for x in CIM_X:
+        for z in (-.23, .23): enfant(box(.52, .2, .04, x, yb, z, 'acierC', 0, 'coffrage'), v)
+        for q in (-.24, .24): enfant(box(.04, .2, .42, x + q, yb, 0, 'acierC', 0, 'coffrage'), v)
+    [enfant(box(.44, .17, .42, x, yb, 0, 'betonM', 0, 'dose'), vide(n, x, yb, 0)) for n, x in (('Dose', mx), ('Dose2', CIM_X[3]))]; enfant(box(.2, .14, .3, mx, 1.12, 0, 'betonM', 0, 'gachee'), vide('Gachee', mx, 1.24, 0))
+    dx = 2.54; box(.78, 1.4, 1.5, dx, B, 0, 'coque', .04, 'demoulage'); box(.82, .14, 1.54, dx, B, 0, N, .01, 'plinthe'); box(.82, .08, 1.54, dx, B + 1.34, 0, N, .01, 'coiffe'); box(.8, .08, 1.52, dx, B + 1.18, 0, A, 0, 'bande')
+    box(.03, .36, .7, 2.145, .84, 0, 'noir', 0, 'ouverture'); bouche(3.5, 0, '+x', False, .6, None)
+    # F. devant : blocs finis sur palette, pupitre
+    box(.9, .1, .7, 2.3, B, 1.75, 'bois', 0, 'palette')
+    for i in range(2):
+        for j in range(2):
+            for k in range(2): box(.4, .2, .3, 2.08 + i * .43, B + .1 + k * .21, 1.59 + j * .33, 'betonP', .01, 'blocFini')
+    box(.5, .8, .4, -1.5, B, 1.75, 'coqueF', .02, 'pupitre'); poutre((-1.5, B + .78, 1.7), (-1.5, B + 1.08, 1.58), .5, .05, N, 'ecran')
+
+
 MODELES = {
+    'cimenterie-bloc': (n_cimenterie_bloc, dict(taille=1024, relief=False)),
     'assembleuse': (n_assembleuse, dict(taille=2048, relief=True)),
     'assembleuse-bloc': (n_assembleuse_bloc, dict(taille=1024, relief=False)),
     'assembleuse1': (n_assembleuse1, dict(taille=2048, relief=True)),
