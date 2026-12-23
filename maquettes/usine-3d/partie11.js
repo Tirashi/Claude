@@ -389,7 +389,7 @@ function majSel(){const o=SEL;if(!o)return;let h='';const bt=(a,t,c)=>`<button d
       if(T.tir){const F=besoinFusee(o);if(P.rech.faites.constel)h+=`<h4>Fusée</h4><button class="recette${o.lourde?'':' on'}" data-a="fus-0"><b>Légère</b><i>15 min</i></button><button class="recette${o.lourde?' on':''}" data-a="fus-1"><b>Lourde</b><i>20 min</i></button>`;for(const t in F)h+=barreQ(t,Math.min(F[t],o.stock[t]||0),F[t]);h+=bt('fen-ciel','Choisir le satellite');}
       if(T.port){const c=contratCours();if(c)for(const t in c.q)h+=barreQ(t,P.port.livre[t]||0,c.q[t]);h+=bt('fen-port','Voir les contrats');}
       if(SOURCE[o.t])h+=`<div class="ligne">Donne ${Math.round(SOURCE[o.t]*(o.t=='eol'?BONUS.eol*BONUS.meteo:o.t=='solaire'?BONUS.meteo:1)*10)/10} kW</div>`;}
-    if(o.net&&(KW[o.t]||SOURCE[o.t]||o.t=='poteau'))h+=`<div class="dl"><span>Son réseau</span><b class="${o.net.demande>o.net.offre?'non':''}">${Math.round(o.net.demande)} / ${Math.round(o.net.offre)} kW</b></div>`;}
+    if(o.net&&(KW[o.t]||SOURCE[o.t]||o.t=='poteau'))h+=ligneD('Son réseau fournit',Math.round(o.net.offre)+' kW')+ligneD(o.net.demande>o.net.offre+.05?'<span class="ret">Il en faudrait</span>':'<span class="ret">Ses machines en utilisent</span>',Math.round(o.net.demande)+' kW',o.net.demande>o.net.offre+.05?'non':'');}
   else h=`<h3>${o.type=='bras'?'Bras':o.noeud?TYPES[o.noeud].nom:'Tapis'}</h3><div class="etat">${o.attend?'Attend ses matériaux':o.type=='bras'?(o.porte?'Porte : '+nomBas(o.porte.t):sortDuHangar(o)&&o.prend&&attendu(o.prend)>=(P.stock[o.prend]||0)&&attendu(o.prend)?'Laisse ces pièces aux chantiers':'Attend une pièce'):Math.round(debitTapis(o))+' pièces / min'}</div>`;
   if(o.type=='bras')h+=choixPortee(o);
   if(o.type=='bras'&&sortDeTour(o))h+=choixBrasTour(o);

@@ -186,3 +186,5 @@ Un palier s'ouvre quand la phase précédente de l'ascenseur est livrée. La sta
 **Carte** : une île principale environ trois fois plus grande, puis trois îles : sable et cuivre, volcan (géothermie, terres rares), plateforme pétrolière ; reliées par les tours logistiques, ouvertes par la recherche ou un contrat. Pour les paliers 1 à 3, l'île principale agrandie suffit.
 
 **À trancher aussi** : conduites (recommandé : garder, pour l'eau et le pétrole), sable siliceux (recommandé : garder pour le silicium).
+
+**Affichage de l'énergie (23/12, retour de partie : « 75 / 254 kW » en rouge se lisait comme un manque)** : le bandeau écrit « 254 kW fournis · 75 utilisés » (sous 1600 px de large, seulement les kW fournis) ; le rouge et « Manque N kW » ne servent plus qu'à un réseau qui manque vraiment de courant. Une machine sans poteau est signalée à part, en jaune (« 1 non reliée ») : un clic y mène, puis à la suivante. L'infobulle dit aussi la puissance produite par un réseau qui n'alimente rien. Un clic sur l'énergie montre les réseaux (N).
