@@ -554,7 +554,7 @@ function majFumee(dt){for(const f of FUM){if(!f.s.visible)continue;f.age+=dt;con
   f.s.position.x+=f.vx*dt;f.s.position.y+=f.vy*dt*(1-k*.6);f.s.position.z+=f.vz*dt;const t=f.taille*(1+k*2.6);f.s.scale.set(t,t,1);f.s.material.opacity=.55*(1-k)*Math.min(1,k*6);}}
 
 // ---------------------------------------------------------------- courant : les poteaux se relient entre eux à 12 cases et servent ce qui est à 6 cases
-let temps=0,RSALE=true;const RESEAUX=[],LIEN=12,DESSERT=6;let energie={offre:0,demande:0,k:1};const FILS_G=new THREE.Group();S.add(FILS_G);
+let temps=0,RSALE=true;const RESEAUX=[],LIEN=12,DESSERT=6;let energie={offre:0,demande:0,k:1},COURANT_LIBRE=false;const FILS_G=new THREE.Group();S.add(FILS_G);
 const KW={foreuse:3,fonderie:4,asm1:4,cim:4,lab:4},SOURCE={eol:5,solaire:9};
 const BONUS={eol:1,foreuse:1,cap:0,meteo:1,releve:1,relais:1,horloge:1,veille:1};   // récompenses des contrats
 const ecart=(b,x,z)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.z-z,0,z-b.z-b.h));
@@ -585,7 +585,7 @@ function parMinute(t,sens){const i=Math.floor(temps/5),n=Math.max(2,Math.min(12,
 function majBats(dt){majReseaux();for(const r of RESEAUX)r.offre=r.demande=0;
   for(const b of bats){if(!b.pret||!b.net)continue;if(b.t=='eol')b.net.offre+=(SOURCE.eol+Math.sin(temps*.3+b.x)*.4)*BONUS.eol*BONUS.meteo;else if(b.t=='solaire')b.net.offre+=SOURCE.solaire*BONUS.meteo;else if(TYPES[b.t].centrale)b.net.offre+=b.feu>0?SOURCE[b.t]:0;else if(KW[b.t])b.net.demande+=(b.actif||b.t=='foreuse'?KW[b.t]:.8)*BONUS.veille;}
   majEau(dt);
-  energie={offre:0,demande:0,k:1};for(const r of RESEAUX){r.k=r.offre<=0?0:Math.min(1,r.offre/Math.max(.01,r.demande));energie.offre+=r.offre;energie.demande+=r.demande;}energie.k=energie.demande?Math.min(1,energie.offre/energie.demande):1;
+  energie={offre:0,demande:0,k:1};for(const r of RESEAUX){if(COURANT_LIBRE)r.offre=Math.max(r.offre,r.demande+1);r.k=r.offre<=0?0:Math.min(1,r.offre/Math.max(.01,r.demande));energie.offre+=r.offre;energie.demande+=r.demande;}energie.k=energie.demande?Math.min(1,energie.offre/energie.demande):1;
   for(const b of bats){const T=TYPES[b.t],u=b.obj.userData;if(!b.pret){b.icone.visible=!T.nu&&attendMateriel(b);if(b.icone.visible){b.icone.material.map=ICT.attend;b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;}continue;}if(T.nu){b.icone.visible=false;continue;}
     const Q=recDe(b);let manque='';b.k=KW[b.t]?(b.net?b.net.k:0):1;const k=b.k;
     if(u.pales)u.pales.rotation.x-=dt*2.2;if(T.centrale)manque=majCentrale(b,dt);else if(SOURCE[b.t])b.actif=true;if(b.t=='pompe'&&!b.rEau)manque='conduite';

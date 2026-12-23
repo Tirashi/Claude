@@ -118,7 +118,9 @@ function posePortIci(instant){for(let z=QUAI.z-8;z<QUAI.z;z++)for(let x=QUAI.x0+
 function majPortNavire(){if(!NAVIRE&&nb('port')){NAVIRE=poseBateau('wc:ship-cargo-a',QUAI.x0+13,QUAI.z+2.2,10.54,Math.PI/2);NAVIRE.quai=1;NAVIRE.x0=QUAI.x0+13;NAVIRE.g.traverse(o=>{if(o.name=='cargo-a')o.visible=false;});}}
 
 // ---------------------------------------------------------------- sauvegarde
-const CLE='usine11.partie';let sauveT=20;
+// une partie d'essai (essais11.js) a sa propre sauvegarde, jusqu'à ce qu'on en sorte ou que l'onglet se ferme
+let ESSAI=false;try{ESSAI=sessionStorage.getItem('usine11.mode')=='essai';}catch(e){}
+const CLE=ESSAI?'usine11.essai':'usine11.partie';let sauveT=20;
 function photo(){const st=Object.assign({},P.stock);for(const b of bats)if(b.drones)for(const d of b.drones)if(d.lot)for(const m in d.lot)st[m]=(st[m]||0)+d.lot[m];
   const vus=new Set(),T=[];for(const b of tapis.values()){if(b.noeud=='pontB')continue;T.push([b.x,b.z,b.d,b.noeud||0,b.attend?1:0,b.long||0,b.items.map(i=>[i.t,+i.p.toFixed(3),i.e]),b.vers?b.vers.items.map(i=>[i.t,+i.p.toFixed(3),i.e]):0]);}
   return JSON.stringify({v:1,P:Object.assign({},P,{stock:st,temps}),T,B:bats.filter(b=>b!=HANGAR&&b!=SITE).map(b=>({t:b.t,x:b.x,z:b.z,d:b.d,r:b.rec,s:b.t=='tour'?stockTour(b):b.stock,w:b.dem,o:b.sortie,p:+b.prog.toFixed(3),j:b.saut,f:b.feu>0?+b.feu.toFixed(2):undefined,q:b.paq,ok:b.pret?1:0,u:b.recu,n:b.nb,y:b.sorte,i:b.ici,l:b.lourde||undefined})),H:HANGAR.ici,O:chantiers.map(c=>c.x+','+c.z),A:bras.map(a=>[a.x,a.z,a.d,a.attend?1:0,a.porte?a.porte.t:0,a.prend||0,a.reserve==null?-1:a.reserve,codePortee(a)]),C:[vue.x,vue.z,vue.dist,vue.yaw,vue.pitch]});}
@@ -425,7 +427,7 @@ function majClavier(dt){const v=vue.dist*.9*dt,f=[-Math.sin(vue.yaw),-Math.cos(v
 let avant=performance.now(),hudT=0;
 // les ombres redessinent toute l'usine : une image sur trois suffit, sauf si la vue vient de sauter
 let imOmbre=0,vueO=[1e9,0,0];function ombresParfois(){R.shadowMap.autoUpdate=false;const loin=Math.hypot(vue.x-vueO[0],vue.z-vueO[1])>vue.dist*.12||Math.abs(vue.dist-vueO[2])>vue.dist*.12;if(imOmbre++%3&&!loin)return;R.shadowMap.needsUpdate=true;vueO=[vue.x,vue.z,vue.dist];}
-function pas(dt){temps+=dt;simCiel(dt);majBats(dt);simTours(dt);majTapis(dt);majBras(dt,1);majChantiers(dt);majDrones(dt);}
+function pas(dt){temps+=dt;if(ESSAI)simEssai();simCiel(dt);majBats(dt);simTours(dt);majTapis(dt);majBras(dt,1);majChantiers(dt);majDrones(dt);}
 function boucle(){const now=performance.now(),dt=Math.min(.05,(now-avant)/1000);avant=now;const g=dt*vit11;
   majClavier(dt);placeCam();if(g){TEX_BANDE.offset.y=(TEX_BANDE.offset.y-VIT*STRIES*g)%1;for(let i=0;i<vit11;i++)pas(dt);majFumee(g);majBateaux(g);majAnims(g);majCiel(g);}majPops(dt);dessineTousTapis();dessineItems();majPortNavire();
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.opacity=0;}if(feteT>0){feteT-=dt;if(feteT<=0)el('fete').classList.remove('on');}
