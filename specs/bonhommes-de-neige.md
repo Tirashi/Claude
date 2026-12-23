@@ -21,5 +21,7 @@ Décor B seul, mêmes règles que la maquette, plus :
 - lâcher tout en bas de l'écran fait fondre la boule ou le bonhomme ;
 - menu : compteur, plus grand bonhomme en cm, son, tout effacer (deux appuis), retour à la Ludothèque.
 
+Écrans vérifiés (simulés, 23/12) : de 320 × 568 à 820 × 1180, portrait, paysage et rotation ; en paysage, menu sur deux colonnes.
+
 Choix faits sans demande : un simple jouet, sans but ni classement ; nom gardé. À essayer sur le téléphone : geste rouler / soulever, volume des sons.
 Idées : nuit et lampions, tenues à choisir, boule à neige à secouer (décor C).
