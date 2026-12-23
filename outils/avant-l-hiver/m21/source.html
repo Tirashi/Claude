@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbital Corp — maquette 21 : l'ascenseur orbital</title>
+<meta name="claude:search" content="Maquette d'un jeu d'usine en 3D : la boucle en accéléré. Au centre d'une île, un ascenseur orbital se bâtit en six phases ; un concurrent avance à son propre rythme, suivi par une jauge ; au port, des contrats rapportent des recettes alternatives. L'ascenseur est une station d'ancrage ronde à quatre quais, sous un halo à six segments qui s'allument un par phase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#b9d3e6;font:15px/1.4 Outfit,system-ui,sans-serif;color:#eef2f5}
+canvas{display:block}
+.pan{position:fixed;background:rgba(18,22,28,.82);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
+#haut{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:8px 14px;white-space:nowrap}
+#haut b{font-size:17px}
+.btn{font:inherit;font-size:14px;color:#eef2f5;background:#2a313b;border:1px solid #3b4552;border-radius:8px;padding:5px 10px;cursor:pointer}
+.btn.on{background:#f07c2a;border-color:#f07c2a;color:#14171c;font-weight:700}
+.grp{display:flex;gap:4px;align-items:center}
+.mu{color:#9aa3ad;font-size:13px}
+#phase{top:70px;left:10px;width:300px}
+#port{top:70px;right:10px;width:320px}
+h2{margin:0 0 6px;font-size:18px}
+h3{margin:10px 0 4px;font-size:14px;color:#9aa3ad;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.lig{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
+.barre{height:7px;border-radius:4px;background:#2a313b;overflow:hidden;margin-top:3px}
+.barre i{display:block;height:100%;background:#25b5d6;width:0}
+.barre.riv i{background:#e2534a}
+.phases{display:flex;gap:4px;margin:6px 0 2px}
+.phases span{flex:1;height:6px;border-radius:3px;background:#2a313b}
+.phases span.ok{background:#25b5d6}.phases span.cur{background:#f07c2a}
+.phases.riv span.ok{background:#e2534a}
+.contrat{border:1px solid #3b4552;border-radius:9px;padding:8px 10px;margin-top:8px;cursor:pointer;background:#20262e}
+.contrat:hover{border-color:#5a6676}
+.contrat.act{border-color:#f07c2a}
+.contrat b{font-size:14.5px}.contrat .tag{font-size:12px;color:#f07c2a;font-weight:600}
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,12,16,.45)}
+#modal .pan{position:static;width:min(560px,92vw)}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.choix button{text-align:left;font:inherit;color:#eef2f5;background:#20262e;border:1px solid #3b4552;border-radius:10px;padding:10px;cursor:pointer}
+.choix button:hover{border-color:#f07c2a}
+.choix small{display:block;color:#9aa3ad;margin-top:4px}
+#annonce{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
+#annonce b{display:block;font-size:40px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+#annonce span{font-size:19px;font-weight:600;color:#fff;background:rgba(18,22,28,.7);padding:3px 12px;border-radius:8px}
+#aide{bottom:10px;left:50%;transform:translateX(-50%);padding:6px 12px;font-size:13px;color:#c9d0d7}
+#charge{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#b9d3e6;color:#1c2430;font-weight:600;font-size:16px;z-index:9}
+#medaille{font-size:15px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="charge">Chargement des modèles 3D…</div>
+<div id="haut" class="pan">
+  <b>Orbital Corp</b><span class="mu">maquette 21</span>
+  <span id="horloge">0 h 00</span>
+  <div class="grp"><span class="mu">Vitesse</span><button class="btn" data-v="0">❚❚</button><button class="btn" data-v="1">×1</button><button class="btn on" data-v="10">×10</button><button class="btn" data-v="60">×60</button></div>
+  <div class="grp"><span class="mu">Concurrent</span><button class="btn" data-c="9">facile</button><button class="btn on" data-c="7">moyen</button><button class="btn" data-c="5.5">difficile</button></div>
+  <button class="btn" id="recom">↺</button>
+</div>
+<div id="phase" class="pan">
+  <h2 id="phTitre">Phase 1 · Fondations</h2>
+  <div class="phases" id="phJ"></div>
+  <h3>Livraison au chantier</h3>
+  <div id="phLiv"></div>
+  <h3>Le concurrent (sa progression)</h3>
+  <div class="phases riv" id="phR"></div>
+  <div class="lig"><span id="rivTxt">Phase 1</span><span id="rivPct" class="mu"></span></div>
+  <div class="barre riv"><i id="rivBar"></i></div>
+  <div id="medaille"></div>
+</div>
+<div id="port" class="pan">
+  <h2>Le port · contrats</h2>
+  <div class="mu">Choisis un contrat : le navire charge la commande, puis le client t'offre une recette au choix.</div>
+  <div id="contrats"></div>
+  <h3>Recettes alternatives gagnées</h3>
+  <div id="recettes" class="mu">aucune pour l'instant</div>
+</div>
+<div id="modal"><div class="pan"><h2 id="mTitre"></h2><div class="mu" id="mTexte"></div><div class="choix" id="mChoix"></div></div></div>
+<div id="annonce"><b id="anT"></b><span id="anS"></span></div>
+<div id="aide" class="pan">Glisser : tourner · clic droit ou Maj + glisser : déplacer · molette : zoom · pause : ❚❚</div>
+<script>
+/*__GLTF__*/
+</script>
+<script>
+{
+const MOD=[]/*__MODELES__*/;
+const PH=[['Fondations',{'Béton':400,'Plaques':200,'Engrenages':100}],['Ancrage',{'Circuits':300,'Aimants':200,'Verre':300,'Moteurs':100}],
+  ['Tour d\'ancrage',{'Poutres':600,'Semi-conducteurs':300,'Moteurs':200}],['Le câble',{'Fibre de carbone':1000,'Microcontrôleurs':200,'Poutres':400}],
+  ['Les grimpeurs',{'Grimpeurs':50,'Câble tressé':800,'Batteries':300}],['La station',{'Modules de station':100,'Cœurs de fusion':10,'Processeurs':300,'Câble tressé':1000}]];
+const DUR=[.6,.9,1.1,1.3,1.2,1.4];   // heures de jeu par phase pour le joueur (6,5 h)
+const CLIENTS=[
+  ['Compagnie minière','Livrer 300 plaques',[['Plaque rivetée','2 lingots + 1 béton → 3 plaques'],['Lingot pur','2 fer + 1 eau → 3 lingots']]],
+  ['Firme d\'électronique','Livrer 200 circuits',[['Circuit au silicium','1 plaque + 1 silicium → 2 circuits'],['Fil gainé','1 lingot de cuivre + 1 plastique → 4 fils']]],
+  ['Chantier naval','Livrer 150 poutres',[['Acier coulé','3 lingots + 1 béton → 2 aciers'],['Poutre légère','1 acier + 1 fibre → 2 poutres']]],
+  ['Bâtisseur de tours','Livrer 500 bétons',[['Béton armé','2 calcaires + 1 lingot → 4 bétons'],['Béton prompt','calcaire + sable → 2 bétons']]],
+  ['Coopérative forestière','Livrer 400 bois',[['Charbon de bois','3 bois → 1 charbon'],['Résine de pin','2 bois → 1 résine']]],
+  ['Laboratoire spatial','Livrer 80 aimants',[['Aimant aux terres rares','1 terres rares + 1 lingot → 3 aimants'],['Batterie au silicium','1 silicium + 1 plastique → 2 batteries']]]];
+
+// ---------------------------------------------------------------- scène
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene();const CIEL=new THREE.Color(0xb9d3e6);S.background=CIEL;S.fog=new THREE.Fog(0xb9d3e6,260,1500);
+const C=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.5,9000);
+S.add(new THREE.HemisphereLight(0xdfeeff,0x6b7a5a,.75));
+const SOL=new THREE.DirectionalLight(0xfff1dc,1.9);SOL.position.set(-60,90,40);SOL.castShadow=true;SOL.shadow.mapSize.set(4096,4096);
+Object.assign(SOL.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:10,far:260});SOL.shadow.bias=-.0004;SOL.shadow.normalBias=.04;S.add(SOL);S.add(SOL.target);
+// mer
+const mer=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),new THREE.MeshStandardMaterial({color:new THREE.Color(0x3d7fa6).convertSRGBToLinear(),roughness:.35,metalness:.1}));mer.rotation.x=-Math.PI/2;mer.position.y=-.6;mer.receiveShadow=true;S.add(mer);
+// îles : contour irrégulier extrudé, plage puis herbe
+function ile(r,x,z,graine,haut){const g=new THREE.Group();let a=graine;const rnd=()=>{a=(a*9301+49297)%233280;return a/233280};
+  const pts=[];for(let i=0;i<48;i++){const t=i/48*Math.PI*2;pts.push([Math.cos(t),Math.sin(t),.82+rnd()*.3])}
+  for(const[k,col,h,y]of[[1.08,0xd8c79a,-.3,-.9],[1,0x7f9d5a,haut,-.9]]){const sh=new THREE.Shape();pts.forEach(([c,s,f],i)=>{const X=c*r*f*k,Y=s*r*f*k;i?sh.lineTo(X,Y):sh.moveTo(X,Y)});
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:h+.9,bevelEnabled:true,bevelSize:2,bevelThickness:.6,bevelSegments:2,curveSegments:2}),new THREE.MeshStandardMaterial({color:new THREE.Color(col).convertSRGBToLinear(),roughness:.95}));
+    m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;g.add(m)}
+  g.position.set(x,0,z);S.add(g);return g}
+ile(66,0,0,7,0);
+
+ile(26,-260,-420,53,0);ile(18,700,-300,91,0);
+
+// ---------------------------------------------------------------- modèles
+const B3D={};
+function charger(){const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
+  return Promise.all(MOD.map(([nom,rel])=>new Promise(ok=>{const tx=tl.load('modeles/'+nom+'.jpg');tx.flipY=false;tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;
+    const rl=rel?['-n','-r'].map(s=>{const t=tl.load('modeles/'+nom+s+'.jpg');t.flipY=false;return t}):null;
+    ld.load('modeles/'+nom+'.json',g=>{const mats=new Map();g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps')corps=true;
+      if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rl){m.normalMap=rl[0];m.normalScale.set(1,-1);m.roughnessMap=rl[1]}mats.set(o.material,m)}o.material=m}});
+      B3D[nom]=g.scene;ok()},undefined,()=>ok())})))}
+function poser(nom,x,z,ry=0,s=1){const m=B3D[nom];if(!m)return null;const o=m.clone(true);o.position.set(x,0,z);o.rotation.y=ry;o.scale.setScalar(s);S.add(o);return o}
+
+// ---------------------------------------------------------------- l'ascenseur, ses feux de phase, son câble
+const ASC={S:{top:5.76}};   // ascenseur unique (18/12, d'après Nano Banana) : le câble part du guide du noyau
+function construire(dir,x,z,rival){const g=new THREE.Group();g.position.set(x,0,z);S.add(g);
+  const base=B3D['ascenseur'].clone(true);g.add(base);
+  if(rival)base.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiply(new THREE.Color(0xffc9b8))}});
+  const holo=new THREE.MeshBasicMaterial({color:0x6fdcff,transparent:true,opacity:.28,depthWrite:false});
+  const fant=B3D['ascenseur'].clone(true);fant.traverse(o=>{if(o.isMesh){o.material=holo;o.castShadow=false}});g.add(fant);
+  const coul=rival?0xff5a4a:0x5ad8ff,feux=[];
+  // le halo : six segments de lumière, un par phase
+  for(let k=0;k<6;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new THREE.MeshBasicMaterial({color:0x10151c}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;g.add(t);feux.push(t)}
+  const top=ASC[dir].top;
+  const cab=new THREE.CylinderGeometry(.42,.42,1,12);
+  const cable=new THREE.Mesh(cab,new THREE.MeshStandardMaterial({color:0x2a2f36,emissive:0x5ad8ff,emissiveIntensity:.08,roughness:.6,roughness:.4,fog:false}));
+  cable.position.y=top;cable.scale.y=.001;g.add(cable);
+  const grimp=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.6,2.2),new THREE.MeshStandardMaterial({color:0xdfe6ec,emissive:coul,emissiveIntensity:.4,fog:false}));m.visible=false;g.add(m);grimp.push(m)}
+  const station=new THREE.Group();const anneau=new THREE.Mesh(new THREE.TorusGeometry(40,5,10,64),new THREE.MeshStandardMaterial({color:0xe8edf2,emissive:coul,emissiveIntensity:.15,fog:false}));anneau.rotation.x=Math.PI/2;station.add(anneau);
+  const moyeu=new THREE.Mesh(new THREE.CylinderGeometry(10,10,14,16),anneau.material);station.add(moyeu);
+  for(let k=0;k<4;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(80,2,2),anneau.material);b.rotation.y=k*Math.PI/4;station.add(b)}
+  station.position.y=1400;station.visible=false;g.add(station);
+  return{g,base,fant,feux,cable,grimp,station,coul,longueur:0,dir}}
+const LONG=[0,0,0,26,1400,1400,1400];
+function majAsc(a,phase,frac,dt,t){
+  a.fant.visible=phase<1;a.base.visible=phase>=1;
+  a.feux.forEach((f,k)=>{const on=k<phase,cur=k===phase;f.material.color.set(on?a.coul:cur?0x6b4a2a:0x10151c);if(cur)f.material.color.lerp(new THREE.Color(0xf07c2a),.5+.5*Math.sin(t*4))});
+  const cible=LONG[phase]+(phase===3?frac*200:0);a.longueur+=(cible-a.longueur)*Math.min(1,dt*1.5);
+  a.cable.scale.y=Math.max(.001,a.longueur);a.cable.position.y=ASC[a.dir].top+a.longueur/2;
+  a.grimp.forEach((m,i)=>{m.visible=phase>=5;const u=((t*.04+i/4)%1);m.position.y=ASC[a.dir].top+4+u*Math.max(0,a.longueur-20)});
+  a.station.visible=phase>=6||(phase===5&&frac>.0);a.station.scale.setScalar(phase>=6?1:Math.max(.05,frac));a.station.rotation.y+=dt*.05}
+
+// ---------------------------------------------------------------- décor : l'usine autour de l'ascenseur
+function decor(){
+  const rnd=(()=>{let a=11;return()=>{a=(a*9301+49297)%233280;return a/233280}})();
+  // tapis qui mènent aux quatre quais
+  for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);for(let d=11.5;d<27;d+=1)poser('tapis',c*d,s*d,a+Math.PI/2)}
+  poser('hangar',-22,-20,0);poser('fonderie',22,-18,Math.PI);poser('assembleuse',22,20,Math.PI);poser('assembleuse1',-20,22,0);poser('cimenterie',34,0,Math.PI/2);
+  poser('foreuse',-36,4,0);poser('tourlog',0,-34,0);poser('stockage',30,-30,0);
+  // le renouvelable prend de la place : champs d'éoliennes et de panneaux
+  for(let i=0;i<5;i++)for(let j=0;j<2;j++)poser('eolienne',-58+i*9,-40-j*12,0);
+  for(let i=0;i<6;i++)for(let j=0;j<5;j++)poser('panneau',38+i*3.2,22+j*3.4,0);
+  for(let i=0;i<70;i++){const t=rnd()*Math.PI*2,d=40+rnd()*20;const x=Math.cos(t)*d,z=Math.sin(t)*d;if(x>30&&z>15)continue;if(x<-50&&z<-30)continue;poser(['pin','sapin','bouleau','pin2'][i%4],x,z,rnd()*6,.9+rnd()*.4)}
+  for(let i=0;i<8;i++){const t=rnd()*Math.PI*2,d=30+rnd()*26;poser('rochers',Math.cos(t)*d,Math.sin(t)*d,rnd()*6)}
+  // l'île du concurrent : quelques bâtiments rougis, de loin
+}
+// ---------------------------------------------------------------- le port et son navire
+const PORT={x:47,z:45};
+const quai=new THREE.Mesh(new THREE.BoxGeometry(16,1.2,6),new THREE.MeshStandardMaterial({color:new THREE.Color(0x9aa1a6).convertSRGBToLinear(),roughness:.8}));quai.position.set(PORT.x+8,.1,PORT.z+8);quai.rotation.y=-Math.PI/4;quai.castShadow=quai.receiveShadow=true;S.add(quai);
+const nav=new THREE.Group();{const mc=c=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.6});
+  const coque=new THREE.Mesh(new THREE.BoxGeometry(18,2.4,5),mc(0x2f3e4d));coque.position.y=.6;nav.add(coque);
+  const pont=new THREE.Mesh(new THREE.BoxGeometry(17,.3,4.6),mc(0xc9ced3));pont.position.y=1.9;nav.add(pont);
+  const pass=new THREE.Mesh(new THREE.BoxGeometry(3,3,4),mc(0xf2f4f6));pass.position.set(-6.5,3.4,0);nav.add(pass);
+  const vit=new THREE.Mesh(new THREE.BoxGeometry(3.05,.6,4.05),mc(0x1c2a36));vit.position.set(-6.5,4.2,0);nav.add(vit);
+  for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.6,3.6),mc([0xf07c2a,0x25b5d6,0xd9a43a,0x8a96a3][i]));c.position.set(-2.5+i*2.6,2.85,0);c.name='conteneur';nav.add(c)}
+  nav.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+S.add(nav);
+const NAV_A=new THREE.Vector3(PORT.x+12,0,PORT.z+4),NAV_B=new THREE.Vector3(PORT.x+260,0,PORT.z+240);
+let navEtat='quai',navT=0;
+
+// ---------------------------------------------------------------- caméra (orbite faite main)
+const cam={cx:0,cy:9,cz:0,dist:85,az:.9,el:.38};
+function placerCam(){const d=cam.dist;C.position.set(cam.cx+Math.sin(cam.az)*Math.cos(cam.el)*d,cam.cy+Math.sin(cam.el)*d,cam.cz+Math.cos(cam.az)*Math.cos(cam.el)*d);C.lookAt(cam.cx,cam.cy,cam.cz);
+  SOL.position.set(cam.cx-60,90,cam.cz+40);SOL.target.position.set(cam.cx,0,cam.cz)}
+let glisse=null,anim=null;
+R.domElement.addEventListener('pointerdown',e=>{glisse={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey};anim=null});
+addEventListener('pointerup',()=>glisse=null);R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('pointermove',e=>{if(!glisse)return;const dx=e.clientX-glisse.x,dy=e.clientY-glisse.y;glisse.x=e.clientX;glisse.y=e.clientY;
+  if(glisse.pan){const k=cam.dist/600;cam.cx-=(Math.cos(cam.az)*dx-Math.sin(cam.az)*dy)*k;cam.cz-=(-Math.sin(cam.az)*dx-Math.cos(cam.az)*dy)*k}
+  else{cam.az-=dx*.006;cam.el=Math.min(1.45,Math.max(.06,cam.el+dy*.005))}});
+R.domElement.addEventListener('wheel',e=>{e.preventDefault();anim=null;cam.dist=Math.min(2600,Math.max(18,cam.dist*Math.exp(e.deltaY*.0012)))},{passive:false});
+function viser(cx,cy,cz,dist,az,el){anim={cx,cy,cz,dist,az,el}}
+
+// ---------------------------------------------------------------- partie accélérée
+let heure=0,vitesse=10,dirC='A',rivFin=7,bonus=1,contratAct=null,contratProg=0,gagnees=[],tirage=[0,1,2],prochain=3,dernierePhase=0;
+let jA=null,rA=null;
+function phaseDe(h,durs){let t=h;for(let k=0;k<6;k++){if(t<durs[k])return[k,t/durs[k]];t-=durs[k]}return[6,1]}
+const durJ=()=>DUR.map(d=>d/bonus);const durR=()=>DUR.map(d=>d*rivFin/6.5);
+function annonce(t,s){document.getElementById('anT').textContent=t;document.getElementById('anS').textContent=s;const a=document.getElementById('annonce');a.style.opacity=1;clearTimeout(annonce.t);annonce.t=setTimeout(()=>a.style.opacity=0,2600)}
+function hm(h){return Math.floor(h)+' h '+String(Math.floor(h%1*60)).padStart(2,'0')}
+function majHUD(){
+  const[pj,fj]=phaseDe(heure,durJ()),[pr,fr]=phaseDe(heure,durR());
+  document.getElementById('horloge').textContent=hm(heure)+' de jeu';
+  document.getElementById('phTitre').textContent=pj<6?'Phase '+(pj+1)+' · '+PH[pj][0]:'Ascenseur ouvert !';
+  document.getElementById('phJ').innerHTML=PH.map((_,k)=>`<span class="${k<pj?'ok':k===pj?'cur':''}"></span>`).join('');
+  document.getElementById('phR').innerHTML=PH.map((_,k)=>`<span class="${k<pr?'ok':''}"></span>`).join('');
+  document.getElementById('phLiv').innerHTML=pj<6?Object.entries(PH[pj][1]).map(([n,q],i)=>{const f=Math.min(1,fj*(1.15-i*.08));return`<div class="lig"><span>${n}</span><span class="mu">${Math.floor(f*q)} / ${q}</span></div><div class="barre"><i style="width:${f*100}%"></i></div>`}).join(''):'<div class="mu">Toutes les phases sont livrées.</div>';
+  document.getElementById('rivTxt').textContent=pr<6?'Phase '+(pr+1)+' · '+PH[pr][0]:'Terminé';
+  document.getElementById('rivPct').textContent=pr<6?Math.round(fr*100)+' %':'';document.getElementById('rivBar').style.width=(pr<6?fr*100:100)+'%';
+  const finJ=durJ().reduce((a,b)=>a+b),ecart=rivFin-finJ;
+  document.getElementById('medaille').innerHTML=pj>=6?`<b>${ecart>0?'🥇 Or':ecart>-1?'🥈 Argent':'🥉 Bronze'}</b> <span class="mu">fini en ${hm(finJ)}, le concurrent en ${hm(rivFin)}</span>`:
+    `<span class="mu">À ce rythme : fin vers ${hm(finJ)} · concurrent vers ${hm(rivFin)} → </span><b>${ecart>0?'🥇 or':ecart>-1?'🥈 argent':'🥉 bronze'}</b>`;
+  if(pj>dernierePhase){dernierePhase=pj;annonce(pj<6?'Phase '+pj+' livrée':'L\'ascenseur est ouvert !',pj<6?PH[pj-1][0]+' terminé · palier '+(pj+1)+' ouvert':'Bravo, Orbital Corp vous remercie')}
+  return[pj,fj,pr,fr]}
+function majContrats(){document.getElementById('contrats').innerHTML=tirage.map(i=>{const[c,d]=CLIENTS[i];const act=contratAct===i;
+  return`<div class="contrat${act?' act':''}" data-i="${i}"><span class="tag">${c}</span><br><b>${d}</b><div class="mu">Récompense : ${CLIENTS[i][2].map(r=>r[0]).join(' ou ')}</div>${act?`<div class="barre"><i style="width:${contratProg*100}%"></i></div><div class="mu">${navEtat==='quai'?'chargement au quai…':navEtat==='part'?'le navire livre…':'retour…'}</div>`:''}</div>`}).join('');
+  document.getElementById('recettes').innerHTML=gagnees.length?gagnees.map(r=>'• '+r).join('<br>')+`<br><span class="mu">usine ${Math.round((bonus-1)*100)} % plus rapide</span>`:'aucune pour l\'instant'}
+document.getElementById('contrats').onclick=e=>{const c=e.target.closest('.contrat');if(!c||contratAct!=null)return;contratAct=+c.dataset.i;contratProg=0;navEtat='quai';majContrats()};
+function finContrat(){const i=contratAct;const[c,,rs]=CLIENTS[i];vitesseAvant=vitesse;vitesse=0;
+  document.getElementById('mTitre').textContent=c+' : contrat livré';document.getElementById('mTexte').textContent='Choisis la recette alternative que tu gardes :';
+  document.getElementById('mChoix').innerHTML=rs.map((r,k)=>`<button data-k="${k}"><b>${r[0]}</b><small>${r[1]}</small></button>`).join('');
+  document.getElementById('modal').style.display='flex';
+  document.getElementById('mChoix').onclick=e=>{const b=e.target.closest('button');if(!b)return;gagnees.push(rs[+b.dataset.k][0]);bonus+=.04;
+    tirage[tirage.indexOf(i)]=prochain%CLIENTS.length;prochain++;contratAct=null;document.getElementById('modal').style.display='none';vitesse=vitesseAvant;majVit();majContrats()}}
+let vitesseAvant=10;
+function majVit(){document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===vitesse))}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{vitesse=+b.dataset.v;majVit()});
+function choisirDir(d){dirC='S';
+  if(jA)S.remove(jA.g);jA=construire('S',0,0,false)}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{rivFin=+b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b))});
+document.getElementById('recom').onclick=()=>{heure=0;bonus=1;gagnees=[];contratAct=null;dernierePhase=0;tirage=[0,1,2];prochain=3;majContrats()};
+
+let tp=performance.now(),tt=0;
+function boucle(now){requestAnimationFrame(boucle);const dt=Math.min(.1,(now-tp)/1000);tp=now;tt+=dt;
+  heure+=dt*vitesse/60;
+  const[pj,fj,pr,fr]=majHUD();
+  if(jA)majAsc(jA,pj,fj,dt,tt)
+  // navire : chargement, départ, retour
+  if(contratAct!=null&&vitesse>0){const v=dt*vitesse/60;
+    if(navEtat==='quai'){contratProg=Math.min(1,contratProg+v/.5);if(contratProg>=1){navEtat='part';navT=0}}
+    else if(navEtat==='part'){navT+=v/.35;if(navT>=1){navEtat='retour';navT=0}}
+    else if(navEtat==='retour'){navT+=v/.35;if(navT>=1){navEtat='quai';finContrat()}}
+    if(Math.random()<.05)majContrats()}
+  const u=navEtat==='part'?navT:navEtat==='retour'?1-navT:0,e=u*u*(3-2*u);
+  nav.position.lerpVectors(NAV_A,NAV_B,e);nav.rotation.y=-Math.PI/4+Math.PI/2*0;nav.position.y=Math.sin(tt*1.3)*.08;
+  nav.children.forEach(c=>{if(c.name==='conteneur')c.visible=navEtat!=='retour'&&(contratAct!=null&&(navEtat==='part'||contratProg>.25))});
+  if(anim){for(const k of['cx','cy','cz','dist','az','el'])cam[k]+=(anim[k]-cam[k])*Math.min(1,dt*2.2)}
+  placerCam();R.render(S,C)}
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+charger().then(()=>{document.getElementById('charge').remove();decor();choisirDir('A');majContrats();requestAnimationFrame(boucle)});
+}
+</script>
+</body>
+</html>

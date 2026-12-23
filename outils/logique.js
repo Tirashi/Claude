@@ -10,10 +10,12 @@
    - Amiral ! : bataille du jour (flottes complètes, mêmes flottes et même placement ennemi pour tous) ;
    - Capitaine du port : bassin du jour des 20 prochains jours (optimum de 12 à 30 coups, vérifié par le solveur, le même pour tous, vite généré) ;
    - Doggy Saga : journée du jour des prochains jours (même grille pour tous, 6 races, 20 coups, des coups possibles, pas d'alignement tout fait) ;
+   - Écrase ! : défi du jour des prochains jours (le même pour tous, chaque cible a un mangeur, 5 sortes de bestioles) ;
    - Le Mot d'or : mot du jour des prochains jours (le même pour tous, dans la liste, sans répétition), couleurs des lettres doubles ;
    - accueil : transfert de sauvegarde LUDO1- (exporter, vider, importer : tout revient).
+   - Orbital Corp : sauvegarde puis reprise dans une page neuve, avec un exemplaire de chaque bâtiment (tout revient) ;
    Serveur local d'abord (racine du dépôt) : python3 -m http.server 8765
-   node outils/logique.js [jours]   (code de sortie 1 en cas d'erreur) */
+   node outils/logique.js [jours] [dossier d'un seul jeu]   (code de sortie 1 en cas d'erreur) */
 const { BASE, phone } = require('./pw');
 const DAYS = Number(process.argv[2]) || 60;
 // clés de date AAAAMMJJ des prochains jours (et le jour de la semaine, qui fixe la taille ou le niveau)
@@ -28,6 +30,17 @@ const TESTS = {
       if (P.puz.some((v, i) => v && v !== P.sol[i])) out.push(`grille du ${k} : chiffre donné faux`);
       if (dt > 3000) out.push(`grille du ${k} : ${Math.round(dt)} ms pour la générer`);
     }
+    return out;
+  }, D),
+  'ecrase/index.html': async (p, D) => p.evaluate(D => {
+    const { lvJour, LV } = window.Ecrase, out = [], mangent = { lettuce: ['cat', 'hop', 'larva'], cake: ['ant', 'cat', 'scar', 'roach', 'larva', 'hop'], crumb: ['ant', 'scar', 'roach'] };
+    for (const { k } of D) {
+      const l = lvJour(k);
+      if (JSON.stringify(l) !== JSON.stringify(lvJour(k))) out.push(`défi du ${k} : pas le même à chaque fois`);
+      for (const c of Object.keys(l.cibles)) if (!mangent[c].some(t => l.mix[t])) out.push(`défi du ${k} : personne ne mange ${c}`);
+      if (Object.keys(l.mix).length !== 5) out.push(`défi du ${k} : ${Object.keys(l.mix).length} sortes de bestioles au lieu de 5`);
+    }
+    if (LV.length !== 13) out.push(`${LV.length} niveaux au lieu de 13`);
     return out;
   }, D),
   'demineur/index.html': async (p, D) => p.evaluate(D => {
@@ -290,12 +303,43 @@ const TESTS = {
     localStorage.clear(); for (const [k, v] of Object.entries(keep)) localStorage.setItem(k, v);
     return out;
   }),
+  // sans les modèles 3D (le jeu a des formes de secours) : la page s'ouvre en quelques secondes
+  'orbital/index.html': async p => {
+    const pret = () => p.waitForFunction(() => window.AH_SAUVE && window.AH_FZ && AH_FZ.R3, null, { timeout: 90000 });
+    await p.route(/orbital\/modeles\//, r => r.abort()); await p.goto('about:blank'); await p.goto(BASE + 'orbital/index.html'); await pret();
+    const avant = await p.evaluate(() => {
+      const S = AH_FZ.S, { K, W, why, mkB } = AH_P34, H = S.g.length / W, out = [], sans = [], poses = [];
+      const r = AH_RCH.etat(); r.done = Object.fromEntries(AH_RCH.TECHS.map(t => [t.id, true])); AH_RCH.charger(r);
+      S.paused = true; S.fz.free = true;                             // poses légales, sans la portée des drones
+      const pose = k => { for (let y = 2; y < H - 2; y += 2) for (let x = 2; x < W - 2; x += 2) if (!S.g[y * W + x].b && !why(k, x, y, 0)) return mkB(k, x, y, 0); return null; };
+      for (const k of ['depot', ...Object.keys(K).filter(k => !['depot', 'site', 'port', 'rm', 'cond'].includes(k))]) { const b = pose(k); (b ? poses : sans).push(k); if (b && k === 'lab') b.et = 3; if (b && k === 'bat') b.e = 12; if (b && k === 'belt') b.mk = 3; if (b && k === 'stock') { b.res = 'fer'; b.n = 40; } }
+      S.time = 5000; S.st.fer = 777; S.fz.free = false; AH_SAUVE.sauver(); const e = AH_SAUVE.lire(); delete e.date;
+      window.AH_EFFACER = null; return { e, poses, sans, out };
+    });
+    const out = avant.out;
+    for (const k of ['drill', 'smelter', 'asm1', 'asm', 'acierie', 'fourarc', 'geo', 'puits', 'raff', 'fab', 'enrich', 'fission', 'fusion', 'lab', 'bat']) if (!avant.poses.includes(k)) out.push(`essai incomplet : ${k} n'a pas pu être posé`);
+    await p.goto('about:blank'); await p.goto(BASE + 'orbital/index.html'); await pret();
+    const apres = await p.evaluate(() => {
+      const bt = document.querySelector('#tucont'); if (!bt) return null; bt.click();
+      AH_FZ.S.paused = true; const e = JSON.parse(JSON.stringify(AH_SAUVE.etat())); delete e.date;
+      const sec = JSON.parse(localStorage.getItem('orbital.partie.secours') || 'null');
+      window.AH_EFFACER(); return { e, sec: sec && sec.b.length };
+    });
+    if (!apres) return [...out, 'pas de bouton « Continuer la partie »'];
+    if (apres.sec !== avant.e.b.length) out.push(`copie de secours : ${apres.sec} bâtiments au lieu de ${avant.e.b.length}`);
+    const cle = b => b.slice(0, 4).join(), la = new Set(apres.e.b.map(cle)), perdus = avant.e.b.filter(b => !la.has(cle(b)));
+    if (perdus.length) out.push(`reprise : ${perdus.length} bâtiments perdus sur ${avant.e.b.length} (${perdus.map(b => b[0]).join(', ')})`);
+    else for (const k of Object.keys(avant.e)) if (k !== 'tu' && JSON.stringify(avant.e[k]) !== JSON.stringify(apres.e[k])) out.push(`reprise : « ${k} » change : ${JSON.stringify(avant.e[k]).slice(0, 160)} → ${JSON.stringify(apres.e[k]).slice(0, 160)}`);
+    if (process.env.DETAIL) console.log('posés : ' + avant.poses.join(' ') + '\nsans place : ' + avant.sans.join(' '));
+    return out;
+  },
 };
 
 (async () => {
   const { browser, ctx } = await phone(); let fail = 0; const D = days(DAYS);
   await ctx.route(/supabase\.co|fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   for (const [url, test] of Object.entries(TESTS)) {
+    if (process.argv[3] && !url.startsWith(process.argv[3])) continue;
     const p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(BASE + url); await p.waitForTimeout(500);

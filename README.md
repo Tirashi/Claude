@@ -4,7 +4,7 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 
 **Réflexion et jeux du jour**
 
-- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes et moustiques en dix niveaux, en protégeant miettes, gâteau et salades — mais pas les abeilles.
+- [`ecrase/index.html`](ecrase/index.html) : **Écrase !**, un jeu de détente (papier bulle, bulles de savon) et de chasse aux fourmis, chenilles, mille-pattes, scarabées, cafards, larves dégoûtantes, moustiques, sauterelles et la reine des fourmis en treize niveaux à étoiles, en protégeant miettes, gâteau et salades — mais pas les abeilles ni les escargots. Défi du jour classé, chasse sans fin et bestiaire.
 - [`demineur/index.html`](demineur/index.html) : **Démineur**, dans une prairie en pixel art : trois tailles, la Grande prairie sans fin (trois cœurs, panier à remplir) et un défi du jour qui grandit du lundi au dimanche.
 - [`allees-et-venues/index.html`](allees-et-venues/index.html) : **Allées et Venues** (démo), un jeu de routes où les maisons ont des besoins : relie chaque maison au bon commerce (pain, livres, fleurs…) pour garder le village heureux. Trois cartes à étoiles, une carte du jour, thème clair ou sombre.
 - [`racines/index.html`](racines/index.html) : **Racines** (démo), une ferme qui pousse en vrai temps : défriche, retourne la terre où tu veux, sème légumes et fleurs, arrose, reviens plus tard ; vends au marché, fabrique barrières et allées, soigne tes bêtes dans l'enclos ; les graines de fleurs changent parfois d'espèce et remplissent l'herbier ; maison à aménager, mine.
@@ -61,6 +61,7 @@ Des jeux jouables dans le navigateur, sans build ni dépendance. La page [`index
 
 - [`club/index.html`](club/index.html) : **Le Club d'agility**, un jeu de gestion en 32 bits : recruter des chiens, les entraîner semaine après semaine, gagner les concours et faire grandir le club jusqu'au Championnat de France.
 - [`boutique/index.html`](boutique/index.html) : **La Boutique de cartes**, une année à la tête d'une boutique de cartes à collectionner, en 3D : commander, ouvrir des boosters, remplir les vitrines et le classeur, aménager, et finir l'année avec la plus belle boutique.
+- [`orbital/index.html`](orbital/index.html) : **Orbital Corp** (démo, pour ordinateur), un jeu d'usine en 3D : bâtir un ascenseur orbital sur une île, phase après phase, avant un concurrent. Foreuses, fonderies, assembleuses, tapis, éoliennes, hangars et drones de construction.
 - [`mineur-de-l-espace/index.html`](mineur-de-l-espace/index.html) : **Mineur de l'espace**, minage spatial et gestion : casse des astéroïdes avec ta corvette, rapporte le minerai à la station en orbite, améliore la corvette, construis la station module par module, envoie des drones miner, pars vers la Lune et Mars, puis défends tes bases contre les aliens avec tes flottes et ton porte-vaisseaux jusqu'à la bataille contre le vaisseau-mère. Une partie de 3 à 5 heures ; au téléphone (joystick) ou au PC (clavier et souris).
 
 **Les classiques**

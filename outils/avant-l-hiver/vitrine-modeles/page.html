@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Avant l'hiver — les modèles 3D</title>
+<meta name="claude:search" content="Vitrine 3D des modèles d'un jeu de colonie industrielle (Avant l'hiver), tous faits dans Blender : foreuse, scierie, fonderie, cimenterie, assembleuses, centrale, éolienne, pylônes, tapis, canon, site de lancement et fusée, arbres, rochers, gisements, ressources, drones. On tourne autour au doigt, on zoome, et on voit chaque catégorie en entier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#bfd4e6;font-family:Outfit,Inter,system-ui,sans-serif;color:#f4f6f8}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.pn{background:rgba(22,27,33,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px}
+#haut{position:fixed;top:10px;left:10px;right:10px;padding:10px 14px 8px;z-index:3}
+#haut h1{font-size:17px;font-weight:800;letter-spacing:.2px}#haut h1 span{color:#f2b431}
+#haut p{font-size:12px;opacity:.7;margin-top:1px}
+#cats{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}#cats::-webkit-scrollbar{display:none}
+#cats button,#bas button{font:600 13px Outfit,sans-serif;color:#e8ecef;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 10px;white-space:nowrap;cursor:pointer}
+#cats button.on{background:#f2b431;color:#1b1f24;border-color:#f2b431}
+#bLancer{background:rgba(70,190,255,.25)!important;border-color:rgba(120,210,255,.6)!important}#bLancer:disabled{opacity:.45}
+#bas{position:fixed;left:10px;right:10px;bottom:12px;padding:10px 12px;z-index:3}
+#ligne{display:flex;align-items:center;gap:10px}
+#ligne .fl{width:44px;height:44px;flex:none;font-size:20px!important;padding:0!important;border-radius:12px!important}
+#nom{flex:1;min-width:0;text-align:center}
+#nom b{display:block;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nom small{font-size:12px;opacity:.65}
+#desc{font-size:13px;line-height:1.35;opacity:.86;margin-top:7px;text-align:center;min-height:2.7em}
+#outils{display:flex;gap:6px;justify-content:center;margin-top:8px}
+#outils button.on{background:#f2b431;color:#1b1f24;border-color:#f2b431}
+#charge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;font-weight:600;z-index:4;display:none}
+.etq{position:fixed;transform:translate(-50%,-100%);padding:3px 8px;font:600 12px Outfit,sans-serif;border-radius:8px;background:rgba(22,27,33,.72);pointer-events:none;z-index:2;white-space:nowrap}
+@media (min-width:820px){#bas{left:50%;right:auto;width:560px;transform:translateX(-50%)}#haut{right:auto;width:560px}}
+</style></head><body>
+<div id="haut" class="pn"><h1>Avant l'hiver <span>· les modèles 3D</span></h1><p>Usines semi-futuristes faites dans Blender · glisse pour tourner</p><div id="cats"></div></div>
+<div id="bas" class="pn"><div id="ligne"><button class="fl" id="prec">◀</button><div id="nom"><b>…</b><small></small></div><button class="fl" id="suiv">▶</button></div>
+<div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button><button id="bRelief" class="on" title="Relief cuit : rivets, dalles, usure des arêtes (fonderie)">Relief</button><button id="bLancer" style="display:none">🚀 Lancer</button></div></div>
+<div id="charge" class="pn">Chargement…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*__JS__*/
+</script></body></html>

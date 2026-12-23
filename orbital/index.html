@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbital Corp</title>
+<meta name="claude:search" content="Orbital Corp : jeu d'usine en 3D pour ordinateur. Sur une île, bâtir un ascenseur orbital en six phases avant un concurrent : foreuses, fonderies, assembleuses, tapis, éoliennes, hangars et drones de construction, recherche à paquets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Architects+Daughter&display=swap" rel="stylesheet">
+<style>
+/* VOICE  : bureau d'ingénieur sobre ; l'urgence vient du calendrier (navire, hiver), pas de l'interface
+   IDEA   : la côte industrielle de la maquette 7, mais qu'on construit soi-même, sur la grille fine
+   PICTURE: la scène remplit l'écran ; l'interface en panneaux d'ardoise fins, à angles nets
+   COLOUR : ardoise, accent jaune de sécurité ; le décor garde ses couleurs (herbe saturée, béton, rouille, mer sombre)
+   TYPE   : Outfit ; Architects Daughter pour la vue plan ; LAYOUT : saison et livraison au centre, outils à gauche, fiche à droite */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:14px/1.4 Outfit,system-ui,sans-serif;color:#eef1f3;background:#0b0f14;user-select:none;-webkit-user-select:none;
+  --pn:rgba(20,26,32,.86);--ln:rgba(255,255,255,.13);--mu:#a3b0ba;--ac:#f2b431;--ok:#8fdc9a;--bad:#ff7a66;--ink:#eef1f3}
+#scene{position:fixed;inset:0;background:linear-gradient(#6f9fd0,#b9d2e6 55%,#dce7ee);transition:background 2s}
+body[data-s=hiver] #scene{background:linear-gradient(#8fa8c0,#cfdbe6 55%,#eef2f5)}
+body[data-v=p] #scene{background:#0e3259}
+#scene canvas{position:absolute;inset:0;display:block}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.3);backdrop-filter:blur(6px)}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:4px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.on{background:var(--ac);border-color:var(--ac);color:#1d1606}
+button:disabled{opacity:.4;cursor:default}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:12px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{padding:10px 14px}
+.brand h1{margin:0;font-size:22px;line-height:1.05;font-weight:800;letter-spacing:.3px}
+.brand small{display:none}
+#views{display:flex;gap:3px;margin-top:6px;flex-wrap:nowrap}
+#views button{font-size:11px;padding:2px 6px}
+#views button .kk{opacity:.55;margin-left:3px}
+.goal{flex:1;min-width:340px;max-width:560px;margin:0 auto;padding:9px 14px;display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.row b{color:var(--ac)}.row span:last-child{color:var(--mu)}
+.seas{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;height:6px}
+.seas i{border-radius:3px;background:var(--ln);overflow:hidden;position:relative}
+.seas i b{position:absolute;inset:0 auto 0 0;background:var(--ac);border-radius:inherit}
+.seas i:last-child b{background:linear-gradient(90deg,#9fd0ff,#fff)}
+#ctr{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:1px 9px 1px 4px;border:1px solid var(--ln);border-radius:3px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.chip canvas{width:20px;height:20px}
+.bar{flex-basis:100%;height:5px;background:var(--ln);border-radius:3px;overflow:hidden;display:block}.bar b{display:block;height:100%;background:var(--ok);transition:width .3s}
+.side{padding:9px 12px;display:grid;gap:7px}
+#res{display:grid;grid-template-columns:repeat(7,auto);gap:2px 12px;font-size:11px;color:var(--mu);align-items:end}
+#res i{font-style:normal;font-weight:800;color:var(--ac);font-size:11px;text-transform:uppercase;letter-spacing:.6px;line-height:1.1;align-self:center;border-right:1px solid var(--ln);padding-right:8px}
+#res i small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--mu)}
+#res .warn b{color:#ffcf7a}
+#res b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+#res .bad b{color:var(--bad)}#res em.w{font-style:normal;color:#9fd0ff}
+#spd{display:flex;gap:4px}
+#spd button{padding:3px 9px;font-size:12.5px}
+#tools{position:fixed;left:12px;top:186px;width:330px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#cats{grid-column:1/3;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding-bottom:5px;border-bottom:1px solid var(--ln);margin-bottom:2px}
+#tools #cats button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px 4px;font-size:9.5px;line-height:1.1;overflow:hidden;letter-spacing:-.01em}
+#tools #cats button svg{grid-row:auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tools #cats button.cur{background:rgba(242,180,49,.16);border-color:rgba(242,180,49,.55);color:#ffd27a}
+#tools #cats button.rmb.on{background:rgba(255,107,90,.22);border-color:#ff6b5a}
+#cats .tt{font-size:11px;color:var(--mu);grid-column:1/7;text-align:left;padding:2px 2px 0;letter-spacing:.06em;text-transform:uppercase}
+.rec{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+.rec th{text-align:left;font-size:11px;color:var(--mu);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--ln);text-transform:uppercase;letter-spacing:.05em}
+.rec td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+.rec td canvas{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+.rec .it{white-space:nowrap;font-weight:600}.rec .mu{color:var(--mu);font-size:12px}.rec tr.lk{opacity:.45}
+.rec button{font-size:12px;padding:3px 8px;margin:1px 0}
+.rec .eq{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.rec .eq canvas{width:18px;height:18px;margin:0}
+#tools button{display:grid;grid-template-columns:22px 1fr auto;column-gap:6px;text-align:left;padding:5px 6px;align-items:center}
+#tools svg{grid-row:span 2;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tools span:nth-of-type(1){font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools .k{font-size:10px;border:1px solid var(--ln);border-radius:3px;padding:0 4px;opacity:.8}
+#tools .c{grid-column:2/4;font-size:11.5px;color:var(--mu);display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-variant-numeric:tabular-nums}
+#tools .c i{display:inline-flex;align-items:center;gap:2px;padding:0 4px 0 1px;border-radius:3px;background:rgba(255,255,255,.06);font-style:normal;font-weight:600;color:#e9eef2}#tools .c i canvas{width:19px;height:19px}#tools .c i.no{color:#ff8a7a}#tools .c .fp{font-weight:400;opacity:.75}
+#tools button.on .c{color:inherit;opacity:.8}
+#tools button.poor{border-color:rgba(255,107,90,.35)}
+#tools button.lock{opacity:.35}
+#tools .rot{grid-column:1/3;font-size:11.5px;color:var(--mu);padding:3px 4px 0;text-align:center}
+#clip{display:none;grid-column:1/3;gap:4px;margin-top:3px;padding-top:5px;border-top:1px solid var(--ln)}
+body[data-v=p] #clip{display:grid}
+#tools #clip button{display:block;padding:6px 8px;text-align:left;font-size:12.5px}
+#insp{position:fixed;right:12px;top:186px;width:320px;padding:13px 15px;font-size:13px;max-height:calc(100vh - 250px);overflow:auto}
+/* barres de défilement aux couleurs de l'interface (15/12) : fine, translucide, couleur d'accent au survol */
+#insp,#modal .box,#bilan{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+#insp::-webkit-scrollbar,#modal .box::-webkit-scrollbar,#bilan::-webkit-scrollbar{width:8px;height:8px}
+#insp::-webkit-scrollbar-track,#modal .box::-webkit-scrollbar-track,#bilan::-webkit-scrollbar-track{background:transparent;margin:8px 0}
+#insp::-webkit-scrollbar-thumb,#modal .box::-webkit-scrollbar-thumb,#bilan::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+#insp::-webkit-scrollbar-thumb:hover,#modal .box::-webkit-scrollbar-thumb:hover,#bilan::-webkit-scrollbar-thumb:hover{background:var(--ac);background-clip:padding-box}
+#insp h2{margin:0 0 2px;font-size:17px;line-height:1.15}
+#insp p{margin:4px 0;color:var(--mu)}#insp p b{color:var(--ink)}
+#insp .small{font-size:12px;margin-top:10px}
+#insp .l{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--ln)}
+#insp .l b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+#insp .l b.bad{color:var(--bad)}#insp .l b.ok{color:var(--ok)}
+#insp .st{margin-top:8px;font-weight:600}
+#insp .st.bad{color:var(--bad)}#insp .st.ok{color:var(--ac)}
+#insp .recs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0}#insp .recs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;border-radius:5px;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer}#insp .recs .big canvas{width:34px;height:34px}#insp .recs .nm{font-weight:600;font-size:12.5px}#insp .recs .eq{display:flex;align-items:center;gap:1px;font-size:12px;font-variant-numeric:tabular-nums}#insp .recs .eq canvas{width:16px;height:16px}#insp .recs button small{color:var(--mu);font-size:11px}#insp .recs button.on{border-color:var(--ac);background:rgba(242,180,49,.16);box-shadow:inset 0 0 0 1px var(--ac)}#insp .recs button:not(:disabled):hover{border-color:rgba(242,180,49,.6)}#insp .recs button:disabled{opacity:.45;cursor:default}
+#insp .tip{margin-top:8px;padding:7px 9px;border-radius:4px;background:rgba(242,180,49,.1);border:1px solid rgba(242,180,49,.35);font-size:12.5px}
+#bilan{position:fixed;right:344px;bottom:54px;width:370px;padding:10px 13px;font-size:12.5px}
+#bilan h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;cursor:move;touch-action:none}
+#bilan .nb{margin:6px 0 0;font-size:11px;color:var(--mu)}#bilan td small{color:var(--mu);font-size:10px}
+#bilan h3 small{color:var(--mu);font-weight:400;font-size:11px}
+#bilan table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#bilan th{font-weight:400;color:var(--mu);font-size:10.5px;text-align:right;padding:0 0 3px 8px;white-space:nowrap}
+#bilan th:first-child{text-align:left}
+#bilan td{text-align:right;padding:2px 0 2px 8px;border-top:1px solid var(--ln)}
+#bilan td:first-child{text-align:left;display:flex;align-items:center;gap:5px}
+#bilan td canvas{width:18px;height:18px}
+#bilan .neg{color:var(--bad);font-weight:600}#bilan .pos{color:var(--ok)}
+#bilan .pw{margin-top:6px;display:flex;justify-content:space-between;color:var(--mu)}#bilan .pw b{color:var(--ink)}
+#bilan[hidden]{display:none}
+#hint[hidden]{display:none}#insp[hidden]{display:none}
+#hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:7px 14px;font-size:12px;color:var(--mu);white-space:nowrap}
+#hint b{color:var(--ink);font-weight:600}
+#toast{position:fixed;left:50%;top:150px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;max-width:560px}
+#toast div{padding:8px 16px;font-size:14px;animation:tin .25s ease-out;text-align:center}
+#toast .warn{border-color:var(--bad)}#toast .ok{border-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+#modal{position:fixed;inset:0;background:rgba(5,10,15,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+#modal[hidden]{display:none}
+#modal .box{max-width:780px;width:100%;padding:24px 26px;max-height:92vh;overflow:auto}
+#modal h2{margin:0 0 6px;font-size:26px;line-height:1.05}
+#modal p{margin:7px 0;color:var(--mu);max-width:70ch}#modal p b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 4px}
+.cards .card{border:1px solid var(--ac);border-radius:4px;padding:14px;display:grid;gap:6px;align-content:start}
+.cards b{font-size:16px}.cards span{color:var(--mu);font-size:13.5px}
+.acts{display:flex;gap:8px;margin-top:16px}
+.acts button{padding:9px 16px;font-size:15px}
+body[data-v=p]{--pn:rgba(12,42,76,.93);--ln:rgba(234,242,255,.45);--mu:#a9c4e4;--ac:#ffd15c}
+body[data-v=p] .pn{border-width:1.5px;box-shadow:none;border-radius:3px}
+#petit{position:fixed;inset:auto 0 0 0;padding:8px;text-align:center;font-size:13px;background:#b23a2b;display:none}
+@media (max-width:900px){#petit{display:block}#insp,#bilan{display:none}}
+@media (max-width:1400px){#res{grid-template-columns:repeat(7,auto);gap:2px 8px}#bilan{right:12px;bottom:54px}}
+@media (max-height:760px){#insp{max-height:calc(100vh - 230px)}}
+@media (prefers-reduced-motion:reduce){#toast div{animation:none}}
+</style></head>
+<body data-v="3d">
+<div id="scene"></div>
+<header id="top">
+  <div class="brand pn"><h1>Orbital Corp</h1><small>Ludothèque · démo</small>
+    <nav id="views"><button data-v="r">Débits<span class="kk">F</span></button><button data-v="e">Énergie<span class="kk">N</span></button><button data-v="w" id="ventB" hidden>Vents<span class="kk">U</span></button><button data-v="b">Bilan<span class="kk">B</span></button><button data-v="p" id="planB">Plan<span class="kk">Tab</span></button><button data-v="j" id="recB">Recettes<span class="kk">J</span></button></nav></div>
+  <div class="goal pn">
+    <div class="row"><span id="seasL">Printemps · an 1</span><span id="seasR"></span></div>
+    <div class="seas" id="seas"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+    <div class="row"><span id="shipL">Navire de la Couronne</span><span id="shipR"></span></div>
+    <div id="ctr"></div>
+  </div>
+  <div class="side pn"><div id="res"></div><div id="spd"></div></div>
+</header>
+<aside id="tools" class="pn"></aside>
+<aside id="insp" class="pn" hidden></aside>
+<aside id="bilan" class="pn" hidden></aside>
+<div id="toast"></div>
+<footer id="hint" class="pn" hidden></footer>
+<div id="petit">Maquette pensée pour un écran d'ordinateur, avec clavier et souris.</div>
+<div id="modal" hidden><div class="box pn" id="mbox"></div></div>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="charge.js"></script>
+</body></html>

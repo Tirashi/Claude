@@ -1,0 +1,32 @@
+/* Orbital Corp : chargement de la partie (sans build).
+   1. Les modèles faits dans Blender (modeles/<nom>.glb + textures cuites .jpg, et -n / -r pour le relief) sont préchargés.
+   2. Les scripts du jeu (js/) sont lus puis lancés ensemble, dans un seul bloc : ils partagent leurs constantes et
+      s'emballent les uns les autres par réaffectation (ordre important, voir CLAUDE.md du dossier). */
+(function(){
+  const MODELES=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','hangar2','tourlog','cargo',
+    'centralebois','pompe','vapeur','panneau','stockage','ascenseur','acierie','fourarc','source','geothermie','puits','raffinerie','fabricateur','enrichisseur','fission','fusion','fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin',
+    'i-fer','i-cuivre','i-charbon','i-calcaire','drone','tapis','tapis-virage','pin','pin2','sapin','bouleau','pin-lod','pin2-lod','sapin-lod','bouleau-lod',
+    'buisson','souche','rochers','gisement-fer','gisement-cuivre','gisement-charbon','gisement-calcaire',
+    ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton'].map(r=>'r-'+r)];
+  const RELIEF=new Set(["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","poteau","pylone","hangar","cargo","centralebois","pompe","vapeur","ascenseur","acierie","fourarc","geothermie","puits","raffinerie","fabricateur","enrichisseur","fission","fusion"]);// ceux qui ont -n.jpg et -r.jpg
+  const SCRIPTS=['ile','sim','plan','r3d','style','refuge','beton','debut','fusee','modeles3d','ressenti','confort','gisements','recherche','deblocage','drones','energie','ascenseur','palier2','port','palier34','palier56',
+    'ui','qol','menu','bandeau','raccourcis','sauvegarde'];
+  window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;
+  window.B3D={sc:{},on:true,ok:false};
+  const el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);
+  const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
+  let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+MODELES.length};maj();
+  const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
+  const tex=(f,coul)=>{const t=tl.load(f);t.flipY=false;if(coul){t.encoding=THREE.sRGBEncoding;t.anisotropy=8}else t.anisotropy=4;return t};
+  const unModele=nom=>new Promise(ok=>{
+    ld.load('modeles/'+nom+'.glb',g=>{const sc=g.scene,mats=new Map(),tx=tex('modeles/'+nom+'.jpg',true),rel=RELIEF.has(nom)?[tex('modeles/'+nom+'-n.jpg'),tex('modeles/'+nom+'-r.jpg')]:null;
+      // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
+      sc.traverse(o=>{if(!o.isMesh)return;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps')corps=true;
+        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1]}mats.set(o.material,m)}o.material=m}});
+      B3D.sc[nom]=sc;n++;maj();ok()},undefined,e=>{console.error('modèle',nom,e);n++;maj();ok()})});
+  const lireJs=f=>fetch('js/'+f+'.js').then(r=>{if(!r.ok)throw new Error('js/'+f+'.js : '+r.status);return r.text()});
+  Promise.all([Promise.all(MODELES.map(unModele)),Promise.all(SCRIPTS.map(lireJs))]).then(([,js])=>{
+    B3D.ok=Object.keys(B3D.sc).length>0;el.remove();
+    const s=document.createElement('script');s.textContent='{\n'+js.join('\n')+'\n}\n//# sourceURL=orbital-jeu.js';document.body.appendChild(s)})
+    .catch(e=>{el.textContent='Le jeu n\'a pas pu se charger : '+e.message;console.error(e)});
+})();

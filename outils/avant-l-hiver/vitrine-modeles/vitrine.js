@@ -1,0 +1,336 @@
+/* Vitrine des modèles d'« Avant l'hiver » faits dans Blender (outils/avant-l-hiver/blender/).
+   Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
+const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
+const CATS=[
+  {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
+    ['ascenseur','Ascenseur orbital','23 × 23','Refait le 23/12 avec la méthode des modèles, d\'après le dessin validé le 18/12. Les pièces entrent dans les quatre quais par les tapis, montent par un monte-charge et sortent sur un chariot. Les chariots chargent le grimpeur, une cabine serrée sur le câble par ses galets, qui part vers l\'orbite et redescend chercher la suite. Au fond du puits, la mâchoire orange tient le câble et quatre vérins le tendent ; en haut, l\'anneau de guidage le garde droit. Les quatre paraboles du halo envoient son énergie au grimpeur. Dans le jeu, la station grandit à chaque phase livrée.'],
+    ['acierie','Aciérie','6 × 5','Refaite le 22/12 avec la méthode des modèles, d\'après une vraie aciérie à l\'oxygène. Les lingots et le charbon entrent à gauche, montent par l\'élévateur à godets et tombent par la goulotte orange dans le four, cerclé d\'orange avec son regard rougeoyant ; la lance bleue y descend du toit pour souffler l\'oxygène du réservoir. L\'acier coule par la rigole dans la poche, que le pont roulant amène au-dessus du répartiteur, où elle se vide par le fond. La barre rouge avance sur les rouleaux, les deux chalumeaux du portique la coupent, et la brame entre dans le hall de sortie. Derrière : dépoussiéreur, ventilateur et cheminée pour les fumées.'],
+    ['raffinerie','Raffinerie','7 × 5','Refaite le 22/12 avec la méthode des modèles. Le pétrole arrive à gauche par la conduite ; le four le chauffe et l\'envoie dans la grande colonne, qui le sépare selon la hauteur (trois hublots montrent les produits). La coupe du milieu va dans la sphère, le réacteur à plastique, puis dans la vis chauffée et la presse, qui forme des bobines blanches. La coupe du bas va dans la cuve de devant, le réacteur à résine ; la buse remplit les pots du plateau tournant. Les gaz du sommet brûlent à la torchère, et le fond de colonne retourne chauffer le four. Bobines et pots entrent dans le hall de sortie, chacun vers sa bouche.'],
+    ['fission','Centrale à fission','7 × 7','Refaite le 23/12 avec la nouvelle méthode, d\'après un réacteur à eau pressurisée. Le combustible arrive par le tapis et passe dans l\'enceinte par un conduit blindé. Derrière la tranche vitrée, le cœur luit en bleu au fond de sa piscine ; les barres de contrôle montent avec la puissance. L\'eau du cœur (orange) chauffe deux générateurs de vapeur, qui font tourner la turbine sous verrière et l\'alternateur. Le condenseur refait de l\'eau (bleu), renvoyée au réacteur ; son eau de refroidissement passe par la grande tour, la seule du jeu.'],
+    ['geothermie','Centrale géothermique','5 × 5','Refaite le 23/12 avec la méthode des modèles, d\'après une vraie centrale à vapeur. Le puits, planté dans la source chaude, remonte un mélange d\'eau et de vapeur ; la cuve debout les sépare. La vapeur passe la vanne orange et fait tourner la turbine sous sa verrière, puis l\'alternateur au bout du même arbre. Derrière, l\'aérocondenseur à deux ventilateurs la refroidit : elle redevient eau. Tout ce qui est bleu est de l\'eau, qu\'une pompe renvoie dans le sol. Le courant part par le transformateur.'],
+    ['fourarc','Four à arc','5 × 5','Refait le 20/12 avec la nouvelle méthode (fiche de fonctionnement, volumes validés, puis détails) : sable et charbon montent par deux galeries couvertes du hall d\'arrivée jusqu\'à la trémie sur son portique ; la cuve cerclée d\'orange reçoit trois électrodes de graphite tenues par des mâchoires de cuivre et des vérins sous la plateforme, qui montent et descendent ; le transformateur les alimente par des barres de cuivre et des câbles souples qui coulissent dans leurs gaines ; la hotte aspire les fumées vers le filtre à manches et sa cheminée ; le silicium coule par la rigole dans la lingotière, que le chariot porte sur ses rails jusque dans le hall de sortie par sa porte ; poste de l\'opérateur devant.'],
+    ['puits','Puits de pétrole','4 × 4','Refait le 20/12 avec la nouvelle méthode : une planche de six vues de Nano Banana en 2K, mesurée sur une grille, puis le modèle comparé vue par vue. Chevalet blanc à bandes vertes, balancier épais à panneaux verts, tête de cheval en arc ajourée dont l\'avant reste à l\'aplomb de la tête de puits, manivelles à disques et contrepoids dont les bielles gardent leur longueur, réducteur arrondi et moteur cylindrique à ailettes, tête de puits à volants dans sa tache de pétrole, plateforme à rambarde verte et son échelle, séparateur couché, transformateur et armoire raccordés au moteur ; le pétrole sort par la bride bleue au bord gauche.'],
+    ['fabricateur','Fabricateur','7 × 5','Refait le 20/12 avec la méthode des modèles (fiche, volumes validés, puis détails) : la chaîne de cartes électroniques traverse la salle blanche derrière la grande baie. Les cartes nues sortent du magasin bleu, trois robots prennent une puce sur leur bobine et la posent sur la carte, la carte passe sous le four de refusion puis sous la presse d\'enrobage, et le microcontrôleur part vers l\'aile de sortie. Aile d\'entrée à trois trappes et toit-terrasse, centrale d\'air et chemin de câbles en échelle sur le toit, terrasse et échelle de l\'aile de sortie, groupe froid dont l\'eau glacée entre dans le mur.'],
+    ['enrichisseur','Enrichisseur','5 × 5','Refait le 20/12 avec la méthode des modèles (fiche, volumes validés, puis détails), de gauche à droite : l\'uranium entre par la trappe de gauche et devient un gaz dans l\'aile gauche, stocké dans des cylindres jaunes couchés sur berceaux ; douze centrifugeuses cerclées séparent le gaz dans la fosse (les têtes des rotors tournent, un collecteur par rangée relie les deux ailes) ; l\'eau (bride bleue à gauche) refroidit la fosse par le groupe froid ; la poudre enrichie descend à la presse à pastilles (le piston frappe), les pastilles retournent dans l\'aile droite et le combustible sort à droite. Bloc jaune aux montants blindés et feux d\'angle, aspiration de la fosse vers le caisson filtrant et la cheminée, plateforme et échelle sur l\'aile droite.'],
+    ['fusion','Centrale à fusion','8 × 8','Refaite le 20/12 avec la méthode des modèles (fiche d\'après les vrais tokamaks, volumes validés, puis détails). Le tokamak : chambre en anneau sur huit pieds, seize bobines toroïdales violettes posées sur le socle, solénoïde central, bobine poloïdale, deux hublots sur le plasma (ils ne luisent qu\'en marche) et quatre brides pleines ; l\'injecteur de neutres derrière chauffe le plasma. Cuves d\'hélium liquide et boîte froide à gauche (aimants supraconducteurs). L\'eau entre devant, passe au traitement (le deutérium monte à la chambre), puis au générateur de vapeur relié à la chambre ; la turbine tourne dans la salle, les aéroréfrigérants condensent la vapeur, les transformateurs envoient le courant.'],
+    ['foreuse','Foreuse','4 × 4','Refaite le 22/12 avec la méthode des modèles : on voit enfin la vis forer. La tête coulisse le long des deux montants à crémaillère, tenue par deux vérins ; elle prend son courant sur le rail de cuivre et enfonce la vis dans le gisement. Les spires remontent le minerai jusqu\'au bac jaune ; il descend par la goulotte sur le tapis incliné et entre dans le caisson de sortie. Derrière : le groupe électrique et deux tiges de rechange. Dans le jeu, le minerai prend la couleur du gisement.'],
+  ]},
+  {id:'lot4',nom:'Paliers 3 et 4 (19/12)',l:[
+    ['acierie','Aciérie','6 × 5','Refaite le 22/12 avec la méthode des modèles, d\'après une vraie aciérie à l\'oxygène. Les lingots et le charbon entrent à gauche, montent par l\'élévateur à godets et tombent par la goulotte orange dans le four, cerclé d\'orange avec son regard rougeoyant ; la lance bleue y descend du toit pour souffler l\'oxygène du réservoir. L\'acier coule par la rigole dans la poche, que le pont roulant amène au-dessus du répartiteur, où elle se vide par le fond. La barre rouge avance sur les rouleaux, les deux chalumeaux du portique la coupent, et la brame entre dans le hall de sortie. Derrière : dépoussiéreur, ventilateur et cheminée pour les fumées.'],
+    ['fourarc','Four à arc','5 × 5','Refait le 20/12 avec la nouvelle méthode (fiche de fonctionnement, volumes validés, puis détails) : sable et charbon montent par deux galeries couvertes du hall d\'arrivée jusqu\'à la trémie sur son portique ; la cuve cerclée d\'orange reçoit trois électrodes de graphite tenues par des mâchoires de cuivre et des vérins sous la plateforme, qui montent et descendent ; le transformateur les alimente par des barres de cuivre et des câbles souples qui coulissent dans leurs gaines ; la hotte aspire les fumées vers le filtre à manches et sa cheminée ; le silicium coule par la rigole dans la lingotière, que le chariot porte sur ses rails jusque dans le hall de sortie par sa porte ; poste de l\'opérateur devant.'],
+    ['geothermie','Centrale géothermique','5 × 5','Refaite le 23/12 avec la méthode des modèles, d\'après une vraie centrale à vapeur. Le puits, planté dans la source chaude, remonte un mélange d\'eau et de vapeur ; la cuve debout les sépare. La vapeur passe la vanne orange et fait tourner la turbine sous sa verrière, puis l\'alternateur au bout du même arbre. Derrière, l\'aérocondenseur à deux ventilateurs la refroidit : elle redevient eau. Tout ce qui est bleu est de l\'eau, qu\'une pompe renvoie dans le sol. Le courant part par le transformateur.'],
+    ['source','Source chaude','4 × 4','Le gisement de la géothermie, quelques-uns sur l\'île : bassin fumant bleu, griffon clair, croûte minérale en cercles (calcaire, sable, ocre), rochers autour.'],
+    ['puits','Puits de pétrole','4 × 4','Refait le 20/12 avec la nouvelle méthode : une planche de six vues de Nano Banana en 2K, mesurée sur une grille, puis le modèle comparé vue par vue. Chevalet blanc à bandes vertes, balancier épais à panneaux verts, tête de cheval en arc ajourée dont l\'avant reste à l\'aplomb de la tête de puits, manivelles à disques et contrepoids dont les bielles gardent leur longueur, réducteur arrondi et moteur cylindrique à ailettes, tête de puits à volants dans sa tache de pétrole, plateforme à rambarde verte et son échelle, séparateur couché, transformateur et armoire raccordés au moteur ; le pétrole sort par la bride bleue au bord gauche.'],
+    ['raffinerie','Raffinerie','7 × 5','Refaite le 22/12 avec la méthode des modèles. Le pétrole arrive à gauche par la conduite ; le four le chauffe et l\'envoie dans la grande colonne, qui le sépare selon la hauteur (trois hublots montrent les produits). La coupe du milieu va dans la sphère, le réacteur à plastique, puis dans la vis chauffée et la presse, qui forme des bobines blanches. La coupe du bas va dans la cuve de devant, le réacteur à résine ; la buse remplit les pots du plateau tournant. Les gaz du sommet brûlent à la torchère, et le fond de colonne retourne chauffer le four. Bobines et pots entrent dans le hall de sortie, chacun vers sa bouche.'],
+    ['fabricateur','Fabricateur','7 × 5','Refait le 20/12 avec la méthode des modèles (fiche, volumes validés, puis détails) : la chaîne de cartes électroniques traverse la salle blanche derrière la grande baie. Les cartes nues sortent du magasin bleu, trois robots prennent une puce sur leur bobine et la posent sur la carte, la carte passe sous le four de refusion puis sous la presse d\'enrobage, et le microcontrôleur part vers l\'aile de sortie. Aile d\'entrée à trois trappes et toit-terrasse, centrale d\'air et chemin de câbles en échelle sur le toit, terrasse et échelle de l\'aile de sortie, groupe froid dont l\'eau glacée entre dans le mur.'],
+    ['assembleuse','Assembleuse II (pour comparer)','6 × 6','Machine du palier 2, déjà dans le jeu : pour juger les tailles et le style des nouvelles.'],
+    ['fonderie','Fonderie (pour comparer)','5 × 5','Machine du départ, déjà dans le jeu.']]},
+  {id:'neuf',nom:'Nouveaux (16-17/12)',l:[
+    ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
+    ['foreuse','Foreuse','4 × 4','Refaite le 22/12 avec la méthode des modèles : on voit enfin la vis forer. La tête coulisse le long des deux montants à crémaillère, tenue par deux vérins ; elle prend son courant sur le rail de cuivre et enfonce la vis dans le gisement. Les spires remontent le minerai jusqu\'au bac jaune ; il descend par la goulotte sur le tapis incliné et entre dans le caisson de sortie. Derrière : le groupe électrique et deux tiges de rechange. Dans le jeu, le minerai prend la couleur du gisement.'],
+    ['foreuse-avant','Foreuse du 17/12 (pour comparer)','4 × 4','La version précédente, encore dans le jeu avant l\'essai : caisson sur un châssis ouvert devant.'],
+    ['forestiere','Exploitation forestière','4 × 4','Refaite d\'après la planche de Nano Banana : sur le toit, un chariot amène la grume sous une grande scie circulaire à dents (elle tourne), les planches coupées repartent ; un bras robot à pince (il pivote) apporte la grume suivante ; aspirateur à sciure, tas de sciure, grumes empilées derrière, relief cuit.'],
+    ['cimenterie','Cimenterie','7 × 5','Refaite d\'après la planche de Nano Banana : silos sur pieds à trémie (échelles, garde-corps), conduites vers la goulotte du four ; four tournant à bandages et hotte de chauffe qui rougeoie ; rambarde du toit, fenêtres et portes, hachures aux coins, relief cuit.'],
+    ['assembleuse1','Assembleuse I','6 × 5','Refaite d\'après la planche de Nano Banana : verrière à plat sur le toit : dessous, dans l\'atelier creusé, quatre bras robots travaillent une pièce, portique à chapeaux bleus et câbles, presse hydraulique sous le pont (vérin bleu, tête à matrice qui descend frapper la pièce), écrans bleus, porte, climatiseurs au dos, hachures aux coins, relief cuit.'],
+    ['assembleuse','Assembleuse II','6 × 6','Refaite d\'après la planche de Nano Banana : tambour creusé où l\'on voit un atelier circulaire éclairé (six postes à petits bras bleus) sous la tourelle à trois bras qui tourne ; colonnes cerclées, climatiseur et conduites sur le toit, porte, écrans, échelle, hachures, relief cuit ; deux entrées, une sortie.'],
+    ['eolienne','Éolienne','4 × 4','Refaite d\'après la planche de Nano Banana : mât à tronçons et bague sombre, porte à marches, chemin de câbles ; nacelle à grilles, anémomètre et feu rouge ; pales à manchette sombre et bout sarcelle qui tournent ; transformateur à ailettes et isolateurs relié par une conduite ; cercle de hachures, relief cuit.'],
+    ['centralebois','Centrale à bois','5 × 5','Refaite d\'après la planche de Nano Banana : le bois entre à gauche dans une trémie qui nourrit la chaudière couchée ; porte du foyer rougeoyante et bûches devant ; vapeur vers la turbine à carter rond et l\'alternateur, câble jusqu\'au transformateur au sol ; carneau vers la cheminée (échelle, bague sombre), portes, écran, cendrier, râtelier, hachures, relief cuit. 10 kW sans vent.'],
+    ['vapeur','Centrale à vapeur','7 × 7','Refaite d\'après la planche de Nano Banana : charbon par la bouche de gauche jusqu\'à la trémie garnie du toit (rambarde, échelle), fentes du foyer, carneau coudé vers la cheminée à crinoline ; deux tuyaux de vapeur calorifugés vers la salle des turbines (fenêtres éclairées, rideau, armoires, transformateur) ; eau en bleu : arrivées → cuve de traitement → condenseur à ventilateurs qui fume blanc → chaufferie ; hachures, relief cuit. 60 kW.'],
+    ['pompe','Pompe à eau','3 × 3','Refaite d\'après la planche de Nano Banana : moteur vertical à ailettes et capot de ventilateur sur la volute bleue boulonnée ; aspiration à brides qui plonge dans la mer à l\'arrière jusqu\'à la crépine à fentes ; refoulement à l\'avant par la vanne à volant orange et le manomètre ; câble de la boîte à bornes jusqu\'à l\'armoire de commande, rambarde côté mer, hachures, relief cuit.'],
+    ['fonderie2','Fonderie II','5 × 5','Refaite d\'après la planche de Nano Banana : le minerai monte par l\'élévateur à trémie du coin avant gauche jusque dans la tour octogonale (nervures boulonnées, fentes rougeoyantes) ; le métal fondu coule par une rigole et une chute rougeoyantes jusqu\'au refroidisseur, près de la sortie ; passerelle à caillebotis et rambarde autour de la tour, échelles, dôme nervuré, deux cheminées ; porte, ouïes et écrans, boîtiers au dos, hachures, relief cuit.'],
+    ['poteau','Poteau électrique','1 × 1','Retouché d\'après la planche de Nano Banana : dalle de béton, platine boulonnée à goussets, boîtier de raccordement à voyant d\'où monte un câble agrippé au mât jusqu\'aux isolateurs, jambes de force sous la traverse, plaque de danger, voyant bleu.'],
+    ['pylone','Pylône haute tension','1 × 1','Retouché d\'après la planche de Nano Banana : semelle de béton, platine à boulons d\'ancrage et goussets, mât effilé à six pans avec joints de panneaux, trappe de visite, jambes de force, chaînes d\'isolateurs plus longues, balise.'],
+    ['hangar','Entrepôt central','8 × 8','Retouché d\'après la planche de Nano Banana : huit bouches, deux par côté, et un rideau métallique entre elles (sauf au dos) ; joints de panneaux, lampes murales, fenêtre de bureau, boîtiers ; au dos, échelle et conduite ; sur le toit, rambarde, trois aires vides balisées (les drones du jeu s\'y posent), borne de recharge câblée, climatiseurs, trappe, vigie à montants ; caisses sur palettes, hachures.'],
+    ['panneau','Panneau solaire','2 × 2','Un panneau d\'un champ solaire : table inclinée sur deux paires de pieds, cellules bleu sombre. Un champ en aligne des rangées.'],
+    ['hangar2','Hangar II','8 × 8','L\'entrepôt amélioré sur place : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées avec un balcon ; 6 drones.'],
+    ['tourlog','Tour logistique','5 × 5','Tour fine à anneaux lumineux ; ses deux cargos s\'accrochent par le dos sous les bras, sur les côtés du haut (ici l\'un chargé de cuivre, l\'autre à vide).'],
+    ['cargo','Cargo des tours','—','D\'après les croquis et références de l\'utilisateur : longue coque à nez en coin et antennes, dessous sombre et aplats jaunes, gros bloc arrière dont le haut forme la cabine, ailerons en « )( » (barre, plaque, ailettes qui reviennent vers le vaisseau), gros réacteurs ; le conteneur dessous (teinté de la couleur de la ressource, caché à vide). Retouché d\'après la planche de Nano Banana : réacteurs bagués à cœur lumineux et leurs conduites, prises d\'air sous le nez, liseré lumineux sous la vitre, grilles du dos, panneaux et main courante sur les flancs, moyeux et feux au bout des ailerons, pinces qui tiennent le conteneur, relief cuit.'],
+    ['basechasseurs','Base de chasseurs','—','Aire d\'envol des chasseurs qui interceptent les pillards.'],
+    ['chasseur','Chasseur','—','Petit chasseur de défense.'],
+  ]},
+  {id:'usines',nom:'Usines',l:[
+    ['foreuse','Foreuse','4 × 4','Refaite le 22/12 avec la méthode des modèles : on voit enfin la vis forer. La tête coulisse le long des deux montants à crémaillère, tenue par deux vérins ; elle prend son courant sur le rail de cuivre et enfonce la vis dans le gisement. Les spires remontent le minerai jusqu\'au bac jaune ; il descend par la goulotte sur le tapis incliné et entre dans le caisson de sortie. Derrière : le groupe électrique et deux tiges de rechange. Dans le jeu, le minerai prend la couleur du gisement.'],
+    ['forestiere','Exploitation forestière','4 × 4','Refaite d\'après la planche de Nano Banana : sur le toit, un chariot amène la grume sous une grande scie circulaire à dents (elle tourne), les planches coupées repartent ; un bras robot à pince (il pivote) apporte la grume suivante ; aspirateur à sciure, tas de sciure, grumes empilées derrière, relief cuit.'],
+    ['fonderie','Fonderie','5 × 5','Refaite d\'après la planche de Nano Banana : four en saillie entre deux piliers (fente, hublot, tambour qui rougeoient), conduites vers un échangeur derrière, cheminée à fentes chaudes, ventilateur. Essai du relief cuit : rivets, dalles du socle et usure des arêtes dans une normal map (bouton Relief pour comparer).'],
+    ['fonderie2','Fonderie II','5 × 5','Refaite d\'après la planche de Nano Banana : le minerai monte par l\'élévateur à trémie du coin avant gauche jusque dans la tour octogonale (nervures boulonnées, fentes rougeoyantes) ; le métal fondu coule par une rigole et une chute rougeoyantes jusqu\'au refroidisseur, près de la sortie ; passerelle à caillebotis et rambarde autour de la tour, échelles, dôme nervuré, deux cheminées ; porte, ouïes et écrans, boîtiers au dos, hachures, relief cuit.'],
+    ['cimenterie','Cimenterie','7 × 5','Refaite d\'après la planche de Nano Banana : silos sur pieds à trémie (échelles, garde-corps), conduites vers la goulotte du four ; four tournant à bandages et hotte de chauffe qui rougeoie ; rambarde du toit, fenêtres et portes, hachures aux coins, relief cuit.'],
+    ['assembleuse1','Assembleuse I','6 × 5','Refaite d\'après la planche de Nano Banana : verrière à plat sur le toit : dessous, dans l\'atelier creusé, quatre bras robots travaillent une pièce, portique à chapeaux bleus et câbles, presse hydraulique sous le pont (vérin bleu, tête à matrice qui descend frapper la pièce), écrans bleus, porte, climatiseurs au dos, hachures aux coins, relief cuit.'],
+    ['assembleuse','Assembleuse II','6 × 6','Refaite d\'après la planche de Nano Banana : tambour creusé où l\'on voit un atelier circulaire éclairé (six postes à petits bras bleus) sous la tourelle à trois bras qui tourne ; colonnes cerclées, climatiseur et conduites sur le toit, porte, écrans, échelle, hachures, relief cuit ; deux entrées, une sortie.'],
+  ]},
+  {id:'energie',nom:'Énergie',l:[
+    ['eolienne','Éolienne','4 × 4','Refaite d\'après la planche de Nano Banana : mât à tronçons et bague sombre, porte à marches, chemin de câbles ; nacelle à grilles, anémomètre et feu rouge ; pales à manchette sombre et bout sarcelle qui tournent ; transformateur à ailettes et isolateurs relié par une conduite ; cercle de hachures, relief cuit.'],
+    ['centrale','Centrale au charbon','6 × 6','Chaudière fermée, haute cheminée qui fume, turbine couchée et transformateurs ; le charbon entre derrière.'],
+    ['poteau','Poteau électrique','1 × 1','Retouché d\'après la planche de Nano Banana : dalle de béton, platine boulonnée à goussets, boîtier de raccordement à voyant d\'où monte un câble agrippé au mât jusqu\'aux isolateurs, jambes de force sous la traverse, plaque de danger, voyant bleu.'],
+    ['pylone','Pylône haute tension','1 × 1','Retouché d\'après la planche de Nano Banana : semelle de béton, platine à boulons d\'ancrage et goussets, mât effilé à six pans avec joints de panneaux, trappe de visite, jambes de force, chaînes d\'isolateurs plus longues, balise.'],
+  ]},
+  {id:'logistique',nom:'Logistique',l:[
+    ['hangar','Entrepôt central','8 × 8','Retouché d\'après la planche de Nano Banana : huit bouches, deux par côté, et un rideau métallique entre elles (sauf au dos) ; joints de panneaux, lampes murales, fenêtre de bureau, boîtiers ; au dos, échelle et conduite ; sur le toit, rambarde, trois aires vides balisées (les drones du jeu s\'y posent), borne de recharge câblée, climatiseurs, trappe, vigie à montants ; caisses sur palettes, hachures.'],
+    ['stockage','Aire de stockage','5 × 4','Silo tampon à jauges lumineuses, caisses sur le toit ; une entrée, une sortie.'],
+    ['tapis','Tapis','1 × 1','Tronçon droit : châssis graphite à bords clairs, bande à tasseaux, pied central.'],
+    ['tapis-virage','Tapis (virage)','1 × 1','Le même tapis en quart de cercle.'],
+    ['fusionneur','Fusionneur','1 × 1','Carter arrondi à bandeau vert : trois entrées, une sortie, flèches sur le capot.'],
+    ['separateur','Séparateur','1 × 1','Carter arrondi à bandeau orange : une entrée, trois sorties, flèches sur le capot.'],
+    ['passage','Passage','1 × 1','Un tapis passe par-dessus l\'autre sur une petite passerelle.'],
+  ]},
+  {id:'defense',nom:'Défense et fusée',l:[
+    ['canon','Canon de défense','3 × 3','Tourelle blanche à double tube sur un pont : le tapis d\'obus passe dessous, de part en part.'],
+    ['site','Site de lancement','20 × 18','Hall d\'assemblage à coque claire (cinq bouches de livraison), rails, pas de tir octogonal, tour de service, réservoirs d\'ergols, salle de contrôle et la fusée à six étages.'],
+    ['rampe','Rampe solaire','16 × 6','Étape 5 : rampe électromagnétique courbe, comme un tremplin, qui envoie sans fin des satellites solaires. Hall de chargement à deux bouches, anneaux accélérateurs qui s\'allument l\'un après l\'autre, capsule prête au départ, condensateurs. Bouton « Lancer » : charge, anneaux qui s\'allument, tir le long de la courbe, panneaux qui se déplient là-haut ; chaque satellite reste une étoile.'],
+    ['drone','Drone de construction','—','Quadrirotor de chantier à coque claire : rotors carénés à feux bleus, pinces et projecteur.'],
+    ['saboteur','Saboteur','—','Machine pillarde graphite et rouge : six pattes, filet lumineux, œil rouge et pinces.'],
+    ['barge','Barge de débarquement','—','Barge ennemie graphite et rouge : rampe avant, cabine à visière rouge, échappement.'],
+  ]},
+  {id:'nature',nom:'Nature',l:[
+    ['pin','Pin','—','Grand pin aux étages d\'aiguilles irréguliers.'],
+    ['pin2','Pin moyen','—','Pin plus trapu.'],
+    ['sapin','Jeune sapin','—','Petit conifère dense.'],
+    ['bouleau','Bouleau','—','Tronc blanc, feuillage léger.'],
+    ['buisson','Buissons','—','Touffes basses pour les lisières.'],
+    ['herbe','Herbes','—','Touffes d\'herbe et fleurs sauvages.'],
+    ['souche','Souche et rondin','—','Ce qu\'il reste après la forestière.'],
+    ['rochers','Rochers','—','Blocs de granite moussus.'],
+    ['gisement-fer','Gisement de fer','—','Roche rouille veinée de minerai.'],
+    ['gisement-cuivre','Gisement de cuivre','—','Roche aux veines vert-de-gris.'],
+    ['gisement-charbon','Gisement de charbon','—','Blocs noirs et brillants.'],
+    ['gisement-calcaire','Gisement de calcaire','—','Roche claire en strates.'],
+  ]},
+  {id:'ressources',nom:'Ressources',l:[
+    ['r-bois','Bois','—','Rondins liés.'],['r-fer','Minerai de fer','—','Morceaux de minerai.'],['r-cuivre','Minerai de cuivre','—','Morceaux vert-de-gris.'],
+    ['r-charbon','Charbon','—','Gros morceaux.'],['r-calcaire','Calcaire','—','Blocs clairs.'],['r-lingot','Lingot de fer','—','Lingot coulé.'],
+    ['r-lcuivre','Lingot de cuivre','—','Lingot brillant.'],['r-plaque','Plaques','—','Tôles en paquet.'],['r-fil','Fil de cuivre','—','Bobine.'],
+    ['r-moteur','Moteur','—','Moteur électrique sur son socle.'],['r-beton','Béton','—','Parpaings sur une palette.'],['r-obus','Obus','—','Obus en caisse.'],
+  ]},
+];
+const T=THREE,cv=document.createElement('canvas');document.body.prepend(cv);
+const ren=new T.WebGLRenderer({canvas:cv,antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));
+ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.05,800);
+const hemi=new T.HemisphereLight(0xd4e6ff,0x6a5a40,.95);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
+// ciel : dégradé ; sol : herbe peinte avec un léger bruit
+const ciel=(()=>{const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#8fb4d6');g.addColorStop(.6,'#c9dceb');g.addColorStop(1,'#e8eef2');x.fillStyle=g;x.fillRect(0,0,2,256);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t})();
+scene.background=ciel;scene.fog=new T.Fog(0xc9dceb,60,260);
+const herbeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#6f9a48';x.fillRect(0,0,512,512);
+  for(let i=0;i<9000;i++){const r=Math.random();x.fillStyle=r<.33?'#5f8a3e':r<.66?'#7fa856':'#8cb062';x.globalAlpha=.35;x.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,2+Math.random()*3)}
+  x.globalAlpha=1;const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(40,40);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t})();
+const sol=new T.Mesh(new T.CircleGeometry(300,64),new T.MeshStandardMaterial({map:herbeTex,roughness:1}));sol.rotation.x=-Math.PI/2;sol.receiveShadow=true;scene.add(sol);
+// grille de l'emprise (les cases du jeu)
+const grille=new T.Group();scene.add(grille);
+function poseGrille(w,h){grille.clear();if(!w)return;const m=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35}),P=[];
+  for(let i=0;i<=w;i++)P.push(i-w/2,.012,-h/2,i-w/2,.012,h/2);for(let j=0;j<=h;j++)P.push(-w/2,.012,j-h/2,w/2,.012,j-h/2);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));grille.add(new T.LineSegments(g,m))}
+// fumée : petites bouffées
+const fumTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+const PUFFS=[];for(let i=0;i<120;i++){const s=new T.Sprite(new T.SpriteMaterial({map:fumTex,transparent:true,depthWrite:false,opacity:0,color:0xe9edf0}));s.visible=false;scene.add(s);PUFFS.push({s,a:0,v:new T.Vector3()})}
+let puffI=0;function puff(p,taille){const q=PUFFS[puffI++%PUFFS.length];q.s.visible=true;q.a=1;q.s.position.copy(p);q.t=taille;q.v.set((Math.random()-.5)*.2,.9+Math.random()*.4,(Math.random()-.5)*.2+.25);q.s.scale.setScalar(taille*.6)}
+
+// bouton Relief : avec ou sans la normal map et l'usure cuites (comparaison)
+const RELIEF=[];let reliefOn=true;
+function majRelief(){for(const m of RELIEF){m.normalMap=reliefOn?m.userData.rel[0]:null;m.roughnessMap=reliefOn?m.userData.rel[1]:null;m.needsUpdate=true}const b=document.getElementById('bRelief');if(b)b.classList.toggle('on',reliefOn)}
+const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
+function charge(id){if(CACHE[id])return CACHE[id];
+  CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''));tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+    const rel=typeof MV!=='undefined'&&MV[id+'#r']?['-n','-r'].map(s=>{const t=texL.load('modeles/'+id+s+'.jpg?v='+MV[id]);t.flipY=false;t.anisotropy=4;return t}):null;
+    loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
+      // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
+      sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
+        if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1];m.userData.rel=rel;RELIEF.push(m)}mats.set(o.material,m)}o.material=m}});
+      ok(sc)},undefined,e=>{console.error(id,e);ko(e)})});return CACHE[id]}
+
+// ---- caméra en orbite
+const O={yaw:.75,pitch:.42,dist:10,tx:0,ty:1,tz:0,cy:.75,cp:.42,cd:10,ctx:0,cty:1,ctz:0,auto:true,idle:0};
+// zone visible entre le bandeau du haut et la carte du bas : le modèle y est centré
+function zone(){const H=innerHeight,rh=document.getElementById('haut').getBoundingClientRect(),rb=document.getElementById('bas').getBoundingClientRect(),t=rh.height?rh.bottom+6:0,b=rb.height?rb.top-6:H;
+  return {t:Math.max(0,t),b:Math.min(H,Math.max(t+80,b)),H,W:innerWidth}}
+function decale(){const z=zone(),dy=(z.t+z.b)/2-z.H/2;cam.setViewOffset(z.W,z.H,0,-dy,z.W,z.H)}
+function cadre(box,force){const c=box.getCenter(new T.Vector3()),R=box.getSize(new T.Vector3()).length()*.5;const z=zone();
+  const tv=Math.tan(cam.fov*Math.PI/360),vh=Math.atan(tv*(z.b-z.t)/z.H),hh=Math.atan(tv*z.W/z.H);
+  O.tx=c.x;O.ty=c.y;O.tz=c.z;O.dist=R/Math.sin(Math.min(vh,hh))*(ens?.78:.95);O.min=O.dist*.25;O.max=O.dist*3;
+  if(force){O.cd=O.dist;O.ctx=O.tx;O.cty=O.ty;O.ctz=O.tz}}
+const ptrs=new Map();let pinch0=0,dist0=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});O.idle=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dist0=O.dist}});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;O.idle=0;
+  if(ptrs.size===1){O.yaw-=(e.clientX-p.x)*.008;O.pitch=Math.min(1.45,Math.max(.08,O.pitch+(e.clientY-p.y)*.006))}
+  p.x=e.clientX;p.y=e.clientY;if(ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0)O.dist=Math.min(O.max,Math.max(O.min,dist0*pinch0/d))}});
+const fin=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+cv.addEventListener('wheel',e=>{e.preventDefault();O.idle=0;O.dist=Math.min(O.max,Math.max(O.min,O.dist*Math.exp(e.deltaY*.0012)))},{passive:false});
+
+// ---- état de la vitrine
+let cat=0,idx=0,ens=false,soir=false,courant=new T.Group(),ANIM=[];scene.add(courant);
+const $=i=>document.getElementById(i);
+$('cats').innerHTML=CATS.map((c,i)=>`<button data-i="${i}">${c.nom}</button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=+b.dataset.i;idx=0;montre()};
+$('prec').onclick=()=>{if(ens){ens=false}idx=(idx+CATS[cat].l.length-1)%CATS[cat].l.length;montre()};
+$('suiv').onclick=()=>{if(ens){ens=false}idx=(idx+1)%CATS[cat].l.length;montre()};
+$('bEns').onclick=()=>{ens=!ens;montre()};$('bTour').onclick=()=>{O.auto=!O.auto;$('bTour').classList.toggle('on',O.auto)};
+$('bJour').onclick=()=>{soir=!soir;$('bJour').textContent=soir?'Soir':'Jour';lumiere()};
+$('bRelief').onclick=()=>{reliefOn=!reliefOn;majRelief()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('suiv').click();if(e.key==='ArrowLeft')$('prec').click()});
+function lumiere(){if(soir){hemi.color.set(0x8fa6d8);hemi.groundColor.set(0x3a3040);hemi.intensity=.55;sun.color.set(0xffa860);sun.intensity=1.5;ren.toneMappingExposure=.9}
+  else{hemi.color.set(0xd4e6ff);hemi.groundColor.set(0x6a5a40);hemi.intensity=.95;sun.color.set(0xfff1dc);sun.intensity=2.6;ren.toneMappingExposure=1}
+  courant.traverse(o=>{if(o.isMesh&&o.material.emissive&&o.material.emissiveIntensity>0){o.material.userData.e0=o.material.userData.e0||o.material.emissiveIntensity;o.material.emissiveIntensity=o.material.userData.e0*(soir?1.6:1)}})}
+const ETQ=[];let jeton=0;
+async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].forEach((b,i)=>b.classList.toggle('on',i===cat));
+  $('bEns').classList.toggle('on',ens);ETQ.forEach(e=>e.el.remove());ETQ.length=0;
+  const it=c.l[idx];$('nom').innerHTML=ens?`<b>${c.nom}</b><small>${c.l.length} modèles</small>`:`<b>${it[1]}</b><small>${it[2]!=='—'?'emprise '+it[2]+' cases · ':''}${idx+1} / ${c.l.length}</small>`;
+  // le modèle affiché est écrit sur le canvas et dans l'adresse : un commentaire posé sur la vue dit de quel modèle il parle
+  const ref=ens?'categorie-'+c.id:it[0],lib=ens?'Catégorie '+c.nom:'Modèle '+it[1]+' ('+it[0]+')';
+  cv.id='vue-'+ref;cv.dataset.modele=ref;cv.setAttribute('aria-label',lib);cv.setAttribute('role','img');cv.textContent=lib;
+  try{history.replaceState(null,'','#'+ref)}catch(e){}
+  $('desc').textContent=ens?'Toute la catégorie, à la même échelle.':it[3];
+  $('charge').style.display='block';
+  const ids=ens?c.l.map(x=>x[0]):[it[0]],res=await Promise.all(ids.map(i=>charge(i).catch(()=>null)));if(tok!==jeton)return;$('charge').style.display='none';
+  scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];finTir(true);TIR.cap=null;TIR.anneaux=[];
+  const objs=[],boites=[];
+  res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);
+    if(/^cargo/.test(ids[i]))o.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set('#c4743e')}});
+    if(ids[i]==='tourlog')charge('cargo').then(cs=>{if(!cs||tok!==jeton)return;[[-1.85,'#c4743e'],[1.85,null]].forEach(([z,col])=>{const k=cs.clone(true);k.position.set(0,3.55,z);
+      k.traverse(n=>{if(n.name==='Conteneur'){if(!col)n.visible=false;else n.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set(col)}})}});o.add(k)})}).catch(()=>{});boites.push(new T.Box3().setFromObject(o));
+    o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Vis')ANIM.push(['spinY',n,7]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);if(n.name==='Turbine')ANIM.push(['spinX',n,6]);if(n.name==='Grimpeur'){const C=[],K=[],E=[];o.traverse(q=>{const m=/^(Chariot|Caisse)(\d)$/.exec(q.name);if(m)(m[1]==='Chariot'?C:K)[+m[2]]=q});[...C,...K].forEach(q=>q.userData.p0=q.position.clone());n.userData.y0=n.position.y;
+      const cb=new T.Mesh(new T.CylinderGeometry(.42,.42,60,12),new T.MeshStandardMaterial({color:new T.Color(0x2a2f36).convertSRGBToLinear(),roughness:.4}));cb.position.y=31.7;o.add(cb);// le câble et les six segments du halo, dessinés par le jeu
+      for(let k=0;k<6;k++){const t=new T.Mesh(new T.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new T.MeshBasicMaterial({color:new T.Color(0x35c4ff).convertSRGBToLinear()}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;o.add(t)}
+      ANIM.push(['orbital',n,{C,K}])}
+      if(n.name==='Barres')ANIM.push(['barres',n,n.position.y]);if(n.name==='LueurCoeur'){const q=new T.Sprite(new T.SpriteMaterial({map:fumTex,color:0x3fa4ff,transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending}));q.scale.set(2.3,1.9,1);n.add(q);ANIM.push(['coeur',q])}if(n.name==='Verriere')n.traverse(q=>{if(q.isMesh){q.material=q.material.clone();Object.assign(q.material,{transparent:true,opacity:/^fission/.test(ids[i])?.13:.22,depthWrite:false});q.castShadow=false}});
+      if(n.name==='Parabole')ANIM.push(['spinY',n,.35]);if(n.name==='Tourelle')ANIM.push(['sweep',n,.6]);if(n.name==='Bras'||/^Bras\d/.test(n.name))ANIM.push(['bras',n,1]);
+      if(n.name==='Fumee'||/^Fumee/.test(n.name))ANIM.push(['fumee',n,0]);if(/^Helice/.test(n.name))ANIM.push(['spinY',n,30]);if(/^Tete/.test(n.name))ANIM.push(['spinY',n,.5]);if(n.name==='Grue')ANIM.push(['grue',n,.25]);
+      if(n.name==='Manche')ANIM.push(['manche',n,0]);if(/^Patte/.test(n.name))ANIM.push(['patte',n,0]);if(n.name==='Coulisse')ANIM.push(['coulisse',n,0]);if(n.name==='Electrodes')ANIM.push(['electrodes',n,n.position.y]);if(n.name==='Chariot')ANIM.push(['chariot',n,n.position.x]);if(n.name==='Cartes')ANIM.push(['cartes',n,n.position.x]);if(/^Robot\d$/.test(n.name))ANIM.push(['bras',n,+n.name.slice(5)]);if(n.name==='Presse')ANIM.push(['presse',n,n.position.y]);if(/^Toupie\d+$/.test(n.name))ANIM.push(['spinY',n,9]);if(n.name==='Piston')ANIM.push(['piston',n,n.position.y]);if(n.name==='Forage'){const V={};o.traverse(q=>{if(/^(Forage|MineraiBac|MineraiTapis|Minerai\d)$/.test(q.name)){V[q.name]=q;q.userData.p0=q.position.clone()}});ANIM.push(['forage',n,V])}if(n.name==='Carrousel'){const V={};o.traverse(q=>{if(/^(Agitateur\d|Flamme|Moule|Bobines|Carrousel|PotSortie|Buse|JetResine|Pot\d|Resine\d)$/.test(q.name)){V[q.name]=q;q.userData.p0=q.position.clone()}});ANIM.push(['raff',n,V])}if(n.name==='Poche')ANIM.push(['poche',n,n.position.z]);if(n.name==='Bain')ANIM.push(['bain',n,n.position.y]);if(n.name==='Lance')ANIM.push(['lance',n,n.position.y]);if(/^Jet(Four|Poche)$/.test(n.name))ANIM.push(['jet',n,n.name==='JetFour'?0:1]);if(n.name==='Brame')ANIM.push(['brame',n,n.position.clone()]);if(n.name==='Lueur')ANIM.push(['lueur',n,0]);if(n.name==='Balancier')ANIM.push(['balancier',n,0]);if(n.name==='Manivelle')ANIM.push(['spinZ',n,-1.6]);if(/^Anneau\d/.test(n.name)){ANIM.push(['anneau',n,+n.name.slice(6)]);TIR.anneaux[+n.name.slice(6)]=n}if(n.name==='Capsule')TIR.cap=n;
+      if(n.isMesh&&n.material&&(n.material.name==='feu'||n.material.name==='cyan')){n.material=n.material.clone();ANIM.push(['clignote',n,n.material.emissiveIntensity])}
+      if(/^N[1-6]$/.test(n.name))n.visible=n.name==='N1'});
+    // puits : la tige reste à l'aplomb de la tête de puits, les bielles vont du maneton à l'égaliseur (comme dans le jeu, palier34.js)
+    {const f=nm=>o.getObjectByName(nm),bal=f('Balancier'),man=f('Manivelle'),bri=f('Bride'),BL=[0,1].map(i=>f('Bielle'+i)),PM=[0,1].map(i=>f('PinM'+i)),PB=[0,1].map(i=>f('PinB'+i));
+      if(bal&&man&&bri&&BL.every(Boolean)&&PM.every(Boolean)&&PB.every(Boolean)){o.updateMatrixWorld(true);const V=()=>new T.Vector3();
+        const D0=BL.map((n,i)=>n.parent.worldToLocal(PB[i].getWorldPosition(V())).sub(n.parent.worldToLocal(PM[i].getWorldPosition(V()))).normalize());
+        ANIM.push(['puits',{o,bal,man,bri,BL,PM,PB,D0,W0:o.worldToLocal(bri.getWorldPosition(V())),P0:bri.position.clone(),va:V(),vb:V()},0])}}
+  });
+  // toute la catégorie : une grille, rangée par rangée
+  if(ens){const n=objs.length,cols=innerWidth<innerHeight?Math.ceil(Math.sqrt(n)):Math.ceil(Math.sqrt(n*1.6));let z=0;
+    for(let r=0;r*cols<n;r++){const row=objs.slice(r*cols,r*cols+cols),bx=boites.slice(r*cols,r*cols+cols);let x=0,dz=0;
+      const gap=Math.max(.5,...bx.map(b=>(b.max.x-b.min.x)*.25));
+      row.forEach(([o],k)=>{const b=bx[k];o.position.x=x-b.min.x;o.position.z=z-b.min.z;x+=b.max.x-b.min.x+gap;dz=Math.max(dz,b.max.z-b.min.z)});
+      row.forEach(([o])=>o.position.x-=(x-gap)/2);z+=dz+gap}
+    courant.position.z=-z/2}
+  if(ens){objs.forEach(([o,id])=>{const it=c.l.find(q=>q[0]===id),el=document.createElement('div');el.className='etq';el.textContent=it[1];document.body.appendChild(el);ETQ.push({el,o})})}
+  courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);
+  const w=ens?0:+((it[2].match(/^(\d+)/)||[])[1]||0),h=ens?0:+((it[2].match(/× (\d+)/)||[])[1]||0);poseGrille(w,h);
+  const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=r*.0025;
+  const cc=bb.getCenter(new T.Vector3());sun.position.set(cc.x+r*1.2,r*2,cc.z+r*.9);sun.target.position.copy(cc);
+  $('bLancer').style.display=TIR.cap&&!ens?'':'none';
+  lumiere()}
+
+// ---- tir de la rampe solaire (bouton « Lancer ») : même courbe que semifutur.rampe, dans le repère du modèle
+const TIR={t:-1,cap:null,anneaux:[],fx:[],etoiles:[],sauve:null,son:null};
+const RX0=-4.5,RL=12.05,RY0=1.67,RH=5.8,U0=.06,UA=k=>.22+k*.72/7;
+const rPos=(u,v)=>v.set(RX0+RL*u,RY0+RH*u*u,0),rAng=u=>Math.atan(2*RH*u/RL);
+const glowM=c=>new T.MeshBasicMaterial({color:c,transparent:true,depthWrite:false});
+const GEO_B=new T.SphereGeometry(1,16,10),GEO_T=new T.TorusGeometry(1,.06,8,40),GEO_H=new T.TorusGeometry(1,.16,8,40);
+function fx(geo,col,pos,o){const m=new T.Mesh(geo,glowM(col));m.position.copy(pos);TIR.cap.parent.add(m);const f=Object.assign({m,age:0,vie:.5,s0:.1,s1:1,a0:1},o);m.scale.setScalar(f.s0);TIR.fx.push(f);return f}
+function bip(){try{const A=TIR.son||(TIR.son=new (window.AudioContext||window.webkitAudioContext)());A.resume();const t=A.currentTime;
+  // charge : bourdonnement qui monte, puis souffle au départ et claquement à la sortie
+  const o=A.createOscillator(),g=A.createGain();o.type='sawtooth';o.frequency.setValueAtTime(55,t);o.frequency.exponentialRampToValueAtTime(220,t+1.4);o.frequency.exponentialRampToValueAtTime(900,t+2.05);
+  const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=700;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+1.3);g.gain.linearRampToValueAtTime(.18,t+2);g.gain.exponentialRampToValueAtTime(.001,t+2.6);
+  o.connect(f).connect(g).connect(A.destination);o.start(t);o.stop(t+2.7);
+  const n=A.createBuffer(1,A.sampleRate*1.2,A.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  const b=A.createBufferSource(),gb=A.createGain(),fb=A.createBiquadFilter();b.buffer=n;fb.type='lowpass';fb.frequency.value=1800;gb.gain.value=.35;b.connect(fb).connect(gb).connect(A.destination);b.start(t+2.05)}catch(e){}}
+function lancer(){if(!TIR.cap||TIR.t>=0)return;TIR.t=0;TIR.n=(TIR.n||0)+1;TIR.cap.userData.u=U0;TIR.sortie=false;TIR.deplie=false;TIR.sauve={ty:O.ty,dist:O.dist,auto:O.auto};O.auto=false;
+  TIR.cap.userData.p0=TIR.cap.userData.p0||TIR.cap.position.clone();TIR.cap.userData.r0=TIR.cap.userData.r0||TIR.cap.rotation.z;$('bLancer').disabled=true;bip()}
+function finTir(vide){for(const f of TIR.fx){f.m.parent&&f.m.parent.remove(f.m);f.m.material.dispose()}TIR.fx.length=0;
+  if(vide){TIR.etoiles.length=0;TIR.retour=undefined}
+  if(TIR.ailes){TIR.ailes.forEach(a=>a.parent&&a.parent.remove(a));TIR.ailes=null}
+  if(TIR.cap&&TIR.cap.userData.p0){TIR.cap.position.copy(TIR.cap.userData.p0);TIR.cap.rotation.z=TIR.cap.userData.r0;TIR.cap.scale.setScalar(1);TIR.cap.visible=true}
+  TIR.anneaux.forEach(a=>{a.scale.setScalar(1);(a.userData.mats||[]).forEach(([m,e0,h])=>{m.emissiveIntensity=e0;m.emissive.setHex(h)})});
+  if(TIR.sauve&&!vide){O.ty=TIR.sauve.ty;O.dist=TIR.sauve.dist;O.auto=TIR.sauve.auto;$('bTour').classList.toggle('on',O.auto)}TIR.sauve=null;TIR.t=-1;
+  const b=$('bLancer');if(b)b.disabled=false}
+const vT=new T.Vector3(),vD=new T.Vector3();
+function tir(dt){
+  for(let i=TIR.fx.length-1;i>=0;i--){const f=TIR.fx[i];f.age+=dt;const k=f.age/f.vie;if(k>=1){f.m.parent&&f.m.parent.remove(f.m);f.m.material.dispose();TIR.fx.splice(i,1);continue}
+    if(f.v)f.m.position.addScaledVector(f.v,dt);if(!f.fixe)f.m.scale.setScalar(f.s0+(f.s1-f.s0)*(1-Math.pow(1-k,2)));f.m.material.opacity=f.a0*(f.scint?(.55+.45*Math.sin(f.age*9+f.scint)):(1-k))}
+  if(TIR.t<0||!TIR.cap)return;const t=TIR.t+=dt,c=TIR.cap,p0=c.userData.p0;
+  // 1. charge (0 → 1,4 s) : les anneaux s'allument un à un en remontant la rampe
+  TIR.anneaux.forEach((a,k)=>{const on=t-(.35+k*.13),ud=a.userData;
+    const halo=(col,s0,s1,vie,a0)=>{const h=fx(GEO_H,col,a.position,{s0,s1,vie,a0});const an=rAng(UA(k));vD.set(Math.cos(an),Math.sin(an),0).add(a.position);h.m.lookAt(vD.applyMatrix4(a.parent.matrixWorld))};
+    if(on>0&&ud.allume!==TIR.n){ud.allume=TIR.n;halo(0x3cc8ff,.8,.95,Math.max(.5,1.6-t),.95)}
+    if(t>=1.45&&ud.passe!==TIR.n&&(c.userData.u||0)>=UA(k)){ud.passe=TIR.n;halo(0xe8fbff,.5,1.3,.45,1)}let s=1;if(on>0&&t<1.45)s=1+.22*Math.exp(-on*5)+.05;
+    if(t>=1.45&&t<2.3){const u=c.userData.u||U0,d=Math.abs(u-UA(k));s=1.05+.45*Math.max(0,1-d/.06)}if(t>=2.3)s=1+.05*Math.max(0,1-(t-2.3)/1.2);a.scale.setScalar(s);
+    if(!a.userData.mats){a.userData.mats=[];a.traverse(m=>{if(m.isMesh&&m.material.emissive){m.material=m.material.clone();a.userData.mats.push([m.material,m.material.emissiveIntensity,m.material.emissive.getHex()])}})}
+    const g=Math.min(1,(s-1)*5);for(const[m,e0,h]of a.userData.mats){if(m.name==='graphite')continue;m.emissive.setHex(g>.02?0x5fd6ff:h);m.emissiveIntensity=g>.02?Math.max(e0,.3)+3.5*g:e0}});
+  if(t<1.45){const q=.5+.5*Math.sin(t*40);c.position.copy(p0).y+=.006*q*t}
+  // 2. accélération le long de la courbe (1,45 → 2,05 s)
+  else if(t<2.05){const s=(t-1.45)/.6,u=U0+(1-U0)*s*s*s;c.userData.u=u;rPos(u,c.position);c.position.y+=p0.y-(RY0+RH*U0*U0);c.rotation.z=c.userData.r0+rAng(u)-rAng(U0);
+    if(Math.random()<.9)fx(GEO_B,0x7fe3ff,c.position,{s0:.18,s1:.03,vie:.45,a0:.8})}
+  // 3. sortie : éclair, onde de choc, puis vol en ligne droite qui accélère
+  else{if(!TIR.sortie){TIR.sortie=true;rPos(1,vT);vT.y+=p0.y-(RY0+RH*U0*U0);TIR.p1=vT.clone();const a=rAng(1);TIR.dir=new T.Vector3(Math.cos(a),Math.sin(a),0);
+      fx(GEO_B,0xffffff,vT,{s0:.3,s1:2.2,vie:.35});fx(GEO_B,0x9fe8ff,vT,{s0:.5,s1:3.5,vie:.7,a0:.5});
+      const o=fx(GEO_T,0xcff4ff,vT,{s0:.4,s1:4.5,vie:.8,a0:.9});o.m.rotation.y=Math.PI/2;o.m.rotation.x=0;o.m.lookAt(vT.clone().add(TIR.dir).applyMatrix4(c.parent.matrixWorld));
+      for(let i=0;i<10;i++){const v=new T.Vector3(Math.random()-.5,Math.random()*.4,Math.random()-.5).multiplyScalar(5).addScaledVector(TIR.dir,2);fx(GEO_B,0xbff0ff,vT,{s0:.09,s1:.02,vie:.6,v})}}
+    const f=t-2.05,d=8*f+9*f*f;c.position.copy(TIR.p1).addScaledVector(TIR.dir,d);
+    if(f<1.4&&Math.random()<.8)fx(GEO_B,0x8fe6ff,c.position,{s0:.15,s1:.04,vie:.6,a0:.7});
+    // 4. là-haut, il déplie ses panneaux, puis devient une étoile de plus
+    if(f>1.2&&!TIR.deplie){TIR.deplie=true;const m=new T.MeshStandardMaterial({color:0x2c5fd0,emissive:0x2850c8,emissiveIntensity:.7,metalness:.3,roughness:.4});TIR.ailes=[-1,1].map(s=>{const a=new T.Mesh(new T.BoxGeometry(.5,.03,1.3),m);a.position.set(0,.05,s*.85);a.scale.z=.01;c.add(a);return a})}
+    if(TIR.ailes)TIR.ailes.forEach(a=>{a.scale.z=Math.min(1,a.scale.z+dt*1.8);a.position.z=Math.sign(a.position.z)*(.2+.65*a.scale.z)});
+    if(f>2.4&&c.visible){c.visible=false;if(TIR.ailes){TIR.ailes.forEach(a=>a.parent&&a.parent.remove(a));TIR.ailes=null}
+      fx(GEO_B,0xffffff,c.position,{s0:.5,s1:1.6,vie:.4});TIR.etoiles.push(c.position.clone())}
+    // la caméra suit un peu la montée puis revient
+    const sv=TIR.sauve,k=Math.min(1,f/1.2)*(f<2.6?1:Math.max(0,1-(f-2.6)/1));O.ty=sv.ty+Math.min(6,(c.position.y-sv.ty)*.45)*k;O.dist=sv.dist*(1+.45*k);
+    if(f>3.8){const e=TIR.etoiles;finTir(false);c.scale.setScalar(.01);TIR.etoiles=e;TIR.retour=0}}
+}
+// les satellites déjà lancés scintillent au-dessus de la rampe ; la capsule suivante sort du hall
+function constellation(dt){if(!TIR.cap)return;if(TIR.retour!==undefined&&TIR.t<0){TIR.retour+=dt;const k=Math.min(1,TIR.retour/.8);TIR.cap.scale.setScalar(k);TIR.cap.position.copy(TIR.cap.userData.p0);TIR.cap.position.x-=(1-k)*.9;if(k>=1)TIR.retour=undefined}
+  TIR.lent=(TIR.lent||0)+dt;if(TIR.lent<.25)return;TIR.lent=0;
+  for(const p of TIR.etoiles.slice(-24))if(Math.random()<.35)fx(GEO_B,0xfff6d8,p,{s0:.32,s1:.32,vie:.5,a0:.9,fixe:true,scint:Math.random()*6})}
+$('bLancer').onclick=lancer;
+const tmp=new T.Vector3();let last=performance.now(),tt=0;
+function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.idle+=dt;
+  if(O.auto&&O.idle>2.5)O.yaw+=dt*.18;
+  const k=1-Math.exp(-dt*9);O.cy+=(O.yaw-O.cy)*k;O.cp+=(O.pitch-O.cp)*k;O.cd+=(O.dist-O.cd)*k;O.ctx+=(O.tx-O.ctx)*k;O.cty+=(O.ty-O.cty)*k;O.ctz+=(O.tz-O.ctz)*k;
+  cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.05,O.cd*.04);decale();
+  for(const[a,n,v]of ANIM){if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;else if(a==='spinX')n.rotation.x+=dt*v;
+    else if(a==='sweep')n.rotation.y=Math.sin(tt*v)*.9;else if(a==='grue')n.rotation.y=Math.sin(tt*v)*.52;else if(a==='bras')n.rotation.y=Math.sin(tt*1.3+n.id)*.8;
+    else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
+    else if(a==='manche'){n.rotation.y=-.6+.25*Math.sin(tt*.7);n.rotation.z=-.15+.05*Math.sin(tt*3.1)}
+    else if(a==='anneau'){if(TIR.t>=0)continue;const k=Math.max(0,Math.sin(tt*3.2-v*.75));n.scale.setScalar(1+.16*k*k)}
+    else if(a==='patte')n.rotation.z=Math.sin(tt*6+n.id)*.3;else if(a==='balancier')n.rotation.z=Math.sin(tt*1.6)*.26;else if(a==='puits'){const R=n,va=R.va,vb=R.vb;R.man.rotation.z=-tt*1.6;R.bal.rotation.z=Math.sin(tt*1.6)*.26;R.bri.rotation.z=-R.bal.rotation.z;R.bri.position.copy(R.P0);R.o.updateMatrixWorld(true);
+      R.o.worldToLocal(R.bri.parent.localToWorld(va.copy(R.P0)));va.set(R.W0.x,va.y,R.W0.z);R.bri.position.copy(R.bri.parent.worldToLocal(R.o.localToWorld(va)));R.o.updateMatrixWorld(true);
+      R.BL.forEach((q,i)=>{R.PM[i].getWorldPosition(va);R.PB[i].getWorldPosition(vb);q.parent.worldToLocal(va);q.parent.worldToLocal(vb);q.position.copy(va);q.quaternion.setFromUnitVectors(R.D0[i],vb.sub(va).normalize())})}else if(a==='coulisse')n.position.y=n.userData.y0===undefined?(n.userData.y0=n.position.y):n.userData.y0-.25*(.5+.5*Math.sin(tt*2.2));
+    else if(a==='coeur')n.material.opacity=.62+.3*Math.sin(tt*.7);// le cœur luit plus fort quand les barres sont hautes
+    else if(a==='orbital'){// un cycle de 16 s : les chariots apportent leur caisse au grimpeur, reviennent à vide, le grimpeur monte puis redescend
+      const u=tt%16,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},e=ss(.4,3)-ss(4,6.4),h=ss(4.6,10.6)-ss(10.8,15.8);
+      n.position.y=n.userData.y0+28*h*h;for(const q of[...v.C,...v.K]){const p0=q.userData.p0,l=Math.hypot(p0.x,p0.z)||1;q.position.set(p0.x*(1-3.72*e/l),p0.y,p0.z*(1-3.72*e/l))}
+      v.K.forEach(q=>q.visible=u<3.5)}
+    else if(a==='barres')n.position.y=v-.17+.17*Math.sin(tt*.7);// barres de contrôle : montent et descendent lentement dans la piscine du cœur
+    else if(a==='electrodes')n.position.y=v+.12*Math.sin(tt*.8)*(.7+.3*Math.sin(tt*3.1));
+    else if(a==='chariot'){const u=tt%12,sm=x=>x*x*(3-2*x);n.position.x=v+(u<5?0:u<7.5?1.3*sm((u-5)/2.5):u<9?1.3:1.3*(1-sm((u-9)/3)))}
+    else if(a==='cartes')n.position.x=v+(tt*.25)%.5;
+    else if(a==='bras'){const u=(tt*.5+v*.33)%2;n.rotation.y=-Math.PI*(u<1?u*u*(3-2*u):(2-u)*(2-u)*(3-2*(2-u)))}
+    else if(a==='presse'){const u=(tt*.5)%2;n.position.y=v-.1*Math.max(0,Math.sin(u*Math.PI))}
+    // foreuse : la tête descend en 6 s, remonte en 2 ; les mottes glissent sur le tapis (vecteur du bac au caisson), le minerai tourne dans le bac
+    else if(a==='forage'){const V=v,u=tt%8,l=x=>x*x*(3-2*x);n.position.y=n.userData.p0.y-.5*(u<6?u/6:1-l((u-6)/2));if(V.MineraiBac)V.MineraiBac.rotation.y+=dt*1.2;if(V.MineraiTapis){const m=V.MineraiTapis,d=tt/2%1*.26;m.position.x=m.userData.p0.x+d;m.position.y=m.userData.p0.y-d*.4/1.3}
+      for(let k=0;k<5;k++){const m=V['Minerai'+k];if(!m)continue;const d=(k/5+tt/5)%1-k/5;m.position.x=m.userData.p0.x+1.3*d;m.position.y=m.userData.p0.y-PENTE_FOREUSE*d}}
+    // raffinerie, un pas toutes les 3 s : le carrousel avance d'une place (0 pot vide lâché, 2 remplissage, 4 départ vers le hall, 5 vide), la presse forme une bobine
+    else if(a==='raff'){const V=v,n3=Math.floor(tt/3),u=tt-3*n3,s=(d,f)=>{const x=Math.max(0,Math.min(1,(u-d)/(f-d)));return x*x*(3-2*x)},P=k=>V[k].userData.p0;
+      for(const k of['Agitateur0','Agitateur1'])V[k].rotation.y+=dt*3;
+      V.Flamme.scale.set(1+.08*Math.sin(tt*11),1+.16*Math.sin(tt*7)+.1*Math.sin(tt*17),1+.08*Math.cos(tt*9));
+      V.Moule.position.y=P('Moule').y-.32*(s(1.2,1.8)-s(2.4,3));V.Bobines.position.x=P('Bobines').x+(u<1.9?.5*s(0,1):0);
+      V.Carrousel.rotation.y=-(n3-1+s(0,1))*Math.PI/3;V.PotSortie.visible=u<1.9;V.PotSortie.position.x=P('PotSortie').x+1.07*s(0,1.8);
+      V.Buse.position.y=P('Buse').y-.1*(s(1.1,1.5)-s(2.5,2.9));V.JetResine.visible=u>1.5&&u<2.5;
+      for(let k=0;k<6;k++){const t=(k+n3)%6,p=V['Pot'+k],q=V['Resine'+k];p.visible=t===0?u>1.1:t!==5;p.position.y=P('Pot'+k).y+(t===0?.26*(1-s(1.1,1.6)):0);
+        q.visible=t===3||t===4||t===2&&u>1.6;q.position.y=P('Resine'+k).y-(t===2?.14*(1-s(1.6,2.5)):0)}}
+    // aciérie, cycle de 14 s : la poche se remplit au four, va au répartiteur, s'y vide et revient ; la lance souffle, la brame coupée part dans le hall
+    else if(a==='poche'||a==='bain'||a==='lance'||a==='jet'||a==='brame'){const u=tt%14,r=(d,f)=>{const x=Math.max(0,Math.min(1,(u-d)/(f-d)));return x*x*(3-2*x)};
+      if(a==='poche')n.position.z=v+1.4*(r(3.4,6)-r(10,12.8));
+      else if(a==='bain')n.position.y=v-.32*(1-r(.3,3.1)+r(6.4,9.4));
+      else if(a==='lance')n.position.y=v-.55*(r(4,5)-r(11.5,12.5));
+      else if(a==='jet')n.visible=v?u>6.3&&u<9.5:u>.2&&u<3.1;
+      else{n.visible=u>6.8&&u<13;n.position.x=v.x+.34*r(7,10);n.position.z=v.z-.6*r(10.4,12.8)}}
+    else if(a==='lueur'){const q=1+.04*Math.sin(tt*7)+.03*Math.sin(tt*17.3);n.scale.set(1,q,1)}
+    else if(a==='piston'){const u=(tt*.8)%1;n.position.y=v-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}
+    else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
+  tir(dt);constellation(dt);
+  for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
+  for(const e of ETQ){const b=new T.Box3().setFromObject(e.o);tmp.set((b.min.x+b.max.x)/2,b.max.y+.2,(b.min.z+b.max.z)/2).project(cam);e.el.style.left=((tmp.x+1)/2*innerWidth)+'px';e.el.style.top=((1-tmp.y)/2*innerHeight)+'px';e.el.style.display=tmp.z<1?'block':'none'}
+  ren.render(scene,cam);requestAnimationFrame(boucle)}
+function taille(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',taille);taille();
+const q=new URLSearchParams(location.hash.slice(1));if(q.get('c'))cat=Math.max(0,CATS.findIndex(c=>c.id===q.get('c')));if(q.get('m')){const i=CATS[cat].l.findIndex(x=>x[0]===q.get('m'));if(i>=0)idx=i}if(q.get('e'))ens=true;
+{const h=location.hash.slice(1);if(/^[a-z0-9-]+$/.test(h)){if(h.startsWith('categorie-')){const k=CATS.findIndex(c=>'categorie-'+c.id===h);if(k>=0){cat=k;ens=true}}else CATS.forEach((c,k)=>{const i=c.l.findIndex(x=>x[0]===h);if(i>=0){cat=k;idx=i}})}}
+montre();requestAnimationFrame(boucle);
+window.VIT={O,CATS,montre,get cat(){return cat},set cat(v){cat=v},get idx(){return idx},set idx(v){idx=v},set ens(v){ens=v}};

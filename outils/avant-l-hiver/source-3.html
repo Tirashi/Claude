@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avant l'hiver — maquette 3 : les packs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2027;font-family:Outfit,system-ui,sans-serif;color:#eef2f6}
+#c2,#c3{position:fixed;inset:0;width:100%;height:100%}
+#c3{display:none}
+header{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:14px;
+  background:rgba(18,22,28,.82);backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:5}
+header button{font:600 14px Outfit,system-ui;color:#c9d3de;background:transparent;border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+header button b{font-weight:800;color:#fff;margin-right:6px}
+header button.on{background:#f4f1ea;color:#1b2027}
+header button.on b{color:#c0582b}
+#info{position:fixed;top:78px;right:16px;width:330px;max-height:calc(100% - 150px);overflow:auto;padding:18px 18px 14px;border-radius:16px;
+  background:rgba(18,22,28,.86);backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:4;font-size:13.5px;line-height:1.45}
+#info h2{margin:0 0 2px;font-size:20px;font-weight:800}
+#info .aut{color:#9fb0c2;margin-bottom:10px}
+#info .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;margin:0 4px 6px 0;background:#2c3440;color:#cfe0f0}
+#info .tag.ok{background:#21452f;color:#a6e6b9}#info .tag.prix{background:#4a3520;color:#ffd39a}
+#info h3{margin:12px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#f0a066}
+#info ul{margin:0;padding-left:18px}#info li{margin:2px 0}
+#info .vit{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:8px;padding:8px;border-radius:10px;background:#2a3038}
+#info .vit img{max-height:84px;max-width:140px;image-rendering:auto}
+#info .vit img.px{image-rendering:pixelated}
+#hud{position:fixed;left:16px;bottom:16px;display:flex;gap:8px;align-items:center;z-index:5}
+#hud .p{padding:10px 14px;border-radius:12px;background:rgba(18,22,28,.86);backdrop-filter:blur(8px);font-weight:600}
+#hud .p big{font-size:20px;font-weight:800;color:#ffd06b;margin-left:6px}
+#hud button{font:600 14px Outfit,system-ui;padding:10px 14px;border-radius:12px;border:0;cursor:pointer;background:rgba(18,22,28,.86);color:#eef2f6}
+#hud button.on{background:#dbe8f7;color:#1b2027}
+#aide{position:fixed;left:16px;top:16px;z-index:4;font-size:12.5px;color:#aebccb;background:rgba(18,22,28,.7);padding:8px 12px;border-radius:10px;line-height:1.5}
+#charge{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-weight:600;color:#cdd8e4;z-index:3}
+</style>
+</head>
+<body>
+<canvas id="c2"></canvas>
+<div id="c3"></div>
+<div id="charge">Chargement des modèles 3D…</div>
+<header>
+  <button data-da="g"><b>A</b>Gearworks · HD isométrique</button>
+  <button data-da="b"><b>B</b>Blood_seller · pixel art</button>
+  <button data-da="h"><b>C</b>Harning · 3D cartoon</button>
+</header>
+<div id="aide">Glisser : déplacer · Molette : zoom<br><span id="aide3">Clic droit ou A / E : tourner (3D)<br></span>1 2 3 : packs · H : hiver · Espace : pause</div>
+<aside id="info"></aside>
+<div id="hud">
+  <div class="p">Lingots au dépôt <big id="nb">0</big></div>
+  <button id="hiv">❄ Hiver</button>
+  <button id="pau">❚❚ Pause</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>/*__ASSETS__*/</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+// ================= la scène commune (grille 16 × 12, x vers le bas à droite, y vers le bas à gauche) =================
+const W = 16, H = 12;
+const DIRS = { E: [1, 0], S: [0, 1], W: [-1, 0], N: [0, -1] };
+function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const ORE = [];
+for (let x = 1; x <= 4; x++) for (let y = 1; y <= 2; y++) ORE.push(['iron', x, y]);
+for (let x = 1; x <= 3; x++) for (let y = 6; y <= 7; y++) ORE.push(['coal', x, y]);
+// [type, x, y, largeur, hauteur]
+const OBJ = [
+  ['drill', 1, 1, 2, 2], ['drill', 3, 1, 2, 2], ['drill', 1, 6, 2, 2],
+  ['furnace', 8, 3, 2, 2], ['furnace2', 10, 8, 2, 2], ['depot', 12, 6, 2, 1], ['lab', 13, 1, 2, 2],
+  ['lamp', 11, 2, 1, 1], ['lamp', 6, 5, 1, 1], ['crates', 14, 7, 1, 1], ['barrel', 15, 7, 1, 1], ['chest', 13, 8, 1, 1],
+  ['rock_big', 4, 4, 2, 2], ['boulder', 0, 4, 1, 1], ['rocks', 9, 1, 1, 1], ['stump', 3, 9, 1, 1], ['stump', 6, 10, 1, 1],
+  ['bush', 5, 1, 1, 1], ['flowers', 0, 9, 1, 1], ['flowers', 9, 10, 1, 1], ['bush', 14, 4, 1, 1]
+];
+const PATHS = [
+  { it: 'iron', cells: [], src: [0, 2], period: 2.6, to: 'F' },
+  { it: 'coal', cells: [], src: [0], period: 2.3, to: 'F' },
+  { it: 'ingot', cells: [[10, 4, 'E'], [11, 4, 'E'], [12, 4, 'S'], [12, 5, 'S']], src: [], to: 'D' }
+];
+for (let x = 1; x <= 7; x++) PATHS[0].cells.push([x, 3, 'E']);
+for (let x = 1; x <= 6; x++) PATHS[1].cells.push([x, 8, 'E']);
+PATHS[1].cells.push([7, 8, 'N'], [7, 7, 'N'], [7, 6, 'N'], [7, 5, 'N'], [7, 4, 'E']);
+const occ = new Set();
+for (const o of OBJ) for (let i = 0; i < o[3]; i++) for (let j = 0; j < o[4]; j++) occ.add((o[1] + i) + ',' + (o[2] + j));
+for (const p of PATHS) for (const c of p.cells) occ.add(c[0] + ',' + c[1]);
+for (const o of ORE) occ.add(o[1] + ',' + o[2]);
+{ // la forêt : bande du bas et colonne de droite
+  const r = rng(7);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (occ.has(x + ',' + y)) continue;
+    const bord = y >= 10 || (x >= 15 && y <= 5) || (y === 9 && r() < .35) || (x === 0 && y >= 10);
+    if (bord && r() < .78) { OBJ.push([r() < .55 ? 'pine' : 'leafy', x, y, 1, 1]); occ.add(x + ',' + y); }
+  }
+}
+// pièce de tapis de chaque case
+for (const p of PATHS) p.cells.forEach((c, i) => {
+  const inn = i ? p.cells[i - 1][2] : c[2];
+  c[3] = inn; c[4] = inn === c[2] ? 'straight_' + c[2] : 'turn_' + inn + c[2];
+  c[5] = i === 0 ? 'start' : i === p.cells.length - 1 ? 'end' : 'mid';
+});
+function pathPoint(p, s) {
+  const L = p.cells.length; s = Math.max(0, Math.min(L - 1e-4, s));
+  const i = Math.floor(s), f = s - i, c = p.cells[i], vi = DIRS[c[3]], vo = DIRS[c[2]];
+  const cx = c[0] + .5, cy = c[1] + .5;
+  return f < .5 ? [cx - vi[0] * (.5 - f), cy - vi[1] * (.5 - f)] : [cx + vo[0] * (f - .5), cy + vo[1] * (f - .5)];
+}
+// ================= simulation =================
+const SPD = 1.3, GAP = .5;
+const S = { t: 0, paused: false, winter: false, F: { iron: 0, coal: 0, busy: 0, out: 0 }, D: 0, pops: [] };
+for (const p of PATHS) { p.items = []; p.tm = p.src.map((_, k) => k * .9); }
+function addItem(p, s) { if (p.items.some(i => Math.abs(i.s - s) < GAP)) return false; p.items.push({ s, id: Math.random() }); p.items.sort((a, b) => b.s - a.s); return true; }
+function deliver(p) {
+  if (p.to === 'F') { if (S.F[p.it] >= 3) return false; S.F[p.it]++; return true; }
+  S.D++; $('#nb').textContent = S.D; S.pops.push({ t: 0 }); return true;
+}
+function simStep(dt) {
+  for (const p of PATHS) {
+    const L = p.cells.length;
+    p.items.forEach((it, k) => {
+      const max = k ? p.items[k - 1].s - GAP : L;
+      it.s = Math.min(it.s + SPD * dt, Math.max(it.s, max));
+    });
+    if (p.items.length && p.items[0].s >= L - 1e-3 && deliver(p)) p.items.shift();
+    p.src.forEach((s, k) => { p.tm[k] -= dt; if (p.tm[k] <= 0) { if (addItem(p, s)) p.tm[k] = p.period; } });
+  }
+  const F = S.F;
+  if (F.busy > 0) { F.busy -= dt; if (F.busy <= 0) F.out++; }
+  if (F.out && addItem(PATHS[2], 0)) F.out--;
+  if (F.busy <= 0 && !F.out && F.iron && F.coal) { F.iron--; F.coal--; F.busy = 3; }
+}
+const furnaceOn = () => S.F.busy > 0;
+
+// ================= outils 2D =================
+const IMG = {};
+function img(n) { if (!IMG[n]) { const i = new Image(); i.src = ASSETS[n]; IMG[n] = i; } return IMG[n]; }
+const ok = i => i && i.complete && i.naturalWidth;
+const snowCache = new Map();
+function snowy(i, px) { // même image avec de la neige sur le dessus
+  if (!ok(i)) return i;
+  let c = snowCache.get(i); if (c) return c;
+  c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+  const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data, w = c.width;
+  for (let x = 0; x < w; x++) { // la neige se pose sur les pixels qui ont du vide au-dessus
+    let depth = 0;
+    for (let y = 0; y < c.height; y++) {
+      const k = (y * w + x) * 4;
+      if (a[k + 3] < 100) { depth = 0; continue; }
+      if (depth < (px ? 2 : 7)) { const m = depth < (px ? 2 : 5) ? .82 : .45; a[k] += (240 - a[k]) * m; a[k + 1] += (246 - a[k + 1]) * m; a[k + 2] += (255 - a[k + 2]) * m; }
+      depth++;
+    }
+  }
+  g.putImageData(d, 0, 0); snowCache.set(i, c); return c;
+}
+const TW = 128, TH = 64;
+const P = (x, y) => [(x - y) * TW / 2, (x + y) * TH / 2];
+const cv = $('#c2'), ctx = cv.getContext('2d');
+let DPR = 1, CW = 0, CH = 0;
+const cam = { x: 0, y: 0, z: .78 };
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1); CW = innerWidth; CH = innerHeight;
+  cv.width = CW * DPR; cv.height = CH * DPR;
+  if (R3.ready) R3.resize();
+}
+function worldTransform() {
+  const [cx, cy] = P(W / 2, H / 2);
+  ctx.setTransform(DPR * cam.z, 0, 0, DPR * cam.z, (CW / 2 - 170 + cam.x) * DPR - cx * cam.z * DPR, (CH / 2 + 10 + cam.y) * DPR - cy * cam.z * DPR);
+}
+// la neige qui tombe (écran)
+const FLAKES = []; { const r = rng(3); for (let i = 0; i < 260; i++) FLAKES.push({ x: r(), y: r(), s: .5 + r() * 1.6, v: .03 + r() * .05, ph: r() * 6 }); }
+function drawFlakes(dt, px) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(160,190,235,.13)'; ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const f of FLAKES) {
+    if (!S.paused) { f.y += f.v * dt; if (f.y > 1.02) f.y = -.02; }
+    const x = (f.x + Math.sin(S.t * .7 + f.ph) * .01) * CW, y = f.y * CH, r = f.s * (px ? 1.6 : 1.3);
+    if (px) ctx.fillRect(Math.round(x / 3) * 3, Math.round(y / 3) * 3, Math.ceil(r) * 2, Math.ceil(r) * 2);
+    else { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  }
+}
+function terrain(px, py) {
+  if (px <= 5 && py <= 9) return 'dirt';
+  if (px >= 7 && px <= 15 && py >= 1 && py <= 9) return 'concrete';
+  return 'grass';
+}
+function cellGround(x, y) {
+  const c = [terrain(x, y), terrain(x + 1, y), terrain(x + 1, y + 1), terrain(x, y + 1)];
+  const other = c.find(t => t !== 'grass');
+  if (!other) return ['grass', ''];
+  const l = 'nesw'.split('').filter((_, k) => c[k] === other).join('');
+  return [other, l.length === 4 ? '' : l];
+}
+function objDepth(o) { return o[1] + o[3] + o[2] + o[4]; }
+
+// ================= A · Gearworks =================
+const RG = {
+  ground: {},
+  makeGround(winter) {
+    const c = document.createElement('canvas'); c.width = (W + H) * TW / 2; c.height = (W + H) * TH / 2;
+    const g = c.getContext('2d');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const [t, l] = cellGround(x, y), n = l ? `gt_at_grass_${t}_${l}` : 'gt_' + t;
+      const [px, py] = P(x, y); g.drawImage(img(n), px + H * TW / 2 - TW / 2, py);
+    }
+    if (winter) {
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(236,243,252,.74)'; g.fillRect(0, 0, c.width, c.height);
+      const r = rng(11); g.fillStyle = 'rgba(190,206,228,.5)';
+      for (let k = 0; k < 900; k++) { g.beginPath(); g.ellipse(r() * c.width, r() * c.height, 6 + r() * 14, 2 + r() * 4, 0, 0, 7); g.fill(); }
+    }
+    return c;
+  },
+  spr: { drill: 'drill_run', furnace: 'furnace_on', furnace2: 'furnace_off', depot: 'container', lab: 'lab', lamp: 'lamp_post', crates: 'crates', barrel: 'barrel', chest: 'chest_iron', rock_big: 'rock_big', boulder: 'boulder', rocks: 'rocks_small', stump: 'stump', bush: 'bush', flowers: 'flowers', pine: 'tree_pine', leafy: 'tree_leafy' },
+  top: {},
+  topPoint(n) {
+    if (this.top[n]) return this.top[n];
+    const i = img('g_' + n); if (!ok(i)) return null;
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+    const g = c.getContext('2d'); g.drawImage(i, 0, 0); const a = g.getImageData(0, 0, i.width, i.height).data;
+    for (let y = 0; y < i.height; y++) { let sx = 0, k = 0; for (let x = 0; x < i.width; x++) if (a[(y * i.width + x) * 4 + 3] > 200) { sx += x; k++; } if (k > 2) return (this.top[n] = [sx / k, y]); }
+  },
+  fx(n, x, y, t, sc = 1, al = .75) {
+    const f = GF[n], i = img('gf_' + n); if (!ok(i)) return;
+    const k = Math.floor(t * f.fps) % f.frames, [fw, fh] = f.frame_size;
+    ctx.globalAlpha = al; ctx.drawImage(i, k * fw, 0, fw, fh, x - f.anchor[0] * sc, y - f.anchor[1] * sc, fw * sc, fh * sc); ctx.globalAlpha = 1;
+  },
+  draw(dt) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = S.winter ? '#cfd9e6' : '#5b8a3c'; ctx.fillRect(0, 0, CW, CH);
+    worldTransform();
+    const key = S.winter ? 'w' : 's';
+    if (!this.ground[key]) { if (!Object.keys(ASSETS).filter(k => k.startsWith('gt_') || k.startsWith('g_')).every(k => ok(img(k)))) return; this.ground[key] = this.makeGround(S.winter); }
+    ctx.drawImage(this.ground[key], -H * TW / 2, 0);
+    for (const [k, x, y] of ORE) { const n = 'ore_' + k, a = GS[n].a, [px, py] = P(x + 1, y + 1); const i = img('g_' + n); if (ok(i)) ctx.drawImage(S.winter ? snowy(i) : i, px - a[0], py - a[1]); }
+    const fr = Math.floor(S.t * 15) % 8;
+    const bl = PATHS.flatMap(p => p.cells).sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+    for (const c of bl) { const a = GB[c[4]], i = img(`gb_${c[4]}_${fr}`), [px, py] = P(c[0] + 1, c[1] + 1); if (ok(i)) ctx.drawImage(i, px - a[0], py - a[1]); }
+    const isz = TW * .22, zb = 12 * TW / 256;
+    for (const p of PATHS) for (const it of p.items) {
+      const [gx, gy] = pathPoint(p, it.s), [px, py] = P(gx, gy);
+      const i = img('gi_' + (p.it === 'iron' ? 'iron_ore' : p.it === 'coal' ? 'coal' : 'iron_plate'));
+      if (ok(i)) ctx.drawImage(i, px - isz / 2, py - zb - isz * .75, isz, isz);
+    }
+    const objs = OBJ.slice().sort((a, b) => objDepth(a) - objDepth(b));
+    for (const o of objs) {
+      let n = this.spr[o[0]]; if (o[0] === 'furnace' && !furnaceOn()) n = 'furnace_off';
+      const i = img('g_' + n); if (!ok(i)) continue;
+      const a = GS[n].a, [px, py] = P(o[1] + o[3], o[2] + o[4]);
+      ctx.drawImage(S.winter ? snowy(i) : i, px - a[0], py - a[1]);
+    }
+    for (const o of OBJ) {
+      if (o[0] !== 'drill' && !(o[0] === 'furnace' && furnaceOn())) continue;
+      const n = o[0] === 'drill' ? 'drill_run' : 'furnace_on', tp = this.topPoint(n); if (!tp) continue;
+      const a = GS[n].a, [px, py] = P(o[1] + o[3], o[2] + o[4]), l = px - a[0], t = py - a[1];
+      if (n === 'drill_run') this.fx('drill_dust', l + a[0], py - TH * .55, S.t + o[1] * .37, 1, .55);
+      else this.fx('smoke', l + tp[0], t + tp[1] + 2, S.t, 1, .8);
+    }
+    this.pops();
+  },
+  pops() {
+    const o = OBJ.find(o => o[0] === 'depot'), [px, py] = P(o[1] + 1, o[2] + .5);
+    for (const p of S.pops) {
+      ctx.globalAlpha = Math.max(0, 1 - p.t); ctx.font = '800 22px Outfit,system-ui'; ctx.textAlign = 'center';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,30,10,.7)'; ctx.strokeText('+1', px, py - 90 - p.t * 40);
+      ctx.fillStyle = '#ffd06b'; ctx.fillText('+1', px, py - 90 - p.t * 40); ctx.globalAlpha = 1;
+    }
+  }
+};
+
+// ================= B · Blood_seller (pixel art ×2, tuile 64 × 32) =================
+const BX = 8 / 3; // échelle des pixels du pack Blood_seller
+const RB = {
+  ground: {},
+  pal: {
+    grass: ['#33402f', '#3a4834', '#2e3a2b', '#425039'], dirt: ['#4a3f36', '#52463b', '#41372f', '#5a4c3f'],
+    concrete: ['#4d5157', '#565b62', '#464a50', '#5e636a'], snow: ['#cdd8e5', '#d9e2ec', '#c1cddb', '#e6edf5']
+  },
+  makeGround(winter) { // tuiles dessinées pixel par pixel, à l'échelle 1 (agrandies ×2 au dessin)
+    const w2 = 48, h2 = 24; // tuile du pack : 48 × 24, agrandie ×8/3 pour tomber sur la grille
+    const c = document.createElement('canvas'); c.width = (W + H) * w2 / 2; c.height = (W + H) * h2 / 2;
+    const g = c.getContext('2d'), d = g.createImageData(c.width, c.height), a = d.data, r = rng(5);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ox = (x - y) * w2 / 2 + H * w2 / 2, oy = (x + y) * h2 / 2;
+      for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) {
+        const dx = Math.abs(i + .5 - w2 / 2) / (w2 / 2), dy = Math.abs(j + .5 - h2 / 2) / (h2 / 2);
+        if (dx + dy > 1) continue;
+        const gx = x + (i / w2 + j / h2) - .5, gy = y + (j / h2 - i / w2) + .5; // position sur la grille
+        let t = terrain(Math.round(gx), Math.round(gy));
+        const pl = winter ? this.pal.snow : this.pal[t];
+        let col = pl[(r() * 4) | 0];
+        if (!winter && t === 'concrete' && (Math.abs(dx + dy - 1) < .07)) col = '#3a3d42';
+        if (!winter && t === 'grass' && r() < .05) col = '#55663f';
+        const k = ((oy + j) * c.width + ox + i) * 4;
+        a[k] = parseInt(col.slice(1, 3), 16); a[k + 1] = parseInt(col.slice(3, 5), 16); a[k + 2] = parseInt(col.slice(5, 7), 16); a[k + 3] = 255;
+      }
+    }
+    g.putImageData(d, 0, 0); return c;
+  },
+  pad(x, y, w, h) { // socle métallique sous une machine
+    const pts = [P(x, y), P(x + w, y), P(x + w, y + h), P(x, y + h)];
+    ctx.fillStyle = S.winter ? '#aeb9c6' : '#2b2f36';
+    ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = S.winter ? '#8e99a6' : '#1b1e22'; ctx.lineWidth = 2; ctx.stroke();
+  },
+  tree(o) { // pas d'arbres dans le pack : sapin en pixels, dans la même palette sombre
+    if (!this.trees) {
+      this.trees = {};
+      for (const w of [0, 1]) for (const kind of ['pine', 'leafy']) {
+        const c = document.createElement('canvas'); c.width = 24; c.height = 40; const g = c.getContext('2d');
+        g.fillStyle = '#3b2a20'; g.fillRect(11, 31, 3, 7);
+        const cols = w ? ['#24352c', '#e9eff6', '#c8d4e2'] : kind === 'pine' ? ['#1f2f26', '#2f4636', '#3f5b44'] : ['#26331f', '#3a4c2c', '#506a37'];
+        if (kind === 'pine') for (let k = 0; k < 4; k++) {
+          const yy = 4 + k * 7, hw = 3 + k * 2.4;
+          for (let j = 0; j < 9; j++) { const ww = Math.round(hw * (j / 9)) + 1; g.fillStyle = cols[0]; g.fillRect(12 - ww, yy + j, ww * 2, 1); g.fillStyle = j < 3 ? cols[2] : cols[1]; g.fillRect(12 - ww + 1, yy + j, Math.max(1, ww - 1), 1); }
+        } else for (const [cx, cy, rr] of [[12, 14, 8], [7, 20, 6], [17, 20, 6], [12, 22, 7]]) for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) if (i * i + j * j <= rr * rr) {
+          g.fillStyle = (i + j < -rr * .6) ? cols[2] : (i * i + j * j > rr * rr * .6 ? cols[0] : cols[1]); g.fillRect(cx + i, cy + j, 1, 1);
+        }
+        this.trees[kind + w] = c;
+      }
+    }
+    const c = this.trees[o[0] + (S.winter ? 1 : 0)], [px, py] = P(o[1] + .5, o[2] + .5);
+    ctx.drawImage(c, px - 12 * BX, py - 37 * BX, 24 * BX, 40 * BX);
+  },
+  strip(n, frames, x, y, ax, ay, sc = 1, fps = 8, off = 0) { sc *= BX;
+    const i = img(n); if (!ok(i)) return;
+    const fw = i.width / frames, k = Math.floor((S.t + off) * fps) % frames;
+    const src = S.winter && n !== 'b_ore' ? snowy(i, true) : i;
+    ctx.drawImage(src, k * fw, 0, fw, i.height, x - ax * sc, y - ay * sc, fw * sc, i.height * sc);
+  },
+  draw(dt) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = S.winter ? '#b9c5d3' : '#232a22'; ctx.fillRect(0, 0, CW, CH);
+    worldTransform(); ctx.imageSmoothingEnabled = false;
+    const key = S.winter ? 'w' : 's';
+    if (!this.ground[key]) this.ground[key] = this.makeGround(S.winter);
+    ctx.drawImage(this.ground[key], -H * TW / 2, 0, this.ground[key].width * BX, this.ground[key].height * BX);
+    for (const [k, x, y] of ORE) {
+      const m = k === 'iron' ? 'Iron' : 'Coal', v = 1 + ((x * 7 + y * 3) % 3), [px, py] = P(x + .5, y + .5);
+      const i = img(`b_tile_${m}_${v}`); if (ok(i)) ctx.drawImage(i, px - 16 * BX, py - 20 * BX, 32 * BX, 32 * BX);
+    }
+    const bl = PATHS.flatMap(p => p.cells).sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+    for (const c of bl) { const [px, py] = P(c[0] + .5, c[1] + .5); this.strip(`bb_${c[2]}_${c[5]}`, 4, px, py, 32, 33, 1, 8); }
+    for (const p of PATHS) for (const it of p.items) {
+      const [gx, gy] = pathPoint(p, it.s), [px, py] = P(gx, gy);
+      if (p.it === 'ingot') { const u = BX; ctx.fillStyle = '#2a2d33'; ctx.fillRect(px - 5 * u, py - 9 * u, 10 * u, 5 * u); ctx.fillStyle = '#c9ced6'; ctx.fillRect(px - 4 * u, py - 9 * u, 8 * u, 3 * u); ctx.fillStyle = '#eef2f7'; ctx.fillRect(px - 3 * u, py - 9 * u, 4 * u, u); }
+      else { const i = img(`b_ore_${p.it === 'iron' ? 'Iron' : 'Coal'}_1`); if (ok(i)) ctx.drawImage(i, px - 12 * BX, py - 19 * BX, 24 * BX, 24 * BX); }
+    }
+    const objs = OBJ.slice().sort((a, b) => objDepth(a) - objDepth(b));
+    for (const o of objs) {
+      const [x, y, w, h] = o.slice(1), [cx, cy] = P(x + w / 2, y + h / 2);
+      switch (o[0]) {
+        case 'drill': this.pad(x + .25, y + .25, w - .5, h - .5); this.strip('b_miner', 8, cx, cy, 32, 70, 1, 10, x * .3); break;
+        case 'furnace': this.pad(x + .2, y + .2, w - .4, h - .4); if (furnaceOn()) this.strip('b_furnace', 7, cx, cy, 32, 50, 1, 8); else this.strip('b_furnace', 7, cx, cy, 32, 50, 1, 0); break;
+        case 'furnace2': this.pad(x + .1, y + .1, w - .2, h - .2); this.strip('b_processor', 1, cx, cy + 20, 128, 200, .6, 0); break;
+        case 'depot': this.strip('b_building', 1, cx, cy, 46, 110, 1, 0); break;
+        case 'lab': this.strip('b_tank', 1, cx, cy, 35, 66, 1, 0); break;
+        case 'lamp': { const i = img('b_poles'); if (ok(i)) ctx.drawImage(S.winter ? snowy(i, true) : i, 4, 13, 40, 92, cx - 20 * BX, cy - 86 * BX, 40 * BX, 92 * BX); } break;
+        case 'pine': case 'leafy': this.tree(o); break;
+        case 'rock_big': case 'boulder': case 'rocks': { const i = img('b_ore_Stone_' + (o[0] === 'rock_big' ? 1 : o[0] === 'boulder' ? 2 : 3)); if (ok(i)) { const s = (o[0] === 'rock_big' ? 2 : 1) * BX; ctx.drawImage(S.winter ? snowy(i, true) : i, cx - 16 * s, cy - 24 * s, 32 * s, 32 * s); } break; }
+        case 'crates': case 'chest': case 'barrel': this.strip('b_furnace2', 8, cx, cy, 32, 52, .8, 0); break;
+        case 'stump': ctx.fillStyle = '#3b2a20'; ctx.fillRect(cx - 8, cy - 10, 16, 10); ctx.fillStyle = '#7a5a3a'; ctx.fillRect(cx - 8, cy - 14, 16, 4); break;
+      }
+    }
+    ctx.imageSmoothingEnabled = true;
+    RG.pops();
+  }
+};
+
+// ================= C · Harning (Three.js) =================
+const R3 = {
+  ready: false, loading: false, az: Math.PI / 4, el: .78, dist: 27, tgt: null,
+  start() {
+    if (this.ready || this.loading) return; this.loading = true; $('#charge').style.display = 'flex';
+    try { window.createImageBitmap = undefined; } catch (e) {}
+    const L = new THREE.GLTFLoader(), names = Object.keys(ASSETS).filter(k => k.startsWith('h_')), M = {};
+    let n = names.length;
+    for (const k of names) {
+      const s = atob(ASSETS[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      L.parse(u.buffer, '', g => { M[k.slice(2)] = g.scene; if (--n === 0) this.build(M); }, e => { console.error(k, e); if (--n === 0) this.build(M); });
+    }
+  },
+  resize() { this.r.setSize(innerWidth, innerHeight); this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); },
+  toon(c, em) {
+    if (!this.grad) { const d = new Uint8Array([90, 170, 255]); this.grad = new THREE.DataTexture(d, 3, 1, THREE.LuminanceFormat); this.grad.minFilter = this.grad.magFilter = THREE.NearestFilter; this.grad.needsUpdate = true; }
+    const m = new THREE.MeshToonMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), gradientMap: this.grad, emissive: new THREE.Color(em || 0).convertSRGBToLinear() }); return m;
+  },
+  out(m, s = .045) { // contour noir façon dessin animé (coque inversée)
+    const o = new THREE.Mesh(m.geometry, this.outMat); o.scale.setScalar(1 + s / Math.max(.2, m.geometry.boundingSphere ? m.geometry.boundingSphere.radius : 1)); m.add(o); return m;
+  },
+  mesh(geo, col, x, y, z, parent, em) { geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, this.toon(col, em)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; this.out(m); parent.add(m); return m; },
+  fit(src, len) { // modèle ramené à la taille d'une case, posé au sol
+    const o = src.clone(true); o.traverse(c => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } });
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), s = len / Math.max(sz.x, sz.z);
+    o.scale.setScalar(s); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3());
+    o.position.set(-c.x, -b2.min.y, -c.z); const g = new THREE.Group(); g.add(o); g.userData.h = b2.max.y - b2.min.y; return g;
+  },
+  build(M) {
+    this.M = M; const T = THREE;
+    const r = this.r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    r.outputEncoding = T.sRGBEncoding; $('#c3').appendChild(r.domElement);
+    const sc = this.sc = new T.Scene(); this.outMat = new T.MeshBasicMaterial({ color: 0x1d2030, side: T.BackSide });
+    this.cam = new T.PerspectiveCamera(30, 1, .5, 200); this.tgt = new T.Vector3(W / 2 + 3.6, 0, H / 2 - 3.2);
+    const hemi = this.hemi = new T.HemisphereLight(0xdfeeff, 0x6b7a55, .75); sc.add(hemi);
+    const sun = new T.DirectionalLight(0xfff1dc, 1.05); sun.position.set(W / 2 - 10, 18, H / 2 - 6); sun.target.position.set(W / 2, 0, H / 2);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); sun.shadow.bias = -.0008;
+    sc.add(sun, sun.target);
+    // le sol : une dalle par case
+    this.tiles = [];
+    const tg = new T.BoxGeometry(1, .3, 1); const r0 = rng(9);
+    const GC = { grass: 0x7cc35f, dirt: 0xc49a66, concrete: 0xb6bcc6 };
+    for (let y = -2; y < H + 2; y++) for (let x = -2; x < W + 2; x++) {
+      const t = (x < 0 || y < 0 || x >= W || y >= H) ? 'grass' : terrain(x + .5, y + .5) === 'grass' ? cellGround(x, y)[0] : terrain(x + .5, y + .5);
+      const m = new T.Mesh(tg, this.toon(GC[t])); const v = .94 + r0() * .1;
+      m.material.color.multiplyScalar(v); m.userData.c = m.material.color.clone(); m.userData.w = new T.Color(0xeef3fa).convertSRGBToLinear().multiplyScalar(.95 + r0() * .05);
+      m.position.set(x + .5, -.15, y + .5); m.receiveShadow = true; sc.add(m); this.tiles.push(m);
+    }
+    // minerai
+    for (const [k, x, y] of ORE) for (let j = 0; j < 2; j++) {
+      const o = this.fit(M.ore_iron, .38 + r0() * .1); o.position.set(x + .25 + r0() * .5, 0, y + .25 + r0() * .5); o.rotation.y = r0() * 6;
+      if (k === 'coal') o.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); c.material.color = new T.Color(0x3a3a40); c.material.map = null; } });
+      sc.add(o);
+    }
+    // tapis
+    // la boîte des tapis du pack déborde de la partie visible : 1,47 pour qu'un tapis remplisse sa case
+    const BS = this.fit(M.conveyor_straight, 1.47), BL = this.fit(M.conveyor_curve_left, 1.47), BR = this.fit(M.conveyor_curve_right, 1.47);
+    this.beltH = BS.userData.h;
+    const ang = { E: 0, S: -Math.PI / 2, W: Math.PI, N: Math.PI / 2 };
+    for (const p of PATHS) for (const c of p.cells) {
+      let o;
+      if (c[3] === c[2]) { o = BS.clone(); o.rotation.y = ang[c[2]] + this.ROT.s; }
+      else {
+        const vi = DIRS[c[3]], vo = DIRS[c[2]], cr = vi[0] * vo[1] - vi[1] * vo[0];
+        o = (cr > 0 ? BR : BL).clone(); o.rotation.y = ang[c[2]] + (cr > 0 ? this.ROT.r : this.ROT.l);
+      }
+      o.position.set(c[0] + .5, 0, c[1] + .5); sc.add(o);
+    }
+    this.itemM = { iron: this.fit(M.ore_iron, .34), ingot: this.fit(M.ingot_iron, .4) };
+    const coal = this.fit(M.ore_iron, .34); coal.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); c.material.color = new T.Color(0x34343a); c.material.map = null; } });
+    this.itemM.coal = coal; this.itemPool = new Map();
+    // machines et décor faits ici dans le même style (le pack gratuit n'en a pas)
+    this.snowCaps = []; this.anim = [];
+    for (const o of OBJ) this.obj(o);
+    // neige qui tombe
+    const fg = new T.BufferGeometry(), fp = new Float32Array(1500 * 3); const r1 = rng(4);
+    for (let i = 0; i < 1500; i++) { fp[i * 3] = -4 + r1() * (W + 8); fp[i * 3 + 1] = r1() * 14; fp[i * 3 + 2] = -4 + r1() * (H + 8); }
+    fg.setAttribute('position', new T.BufferAttribute(fp, 3));
+    this.flakes = new T.Points(fg, new T.PointsMaterial({ color: 0xffffff, size: .09 })); sc.add(this.flakes);
+    this.smoke = [];
+    this.ready = true; this.loading = false; $('#charge').style.display = 'none'; this.resize(); this.setWinter();
+  },
+  ROT: { s: Math.PI / 2, l: Math.PI * 1.5, r: Math.PI },
+  obj(o) {
+    const T = THREE, [k, x, y, w, h] = o, g = new T.Group(); g.position.set(x + w / 2, 0, y + h / 2); this.sc.add(g);
+    const box = (a, b, c) => new T.BoxGeometry(a, b, c), cyl = (a, b, hh, n = 16) => new T.CylinderGeometry(a, b, hh, n);
+    const cap = (geo, yy, xx = 0, zz = 0) => { const m = new T.Mesh(geo, this.toon(0xf4f8fd)); m.position.set(xx, yy, zz); m.visible = false; g.add(m); this.snowCaps.push(m); };
+    switch (k) {
+      case 'drill': {
+        this.mesh(box(1.6, .35, 1.6), 0xf2b632, 0, .18, 0, g);
+        this.mesh(box(1.05, .55, 1.05), 0xf6c94a, 0, .62, 0, g);
+        this.mesh(box(.5, .3, .5), 0x4b5260, 0, .3, .95, g);
+        this.mesh(cyl(.22, .22, .55), 0x9aa3ae, 0, 1.15, 0, g);
+        const gear = new T.Group(); gear.position.y = 1.47; g.add(gear);
+        this.mesh(cyl(.42, .42, .14, 20), 0xc8cfd8, 0, 0, 0, gear);
+        for (let t = 0; t < 8; t++) { const m = this.mesh(box(.18, .14, .16), 0xc8cfd8, Math.cos(t * .785) * .48, 0, Math.sin(t * .785) * .48, gear); m.rotation.y = -t * .785; }
+        for (const s of [-1, 1]) this.mesh(box(.12, .14, .04), 0x000000, s * .3, .7, .53, g, 0x3dff6a);
+        cap(box(1.08, .05, 1.08), .92); this.anim.push(t => { gear.rotation.y = t * 3; g.position.y = Math.sin(t * 30) * .006; });
+        break;
+      }
+      case 'furnace': case 'furnace2': {
+        const on = k === 'furnace';
+        this.mesh(box(1.6, .95, 1.6), 0xc65a3e, 0, .48, 0, g);
+        this.mesh(box(1.7, .12, 1.7), 0x9b3f2c, 0, 1.0, 0, g);
+        this.mesh(box(.4, 1.0, .4), 0xb4523a, .45, 1.5, -.45, g);
+        const mouth = this.mesh(box(.6, .4, .06), 0x222222, 0, .4, .8, g, on ? 0xff7a1a : 0x000000);
+        cap(box(1.72, .05, 1.72), 1.08); cap(box(.42, .05, .42), 2.02, .45, -.45);
+        if (on) {
+          const L = new T.PointLight(0xff8a30, 0, 3); L.position.set(0, .5, 1.2); g.add(L);
+          this.anim.push(t => { const v = furnaceOn() ? .8 + Math.sin(t * 9) * .2 : 0; mouth.material.emissive.setRGB(v, v * .45, 0); L.intensity = v * 1.4; });
+          this.chim = new T.Vector3(x + w / 2 + .45, 2.05, y + h / 2 - .45);
+        }
+        break;
+      }
+      case 'depot': {
+        for (const s of [-.5, .5]) { const p = this.fit(this.M.pallet, .9); p.position.x = s; g.add(p); }
+        const c = this.fit(this.M.crate_wood, .55); c.position.set(.65, .14, 0); g.add(c);
+        const cb = this.fit(this.M.cardboard_box, .4); cb.position.set(.55, .7, .05); g.add(cb);
+        this.mesh(cyl(.04, .04, 2), 0x6b5a48, -.95, 1, -.35, g);
+        const fl = this.mesh(box(.5, .3, .03), 0xe04a3a, -.7, 1.8, -.35, g); this.anim.push(t => { fl.rotation.y = Math.sin(t * 2) * .2; });
+        this.stack = new T.Group(); this.stack.position.set(-.5, .14, 0); g.add(this.stack); this.stackN = 0;
+        cap(box(.58, .04, .58), .72, .65, 0);
+        break;
+      }
+      case 'lab': {
+        this.mesh(box(1.6, .9, 1.6), 0x2fa6a8, 0, .45, 0, g);
+        this.mesh(box(1.1, .45, .06), 0x000000, 0, .5, .8, g, 0xffe39a);
+        this.mesh(cyl(.35, .35, .3, 6), 0xd8dde3, 0, 1.05, 0, g); cap(box(1.62, .05, 1.62), .93);
+        break;
+      }
+      case 'lamp': {
+        this.mesh(cyl(.05, .06, 1.6), 0x3c4250, 0, .8, 0, g);
+        const b = this.mesh(new T.SphereGeometry(.13, 12, 8), 0xfff3c4, 0, 1.65, 0, g, 0xffe08a); break;
+      }
+      case 'crates': { const c = this.fit(this.M.crate_wood, .6); g.add(c); const c2 = this.fit(this.M.cardboard_box, .4); c2.position.y = c.userData.h; g.add(c2); break; }
+      case 'chest': { const c = this.fit(this.M.crate_wood, .7); g.add(c); cap(box(.66, .04, .66), c.userData.h + .02); break; }
+      case 'barrel': this.mesh(cyl(.25, .25, .7), 0x3f7fd0, 0, .35, 0, g); cap(cyl(.25, .25, .04), .72); break;
+      case 'rock_big': case 'boulder': case 'rocks': {
+        const n = k === 'rocks' ? 3 : 1, sz = k === 'rock_big' ? .85 : k === 'boulder' ? .42 : .17;
+        for (let i = 0; i < n; i++) { const m = this.mesh(new T.DodecahedronGeometry(sz, 0), 0x9aa0a8, (i - 1) * .25 * (n > 1), sz * .6, (i % 2) * .2, g); m.rotation.set(i, i * 2, 0); m.scale.y = .7; }
+        cap(new T.DodecahedronGeometry(sz * .75, 0), sz * .98); break;
+      }
+      case 'pine': {
+        const r = .9 + (x * 13 + y * 7) % 5 * .06;
+        this.mesh(cyl(.08, .1, .4, 8), 0x7a5235, 0, .2, 0, g);
+        for (let i = 0; i < 3; i++) this.mesh(cyl(0, .5 - i * .12, .6, 8), 0x2f8a4e, 0, (.55 + i * .38) * r, 0, g);
+        cap(cyl(0, .24, .3, 8), 1.45 * r); cap(cyl(0, .4, .2, 8), 1.05 * r); g.rotation.y = x + y; break;
+      }
+      case 'leafy': {
+        this.mesh(cyl(.08, .1, .55, 8), 0x7a5235, 0, .27, 0, g);
+        this.mesh(new T.IcosahedronGeometry(.42, 1), 0x4ead4a, 0, .85, 0, g); this.mesh(new T.IcosahedronGeometry(.3, 1), 0x5cbd52, .2, 1.1, .1, g);
+        cap(new T.SphereGeometry(.46, 10, 6, 0, 6.3, 0, 1.1), .86); cap(new T.SphereGeometry(.33, 10, 6, 0, 6.3, 0, 1.1), 1.1, .2, .1); break;
+      }
+      case 'bush': this.mesh(new T.IcosahedronGeometry(.28, 1), 0x4a9f45, 0, .2, 0, g); cap(new T.SphereGeometry(.24, 10, 6, 0, 6.3, 0, 1.1), .3); break;
+      case 'flowers': for (let i = 0; i < 5; i++) this.mesh(new T.SphereGeometry(.06, 6, 4), [0xffd34a, 0xff6b8a, 0xffffff][i % 3], Math.cos(i * 1.3) * .25, .08, Math.sin(i * 1.3) * .25, g); break;
+      case 'stump': this.mesh(cyl(.18, .2, .22, 10), 0x7a5235, 0, .11, 0, g); cap(cyl(.18, .18, .03, 10), .23); break;
+    }
+    if (k === 'furnace') { const s = this.fit(this.M.sign_warning, .45); s.position.set(x - .3, 0, y + 2.4); s.rotation.y = .6; this.sc.add(s); }
+    if (k === 'drill' && y === 6) { for (const [cx, cz] of [[x - .6, y + 3.4], [x + 3.4, y + 2.4]]) { const c = this.fit(this.M.safety_cone, .32); c.position.set(cx, 0, cz); this.sc.add(c); } }
+  },
+  setWinter() {
+    if (!this.ready) return; const w = S.winter;
+    for (const m of this.tiles) m.material.color.copy(w ? m.userData.w : m.userData.c);
+    for (const m of this.snowCaps) m.visible = w;
+    this.flakes.visible = w;
+    this.sc.background = new THREE.Color(w ? 0xc9d5e3 : 0x9fd0ef);
+    this.sc.fog = new THREE.Fog(w ? 0xc9d5e3 : 0x9fd0ef, 30, w ? 48 : 70);
+    this.hemi.color.set(w ? 0xe3ecff : 0xdfeeff);
+  },
+  draw(dt) {
+    if (!this.ready) return; const T = THREE;
+    const c = this.cam, t = this.tgt;
+    c.position.set(t.x + Math.sin(this.az) * Math.cos(this.el) * this.dist, Math.sin(this.el) * this.dist, t.z + Math.cos(this.az) * Math.cos(this.el) * this.dist);
+    c.lookAt(t);
+    for (const a of this.anim) a(S.t);
+    // objets sur les tapis
+    const seen = new Set();
+    for (const p of PATHS) for (const it of p.items) {
+      let m = this.itemPool.get(it.id);
+      if (!m) { m = this.itemM[p.it].clone(); m.rotation.y = Math.random() * 6; this.sc.add(m); this.itemPool.set(it.id, m); }
+      const [gx, gy] = pathPoint(p, it.s); m.position.set(gx, this.beltH - .04, gy); seen.add(it.id);
+    }
+    for (const [id, m] of this.itemPool) if (!seen.has(id)) { this.sc.remove(m); this.itemPool.delete(id); }
+    // lingots empilés au dépôt
+    const want = Math.min(24, S.D);
+    while (this.stackN < want) { const m = this.itemM.ingot.clone(), n = this.stackN++; m.position.set((n % 2) * .42 - .21, Math.floor(n / 6) * .12, (Math.floor(n / 2) % 3) * .26 - .26); m.rotation.y = Math.floor(n / 6) % 2 ? Math.PI / 2 : 0; this.stack.add(m); }
+    // fumée
+    if (!S.paused && furnaceOn() && Math.random() < dt * 5 && this.chim) {
+      const m = new T.Mesh(new T.IcosahedronGeometry(.18, 1), new T.MeshToonMaterial({ color: 0xe7e7ea, gradientMap: this.grad, transparent: true, opacity: .85 }));
+      m.position.copy(this.chim); m.userData.a = 0; this.sc.add(m); this.smoke.push(m);
+    }
+    for (const m of this.smoke) { if (!S.paused) { m.userData.a += dt; m.position.y += dt * .6; m.position.x += dt * .15; m.scale.setScalar(1 + m.userData.a * 1.3); m.material.opacity = Math.max(0, .85 - m.userData.a * .3); } }
+    this.smoke = this.smoke.filter(m => { if (m.userData.a > 2.8) { this.sc.remove(m); return false; } return true; });
+    if (this.flakes.visible && !S.paused) { const a = this.flakes.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let yy = a.getY(i) - dt * (1 + (i % 7) * .12); if (yy < 0) yy += 14; a.setY(i, yy); a.setX(i, a.getX(i) + Math.sin(S.t + i) * dt * .1); } a.needsUpdate = true; }
+    this.r.render(this.sc, c);
+  }
+};
+
+// ================= les fiches des packs =================
+const A = n => ASSETS[n];
+const INFO = {
+  g: `<h2>Gearworks FREE</h2><div class="aut">dotplays · isométrique 2:1, HD (tuiles 128 × 64 et 256 × 128)</div>
+    <span class="tag ok">gratuit</span><span class="tag prix">LITE 7,99 $</span><span class="tag">pas de revente</span>
+    <h3>Atouts</h3><ul><li>Très propre, lumineux, lisible de loin</li><li>Tapis animés (8 images) qui tournent tout seuls</li><li>Machines à l'arrêt et en marche, fumée, poussière de forage</li><li>Sol avec toutes les transitions (herbe, terre, béton, sable, eau)</li><li>184 éléments : foreuse, four, assembleur, chaudière, coffres, arbres, rochers, poteaux, lampadaire, labo</li></ul>
+    <h3>Il manque</h3><ul><li>Maisons, colons, scierie : rien pour la colonie</li><li>La neige : peinte ici par-dessus</li><li>Une seule orientation de caméra (2D)</li></ul>
+    <div class="vit"><img src="${A('g_drill_run')}"><img src="${A('g_furnace_on')}"><img src="${A('g_lab')}"><img src="${A('g_tree_pine')}"></div>`,
+  b: `<h2>Blood_seller · AUTOVOLT</h2><div class="aut">starter, tapis v1, v2 teaser, labo chimique · pixel art isométrique (tuile 48 × 24, agrandie ×2,7)</div>
+    <span class="tag ok">gratuit</span><span class="tag">CC0, pas de revente</span><span class="tag">crédit demandé</span>
+    <h3>Atouts</h3><ul><li>Ambiance industrielle sombre, façon Factorio</li><li>Foreuses et fours animés, réservoirs, labo chimique très détaillé</li><li>Minerais (fer, charbon, cuivre, pierre, uranium)</li></ul>
+    <h3>Il manque</h3><ul><li>Sol, arbres, maisons : dessinés ici dans le code</li><li>Pas de virages isométriques (le pack de tapis v1 est en vue de dessus)</li><li>Petits sprites, échelles qui varient d'un pack à l'autre (le labo chimique ferait 6 cases)</li><li>Ici, le processeur remplace le 2<sup>e</sup> four, le réservoir le labo, le petit four v2 les caisses</li></ul>
+    <div class="vit"><img class="px" src="${A('b_lab')}" style="max-height:110px;max-width:150px"><img class="px" src="${A('b_building')}"><img class="px" src="${A('b_processor')}"></div>`,
+  h: `<h2>Cartoon 3D Factory (Free)</h2><div class="aut">Harning · modèles 3D GLB, contours et couleurs franches</div>
+    <span class="tag ok">gratuit</span><span class="tag prix">complet 5 $ et plus</span><span class="tag">pas de redistribution des fichiers seuls</span>
+    <h3>Atouts</h3><ul><li>Vraie 3D : on tourne autour, ombres, lumière du four, neige qui tombe</li><li>Tapis bleus et jaunes très « jouet », minerai, lingots, caisses, palette, plot, panneau</li><li>Les lingots s'empilent pour de vrai sur la palette du dépôt</li></ul>
+    <h3>Il manque (version gratuite)</h3><ul><li>Aucune machine : foreuses, fours, labo, arbres et rochers sont faits ici dans le code, dans le même style</li><li>La version complète (5 $) ajoute machines et pièces : à regarder si cette piste plaît</li></ul>
+    <p style="color:#9fb0c2;margin:10px 0 0">Pour comparer : la maquette 2 avait la 3D faite main et les modèles KayKit.</p>`
+};
+
+// ================= la boucle =================
+let DA = localStorage.getItem('avant-hiver-3-da') || 'g';
+function setDA(d) {
+  DA = d; localStorage.setItem('avant-hiver-3-da', d);
+  document.querySelectorAll('header button').forEach(b => b.classList.toggle('on', b.dataset.da === d));
+  $('#info').innerHTML = INFO[d];
+  cv.style.display = d === 'h' ? 'none' : 'block'; $('#c3').style.display = d === 'h' ? 'block' : 'none';
+  $('#aide3').style.display = d === 'h' ? '' : 'none';
+  if (d === 'h') R3.start();
+}
+document.querySelectorAll('header button').forEach(b => b.onclick = () => setDA(b.dataset.da));
+function setWinter(w) { S.winter = w; $('#hiv').classList.toggle('on', w); R3.setWinter(); }
+$('#hiv').onclick = () => setWinter(!S.winter);
+$('#pau').onclick = () => { S.paused = !S.paused; $('#pau').textContent = S.paused ? '▶ Reprendre' : '❚❚ Pause'; };
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === '1') setDA('g'); else if (k === '2') setDA('b'); else if (k === '3') setDA('h');
+  else if (k === 'h') setWinter(!S.winter); else if (k === ' ') { e.preventDefault(); $('#pau').click(); }
+  else if (k === 'a') R3.az -= .2; else if (k === 'e') R3.az += .2;
+  keys[k] = true;
+});
+const keys = {}; addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+let drag = null;
+addEventListener('pointerdown', e => { if (e.target.closest('header,#hud,#info')) return; drag = { x: e.clientX, y: e.clientY, b: e.button }; });
+addEventListener('pointerup', () => drag = null);
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (DA === 'h') {
+    if (drag.b === 2) { R3.az -= dx * .006; R3.el = Math.max(.35, Math.min(1.35, R3.el + dy * .004)); }
+    else if (R3.tgt) { const s = R3.dist * .0022, c = Math.cos(R3.az), sn = Math.sin(R3.az); R3.tgt.x -= (dx * c + dy * sn) * s; R3.tgt.z -= (-dx * sn + dy * c) * s; }
+  } else { cam.x += dx; cam.y += dy; }
+});
+addEventListener('wheel', e => {
+  if (e.target.closest('#info')) return;
+  if (DA === 'h') R3.dist = Math.max(10, Math.min(48, R3.dist * (e.deltaY > 0 ? 1.1 : .9)));
+  else { const z0 = cam.z; cam.z = Math.max(.45, Math.min(2.2, cam.z * (e.deltaY > 0 ? .9 : 1.1))); const f = cam.z / z0, mx = e.clientX - (CW / 2 - 170), my = e.clientY - (CH / 2 + 10); cam.x = mx - (mx - cam.x) * f; cam.y = my - (my - cam.y) * f; }
+}, { passive: true });
+addEventListener('resize', resize);
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const kx = (keys.arrowleft || keys.q ? 1 : 0) - (keys.arrowright || keys.d ? 1 : 0), ky = (keys.arrowup || keys.z ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+  if (kx || ky) { if (DA === 'h' && R3.tgt) { const s = dt * 9, c = Math.cos(R3.az), sn = Math.sin(R3.az); R3.tgt.x -= (kx * c + ky * sn) * s; R3.tgt.z -= (-kx * sn + ky * c) * s; } else { cam.x += kx * dt * 600; cam.y += ky * dt * 600; } }
+  if (!S.paused) { S.t += dt; for (let k = 0; k < 4; k++) simStep(dt / 4); for (const p of S.pops) p.t += dt; S.pops = S.pops.filter(p => p.t < 1); }
+  if (DA === 'g') { RG.draw(dt); if (S.winter) drawFlakes(dt, false); }
+  else if (DA === 'b') { RB.draw(dt); if (S.winter) drawFlakes(dt, true); }
+  else R3.draw(dt);
+  requestAnimationFrame(loop);
+}
+resize(); setDA(DA); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

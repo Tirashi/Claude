@@ -57,6 +57,7 @@ const ORDRE = [
   "bannis/index.html",
   "strategie-ciel/index.html",
   "flotte/index.html",
+  "orbital/index.html",
   "tetris/index.html",
   "snake/index.html",
   "asteroids/index.html",
@@ -79,6 +80,8 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-19", "neuf", "orbital", "Nouveau, pour ordinateur : Orbital Corp (démo). Un jeu d'usine en 3D : ton entreprise doit bâtir un ascenseur orbital sur une île avant un concurrent. Foreuses, fonderies, assembleuses, longs tapis, éoliennes, hangars et drones de construction, recherche à paquets. Pour l'instant, la première des six phases : les fondations."],
+  ["2026-12-07", "maj", "ecrase", "Écrase ! : trois niveaux au jardin (la sauterelle annoncée par son ombre, l'escargot à épargner la nuit, la reine des fourmis en boss), un défi du jour classé, une chasse sans fin avec classement, un bestiaire, des bulles de savon géantes et dorées, et un écran de fin qui dit ce qui manque pour la 3e étoile."],
   ["2026-12-07", "maj", "ecrase", "Écrase ! a trois nouveaux niveaux en cuisine : le scarabée qui se retourne, le cafard qui s'arrête net et le moustique qui se pose pour piquer, et des larves bien dégoûtantes (attention aux éclaboussures !). Séries SPLOTCH, pantoufle géante après 8 écrasés d'affilée, et attention aux chenilles qui deviennent papillons !"],
   ["2026-12-07", "neuf", "ecrase", "Nouveau : Écrase ! Éclate du papier bulle et des bulles de savon en détente, ou pars à la chasse aux fourmis, chenilles et mille-pattes en protégeant les miettes, le gâteau et les salades. Six niveaux à trois étoiles, et surtout pas les abeilles !"],
   ["2026-12-07", "maj", "racines", "Racines devient une vraie ferme : défriche à la hache et à la pioche, retourne la terre où tu veux et sème légumes et fleurs, qui ne poussent que si tu les arroses. Vends ta récolte au marché, fabrique barrières, allées et arroseurs, et soigne tes bêtes dans l'enclos. Le héros marche là où tu touches."],
@@ -588,13 +591,15 @@ function renderFamily(box){
   box.append(F.views, F.ctl, F.res, F.list, F.mine, F.note, foot);
   viewRender();
 }
+// title et board d'un tableau : une fonction ou un simple texte (fiches d'Écrase ! et du Démineur)
+const val = x => typeof x === "function" ? x() : x;
 const views = () => RANKS[cur.rank], view = () => views()[Math.min(st.view, views().length - 1)];
 function viewRender(){
   if (!F) return;
   const vs = views(), v = view();
   F.views.textContent = ""; F.views.hidden = vs.length < 2;
   vs.forEach((V, i) => { const b = el("button", "", V.label); b.type = "button"; b.setAttribute("aria-pressed", V === v); b.addEventListener("click", () => { st.view = i; viewRender(); }); F.views.append(b); });
-  F.title.textContent = "FAMILLE · " + (v.title ? v.title() : v.label);
+  F.title.textContent = "FAMILLE · " + (val(v.title) || v.label);
   F.note.hidden = !v.note; F.note.textContent = v.note || "";
   controls(v);
   load();
@@ -667,10 +672,10 @@ function load(){
         return Object.values(by).sort((a, b) => b.value - a.value || a.pseudo.localeCompare(b.pseudo));
       }
       if (!st.poke || !pokeList.includes(st.poke)) st.poke = pokeList[0] || null;
-      controls(v); F.title.textContent = "FAMILLE · " + v.title();
+      controls(v); F.title.textContent = "FAMILLE · " + (val(v.title) || v.label);
       return st.poke ? L.board("picross", "t:" + st.poke, 100) : [];
     });
-  } else job = L.flush().then(() => L.board(v.game, v.board(), 100));
+  } else job = L.flush().then(() => L.board(v.game, val(v.board), 100));
   job.then(rows => {
     if (my !== ticket) return;
     if (rows === null) return codeChanged();
