@@ -2696,7 +2696,90 @@ def n_fonderie():
     ch = vide('MineraiBenne', -1.53, yb + .2, 0)
     enfant(fondre([roc(.11, -1.53 + dx, yb + .19, dz, 'minFer', seed=k + 11, sub=1, nom='rocBenne') for k, (dx, dz) in enumerate(((.05, 0), (-.06, .13), (-.05, -.13)))], 'mineraiB'), ch); enfant(ch, e)
 
+ASM_P, ASM_X = .7, (-1.1, -.4, .3, 1.0)  # pas du transfert et postes : arrivée, presse, attente, finition
+
+
+def n_assembleuse1_bloc():
+    """assembleuse I, ébauche : un atelier de presse. Le lingot sort du sas ouest ; deux barres à doigts (transfert) le prennent et le passent de poste
+       en poste : presse à volant, attente, fraisage, puis caisson de contrôle et sortie à l'est.
+       vides : Volant (tourne, axe z), Poulie, Coulisseau (descend de .45), Fraiseuse (descend de .36) et sa Broche, BarreA / BarreB (devant / derrière),
+       Lingot0-1, Ebauche1-3, Piece3"""
+    B = socleC(5.86, 4.86); A = 'bleu'; yb = .95; yp = .99; X0, X1, X2, X3 = ASM_X
+    # A. sas d'arrivée et caisson de contrôle, bouches
+    for x0, x1, h, nom in ((-2.45, -1.4, 1.6, 'sas'), (1.45, 2.45, 1.36, 'controle')):
+        x, w = (x0 + x1) / 2, x1 - x0
+        box(w, h, 1.6, x, B, 0, 'coque', .04, nom); box(w + .04, .14, 1.64, x, B, 0, 'graphite', .01, 'plinthe'); box(w + .04, .08, 1.64, x, B + h - .06, 0, 'graphite', .01, 'coiffe'); box(w + .02, .08, 1.62, x, B + h - .2, 0, A, 0, 'bande')
+    for x in (-1.39, 1.44): box(.03, .44, .96, x, yb - .01, 0, 'noir', 0, 'ouverture')
+    bouche(-3, 0, '-x', True, .55, None); bouche(3, 0, '+x', False, .55, None)
+    box(.5, .36, .03, 1.95, B + .66, .81, 'vitre', 0, 'hublotControle')
+    # B. banc et sièges des quatre postes
+    box(2.85, yb - B, 1.0, .025, B, 0, 'graphite', .02, 'banc'); box(2.82, .06, 1.04, .025, yb - .16, 0, A, 0, 'filetBanc')
+    for x in ASM_X: box(.46, yp - yb, .5, x, yb, 0, 'acierC', 0, 'siege')
+    # C. presse : sommier, quatre colonnes, chapeau, coulisseau, volant et moteur
+    box(1.16, yb - B - .02, 1.66, X1, B, 0, 'coque', .03, 'sommier'); box(1.2, .14, 1.7, X1, B, 0, 'graphite', .01, 'plintheP')
+    yc = 2.4
+    for dx in (-.44, .44):
+        for dz in (-.66, .66): cyl(.07, yc - yb + .1, X1 + dx, yb - .05, dz, 'acierC', 16, 0, 'colonne'); cyl(.12, .1, X1 + dx, yb - .02, dz, 'graphite', 16, .01, 'embase')
+    box(1.16, .72, 1.6, X1, yc, 0, 'coque', .05, 'chapeau'); box(1.2, .1, 1.64, X1, yc, 0, 'graphite', .01, 'jupe'); box(1.18, .07, 1.62, X1, yc + .18, 0, A, 0, 'bandeP')
+    c = vide('Coulisseau', X1, 1.7, 0)
+    for o in [box(1.0, .28, 1.46, X1, 1.72, 0, 'jaune', .02, 'coulisseau'), box(.44, .22, .48, X1, 1.5, 0, 'graphite', .01, 'matrice')] + [cyl(.13, 1.0, X1, 1.98, dz, 'acierC', 16, 0, 'bielle') for dz in (-.38, .38)] + [cyl(.115, .4, X1 + dx, 1.66, dz, 'graphite', 16, .01, 'bague') for dx in (-.44, .44) for dz in (-.66, .66)]: enfant(o, c)
+    yv, zv, R = 2.8, .98, .6; mx, my = .07, 3.44
+    cyl(.13, .5, X1, yv, .72, 'graphite', 18, .01, 'palierVolant', 'z')
+    v = vide('Volant', X1, yv, zv)
+    jante = tore(R - .06, .085, X1, yv, zv, A, 40, 10, 'jante'); jante.rotation_euler = (math.pi / 2, 0, 0)
+    for o in [jante, cyl(.17, .24, X1, yv, zv - .12, 'graphite', 20, .01, 'moyeu', 'z')] + [poutre((X1, yv, zv), (X1 + (R - .08) * math.cos(a), yv + (R - .08) * math.sin(a), zv), .1, .07, 'coque', 'rayon') for a in [k * math.pi * 2 / 5 for k in range(5)]]: enfant(o, v)
+    box(.5, .13, .8, mx - .1, 3.12, .25, 'graphite', .01, 'chaise'); cyl(.19, .66, mx, my, -.12, 'coqueF', 20, .02, 'moteur', 'z')
+    pl = vide('Poulie', mx, my, zv); enfant(cyl(.12, .16, mx, my, zv - .08, 'graphite', 18, .01, 'poulie', 'z'), pl); cyl(.04, .5, mx, my, .5, 'acierC', 10, 0, 'arbre', 'z')
+    # courroie : les deux tangentes communes
+    d = math.hypot(mx - X1, my - yv); a0 = math.atan2(my - yv, mx - X1); r1, r2 = R + .03, .13; g = math.acos((r1 - r2) / d)
+    for q in (g, -g): poutre((X1 + r1 * math.cos(a0 + q), yv + r1 * math.sin(a0 + q), zv), (mx + r2 * math.cos(a0 + q), my + r2 * math.sin(a0 + q), zv), .1, .02, 'noir', 'courroie')
+    # D. fraiseuse de finition : colonne derrière, tête qui descend, broche qui tourne
+    box(.5, 2.0, .42, X3, B, -.86, 'coque', .03, 'colonneF'); box(.54, .14, .46, X3, B, -.86, 'graphite', .01, 'plintheF'); box(.54, .08, .46, X3, B + 2.0, -.86, 'graphite', .01, 'coiffeF'); box(.52, .07, .44, X3, B + 1.8, -.86, A, 0, 'bandeF')
+    for dx in (-.14, .14): box(.06, .95, .05, X3 + dx, 1.2, -.63, 'acierC', 0, 'glissiere')
+    t = vide('Fraiseuse', X3, 1.7, 0)
+    for o in (box(.4, .36, .16, X3, 1.6, -.54, 'graphite', .01, 'chariot'), box(.36, .3, .62, X3, 1.63, -.16, 'jaune', .02, 'tete'), cyl(.13, .26, X3, 1.93, 0, 'coqueF', 18, .01, 'moteurBroche')): enfant(o, t)
+    br = vide('Broche', X3, 1.5, 0); enfant(cyl(.08, .14, X3, 1.5, 0, 'acierC', 14, 0, 'mandrin'), br)
+    for a in (0, math.pi / 2): enfant(box(.2, .12, .035, X3, 1.4, 0, 'graphite', 0, 'fraise', ry=a), br)
+    enfant(br, t)
+    # E. transfert : deux barres à doigts, posées sur leurs patins
+    for sg, nom in ((1, 'BarreA'), (-1, 'BarreB')):
+        e = vide(nom, 0, 0, 0); z = .42 * sg
+        enfant(box(3.7, .07, .07, -.55, 1.01, z, 'jaune', 0, 'barre'), e)
+        for x in ASM_X:
+            for dx in (-.07, .07): enfant(box(.05, .05, .1, x + dx, 1.015, z - .08 * sg, 'graphite', 0, 'doigt'), e)
+        for x in (-.75, -.05, .65): box(.1, .06, .14, x, yb, z, 'graphite', 0, 'patin')
+    # F. pièces : lingot, ébauche pressée, engrenage fini
+    for k, x in ((0, X0), (1, X1)): enfant(box(.22, .09, .37, x, yp, 0, 'acierC', .01, 'lingot'), vide('Lingot%d' % k, x, yp, 0))
+    for k, x in ((1, X1), (2, X2), (3, X3)): enfant(cyl(.19, .05, x, yp, 0, 'acierC', 24, .008, 'galette'), vide('Ebauche%d' % k, x, yp, 0))
+    pc = vide('Piece3', X3, yp, 0); enfant(cyl(.15, .045, X3, yp, 0, 'acierC', 24, .006, 'roue'), pc); enfant(cyl(.055, .05, X3, yp, 0, 'noir', 14, 0, 'alesage'), pc)
+    for k in range(10): a = k * math.pi / 5; enfant(box(.07, .05, .05, X3 + .165 * math.cos(a), yp, .165 * math.sin(a), 'acierC', 0, 'dent', ry=-a), pc)
+    # G. autour : chutes de métal, matrices de rechange, pupitre, armoire, air comprimé
+    enveloppe([(X3 - .22, .86, .5), (X3 + .22, .86, .5), (X3 - .22, .62, .98), (X3 + .22, .62, .98), (X3 - .22, .82, .5), (X3 + .22, .82, .5), (X3 - .22, .58, .98), (X3 + .22, .58, .98)], 'coqueF', 'glissoire')
+    box(.72, .06, .6, X3, B, 1.3, 'jaune', 0, 'fondBac')
+    for dz in (-.3, .3): box(.76, .37, .04, X3, B, 1.3 + dz, 'jaune', 0, 'paroiBac')
+    for dx in (-.36, .36): box(.04, .36, .57, X3 + dx * .97, B, 1.3, 'jaune', 0, 'paroiBac')
+    box(.66, .2, .54, X3, B + .06, 1.3, 'acierC', .06, 'copeaux')
+    rx, rz = -.4, 1.95
+    for x in (-.85, .85): box(.07, .8, .5, rx + x, B, rz, 'graphite', 0, 'montantR')
+    for y in (.12, .5): box(1.7, .05, .48, rx, B + y, rz, 'graphite', 0, 'tabletteR')
+    for k in range(3):
+        for y in (.17, .55): box(.4, .2, .38, rx - .54 + k * .54, B + y, rz, ('acierC', 'coqueF')[(k + (y > .3)) % 2], .01, 'matriceR')
+    box(.5, .8, .4, -2.1, B, 1.5, 'coqueF', .02, 'pupitre'); poutre((-2.1, B + .82, 1.42), (-2.1, B + 1.1, 1.3), .5, .06, 'graphite', 'ecranDos'); box(.4, .03, .2, -2.1, B + .8, 1.58, 'graphite', 0, 'clavier')
+    ax, az = -1.9, -1.75
+    box(1.3, 1.5, .6, ax, B, az, 'coqueF', .03, 'armoire'); box(1.34, .07, .64, ax, B + 1.5, az, 'graphite', .01, 'toitArmoire')
+    for dx in (-.32, .32): box(.56, 1.2, .03, ax + dx, B + .16, az - .31, 'coque', .01, 'porteArmoire')
+    conduite([(ax + .4, B + 1.55, az), (ax + .4, 2.8, az), (X1 - .3, 2.8, az), (X1 - .3, 2.8, -.79)], .05, 'graphite', 'cablePresse')
+    conduite([(mx, 3.1, -.5), (mx, my, -.5), (mx, my, -.1)], .05, 'graphite', 'cableMoteur')
+    cx, cz = 1.0, -1.85
+    cyl(.3, 1.3, cx - .65, B + .42, cz, 'coque', 22, .06, 'reservoir', 'x')
+    for dx in (-.4, .4): box(.1, .2, .5, cx + dx, B, cz, 'graphite', 0, 'berceau')
+    box(.7, .1, .4, cx, B + .7, cz, 'graphite', .01, 'platine'); cyl(.16, .4, cx - .3, B + .95, cz, 'coqueF', 16, .01, 'moteurC', 'x'); box(.24, .3, .3, cx + .22, B + .8, cz, A, .02, 'compresseur')
+    conduite([(cx, B + .42, cz + .25), (cx, B + .42, -1.06)], .045, 'acierC', 'airFraiseuse')
+    conduite([(cx - .62, B + .42, cz), (X2 - .02, B + .42, cz), (X2 - .02, B + .42, -.49)], .045, 'acierC', 'airTransfert')
+
+
 MODELES = {
+    'assembleuse1-bloc': (n_assembleuse1_bloc, dict(taille=1024, relief=False)),
     'fonderie': (n_fonderie, dict(taille=2048, relief=True)),
     'fonderie-bloc': (n_fonderie_bloc, dict(taille=1024, relief=False)),
     'laboratoire': (n_laboratoire, dict(taille=2048, relief=True)),
