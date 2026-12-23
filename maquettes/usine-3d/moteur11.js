@@ -720,7 +720,7 @@ const EQUIPE_BAT={
   site(o,anim){const Y=.57;anim.cabines=[];
     const E=anim.etapes={pieds:[],haut:[],halo:[]};for(let i=0;i<3;i++){const g=pose('sk:structure_diagonal',3.64,3.64,0,i*3.6,0);o.add(g);E.pieds.push(g);}   // pied renforcé
     for(const a of [0,1,2,3]){const q=new THREE.Group();q.rotation.y=a*Math.PI/2;o.add(q);
-      for(let i=0;i<4;i++){const c=clone('fk:conveyor-stripe-sides');const p=new THREE.Group();p.position.set(0,Y,6.6-i);c.position.set(0,0,0);c.rotation.y=0;p.add(c);const b=new THREE.Mesh(geoBande(2,0),MAT_BANDE);p.add(b);q.add(p);}
+      for(let i=0;i<4;i++){const p=new THREE.Group();p.position.set(0,Y,6.6-i);p.add(tapisDroit(0,true,i<3));const b=new THREE.Mesh(geoBande(2,0),MAT_BANDE);p.add(b);q.add(p);}
       const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,86,.16),mat3(0x5a5d70));rail.position.set(0,43+Y,2.02);q.add(rail);E.haut.push(rail);
       const cab=pose('sk:monorail_trainBox',1.3,1.5,0,0,2.85);q.add(cab);E.haut.push(cab);const caisse=pose('fk:box-large',.62,.62,0,Y+.42,6.8);q.add(caisse);E.haut.push(caisse);
       anim.cabines.push({cab,caisse,t0:a*5.5});
