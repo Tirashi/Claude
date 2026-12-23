@@ -443,7 +443,8 @@ function icone(){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ICT.manq
 // étiquettes (noms des bâtiments)
 const etiqEl=document.getElementById('etiq');let etiqOn=false,debitOn=false;const etiqs=[];
 function etiquette(b){const d=document.createElement('div');etiqEl.appendChild(d);etiqs.push({b,d});b.etiq=d;}
-function cable(a,b,y,r0,S_){const S=S_,n=12;for(let i=0;i<n;i++){const p=k=>[a[0]+(b[0]-a[0])*k,y-Math.sin(k*Math.PI)*Math.hypot(a[0]-b[0],a[1]-b[1])*.045,a[1]+(b[1]-a[1])*k];entre(S,p(i/n),p((i+1)/n),r0||.025,CO.noir,4);}}
+const FILS_PY=[[4.34,-1.5],[4.34,1.5],[5.24,-1.9],[5.24,1.9],[6.14,-1.3],[6.14,1.3]];   // sous les isolateurs du pylône
+function cable(a,b,y,r0,S_,y2){const S=S_,n=12;if(y2==null)y2=y;for(let i=0;i<n;i++){const p=k=>[a[0]+(b[0]-a[0])*k,y+(y2-y)*k-Math.sin(k*Math.PI)*Math.hypot(a[0]-b[0],a[1]-b[1])*.045,a[1]+(b[1]-a[1])*k];entre(S,p(i/n),p((i+1)/n),r0||.025,CO.noir,4);}}
 const _p=new THREE.Vector3();let etiqT=0;
 function majEtiquettes(){const on=etiqOn||debitOn;etiqEl.style.display=on?'block':'none';if(!on)return;const neuf=performance.now()-etiqT>400;if(neuf)etiqT=performance.now();
   for(const e of etiqs){const b=e.b,h=debitOn?texteDebit(b):null;_p.set(b.x+b.w/2,b.haut+(debitOn?.2:.4),b.z+b.h/2).project(cam);const vis=(!debitOn||h)&&_p.z<1&&Math.abs(_p.x)<1.1&&Math.abs(_p.y)<1.1&&vue.dist<(debitOn?150:110);
@@ -554,24 +555,27 @@ function majFumee(dt){for(const f of FUM){if(!f.s.visible)continue;f.age+=dt;con
   f.s.position.x+=f.vx*dt;f.s.position.y+=f.vy*dt*(1-k*.6);f.s.position.z+=f.vz*dt;const t=f.taille*(1+k*2.6);f.s.scale.set(t,t,1);f.s.material.opacity=.55*(1-k)*Math.min(1,k*6);}}
 
 // ---------------------------------------------------------------- courant : les poteaux se relient entre eux à 12 cases et servent ce qui est à 6 cases
-let temps=0,RSALE=true;const RESEAUX=[],LIEN=12,DESSERT=6;let energie={offre:0,demande:0,k:1},COURANT_LIBRE=false;const FILS_G=new THREE.Group();S.add(FILS_G);
+let temps=0,RSALE=true;const RESEAUX=[],LIEN=12,DESSERT=6,PORTEUR={poteau:12,pylone:30};let energie={offre:0,demande:0,k:1},COURANT_LIBRE=false;const FILS_G=new THREE.Group();S.add(FILS_G);
 const KW={foreuse:3,fonderie:4,asm1:4,cim:4,lab:4},SOURCE={eol:5,solaire:9};
 const BONUS={eol:1,foreuse:1,cap:0,meteo:1,releve:1,relais:1,horloge:1,veille:1};   // récompenses des contrats
+const estPoteau=b=>!!PORTEUR[b.t],centreP=b=>[b.x+b.w/2,b.z+b.h/2],ecartP=(b,p)=>ecart(b,...centreP(p)),portee2=(a,b)=>Math.min(PORTEUR[a.t],PORTEUR[b.t]);   // un pylône relie un autre pylône à 30 cases, un poteau à 12
 const ecart=(b,x,z)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.z-z,0,z-b.z-b.h));
 // deux emprises collées, ou séparées d'une case au plus
 const colles=(a,b)=>Math.max(a.x-b.x-b.w,b.x-a.x-a.w)<=1&&Math.max(a.z-b.z-b.h,b.z-a.z-a.h)<=1;
 // Un seul réseau par ensemble relié : poteau à poteau (12 cases), poteau à tout ce qu'il dessert (6 cases), et source à ce qui la touche.
-function majReseaux(){if(!RSALE)return;RSALE=false;ESALE=true;const V=bats.filter(b=>b.pret&&(b.t=='poteau'||KW[b.t]||SOURCE[b.t])),L=V.filter(b=>b.t=='poteau');for(const c of [...FILS_G.children]){FILS_G.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+function majReseaux(){if(!RSALE)return;RSALE=false;ESALE=true;const V=bats.filter(b=>b.pret&&(estPoteau(b)||KW[b.t]||SOURCE[b.t])),L=V.filter(estPoteau);for(const c of [...FILS_G.children]){FILS_G.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   const f=new Map(V.map(b=>[b,b])),rac=a=>{while(f.get(a)!=a)a=f.get(a);return a;},unit=(a,b)=>{a=rac(a);b=rac(b);if(a==b)return false;f.set(a,b);return true;};
-  const E=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const d=Math.hypot(L[i].x-L[j].x,L[i].z-L[j].z);if(d<=LIEN)E.push([d,L[i],L[j]]);}E.sort((a,b)=>a[0]-b[0]);
-  const T=[],dirs=new Map(L.map(b=>[b,[0,0]]));for(const [,A,B] of E){if(!unit(A,B))continue;T.push([A,B]);const a=2*Math.atan2(B.z-A.z,B.x-A.x);for(const q of [A,B]){const v=dirs.get(q);v[0]+=Math.cos(a);v[1]+=Math.sin(a);}}
+  const E=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const [ax,az]=centreP(L[i]),[bx_,bz]=centreP(L[j]),d=Math.hypot(ax-bx_,az-bz);if(d<=portee2(L[i],L[j]))E.push([d,L[i],L[j]]);}E.sort((a,b)=>a[0]-b[0]);
+  const T=[],dirs=new Map(L.map(b=>[b,[0,0]]));for(const [,A,B] of E){if(!unit(A,B))continue;T.push([A,B]);const ca=centreP(A),cb=centreP(B),a=2*Math.atan2(cb[1]-ca[1],cb[0]-ca[0]);for(const q of [A,B]){const v=dirs.get(q);v[0]+=Math.cos(a);v[1]+=Math.sin(a);}}
   // la traverse de chaque poteau se tourne en travers de la direction moyenne de ses câbles ; un câble part toujours d'un isolateur
   const tours=[Math.PI,Math.PI/2,0,-Math.PI/2];for(const b of L){const [c,s]=dirs.get(b),g=c||s?-(Math.atan2(s,c)/2+Math.PI/2):b.obj.rotation.y+tours[b.d];b.ux=[Math.cos(g),-Math.sin(g)];b.obj.rotation.y=g-tours[b.d];}
-  const q=new THREE.Group(),iso=(b,l)=>[b.x+.5+b.ux[0]*l,b.z+.5+b.ux[1]*l],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  for(const [A,B] of T){const s=dist(iso(A,.5),iso(B,.5))+dist(iso(A,-.5),iso(B,-.5))<=dist(iso(A,.5),iso(B,-.5))+dist(iso(A,-.5),iso(B,.5))?1:-1;for(const [y,l] of FILS)cable(iso(A,l),iso(B,l*s),y,.018,q);}
+  const q=new THREE.Group(),iso=(b,l)=>{const [x,z]=centreP(b);return [x+b.ux[0]*l,z+b.ux[1]*l];},dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  for(const [A,B] of T){const s=dist(iso(A,.5),iso(B,.5))+dist(iso(A,-.5),iso(B,-.5))<=dist(iso(A,.5),iso(B,-.5))+dist(iso(A,-.5),iso(B,.5))?1:-1;
+    if(A.t==B.t)for(const [y,l] of A.t=='pylone'?FILS_PY:FILS)cable(iso(A,l),iso(B,l*s),y,A.t=='pylone'?.026:.018,q);
+    else{const h=A.t=='pylone';for(const l of [-.5,.5]){const p=l*3;cable(iso(A,h?p:l),iso(B,(h?l:p)*s),h?FILS_PY[0][0]:FILS[0][0],.02,q,h?FILS[0][0]:FILS_PY[0][0]);}}}
   if(q.children.length){soude(q);FILS_G.add(q);}
-  for(const b of V){if(b.t!='poteau')for(const p of L)if(ecart(b,p.x+.5,p.z+.5)<=DESSERT)unit(b,p);}
-  const Q=V.filter(b=>SOURCE[b.t]);for(const a of Q)for(const b of V)if(a!=b&&b.t!='poteau'&&colles(a,b))unit(a,b);
+  for(const b of V){if(!estPoteau(b))for(const p of L)if(ecartP(b,p)<=DESSERT)unit(b,p);}
+  const Q=V.filter(b=>SOURCE[b.t]);for(const a of Q)for(const b of V)if(a!=b&&!estPoteau(b)&&colles(a,b))unit(a,b);
   RESEAUX.length=0;const par=new Map();for(const b of bats)b.net=null;for(const b of V){const k=rac(b);let n=par.get(k);if(!n)par.set(k,n={offre:0,demande:0,k:0,nb:0,src:0});n.nb++;if(SOURCE[b.t])n.src++;b.net=n;}
   for(const b of V)if(KW[b.t]&&b.net.nb==1)b.net=null;RESEAUX.push(...par.values());COUV_SALE=true;}
 let COUV_SALE=false;
@@ -664,6 +668,10 @@ function teinte(o,col){o.traverse(m=>{if(!m.isMesh||!m.material.map)return;const
   m.material=TEINTES[k];});return o;}
 const PADS=[-2.6,0,2.6],PLACES=[];for(let y=0;y<3;y++)for(let j=0;j<4;j++)for(let i=0;i<2;i++)PLACES.push([-3.45+i*1.0,y*.55,-3.35+j*.98]);
 const DECK=2.62;   // hauteur du pont d'envol des tours logistiques
+// la tête de la tour : là où s'accrochera le câble
+function modeleTete(){const t=new THREE.Group();t.add(pose('sk:platform_large',11,11,0,0,0),pose('sk:hangar_smallA',3.6,3.6,-2.4,.3,-2.4),pose('sk:satelliteDish_large',4,4,2.6,.3,2.6),pose('sk:machine_generatorLarge',3,3,2.8,.3,-2.6),pose('sk:structure_detailed',2.6,2.6,-2.4,.3,2.6));
+  for(const [x,z] of [[5,5],[-5,5],[5,-5],[-5,-5]]){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,color:0xffc46a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,.5,z);m.scale.set(3,3,1);t.add(m);}
+  return t;}
 const EQUIPE_BAT={
   separ(o){o.add(modeleNoeud('separ'));},fusion_t(o){o.add(modeleNoeud('fusion_t'));},
   // foreuse : un trépan d'engrenages empilés qui descend dans le gisement en tournant, sous un chevalement
@@ -733,7 +741,9 @@ const EQUIPE_BAT={
     const H=9.5;anim.halo6=[];for(let i=0;i<6;i++){const g=new THREE.TorusGeometry(5,.3,6,8,Math.PI/3*.88);const m=new THREE.Mesh(g,mat3(i<1?0xffb23e:0x8b90a6,{emissive:0xff9a20,emissiveIntensity:0,flatShading:true}));m.rotation.set(-Math.PI/2,0,i*Math.PI/3-Math.PI/2);m.position.y=H;m.castShadow=true;o.add(m);anim.halo6.push(m.material);E.halo.push(m);}
     for(let a=0;a<4;a++){const b=new THREE.Mesh(new THREE.BoxGeometry(3.2,.22,.22),mat3(0xe9e9ee));const w=a*Math.PI/2+Math.PI/4;b.position.set(Math.cos(w)*3.5,H,Math.sin(w)*3.5);b.rotation.y=-w;b.castShadow=true;o.add(b);E.halo.push(b);}
     anim.feux=[];for(let i=1;i<9;i++)for(const [x,z] of [[1.8,1.8],[-1.8,-1.8]]){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,color:0xff6a50,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,i*10.5,z);m.scale.set(1.5,1.5,1);o.add(m);anim.feux.push(m.material);E.haut.push(m);}
-    E.tour=[];for(let i=0;i<5;i++){const g=pose('sk:structure_detailed',3.6,3.6,0,10.8+i*3.55,0);g.visible=false;o.add(g);E.tour.push(g);}}};
+    E.tour=[];for(let i=0;i<5;i++){const g=pose('sk:structure_detailed',3.6,3.6,0,10.8+i*3.55,0);g.visible=false;o.add(g);E.tour.push(g);}
+    E.haute=[];for(let i=0;i<5;i++){const g=pose('sk:structure_detailed',3.6,3.6,0,28.55+i*3.55,0);g.userData.y=28.55+i*3.55;E.haute.push(g);}
+    const t=modeleTete();t.userData.y=46.3;E.haute.push(t);for(const g of E.haute){g.visible=false;o.add(g);}}};
 // aire de stockage de cette maquette : le portique roule au-dessus de la ressource empilée (majTas)
 Object.assign(BATIMENTS,{stock(o,anim){for(const z of [-1.72,1.72])bx(o,4.8,.07,.12,0,0,z,CO.fonce);
     bx(o,4.3,.03,2.95,0,.005,0,CO.gris);for(const x of [-2.12,2.12])bx(o,.08,.22,2.9,x,.02,0,CO.jaune);for(const z of [-1.45,1.45])bx(o,4.3,.22,.08,0,.02,z,CO.jaune);const X=[-1.75];
@@ -755,7 +765,10 @@ function majPort(b,u,dt){const k=portActif()?1:0;b.tPort=(b.tPort||0)+dt*k;const
 // fondations : le pied monte par tiers, puis les bras du halo ; la phase livrée, son segment s'allume et la tour sort de terre
 function majAscenseur(b,u,dt){const E=u.etapes,fini=phaseFinie(),p=fini?1:avancePhase();E.pieds.forEach((g,i)=>g.visible=p>=(i+1)*.27);E.halo.forEach(g=>g.visible=p>=.95);for(const g of E.haut)g.visible=false;
   u.halo6[0].emissiveIntensity=fini?.5+.35*Math.sin(temps*1.6):0;
-  if(P.phase.no)u.halo6[1].emissiveIntensity=P.phase.fin2?.5+.35*Math.sin(temps*1.6+1):avancePhase()*.3;
+  const no=P.phase.no||0;for(let i=1;i<3;i++){const m=u.halo6[i],ok=i<no||!!P.phase.fin3;m.emissiveIntensity=ok?.5+.35*Math.sin(temps*1.6+i):i==no?avancePhase()*.3:0;if(ok&&!m.livre){m.livre=1;m.color.copy(u.halo6[0].color);}}
+  // phase 3 : la tour monte avec les livraisons, la tête se pose quand tout y est
+  const N=E.haute.length,h=P.phase.fin3?N:no==2?Math.floor(avancePhase()*(N-1)):0;b.tHaute=b.tHaute==null?h:Math.min(h,b.tHaute+dt*.8);
+  E.haute.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tHaute-i));g.visible=k>0;g.position.y=g.userData.y-(1-lisse(k))*(i<N-1?3.4:-9);});
   b.tTour=fini?(b.tTour||0)+dt:0;E.tour.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tTour/1.6-i));g.visible=k>0;g.position.y=10.8+i*3.55-(1-lisse(k))*3.4;});}
 const VERT=new THREE.Color(0x4dff88),ORANGE=new THREE.Color(0xffa030),ROUGE=new THREE.Color(0xff4030);
 function majForeuse(b,u,dt){const F=u.foret,k=b.k,va=b.actif;b.regime=(b.regime||0)+((va?k:0)-(b.regime||0))*Math.min(1,dt*2);

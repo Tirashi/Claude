@@ -60,13 +60,13 @@ const coinGroupe=(G,x,z)=>[x-Math.floor((G.w-1)/2),z-Math.floor((G.h-1)/2)];
 // rouge : la place est prise ; orange : foreuse sans gisement, laissée de côté ; deja : la même pièce est déjà là
 function controle(G,ox,oz){const libres=new Set(DEPLACE?DEPLACE.L.flatMap(q=>q.o.vers?[q.o,q.o.vers]:[q.o]):[]),R_={rouge:[],orange:[],deja:new Set(),saute:new Set()};
   const occ_=(x,z)=>{const o=occupe.get(cle(x,z));return o&&o.type!='arbre'&&!libres.has(o)?o:null;},sous=new Set();for(const b of tapis.values())if(b.noeud=='pont'&&!libres.has(b))for(let i=1;i<b.long;i++)sous.add(cle(b.x+DX[b.d]*i,b.z+DZ[b.d]*i));
-  for(const q of G.L){const x=ox+q.x,z=oz+q.z,la=occ_(x,z);if(la&&genre(la)==q.k&&la.x==x&&la.z==z&&(la.d==q.d||q.k=='poteau')&&(!q.L||la.long+1==q.L)){R_.deja.add(q);continue;}
+  for(const q of G.L){const x=ox+q.x,z=oz+q.z,la=occ_(x,z);if(la&&genre(la)==q.k&&la.x==x&&la.z==z&&(la.d==q.d||PORTEUR[q.k])&&(!q.L||la.long+1==q.L)){R_.deja.add(q);continue;}
     if(q.L){for(let i=0;i<q.L;i++){const a=x+DX[q.d]*i,c=z+DZ[q.d]*i,o=occ_(a,c),bout=!i||i==q.L-1;if(bout?!terre(a,c)||o:o&&o.type!='tapis')R_.rouge.push([a,c]);}continue;}
     let mal=0;for(let j=0;j<q.h;j++)for(let i=0;i<q.w;i++)if(!terre(x+i,z+j)||occ_(x+i,z+j)||(q.bat&&q.k!='conduite'||q.k=='bras')&&sous.has(cle(x+i,z+j))){mal=1;R_.rouge.push([x+i,z+j]);}
     if(!mal&&q.k=='pompe'&&!rive(x,z,q.d))R_.rouge.push([x+1,z+1]);
     if(!mal&&q.bat&&TYPES[q.k].foreuse&&surGisement(x,z,q.w,q.h)<q.w*q.h/2){R_.saute.add(q);for(let j=0;j<q.h;j++)for(let i=0;i<q.w;i++)R_.orange.push([x+i,z+j]);}}
   return R_;}
-function relieGroupe(G,ox,oz){if(!G.L.some(q=>KW[q.k])||G.L.some(q=>SOURCE[q.k]))return true;const V=bats.filter(b=>b.t=='poteau'&&!(DEPLACE&&DEPLACE.L.some(q=>q.o==b)));return G.L.some(q=>q.k=='poteau'?V.some(b=>Math.hypot(b.x-ox-q.x,b.z-oz-q.z)<=LIEN):KW[q.k]&&V.some(b=>ecart({x:ox+q.x,z:oz+q.z,w:q.w,h:q.h},b.x+.5,b.z+.5)<=DESSERT));}
+function relieGroupe(G,ox,oz){if(!G.L.some(q=>KW[q.k])||G.L.some(q=>SOURCE[q.k]))return true;const V=bats.filter(b=>estPoteau(b)&&!(DEPLACE&&DEPLACE.L.some(q=>q.o==b)));return G.L.some(q=>PORTEUR[q.k]?V.some(b=>{const [x,z]=centreP(b),e=TYPES[q.k].w/2;return Math.hypot(x-ox-q.x-e,z-oz-q.z-e)<=Math.min(PORTEUR[q.k],PORTEUR[b.t]);}):KW[q.k]&&V.some(b=>ecart({x:ox+q.x,z:oz+q.z,w:q.w,h:q.h},...centreP(b))<=DESSERT));}
 function survolGroupe(x,z){const G=fantome.userData.G,[ox,oz]=coinGroupe(G,x,z),C=controle(G,ox,oz),M=new THREE.Matrix4();fantome.position.set(ox,0,oz);
   for(const k of ['rouge','orange']){const m=fantome.userData[k];m.count=Math.min(C[k].length,m.instanceMatrix.count);for(let i=0;i<m.count;i++){M.makeTranslation(C[k][i][0]-ox+.5,.56,C[k][i][1]-oz+.5);m.setMatrixAt(i,M);}m.instanceMatrix.needsUpdate=true;}
   const reste=G.L.filter(q=>!C.deja.has(q)&&!C.saute.has(q)),al=t=>`<div style="color:#ffb59f">${t}</div>`;

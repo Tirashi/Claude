@@ -1,11 +1,12 @@
 // Fabrique les points de départ des parties d'essai de l'usine 3D (menu « Essais ») :
-//   node outils/usine-essais.js            joue toute la partie automatique (demo11.js) et garde l'usine à chaque étape (3 min environ)
+//   node outils/usine-essais.js            joue toute la partie automatique (demo11.js) et garde l'usine à chaque étape (9 min environ)
+//   node outils/usine-essais.js palier3    rejoue seulement le palier 3, à partir du point « Début du palier 3 »
 //   node outils/usine-essais.js tours      refait seulement le point « Tours logistiques », à partir du point « Palier 2 terminé »
 // À relancer quand la partie automatique, les coûts ou les recettes changent. Écrit maquettes/usine-3d/points11.js
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),zlib=require('zlib');
 const RACINE=path.join(__dirname,'..'),SORTIE=path.join(RACINE,'maquettes/usine-3d/points11.js');
 // chapitre de la partie automatique -> point de départ
-const CHAPITRES={'usine':'base','port trouvé':'port','fin':'cuivre','fusée prête':'fusee','fioles II':'fioles','vapeur en marche':'vapeur','ascenseur 2':'ancrage','fin 2':'fin'};
+const CHAPITRES={'usine':'base','port trouvé':'port','fin':'cuivre','fusée prête':'fusee','fioles II':'fioles','vapeur en marche':'vapeur','ascenseur 2':'ancrage','fin 2':'fin','premières poutres':'acier','fioles III':'silicium','fin 3':'tour'};
 const TYPES={html:'text/html',js:'text/javascript',woff2:'font/woff2',png:'image/png'};
 const serre=t=>zlib.deflateRawSync(Buffer.from(t),{level:9}).toString('base64'),ouvre=t=>zlib.inflateRawSync(Buffer.from(t,'base64')).toString();
 const lit=()=>{const m=fs.existsSync(SORTIE)&&fs.readFileSync(SORTIE,'utf8').match(/=(\{[^]*\});/);return m?JSON.parse(m[1]):{};};
@@ -15,17 +16,17 @@ const ecrit=o=>fs.writeFileSync(SORTIE,"// Fabriqué par outils/usine-essais.js 
   await new Promise(r=>srv.on('listening',r));const URL_=`http://localhost:${srv.address().port}/maquettes/usine-3d-11.html`;
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),points=lit();let erreurs=0;
   const page=async()=>{const p=await b.newPage({viewport:{width:1366,height:768}});p.on('pageerror',e=>{erreurs++;console.log('ERREUR',e.message);});return p;};
-  if(process.argv[2]!='tours'){
-    const p=await page();
+  const P3=process.argv[2]=='palier3';if(process.argv[2]!='tours'){
+    const p=await page();if(P3)await p.addInitScript(t=>{if(!sessionStorage.getItem('usine11.mode')){sessionStorage.setItem('usine11.mode','essai');localStorage.setItem('usine11.essai',t);}},ouvre(points.fin));
     // horloge factice : une image vaut toujours 50 ms, et rien n'est dessiné
-    await p.addInitScript(()=>{sessionStorage.setItem('usine11.demo','1');let gr=7;Math.random=()=>{gr=(gr*16807)%2147483647;return gr/2147483647;};let t=0,q=[];performance.now=()=>t;window.requestAnimationFrame=f=>{q.push(f);return q.length;};
+    await p.addInitScript(P3=>{if(!P3)sessionStorage.setItem('usine11.demo','1');let gr=7;Math.random=()=>{gr=(gr*16807)%2147483647;return gr/2147483647;};let t=0,q=[];performance.now=()=>t;window.requestAnimationFrame=f=>{q.push(f);return q.length;};
       const vST=window.setTimeout.bind(window),vCT=window.clearTimeout.bind(window),M=new Map();let id=1e6;window.setTimeout=(f,d,...a)=>{if(!window.__faux||typeof f!='function')return vST(f,d,...a);M.set(++id,[t+(d||0),f,a]);return id;};window.clearTimeout=i=>{if(!M.delete(i))vCT(i);};
-      window.__pas=()=>{t+=50;for(const [i,[g,f,a]] of [...M])if(g<=t){M.delete(i);f(...a);}const l=q;q=[];l.forEach(f=>f(t));};});
+      window.__pas=()=>{t+=50;for(const [i,[g,f,a]] of [...M])if(g<=t){M.delete(i);f(...a);}const l=q;q=[];l.forEach(f=>f(t));};},P3);
     await p.goto(URL_);await p.waitForFunction('window.__usine11',null,{polling:200,timeout:60000});
-    await p.evaluate(C=>{R.render=()=>{};R.setPixelRatio(1);window.__faux=true;window.__points={};const vrai=JOURNAL_DEMO.push;JOURNAL_DEMO.push=function(t){const n=String(t).split(' : ')[0];if(C[n]&&!__points[C[n]])__points[C[n]]=photo();return vrai.call(this,t);};},CHAPITRES);
-    for(let n=0,fini=false;!fini;n+=100){if(n>40000)throw Error('la partie automatique ne finit pas');
+    await p.evaluate(C=>{R.render=()=>{};R.setPixelRatio(1);window.__faux=true;window.__points={};const vrai=JOURNAL_DEMO.push;JOURNAL_DEMO.push=function(t){const n=String(t).split(' : ')[0];if(C[n]&&!__points[C[n]])__points[C[n]]=photo();return vrai.call(this,t);};},CHAPITRES);if(P3)await p.evaluate(()=>{joueDemo(3);});
+    for(let n=0,fini=false;!fini;n+=100){if(n>80000)throw Error('la partie automatique ne finit pas');
       fini=await p.evaluate(async()=>{for(let i=0;i<100;i++){__pas();await new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});}return JOURNAL_DEMO.includes('FINI');});}
-    const faits=await p.evaluate(()=>__points);for(const n in CHAPITRES){const id=CHAPITRES[n];if(!faits[id])throw Error('étape absente : '+n);points[id]=serre(faits[id]);console.log(id,faits[id].length,'->',points[id].length);}
+    const faits=await p.evaluate(()=>__points);for(const l of await p.evaluate(()=>JOURNAL_DEMO.filter(t=>/refusé|pas posé|absent|trop longue|rien à vider|ERREUR/.test(t))))console.log('À VOIR',l);for(const n in CHAPITRES){const id=CHAPITRES[n];if(!faits[id]&&P3&&points[id])continue;if(!faits[id])throw Error('étape absente : '+n);points[id]=serre(faits[id]);console.log(id,faits[id].length,'->',points[id].length);}
     ecrit(points);await p.close();}
   if(points.fin){const p=await page();await p.addInitScript(t=>{localStorage.setItem('usine11.partie',t);},ouvre(points.fin));await p.goto(URL_);await p.waitForFunction('window.__usine11',null,{polling:200,timeout:60000});
     // deux tours : la première contre un second hangar, l'autre à l'ouest de l'île, qui nourrit un pas de tir

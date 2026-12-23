@@ -25,7 +25,7 @@ function pieceTour(a,c,dst){if(estTour(dst))return null;const S_=sortesTour(c),L
 const sortDeTour=a=>estTour(cible(a,'ar')),doitChoisir=a=>{if(a.prend||!sortDeTour(a))return false;const o=occupe.get(cle(a.x+DX[a.d]*(a.av||1),a.z+DZ[a.d]*(a.av||1)));return (!o||o.type!='bat')&&sortesTour(cible(a,'ar')).length!=1;};
 function rendHangar(t,n){if(n>0&&MAT.includes(t)){P.stock[t]=(P.stock[t]||0)+n;entreIci(HANGAR,t,n);}}
 function basculeDemande(b,t){b.dem=b.dem||[];const i=b.dem.indexOf(t);if(i>=0)b.dem.splice(i,1);else if(!demande(b,t)&&!(b.stock[t]>0)&&sortesTour(b).length>=SORTES_TOUR)message('6 sortes au plus par tour');else b.dem.push(t);}
-const PRESETS_TOUR=[['fusee','Pour la fusée',()=>ouvert('tir')?Object.keys(P.rech.faites.constel?FUSEE2:FUSEE):[]],['asc','Pour l\'ascenseur',()=>P.phase.fin2?[]:Object.keys(PHASE)]];
+const PRESETS_TOUR=[['fusee','Pour la fusée',()=>ouvert('tir')?Object.keys(P.rech.faites.constel?FUSEE2:FUSEE):[]],['asc','Pour l\'ascenseur',()=>P.phase.fin3?[]:Object.keys(PHASE)]];
 function demandeTout(b,k){const L=PRESETS_TOUR.find(p=>p[0]==k)[2](),garde_=sortesTour(b).filter(t=>offre(b,t)>0&&!L.includes(t));if(garde_.length+L.length>SORTES_TOUR){message('Trop de sortes : vide d\'abord ce qu\'elle offre');return;}b.dem=[...L];}
 function videOffre(b){let n=0;for(const t in b.stock)if(!demande(b,t)&&b.stock[t]>0){rendHangar(t,b.stock[t]);n+=b.stock[t];b.stock[t]=0;}message(n+' pièces retirées de la tour');}
 const demandables=()=>Object.keys(ITEMS).filter(t=>t!='eau'&&(MAT.includes(t)||P.fait[t]>0));

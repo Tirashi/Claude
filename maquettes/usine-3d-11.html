@@ -56,14 +56,14 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 .tch{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 26px}.tch h3{grid-column:1/-1;margin:12px 0 2px;font-size:15px;color:#f6c445}.tch div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2d3441;padding:3px 0}.tch kbd{margin:0}
 .recs td:nth-child(n+3),.recs th:nth-child(n+3){text-align:left}.recs i{font-style:normal;color:#98a2b3}
 #charge{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:#20242c;z-index:9}
-#sel .garde.on{background:#f6c445;color:#1c1c22}
+#sel .deux{display:grid;grid-template-columns:1fr 1fr;gap:0 5px}#sel .deux .recette{padding:5px 6px;font-size:13px;line-height:1.15}#sel .garde.on{background:#f6c445;color:#1c1c22}
 .bts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.lg>div:first-child{min-width:190px}.bts.pt{justify-content:flex-start;padding:0 0 11px}.fcont .bts.pt button{background:rgba(255,255,255,.09);color:#dfe5ee}.lg>button{flex:none}
 #fen.on~#essai{display:none}#essai{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:54px;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:9px;background:#141821e6;color:#f6c445}#essai button{background:rgba(255,255,255,.12);color:#fff;border-radius:7px;padding:4px 10px}
 @media(max-width:1600px){#stE .sec{display:none}}
 @media(max-width:1320px){#menus .chs{display:none}#menus .lab small{max-width:150px;overflow:hidden;text-overflow:ellipsis}}@media(max-width:1180px){.cartes{grid-template-columns:repeat(3,1fr)}#carte{display:none}#bas{max-width:calc(100vw - 210px)}}@media(max-width:1180px){#outils{flex-wrap:wrap}}
 *{scrollbar-width:thin;scrollbar-color:#4b5567 transparent}
 @supports selector(::-webkit-scrollbar){*{scrollbar-width:auto;scrollbar-color:auto}::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{background:#4b5567;border-radius:8px;border:3px solid #1c212b}::-webkit-scrollbar-thumb:hover{background:#f6c445}}
-.fcont.large{width:min(1190px,100%)}.arbre{position:relative}.arbre svg{position:absolute;left:0;top:0;pointer-events:none}.arbre h3{position:absolute;margin:0!important;top:0}
+.fcont.large{width:min(1190px,100%)}.hautR{display:flex;justify-content:space-between;align-items:center;gap:20px}.hautR .onglets{margin:0;flex:none}.arbre{position:relative}.arbre svg{position:absolute;left:0;top:0;pointer-events:none}.arbre h3{position:absolute;margin:0!important;top:0}
 .nd{position:absolute;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:7px;align-content:center;align-items:center;background:#2a303c;border:2px solid transparent;border-radius:10px;padding:5px 9px 6px 6px;text-align:left;line-height:1.15}.nd:hover{background:#343b49}.nd>img{width:44px;height:44px}.nd b{font-size:14.5px}.nd em{grid-column:1/-1;font-style:normal;font-size:12.5px;color:#aab3c2;white-space:nowrap;margin-top:3px}.nd .ico{width:18px;height:18px;vertical-align:-5px}.nd .jauge{grid-column:1/-1;margin:4px 0 0;height:5px}
 .nd.faite{border-color:#58c27d}.nd.encours{border-color:#f6c445}.nd.file{border-color:#7db8f0}.nd.ferme{background:#232833;color:#8f99aa}.nd.ferme>img{opacity:.45}.nd i{position:absolute;right:-8px;top:-9px;min-width:21px;height:21px;border-radius:11px;background:#7db8f0;color:#14181f;font-style:normal;font-size:12.5px;display:grid;place-items:center}
 .porteP{position:absolute;display:grid;place-items:center;text-align:center;border:2px dashed #4b5567;border-radius:10px;color:#aab3c2;font-size:13px;line-height:1.25;padding:6px}.porteP.oui{border:2px solid #58c27d;color:#9fe58a}
@@ -103,6 +103,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 <script src="usine-3d/ciel11.js"></script>
 <script src="usine-3d/port11.js"></script>
 <script src="usine-3d/tours11.js"></script>
+<script src="usine-3d/palier3.js"></script>
 <script src="usine-3d/points11.js"></script>
 <script src="usine-3d/essais11.js"></script>
 <script src="usine-3d/mesure11.js"></script>

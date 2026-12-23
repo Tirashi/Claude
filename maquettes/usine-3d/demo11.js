@@ -3,7 +3,8 @@
 let DEMO=false;try{DEMO=!!sessionStorage.getItem('usine11.demo');sessionStorage.removeItem('usine11.demo');}catch(e){}
 function lanceDemo(){sauve();try{sessionStorage.setItem('usine11.demo','1');}catch(e){message('Ce navigateur bloque la démonstration');return;}location.reload();}
 const JOURNAL_DEMO=[];
-async function joueDemo(){
+// debut 3 : seulement le palier 3, à partir du point d'essai « fin » (sert à outils/usine-essais.js)
+async function joueDemo(debut){
   toile.setPointerCapture=()=>{};
   const div=(css,html)=>{const o=document.createElement('div');o.style.cssText=css;o.innerHTML=html||'';document.body.append(o);return o;};
   // un voile garde la souris du spectateur hors du jeu
@@ -41,6 +42,10 @@ async function joueDemo(){
   const calme=()=>!chantiers.length&&!PLANS.length;
   const chapitre=n=>note(n+' : '+JSON.stringify({t:Math.round(temps),st:MAT.map(m=>Math.floor(P.stock[m])),ch:chantiers.length,pl:PLANS.length,et:P.etape,kw:[Math.round(energie.demande),Math.round(energie.offre)],paq:P.fait.etudie||0,asc:P.phase.livre,port:P.port.livre}));
   place();await pause(1);
+  const vide_=async()=>{await lache();await camera(SITE.x+SITE.w/2,SITE.z+SITE.h/2,50);await surCase(SITE.x+2,SITE.z+2);await clic();await pause(.4);if(document.querySelector('#sel [data-a=vider]'))await bouton('#sel [data-a=vider]');else note('rien à vider');await pause(.3);await lache();};
+  const bras=async(l)=>{for(const q of l)await trait(...q);},sort=async(x,z,t,g)=>{await lache();await surCase(x,z);await clic();if(t)await bouton(`#sel [data-prend=${t}]`);if(g!=null)await bouton(`#sel [data-garde="${g}"]`);await pause(.3);await lache();};
+  const cherche=async(...l)=>{await bouton('#menus [data-f=rech]');for(const r of l){const g=PLACE_R[r][2]||0;if(palier()>2&&!document.querySelector(`[data-rech=${r}]`))await bouton(`[data-pr="${g}"]`);await bouton(`[data-rech=${r}]`);}await pause(1);await lache();},faite=r=>()=>!!P.rech.faites[r];
+  if(debut!=3){
   await dit('Une île vide, un hangar, un stock de départ. Je commence par le fer.');await camera(68,52,48);await bouton('#menus [data-v="2"]');
   await pose_('foreuse',58,46,1);await trait(60,47,76,47);
   await dit('Deux éoliennes, et des poteaux pour amener le courant.');await camera(70,58,52);await eol(66,62);await eol(58,62);for(const q of [[67,67],[74,67],[79,57],[77,49],[65,49]])await poteau(...q);await lache();
@@ -69,9 +74,6 @@ async function joueDemo(){
   await dit('Il reste à nourrir les fondations.',1);await camera(120,64,90,.3,.85);await attends(()=>avancePhase()>.85,60);await camera(150,62,60,.6,.6);await attends(()=>P.phase.faite,45);chapitre('fin');
   await dit('');await pause(4);if(fen)await lache();await camera(151,61,66,1.2,.5,4);await dit('Le palier 1 est terminé. Le cuivre, maintenant.');await pause(1.5);
   // ---------------------------------------------------------------- palier 2
-  const vide_=async()=>{await lache();await camera(SITE.x+SITE.w/2,SITE.z+SITE.h/2,50);await surCase(SITE.x+2,SITE.z+2);await clic();await pause(.4);if(document.querySelector('#sel [data-a=vider]'))await bouton('#sel [data-a=vider]');else note('rien à vider');await pause(.3);await lache();};
-  const bras=async(l)=>{for(const q of l)await trait(...q);},sort=async(x,z,t,g)=>{await lache();await surCase(x,z);await clic();if(t)await bouton(`#sel [data-prend=${t}]`);if(g!=null)await bouton(`#sel [data-garde="${g}"]`);await pause(.3);await lache();};
-  const cherche=async(...l)=>{await bouton('#menus [data-f=rech]');for(const r of l)await bouton(`[data-rech=${r}]`);await pause(1);await lache();},faite=r=>()=>!!P.rech.faites[r];
   await cherche('cuivre','verre','asm2');await dit('Le laboratoire a du travail. Tout coûte des plaques : je commence par en doubler la production.');
   await camera(70,32,46);await pose_('foreuse',63,28,1);await trait(64,29,67,24);for(const z of [22,28])await pose_('fonderie',69,z,1);await bras([[67,24,71,24],[67,29,71,29]]);await poteau(71,27);
   await camera(82,32,48);await trait(75,23,75,31);await trait(75,31,90,31);await trait(90,31,90,37);await trait(90,37,107,37);await trait(99,37,99,47);await bras([[71,24,75,24],[71,29,75,29]]);
@@ -91,7 +93,7 @@ async function joueDemo(){
   await dit('La fusée suivante est prête. Je prévois déjà la relève : elle partira quand le relais retombera.');await bouton('#menus [data-f=ciel]');await pause(1);if(!P.sat.file.includes('releve'))await bouton('[data-sat=releve]');await pause(1);await lache();
   await dit('Aimants : du fil par le haut, des lingots de fer par le bas. Les bras passent d\'une machine à l\'autre.');await camera(84,26,38);await pose_('asm2',78,24,1);await pose_('bras',80,23,2);await trait(80,31,80,27);await recette(80,26,'aimant');
   await dit('Ils descendent au hangar, par-dessus les lingots et les plaques.');await trait(85,26,85,33);await trait(80,27,85,27);await camera(88,42,52);await trait(89,33,89,60);await trait(85,33,89,33);await lache();chapitre('aimants');
-  await dit('Circuits : trois machines l\'une sur l\'autre, fil, circuits et plaques.');await camera(100,28,42);await pose_('asm2',95,24,1);await pose_('bras',97,23,2);await pose_('asm1',95,31,0);await pose_('bras',97,30,0);await trait(97,37,97,33);await camera(102,42,54);await trait(102,26,102,42);await trait(97,27,102,27);await trait(102,42,104,42);await trait(104,42,104,58);await trait(104,58,93,58);await lache();chapitre('circuits');
+  await dit('Circuits : trois machines l\'une sur l\'autre, fil, circuits et plaques.');await camera(100,28,42);await pose_('asm2',95,24,1);await pose_('bras',97,23,2);await pose_('asm1',95,31,0);await pose_('bras',97,30,0);await trait(97,37,97,33);await camera(102,42,54);await trait(102,26,102,42);await trait(97,27,102,27);await trait(104,58,93,58);await trait(102,42,104,42);await trait(104,42,104,57);await lache();chapitre('circuits');
   await dit('Les stocks se remplissent.',1);await camera(92,38,66,.35,.85);await attends(()=>calme()&&recu('circuit')>=3&&recu('aimant')>=3,60);chapitre('premiers circuits');
   await dit('La fiole II se fabrique contre le hangar : un bras prend les deux pièces, un autre nourrit un laboratoire.');await camera(95,54,34);await pose_('asm2',92,51,1);await pose_('bras',93,57,0);await recette(94,53,'paquet2');await pose_('lab',99,52,1);await pose_('bras',98,53,1);await poteau(98,50);await cherche('vapeur','moteur');chapitre('fioles II');
   await dit('Au tour du verre, avec le sable du rivage.');await camera(44,84,48);await pose_('foreuse',30,79,1);await pose_('fonderie',39,78,1);await trait(31,80,41,80);await trait(41,80,46,80);await trait(46,80,46,91);for(const x of [34,39])await eol(x,85);await poteau(38,84);
@@ -106,6 +108,26 @@ async function joueDemo(){
   await dit('Les moteurs, eux aussi contre le hangar : engrenages et aimants entrent, moteurs ressortent.',1);await camera(95,66,38,.2,.9);await attends(faite('moteur'),60);await pose_('asm2',92,67,1);await pose_('bras',93,66,2);await pose_('bras',95,66,0);await recette(94,69,'moteur');await lache();chapitre('moteurs');
   await dit('Les trois lignes de l\'ascenseur changent de pièce : circuits, verre, aimants.');await camera(100,63,30);await sort(96,59,'circuit',0);await sort(96,60,'verre',0);await sort(96,61,'aimant');await vide_();chapitre('ascenseur 2');
   await dit('L\'usine tourne seule. La tour s\'ancre, pièce après pièce.',1);await camera(100,46,96,.3,.85);await attends(()=>(P.phase.livre.aimant||0)>=200,60,3000);chapitre('aimants livrés');
-  await dit('Les 200 aimants sont livrés : la ligne passe aux moteurs.');await camera(100,64,30);await sort(96,61,'moteur',0);await vide_();await dit('',1);await camera(146,62,60,.5,.65);await attends(()=>avancePhase()>.93,60,3000);chapitre('bientôt');await attends(()=>P.phase.fin2,30,3000);chapitre('fin 2');
-  await dit('');await pause(4);if(fen)await lache();await camera(151,61,66,1.2,.5,4);await dit('La tour est ancrée. À toi de jouer.');note('messages : '+msgEl.textContent);note('FINI');
+  await dit('Les 200 aimants sont livrés : la ligne passe aux moteurs.');await camera(100,64,30);await sort(96,61,'moteur',0);await vide_();await dit('',1);await camera(146,62,60,.5,.65);await attends(()=>avancePhase()>.93,60,3000);chapitre('bientôt');await attends(()=>P.phase.no>1,30,3000);chapitre('fin 2');
+  await dit('');await pause(4);if(fen)await lache();await camera(151,61,66,1.2,.5,4);await dit('La tour est ancrée. Maintenant, il faut monter : de l\'acier et du silicium.');await pause(1.5);}
+  // ---------------------------------------------------------------- palier 3
+  await cherche('acier','silicium','foreuse2');await dit('Un nouveau gisement de fer, au sud, à côté de la tour. L\'acier se fera sur place.');
+  await camera(118,92,52);await pose_('foreuse',109,90,1);await pose_('foreuse',109,94,1);for(const q of [[116,83],[116,93],[122,93],[130,91],[130,81],[130,99]])await poteau(...q);
+  await trait(110,91,126,91);await trait(110,95,126,95);for(const x of [118,124]){await pose_('fonderie',x,85,1);await pose_('fonderie',x,97,1);}for(const x of [120,126]){await trait(x,91,x,87);await trait(x,95,x,99);}
+  await camera(128,94,46);await trait(120,83,133,83);await trait(120,103,129,103);await trait(129,103,129,106);await trait(129,106,133,106);for(const x of [120,126]){await trait(x,87,x,83);await trait(x,99,x,103);}await lache();chapitre('acier posé');
+  await dit('Une ligne de l\'ascenseur portera le charbon : je la coupe avant la tour et je la tourne vers les aciéries. Les engrenages prennent la place des plaques, le hangar en est plein.');await camera(100,63,30);await sort(96,59,'moteur',50);await sort(96,61,'charbon');await vide_();await camera(136,70,50);await touche('x');for(const x of [139,138]){await surCase(x,61);await clic();}await lache();await trait(137,61,137,102);await recette(94,41,'engrenage');await lache();chapitre('charbon 3');
+  await dit('Plus de machines, plus de courant : une deuxième centrale, sur la même eau et le même charbon.');await camera(30,56,44);await pose_('vapeur',29,49,3);await trait(38,61,38,52);await trait(38,52,33,52);await trait(20,60,20,52,'conduite');await trait(20,52,32,52,'conduite');await poteau(39,56);await poteau(37,64);await camera(106,88,40);for(const q of [[101,84],[105,84],[101,88],[105,88]])await eol(...q);await poteau(106,83);await lache();chapitre('vapeur 2');
+  await dit('Les drones ont du travail.',1);await camera(118,92,60,.3,.85);await attends(()=>calme()&&faite('acier')(),60);chapitre('acier trouvé');
+  await dit('Deux aciéries, et l\'assembleuse à poutres entre les deux.');await camera(132,94,44);await pose_('acierie',131,85,1);await pose_('acierie',131,99,1);await pose_('asm1',131,92,1);await pose_('bras',133,91,2);await pose_('bras',133,98,0);await recette(133,94,'poutre');
+  await trait(133,83,133,87);await trait(133,106,133,102);await trait(137,88,133,88);await trait(137,101,133,101);await dit('Les poutres montent droit au chantier de la tour.');await trait(133,94,129,94);await camera(138,82,56);await trait(129,94,129,77);await trait(129,77,150,77);await trait(150,77,150,69);await lache();chapitre('poutres posées');
+  await dit('Les aciéries demandent chacune cinq moteurs.',1);await camera(130,88,60,.4,.8);await attends(()=>calme()&&faitP('poutre')>=20&&faite('silicium')(),60);chapitre('premières poutres');
+  await dit('Le silicium, maintenant. Le verre ne sert plus : un four à arc prend la place de sa fonderie, sur les mêmes bras.');await camera(46,78,46);await lache();await touche('x');await surCase(41,80);await clic();await lache();await pose_('fourarc',39,78,1);
+  await dit('Son charbon vient de la ligne du nord.');await trait(56,64,54,64);await trait(54,64,54,84);await trait(54,84,41,84);await trait(41,84,41,80);await lache();chapitre('four à arc');
+  await dit('Et du fil de cuivre, de l\'autre bout de l\'usine.');await camera(112,28,50);await trait(106,16,113,16);await pose_('asm1',111,18,0);await poteau(110,21);await trait(113,16,113,20);await recette(113,20,'fil');await trait(113,20,113,26);await trait(113,26,121,26);await camera(118,54,70);await trait(121,26,121,74);await trait(121,74,123,74);await trait(123,74,123,80);await camera(100,82,56);await trait(123,80,81,80);
+  await dit('Semi-conducteurs, puis fioles III, le long du tapis qui apportait le verre.');await camera(86,82,40);await pose_('asm2',78,84,1);await poteau(84,85);await trait(81,80,81,86);await trait(80,91,80,87);await trait(82,87,82,91);await recette(81,86,'semi');
+  await pose_('asm2',85,83,1);await trait(92,87,88,87);await recette(87,85,'paquet3');await dit('Leur laboratoire est au bout d\'un tapis rien qu\'à elles : sans recherche en cours, l\'assembleuse s\'arrête et laisse les pièces à la tour.');await pose_('lab',94,92,1);await poteau(93,88);await trait(87,90,95,90);await trait(95,90,95,94);await trait(87,87,87,90);await camera(108,82,56);await trait(129,81,88,81);await trait(88,81,88,85);await lache();chapitre('fioles III posées');
+  await camera(100,63,30);await sort(96,60,'semi',0);await sort(96,59,'moteur',0);await vide_();await cherche('tete','foreuse3');
+  await dit('Tout est branché. Le laboratoire attend ses fioles violettes.',1);await camera(88,82,46,.4,.75);await attends(()=>calme()&&(P.fait.etudie3||0)>=10,60);await pause(1.5);chapitre('fioles III');
+  await dit('L\'usine tourne. La tour monte, étage par étage.',1);await camera(134,60,150,.4,.5);await attends(faite('tete'),60,3000);chapitre('tête trouvée');await attends(()=>avancePhase()>.95,60,4000);chapitre('bientôt 3');await attends(()=>P.phase.fin3,30,3000);chapitre('fin 3');
+  await dit('');await pause(6);if(fen)await lache();await dit('La tour est debout. À toi de jouer.');note('messages : '+msgEl.textContent);note('FINI');
 }

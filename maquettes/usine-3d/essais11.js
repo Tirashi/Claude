@@ -11,7 +11,10 @@ const DEPARTS=[
   ['fioles','Circuits et fioles bleues','Cuivre, fils, aimants, circuits, et l\'assembleuse à fioles II près du hangar. Le courant est juste.'],
   ['vapeur','Eau et vapeur','La même usine, avec le verre et une centrale à vapeur en marche.'],
   ['ancrage','Moteurs et ancrage','Tout le palier 2 est bâti et l\'ascenseur commence à recevoir ses pièces.'],
-  ['fin','Palier 2 terminé','La tour est ancrée. Pour essayer la suite sur une grande usine.'],
+  ['fin','Début du palier 3','La tour est ancrée, la grande usine tourne : acier et silicium à chercher.'],
+  ['acier','Premières poutres','Deux aciéries et l\'assembleuse à poutres nourrissent la tour. Le silicium reste à faire.'],
+  ['silicium','Fioles violettes','Four à arc, semi-conducteurs et fioles III : tout le palier 3 est bâti, la tour monte.'],
+  ['tour','Palier 3 terminé','La tour est debout, avec sa tête.'],
   ['tours','Tours logistiques','La grande usine, avec un second hangar et deux tours : l\'une nourrit un pas de tir à l\'ouest.']];
 const aEssai=()=>{try{return !!localStorage.getItem('usine11.essai');}catch(e){return false;}};
 // ---------------------------------------------------------------- entrer et sortir
@@ -32,32 +35,32 @@ function finitTout(){for(const b of chantiers){b.recu=Object.assign({},b.cout);b
 // 3/4 de la place, ni plus ni moins : les bras ont toujours de quoi prendre, et les tapis qui arrivent ne se bouchent jamais
 function garnit(){const n=Math.floor(capacite()*.75);for(const t of MAT){P.stock[t]=n;for(const b of bats)if(b.pret&&TYPES[b.t].entrepot)(b.ici=b.ici||{})[t]=n;}}
 function simEssai(){const E=P.essai;COURANT_LIBRE=!!(E&&E.courant);if(!E)return;if(E.monte){finitTout();delete E.monte;}if(E.plein)garnit();if(E.vite)finitTout();}
-function ouvrePalier2(){if(P.phase.no)return;P.phase.faite=true;reglePhase();barre();}
-function trouve(id){const r=recherche(id);if(P.rech.faites[id])return;if(r.palier==2)ouvrePalier2();if(r.apres)trouve(r.apres);P.rech.faites[id]=1;if(r.fait)r.fait();nettoieRech();barre();}
-const rechDe=n=>RECH.filter(r=>(r.palier==2)==(n==2)&&!P.rech.faites[r.id]);
+// ouvrir un palier : les phases d'avant sont livrées d'office
+function ouvrePalier(n){const F=P.phase;if(palier()>=n)return;F.faite=true;F.no=n-1;F.livre={};pageR=null;reglePhase();barre();}
+function trouve(id){const r=recherche(id);if(P.rech.faites[id])return;ouvrePalier(r.palier||1);if(r.apres)trouve(r.apres);P.rech.faites[id]=1;if(r.fait)r.fait();nettoieRech();barre();}
+const rechDe=n=>RECH.filter(r=>(r.palier||1)==n&&!P.rech.faites[r.id]);
 // avancer : le jeu calcule par petits bouts entre deux images, sans figer la page
 let avanceE=0;function avanceVite(){const f=performance.now()+30;while(avanceE>0&&performance.now()<f){pas(.05);avanceE-=.05;}
   if(avanceE>0){message('Encore '+Math.ceil(avanceE/60)+' min de jeu à passer');requestAnimationFrame(avanceVite);}else{avanceE=0;message('C\'est passé');}}
 const OUTILS_E={
   copie:copieEnEssai,reprend(){ouvreEssai();},quitte:quitteEssai,part:partDe,
   regle(k){const E=reglageE();E[k]=!E[k];if(!vit11)simEssai();},
-  trouve,palier(n){ouvrePalier2n(+n);for(const r of rechDe(+n))trouve(r.id);message('Recherches du palier '+n+' trouvées');},
-  asc(){if(P.phase.fin2)return;P.phase.livre=Object.assign({},PHASE);ouvreFen(fen);phaseLivree();},
+  trouve,palier(n){ouvrePalier(+n);for(const r of rechDe(+n))trouve(r.id);message('Recherches du palier '+n+' trouvées');},
+  asc(){if(P.phase.fin3)return;if(P.phase.no==2&&!P.rech.faites.tete)trouve('tete');P.phase.livre=Object.assign({},PHASE);ouvreFen(fen);phaseLivree();},
   fusee(){const L=bats.filter(b=>b.t=='tir'&&b.pret);for(const b of L)b.stock=Object.assign({},b.stock,besoinFusee(b));message(L.length?'Fusée prête':'Pose d\'abord un pas de tir');},
   plans(){P.port.plus=(P.port.plus||0)+5;message('5 plans du port de plus');},
   retombe(){for(const v of P.sat.vols)v.reste=Math.min(v.reste,20);message(P.sat.vols.length?'Les satellites retombent dans 20 secondes':'Aucun satellite en vol');},
   avance(){const l=!avanceE;avanceE+=300;if(l)avanceVite();}};
-function ouvrePalier2n(n){if(n==2)ouvrePalier2();}
 function actionEssai(k,v){if(!ESSAI&&!['copie','reprend','part'].includes(k))return;OUTILS_E[k](v);if(fen)dessineFen();}
 
 // ---------------------------------------------------------------- l'onglet et le bandeau
 function fenEssais(){const lg=(t,s,b)=>`<div class="lg"><div><b>${t}</b><small>${s}</small></div>${b}</div>`,bt=(k,n,v)=>`<button data-ess="${k}"${v!=null?` data-v="${v}"`:''}>${n}</button>`;let h='';
-  if(ESSAI){const E=P.essai||{},oui=(k,t,s)=>lg(t,s,`<div class="seg"><button data-ess="regle" data-v="${k}" class="${E[k]?'on':''}">${E[k]?'Oui':'Non'}</button></div>`),r1=rechDe(1),r2=rechDe(2);
+  if(ESSAI){const E=P.essai||{},oui=(k,t,s)=>lg(t,s,`<div class="seg"><button data-ess="regle" data-v="${k}" class="${E[k]?'on':''}">${E[k]?'Oui':'Non'}</button></div>`),RR=[1,2,3].map(rechDe),reste=RR.flat();
     h+=lg('Tu es dans une partie d\'essai','Ta vraie partie attend, intacte.',bt('quitte','Revenir à ma partie'))
       +oui('plein','Hangars toujours garnis','Chaque pièce que tu sais utiliser reste en stock.')+oui('vite','Construction immédiate et gratuite','Tout ce que tu poses est bâti aussitôt.')+oui('courant','Courant à volonté','Une machine reliée à un poteau n\'en manque jamais.')
-      +lg('Recherches',r1.length+r2.length?'D\'un coup, ou une par une avec ce dont elle dépend.':'Tout est trouvé.',`<div class="bts">${r1.length?bt('palier','Tout le palier 1',1):''}${r2.length?bt('palier','Tout le palier 2',2):''}</div>`)
-      +(r1.length+r2.length?`<div class="bts pt">${[...r1,...r2].map(r=>bt('trouve',r.nom,r.id)).join('')}</div>`:'')
-      +lg('Aller plus loin','Sans attendre l\'usine.',`<div class="bts">${P.phase.fin2?'':bt('asc','Finir la phase de l\'ascenseur')}${bt('fusee','Remplir la fusée')}${bt('plans','5 plans du port')}${bt('retombe','Faire retomber les satellites')}${bt('avance','Passer 5 minutes')}</div>`);}
+      +lg('Recherches',reste.length?'D\'un coup, ou une par une avec ce dont elle dépend.':'Tout est trouvé.',`<div class="bts">${RR.map((l,i)=>l.length?bt('palier','Tout le palier '+(i+1),i+1):'').join('')}</div>`)
+      +(reste.length?`<div class="bts pt">${reste.map(r=>bt('trouve',r.nom,r.id)).join('')}</div>`:'')
+      +lg('Aller plus loin','Sans attendre l\'usine.',`<div class="bts">${P.phase.fin3?'':bt('asc','Finir la phase de l\'ascenseur')}${bt('fusee','Remplir la fusée')}${bt('plans','5 plans du port')}${bt('retombe','Faire retomber les satellites')}${bt('avance','Passer 5 minutes')}</div>`);}
   else h+='<p>Une partie d\'essai a sa propre sauvegarde : la tienne ne bouge pas, et tu y reviens d\'un clic. Une fois dedans, cet onglet donne aussi de quoi débloquer les recherches, garnir les hangars et bâtir d\'un coup.</p>'
       +lg('Copier ma partie','Ton usine telle qu\'elle est, pour y essayer ce que tu veux.',bt('copie','Essayer dessus'))+(aEssai()?lg('Reprendre l\'essai','La dernière partie d\'essai, là où tu l\'as laissée.',bt('reprend','Reprendre')):'');
   return h+`<h3>${ESSAI?'Changer de point de départ':'Partir d\'une usine déjà bâtie'}</h3>`+(aEssai()?'<p>Un nouvel essai remplace le précédent, jamais ta partie.</p>':'')+DEPARTS.map(([id,t,s])=>lg(t,s,bt('part','Commencer',id))).join('');}

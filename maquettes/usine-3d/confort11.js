@@ -4,13 +4,13 @@
 
 // ---------------------------------------------------------------- rangée
 const ECARTS={};let RANG_MAX=40;   // écart choisi par bâtiment, gardé d'une rangée à l'autre
-const enRangee=k=>k=='bras'||!!TYPES[k]&&!['poteau','port','conduite'].includes(k)&&!NOEUDS.includes(k);
+const enRangee=k=>k=='bras'||!!TYPES[k]&&!['poteau','pylone','port','conduite'].includes(k)&&!NOEUDS.includes(k);
 // les places de la rangée, le long du plus grand déplacement ; ok : on peut y poser
 function planRangee(){const [ox,oz,w,h]=coinOutil(outil,trace.x0,trace.z0),dx=trace.x1-trace.x0,dz=trace.z1-trace.z0,surX=Math.abs(dx)>=Math.abs(dz),e=ECARTS[outil]||0,pas_=(surX?w:h)+e,s=(surX?dx:dz)<0?-1:1,n=Math.min(RANG_MAX,Math.floor(Math.abs(surX?dx:dz)/pas_)+1),L=[];
   for(let i=0;i<n;i++){const x=ox+(surX?i*pas_*s:0),z=oz+(surX?0:i*pas_*s),libre=libreEmprise(x,z,w,h),gis_=!TYPES[outil]||!TYPES[outil].foreuse||surGisement(x,z,w,h)>=w*h/2;L.push({x,z,w,h,ok:libre&&gis_,gis:gis_});}
   return {L,bons:L.filter(q=>q.ok),e,w,h};}
 // combien resteraient sans courant : ni poteau à portée, ni source collée
-function sansCourant(L){if(!KW[outil])return 0;return L.filter(q=>!bats.some(b=>b.t=='poteau'?ecart(q,b.x+.5,b.z+.5)<=DESSERT:SOURCE[b.t]&&colles(q,b))).length;}
+function sansCourant(L){if(!KW[outil])return 0;return L.filter(q=>!bats.some(b=>estPoteau(b)?ecartP(q,b)<=DESSERT:SOURCE[b.t]&&colles(q,b))).length;}
 function traceRangee(met){const R_=planRangee(),n=R_.bons.length,saute=R_.L.length-n,sansGis=R_.L.filter(q=>!q.gis).length;
   for(const q of R_.L){const m=new THREE.Mesh(GT,MT[q.ok?0:1]);m.scale.set(q.w,1,q.h);m.position.set(q.x+q.w/2,.08,q.z+q.h/2);met(m);if(!q.ok)continue;
     const o=outil=='bras'?apercu('bras'+PORTEE,()=>modeleBras(PORTEE)):apercu(outil+dir,()=>modeleBat(outil,dir));if(outil=='bras')o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][dir];o.position.set(q.x+q.w/2,0,q.z+q.h/2);met(o);if(outil=='bras')met(signeBras(q.x,q.z,dir,false,null,PORTEE));}
