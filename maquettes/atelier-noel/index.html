@@ -25,6 +25,12 @@ h1{margin:0;font-size:clamp(38px,6vw,76px);font-weight:800;line-height:.95;text-
 .choix i{margin-top:auto;font-style:normal;font-weight:700}
 #tailles{display:flex;gap:4px;flex-wrap:wrap;align-self:flex-start;margin:0 0 14px;padding:4px;border-radius:12px;background:#140b08c0}
 #tailles button{border:0;border-radius:9px;padding:8px 16px;background:none;font-weight:700}#tailles .sel{background:var(--or);color:#2a1610}
+#net{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;align-self:flex-start;margin:0 0 14px;padding:8px 14px;border-radius:12px;background:#140b08c0}
+#net div,#net form{display:flex;gap:8px;align-items:center}#net button{border:0;border-radius:9px;padding:7px 14px;background:#ffffff26;font-weight:700}#b-heberger{background:var(--or)!important;color:#2a1610}
+#code{width:104px;padding:6px 10px;border:0;border-radius:9px;background:var(--creme);color:#2a1610;font:700 18px 'Baloo 2',sans-serif;text-transform:uppercase}
+#net-code{font-size:28px;line-height:1;letter-spacing:.12em;color:var(--or)}#net-code:empty{display:none}#net-etat.err{color:#ffb3a3}
+.choix.bloque{opacity:.4;pointer-events:none}
+#equipe{position:absolute;right:22px;top:66px;display:flex;gap:6px;align-items:center;font-size:14px}#equipe i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #0005}#equipe b{letter-spacing:.08em}
 #note{margin:16px 0 0;font-size:15px;opacity:.85}
 #hud{position:fixed;inset:0;pointer-events:none;font-weight:600;text-shadow:0 1px 3px #000a}
 #mire{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;transition:transform .1s}
@@ -64,15 +70,19 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;bor
 <body>
 <canvas id="vue"></canvas>
 <div id="hud" hidden>
-  <div id="rayons"></div><div id="total"></div><div id="msg"></div>
+  <div id="rayons"></div><div id="total"></div><div id="equipe" hidden></div><div id="msg"></div>
   <div id="mire"></div><div id="quoi"></div><div id="place"></div><div id="hotte"></div><div id="pouv"></div><div id="aide"></div><div id="mesure" hidden></div>
 </div>
 <section class="ecran" id="titre" hidden>
   <h1>L'atelier en pagaille</h1>
-  <p>C'est la veille de Noël et tous les jouets sont par terre. Trois façons de les ranger : essaie-les et dis-moi laquelle on garde.</p>
+  <p>C'est la veille de Noël et tous les jouets sont par terre. Trois façons de les ranger, seul ou avec quelqu'un.</p>
   <div id="tailles"><button id="t-1">Une pièce, 24 sortes</button><button id="t-4">La maison : 4 pièces, 96 sortes</button></div>
+  <div id="net"><b>Jouer à deux (essai)</b>
+    <div id="net-off"><button id="b-heberger">Créer une partie</button><form id="f-code"><input id="code" maxlength="7" placeholder="Code" aria-label="Code de la partie" autocomplete="off" spellcheck="false"><button>Rejoindre</button></form></div>
+    <div id="net-on" hidden><strong id="net-code"></strong><button id="b-quitter">Arrêter</button></div>
+    <span id="net-etat" role="status"></span></div>
   <div class="choix" id="choix"></div>
-  <p id="note">Maquette pour ordinateur, clavier et souris. Titre provisoire. En jeu, la touche F affiche les images par seconde.</p>
+  <p id="note">Maquette pour ordinateur, clavier et souris. En jeu, la touche F affiche les images par seconde.</p>
 </section>
 <section class="ecran" id="pause" hidden><div class="boite">
   <h2>Pause</h2>
@@ -96,5 +106,6 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;bor
 <script src="sons.js"></script>
 <script src="decor.js"></script>
 <script src="jeu.js"></script>
+<script src="reseau.js"></script>
 </body>
 </html>

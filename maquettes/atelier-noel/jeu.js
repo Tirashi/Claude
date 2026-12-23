@@ -34,7 +34,7 @@ async function charger() {
   rendu.setPixelRatio(Math.min(devicePixelRatio, 1.75)); taille(); addEventListener('resize', taille);
   $('choix').innerHTML = Object.entries(REGLES).map(([k, r]) => `<button id="r-${k}"><b>${r.t}</b><span>${r.d}</span><i>${r.k}</i></button>`).join(''); for (const k in REGLES) $('r-' + k).onclick = () => { Sons.demarrer(); $('charge').textContent = 'On renverse les jouets…'; $('charge').hidden = false; setTimeout(() => { jouer(k, choix); $('charge').hidden = true; }, 60); };
   const tailles = () => { $('t-1').className = choix ? '' : 'sel'; $('t-4').className = choix ? 'sel' : ''; }; $('t-1').onclick = () => { choix = false; tailles(); }; $('t-4').onclick = () => { choix = true; tailles(); }; tailles();
-  entrer(false); repandre('hotte'); $('charge').hidden = true; ecran('titre'); let av = performance.now(); const boucle = t => { requestAnimationFrame(boucle); const ms = t - av, dt = Math.max(0, Math.min(.05, ms / 1000)), t0 = performance.now(); av = t; image(dt); mesurer(ms, performance.now() - t0); }; requestAnimationFrame(boucle);
+  entrer(false); repandre('hotte'); $('charge').hidden = true; ecran('titre'); let av = performance.now(); window.imageJeu = image; const boucle = t => { requestAnimationFrame(boucle); const ms = t - av, dt = Math.max(0, Math.min(.05, ms / 1000)), t0 = performance.now(); av = t; image(dt); mesurer(ms, performance.now() - t0); }; requestAnimationFrame(boucle);
 }
 let choix = true, matMain;
 function taille() { const w = innerWidth, h = innerHeight; rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -101,11 +101,13 @@ function corps(j, p, q) {
   monde.createCollider(c.setDensity(120).setFriction(.65).setRestitution(s.boule ? .6 : .12).setCollisionGroups(GR(G_JOUET, 0xffff)), b); j.b = b; j.etat = 'sol'; j.eveil = null; return b;
 }
 function libere(j) { if (j.b) { monde.removeRigidBody(j.b); j.b = null; } if (j.eveil) eveilles.delete(j); j.eveil = null; }
+let parId = [];   // les jouets par numéro, le même chez tous les joueurs
 const eveilles = new Set(), mouv = new Set();   // jouets remontés ; jouets en train de voler ou de rebondir
 function repandre(k) {
   cle = k; regle = REGLES[k]; jouets.forEach(j => { libere(j); retirer(j); }); jouets = []; mouv.clear(); sac = []; sel = -1; cible = null; poses = 0; chrono = 0; suite = 0; recharge = [0, 0, 0]; niv = [0, 0, 0, 0]; tenu = null; grelot = 0; reveilT = 6; etoiles.count = 0; cles.count = 0; stats = { lancers: 0, loin: 0, attrapes: 0, enfuis: 0 };
   // un jouet sur cinq est tombé dans une autre pièce que la sienne (toujours la même pour une sorte)
-  const file = []; for (let i = 0; i < NS; i++) for (let n = 0; n < regle.n; n++) file.push({ s: i, n, p: V(), q: new THREE.Quaternion(), M: new THREE.Matrix4(), sa: -1, loin: false, etat: 'attente', dep: grande ? (SORTES[i].salle + (n % 5 === 4 ? 1 + i % 3 : 0)) % 4 : 0 });
+  const file = []; for (let i = 0; i < NS; i++) for (let n = 0; n < regle.n; n++) file.push({ s: i, n, id: i * regle.n + n, p: V(), q: new THREE.Quaternion(), M: new THREE.Matrix4(), sa: -1, loin: false, etat: 'attente', dep: grande ? (SORTES[i].salle + (n % 5 === 4 ? 1 + i % 3 : 0)) % 4 : 0 });
+  parId = file.slice();
   for (let i = file.length - 1; i > 0; i--) { const r = Math.random() * (i + 1) | 0;[file[i], file[r]] = [file[r], file[i]]; }
   file.forEach((j, i) => { j.t0 = i * 2.6 / file.length; jouets.push(j); }); total = jouets.length; base = regle.n * 24 * (grande ? 1.5 : 1); planTitre = 0; attente = total;
   casiers.forEach(c => { c.n = c.plein = 0; c.dus = regle.n; }); S.forEach(D => { D.gel = false; D.vuT = 0; D.lampes.fill(.28); D.ampoules.forEach(a => a.material.color.set('#3a2a22')); D.vitesseTrain = .5; }); Sons.niveau(0); casiers.forEach(etiquette);
@@ -122,22 +124,30 @@ function repos(actifs, dt) {
 }
 /* Une pièce hors de vue depuis un moment sort de la simulation ; elle y revient dès qu'on l'aperçoit. */
 function geler(dt) {
-  S.forEach((D, i) => { D.vuT = vues[i] ? 0 : (D.vuT || 0) + dt; const g = D.vuT > 1.5; if (g === !!D.gel) return; if (g && jouets.some(j => j.sa === i && j.lance && j.lance.t > 0)) return; D.gel = g; for (const j of jouets) if (j.b && j.sa === i) j.b.setEnabled(!g); });
+  S.forEach((D, i) => { D.vuT = vues[i] || Net.vuParAutre(i) ? 0 : (D.vuT || 0) + dt; const g = D.vuT > 1.5; if (g === !!D.gel) return; if (g && jouets.some(j => j.sa === i && j.lance && j.lance.t > 0)) return; D.gel = g; for (const j of jouets) if (j.b && j.sa === i) j.b.setEnabled(!g); });
 }
 function suivre(j) { j.p.copy(j.b.translation()); j.q.copy(j.b.rotation()); placer(j); if (S[j.sa].gel) j.b.setEnabled(false); }
 function jouer(k, g = grande) {
   if (g !== grande) entrer(g); repandre(k); while (attente) deverser(1 / 60), monde.step(); for (let i = 0; i < 90; i++) monde.step();   // la montagne se pose avant qu'on entre
+  installer(k, S[0].X0); jouets.forEach(suivre);
+  { const z = { x: 0, y: 0, z: 0 }; jouets.forEach(j => { j.b.setLinvel(z, false); j.b.setAngvel(z, false); }); monde.step(); jouets.forEach(suivre); }
+  S.forEach(D => { D.vuT = 1.4; });
+  if (k === 'remontes') for (let i = 0; i < S.length * (grande ? 12 : 26); i++) reveiller(false, i % S.length);
+  commencer(); Net.nouvellePartie();
+}
+function commencer() {
+  for (const t in touches) touches[t] = false; appui = null; ecran('jeu'); regard(); hud(true); capturer();
+  dire({ hotte: 'Attrape les jouets, trouve leur casier !', remontes: 'Doucement… ils détalent quand on court', petit: 'Espace contre une étagère : on grimpe !' }[cle], 3.5);
+}
+/* chez un invité : la même maison, sans physique pour les jouets, qui suivent ceux de l'hôte */
+function ouvrirPartie(k, g) { if (g !== grande) entrer(g); repandre(k); attente = 0; S.forEach(D => { D.vuT = 0; }); installer(k, S[0].X0 + (Net.moi % 2 ? 1 : -1) * (.6 + Net.moi * .2)); }
+function installer(k, x0) {
   if (J) { monde.removeRigidBody(J.b); monde.removeCharacterController(J.c); }
-  const x0 = S[0].X0, z0 = S[0].Z0 + 3.7; cam.position.set(x0, 1.5, z0); jouets.forEach(suivre);
+  const z0 = S[0].Z0 + 3.7; cam.position.set(x0, 1.5, z0);
   const r = regle, petit = k === 'petit', b = monde.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x0, r.ht / 2 + .03, z0));
   const col = monde.createCollider(RAPIER.ColliderDesc.capsule(r.ht / 2 - r.ray, r.ray).setCollisionGroups(GR(G_JOUEUR, petit ? 0 : G_JOUET)), b), c = monde.createCharacterController(.015);
   c.enableAutostep(petit ? .16 : .3, .05, petit); c.enableSnapToGround(petit ? .06 : .2); c.setApplyImpulsesToDynamicBodies(petit); if (petit) c.setCharacterMass(12); c.setMaxSlopeClimbAngle(1.1);
   J = { b, col, c, p: V(x0, r.ht / 2 + .03, z0), vy: 0, sol: true, yaw: 0, pitch: -.12, pas: 0, vit: 0, bob: 0, groupe: GR(0xffff, petit ? G_FIXE | G_JOUET : G_FIXE) };
-  { const z = { x: 0, y: 0, z: 0 }; jouets.forEach(j => { j.b.setLinvel(z, false); j.b.setAngvel(z, false); }); monde.step(); jouets.forEach(suivre); }
-  S.forEach(D => { D.vuT = 1.4; });
-  if (k === 'remontes') for (let i = 0; i < S.length * (grande ? 12 : 26); i++) reveiller(false, i % S.length);
-  for (const t in touches) touches[t] = false; appui = null; ecran('jeu'); regard(); hud(true); capturer();
-  dire({ hotte: 'Attrape les jouets, trouve leur casier !', remontes: 'Doucement… ils détalent quand on court', petit: 'Espace contre une étagère : on grimpe !' }[k], 3.5);
 }
 
 /* ---------- jouets remontés ---------- */
@@ -146,7 +156,7 @@ function reveiller(bruit = true, sa = ici) {
 }
 function eveille(j) { j.eveil = { cap: Math.random() * 6.3, t: 0, fuite: 0, souffle: 0, saut: 0, x: 0, z: 0, tb: 0 }; j.b.lockRotations(true, true); eveilles.add(j); }
 function vieJouet(j, dt) {
-  const e = j.eveil, s = SORTES[j.s], b = j.b, p = b.translation(), v = b.linvel(), dx = p.x - J.p.x, dz = p.z - J.p.z, d = Math.hypot(dx, dz), peur = J.vit > 1.8 ? 2.5 : J.vit > .2 ? .95 : .7;
+  const e = j.eveil, s = SORTES[j.s], b = j.b, p = b.translation(), v = b.linvel(); let dx = 0, dz = 0, d = 1e9, peur = 0; for (const o of Net.joueurs()) { const x = p.x - o.p.x, z = p.z - o.p.z, l = Math.hypot(x, z); if (l < d) { d = l; dx = x; dz = z; peur = o.vit > 1.8 ? 2.5 : o.vit > .2 ? .95 : .7; } }
   e.t -= dt; e.saut -= dt; e.souffle -= dt; e.tb -= dt;
   if (e.fuite > 0) { e.fuite -= dt; if (e.fuite <= 0) { e.souffle = 2.6; e.t = 2.6; } }
   else if (d < peur && e.souffle <= 0) { e.fuite = 1.5 + Math.random(); stats.enfuis++; Sons.jouer('peur'); e.cap = Math.atan2(dx, dz) + (Math.random() - .5); }
@@ -184,13 +194,16 @@ function viser() {
 function vol(j, p, q, dur, fin, { arc = .3, delai = 0, main = false } = {}) { j.etat = 'anim'; j.a = { p0: j.p.clone(), q0: j.q.clone(), p1: p, q1: q, t: -delai, dur, fin, arc, main }; mouv.add(j); }
 function prendre(j, delai = 0) {
   if (sac.length >= places()) { if (!delai) refus('La hotte est pleine'); return false; }
-  if (j.eveil) stats.attrapes++; libere(j); sac.push(j); tenir(j); vol(j, null, null, .16, () => { j.etat = 'sac'; retirer(j); }, { arc: .05, delai, main: true }); setTimeout(() => Sons.jouer('prendre'), delai * 1000); hudSale = true; return true;
+  if (Net.role === 'invite') Net.versHote({ t: 'prendre', i: j.id }); else if (Net.role) Net.tous({ t: 'pris', i: j.id, q: 0 });
+  j.qui = Net.moi; if (j.eveil) stats.attrapes++; libere(j); sac.push(j); tenir(j); vol(j, null, null, .16, () => { j.etat = 'sac'; retirer(j); }, { arc: .05, delai, main: true }); setTimeout(() => Sons.jouer('prendre'), delai * 1000); hudSale = true; return true;
 }
 function creneau(c, n) { const co = [2, 1, 3, 0, 4][n % 5], r = n / 5 | 0; return V(c.cx + (co - 2) * .29, c.by + SORTES[c.s.i].d.y / 2 + .002, regle.rangs === 1 ? .5 : .17 + r * .25 + (regle.rangs === 2 ? .15 : 0)).applyMatrix4(c.e.M); }
-function versCasier(j, c, delai = 0, lance = false) {
+function versCasier(j, c, delai = 0, lance = false, m = 0) {
+  if (Net.role === 'invite') { sac.splice(sac.indexOf(j), 1); j.etat = 'attend'; if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true; Net.versHote({ t: 'ranger', i: j.id, d: delai }); return true; }   // l'hôte donne la place dans le casier
   const n = c.n++; if (c.n > c.dus) { c.n = c.dus; return false; } const i = sac.indexOf(j); if (i >= 0) { sac.splice(i, 1); j.p.copy(main()); } libere(j);
-  vol(j, creneau(c, n), new THREE.Quaternion().setFromAxisAngle(HAUT, c.e.ry), lance ? .16 : .28, () => pose(j, c, lance), { arc: lance ? .02 : .22, delai }); if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true; return true;
+  if (Net.role) Net.tous({ t: 'range', i: j.id, n, d: delai, l: lance, m, q: j.qui }); volCasier(j, c, n, delai, lance); if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true; return true;
 }
+function volCasier(j, c, n, delai, lance) { vol(j, creneau(c, n), new THREE.Quaternion().setFromAxisAngle(HAUT, c.e.ry), lance ? .16 : .28, () => pose(j, c, lance), { arc: lance ? .02 : .22, delai }); j.a.c = c; }
 function pose(j, c, lance, muet) {
   j.etat = 'range'; j.c = c; j.rebond = .25; mouv.add(j); poses++; c.plein++; hudSale = true; if (!muet) { suite = temps - tSuite < 2.2 ? suite + 1 : 0; tSuite = temps; Sons.jouer('ranger', suite % 11); Sons.niveau(poses / total); etiquette(c); }
   if (c.plein < c.dus) return; const D = c.e.D, q = c.k % 4, tous = [0, 1, 2, 3, 4, 5].every(i => { const o = casiers[c.k * 6 + i]; return o.plein >= o.dus; }); if (!muet) { tv.set(c.cx, c.by + .3, CD).applyMatrix4(c.e.M); jaillir(tv, 26); Sons.jouer('casier'); }
@@ -202,10 +215,17 @@ function ranger(c) { const j = sac.find(o => o.s === c.s.i && o.etat === 'sac');
 function lancer() {
   const j = tenu; if (!j || j.etat !== 'sac') return; sac.splice(sac.indexOf(j), 1); if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true;
   cam.getWorldDirection(dirV); const o = cam.position.clone().addScaledVector(dirV, regle.ray + .12); o.y -= .06; const h = rayonCasier(cam.position, dirV, 14), ray = new RAPIER.Ray(cam.position, dirV), t = monde.castRay(ray, 14, true, undefined, GR(0xffff, G_FIXE)), dist = Math.max(.6, h ? h.d + .1 : t ? (t.timeOfImpact ?? t.toi ?? 6) : 8), but = cam.position.clone().addScaledVector(dirV, dist).sub(o), T = borne(but.length() / 8.5, .1, .95);
-  j.p.copy(o); const b = corps(j, o, new THREE.Quaternion().setFromAxisAngle(HAUT, J.yaw)); b.enableCcd(true); placer(j); b.setLinvel({ x: but.x / T, y: but.y / T + 4.905 * T, z: but.z / T }, true); b.setAngvel({ x: Math.random() * 6 - 3, y: 4, z: Math.random() * 6 - 3 }, true); j.lance = { t: 1.5, x: o.x, y: o.y, z: o.z }; Sons.jouer('lancer');
+  const v = { x: but.x / T, y: but.y / T + 4.905 * T, z: but.z / T }; Sons.jouer('lancer');
+  if (Net.role === 'invite') { Net.versHote({ t: 'lancer', i: j.id, o: o.toArray(), v: [v.x, v.y, v.z], y: J.yaw }); Net.auSol(j, o, [v.x, v.y, v.z]); return; }
+  lacherJouet(j, o, v, J.yaw, 0);
 }
+function lacherJouet(j, o, v, yaw, q) {
+  j.p.copy(o); const b = corps(j, o, new THREE.Quaternion().setFromAxisAngle(HAUT, yaw)); b.enableCcd(true); placer(j); b.setLinvel(v, true); b.setAngvel({ x: Math.random() * 6 - 3, y: 4, z: Math.random() * 6 - 3 }, true); j.lance = { t: 1.5, x: o.x, y: o.y, z: o.z }; j.qui = q;
+  if (Net.role) Net.tous({ t: 'lance', i: j.id, q, o: [o.x, o.y, o.z], v: [v.x, v.y, v.z] });
+}
+function panier(d) { stats.lancers++; stats.loin = Math.max(stats.loin, d); if (d > 2) dire(`Panier à ${d.toFixed(1).replace('.', ',')} m !`, 1.2); Sons.jouer('panier'); }
 function suivreLance(j, dt) {
-  j.lance.t -= dt; const c = casiers[j.s]; if (c.n < c.dus) { tv.copy(j.p).applyMatrix4(c.e.Mi); if (Math.abs(tv.x - c.cx) < CW / 2 + .08 && tv.y > c.by - .1 && tv.y < c.by + CH + .1 && tv.z < CD + .14 && tv.z > -.2) { const d = Math.hypot(j.p.x - j.lance.x, j.p.z - j.lance.z); stats.lancers++; stats.loin = Math.max(stats.loin, d); if (d > 2) dire(`Panier à ${d.toFixed(1).replace('.', ',')} m !`, 1.2); Sons.jouer('panier'); j.lance = null; versCasier(j, c, 0, true); return; } }
+  j.lance.t -= dt; const c = casiers[j.s]; if (c.n < c.dus) { tv.copy(j.p).applyMatrix4(c.e.Mi); if (Math.abs(tv.x - c.cx) < CW / 2 + .08 && tv.y > c.by - .1 && tv.y < c.by + CH + .1 && tv.z < CD + .14 && tv.z > -.2) { const d = Math.hypot(j.p.x - j.lance.x, j.p.z - j.lance.z); if (!j.qui) panier(d); j.lance = null; versCasier(j, c, 0, true, d); return; } }
   if (j.lance.t <= 0) j.lance = null;
 }
 function pouvoir(i) {
@@ -233,19 +253,20 @@ function bouger(dt) {
 }
 let hudSale = true, dtC = 0;
 function image(dt) {
-  temps += dt; const jeu = etat === 'jeu';
-  if (etat !== 'pause') {
+  temps += dt; const jeu = etat === 'jeu' || (etat === 'pause' && !!Net.role), fige = etat === 'pause' && !Net.role;   // à plusieurs, la pause d'un joueur n'arrête pas les autres
+  if (!fige) {
     dtC = Math.min(.1, dtC + dt); if (!jeu) deverser(dt);
-    if (jeu) geler(dt); while (dtC >= 1 / 60) { dtC -= 1 / 60; const h = 1 / 60; if (jeu) bouger(h); monde.step(); if (jeu) for (const j of eveilles) if (!S[j.sa].gel) vieJouet(j, h); }
+    if (jeu) geler(dt); while (dtC >= 1 / 60) { dtC -= 1 / 60; const h = 1 / 60; if (jeu) { bouger(h); Net.avantPhysique(); } monde.step(); if (jeu && Net.role !== 'invite') for (const j of eveilles) if (!S[j.sa].gel) vieJouet(j, h); }
   }
   vues.forEach((v, i) => { if (v && S[i]) for (const f of S[i].anim) f(temps, dt); });
   if (jeu) {
     chrono += dt; cam.position.set(J.p.x, J.p.y - regle.ht / 2 + regle.yeux + Math.sin(J.bob * 4.2) * .012 * regle.yeux, J.p.z); cam.rotation.set(J.pitch, J.yaw, 0); regard();
-    if (cle === 'remontes') { reveilT -= dt; if (reveilT <= 0) { reveilT = 5 + Math.random() * 6; if (eveilles.size < (grande ? 60 : 26)) { if (Math.random() < .3) evasion(); else reveiller(); } } }
+    if (cle === 'remontes' && Net.role !== 'invite') { reveilT -= dt; if (reveilT <= 0) { reveilT = 5 + Math.random() * 6; if (eveilles.size < (grande ? 60 : 26)) { if (Math.random() < .3) evasion(); else reveiller(); } } }
     progres(); recharge = recharge.map(r => Math.max(0, r - dt)); grelot = Math.max(0, grelot - dt); cible = viser(); agir(dt);
   } else if (etat === 'titre') { const a = temps * .07 + .3; cam.position.set(Math.sin(a) * 4.6, 2.3, Math.cos(a) * 3.4); cam.lookAt(0, .75, -.4); regard(); }
+  Net.image(dt);
   // jouets
-  if (etat !== 'pause') {
+  if (!fige) {
     const actifs = []; monde.forEachActiveRigidBody(b => { if (b.userData) actifs.push(b.userData); });   // seuls les jouets qui bougent coûtent quelque chose
     const mx = (grande ? 2 * LX + EM / 2 : LX) + .4, mz = (grande ? 2 * LZ + EM / 2 : LZ) + .4;
     for (const j of actifs) { if (!j.b) continue; const p = j.b.translation(); if (p.y < -1 || Math.abs(p.x) > mx || Math.abs(p.z) > mz) { const D = S[Math.max(0, j.sa)]; j.b.setTranslation({ x: D.X0, y: 1.5, z: D.Z0 + 1 }, true); j.b.setLinvel({ x: 0, y: 0, z: 0 }, true); } suivre(j); if (j.lance && jeu) suivreLance(j, dt); }
@@ -265,7 +286,7 @@ function image(dt) {
 }
 function evasion() { const l = jouets.filter(j => j.etat === 'range' && j.c.n < j.c.dus && j.c.n > 0 && !jouets.some(o => o.etat === 'anim' && o.s === j.s)); if (!l.length) return reveiller(); const j = l[Math.random() * l.length | 0], c = j.c, der = l.filter(o => o.c === c).sort((a, b) => b.p.distanceTo(creneau(c, 0)) - a.p.distanceTo(creneau(c, 0)));
   // c'est le jouet du dernier créneau qui saute, pour ne pas laisser de trou
-  const v = creneau(c, c.n - 1), q = der.reduce((a, o) => o.p.distanceTo(v) < a.p.distanceTo(v) ? o : a); c.n--; c.plein--; poses--; mouv.delete(q); q.c = null; const o = V(0, 0, 1).applyAxisAngle(HAUT, c.e.ry), p = q.p.clone().addScaledVector(o, 1.05 - tv.copy(q.p).applyMatrix4(c.e.Mi).z); p.y += .05; q.p.copy(p); corps(q, p, q.q); placer(q); eveille(q); q.eveil.cap = Math.atan2(o.x, o.z); q.eveil.t = 1.5; Sons.jouer('reveil'); etiquette(c); hudSale = true; dire(`Un jouet s'échappe du casier des ${c.s.pl}`, 1.8); }
+  const v = creneau(c, c.n - 1), q = der.reduce((a, o) => o.p.distanceTo(v) < a.p.distanceTo(v) ? o : a); c.n--; c.plein--; poses--; mouv.delete(q); q.c = null; const o = V(0, 0, 1).applyAxisAngle(HAUT, c.e.ry), p = q.p.clone().addScaledVector(o, 1.05 - tv.copy(q.p).applyMatrix4(c.e.Mi).z); p.y += .05; q.p.copy(p); corps(q, p, q.q); placer(q); eveille(q); q.qui = null; if (Net.role) Net.tous({ t: 'evade', i: q.id, o: q.p.toArray() }); q.eveil.cap = Math.atan2(o.x, o.z); q.eveil.t = 1.5; Sons.jouer('reveil'); etiquette(c); hudSale = true; dire(`Un jouet s'échappe du casier des ${c.s.pl}`, 1.8); }
 function agir(dt) {
   if (!appui) return; tAppui -= dt; if (tAppui > 0) return;
   if (appui === 'prendre' && cible && cible.j) { tAppui = .1; if (!prendre(cible.j)) appui = null; }
@@ -303,16 +324,17 @@ function capturer() { repli = false; const v = $('vue'); if (!v.requestPointerLo
 function sansCapture() { if (etat !== 'jeu' || document.pointerLockElement) return; repli = true; dire('Approche la souris des bords pour tourner la tête', 4); }
 document.addEventListener('pointerlockerror', () => setTimeout(sansCapture, 250));
 document.addEventListener('pointerlockchange', () => { const c = document.pointerLockElement === $('vue'); if (capture && !c && etat === 'jeu') pause(); capture = c; if (c) repli = false; });
-function pause() { appui = null; ecran('pause'); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { appui = null; for (const t in touches) touches[t] = false; ecran('pause'); if (document.pointerLockElement) document.exitPointerLock(); }
 addEventListener('mousemove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; if (etat === 'jeu' && capture) { J.yaw -= e.movementX * .0022 * souris; J.pitch = borne(J.pitch - e.movementY * .0022 * souris, -1.5, 1.5); } });
-addEventListener('mousedown', e => { if (etat !== 'jeu') return; if (e.button === 0) clic(); else if (e.button === 2) lancer(); });
+addEventListener('mousedown', e => { if (etat !== 'jeu') return; if (Net.role === 'invite' && !capture) capturer(); if (e.button === 0) clic(); else if (e.button === 2) lancer(); });
 addEventListener('mouseup', e => { if (e.button === 0) appui = null; }); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (etat !== 'jeu' || !sac.length) return; tenir(sac[(sac.indexOf(tenu) + (e.deltaY > 0 ? 1 : -1) + sac.length) % sac.length]); hudSale = true; }, { passive: true });
 addEventListener('keydown', e => { if (etat === 'pause' && e.code === 'Escape' && !e.repeat) return reprendre(); if (etat !== 'jeu') return; touches[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) pouvoir(n); if (e.code === 'Escape' || e.code === 'KeyP') pause(); });
 addEventListener('keyup', e => { touches[e.code] = false; }); addEventListener('blur', () => { for (const t in touches) touches[t] = false; appui = null; if (etat === 'jeu' && !window.ESSAI) pause(); });
 function reprendre() { ecran('jeu'); capturer(); }
-$('b-reprendre').onclick = reprendre; const menu = () => { if (grande) entrer(false); repandre('hotte'); ecran('titre'); }; $('b-menu').onclick = menu; $('b-fin').onclick = menu;
-$('b-avance').onclick = () => { avancer(.9); reprendre(); };
+$('b-reprendre').onclick = reprendre; const menu = () => { if (Net.role === 'invite') return Net.quitter(); Net.titre(); retourTitre(); }; $('b-menu').onclick = menu; $('b-fin').onclick = menu;
+function retourTitre() { Net.autres.forEach(A => { if (A.g && A.g.parent) A.g.parent.remove(A.g); A.salle = -1; A.but = null; if (A.b) { monde.removeRigidBody(A.b); A.b = null; } }); if (grande) entrer(false); repandre('hotte'); ecran('titre'); }
+$('b-avance').onclick = () => { avancer(.9); Net.resynchroniser(); reprendre(); };
 $('v-son').oninput = $('v-mus').oninput = () => Sons.volumes(+$('v-son').value, +$('v-mus').value); $('v-sou').oninput = e => souris = +e.target.value;
 function avancer(part) { for (const j of jouets) { if (poses >= total * part) break; if (j.etat !== 'sol') continue; const c = casiers[j.s]; if (c.n >= c.dus) continue; const n = c.n++; libere(j); j.p.copy(creneau(c, n)); j.q.setFromAxisAngle(HAUT, c.e.ry); placer(j); pose(j, c, false, true); } casiers.forEach(etiquette); Sons.niveau(poses / total); }
 /* F : mesures ; résolution baissée toute seule si l'ordinateur ne suit pas */
@@ -321,4 +343,3 @@ function mesurer(ms, cout) { if (etat !== 'jeu' || document.hidden) { mesT = mes
   if (voirMes) $('mesure').textContent = `${ips.toFixed(0)} images/s · calcul au pire ${mesP.toFixed(1)} ms · ${(I.triangles / 1000).toFixed(0)} k triangles · ${I.calls} appels · résolution ×${pr.toFixed(2)} · ${total} jouets · pièces vues ${vues.filter(Boolean).length}`; mesT = mesN = mesP = 0; }
 addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && etat === 'jeu') { voirMes = !voirMes; $('mesure').hidden = !voirMes; $('mesure').textContent = 'Mesure…'; } });
 window.Atelier = { pas: n => { window.SANS_RENDU = 1; for (let i = 0; i < n; i++) image(1 / 60); window.SANS_RENDU = 0; }, get e() { return { niv, recharge, places: places(), etat, poses, total, sac, jouets, casiers, J, cible, sel, stats, rendu, repli }; }, jouer, avancer, prendre, ranger, lancer, pouvoir, viser, evasion, touches, get S() { return S; }, get vues() { return vues; }, get groupes() { return groupes; }, cam: () => cam, regard, instances, dessiner, lampes, regarder: (x, z, yaw, p = 0, y) => { J.p.set(x, y ?? regle.ht / 2 + .03, z); J.b.setTranslation(J.p, true); J.yaw = yaw; J.pitch = p; } };
-charger().catch(e => { $('charge').textContent = 'Impossible d’ouvrir l’atelier : ' + e.message; console.error(e); });
