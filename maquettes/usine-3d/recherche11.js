@@ -1,8 +1,8 @@
 'use strict';
 /* recherche11.js : la fenêtre de recherche, en arbre. Une colonne par étape, des traits de ce qui débloque à ce qui est débloqué,
    la porte des fondations entre les deux paliers. Survoler une carte dit ce qu'elle apporte. */
-const PLACE_R={pont:[0,0],vite:[0,1],caisse:[1,1],bras1:[0,2],bras2:[1,2],solaire:[0,3],port:[0,4],plans:[1,4],   // [colonne, rangée]
-  cuivre:[3,1.5],verre:[3,3.5],asm2:[4,1.5],foreuse2:[5,0],vapeur:[5,1],tapis2:[5,2],moteur:[5,3],constel:[5,4]};
+const PLACE_R={pont:[0,0],vite:[0,1],caisse:[1,1],bras1:[0,2],bras2:[1,2],solaire:[0,3],port:[0,4],plans:[1,4],   // [colonne, rangée] ; toute nouvelle recherche doit y avoir sa place, sinon elle ne se voit pas
+  cuivre:[3,1.5],verre:[3,3.5],asm2:[4,1.5],tours:[4,3],foreuse2:[5,0],vapeur:[5,1],tapis2:[5,2],moteur:[5,3],constel:[5,4]};
 const RW=172,RH=84,RX=[0,206,412,520,726,932],RY=q=>30+q*97;let rechVue=null;
 function fenRech(){const R_=P.rech,f=id=>!!R_.faites[id],ouv=!!P.phase.no;let traits='',cartes='';
   const trait=(x0,y0,x1,y1,ok)=>{const m=x1-17;traits+=`<path d="M${x0} ${y0}H${m-8}Q${m} ${y0} ${m} ${y0+Math.sign(y1-y0)*Math.min(8,Math.abs(y1-y0))}V${y1-Math.sign(y1-y0)*Math.min(8,Math.abs(y1-y0))}Q${m} ${y1} ${m+8} ${y1}H${x1}" fill="none" stroke="${ok?'#58c27d':'#4b5567'}" stroke-width="3"/>`;};
