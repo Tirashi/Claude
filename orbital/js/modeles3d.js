@@ -180,3 +180,29 @@ if(window.B3D&&B3D.ok){
   // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
   addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){B3D.on=!B3D.on;
     if(R3&&R3.rebuild)R3.rebuild();toast(B3D.on?'Modèles faits dans Blender':'Modèles écrits en code (les unités gardent les leurs)','ok')}})}
+
+/* fonderie (23/12, n_fonderie de nb6.py) : l'animation suit la vraie production (b.t = avancement du lingot en cours) : coulée, avance de la chaîne
+   d'un moule, lingots qui refroidissent ; la benne fait un voyage pour deux lingots ; minerai et lingots prennent la couleur de la recette.
+   Les lueurs sont des teintes toutes faites, partagées par toutes les fonderies : aucune matière par bâtiment. */
+{const PAS=.32,HB=.98,N=20,RAMPE={},MIN={},lin=c=>new THREE.Color(c).convertSRGBToLinear(),ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)};
+  const FROID={lingot:'#9aa3ab',lcuivre:'#d98a4a',verre:'#9fe3ef',four:'#4a3028'};
+  // teinte d'un métal selon sa chaleur : 1 = liquide, .66 rouge, .33 rouge sombre, 0 froid
+  function teinte(quoi,h){const i=Math.max(0,Math.min(N,Math.round(h*N))),L=RAMPE[quoi]||(RAMPE[quoi]=[]);if(L[i])return L[i];
+    const E=[[0,FROID[quoi]||FROID.lingot,'#000000',0],[.33,'#8a5a48','#c02404',.6],[.66,'#e0501c','#ff3808',2],[1,'#ff8a2a','#ff5a10',5]],x=i/N;let k=0;while(k<2&&x>E[k+1][0])k++;
+    const a=E[k],b=E[k+1],f=(x-a[0])/(b[0]-a[0]);
+    return L[i]=new THREE.MeshStandardMaterial({color:lin(a[1]).lerp(lin(b[1]),f),emissive:lin(a[2]).lerp(lin(b[2]),f),emissiveIntensity:a[3]+(b[3]-a[3])*f,roughness:.4,metalness:x<.2&&quoi!=='verre'?.5:.1})}
+  const minerai=o=>MIN[o]||(MIN[o]=new THREE.MeshStandardMaterial({color:lin({cuivre:'#b8743e',silice:'#e6d9a8'}[o]||'#7d8fa3'),roughness:.8,flatShading:true}));
+  const bt=B3DM.batiment.bind(B3DM);
+  B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='smelter'||!r)return r;
+    const O={};g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});if(!O.Moules||!O.Benne||!O.Coulee||!O.Creuset)return r;
+    const mailles=o=>{const L=[];o.traverse(q=>{if(q.isMesh)L.push(q)});return L},pose=(L,m)=>{for(const q of L)if(q.material!==m)q.material=m};
+    for(const n of['Moules','Benne','Coulee','Creuset','MineraiTremie'])O[n].userData.dyn=1;mailles(O.Moules).forEach(q=>q.castShadow=false);
+    const L=[1,2,3].map(i=>mailles(O['Lingot'+i])),jet=mailles(O.Coulee),cr=mailles(O.Creuset),mi=[...mailles(O.MineraiBenne),...mailles(O.MineraiTremie)];
+    const X0=O.Moules.position.x,Y0=O.Benne.position.y,a0=r.anim;let t0=b.t||0,n=0,ch=0;// n : lingots coulés depuis la pose ; ch : chaleur (le four refroidit lentement à l'arrêt)
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const w=!!b.work,bt_=b.t||0;if(!dt&&!t){n=ch=0;t0=bt_}/* fin des essais de bake() */if(bt_<t0-.3)n++;t0=bt_;ch+=((w?1:0)-ch)*Math.min(1,dt*(w?.8:.12));
+      const it=b.ore==='cuivre'?'lcuivre':b.ore==='silice'?'verre':'lingot',av=ss(bt_,.62,.88),coule=w&&bt_<.53;
+      O.Moules.position.x=X0+PAS*av;O.Coulee.visible=coule;if(coule)pose(jet,teinte('lingot',1));
+      L.forEach((q,i)=>{O['Lingot'+(i+1)].visible=i===0?bt_>.02:n>=i;pose(q,teinte(it,Math.max(0,1-.33*(i+av))*(.15+.85*ch)))});
+      O.Lingot1.scale.y=.08+.92*Math.min(1,bt_/.53);pose(cr,teinte('four',.2+.8*ch));pose(mi,minerai(b.ore));
+      // la benne : un voyage pour deux lingots
+      const u=(n%2+bt_)*4,h=ss(u,.4,2.8)-ss(u,4.8,7);O.Benne.position.y=Y0+HB*h;O.Benne.rotation.z=-1.95*(ss(u,2.8,3.6)-ss(u,4.1,4.8));O.MineraiBenne.visible=u<3.5}})}}

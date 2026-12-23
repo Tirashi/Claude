@@ -7,7 +7,7 @@ import math
 from lib import *
 from semifutur import _creuser_cyl, hachures, trait, _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
 from paliers import coins, porte, fenetres, bride
-from nb3 import grille_toit, manometre
+from nb3 import grille_toit, manometre, echelleN
 from nb5 import YC, arrivee, treillis
 
 PAL.update(violet=('#7a5bd0', .45, .1), plasma=('#d9c8ff', .3, 0, '#9a68ff', 7.),
@@ -2568,7 +2568,136 @@ def n_fonderie_bloc():
     for k, (dx, dz) in enumerate(((.05, 0), (-.06, .13), (-.05, -.13))): enfant(roc(.11, -1.53 + dx, yb + .14, dz, 'minFer', seed=k + 11, sub=1, nom='rocBenne'), ch)
     enfant(ch, e)
 
+def n_fonderie():
+    """fonderie détaillée (même principe que l'ébauche) ; vides pour le jeu : Benne (monte de .98, bascule), MineraiBenne, MineraiTremie (couleur du minerai),
+       Moules (avance de FON_P par lingot), Lingot1-3, Coulee (jet et rigole), Creuset (matière lueurFon), Helice0-1, Fumee"""
+    B = socleC(4.86, 4.86); O = 'orange'; fx = -.45; y0 = B + .72; pi = math.pi; dalles(4.6, 4.6, B, 1.1, .02)
+    PAL.update(lueurFon=('#ff8a2a', .5, 0, '#ff5a10', 6.))
+    # ---- A. sas du minerai, fosse de la benne, tour à rails et treuil
+    wx = -1.6; hs = 1.72; Ys = B + hs
+    box(.7, hs, 1.5, wx, B, 0, 'coque', .03, 'sas'); box(.74, .14, 1.54, wx, B, 0, 'graphite', .01, 'plintheSas'); box(.74, .08, 1.54, wx, Ys - .06, 0, 'graphite', .01, 'coiffeSas'); box(.72, .08, 1.52, wx, B + 1.5, 0, O, 0, 'bandeSas')
+    bouche(-2.5, 0, '-x', True, 2.5 - 1.95, None)
+    box(.46, .02, .66, -1.53, Ys + .015, 0, 'noir', 0, 'fosseBenne')
+    for z in (-.36, .36): box(.5, .05, .06, -1.53, Ys + .015, z, 'jaune', .005, 'rebordFosse')
+    for z in (-.36, .36):
+        box(.09, 1.75, .09, -1.78, Ys, z, 'graphite', .01, 'railBenne'); box(.03, 1.7, .03, -1.725, Ys + .02, z, 'acierC', 0, 'glissiere'); box(.17, .05, .17, -1.78, Ys + .015, z, 'graphite', .005, 'platineRail')
+        for x, a in ((-1.845, z), (-1.715, z)): rivet(x, Ys + .07, a, 'x', .02)
+    for y in (.6, 1.2): box(.05, .06, .64, -1.79, Ys + y, 0, 'graphite', 0, 'traverseRail')
+    box(.2, .1, .86, -1.76, Ys + 1.72, 0, 'graphite', .01, 'teteBenne'); cyl(.1, .3, -1.76, Ys + 1.92, -.1, 'acierC', 16, .01, 'tambourTreuil', 'z'); cyl(.13, .03, -1.76, Ys + 1.92, -.13, O, 16, 0, 'joueTreuil', 'z'); cyl(.13, .03, -1.76, Ys + 1.92, .2, O, 16, 0, 'joueTreuil', 'z')
+    box(.2, .22, .2, -1.76, Ys + 1.81, .32, 'coqueF', .02, 'moteurTreuil'); box(.012, 1.7, .012, -1.7, Ys + .05, 0, 'noir', 0, 'cableTreuil')
+    box(.08, .07, .08, -1.76, Ys + 1.82, -.33, 'lumVerte', .01, 'feuTreuil')
+    garde_corps([(-1.9, -.42), (-1.9, -.7), (-1.3, -.7)], Ys + .02, .28, 'jaune', .014); garde_corps([(-1.9, .42), (-1.9, .7)], Ys + .02, .28, 'jaune', .014)
+    echelle(-1.55, .79, B, Ys + .25, 'z', False, 'graphite')
+    for y in (.45, 1.2):
+        for z in (-.62, .62): rivet(-1.952, B + y, z, 'x', .022)
+    ouies(-1.6, B + .75, -.76, 3, 'x', .4)
+    # ---- B. four : embase, creuset dans sa bobine refroidie, culasses, couronne boulonnée, trémie
+    box(1.3, .72, 1.5, fx, B, 0, 'coque', .04, 'embaseFour'); box(1.34, .14, 1.54, fx, B, 0, 'graphite', .02, 'jupeFour'); box(1.32, .08, 1.52, fx, B + .5, 0, O, 0, 'bandeFour')
+    for z in (-1, 1):
+        for x in (-.32, .32): box(.02, .28, .012, fx + x, B + .18, z * .752, 'graphite', 0, 'detJointF')
+    manometre(fx + .5, B + .33, .74, '+z')
+    cyl(.74, .1, fx, y0 - .02, 0, 'graphite', 28, .02, 'soleFour')
+    enfant(cyl(.5, 1.2, fx, y0 + .05, 0, 'lueurFon', 24, 0, 'creuset'), vide('Creuset', fx, y0, 0))
+    for y in (.09, .4): secteur(fx, 0, y0 + y, [(.545, 0), (.545, .05), (.48, .05), (.48, 0)], .03 + y, 2 * pi + .0299 + y, 'graphite', 'cercleCreuset', 24)
+    for i in range(5): tore(.57, .055, fx, y0 + .53 + i * .155, 0, 'cuivre', 26, 6, 'bobine')
+    for i in range(4):
+        a = pi / 4 + i * pi / 2; c, s = math.cos(a), math.sin(a)
+        box(.16, 1.2, .2, fx + .7 * c, y0 + .05, .7 * s, 'graphite', .02, 'culasse', ry=-a)
+        for y in (.16, 1.02): box(.2, .06, .24, fx + .7 * c, y0 + y, .7 * s, O if y > 1 else 'coqueF', .005, 'brideCulasse', ry=-a)
+        for y in (.35, .6, .85): rivet(fx + .78 * c, y0 + y, .78 * s, 'x', .022)
+    for dx in (-.13, .13): cyl(.028, .82, fx + dx, y0 + .5, -.655, 'bleu', 10, 0, 'collecteurEau')                  # collecteurs d'eau de la bobine
+    cyl(.8, .24, fx, y0 + 1.22, 0, 'coque', 28, .03, 'couronne'); cyl(.82, .07, fx, y0 + 1.3, 0, O, 28, 0, 'cercleCouronne')
+    yt = y0 + 1.46
+    for k in range(14): a = k * pi / 7 + .1; rivet(fx + .73 * math.cos(a), yt, .73 * math.sin(a), 'y', .028)
+    box(.24, .04, .3, fx + .52, yt - .01, .14, 'coqueF', .01, 'trappeCouronne'); box(.03, .05, .14, fx + .52, yt + .03, .14, 'graphite', 0, 'poigneeCouronne'); voyant(fx + .5, yt + .03, -.3)
+    tx, a, b, h = -.72, .24, .42, .42
+    for q in range(4):
+        A, C = q * pi / 2, (q + 1) * pi / 2; d = pi / 4; pt = lambda r, an, y: (tx + r * math.sqrt(2) * math.cos(an - d), y, r * math.sqrt(2) * math.sin(an - d))
+        ep = .035; enveloppe([pt(r - e, an, y) for e in (0, ep) for r, y in ((a, yt - .02), (b, yt + h)) for an in (A, C)], 'jaune', 'panTremie')
+    box(.56, .07, .56, tx, yt - .01, 0, 'graphite', .01, 'colTremie')
+    for v in (-1, 1): box(.045, .05, .9, tx + v * .425, yt + h - .025, 0, 'graphite', .005, 'cadreTremie'); box(.8, .05, .045, tx, yt + h - .025, v * .425, 'graphite', .005, 'cadreTremie')
+    for v in (-1, 1): box(.05, h, .05, tx + .42, yt - .02, v * .42, 'graphite', 0, 'jambeTremie')
+    enfant(fondre([roc(.12, tx + dx, yt + .2 + (k == 0) * .06, dz, 'minFer', seed=k + 3, sub=1, nom='minerai') for k, (dx, dz) in enumerate(((0, 0), (.14, .13), (-.13, .11), (.12, -.14), (-.14, -.12)))], 'mineraiT'), vide('MineraiTremie', tx, yt, 0))
+    # ---- C. coulée : trou et volet, rigole en briques, chaîne de moules sur galets, caisson de refroidissement
+    yc = B + 1.02
+    box(.34, .36, .44, fx + .66, yc - .1, 0, 'graphite', .02, 'trouCoulee'); box(.06, .1, .5, fx + .8, yc + .22, 0, O, .005, 'linteauCoulee'); cyl(.035, .3, fx + .7, yc + .26, 0, 'acierC', 12, 0, 'verinVolet')
+    poutre((fx + .8, yc + .1, 0), (.46, yc + .02, 0), .28, .07, 'graphite', 'rigole')
+    for v in (-.115, .115): poutre((fx + .82, yc + .16, v), (.46, yc + .08, v), .045, .06, 'briqueF', 'joueRigole')
+    enfant(fondre([poutre((fx + .82, yc + .145, 0), (.48, yc + .068, 0), .17, .025, 'lueurFon', 'filRigole'), cyl(.045, .27, .5, 1.0, 0, 'lueurFon', 10, 0, 'jet')], 'coulee'), vide('Coulee', .5, 1.0, 0))
+    box(1.4, B + .5 - .22, .5, .8, .22, 0, 'graphite', .02, 'batiChaine')
+    for x in (.42, 1.2): box(.12, .62, .62, x, B, 0, 'coqueF', .01, 'piedChaine')
+    for z in (-1, 1):
+        box(1.3, .2, .06, .8, .86, z * .29, O, .01, 'joueChaine'); box(1.1, .03, .05, .85, 1.06, z * .29, 'graphite', 0, 'lisseChaine')
+        for x in (.36, .68, 1.0, 1.32): cyl(.05, .03, x, .94, z * .32 - (.03 if z < 0 else 0) + (.0 if z > 0 else .015), 'acierC', 12, 0, 'galet', 'z')
+    box(.22, .3, .56, .19, .8, 0, 'coqueF', .02, 'carterRenvoi')
+    cyl(.14, .1, .3, .72, .29, 'graphite', 16, .01, 'moteurChaine', 'z'); cyl(.07, .03, .3, .72, .39, O, 12, 0, 'arbreMoteur', 'z')
+    m = vide('Moules', 0, 0, 0); ym = .92; L = []
+    for x in FON_X:
+        for w, d, dx, dz, H in ((.25, .42, 0, 0, .04), (.03, .44, -.12, 0, .13), (.03, .44, .12, 0, .13), (.21, .03, 0, -.205, .13), (.21, .03, 0, .205, .13)): L.append(box(w, H, d, x + dx, ym, dz, 'coqueF', 0, 'moule'))
+        L.append(box(.07, .03, .52, x, ym - .03, 0, 'acierC', 0, 'maillon'))
+    enfant(fondre(L, 'moules'), m)
+    for i in (1, 2, 3):
+        x = FON_X[i]; l = vide('Lingot%d' % i, x, ym + .04, 0); enfant(box(.2, .075, .37, x, ym + .04, 0, 'lueurFon', 0, 'metal'), l); enfant(l, m)
+    ex, ew = 1.7, .5; Ye = B + 1.62; xe = ex - ew / 2
+    box(ew, 1.62, 1.4, ex, B, 0, 'coque', .03, 'caissonFroid'); box(ew + .04, .14, 1.44, ex, B, 0, 'graphite', .01, 'plintheFroid'); box(ew + .04, .08, 1.44, ex, B + 1.56, 0, 'graphite', .01, 'coiffeFroid'); box(ew + .02, .07, 1.42, ex, B + 1.44, 0, O, 0, 'bandeFroid')
+    box(.03, .42, .54, xe - .005, .9, 0, 'noir', 0, 'entreeTunnel'); box(.14, .06, .72, xe - .06, 1.34, 0, 'graphite', .01, 'auventTunnel')
+    for v in (-.31, .31): box(.07, .5, .08, xe - .02, .86, v, 'graphite', .005, 'montantTunnel')
+    tube([(xe - .01, 1.44, -.24), (xe - .1, 1.44, -.24), (xe - .1, 1.44, .24), (xe - .01, 1.44, .24)], .025, 'bleu', 'rampeEau', 1)
+    for z in (-.18, 0, .18): cyl(.018, .05, xe - .1, 1.385, z, 'acierC', 8, 0, 'buse')
+    bouche(2.5, 0, '+x', False, 2.5 - ex - ew / 2, None)
+    grille_toit(ex, Ye + .03, -.3, .4, .5, 4, 'z'); box(.3, .16, .36, ex, Ye + .02, .34, 'coqueF', .03, 'coffretFroid'); sphere(.05, ex, Ye + .2, .34, 'orange', 10, 6, 'gyroFon')
+    ouies(ex, B + .7, .71, 4, 'x', .34); ouies(ex, B + .7, -.71, 3, 'x', .34)
+    for z in (-.6, .6):
+        for y in (.4, 1.2): rivet(1.952, B + y, z, 'x', .022)
+    # ---- D. eau en circuit fermé : groupe froid, vers la bobine et vers le caisson
+    gx, gz = 1.35, -1.7
+    box(1.3, .7, .8, gx, B, gz, 'coque', .04, 'groupeFroid'); box(1.32, .07, .82, gx, B + .55, gz, O, 0, 'bandeGF'); box(1.34, .1, .84, gx, B, gz, 'graphite', .01, 'plintheGF')
+    for k in (0, 1): ventilo(gx - .32 + k * .64, B + .7, gz, .22, k, 'ventGF')
+    ouies(gx, B + .2, gz - .41, 3, 'x', 1.0); ouies(gx + .66, B + .2, gz, 3, 'z', .5); manometre(gx - .3, B + .33, gz + .39, '+z')
+    conduite([(gx + .3, B + .35, gz + .4), (gx + .3, B + .35, -.7)], .06, 'bleu', 'eauCaisson')
+    for y, dx, m_ in ((B + .2, .13, 'bleu'), (B + .42, -.13, 'acierC')): conduite([(gx - .65, y, gz + .1), (.11 + (dx < 0) * .16, y, gz + .1), (.11 + (dx < 0) * .16, y, -.75)], .05, m_, 'eauBobine')
+    # ---- E. fumées : gaine, filtre à portes et tiroir à poussière, cheminée cerclée
+    cx, cz = -.45, -1.75; zf = cz - .375
+    box(.9, 1.1, .75, cx, B, cz, 'coqueF', .03, 'filtre'); box(.94, .07, .79, cx, B + 1.1, cz, 'graphite', .01, 'toitFiltre'); box(.94, .1, .79, cx, B, cz, 'graphite', .01, 'plintheFiltre'); box(.92, .06, .77, cx, B + .96, cz, O, 0, 'bandeFiltre')
+    for v in (-.21, .21): box(.38, .5, .03, cx + v, B + .4, zf - .005, 'coque', .01, 'porteFiltre'); box(.03, .14, .03, cx + v * .3, B + .58, zf - .03, 'graphite', 0, 'poigneeFiltre')
+    box(.6, .2, .05, cx, B + .14, zf - .01, 'graphite', .01, 'tiroirPoussiere'); box(.24, .03, .04, cx, B + .23, zf - .045, 'jaune', 0, 'poigneeTiroir')
+    ouies(cx - .46, B + .4, cz, 4, 'z', .4)
+    conduite([(cx, y0 + 1.34, -.74), (cx, y0 + 1.34, -1.2), (cx, B + .8, -1.2), (cx, B + .8, -1.375)], .13, 'coqueF', 'gaineFumees')
+    cyl(.24, 2.1, cx, B + 1.17, cz, 'graphite', 22, .02, 'cheminee'); cyl(.3, .06, cx, B + 1.17, cz, 'coqueF', 22, .005, 'embaseCh')
+    for y, mm, r in ((1.75, 'coqueF', .25), (2.7, O, .25), (2.83, 'coque', .247)): cyl(r, .08, cx, B + y, cz, mm, 22, 0, 'bagueCh')
+    for k in range(8): a = k * pi / 4; rivet(cx + .27 * math.cos(a), B + 1.23, cz + .27 * math.sin(a), 'y', .02)
+    cyl(.29, .08, cx, B + 3.24, cz, 'graphite', 22, .01, 'capCh'); grilleCh(cx, B + 3.33, cz, .26, 14); vide('Fumee', cx, B + 3.4, cz)
+    # ---- F. courant : armoire de puissance, barres de cuivre sur isolateurs
+    ax, az = -.45, 1.65; zp = az + .35
+    box(1.3, 1.0, .7, ax, B, az, 'coqueF', .03, 'armoire'); box(1.34, .07, .74, ax, B + 1.0, az, 'graphite', .01, 'toitArmoire'); box(1.34, .1, .74, ax, B, az, 'graphite', .01, 'plintheArmoire')
+    for i, x in enumerate((-.42, 0, .42)):
+        box(.36, .74, .03, ax + x, B + .16, zp + .01, 'coque', .01, 'porteArmoire'); box(.025, .14, .03, ax + x + .13, B + .45, zp + .035, 'graphite', 0, 'poigneeArmoire')
+        if i == 1: box(.2, .13, .012, ax + x - .03, B + .68, zp + .028, 'cyan', 0, 'ecranArmoire')
+        else: box(.12, .12, .012, ax + x - .04, B + .68, zp + .028, 'jaune', 0, 'panneauDanger')
+        ouies(ax + x - .02, B + .24, zp + .027, 2, 'x', .2)
+    for x in (-.1, .1):
+        conduite([(ax + x, B + 1.05, az - .1), (ax + x, B + 1.45, az - .1), (ax + x, B + 1.45, .6)], .05, 'cuivre', 'barreCuivre')
+        for y in (1.07, 1.15): cyl(.085, .04, ax + x, B + y, az - .1, 'blanc', 12, 0, 'isolateur')
+    grille_toit(ax + .42, B + 1.08, az, .34, .46, 4)
+    # ---- G. coin avant droit : pupitre du fondeur et râtelier de moules de rechange ; marquage de la zone chaude
+    px, pz = 1.75, 1.75
+    box(.46, .62, .3, px - .85, B, pz, 'graphite', .02, 'pupitreF'); enveloppe([(px - .85 + sx * .25, B + y, pz + z) for sx in (-1, 1) for y, z in ((.62, -.17), (.62, .17), (.84, -.17), (.7, .17))], 'coque', 'tetePupitre')
+    poutre((px - .85, B + .806, pz - .07), (px - .85, B + .736, pz + .1), .34, .015, 'cyan', 'ecranPupitre'); sphere(.028, px - .64, B + .77, pz + .06, 'rouge', 8, 5, 'arretUrgence')
+    for v in (-.3, .3): box(.05, .74, .34, px + v, B, pz, 'graphite', .005, 'montantRatelier')
+    for k in range(2):
+        y = B + .1 + k * .33; box(.6, .035, .36, px, y, pz, 'coqueF', 0, 'tablette')
+        for v in (-.14, .14): box(.22, .13, .3, px + v, y + .035, pz, 'coqueF', .01, 'mouleRechange'); box(.16, .012, .24, px + v, y + .16, pz, 'noir', 0, 'creuxMoule')
+    hachures((.28, .82), (1.4, .82), .13, B + .006)
+    for x in (.28, 1.4): trait((x, .4), (x, .74), .04, B + .006)
+    # ---- H. benne
+    e = vide('Benne', -1.32, Ys + .1, 0); yb = Ys + .06
+    enfant(fondre([box(.35, .05, .54, -1.53, yb + .01, 0, 'jaune', 0, 'fondBenne'), box(.04, .3, .56, -1.7, yb, 0, 'jaune', 0, 'dosBenne'), box(.04, .22, .56, -1.36, yb, 0, 'jaune', 0, 'bordBenne'), box(.36, .04, .62, -1.53, yb + .13, 0, 'graphite', 0, 'ceintureBenne')]
+        + [box(.32, .28, .04, -1.53, yb, z, 'jaune', 0, 'joueBenne') for z in (-.27, .27)], 'benne'), e)
+    ch = vide('MineraiBenne', -1.53, yb + .2, 0)
+    enfant(fondre([roc(.11, -1.53 + dx, yb + .19, dz, 'minFer', seed=k + 11, sub=1, nom='rocBenne') for k, (dx, dz) in enumerate(((.05, 0), (-.06, .13), (-.05, -.13)))], 'mineraiB'), ch); enfant(ch, e)
+
 MODELES = {
+    'fonderie': (n_fonderie, dict(taille=2048, relief=True)),
     'fonderie-bloc': (n_fonderie_bloc, dict(taille=1024, relief=False)),
     'laboratoire': (n_laboratoire, dict(taille=2048, relief=True)),
     'laboratoire-bloc': (n_laboratoire_bloc, dict(taille=1024, relief=False)),
