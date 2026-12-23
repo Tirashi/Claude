@@ -5,7 +5,7 @@
 # de pétrole au bord de l'empreinte à la hauteur des conduites du jeu (YC).
 import math
 from lib import *
-from semifutur import hachures, trait, _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
+from semifutur import _creuser_cyl, hachures, trait, _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
 from paliers import coins, porte, fenetres, bride
 from nb3 import grille_toit, manometre
 from nb5 import YC, arrivee, treillis
@@ -2301,7 +2301,79 @@ def n_ascenseur():
         c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[k]; P = lambda u, v=0: (c * u - s * v, s * u + c * v)
         for v in (-1, 1): bandes(P(9.45, v * .85), P(9.45, v * 2.35)); (x0, z0), w = P(10.3, v * .78), (.1, 1.6); box(w[0] if s else w[1], .035, w[1] if s else w[0], x0, B - .005, z0, 'jaune', 0, 'ligneQuai')
 
+LAB_E = 1.3                                                                      # hauteur d'un étage du laboratoire (la même dans le jeu)
+def n_laboratoire_bloc():
+    """laboratoire empilable, volumes : Corps = rez-de-chaussée, Phase2 = module d'étage (cloné par le jeu tous les LAB_E), Phase3 = toit"""
+    import bpy
+    B = socleC(3.86, 3.86); J = 'sarcelle'; pi = math.pi; E = LAB_E
+    PAL.update(paqI=('#d64a3a', .4, .05), paqII=('#2f74d0', .4, .05)); cx, zs, xs = .425, -.5, -1.175     # centre du carrousel, axe du monte-charge (z, x)
+    F0 = B + .42                                                                   # plancher du rez-de-chaussée
+    def marque(n, avant):
+        for o in bpy.data.objects:
+            if o not in avant: o['phase'] = n
+    def niveau(F, k):
+        """un niveau posé sur le plancher F : poteaux, allèges, analyseurs, chambre ; vides Carrousel<k> et Verriere<k>"""
+        h = E - .2
+        for x in (-.72, 1.57):
+            for z in (-1.47, 1.47): box(.34, h, .34, x, F, z, 'coque', .04, 'poteau')
+        for z in (-1, 1): box(1.96, .14, .12, cx, F, z * 1.54, 'coque', .01, 'allege'); box(.06, h, .1, cx, F, z * 1.54, 'graphite', 0, 'meneau')
+        box(.12, .14, 1.4, -.78, F, .6, 'coque', .01, 'allege')
+        box(.2, h, 2.62, 1.6, F, 0, 'coque', .02, 'murArriere'); ouies(1.71, F + .4, .75, 4, 'z', .7); box(.12, h + .2, .5, 1.75, F - .2, -.6, 'graphite', .02, 'gaine')
+        # table du carrousel, chambre de mesure au centre
+        secteur(cx, 0, F, [(1.02, 0), (1.02, .24), (.62, .24), (.62, 0)], .02, 2 * pi + .0199, 'graphite', 'tableCarrousel', 40)
+        cyl(.5, .3, cx, F, 0, 'coque', 28, .02, 'baseChambre'); cyl(.36, h - .36, cx, F + .3, 0, 'cyan', 28, 0, 'chambre'); secteur(cx, 0, F + h - .24, [(.5, 0), (.5, .17), (.35, .17), (.35, 0)], .03, 2 * pi + .0299, 'coque', 'teteChambre', 28)
+        for y in (.48, .66): tore(.385, .03, cx, F + y, 0, 'graphite', 28, 6, 'bagueChambre')
+        # quatre analyseurs en portique au-dessus de la piste
+        for i in range(4):
+            a = -.35 + i * pi / 2; c, s = math.cos(a), math.sin(a); P = lambda r, y: (cx + r * c, F + y, r * s)
+            poutre(P(1.07, 0), P(1.07, .67), .12, .12, 'coque', 'piedAnalyseur'); poutre(P(1.13, .74), P(.6, .74), .2, .13, 'coque', 'brasAnalyseur'); poutre(P(1.0, .665), P(.7, .665), .1, .05, 'lumBleu', 'lampeAnalyseur')
+        box(.34, .27, .42, -.74, F, zs, 'graphite', .01, 'transfert')
+        g = vide('Carrousel%d' % k, cx, F, 0); enfant(secteur(cx, 0, F + .25, [(1.0, 0), (1.0, .04), (.64, .04), (.64, 0)], .02, 2 * pi + .0199, 'acierC', 'plateau', 40), g)
+        for i in range(8):
+            a = i * pi / 4; enfant(box(.2, .2, .2, cx + .82 * math.cos(a), F + .29, .82 * math.sin(a), ('paqI', 'paqII')[i % 2], .02, 'paquet', ry=-a), g)
+        v = vide('Verriere%d' % k, cx, F, 0)
+        for z in (-1, 1): enfant(box(1.95, h - .14, .03, cx, F + .14, z * 1.54, 'lumBleu', 0, 'vitre'), v)
+        enfant(box(.03, h - .14, 1.4, -.78, F + .14, .6, 'lumBleu', 0, 'vitre'), v)
+        return v
+    def puits(y0, y1, v):
+        """monte-charge devant les étages : quatre montants, une ceinture, trois vitres"""
+        for x in (xs - .24, xs + .24):
+            for z in (zs - .3, zs + .3): box(.07, y1 - y0, .07, x, y0, z, 'graphite', 0, 'montantMC')
+        for z in (-.3, .3): box(.41, .06, .05, xs, y1 - .06, zs + z, 'graphite', 0, 'ceintureMC')
+        box(.05, .06, .53, xs - .24, y1 - .06, zs, 'graphite', 0, 'ceintureMC')
+        enfant(box(.02, y1 - y0 - .06, .53, xs - .24, y0, zs, 'lumBleu', 0, 'vitre'), v)
+        for z in (-.3, .3): enfant(box(.41, y1 - y0 - .06, .02, xs, y0, zs + z, 'lumBleu', 0, 'vitre'), v)
+    plancher = lambda F: (box(2.65, .2, 3.3, cx, F - .2, 0, 'graphite', .02, 'plancher'), box(2.7, .09, 3.35, cx, F - .145, 0, J, .01, 'bandePlancher'))
+    # ---- rez-de-chaussée : soubassement, sas d'arrivée des paquets
+    box(2.65, .42, 3.3, cx, B, 0, 'coque', .03, 'soubassement'); box(2.72, .1, 3.37, cx, B, 0, 'graphite', .01, 'plinthe'); box(2.69, .08, 3.34, cx, B + .26, 0, J, 0, 'bandeSoub')
+    zm = 1.72; X0 = -1.45
+    for z in (zs - .58, zs + .58): box(.55, zm, .34, -1.175, B, z, 'coque', .02, 'sas')
+    box(.12, zm - 1.3 + .02, .84, X0 + .06, B + 1.28, zs, 'coque', 0, 'frontSas')
+    bouche(-2, zs, '-x', True, 2 + X0, None)
+    v = niveau(F0, 1); puits(B + .3, F0 + E - .2, v)
+    # ---- module d'étage
+    av = set(bpy.data.objects); F = F0 + E; plancher(F); v = niveau(F, 2); puits(F - .2, F + E - .2, v); marque(2, av)
+    # ---- toit : dalle percée, coupole sur le carrousel du dernier étage, tête du monte-charge, parabole, ventilation
+    av = set(bpy.data.objects); F = F0 + 2 * E; plancher(F); dessus = box(2.45, .03, 3.1, cx, F - .005, 0, 'coqueF', .01, 'dessusToit'); _creuser_cyl(1.0, F - .5, F + .5, ('plancher.001', 'dessusToit'), cx, 0); _creuser_cyl(1.05, F - .5, F + .5, ('bandePlancher.001',), cx, 0)
+    secteur(cx, 0, F - .02, [(1.14, 0), (1.14, .14), (.99, .14), (.99, 0)], .03, 2 * pi + .0299, 'coque', 'margelle', 40)
+    v = vide('Verriere3', cx, F, 0); enfant(tour([(1.04, 0), (.98, .16), (.78, .32), (.45, .42), (0, .45)], cx, F + .1, 0, 'lumBleu', 32, 'coupole'), v)
+    for i in range(4):
+        a = pi / 4 + i * pi / 2; pts = [(1.05, .1), (.99, .27), (.79, .43), (.45, .53), (.0, .56)]
+        for (r, y), (q, w) in zip(pts, pts[1:]): poutre((cx + r * math.cos(a), F + y, r * math.sin(a)), (cx + q * math.cos(a), F + w, q * math.sin(a)), .05, .05, 'graphite', 'nervure')
+    box(.62, .5, .74, xs, F - .2, zs, 'coque', .03, 'teteMC'); box(.66, .08, .78, xs, F + .3, zs, 'graphite', .01, 'toitMC'); box(.64, .08, .76, xs, F + .1, zs, J, 0, 'bandeMC')
+    cyl(.16, .1, 1.45, F, 1.36, 'graphite', 16, 0, 'piedParabole'); cyl(.05, .55, 1.45, F + .08, 1.36, 'coqueF', 12, 0, 'matParabole')
+    box(.5, .3, .5, 1.45, F, -1.32, 'coqueF', .03, 'groupeAir')
+    marque(3, av)
+    p = vide('Parabole', 1.45, F + .66, 1.36)
+    for o in (tour([(.05, 0), (.3, .12), (.38, .24), (.34, .23), (.05, .06), (0, .06)], 1.45, F + .66, 1.36, 'coque', 24, 'reflecteur'), cyl(.02, .34, 1.45, F + .7, 1.36, 'acierC', 8, 0, 'mire'), sphere(.05, 1.45, F + 1.06, 1.36, 'orange', 10, 6, 'tetemire')): enfant(o, p)
+    p.rotation_euler = (math.radians(28), 0, 0)
+    # ---- cabine du monte-charge et son paquet (vide Cabine)
+    c = vide('Cabine', xs, B + .56, zs)
+    for o in (box(.38, .05, .48, xs, B + .56, zs, 'jaune', .01, 'plateauMC'), box(.38, .04, .48, xs, B + .98, zs, 'jaune', .01, 'cielMC'), *[box(.04, .4, .04, xs + sx * .17, B + .6, zs + sz * .22, 'graphite', 0, 'coinMC') for sx in (-1, 1) for sz in (-1, 1)]): enfant(o, c)
+    q = vide('PaquetMC', xs, B + .61, zs); enfant(box(.22, .22, .22, xs, B + .61, zs, 'paqI', .02, 'paquet'), q)
+
 MODELES = {
+    'laboratoire-bloc': (n_laboratoire_bloc, dict(taille=1024, relief=False)),
     'ascenseur': (n_ascenseur, dict(taille=3072, relief=True, distance=3)),
     'ascenseur-bloc': (n_ascenseur_bloc, dict(taille=1024, relief=False, distance=3)),
     'fission': (n_fission, dict(taille=2048, relief=True)),

@@ -21,6 +21,10 @@ for o in list(sc.objects):
     while p_.parent: p_ = p_.parent
     if p_ is not o and p_.name.startswith('DronePose'): bpy.data.objects.remove(o, do_unlink=True)
 # pose des pièces animées : POSE="Electrodes=tz:-0.08;Chariot=tx:0.4" (repère Blender, translation tx/ty/tz ou rotation rx/ry/rz en degrés)
+# pièces cachées : CACHE=Verriere retire les enfants des vides dont le nom commence ainsi (voir l'intérieur derrière le verre)
+if os.environ.get('CACHE'):
+    for o in list(bpy.data.objects):
+        if o.parent and o.parent.name.startswith(tuple(os.environ['CACHE'].split(','))): bpy.data.objects.remove(o, do_unlink=True)
 if os.environ.get('POSE'):
     for item in os.environ['POSE'].split(';'):
         n_, kv = item.split('='); k_, v_ = kv.split(':'); o_ = bpy.data.objects[n_]; v_ = float(v_)
@@ -50,7 +54,7 @@ cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collect
 sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('TAILLE', 640)); sc.render.film_transparent = False
 # vues : (nom, direction depuis laquelle on regarde, en coordonnées Blender ; ortho ?)
 VUES = [('face', (0, -1, 0), True), ('droite', (1, 0, 0), True), ('dos', (0, 1, 0), True),
-        ('gauche', (-1, 0, 0), True), ('dessus', (0, 0, 1), True), ('34', (1.2, -1.5, 1.1), True)]
+        ('gauche', (-1, 0, 0), True), ('dessus', (0, 0, 1), True), ('34', (1.2, -1.5, 1.1), True), ('entree', (-1, -1, .8), True)]
 if os.environ.get('VUES'): VUES = [v for v in VUES if v[0] in os.environ['VUES'].split(',')]
 def poser(d, ortho):
     d = Vector(d).normalized(); co.location = ctr + d * tail * 3
