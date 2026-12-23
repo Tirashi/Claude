@@ -6,7 +6,7 @@ const FUSEE={plaque:40,engrenage:20,charbon:20},VIE_SAT=900;
 const SATS={
   meteo:{nom:'Météo',effet:'Éoliennes et champs solaires : +25 % de courant',court:'+25 % de courant',mot:'« On revoit les nuages arriver. Vos pales prennent le bon vent. »'},
   releve:{nom:'Relevé',effet:'Fonderies : +25 % de lingots et de verre, avec autant de minerai',court:'fonderies +25 %',mot:'« Il voit les veines les plus pures. Vos fours vont apprécier. »'},
-  relais:{nom:'Relais',effet:'Laboratoires : chaque paquet compte pour un et demi',court:'paquets +50 %',mot:'« Les chercheurs se parlent enfin d\'une ville à l\'autre. »'}};
+  relais:{nom:'Relais',effet:'Laboratoires : chaque fiole compte pour une et demie',court:'fioles +50 %',mot:'« Les chercheurs se parlent enfin d\'une ville à l\'autre. »'}};
 const tirOuvert=()=>!!(P&&P.phase.no);
 
 // ---------------------------------------------------------------- effets : ils se multiplient avec ceux du port et de la recherche

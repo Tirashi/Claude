@@ -195,7 +195,7 @@ function poseBateau(k,x,z,long,ang,boucle){const o=clone(k);const b=boite(o);con
 
 // ---------------------------------------------------------------- marchandises
 const ITEMS={fer:{nom:'Minerai de fer',col:'#83432a'},charbon:{nom:'Charbon',col:'#2d2d33'},calcaire:{nom:'Calcaire',col:'#e6e0cf'},lingot:{nom:'Lingots de fer',col:'#ada397'},
-  beton:{nom:'Béton',col:'#9a9a96'},engrenage:{nom:'Engrenages',col:'#e0a13a'},plaque:{nom:'Plaques de fer',col:'#8fc0ea'},paquet1:{nom:'Paquets de recherche I',col:'#d8463a'}};
+  beton:{nom:'Béton',col:'#9a9a96'},engrenage:{nom:'Engrenages',col:'#e0a13a'},plaque:{nom:'Plaques de fer',col:'#8fc0ea'},paquet1:{nom:'Fioles de données I',col:'#d8463a'}};
 let GEO={};
 // chaque marchandise n'est qu'une position ; tout est dessiné d'un coup, une instance par objet
 const VUS=new Set(),POOL={},NPOOL=5200;
@@ -364,9 +364,9 @@ const TYPES={
  // usines
  fonderie:{nom:'Fonderie',cat:'usi',w:5,h:5,rec:['1 minerai de fer → 1 lingot de fer','1 minerai de cuivre → 1 lingot de cuivre','2 sables siliceux → 1 verre'],p:[['ci:building-c',3.9,3.9,0.5,-.45,0,1]],entrees:{fer:1},sortie:'lingot',duree:4},
  cim:{nom:'Cimenterie',cat:'usi',w:7,h:5,rec:['1 calcaire → 1 béton'],p:[],choix:['beton']},
- asm1:{nom:'Assembleuse I',cat:'usi',w:6,h:5,rec:['3 lingots de fer → 2 plaques','2 lingots de fer → 1 engrenage','2 engrenages → 1 paquet de recherche I','1 lingot de cuivre → 2 fils','2 aciers → 1 poutre d\'acier'],p:[],choix:['plaque','engrenage','paquet1'],alt:['Fil étiré : 1 lingot de cuivre → 3 fils','Plaque laminée : 2 lingots de fer → 1 plaque','Aimant fritté : 3 lingots de fer → 1 aimant']},
- asm2:{nom:'Assembleuse II',cat:'usi',w:6,h:6,rec:['1 plaque + 3 fils → 1 circuit imprimé','1 lingot + 2 fils → 1 aimant','1 circuit + 1 aimant → 1 paquet II','2 engrenages + 1 aimant → 1 moteur','2 lingots de cuivre + 1 plaque → 1 batterie','1 silicium + 2 fils → 1 semi-conducteur','1 semi-conducteur + 1 poutre → 1 paquet III','2 charbons + 1 résine → 1 fibre de carbone','1 microcontrôleur + 2 fibres → 1 paquet IV','4 fibres + 1 acier → 1 câble tressé','1 moteur linéaire + 1 câble → 1 paquet V','1 terre rare + 2 lingots de cuivre → 1 supraconducteur','2 microcontrôleurs + 1 supra → 1 processeur','1 processeur + 1 supra → 1 paquet VI'],p:[],alt:['Plaque rivetée : 2 lingots + 1 béton → 3 plaques','Béton armé : 2 calcaires + 1 lingot → 4 bétons','Béton prompt : 1 calcaire + 1 sable siliceux → 2 bétons','Moteur à engrenages : 3 engrenages + 2 fils → 1 moteur','Circuit sur verre : 1 verre + 2 fils → 1 circuit']},
- lab:{nom:'Laboratoire',cat:'usi',w:4,h:4,rec:['Consomme les paquets de recherche pour la recherche'],p:[],labo:1},
+ asm1:{nom:'Assembleuse I',cat:'usi',w:6,h:5,rec:['3 lingots de fer → 2 plaques','2 lingots de fer → 1 engrenage','2 engrenages → 1 fiole de données I','1 lingot de cuivre → 2 fils','2 aciers → 1 poutre d\'acier'],p:[],choix:['plaque','engrenage','paquet1'],alt:['Fil étiré : 1 lingot de cuivre → 3 fils','Plaque laminée : 2 lingots de fer → 1 plaque','Aimant fritté : 3 lingots de fer → 1 aimant']},
+ asm2:{nom:'Assembleuse II',cat:'usi',w:6,h:6,rec:['1 plaque + 3 fils → 1 circuit imprimé','1 lingot + 2 fils → 1 aimant','1 circuit + 1 aimant → 1 fiole II','2 engrenages + 1 aimant → 1 moteur','2 lingots de cuivre + 1 plaque → 1 batterie','1 silicium + 2 fils → 1 semi-conducteur','1 semi-conducteur + 1 poutre → 1 fiole III','2 charbons + 1 résine → 1 fibre de carbone','1 microcontrôleur + 2 fibres → 1 fiole IV','4 fibres + 1 acier → 1 câble tressé','1 moteur linéaire + 1 câble → 1 fiole V','1 terre rare + 2 lingots de cuivre → 1 supraconducteur','2 microcontrôleurs + 1 supra → 1 processeur','1 processeur + 1 supra → 1 fiole VI'],p:[],alt:['Plaque rivetée : 2 lingots + 1 béton → 3 plaques','Béton armé : 2 calcaires + 1 lingot → 4 bétons','Béton prompt : 1 calcaire + 1 sable siliceux → 2 bétons','Moteur à engrenages : 3 engrenages + 2 fils → 1 moteur','Circuit sur verre : 1 verre + 2 fils → 1 circuit']},
+ lab:{nom:'Laboratoire',cat:'usi',w:4,h:4,rec:['Consomme les fioles de données pour la recherche'],p:[],labo:1},
  acierie:{nom:'Aciérie',cat:'usi',w:6,h:5,rec:['2 lingots de fer + 1 charbon → 1 acier'],p:[]},
  fourarc:{nom:'Four à arc',cat:'usi',w:5,h:5,rec:['2 sables siliceux + 1 charbon → 1 silicium'],p:[]},
  raff:{nom:'Raffinerie',cat:'usi',w:7,h:5,rec:['2 pétroles → 1 plastique + 1 résine'],p:[]},
@@ -391,7 +391,7 @@ const TYPES={
 };
 // recettes de l'assembleuse I (durées tirées des cadences d'Orbital Corp : 15, 10 et 10 / min)
 // palier 1 : chaque machine prend 15 pièces par minute et en rend 15, une foreuse (30) en nourrit donc deux
-const REC1={engrenage:{nom:'engrenages',entrees:{lingot:1},sortie:'engrenage',n:1,duree:4},paquet1:{nom:'paquets de recherche I',entrees:{engrenage:1},sortie:'paquet1',n:1,duree:4},plaque:{nom:'plaques de fer',entrees:{lingot:1},sortie:'plaque',n:1,duree:4},beton:{nom:'béton',entrees:{calcaire:1},sortie:'beton',n:1,duree:4},
+const REC1={engrenage:{nom:'engrenages',entrees:{lingot:1},sortie:'engrenage',n:1,duree:4},paquet1:{nom:'fioles de données I',entrees:{engrenage:1},sortie:'paquet1',n:1,duree:4},plaque:{nom:'plaques de fer',entrees:{lingot:1},sortie:'plaque',n:1,duree:4},beton:{nom:'béton',entrees:{calcaire:1},sortie:'beton',n:1,duree:4},
   plaque2:{nom:'plaques laminées',entrees:{lingot:2},sortie:'plaque',n:3,duree:8,alt:1},engrenage2:{nom:'engrenages moulés',entrees:{lingot:2},sortie:'engrenage',n:3,duree:8,alt:1},beton2:{nom:'béton léger',entrees:{calcaire:2},sortie:'beton',n:3,duree:8,alt:1}};
 const recDe=b=>b.rec?REC1[b.rec]:TYPES[b.t];   // la recette suivie par un bâtiment
 const CATS=[['log','Logistique'],['ext','Extraction'],['usi','Usines'],['ene','Énergie'],['pro','Grands projets']];
@@ -402,7 +402,7 @@ function prepareDalle(){const t=MOD['rd:tile-low'];const b=boite(t);PAD={s:1/(b.
   t.updateMatrixWorld(true);t.traverse(o=>{if(o.isMesh)PAD.geo.push(o);});PAD.cx=(b.min.x+b.max.x)/2;PAD.cz=(b.min.z+b.max.z)/2;PAD.y0=b.min.y;}
 function dalle(b){const m=[];for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)m.push(new THREE.Matrix4().compose(new THREE.Vector3(b.x+i+.5-PAD.cx*PAD.s,-PAD.y0*PAD.s,b.z+j+.5-PAD.cz*PAD.sz),new THREE.Quaternion(),new THREE.Vector3(PAD.s,PAD.s,PAD.sz)));b.dalle=instancier('rd:tile-low',m);}
 const HPAD=()=>PAD?PAD.h:.06;
-function emprise(t,d){const T=TYPES[t];return d%2?[T.h,T.w]:[T.w,T.h];}
+function emprise(t,d){const T=TYPES[t];if(!T)return [1,1];return d%2?[T.h,T.w]:[T.w,T.h];}
 let CHARGE=false;const sousPont=(x,z,w,h)=>{for(const b of tapis.values())if(b.noeud=='pont')for(let i=1;i<b.long;i++){const a=b.x+DX[b.d]*i,c=b.z+DZ[b.d]*i;if(a>=x&&a<x+w&&c>=z&&c<z+h)return true;}return false;};
 function libreEmprise(x,z,w,h,surEau){if(!CHARGE&&sousPont(x,z,w,h))return false;   // (une ancienne partie peut en avoir)
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=cle(x+i,z+j);if(x+i<0||z+j<0||x+i>=W||z+j>=H)return false;const o=occupe.get(k);if(o&&o.type!='arbre')return false;if(!surEau&&!terre(x+i,z+j))return false;}return true;}

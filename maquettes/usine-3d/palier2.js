@@ -1,11 +1,11 @@
 'use strict';
-/* palier2.js : le contenu du palier 2, « Ancrage » : cuivre, sable, verre, circuits, aimants, moteurs, paquets II.
+/* palier2.js : le contenu du palier 2, « Ancrage » : cuivre, sable, verre, circuits, aimants, moteurs, fioles II.
    Les recettes et les machines s'ouvrent par la recherche ; le palier s'ouvre quand les fondations de l'ascenseur sont livrées. */
 const PHASE1=PHASE,PHASE2={circuit:300,aimant:200,verre:300,moteur:100};
 const palier=()=>P.phase.no?2:1;
 // ---------------------------------------------------------------- marchandises
 Object.assign(ITEMS,{cuivre:{nom:'Minerai de cuivre',col:'#c0703a'},sable:{nom:'Sable',col:'#ecdca0'},lcuivre:{nom:'Lingots de cuivre',col:'#d98a4a'},verre:{nom:'Verre',col:'#a9e4e0'},fil:{nom:'Fil de cuivre',col:'#e07a3a'},
-  circuit:{nom:'Circuits',col:'#3f9a5c'},aimant:{nom:'Aimants',col:'#c8413a'},moteur:{nom:'Moteurs',col:'#5f7bc4'},paquet2:{nom:'Paquets de recherche II',col:'#3fb8e8'},eau:{nom:'Eau',col:'#3fa9e0'}});
+  circuit:{nom:'Circuits',col:'#3f9a5c'},aimant:{nom:'Aimants',col:'#c8413a'},moteur:{nom:'Moteurs',col:'#5f7bc4'},paquet2:{nom:'Fioles de données II',col:'#3fb8e8'},eau:{nom:'Eau',col:'#3fa9e0'}});
 const PAQUETS={paquet1:0xff7a5c,paquet2:0x4cc4ff};   // couleur de leur halo
 function modelesPalier2(M){const V=THREE.Color,g0=g=>g.index?g.toNonIndexed():g,b=(w,h,l,x,y,z)=>{const g=g0(new THREE.BoxGeometry(w,h,l));g.translate(x,y,z);return g;},c=(r,h,x,y,z,axe,n)=>{const g=g0(new THREE.CylinderGeometry(r,r,h,n||10));if(axe=='x')g.rotateZ(Math.PI/2);if(axe=='z')g.rotateX(Math.PI/2);g.translate(x,y,z);return g;};
   // plusieurs couleurs dans une seule pièce : la couleur est portée par les sommets
@@ -22,21 +22,21 @@ function modelesPalier2(M){const V=THREE.Color,g0=g=>g.index?g.toNonIndexed():g,
 // ---------------------------------------------------------------- recettes, machines, coûts
 Object.assign(REC1,{lingot:{nom:'lingots de fer',entrees:{fer:1},sortie:'lingot',n:1,duree:4},lcuivre:{nom:'lingots de cuivre',entrees:{cuivre:1},sortie:'lcuivre',n:1,duree:4},verre:{nom:'verre',entrees:{sable:2},sortie:'verre',n:1,duree:4},
   fil:{nom:'fil de cuivre',entrees:{lcuivre:1},sortie:'fil',n:2,duree:4},circuit:{nom:'circuits',entrees:{plaque:1,fil:3},sortie:'circuit',n:1,duree:4},aimant:{nom:'aimants',entrees:{lingot:1,fil:2},sortie:'aimant',n:1,duree:4},
-  paquet2:{nom:'paquets de recherche II',entrees:{circuit:1,aimant:1},sortie:'paquet2',n:1,duree:4},moteur:{nom:'moteurs',entrees:{engrenage:2,aimant:1},sortie:'moteur',n:1,duree:8},
+  paquet2:{nom:'fioles de données II',entrees:{circuit:1,aimant:1},sortie:'paquet2',n:1,duree:4},moteur:{nom:'moteurs',entrees:{engrenage:2,aimant:1},sortie:'moteur',n:1,duree:8},
   fil2:{nom:'fil étiré',entrees:{lcuivre:1},sortie:'fil',n:3,duree:4,alt:1},verre2:{nom:'verre flotté',entrees:{sable:3},sortie:'verre',n:2,duree:5,alt:1},moteur2:{nom:'moteurs compacts',entrees:{engrenage:2,aimant:2},sortie:'moteur',n:2,duree:12,alt:1}});
 TYPES.fonderie.choix=['lingot'];
-Object.assign(TYPES.asm2,{rec:['Pièces à deux ingrédients : circuits, aimants, paquets II'],choix:['circuit','aimant','paquet2'],alt:null});
+Object.assign(TYPES.asm2,{rec:['Pièces à deux ingrédients : circuits, aimants, fioles II'],choix:['circuit','aimant','paquet2'],alt:null});
 Object.assign(COUTS,{asm2:{plaque:20,beton:15,engrenage:10},pompe:{plaque:10,beton:5,engrenage:5},conduite:{plaque:.5},vapeur:{plaque:40,beton:40,verre:20,circuit:10}});
 Object.assign(KW,{asm2:6,pompe:2});SOURCE.vapeur=60;
 Object.assign(DEBLOQUE,{asm2:'asm2',pompe:'vapeur',conduite:'vapeur',vapeur:'vapeur'});
 BARRE.find(c=>c[0]=='usi')[2].splice(3,0,'asm2');BARRE.find(c=>c[0]=='ene')[2].push('vapeur','pompe','conduite');TOUCHES[0]='asm2';TOUCHES.y='conduite';
 const ouvreRecette=(t,r)=>{const c=TYPES[t].choix;if(!c.includes(r))c.push(r);},ouvrePiece=(...l)=>{for(const t of l)if(!MAT.includes(t))MAT.push(t);};
 
-// ---------------------------------------------------------------- recherches : prix en paquets I, prix2 en paquets II
+// ---------------------------------------------------------------- recherches : prix en fioles I, prix2 en fioles II
 RECH.push(
   {id:'cuivre',palier:2,nom:'Le cuivre',prix:20,don:'La fonderie coule le cuivre, l\'assembleuse I en tire du fil',img:'i_lcuivre',fait(){ouvreRecette('fonderie','lcuivre');ouvreRecette('asm1','fil');}},
   {id:'verre',palier:2,nom:'Le verre',prix:20,don:'La fonderie fait du verre avec le sable du rivage',img:'i_verre',fait(){ouvreRecette('fonderie','verre');ouvrePiece('verre');}},
-  {id:'asm2',palier:2,nom:'Assembleuse II',prix:30,apres:'cuivre',don:'Circuits, aimants et paquets de recherche II : des pièces à deux ingrédients',img:'asm2',fait(){ouvrePiece('circuit','aimant');}},
+  {id:'asm2',palier:2,nom:'Assembleuse II',prix:30,apres:'cuivre',don:'Circuits, aimants et fioles de données II : des pièces à deux ingrédients',img:'asm2',fait(){ouvrePiece('circuit','aimant');}},
   {id:'moteur',palier:2,nom:'Les moteurs',prix:20,prix2:30,apres:'asm2',don:'Assembleuse II : 2 engrenages et 1 aimant font un moteur',img:'i_moteur',fait(){ouvreRecette('asm2','moteur');ouvrePiece('moteur');}},
   {id:'vapeur',palier:2,nom:'Eau et vapeur',prix:40,prix2:50,apres:'asm2',don:'Pompe, conduites et centrale à vapeur : 60 kW avec du charbon et de l\'eau',img:'vapeur'},
   {id:'tapis2',palier:2,nom:'Tapis rapides',prix:20,prix2:40,apres:'asm2',don:'Tous les tapis avancent moitié plus vite : environ 300 pièces par minute',img:'tapis',fait(){VIT=2.25;TYP_OUTIL.tapis.rec[0]='Jusqu\'à 300 pièces / min. Se trace en glissant';}},
@@ -66,7 +66,7 @@ ETAPES.push(
   {t:'Le cuivre',m:'Vos fondations tiennent. Pour ancrer la tour, il faut du courant et des ordres : du cuivre, d\'abord.',a:'Recherche « Le cuivre », puis une foreuse sur le gisement de cuivre et une fonderie réglée sur le cuivre.',v:LIEUX.cuivre,f:'rech',q:()=>[faitP('lcuivre'),20]},
   {t:'Le verre',m:'Nos opticiens pleurent de joie rien qu\'à l\'idée.',a:'Recherche « Le verre », puis du sable jusqu\'à une fonderie, et le verre au hangar.',v:LIEUX.sable,f:'rech',q:()=>[recu('verre'),20]},
   {t:'Premiers circuits',m:'Avec des circuits, une machine se souvient de ce qu\'on lui dit.',a:'Recherche « Assembleuse II ». Un circuit : 1 plaque et 3 fils. Deux bras, un par ingrédient.',v:[92,62],f:'rech',q:()=>[faitP('circuit'),10]},
-  {t:'Paquets II',m:'Les anciens de l\'agence reprennent du service. Ils veulent de quoi travailler.',a:'Aimants (1 lingot, 2 fils), puis paquets II (1 circuit, 1 aimant), et tout au laboratoire.',v:[92,62],f:'rech',q:()=>[P.fait.etudie2||0,10]},
+  {t:'Fioles II',m:'Les anciens de l\'agence reprennent du service. Ils veulent de quoi travailler.',a:'Aimants (1 lingot, 2 fils), puis fioles II (1 circuit, 1 aimant), et tout au laboratoire.',v:[92,62],f:'rech',q:()=>[P.fait.etudie2||0,10]},
   {t:'La vapeur',m:'Le vent ne suffira plus. Rallumez une vraie centrale.',a:'Recherche « Eau et vapeur ». La pompe se pose au bord de l\'eau, une conduite relie sa bride à celle de la centrale, un bras y verse le charbon.',v:LIEUX.charbon,f:'rech',q:()=>[bats.some(b=>b.t=='vapeur'&&b.feu>0)?1:0,1]},
   {t:'L\'ancrage',m:'Le câble doit tenir à quelque chose. Il ne tiendra qu\'à vous.',a:'Livre à l\'ascenseur : 300 circuits, 200 aimants, 300 verres et 100 moteurs.',v:[151,61],f:'asc',q:()=>[P.phase.fin2?900:P.phase.no?fraction():0,900]});
 

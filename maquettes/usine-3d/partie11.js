@@ -28,14 +28,14 @@ const CONTRATS=[
     dons:[{id:'plaque2',nom:'Recette : plaques laminées',txt:'2 lingots → 3 plaques, au lieu de 2 → 2'},{id:'vent',nom:'Pales profilées',txt:'Les éoliennes donnent 20 % de courant en plus'}]},
   {id:'mines',client:'Mines du Sud',q:{engrenage:60},mot:'Nos treuils sont grillés, on remonte tout à la main. Des engrenages, et on repart.',
     dons:[{id:'engrenage2',nom:'Recette : engrenages moulés',txt:'2 lingots → 3 engrenages, au lieu de 2 → 2'},{id:'trepan',nom:'Trépans trempés',txt:'Les foreuses extraient 20 % plus vite'}]}];
-Object.assign(TYPES.asm1,{rec:['1 lingot de fer → 1 plaque ou 1 engrenage','1 engrenage → 1 paquet de recherche I','Une fonderie en nourrit une'],alt:null});
+Object.assign(TYPES.asm1,{rec:['1 lingot de fer → 1 plaque ou 1 engrenage','1 engrenage → 1 fiole de données I','Une fonderie en nourrit une'],alt:null});
 TYPES.fonderie.rec=['1 minerai de fer → 1 lingot de fer','Une foreuse en nourrit deux'];TYPES.eol.rec=['Environ 5 kW, jour et nuit','Collée à une autre source, elle partage son courant sans poteau'];TYPES.solaire.rec=['9 kW','Collé à une autre source, il partage son courant sans poteau'];TYPES.solaire.kw=9;TYPES.stock.tampon=1;
 TYPES.stock.rec=['Tampon de 200 pièces d\'une seule sorte : un bras la remplit, un autre la vide','Posée sur un tapis droit, elle s\'y branche avec ses deux bras','Les chantiers n\'y puisent jamais'];
 TYPES.depot.rec=['Ce qui entre ici sert à construire partout : tous les hangars partagent leur stock','Trois drones de plus, 400 places de plus par sorte','Un bras posé contre lui peut aussi en sortir des pièces, parmi celles qui y sont entrées'];TYPES.depot.nom='Hangar';
 TYPES.poteau.rec=['Relie les autres poteaux à 12 cases. Glisser en pose une ligne','Donne le courant à ce qui est à 6 cases'];TYPES.foreuse.rec=['30 minerais / min, posée sur un gisement','Elle verse sur le tapis placé devant sa flèche'];
 TYPES.port.rec=['Reçoit les pièces des contrats, par bras, sur n\'importe quel côté'];TYPES.site.rec=['Six phases de pièces, livrées par bras sur n\'importe quel côté'];
-TYPES.lab.rec=['Étudie 15 paquets / min pour la recherche choisie'];
-const TYP_OUTIL={tapis:{nom:'Tapis',rec:['Jusqu\'à 210 pièces / min. Se trace en glissant','Passe par-dessus les tapis qu\'il traverse','Tiré du côté d\'un tapis en marche, il y pose un séparateur','D\'une machine à l\'autre, il pose ses bras (Maj : sans bras)']},bras:{nom:'Bras',rec:['Prend derrière lui et pose devant (flèche), sans courant','45 pièces / min au départ, plus avec la recherche']}};
+TYPES.lab.rec=['Étudie 15 fioles / min pour la recherche choisie'];
+const TYP_OUTIL={tapis:{nom:'Tapis',rec:['Jusqu\'à 210 pièces / min. Se trace en glissant','Passe par-dessus les tapis qu\'il traverse','Tiré du côté d\'un tapis en marche, il y pose un séparateur','D\'une machine à l\'autre, il pose ses bras (Maj : sans bras)']},bras:{nom:'Bras',rec:['Se tire du départ à l\'arrivée, ou se pose d\'un clic : R le tourne','45 pièces / min au départ, plus avec la recherche']}};
 const infoType=k=>TYPES[k]||TYP_OUTIL[k];
 const BARRE=[['log','Logistique',['tapis','bras','separ','fusion_t','stock','depot']],['ext','Extraction',['foreuse']],['usi','Usines',['fonderie','cim','asm1','lab']],['ene','Énergie',['eol','solaire','poteau']],['pro','Port',['port']]];
 let P,HANGAR,SITE,NAVIRE;
@@ -69,7 +69,7 @@ const contratCours=()=>CONTRATS.find(c=>c.id==P.port.cours),portActif=()=>!!cont
 const recherche=id=>RECH.find(r=>r.id==id);
 const verrou=r=>r.palier==2&&!P.phase.no||r.apres&&!P.rech.faites[r.apres]&&P.rech.cours!=r.apres&&!P.rech.file.includes(r.apres);
 function choisitRecherche(id){const R_=P.rech;if(R_.faites[id])return;if(recherche(id).palier==2&&!P.phase.no){message('Le palier 2 s\'ouvre quand les fondations de l\'ascenseur sont livrées');return;}if(verrou(recherche(id))){message('Il faut d\'abord « '+recherche(recherche(id).apres).nom+' »');return;}if(R_.cours==id){R_.cours=R_.file.shift()||null;}else if(R_.file.includes(id))R_.file.splice(R_.file.indexOf(id),1);else if(!R_.cours)R_.cours=id;else R_.file.push(id);dessineFen();}
-function paquetEtudie(t){const R_=P.rech,r=recherche(R_.cours);t=t||'paquet1';if(!r||!resteRech()[t])return false;   // un paquet de trop retourne dans le laboratoire
+function paquetEtudie(t){const R_=P.rech,r=recherche(R_.cours);t=t||'paquet1';if(!r||!resteRech()[t])return false;   // une fiole de trop retourne dans le laboratoire
   if(t=='paquet2'){R_.prog2=R_.prog2||{};R_.prog2[r.id]=(R_.prog2[r.id]||0)+1;P.fait.etudie2=(P.fait.etudie2||0)+1;}else{P.fait.etudie=(P.fait.etudie||0)+1;R_.prog[r.id]=(R_.prog[r.id]||0)+1;}
   if(!Object.keys(resteRech()).length){R_.faites[r.id]=1;if(r.fait)r.fait();R_.cours=R_.file.shift()||null;fete('Recherche terminée : '+r.nom);barre();}return true;}
 // ---------------------------------------------------------------- récompenses du port
@@ -86,7 +86,7 @@ const ETAPES=[
   {t:'Des plaques au hangar',m:'Votre stock de départ ne durera pas. Fabriquez de quoi construire.',a:'Une fonderie nourrit une assembleuse I : règle-la sur les plaques, puis un tapis et un bras jusqu\'au hangar.',v:[92,62],q:()=>[recu('plaque'),10]},
   {t:'Du béton au hangar',m:'Tout ce qui tient debout ici commence par du béton.',a:'Foreuse sur le calcaire, cimenterie, puis le hangar.',v:LIEUX.calcaire,q:()=>[recu('beton'),10]},
   {t:'Des engrenages au hangar',m:'Et des engrenages, pour tout ce qui bouge.',a:'Une deuxième assembleuse I, réglée sur les engrenages.',v:[92,62],q:()=>[recu('engrenage'),10]},
-  {t:'Première recherche',m:'Nos archives ont brûlé avec les satellites. Il faudra retrouver ce qu\'on savait faire.',a:'Fabrique des paquets I (1 engrenage chacun), nourris un laboratoire et choisis une recherche.',v:[92,62],f:'rech',q:()=>[P.fait.etudie||0,10]},
+  {t:'Première recherche',m:'Nos archives ont brûlé avec les satellites. Il faudra retrouver ce qu\'on savait faire.',a:'Fabrique des fioles I (1 engrenage chacun), nourris un laboratoire et choisis une recherche.',v:[92,62],f:'rech',q:()=>[P.fait.etudie||0,10]},
   {t:'Ouvrir le port',m:'Des gens appellent sur toutes les fréquences. Ils ont besoin de nous, et nous d\'eux.',a:'Recherche « Le port », puis pose le terminal sur son quai, au sud.',v:[97,110],f:'rech',q:()=>[nb('port'),1]},
   {t:'Un premier contrat',m:'Une voix sur la radio, enfin claire. Répondez-leur.',a:'Choisis un contrat et livre-le au terminal par tapis et bras.',v:[97,110],f:'port',q:()=>[Object.keys(P.port.faits).length+(P.port.recompense?1:0),1]},
   {t:'Les fondations',m:'L\'ascenseur est la seule solution qui dure. Coulez ses fondations.',a:'Livre à l\'ascenseur, à l\'est : 400 bétons, 200 plaques et 100 engrenages. Des bras posés contre le hangar peuvent les en sortir.',v:[151,61],f:'asc',q:()=>[P.phase.faite?700:Math.floor(avancePhase()*700),700]}];
@@ -170,7 +170,7 @@ toile.addEventListener('pointerdown',e=>{toile.setPointerCapture(e.pointerId);if
   if(e.button==2||e.button==1){glisse={mode:'tourne',x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};return;}
   const c=caseSous(e);if(!c)return;if(!outil&&e.shiftKey){const deja=GROUPE.length?[...GROUPE]:SEL?[SEL]:[];selection(null);glisse={mode:'zone',deja,x0:c[0],z0:c[1],x1:c[0],z1:c[1]};traceZone(glisse);return;}if(outil)debutGeste();if(outil=='tapis'||outil=='poteau'||outil=='conduite'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],libre:e.shiftKey};majTrace();return;}
   if(e.shiftKey&&enRangee(outil)){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],rang:true,libre:true};majTrace();return;}
-  if(outil=='demolir'||outil=='reglage'){glisse={mode:'demolir'};clicOutil(c);glisse.bouge=true;return;}if(outil){clicOutil(c);return;}glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
+  if(outil=='demolir'||outil=='reglage'){glisse={mode:'demolir'};clicOutil(c);glisse.bouge=true;return;}if(outil=='bras'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],tire:true,sx:e.clientX,sy:e.clientY};majTrace();return;}if(outil){clicOutil(c);return;}glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
 addEventListener('pointerup',e=>{if(trace&&e.button==0){trace.libre=e.shiftKey;finTrace();}if(e.button==0)finGeste();const g=glisse;glisse=null;if(!g)return;if(g.mode=='zone'){finZone(g);return;}
   if(g.mode=='tourne'&&Math.hypot(e.clientX-g.x0,e.clientY-g.y0)<5){trace=null;otrace();choisir(null);selection(null);}
   if(g.mode=='deplace'&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5){const o=occupe.get(cle(g.c[0],g.c[1]));selection(o&&['bat','bras','tapis'].includes(o.type)?o:null);}});
@@ -245,6 +245,7 @@ function aCote(html){ficheEl.innerHTML=html;ficheEl.style.display='block';ficheE
 const flecheEn=(x,y,z,d)=>{const f=new THREE.Mesh(GF,MF);f.position.set(x+.5,y,z+.5);f.rotation.y=[0,-Math.PI/2,Math.PI,Math.PI/2][d];return f;};
 function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome)fantome.visible=false;const met=(...l)=>{S.add(...l);traceObjs.push(...l);};
   if(trace.rang){traceRangee(met);return;}
+  if(trace.tire){traceBras(met);return;}
   if(outil=='conduite'){traceConduite(met);return;}
   if(outil=='poteau'){const {pts,mot,ancre}=planPoteaux();let p=ancre;for(const q of pts){const m=new THREE.Mesh(GT,MT[0]);m.position.set(q[0]+.5,.08,q[1]+.5);const r=cercle(DESSERT+.5);r.position.set(q[0]+.5,.06,q[1]+.5);const o=apercu('poteau',()=>modeleBat('poteau',0));o.position.set(q[0]+.5,0,q[1]+.5);met(m,r,o);if(p){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),l=new THREE.Mesh(new THREE.BoxGeometry(L,.06,.06),MF);l.position.set((p[0]+q[0])/2+.5,2.6,(p[1]+q[1])/2+.5);l.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0]);met(l);}p=q;}
     aCote(`<h4>${pts.length} poteau${pts.length>1?'x':''}</h4>${mot?mot+'<br>':''}<div class="ligne">${coutHtml(COUTS.poteau,pts.length)}</div>`);return;}
@@ -258,6 +259,7 @@ function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome
   aCote(`<h4>${[s(n,'case')+(n?' de tapis':''),s(Q.ponts.length,'pont'),s(Q.bras.length,'bras'),Q.sep?'1 séparateur':''].filter(Boolean).join(', ')||'Tapis'}</h4>${Q.mot?`<div style="color:#ffb59f">${Q.mot}</div>`:''}${Q.rejoint?`<div>${Q.rejoint}</div>`:''}${Q.melange?`<div style="color:#ffb59f">Les pièces vont se mélanger</div>`:''}${Q.sep?'<div>Un séparateur prendra une partie de la ligne</div>':''}${trace.x0!=trace.x1&&trace.z0!=trace.z1?'<small><kbd>R</kbd>changer le virage de côté</small>':''}<div class="ligne">${coutHtml(k,1)}</div>`);}
 function finTrace(){
   if(trace.rang){poseRangee();return;}
+  if(trace.tire){poseBrasTire();return;}
   if(outil=='conduite'){poseConduites();return;}
   if(outil=='poteau'){const {pts}=planPoteaux();otrace();trace=null;for(const [x,z] of pts)clicOutil([x,z]);return;}
   const Q=meilleurPlan();otrace();trace=null;if(Q.rouge.length){message(Q.mot);return;}if(!Q.cases.length&&!Q.bras.length&&!Q.ponts.length){if(Q.mot)message(Q.mot);return;}
@@ -397,6 +399,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key
   if(k==' '){e.preventDefault();if(vit11){avantPause=vit11;vitesse11(0);}else vitesse11(avantPause);}
   const vise=()=>{const c=dernier&&caseSous(dernier);return SEL||c&&occupe.get(cle(c[0],c[1]));};
   if(k=='r'&&trace&&(outil=='tapis'||outil=='conduite')&&trace.x0!=trace.x1&&trace.z0!=trace.z1){const Q=outil=='tapis'?meilleurPlan():meilleureConduite();trace.coude=Q.h?'v':'h';majTrace();}
+  else if(k=='r'&&trace&&trace.tire&&brasTire());   // le geste donne déjà le sens
   else if(k=='r'){if(outil&&!['demolir','port','reglage'].includes(outil)&&!(trace&&trace.rang&&(dir=(dir+(e.shiftKey?3:1))%4,majTrace(),1))){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
   if(k=='escape'){if(fen)ouvreFen(fen);else if(trace){trace=null;otrace();}else if(glisse&&glisse.mode=='zone'){glisse=null;selection(null);}else if(outil)choisir(null);else if(SEL||GROUPE.length)selection(null);else ouvreFen('menu');}
   if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());if(k=='k'&&!fen)prendReglage(vise());if(k=='o'&&!fen)vaProbleme();if(k=='u'&&(!fen||fen=='plans')){if(plansOuverts())planOte=-1,ouvreFen('plans');else message('Il faut d\'abord la recherche « Plans »');}
