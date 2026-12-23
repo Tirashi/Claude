@@ -280,3 +280,17 @@ if(window.B3D&&B3D.ok){
       // sous la tête : les deux pièces empilées, puis la pièce finie
       const fait=u>.34,des=(1.5-YP-hA-hB)*(ss(u,.05,.14)-ss(u,.42,.52)),x3=P.A3.p.x+pas;pose(P.A3,fait?S_:eA);pose(P.B3,eB);P.A3.v.visible=n>0;P.B3.v.visible=n>0&&!fait;P.A3.v.position.x=x3;P.B3.v.position.set(x3,YP+hA,P.B3.p.z);
       O.Monteur.position.y=p0.Monteur.y-des;O.Monteur.rotation.y+=dt*v*(u>.13&&u<.42?9:.6);O.Eclair.visible=w&&n>0&&u>.14&&u<.4&&(t*14%1)<.6;O.Eclair.position.y=p0.Eclair.y-des}})}}
+
+/* cimenterie (23/12, n_cimenterie de nb6.py) : un coffrage rempli par bloc produit (b.t), les machines lourdes prennent et perdent leur élan */
+{const PAS=.8,ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)},bt=B3DM.batiment.bind(B3DM);
+  B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='cim'||!r)return r;
+    const O={},p0={},NOMS=['Broyeur1','Broyeur2','Pierres','Godets','Tambour','Malaxe1','Malaxe2','Gachee','Coffrages','Dose','Dose2'];g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});
+    if(NOMS.some(n=>!O[n]))return r;for(const n of NOMS){O[n].userData.dyn=1;p0[n]=O[n].position.clone()}
+    const a0=r.anim;let t0=b.t||0,n=0,v=0,ph=0;// n : blocs faits depuis la pose ; v : élan ; ph : course des godets
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const w=!!b.work,u=b.t||0;if(!dt&&!t){n=v=ph=0;t0=u}/* fin des essais de bake() */if(u<t0-.3)n++;t0=u;v+=((w?1:0)-v)*Math.min(1,dt*(w?1.2:.5));
+      O.Broyeur1.rotation.z-=dt*1.6*v;O.Broyeur2.rotation.z+=dt*1.6*v;O.Tambour.rotation.x+=dt*.7*v;O.Malaxe1.rotation.x+=dt*2.6*v;O.Malaxe2.rotation.x-=dt*2.6*v;
+      ph=(ph+dt*.9*v)%1;O.Godets.position.y=p0.Godets.y+.4*ph;
+      // les pierres s'enfoncent entre les rouleaux à chaque bloc ; plus de calcaire : le broyeur est vide
+      O.Pierres.visible=w||((b.inv&&b.inv.calcaire)||0)>0;O.Pierres.position.y=p0.Pierres.y+.03*v*Math.sin(t*9)-.12*(u*2%1);O.Pierres.rotation.y=.12*v*Math.sin(t*5);
+      const pas=PAS*ss(u,.66,.92);O.Gachee.visible=w&&u>.08&&u<.56;O.Dose.visible=u>.1;O.Dose.scale.y=.05+.95*ss(u,.1,.56);O.Dose2.visible=n>0;
+      O.Coffrages.position.x=p0.Coffrages.x+pas;O.Dose.position.x=p0.Dose.x+pas;O.Dose2.position.x=p0.Dose2.x+pas}})}}

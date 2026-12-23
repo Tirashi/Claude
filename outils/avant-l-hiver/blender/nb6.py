@@ -3307,7 +3307,135 @@ def n_cimenterie_bloc():
     box(.5, .8, .4, -1.5, B, 1.75, 'coqueF', .02, 'pupitre'); poutre((-1.5, B + .78, 1.7), (-1.5, B + 1.08, 1.58), .5, .05, N, 'ecran')
 
 
+def n_cimenterie():
+    """cimenterie détaillée (même principe et mêmes vides que l'ébauche), gardée légère : posée tôt et souvent"""
+    PAL.update(calcP=('#d8d2c0', .85, 0), betonP=('#8f918d', .8, 0), betonM=('#62665f', .45, 0))
+    B = socleC(6.86, 4.86); A, N = 'vert', 'graphite'; pi = math.pi; dalles(6.6, 4.6, B, 1.1, .02)
+    def lot(objs, v, nom): o = fondre(objs, nom); o['sansAO'] = 1; enfant(o, v)
+    def caisson(x, w, d, h, nom):
+        box(w, h, d, x, B, 0, 'coque', .04, nom); box(w + .04, .14, d + .04, x, B, 0, N, .01, 'plinthe'); box(w + .02, .08, d + .02, x, B + h - .2, 0, A, 0, 'bande')
+        for v in (-1, 1): box(w + .04, .09, .07, x, B + h - .05, v * (d / 2 - .015), N, 0, 'acrotere'); box(.07, .09, d - .1, x + v * (w / 2 - .015), B + h - .05, 0, N, 0, 'acrotere')
+        for z in (-.62, .62):
+            for y in (.3, h - .3): rivet(x + (w / 2 if x < 0 else -w / 2), B + y, z, 'x', .022)
+    # ---- A. arrivée, broyeur ouvert à deux rouleaux dentés
+    caisson(-2.62, .5, 1.5, 1.4, 'sas'); bouche(-3.5, 0, '-x', True, .63, None); Ys = B + 1.4
+    grille_toit(-2.62, Ys, .3, .3, .6, 4, 'z'); box(.26, .14, .34, -2.62, Ys, -.38, 'coqueF', .02, 'coffretSas'); ouies(-2.62, B + .5, .76, 4, 'x', .34)
+    box(.03, .42, .8, -2.362, .8, 0, 'noir', 0, 'ouverture'); box(.05, .06, .92, -2.35, 1.23, 0, A, 0, 'linteauO')
+    for z in (-1, 1):
+        box(1.1, 1.0, .1, -1.83, B, z * .56, 'coque', .02, 'paroiBroyeur'); box(1.12, .06, .14, -1.83, B + .98, z * .56, A, .01, 'rebord'); box(1.06, .12, .03, -1.83, B, z * .62, N, 0, 'plintheB')
+        for x in (-2.1, -1.62): cyl(.15, .05, x, .84, z * .62 - (.0 if z > 0 else .05), N, 16, .01, 'palierB', 'z'); cyl(.06, .04, x, .84, z * .67 - (0 if z > 0 else .04), 'acierC', 6, 0, 'ecrouB', 'z')
+        for x in (-2.3, -1.4):
+            for y in (.25, .85): rivet(x, B + y, z * .611, 'z', .02)
+    box(.1, 1.0, 1.02, -1.33, B, 0, 'coque', .02, 'paroiBroyeur'); box(.14, .06, 1.0, -1.33, B + .98, 0, A, .01, 'rebord'); box(1.0, .3, 1.02, -1.87, B, 0, N, 0, 'fondBroyeur'); box(.02, .5, .6, -1.272, B + .25, 0, 'coqueF', .006, 'trappeB'); box(.03, .04, .16, -1.258, B + .62, 0, N, 0, 'poigneeB')
+    for k, x in ((1, -2.1), (2, -1.62)):
+        L = [cyl(.17, .98, x, .84, -.49, N, 16, 0, 'rouleauB', 'z')]
+        for j in range(5):
+            for i in range(4): a = i * pi / 2 + j * .5; L.append(box(.1, .1, .1, x + .19 * math.cos(a), .79 + .19 * math.sin(a), -.38 + j * .19, 'acierC', 0, 'dent'))
+        lot(L, vide('Broyeur%d' % k, x, .84, 0), 'broyeurC')
+    lot([roc(.12, x, 1.08, z, 'calcP', seed=k + 2, sub=1, nom='pierre') for k, (x, z) in enumerate(((-2.0, -.3), (-1.8, .05), (-1.95, .32), (-1.72, -.2), (-2.15, .08), (-1.65, .28)))], vide('Pierres', -1.86, 1.05, 0), 'pierresC')
+    cyl(.14, .36, -1.62, .84, .72, 'coqueF', 16, .01, 'moteurB', 'z'); cyl(.145, .05, -1.62, .84, 1.06, N, 16, 0, 'capotMB', 'z'); box(.24, .5, .3, -1.62, B, .92, N, .01, 'berceauMB')
+    # ---- B. élévateur à godets, silo sur pieds
+    ex, ez, H = -2.62, -.96, 4.75
+    for s in (-1, 1): box(.06, H - B, .4, ex + s * .19, B, ez, 'coque', .01, 'gaineE')
+    box(.34, H - B, .06, ex, B, ez - .17, N, 0, 'fondE'); box(.34, 1.45, .05, ex, B, ez + .175, 'coque', 0, 'avantE'); box(.5, .16, .46, ex, B, ez - .01, N, .01, 'piedE')
+    for y in (1.72, 2.72, 3.72): box(.48, .06, .06, ex, y, ez - .19, A, 0, 'ceinture'); [box(.05, .06, .42, ex + s * .225, y, ez, A, 0, 'ceinture') for s in (-1, 1)]
+    box(.5, .5, .5, ex, H - .1, ez, 'coqueF', .03, 'teteE'); box(.52, .07, .52, ex, H, ez, A, 0, 'bandeE'); box(.54, .05, .54, ex, H + .39, ez, N, .01, 'toitE'); cyl(.12, .26, ex - .02, H + .16, ez - .5, 'coqueF', 14, .01, 'moteurE', 'z'); cyl(.125, .04, ex - .02, H + .16, ez - .52, N, 14, 0, 'capotME', 'z')
+    L = [box(.05, 3.3, .02, ex, 1.35, ez - .1, N, 0, 'sangle')]
+    for k in range(9): y = 1.35 + k * .4; L += [box(.26, .14, .18, ex, y, ez + .06, 'jaune', 0, 'godet'), box(.2, .05, .13, ex, y + .115, ez + .06, 'calcP', 0, 'charge')]
+    lot(L, vide('Godets', ex, 0, ez), 'godetsC')
+    sx, sz, r = -1.55, -1.45, .6; ang = [math.radians(a) for a in (45, 135, 225, 315)]
+    cyl(r, 1.2, sx, 3.05, sz, 'coque', 28, .02, 'silo'); tour([(r, 0), (r * .6, .24), (.02, .32)][::-1], sx, 4.25, sz, 'coqueF', 28, 'domeSilo'); tour([(r, .42), (.2, 0)], sx, 2.63, sz, N, 28, 'coneSilo')
+    for y in (3.05, 3.6, 4.13): cyl(r + .02, .07, sx, y, sz, A, 28, 0, 'cercleSilo')
+    for k in range(12): a = k * pi / 6; rivet(sx + (r + .01) * math.cos(a), 3.4, sz + (r + .01) * math.sin(a), 'y', .018)
+    P4 = [(sx + math.cos(a) * r * .93, sz + math.sin(a) * r * .93) for a in ang]
+    for x, z in P4: cyl(.05, 2.95, x, B, z, N, 8, 0, 'piedSilo'); box(.2, .04, .2, x, B, z, N, 0, 'platineS')
+    for i in (1, 2): (xa, za), (xb, zb) = P4[i], P4[(i + 1) % 4]; poutre((xa, .5, za), (xb, 1.7, zb), .035, .035, N, 'croix'); poutre((xa, 1.7, za), (xb, .5, zb), .035, .035, N, 'croix')
+    poutre((ex + .2, H + .1, ez - .05), (sx - .1, 4.45, sz + .1), .22, .2, N, 'goulotteE'); cyl(.16, .1, sx - .1, 4.44, sz + .1, N, 14, .01, 'bouchonSilo')
+    garde_corps([(sx + .5 * math.cos(a), sz + .5 * math.sin(a)) for a in [math.radians(q) for q in range(-60, 121, 45)]], 4.36, .3, 'jaune', .014)
+    echelle(sx + .02, sz - r - .06, B + .02, 4.6, '-z', False, N); [box(.03, .03, .1, sx + v, y, sz - r - .02, N, 0, 'patteEch') for v in (-.16, .2) for y in (3.09, 4.16)]
+    # indicateur de niveau
+    box(.1, .9, .05, sx, 3.17, sz + r + .01, N, 0, 'niveauS'); box(.05, .55, .05, sx, 3.21, sz + r + .02, 'cyan', 0, 'niveauV')
+    # ---- C. four tournant
+    y, R = 2.3, .44
+    box(.5, .95, .8, -1.25, y - .5, sz, 'coqueF', .03, 'boiteEntree'); box(.54, .06, .82, -1.25, y + .27, sz, A, 0, 'bandeBE'); cyl(.2, .3, sx, 2.36, sz, N, 16, 0, 'colSilo'); box(.4, .5, .5, sx - .02, 1.86, sz, N, .02, 'sasPierre'); cyl(R + .04, .05, -1.02, y, sz, N, 28, 0, 'jointFour', 'x')
+    box(.4, 1.6, .5, -1.27, B, sz, N, .01, 'piedBE')
+    cyl(.15, 1.7, -.95, B + 2.35, -2.12, 'coque', 16, .01, 'cheminee'); cyl(.17, .1, -.95, B + 4.0, -2.12, N, 16, 0, 'colCheminee'); cyl(.16, .35, -.95, B + 2.02, -2.12, N, 16, 0, 'piedCheminee'); box(.36, .32, .5, -1.1, y - .1, -1.95, N, .01, 'gaineFumee')
+    for yy in (2.95, 3.6): cyl(.16, .06, -.95, yy, -2.12, A, 16, 0, 'cercleCh')
+    cyl(.09, .012, -.95, B + 4.095, -2.12, 'noir', 12, 0, 'trouCh'); vide('Fumee', -.95, B + 4.2, -2.12)
+    L = [cyl(R, 1.95, -1.0, y, sz, 'coque', 24, 0, 'tambour', 'x')] + [cyl(R + .06, .14, x - .07, y, sz, N, 28, .01, 'bandage', 'x') for x in (-.65, .5)] + [cyl(R + .04, .1, -.1, y, sz, 'jaune', 24, 0, 'couronne', 'x')]
+    for k in range(16): a = k * pi / 8; L.append(box(.09, .06, .07, -.05, y + math.sin(a) * (R + .055) - .03, sz + math.cos(a) * (R + .055), 'jaune', 0, 'dentC'))
+    for x in (-.36, .22, .78): L += [cyl(R + .012, .035, x - .017, y, sz, 'orange', 24, 0, 'virole', 'x')]
+    for x in (-.36, .22): L += [box(.2, .06, .12, x + .02, y + math.sin(a) * (R + .005) - .03, sz + math.cos(a) * (R + .005), 'orange', 0, 'repereT') for a in (0, 2 * pi / 3, 4 * pi / 3)]
+    lot(L, vide('Tambour', 0, y, sz), 'tambourC')
+    for x in (-.65, .5):
+        box(.4, y - R - .26 - B, .9, x, B, sz, 'coqueF', .03, 'massif'); box(.44, .1, .94, x, y - R - .28, sz, N, .01, 'chapeauM'); box(.44, .12, .94, x, B, sz, N, .01, 'semelleM')
+        for s in (-1, 1): cyl(.1, .16, x - .08, y - .52, sz + s * .3, 'acierC', 14, 0, 'galet', 'x'); [box(.04, .22, .12, x + v, y - .64, sz + s * .3, N, 0, 'palierG') for v in (-.13, .13)]
+        for v in (-.3, .3): rivet(x + .2, .9, sz + v, 'x', .02)
+    box(.24, 1.25 - B, .24, -.05, B, sz + .52, N, .01, 'piedMoteurT'); box(.34, .05, .4, -.05, 1.25, sz + .52, N, .005, 'platineMT'); cyl(.13, .3, .02, 1.45, sz + .52, 'coqueF', 14, .01, 'moteurT', 'x'); cyl(.13, .1, -.1, 1.7, sz + .36, 'acierC', 12, 0, 'pignon', 'x'); box(.16, .5, .16, -.17, 1.3, sz + .46, 'coqueF', .01, 'reducteur')
+    hx = 1.3; Yh = B + 2.8
+    box(.66, 1.95, 1.1, hx, B + .85, sz, 'coque', .04, 'teteFour'); box(.68, .08, 1.12, hx, B + 2.55, sz, A, 0, 'bandeF'); box(.6, .9, .9, hx, B, sz, N, .02, 'piedTete'); cyl(R + .05, .05, hx - .37, y, sz, N, 28, 0, 'jointFour', 'x')
+    for v in (-1, 1): box(.7, .09, .07, hx, Yh - .05, sz + v * .535, N, 0, 'acrotere'); box(.07, .09, 1.0, hx + v * .315, Yh - .05, sz, N, 0, 'acrotere')
+    grille_toit(hx, Yh, sz - .24, .42, .42, 4); box(.3, .18, .3, hx, Yh, sz + .26, 'coqueF', .02, 'coffretF')
+    cyl(.24, .04, hx + .32, y, sz, N, 18, .01, 'cadreFeu', 'x'); cyl(.18, .05, hx + .325, y, sz, 'chaud', 18, 0, 'hublotFeu', 'x')
+    for a in range(8): rivet(hx + .362, y + .21 * math.sin(a * pi / 4), sz + .21 * math.cos(a * pi / 4), 'x', .016)
+    box(.02, .5, .5, hx + .332, B + .98, sz, 'coqueF', .006, 'porteCendres'); box(.04, .05, .2, hx + .35, B + 1.24, sz, N, 0, 'poigneeF'); ouies(hx, B + 1.15, sz - .56, 4, 'x', .4)
+    # brûleur : souffleur relié à la tête
+    bx, bz = 2.25, -1.45; box(.5, .06, .6, bx, B, bz, N, .01, 'socleS'); cyl(.25, .22, bx, B + .33, bz - .11, 'coqueF', 20, .02, 'volute', 'z'); cyl(.12, .2, bx, B + .33, bz - .31, N, 14, .01, 'moteurS', 'z'); box(.3, .14, .2, bx, B + .05, bz, N, 0, 'piedS'); cyl(.1, .02, bx, B + .33, bz + .115, N, 14, 0, 'aspiration', 'z')
+    conduite([(bx - .2, B + .45, bz), (bx - .3, B + .45, bz), (bx - .3, B + .78, bz), (hx + .3, B + .78, bz)], .06, 'orange', 'airFour')
+    poutre((hx - .05, 2.02, sz + .5), (1.0, 1.74, -.36), .4, .28, N, 'goulotteF'); poutre((hx - .05 - .02, 2.165, sz + .52), (1.03, 1.9, -.34), .3, .02, 'coqueF', 'trappeG')
+    # ---- D. malaxeur ouvert, cuve d'eau
+    mx = CIM_X[2]
+    for z in (-.46, .46): box(.96, .46, .06, mx, 1.24, z, 'jaune', .01, 'cuveM'); box(1.0, .05, .1, mx, 1.68, z, N, 0, 'rebordM')
+    for x in (-.45, .45): box(.06, .46, .86, mx + x, 1.24, 0, 'jaune', .01, 'cuveM'); box(.1, .05, .82, mx + x, 1.68, 0, N, 0, 'rebordM')
+    box(.86, .3, .86, mx, 1.24, 0, 'betonM', 0, 'melange'); box(.5, .08, .5, mx, 1.17, 0, N, 0, 'tremieM')
+    for x in (-.4, .4):
+        for z in (-.52, .52): box(.09, 1.3, .06, mx + x, B, z, N, 0, 'piedMal'); box(.18, .04, .16, mx + x, B, z, N, 0, 'platinePM')
+    for z in (-.2, .2): cyl(.08, .05, mx + .48, 1.56, z, N, 12, 0, 'palierM', 'x')
+    for k, z in ((1, -.2), (2, .2)):
+        L = [cyl(.035, .84, mx - .42, 1.56, z, 'acierC', 8, 0, 'axeM', 'x')]
+        for j in range(5): a = j * 2 * pi / 5; q = box(.07, .34, .09, mx - .32 + j * .16, 1.39, z, 'acierC', 0, 'pale'); L.append(q)
+        lot(L, vide('Malaxe%d' % k, mx, 1.56, z), 'malaxeC')
+    box(.24, .34, .7, mx - .6, 1.32, 0, 'coqueF', .02, 'moteurM'); ouies(mx - .725, 1.49, 0, 2, 'z', .4)
+    cx, cz = .25, 1.6; cyl(.42, 1.25, cx, B + .25, cz, 'coque', 24, .03, 'cuveEau'); tour([(.02, .12), (.3, .08), (.41, 0)], cx, B + 1.49, cz, 'coqueF', 24, 'domeEau'); cyl(.1, .05, cx, B + 1.59, cz, N, 12, .005, 'bouchonEau')
+    for yy in (.5, 1.2): cyl(.43, .07, cx, B + yy, cz, 'bleu', 24, 0, 'cercleEau')
+    for a in ang: cyl(.04, .3, cx + .33 * math.cos(a), B, cz + .33 * math.sin(a), N, 8, 0, 'piedEau')
+    box(.05, .5, .02, cx + .1, B + .63, cz + .417, N, 0, 'jaugeEau'); box(.03, .34, .02, cx + .1, B + .65, cz + .424, 'cyan', 0, 'jaugeV')
+    conduite([(cx + .42, B + .36, cz), (mx, B + .36, cz), (mx, 1.87, cz), (mx, 1.87, .3), (mx, 1.62, .3)], .045, 'bleu', 'tuyauEau'); cyl(.11, .24, mx - .24, B + .36, cz, N, 14, .01, 'pompeEau', 'x'); box(.2, .26, .16, mx - .12, B, cz, N, .005, 'piedPompe'); box(.06, .7, .06, mx, B, cz + .07, N, 0, 'poteauTuyau')
+    # ---- E. coffrages et démoulage
+    yb = CIM_Y; box(.62, 1.05, .9, -.7, B, 0, 'coque', .03, 'carter'); box(.64, .07, .92, -.7, B + .85, 0, A, 0, 'bandeC'); box(.66, .1, .94, -.7, B, 0, N, .005, 'plintheC'); box(.4, .03, .5, -.7, B + 1.05, 0, 'coqueF', .008, 'capotC'); box(.16, .04, .03, -.7, B + 1.08, .16, N, 0, 'poigneeC'); ouies(-.7, B + .45, .455, 4, 'x', .36); box(.02, .15, .6, -.385, .905, 0, 'noir', 0, 'sortieC')
+    box(2.62, .46, .5, .9, B, 0, N, .02, 'batiC'); box(2.62, .06, .62, .9, .86, 0, 'noir', 0, 'bandeC')
+    for z in (-1, 1):
+        box(2.62, .16, .06, .9, .8, z * .35, A, .01, 'joueC'); box(2.5, .03, .05, .9, .905, z * .26, 'acierC', 0, 'railC')
+        for x in (.1, .9, 1.7): box(.6, .28, .02, x, B + .12, z * .255, 'coqueF', .005, 'panneauC')
+        for k in range(9): rivet(.0 + k * .24, .88, z * .382, 'z', .014)
+    L = []
+    for x in CIM_X:
+        for z in (-.23, .23): L.append(box(.52, .2, .04, x, yb, z, 'acierC', 0, 'coffrage')); L.append(box(.04, .22, .05, x, yb - .004, z * 1.12, N, 0, 'raidisseur'))
+        for q in (-.24, .24): L.append(box(.04, .195, .42, x + q, yb, 0, 'acierC', 0, 'coffrage'))
+        L.append(box(.44, .02, .42, x, yb, 0, N, 0, 'fondCf'))
+    lot(L, vide('Coffrages', 0, 0, 0), 'coffragesC')
+    for n, x in (('Dose', mx), ('Dose2', CIM_X[3])): lot([box(.435, .15, .415, x, yb + .021, 0, 'betonM', 0, 'dose')], vide(n, x, yb, 0), 'doseC')
+    lot([box(.2, .14, .3, mx, 1.1, 0, 'betonM', 0, 'gachee')], vide('Gachee', mx, 1.24, 0), 'gacheeC')
+    dx = 2.54; Yd = B + 1.4; caisson(dx, .78, 1.5, 1.4, 'demoulage'); bouche(3.5, 0, '+x', False, .6, None)
+    box(.03, .36, .7, 2.145, .84, 0, 'noir', 0, 'ouverture'); box(.08, .06, .84, 2.12, 1.2, 0, A, 0, 'linteauO'); [box(.06, .38, .07, 2.13, .83, v, N, 0, 'montantO') for v in (-.385, .385)]; voyant(2.12, 1.33, .3)
+    grille_toit(2.42, Yd, -.36, .4, .46, 4, 'z'); cyl(.13, .22, 2.5, Yd, .32, 'coqueF', 16, .015, 'verinD'); cyl(.14, .04, 2.5, Yd + .21, .32, N, 16, .005, 'capotVD'); box(.34, .05, .34, 2.5, Yd, .32, N, .005, 'platineVD'); cyl(.045, .28, 2.8, Yd, -.55, N, 8, 0, 'matBalise')
+    for k, mm in enumerate(('lumVerte', 'jaune')): cyl(.06, .07, 2.8, Yd + .28 + k * .08, -.55, mm, 10, 0, 'feuBalise')
+    box(.4, .36, .02, 2.54, B + .66, .757, N, .006, 'cadreHublot'); box(.32, .28, .02, 2.54, B + .7, .766, 'cyan', 0, 'hublotD')
+    # ---- F. devant : blocs finis, pupitre, câbles
+    for z in (-.28, 0, .28): box(.9, .03, .16, 2.3, B + .08, 1.75 + z, 'bois', 0, 'lattePal')
+    for x in (-.36, 0, .36): box(.1, .08, .7, 2.3 + x, B, 1.75, 'bois', 0, 'dePal')
+    for i in range(2):
+        for j in range(2):
+            for k in range(2 if i + j else 1): box(.4, .2, .3, 2.08 + i * .43, B + .11 + k * .205, 1.59 + j * .33, 'betonP', .012, 'blocFini')
+    px, pz = -1.5, 1.85
+    box(.46, .62, .3, px, B, pz, N, .02, 'pupitreF'); enveloppe([(px + ax * .27, B + yy, pz + z) for ax in (-1, 1) for yy, z in ((.62, -.17), (.62, .2), (.86, -.17), (.7, .2))], 'coque', 'tetePupitre')
+    poutre((px - .04, B + .826, pz - .08), (px - .04, B + .741, pz + .12), .3, .015, 'cyan', 'ecranPupitre'); sphere(.03, px + .19, B + .78, pz + .06, 'rouge', 8, 5, 'arretUrgence')
+    conduite([(px, B + .06, pz - .15), (px, B + .06, 1.07)], .035, N, 'cablePupitre')
+    hachures((1.75, 2.2), (2.85, 2.2), .12, B + .006)
+
+
 MODELES = {
+    'cimenterie': (n_cimenterie, dict(taille=2048, relief=True)),
     'cimenterie-bloc': (n_cimenterie_bloc, dict(taille=1024, relief=False)),
     'assembleuse': (n_assembleuse, dict(taille=2048, relief=True)),
     'assembleuse-bloc': (n_assembleuse_bloc, dict(taille=1024, relief=False)),
