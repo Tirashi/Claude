@@ -3053,7 +3053,180 @@ def n_assembleuse_bloc():
     _pose_robot('A', RA, X1, yp + .34 + .3, Z); _pose_robot('B', RB, -1.1, 1.75, 1.5)
 
 
+AS2_F = ('lingot', 'plaque', 'fil', 'bloc', 'poutre', 'aimant', 'engrenage', 'carte', 'puce', 'tas', 'bidon', 'moteur', 'batterie', 'caisse')
+
+
+def _formes_asm2():
+    """pièces des recettes de l'assembleuse II : celles de l'assembleuse I et sept nouvelles. metalP prend la couleur de la ressource dans le jeu, l'autre matière est fixe"""
+    M_ = 'metalP'; F = _formes_asm(); r_ = rnd(7)
+    def tas(x, y, z):
+        L = [box(.38, .03, .38, x, y, z, 'graphite', 0, 'fondT')] + [box(.38, .1, .025, x, y, z + v, 'graphite', 0, 'bordT') for v in (-.178, .178)] + [box(.025, .1, .33, x + v, y, z, 'graphite', 0, 'bordT') for v in (-.178, .178)]
+        return L + [roc(.075, x + a, y + .085 + (.05 if not (a or b) else 0), z + b, M_, seed=k + 2, sub=1, nom='rocT') for k, (a, b) in enumerate(((-.09, -.09), (.09, -.08), (-.08, .09), (.09, .09), (0, 0)))]
+    F.update({
+        'carte': lambda x, y, z: [box(.36, .03, .36, x, y, z, M_, 0, 'carteF'), box(.14, .035, .14, x - .05, y + .028, z - .03, 'noir', 0, 'puceF')] + [box(.05, .05, .09, x + .12, y + .028, z + b, 'noir', 0, 'compF') for b in (-.1, .06)] + [box(.2, .025, .04, x - .04, y + .028, z + .13, 'noir', 0, 'connecteurF')],
+        'puce': lambda x, y, z: [box(.24, .05, .24, x, y + .015, z, M_, .008, 'corpsPuce'), box(.13, .012, .13, x, y + .064, z, 'cuivre', 0, 'dessusPuce')] + [box(.035, .02, .3, x + (k - 1.5) * .06, y, z, 'cuivre', 0, 'brochesP') for k in range(4)] + [box(.3, .02, .035, x, y + .002, z + (k - 1.5) * .06, 'cuivre', 0, 'brochesP') for k in range(4)],
+        'tas': tas,
+        'bidon': lambda x, y, z: [cyl(.13, .2, x, y, z, M_, 18, .015, 'bidonF')] + [cyl(.137, .02, x, y + h, z, 'graphite', 18, 0, 'cercleB') for h in (.02, .16)] + [cyl(.045, .035, x + .05, y + .195, z, 'graphite', 10, 0, 'bouchonB')],
+        'moteur': lambda x, y, z: [cyl(.095, .22, x, y + .1, z - .1, M_, 16, .008, 'statorF', 'z'), cyl(.1, .04, x, y + .1, z + .11, 'graphite', 16, 0, 'flasqueF', 'z'), cyl(.1, .05, x, y + .1, z - .15, 'graphite', 16, 0, 'flasqueF', 'z'), cyl(.025, .08, x, y + .1, z + .15, 'graphite', 8, 0, 'arbreF', 'z'), box(.2, .025, .2, x, y, z, 'graphite', 0, 'semelleF')],
+        'batterie': lambda x, y, z: [box(.32, .15, .24, x, y, z, M_, .012, 'bacF'), box(.33, .03, .25, x, y + .14, z, 'graphite', 0, 'couvercleF')] + [cyl(.028, .035, x + a, y + .165, z, 'graphite', 8, 0, 'borneF') for a in (-.1, .1)],
+        'caisse': lambda x, y, z: [box(.32, .17, .32, x, y, z, M_, .02, 'caisseF')] + [box(.34, .03, .34, x, y + h, z, 'graphite', 0, 'cerclageF') for h in (.02, .12)],
+    })
+    return F
+
+
+def _robot2(k):
+    """robot détaillé, mêmes articulations que _robot ; deux matières par partie mobile, une seule maille chacune"""
+    x, z = AS2_R[k]; Y, L = AS2_Y, AS2_L; B = .22; J, N = 'jaune', 'graphite'; pi = math.pi; T = Y + L; W = Y + 2 * L
+    cyl(.38, .06, x, B, z, N, 28, .01, 'embaseR'); cyl(.29, .28, x, B + .06, z, 'coqueF', 24, .02, 'piedR'); cyl(.3, .03, x, B + .2, z, 'bleu', 24, 0, 'filetR')
+    for a in range(8): rivet(x + .335 * math.cos(a * pi / 4 + .39), B + .06, z + .335 * math.sin(a * pi / 4 + .39), 'y', .025)
+    r = vide('Robot' + k, x, B + .34, z); e = vide('Epaule' + k, x, Y, z); c = vide('Coude' + k, x, T, z); p = vide('Poignet' + k, x, W, z)
+    def fut(w0, d0, w1, d1, y0, y1, m, nom): return enveloppe([(x + sx * w / 2, y, z + sz * d / 2) for w, d, y in ((w0, d0, y0), (w1, d1, y1)) for sx in (-1, 1) for sz in (-1, 1)], m, nom, .02)
+    def lot(objs, v, nom): o = fondre(objs, nom); o['sansAO'] = 1; enfant(o, v)
+    lot([cyl(.28, .14, x, B + .34, z, J, 24, .02, 'tourelleR'), box(.3, .3, .36, x - .1, B + .46, z, J, .03, 'corpsR')]
+        + [enveloppe([(x + a, y, z + s * v) for a, y in ((-.17, .68), (.15, .68), (.12, Y + .09), (-.12, Y + .09)) for v in (.12, .2)], J, 'joueR') for s in (-1, 1)]
+        + [cyl(.12, .08, x, Y, z + (.2 if s > 0 else -.28), N, 16, .01, 'moteurEpaule', 'z') for s in (-1, 1)] + [box(.14, .2, .2, x - .3, B + .5, z, N, .01, 'boitierR')], r, 'robotT')
+    lot([fut(.24, .18, .17, .14, Y + .06, T - .08, J, 'segment1'), cyl(.15, .22, x, Y, z - .11, J, 18, .01, 'rotule1', 'z'), cyl(.12, .16, x, T, z - .08, J, 16, .01, 'chape1', 'z'),
+        box(.25, .06, .19, x, Y + .22, z, N, 0, 'bague1'), tube([(x - .12, Y + .1, z), (x - .16, Y + .2, z), (x - .15, T - .25, z), (x - .1, T - .12, z)], .028, N, 'gaine1', 1)], e, 'robotE')
+    lot([cyl(.14, .1, x, T, z + s, N, 16, .01, 'rotule2', 'z') for s in (-.17, .07)] + [box(.2, .22, .3, x, T - .04, z, J, .03, 'corpsCoude'), box(.18, .17, .17, x - .17, T - .02, z, N, .02, 'moteurCoude'), fut(.16, .14, .11, .1, T + .1, W - .06, J, 'segment2'), cyl(.085, .12, x, W, z - .06, J, 14, .01, 'chape2', 'z'),
+        box(.17, .05, .15, x, T + .3, z, N, 0, 'bague2'), tube([(x - .1, T + .1, z), (x - .12, T + .2, z), (x - .1, W - .28, z), (x - .05, W - .2, z)], .022, N, 'gaine2', 1)], c, 'robotC')
+    lot([cyl(.075, .07, x, W, z + s, N, 14, .008, 'rotule3', 'z') for s in (-.135, .065)] + [box(.13, .1, .13, x, W - .12, z, N, .01, 'corpsMain'), cyl(.05, .1, x, W - .19, z, 'acierC', 12, 0, 'tigeMain'), box(.28, .035, .07, x, W - .215, z, 'acierC', 0, 'platine'), box(.07, .035, .28, x, W - .214, z, 'acierC', 0, 'platine')]
+        + [cyl(.02, .06, x + a, W - .26, z + b, 'acierC', 8, 0, 'ressort') for a, b in ((-.11, 0), (.11, 0), (0, -.11), (0, .11))] + [cyl(.045, .04, x + a, W - .3, z + b, N, 10, 0, 'ventouse') for a, b in ((-.11, 0), (.11, 0), (0, -.11), (0, .11))], p, 'robotP')
+    enfant(p, c); enfant(c, e); enfant(e, r)
+    return r, e, c, p
+
+
+def n_assembleuse():
+    """assembleuse II détaillée (même principe et mêmes vides que l'ébauche) : RobotA/B, EpauleA/B, CoudeA/B, PoignetA/B, Palettes (avance de AS2_P), Monteur
+       (descend selon la hauteur des pièces), Eclair, PieceA/B (tables et mains), PieceA2/B2 (posées), PieceA3/B3 (sous la tête ; A3 devient la pièce finie),
+       Forme_<nom> (AS2_F, rangées dans le contrôle, cachées par le jeu qui en reprend la géométrie)"""
+    PAL.update(metalP=('#a9b2ba', .35, .6), paqI=('#d64a3a', .4, .05))
+    B = socleC(5.86, 5.86); A = 'bleu'; N = 'graphite'; X0, X1, X2 = AS2_X; Z, yp = AS2_Z, AS2_YP; pi = math.pi; dalles(5.6, 5.6, B, 1.1, .02)
+    def acroteres(x, z, w, d, y):
+        for v in (-1, 1): box(w + .04, .09, .07, x, y - .05, z + v * (d / 2 - .015), N, 0, 'acrotere'); box(.07, .09, d - .1, x + v * (w / 2 - .015), y - .05, z, N, 0, 'acrotere')
+    # ---- A. magasin à deux entrées ; toit : cabine au milieu, climatiseur au nord, accès au sud
+    mx, Ym = -2.075, B + 1.5; xe = mx + .375
+    box(.75, 1.5, 4.5, mx, B, 0, 'coque', .04, 'magasin'); box(.79, .14, 4.54, mx, B, 0, N, .01, 'plinthe'); box(.77, .08, 4.52, mx, Ym - .2, 0, A, 0, 'bande'); acroteres(mx, 0, .75, 4.5, Ym)
+    for z in (-1.5, 1.5):
+        bouche(-3, z, '-x', True, .55, None); box(.03, .46, .8, xe + .002, .9, z, 'noir', 0, 'ouverture'); box(.12, .07, 1.0, xe + .03, 1.36, z, A, .01, 'linteauO'); voyant(xe + .05, 1.5, z + .3)
+        for v in (-.44, .44): box(.1, .5, .08, xe + .02, .87, z + v, N, 0, 'montantO')
+        # table à rouleaux : cadre, moteur, butée, cellule
+        box(.95, .1, .62, -1.24, .8, z, N, .01, 'table')
+        for x in (-1.55, -.88):
+            for v in (-.22, .22): box(.07, .6, .07, x, B, z + v, N, 0, 'piedTable')
+            box(.05, .05, .4, x, B + .18, z, N, 0, 'entretoise')
+        for k in range(6): cyl(.045, .54, -1.6 + k * .15, .9, z - .27, 'acierC', 10, 0, 'rouleau', 'z')
+        for v in (-.33, .33): box(.93, .13, .04, -1.24, .85, z + v, A, 0, 'joueTable')
+        cyl(.08, .3, -1.35, .7, z - .15, 'coqueF', 14, .01, 'moteurTable', 'z'); box(.12, .06, .14, -1.35, .75, z, N, 0, 'supportMoteur')
+        box(.05, .16, .56, -.79, .9, z, 'jaune', .005, 'butee')
+        s = 1 if z > 0 else -1; box(.05, .2, .05, -.95, .95, z + s * .37, N, 0, 'potelet'); sphere(.028, -.95, 1.17, z + s * .37, 'rouge', 8, 5, 'celluleT')
+    for z in (-.62, .62): ouies(xe + .01, B + .5, z, 4, 'z', .5)
+    box(.02, .7, .46, xe + .005, B + .34, 0, 'coqueF', .008, 'trappeMag'); box(.03, .14, .03, xe + .02, B + .62, .15, N, 0, 'poigneeMag')
+    for z in (-2.0, -1.0, 1.0, 2.0):
+        for y in (.3, 1.18): rivet(xe, B + y, z, 'x', .022)
+    # cabine : vitres sur trois côtés, porte au sud, projecteur
+    yc = Ym
+    box(.62, .74, 1.4, mx, yc, 0, 'coque', .03, 'cabine'); box(.72, .07, 1.5, mx, yc + .74, 0, N, .01, 'toitCabine'); box(.64, .07, 1.42, mx, yc, 0, N, 0, 'plintheCab')
+    box(.02, .36, 1.16, mx + .312, yc + .24, 0, 'cyan', 0, 'vitreCabine')
+    for z in (-.6, -.2, .2, .6): box(.03, .4, .035, mx + .322, yc + .22, z, N, 0, 'meneau')
+    for y in (.2, .6): box(.04, .036, 1.24, mx + .322, yc + y, 0, N, 0, 'traverse')
+    box(.34, .3, .02, mx, yc + .28, -.702, 'cyan', 0, 'vitreCote'); box(.4, .035, .03, mx, yc + .245, -.707, N, 0, 'appui'); box(.4, .035, .03, mx, yc + .58, -.707, N, 0, 'appui')
+    box(.34, .6, .025, mx, yc + .08, .708, 'coqueF', .005, 'porteCabine'); box(.2, .2, .015, mx, yc + .4, .722, 'cyan', 0, 'hublotPorte'); box(.03, .1, .03, mx + .12, yc + .28, .73, N, 0, 'poigneePorte')
+    box(.3, .12, .4, mx - .1, yc + .81, .3, 'coqueF', .02, 'climCabine'); cyl(.02, .5, mx + .1, yc + .81, -.45, N, 8, 0, 'antenne'); sphere(.03, mx + .1, yc + 1.33, -.45, 'rouge', 8, 5, 'feuAntenne')
+    box(.1, .08, .3, mx + .33, yc + .82, 0, N, .005, 'projecteur'); box(.02, .05, .24, mx + .385, yc + .835, 0, 'cyan', 0, 'lampe'); box(.06, .05, .1, mx + .28, yc + .8, 0, N, 0, 'patteProj')
+    # toit nord : climatiseur raccordé ; toit sud : échelle, rambarde, trappe
+    ventilo(mx, Ym, -1.55, .24, 1, 'clim'); grille_toit(mx, Ym, -2.0, .5, .3, 3); conduite([(mx, Ym + .12, -1.28), (mx, Ym + .12, -.96), (mx, Ym - .02, -.96)], .04, N, 'cableClim')
+    echelle(mx, 2.31, B, Ym + .4, 'z', False, N); [box(.026, .036, .1, mx + v, B + y, 2.29, N, 0, 'patteEch') for v in (-.18, .18) for y in (.3, 1.3)]; garde_corps([(mx + .33, .78), (mx + .33, 2.18)], Ym, .4, 'jaune', .015); garde_corps([(mx - .33, 2.18), (mx - .33, .78)], Ym, .4, 'jaune', .015)
+    box(.4, .04, .4, mx, Ym, 1.35, 'coqueF', .01, 'trappeToit'); box(.16, .05, .03, mx, Ym + .035, 1.47, N, 0, 'poigneeToit')
+    # ---- B. convoyeur à palettes
+    box(.64, 1.02, .8, -.76, B, Z, 'coque', .03, 'carter'); box(.66, .07, .82, -.76, B + .84, Z, A, 0, 'bandeCarter'); box(.68, .1, .84, -.76, B, Z, N, .005, 'plintheC')
+    box(.4, .03, .5, -.76, B + 1.02, Z, 'coqueF', .008, 'capotCarter'); box(.16, .04, .03, -.76, B + 1.05, Z + .16, N, 0, 'poigneeCarter'); ouies(-.76, B + .45, Z + .4, 4, 'x', .4)
+    box(.01, .24, .6, -.437, .87, Z, 'noir', 0, 'sortiePalette')
+    box(2.1, .5, .5, .55, B, Z, N, .02, 'batiConv'); box(2.0, .1, .6, .55, B, Z, N, .005, 'semelleConv')
+    for v in (-1, 1):
+        box(2.1, .16, .06, .55, .8, Z + v * .33, A, .01, 'joueConv')
+        for x in (-.1, .55, 1.2): box(.5, .3, .02, x, B + .14, Z + v * .255, 'coqueF', .005, 'panneauConv'); box(.06, .12, .08, x, .7, Z + v * .29, N, 0, 'consoleConv')
+        for k in range(9): rivet(-.3 + k * .2, .88, Z + v * .362, 'z', .014)
+    box(2.1, .06, .6, .55, .82, Z, 'noir', 0, 'bandeConv')
+    for v in (-.14, .14): box(2.06, .012, .05, .55, .88, Z + v, 'acierC', 0, 'chaineConv')
+    cyl(.11, .34, .62, .42, Z + .26, 'coqueF', 16, .01, 'moteurConv', 'z'); cyl(.115, .05, .62, .42, Z + .58, N, 16, .005, 'capotMoteurC', 'z'); box(.3, .1, .3, .62, B, Z + .42, N, .005, 'berceauMC')
+    m = vide('Palettes', 0, 0, 0); L = []
+    for x in (X0, X1, X2):
+        L.append(box(.54, .075, .52, x, .9, Z, 'coqueF', .008, 'palette'))
+        for a in (-.225, .225):
+            for b in (-.215, .215): L.append(cyl(.022, .035, x + a, .97, Z + b, 'jaune', 8, 0, 'pion'))
+    o = fondre(L, 'palettesC'); o['sansAO'] = 1; enfant(o, m)
+    # ---- C. robots
+    RA, RB = _robot2('A'), _robot2('B')
+    # ---- D. tête de montage : col de cygne, tête à quatre visseuses, distributeur de vis
+    zm = Z - .62; Yp = B + 2.3
+    box(.36, 2.3, .34, X2, B, zm, 'coque', .03, 'montant'); box(.42, .14, .4, X2, B, zm, N, .01, 'piedM'); ouies(X2, B + .55, zm - .175, 4, 'x', .24); box(.012, .7, .2, X2 - .183, B + 1.0, zm, 'coqueF', 0, 'trappeM')
+    for y in (1.06, 1.64): rivet(X2 - .19, B + y, zm + .07, 'x', .014)
+    box(.32, .3, .84, X2, B + 2.0, Z - .06, 'coque', .03, 'potence'); box(.34, .07, .86, X2, B + 2.06, Z - .06, A, 0, 'bandeP')
+    box(.3, .1, .2, X2, Yp - .02, zm + .02, N, .01, 'boiteP'); cyl(.13, .34, X2, Yp - .02, Z, 'coqueF', 18, .015, 'moteurTete'); cyl(.14, .05, X2, Yp + .3, Z, N, 18, .008, 'capotTete')
+    for k in range(6): a = k * pi / 3; box(.02, .2, .05, X2 + .135 * math.cos(a), Yp + .05, Z + .135 * math.sin(a), 'coqueF', 0, 'ailetteT', ry=-a + pi / 2)
+    conduite([(X2, Yp + .03, zm + .08), (X2, Yp + .03, Z - .12)], .03, N, 'cableTete'); cyl(.13, .08, X2, B + 1.94, Z, N, 18, .01, 'guideTete')
+    t = vide('Monteur', X2, 1.75, Z)
+    o = fondre([cyl(.07, .76, X2, 1.72, Z, 'acierC', 14, 0, 'verin'), cyl(.23, .1, X2, 1.66, Z, 'jaune', 22, .02, 'teteM'), cyl(.2, .05, X2, 1.61, Z, N, 22, 0, 'porteOutils'), cyl(.11, .05, X2, 1.76, Z, N, 16, .01, 'collierTete')]
+        + [cyl(.045, .1, X2 + .15 * math.cos(a), 1.75, Z + .15 * math.sin(a), N, 10, 0, 'moteurVis') for a in [pi / 4 + k * pi / 2 for k in range(4)]]
+        + [cyl(.022, .1, X2 + .15 * math.cos(a), 1.51, Z + .15 * math.sin(a), 'acierC', 8, 0, 'visseuse') for a in [pi / 4 + k * pi / 2 for k in range(4)]] + [cyl(.03, .06, X2, 1.55, Z, 'acierC', 8, 0, 'buseSoudure')], 'monteurC'); o['sansAO'] = 1; enfant(o, t)
+    o = sphere(.06, X2, 1.5, Z, 'cyan', 10, 6, 'eclair'); o['sansAO'] = 1; enfant(o, vide('Eclair', X2, 1.5, Z))
+    box(.34, .05, .3, X2 + .34, B + 1.72, zm, N, .005, 'consoleVis'); cyl(.16, .14, X2 + .36, B + 1.77, zm, 'acierC', 18, .01, 'bolVis'); cyl(.13, .02, X2 + .36, B + 1.905, zm, N, 18, 0, 'fondBol')
+    courbe([(X2 + .36, B + 1.84, zm + .14), (X2 + .34, B + 1.92, Z - .3), (X2 + .1, B + 1.98, Z)], .02, 'bleu', 'tubeVis', 1, 4)
+    # ---- E. contrôle et sortie, rebuts
+    kx, Yk = 2.0, B + 1.4; xo = 1.55
+    box(.9, 1.4, 1.5, kx, B, Z, 'coque', .04, 'controle'); box(.94, .14, 1.54, kx, B, Z, N, .01, 'plinthe'); box(.92, .08, 1.52, kx, Yk - .2, Z, A, 0, 'bande'); acroteres(kx, Z, .9, 1.5, Yk)
+    box(.03, .5, .7, xo - .002, .84, Z, 'noir', 0, 'ouverture'); box(.12, .07, .9, xo - .03, 1.34, Z, A, .01, 'linteauO'); voyant(xo - .05, 1.47, Z + .3); bouche(3, .5, '+x', False, .55, None)
+    for v in (-.39, .39): box(.1, .52, .08, xo - .02, .83, Z + v, N, 0, 'montantO')
+    zf = Z + .75; box(.46, .42, .03, 1.82, B + .6, zf + .005, N, .008, 'cadreHublot'); box(.36, .32, .02, 1.82, B + .65, zf + .018, 'cyan', 0, 'hublotControle'); box(.02, .32, .012, 1.82, B + .65, zf + .03, N, 0, 'meneauH')
+    ouies(kx, B + .5, Z - .755, 4, 'x', .5)
+    box(.44, .14, .5, 1.88, Yk, Z + .28, 'coqueF', .03, 'tourControle'); cyl(.11, .1, 1.88, Yk + .14, Z + .28, N, 16, .01, 'objectif'); grille_toit(1.84, Yk, Z - .38, .42, .46, 4, 'z')
+    cyl(.05, .28, 2.27, Yk, Z - .52, N, 10, 0, 'matBalise')
+    for k, mm in enumerate(('lumVerte', 'jaune')): cyl(.065, .07, 2.27, Yk + .28 + k * .08, Z - .52, mm, 12, 0, 'feuBalise')
+    bx, bz = 2.2, 1.86
+    enveloppe([(bx + sx * .15, y + e, z) for sx in (-1, 1) for y, z in ((.74, zf - .02), (.6, bz - .12)) for e in (0, .03)], 'acierC', 'glissoire')
+    for s in (-1, 1): poutre((bx + s * .15, .78, zf - .01), (bx + s * .15, .64, bz - .12), .03, .09, N, 'joueGlissoire')
+    box(.36, .05, .1, bx, B + .72, zf + .04, N, .005, 'auventRebuts'); box(.3, .16, .01, bx, B + .56, zf + .004, 'noir', 0, 'boucheRebuts')
+    for dz in (-.24, .24): box(.54, .3, .035, bx, B + .05, bz + dz, 'rouge', .005, 'paroiBac')
+    for dx in (-.24, .24): box(.035, .28, .445, bx + dx, B + .05, bz, 'rouge', 0, 'paroiBac')
+    box(.44, .16, .44, bx, B + .02, bz, 'coqueF', 0, 'litBac'); box(.2, .03, .2, bx - .08, B + .18, bz + .06, 'vert', 0, 'rebut', ry=.5); box(.18, .03, .18, bx + .09, B + .185, bz - .07, 'acierC', 0, 'rebut', ry=1.1)
+    # ---- F. pièces (circuit par défaut) et formes de toutes les recettes, rangées dans le contrôle
+    F = _formes_asm2(); H = .03
+    for n, f, x, y, z in (('PieceA', 'plaque', -1.1, .945, -1.5), ('PieceB', 'fil', -1.1, .945, 1.5), ('PieceA2', 'plaque', X1, yp, Z), ('PieceB2', 'fil', X1, yp + H, Z), ('PieceA3', 'plaque', X2, yp, Z), ('PieceB3', 'fil', X2, yp + H, Z)):
+        o = fondre(F[f](x, y, z), 'piece' + n[5:]); o['sansAO'] = 1; enfant(o, vide(n, x, y, z))
+    for k, n in enumerate(AS2_F): x, y, z = 1.8 + (k % 2) * .4, B + .2 + (k // 6) * .33, Z - .48 + (k // 2 % 3) * .48; o = fondre(F[n](x, y, z), 'forme_' + n); o['sansAO'] = 1; enfant(o, vide('Forme_' + n, x, y, z))
+    # ---- G. derrière : armoires des robots, pompe à vide
+    ax, az = 1.75, -1.95; zp = az - .31
+    box(1.4, 1.5, .62, ax, B, az, 'coqueF', .03, 'baies'); box(1.44, .1, .66, ax, B, az, N, .01, 'plintheBaies'); box(1.44, .07, .66, ax, B + 1.5, az, N, .01, 'toitBaies')
+    for i, dx in enumerate((-.35, .35)):
+        box(.62, 1.24, .03, ax + dx, B + .16, zp - .008, 'coque', .01, 'porteBaie'); box(.03, .2, .03, ax + dx * .3, B + .7, zp - .035, N, 0, 'poigneeBaie'); ouies(ax + dx, B + .3, zp - .03, 3, 'x', .34); box(.16, .16, .012, ax + dx, B + 1.08, zp - .028, ('jaune', 'cyan')[i], 0, 'plaqueBaie')
+        ouies(ax + dx, B + .75, az + .31, 5, 'x', .46); box(.2, .1, .02, ax + dx, B + 1.2, az + .312, ('jaune', 'cyan')[i], 0, 'plaqueBaie')
+        ventilo(ax + dx, B + 1.57, az, .2, 2 + i, 'ventBaie')
+    zA = AS2_R['A'][1]; xr = AS2_R['A'][0]
+    conduite([(ax - .7, B + .3, az + .15), (.72, B + .3, az + .15), (.72, B + .3, zA), (xr + .27, B + .3, zA)], .05, N, 'cableA')
+    conduite([(X2, B + .28, az + .31), (X2, B + .28, zm - .17)], .045, N, 'cableMontage')
+    for z0, z1 in ((zA + .37, Z - .29), (Z + .29, AS2_R['B'][1] - .37)): box(.26, .06, z1 - z0, xr, B, (z0 + z1) / 2, N, .008, 'cheminCables'); [box(.28, .012, .03, xr, B + .058, z0 + .1 + i * (z1 - z0 - .2) / 3, 'coqueF', 0, 'attache') for i in range(4)]
+    vx, vz = -.55, -2.25
+    cyl(.25, 1.0, vx - .75, B + .4, vz, 'coque', 22, .06, 'cuveVide', 'x')
+    for d in (-.3, .3): cyl(.256, .06, vx - .25 + d - .03, B + .4, vz, A, 22, 0, 'cercleCuve', 'x'); box(.09, .2, .42, vx - .25 + d, B, vz, N, 0, 'berceau')
+    box(.66, .05, .36, vx - .25, B + .64, vz, N, .008, 'platineV'); cyl(.13, .3, vx - .54, B + .84, vz, 'coqueF', 16, .01, 'moteurVide', 'x'); cyl(.14, .04, vx - .56, B + .84, vz, N, 16, .005, 'capotMV', 'x'); box(.24, .28, .28, vx - .08, B + .69, vz, A, .02, 'pompeVide')
+    for k in range(3): box(.28, .02, .32, vx - .08, B + .99 + k * .045, vz, 'coqueF', 0, 'ailetteV')
+    box(.1, .15, .1, vx - .08, B + .96, vz, N, 0, 'culasseV'); manometre(vx + .012, B + .84, vz, '+x')
+    conduite([(vx, B + .4, vz + .22), (vx, B + .4, zA), (xr - .26, B + .4, zA)], .04, 'acierC', 'tuyauVide'); cyl(.075, .2, vx, B + .3, -1.62, A, 14, .01, 'filtreVide')
+    # ---- H. clôture basse (ouverte côté magasin), portillon, pupitre
+    def cloture(a, b, n, bout=True):
+        for i in range(n + (1 if bout else 0)): x, z = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n; box(.06, .8, .06, x, B, z, 'jaune', .005, 'poteauCl'); box(.14, .025, .14, x, B, z, N, 0, 'piedCl')
+        for y in (.28, .72): poutre((a[0], B + y, a[1]), (b[0], B + y, b[1]), .03, .045, N, 'lisseCl')
+    cloture((-1.35, 2.7), (2.7, 2.7), 4); cloture((2.7, 1.5), (2.7, 2.7), 1, False); cloture((.95, -2.7), (-1.6, -2.7), 3)
+    box(.4, .5, .02, -.84, B + .25, 2.722, 'jaune', 0, 'panneauDanger'); box(.05, .1, .012, -.84, B + .5, 2.735, 'noir', 0, 'signe'); box(.05, .03, .012, -.84, B + .44, 2.735, 'noir', 0, 'signe')
+    hachures((-2.35, 2.7), (-1.5, 2.7), .13, B + .006); trait((-1.35, 2.5), (2.5, 2.5), .04, B + .006)
+    px, pz = 1.15, 2.25
+    box(.46, .62, .3, px, B, pz, N, .02, 'pupitreF'); enveloppe([(px + sx * .27, B + y, pz + z) for sx in (-1, 1) for y, z in ((.62, -.17), (.62, .2), (.86, -.17), (.7, .2))], 'coque', 'tetePupitre')
+    poutre((px - .04, B + .826, pz - .08), (px - .04, B + .741, pz + .12), .3, .015, 'cyan', 'ecranPupitre'); sphere(.03, px + .19, B + .78, pz + .06, 'rouge', 8, 5, 'arretUrgence')
+    _pose_robot('A', RA, -1.1, 1.95, -1.5); _pose_robot('B', RB, -1.1, 1.95, 1.5)
+
+
 MODELES = {
+    'assembleuse': (n_assembleuse, dict(taille=2048, relief=True)),
     'assembleuse-bloc': (n_assembleuse_bloc, dict(taille=1024, relief=False)),
     'assembleuse1': (n_assembleuse1, dict(taille=2048, relief=True)),
     'assembleuse1-bloc': (n_assembleuse1_bloc, dict(taille=1024, relief=False)),

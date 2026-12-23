@@ -226,7 +226,7 @@ if(window.B3D&&B3D.ok){
   const metal=r=>{const c=TEINTE[r]||'#a9b2ba';return MET[c]||(MET[c]=new THREE.MeshStandardMaterial({color:lin(c),roughness:.35,metalness:.6}))};
   // géométrie d'une forme, dans le repère de son vide : m = le métal (teinte de la recette), a = l'appoint (sa matière)
   function forme(O,nom){if(GEO[nom])return GEO[nom];const v=O['Forme_'+nom];if(!v)return null;const f={};v.updateMatrixWorld(true);const inv=v.matrixWorld.clone().invert();
-    v.traverse(q=>{if(!q.isMesh)return;const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));if(/^metalP/.test(q.material.name))f.m=g;else{f.a=g;f.am=q.material}});return GEO[nom]=f}
+    v.traverse(q=>{if(!q.isMesh)return;const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));g.computeBoundingBox();f.h=Math.max(f.h||0,g.boundingBox.max.y);if(/^metalP/.test(q.material.name))f.m=g;else{f.a=g;f.am=q.material}});return GEO[nom]=f}
   const bt=B3DM.batiment.bind(B3DM);
   B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='asm1'||!r)return r;
     const O={};g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});if(!O.Coulisseau||!O.Poste3||!O.Forme_lingot)return r;
@@ -244,4 +244,39 @@ if(window.B3D&&B3D.ok){
       O.BarreA.position.x=p0.BarreA.x+bx;O.BarreB.position.x=p0.BarreB.x+bx;O.BarreA.position.z=p0.BarreA.z-.1*pi;O.BarreB.position.z=p0.BarreB.z+.1*pi;
       // après le pas (tr faux), chaque poste montre déjà la pièce qui vient d'y arriver
       const d=tr?PAS*av:0,k=tr?n:n+1;P[0].v.position.x=P[0].x+(tr?d:-.6+.6*ss(u,.76,.98));P[0].v.visible=(tr?u>0||n>0:u>.76);for(let i=1;i<4;i++){P[i].v.position.x=P[i].x+d;P[i].v.visible=k>=i}
-      pose(P[0],F[0],mt);pose(P[1],tr&&u>=.13?F[1]:F[0],mt);pose(P[2],F[1],mt);pose(P[3],tr&&u>=.24?F[2]:F[1],mt)}})}}
+      pose(P[0],F[0],mt);pose(P[1],tr&&u>=.13?F[1]:F[0],mt);pose(P[2],F[1],mt);pose(P[3],tr&&u>=.24?F[2]:F[1],mt)}})}
+
+  /* assembleuse II (n_assembleuse de nb6.py) : deux robots prennent chacun une matière sur sa table et les empilent sur la palette, le convoyeur avance
+     d'un pas, la tête de montage les assemble. Même principe que l'assembleuse I pour les formes. Un objet = [forme, teinte, métallique]. */
+  const OBJ={lingot:['lingot','#a9b2ba',1],lcuivre:['lingot','#d98a4a',1],acier:['lingot','#7f95ad',1],silicium:['lingot','#5b5f8a',1],plaque:['plaque','#a9b2ba',1],verre:['plaque','#9fe3ef'],
+    fil:['fil','#d98a4a',1],fibre:['fil','#4a515b'],cable:['fil','#8a93a0',1],supra:['fil','#7fd8f0'],beton:['bloc','#b4b4ac'],poutre:['poutre','#7f95ad',1],engrenage:['engrenage','#a9b2ba',1],aimant:['aimant','#a9b2ba',1],
+    circuit:['carte','#2f9a5a'],semi:['puce','#4a5060'],micro:['puce','#2e7a6a'],processeur:['puce','#2f4a78'],charbon:['tas','#3a3e44'],calcaire:['tas','#d8d2c0'],silice:['tas','#e6d9a8'],terres:['tas','#b07ad8'],
+    resine:['bidon','#c98a2a'],moteur:['moteur','#a9b2ba',1],lineaire:['moteur','#3b6fb0'],batterie:['batterie','#e0b23a'],paquet2:['caisse','#2f74d0'],paquet3:['caisse','#2fa06a'],paquet4:['caisse','#8a4fd0'],paquet5:['caisse','#d8682a'],paquet6:['caisse','#d0d4da']};
+  const mat=o=>{const c=o[1],k=c+(o[2]?'m':'');return MET[k]||(MET[k]=new THREE.MeshStandardMaterial({color:lin(c),roughness:o[2]?.35:.55,metalness:o[2]?.6:.05}))};
+  const bt2=B3DM.batiment.bind(B3DM),L=.95,YE=1,MAIN=.3,PAS2=.9,YT=.945,YP=.98,HAUT=1.62;
+  B3DM.batiment=function(k,g,b,H){const r=bt2(k,g,b,H);if(k!=='asm'||!r)return r;
+    const O={};g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});if(!O.RobotA||!O.RobotB||!O.Monteur||!O.PieceB3||!O.Forme_carte)return r;
+    for(const n in OBJ)forme(O,OBJ[n][0]);for(const n in O)if(/^Forme_/.test(n)&&O[n].parent)O[n].parent.remove(O[n]);
+    // les deux robots sont identiques : le second reprend les maillages du premier, le jeu les dessine ensemble
+    const B2=O.RobotA.clone(true);B2.position.copy(O.RobotB.position);O.RobotB.parent.add(B2);O.RobotB.parent.remove(O.RobotB);
+    const axes=o=>['Robot','Epaule','Coude','Poignet'].map(q=>{let v=null;o.traverse(z=>{if(!v&&z.name===q+'A')v=z});v.userData.dyn=1;return v});
+    const RA=axes(O.RobotA),RB=axes(B2),p0={};for(const n of['Palettes','Monteur','Eclair']){O[n].userData.dyn=1;p0[n]=O[n].position.clone()}
+    const P={};for(const n of['A','B','A2','B2','A3','B3']){const v=O['Piece'+n];v.userData.dyn=1;while(v.children.length)v.remove(v.children[0]);const m=new THREE.Mesh(GEO.plaque.m,mat(OBJ.plaque)),a=new THREE.Mesh(GEO.plaque.a,GEO.plaque.am);
+      for(const q of[m,a]){q.castShadow=false;q.receiveShadow=true;q.userData.dyn=q.userData.solo=1;v.add(q)}P[n]={v,m,a,p:v.position.clone(),f:''}}
+    const pose=(q,o)=>{const F=GEO[o[0]],mt=mat(o);if(q.f!==o[0]){q.f=o[0];q.m.geometry=F.m;if(F.a){q.a.geometry=F.a;q.a.material=F.am}q.a.visible=!!F.a}if(q.m.material!==mt)q.m.material=mt};
+    // un robot : s = côté de sa table (-1 nord, 1 sud), Hp = hauteur de sa pièce, yd = hauteur de dépose ; w = 0 à la table et 1 à la palette ; bas, dep = main descendue. Rend la place de la pièce tenue
+    const bras=(R,s,x,z,Hp,yd,w,bas,dep)=>{const c0=Math.atan2(-(1.5*s-z),-1.1-x),c1=s<0?Math.PI*1.5:Math.PI/2,r0=Math.hypot(-1.1-x,1.5*s-z),r1=Math.abs(.5-z),cap=c0+(c1-c0)*w,ray=r0+(r1-r0)*w,
+        y=Hp+HAUT-(HAUT-YT)*bas-(HAUT-yd)*dep+MAIN,h=y-YE,d=Math.min(2*L-.01,Math.hypot(ray,h)),f=Math.atan2(ray,h),q=Math.acos(d/(2*L));
+      R[0].rotation.set(0,cap,0);R[1].rotation.set(0,0,q-f);R[2].rotation.set(0,0,-2*q);R[3].rotation.set(0,0,f+q);return[x+ray*Math.cos(cap),y-MAIN-Hp,z-ray*Math.sin(cap)]};
+    const a0=r.anim;let t0=b.t||0,n=0,rec=b.rec,v=0;// n : pièces faites depuis la pose ou le changement de recette
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const w=!!b.work,u=b.t||0;if(!dt&&!t){n=v=0;t0=u}/* fin des essais de bake() */if(b.rec!==rec){rec=b.rec;n=0;t0=u}if(u<t0-.3)n++;t0=u;v+=((w?1:0)-v)*Math.min(1,dt*3);
+      const R=typeof RASM!=='undefined'&&(RASM[b.rec]||RASM.circuit)||K.asm,E=Object.keys(R.inp).map(i=>OBJ[i]||OBJ.plaque).sort((x,y)=>GEO[x[0]].h-GEO[y[0]].h),eA=E[0],eB=E[1]||E[0],S_=OBJ[R.out||R.outR]||OBJ.circuit,hA=GEO[eA[0]].h,hB=GEO[eB[0]].h;
+      const A=bras(RA,-1,.15,-.95,hA,YP,ss(u,.1,.28)-ss(u,.47,.66),Math.max(1-ss(u,.02,.1),ss(u,.88,1)),ss(u,.28,.36)-ss(u,.4,.47)),
+        B=bras(RB,1,.15,1.95,hB,YP+hA,ss(u,.37,.55)-ss(u,.74,.92),ss(u,.2,.28)-ss(u,.3,.37),ss(u,.55,.63)-ss(u,.67,.74)),pas=PAS2*ss(u,.77,.95);
+      O.Palettes.position.x=p0.Palettes.x+pas;
+      const piece=(k,e,M,pris,dep,neuf,h)=>{const p=P[k],q=P[k+'2'];pose(p,e);pose(q,e);q.v.visible=u>=dep;q.v.position.set(q.p.x+pas,YP+h,q.p.z);p.v.visible=u<dep||u>neuf;
+        if(u>=pris&&u<dep)p.v.position.set(M[0],M[1],M[2]);else{p.v.position.copy(p.p);if(u>neuf)p.v.position.x-=.75*(1-ss(u,neuf,neuf+.22))}};
+      piece('A',eA,A,.02,.38,.6,0);piece('B',eB,B,.29,.65,.72,hA);
+      // sous la tête : les deux pièces empilées, puis la pièce finie
+      const fait=u>.34,des=(1.5-YP-hA-hB)*(ss(u,.05,.14)-ss(u,.42,.52)),x3=P.A3.p.x+pas;pose(P.A3,fait?S_:eA);pose(P.B3,eB);P.A3.v.visible=n>0;P.B3.v.visible=n>0&&!fait;P.A3.v.position.x=x3;P.B3.v.position.set(x3,YP+hA,P.B3.p.z);
+      O.Monteur.position.y=p0.Monteur.y-des;O.Monteur.rotation.y+=dt*v*(u>.13&&u<.42?9:.6);O.Eclair.visible=w&&n>0&&u>.14&&u<.4&&(t*14%1)<.6;O.Eclair.position.y=p0.Eclair.y-des}})}}
