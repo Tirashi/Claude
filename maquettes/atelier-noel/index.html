@@ -23,6 +23,8 @@ h1{margin:0;font-size:clamp(38px,6vw,76px);font-weight:800;line-height:.95;text-
 .choix button:nth-child(2){background:var(--rouge);color:#fff}.choix button:nth-child(3){background:#1f6b50;color:#fff}
 .choix b{font-size:24px;font-weight:800;line-height:1.1}.choix span{margin:6px 0 14px;font-size:15.5px;line-height:1.35}
 .choix i{margin-top:auto;font-style:normal;font-weight:700}
+#tailles{display:flex;gap:4px;flex-wrap:wrap;align-self:flex-start;margin:0 0 14px;padding:4px;border-radius:12px;background:#140b08c0}
+#tailles button{border:0;border-radius:9px;padding:8px 16px;background:none;font-weight:700}#tailles .sel{background:var(--or);color:#2a1610}
 #note{margin:16px 0 0;font-size:15px;opacity:.85}
 #hud{position:fixed;inset:0;pointer-events:none;font-weight:600;text-shadow:0 1px 3px #000a}
 #mire{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;transition:transform .1s}
@@ -33,11 +35,14 @@ h1{margin:0;font-size:clamp(38px,6vw,76px);font-weight:800;line-height:.95;text-
 #rayons div{display:grid;grid-template-columns:1fr auto;font-size:15px;margin-bottom:7px}
 #rayons u{grid-column:1/3;height:6px;border-radius:3px;background:#0008;overflow:hidden}
 #rayons u i{display:block;height:100%;background:var(--or);transition:width .3s}
+#rayons .autre{opacity:.75;font-size:14px;margin-bottom:5px}#rayons .autre u{height:3px}
+#mesure{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;white-space:nowrap;padding:2px 10px;border-radius:8px;background:#140b08c0}
 #total{position:absolute;right:22px;top:12px;text-align:right;font-size:34px;font-weight:800;line-height:1}
 #total small{display:block;font-size:15px;font-weight:600;margin-top:4px}
 #hotte{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:flex-end}
 #hotte div{position:relative;width:58px;height:58px;border-radius:12px;background:#140b08b0}
 #hotte div.sel{background:var(--creme);transform:translateY(-8px)}
+#hotte.serre div{width:38px;height:38px;border-radius:9px}#hotte.serre b{right:3px;font-size:13px}
 #hotte canvas{width:100%;height:100%}#hotte b{position:absolute;right:5px;bottom:0;font-size:16px}#hotte .sel b{color:#2a1610;text-shadow:none}
 #place{padding:1px 12px;border-radius:9px;background:#140b0899;position:absolute;left:50%;bottom:92px;transform:translateX(-50%);font-size:15px}
 #pouv{position:absolute;left:20px;bottom:18px;display:grid;gap:6px;font-size:15px}
@@ -60,13 +65,14 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;bor
 <canvas id="vue"></canvas>
 <div id="hud" hidden>
   <div id="rayons"></div><div id="total"></div><div id="msg"></div>
-  <div id="mire"></div><div id="quoi"></div><div id="place"></div><div id="hotte"></div><div id="pouv"></div><div id="aide"></div>
+  <div id="mire"></div><div id="quoi"></div><div id="place"></div><div id="hotte"></div><div id="pouv"></div><div id="aide"></div><div id="mesure" hidden></div>
 </div>
 <section class="ecran" id="titre" hidden>
   <h1>L'atelier en pagaille</h1>
-  <p>C'est la veille de Noël et tous les jouets sont par terre. Même pièce, mêmes jouets, trois façons de les ranger : essaie-les et dis-moi laquelle on garde.</p>
+  <p>C'est la veille de Noël et tous les jouets sont par terre. Trois façons de les ranger : essaie-les et dis-moi laquelle on garde.</p>
+  <div id="tailles"><button id="t-1">Une pièce, 24 sortes</button><button id="t-4">La maison : 4 pièces, 96 sortes</button></div>
   <div class="choix" id="choix"></div>
-  <p id="note">Maquette pour ordinateur, clavier et souris. Titre provisoire.</p>
+  <p id="note">Maquette pour ordinateur, clavier et souris. Titre provisoire. En jeu, la touche F affiche les images par seconde.</p>
 </section>
 <section class="ecran" id="pause" hidden><div class="boite">
   <h2>Pause</h2>
@@ -85,6 +91,7 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;bor
 <script src="../../lib/three.min.js"></script>
 <script src="rapier3d.js"></script>
 <script src="modeles.js"></script>
+<script src="modeles2.js"></script>
 <script src="jouets.js"></script>
 <script src="sons.js"></script>
 <script src="decor.js"></script>

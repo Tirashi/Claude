@@ -7,6 +7,6 @@ h = open(os.path.join(M, 'index.html')).read(); f = base64.b64encode(open(os.pat
 h = h.replace('../../polices/baloo2.woff2', 'data:font/woff2;base64,' + f).replace('../../lib/', '')
 assert '../' not in h
 open(os.path.join(S, 'index.html'), 'w').write(h)
-for n in ('modeles.js', 'jouets.js', 'sons.js', 'decor.js', 'jeu.js', 'rapier3d.js'): shutil.copy(os.path.join(M, n), S)
+for n in ('modeles.js', 'modeles2.js', 'jouets.js', 'sons.js', 'decor.js', 'jeu.js', 'rapier3d.js'): shutil.copy(os.path.join(M, n), S)
 for n in ('three.min.js',): shutil.copy(os.path.join(R, 'lib', n), S)
 print(sorted(os.listdir(S)))

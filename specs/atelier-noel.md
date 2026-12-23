@@ -18,13 +18,21 @@ Commun : clic maintenu pour prendre ou ranger, clic droit pour lancer (arc calcu
 
 Technique : Three.js r128, physique **Rapier 0.21.0** (`maquettes/atelier-noel/rapier3d.js`, WebAssembly dans un script classique ; à passer dans `lib/` et dans `FILES` avec le vrai jeu, 4 Mo), un `InstancedMesh` par sorte, tous les modèles sur un seul matériau à couleurs de sommets (`outils/atelier-noel/modeles.py`). Si la souris ne peut pas être capturée, on tourne la tête en l'approchant des bords. `Atelier.pas(n)` avance le jeu sans affichage (tests). Vérifié ainsi : 24 lancers sur 24 à 2 et 4 m dans chaque règle, pouvoirs, escalade, partie finie. **Pas vérifié** : fluidité sur un vrai PC (rendu logiciel ici), sensation de la souris, volume des sons.
 
+## Maquette 1, 2e passe (23/12) : la maison ×4
+Retours de l'utilisateur : jour entre les lattes, train dans la cheminée, affichettes qui clignotent, performances (la maison et le nombre d'objets seront multipliés par 4, avec plus de sortes plutôt que plus d'exemplaires).
+- **Corrigé** : doublage plein derrière les lattes ; corniche et rails contournent la cheminée ; la moulure du mur traversait le fond des étagères au plan exact des photos (interrompue), et le socle des étagères était au plan des montants (rentré de 1,5 cm).
+- **La maison** (choix à l'écran titre, à côté de la pièce seule) : 4 pièces en carré reliées par 4 portes (L'atelier, La cuisine, Le port, Le garage), 16 rayons, **96 sortes** ; 1 440 jouets en A, 960 en B, 480 en C. Un jouet sur cinq est tombé dans une autre pièce que la sienne. Hotte ×1,5, pouvoirs débloqués plus tôt en proportion.
+- **Rendu** : une scène et des lumières par pièce ; on ne dessine que la pièce où l'on est et celles aperçues par une porte (limitées à leur rectangle) ; jouets au-delà de 5 m en version allégée (3,4 fois moins de triangles, `allege()` dans `jouets.js`) ; ombres refaites seulement si un jouet a bougé, une image sur deux ; une seule lampe d'étagère par pièce ; résolution baissée toute seule sous 48 images/s.
+- **Calcul** : seuls les jouets actifs sont parcourus ; un tas calme s'endort d'un bloc ; une pièce hors de vue depuis 1,5 s sort de la simulation (`geler`) ; compteurs tenus à jour au lieu d'être recomptés.
+- **Mesuré ici** (règle A, vers le tas, sans la passe d'ombres) : 371 000 triangles avant pour 360 jouets ; 316 000 après ; 312 000 dans la maison de 1 440 jouets (646 000 avec trois pièces en enfilade). Calcul au repos : environ 1 ms dans la maison ; 2 à 5 ms en B, autant que la pièce seule. Entrée dans la maison : 3 à 4 s. **Pas mesuré** : images par seconde sur un vrai PC (touche **F** en jeu).
+
 ## Packs graphiques
-Utilisés (tous **CC0**, pris sur OpenGameArt) : **Kenney Holiday Kit**, **Cube Pets**, **Toy Car Kit** ; 17 jouets sur 24. Les sept autres (ours, ballon, cubes, tambour, canard, toupie, robot) et la pièce sont construits par le code dans le même style.
+Utilisés (tous **Kenney, CC0**, pris sur OpenGameArt) : **Holiday Kit, Cube Pets, Toy Car Kit** pour la première pièce (17 jouets sur 24 ; ours, ballon, cubes, tambour, canard, toupie et robot sont construits par le code, comme les pièces et les étagères) ; pour les trois autres : **Food Kit** (24 sortes), **Pirate Kit, Watercraft Kit, Castle Kit, Space Kit, Graveyard Kit** (le port), **Car Kit, Train Kit, Mini Characters, Mini Arcade, Furniture Kit** (le garage).
+Encore de la réserve dans ces packs : une centaine d'aliments, 10 animaux de Cube Pets, bateaux, trains, voitures, 26 personnages.
 
 Pour agrandir :
 | Pack | Licence, prix | Intérêt |
 |---|---|---|
-| Kenney Train Kit, Furniture Kit, Food Kit (OpenGameArt) | CC0, gratuit | trains, meubles, friandises ; même style, premier choix |
 | [KayKit Holiday Bits](https://kaylousberg.itch.io/holiday-bits) | CC0, gratuit (55 modèles) ou version complète | train, pain d'épice, biscuits, cadeaux ; style proche |
 | [KayKit Furniture Bits](https://kaylousberg.itch.io/furniture-bits) | gratuit, licence à vérifier | meubles de l'atelier |
 | [Akochan, Low Poly Toy Pack 50](https://akochan-lu.itch.io/low-poly-toy-pack-50) | dès 2,99 $, licence à lire | 50 jouets (robots, poupées, cubes) ; annoncé « fait avec l'aide de l'IA », style à comparer |
@@ -38,4 +46,4 @@ Piste : un joueur héberge et fait autorité sur la physique ; les autres envoie
 ## Décisions ouvertes
 1. La règle (A, B, C ou un mélange, par exemple B avec la montagne de A).
 2. Le nom.
-3. Une grande pièce ou plusieurs salles qui s'ouvrent.
+3. Une grande pièce ou plusieurs salles : les quatre pièces de la maison sont une proposition (thèmes, portes ouvertes dès le début ou à débloquer).
