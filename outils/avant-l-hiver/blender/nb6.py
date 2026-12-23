@@ -2410,7 +2410,7 @@ def n_laboratoire():
         box(.12, h + .2, .5, 1.75, F - .2, -.6, 'graphite', .02, 'gaine')
         for y in (.1, .8): box(.14, .06, .56, 1.75, F + y, -.6, 'coqueF', .008, 'collierGaine')
         box(.02, .34, .3, 1.815, F + .3, -.6, 'coqueF', .005, 'trappeGaine'); rivet(1.826, F + .47, -.5, 'x', .02)
-        if k > 1: ouies(1.71, F + .4, .75, 4, 'z', .7)
+        ouies(1.71, F + .4, .75, 4, 'z', .7)
         box(.2, .34, 1.1, 1.4, F, 0, 'graphite', .02, 'pupitre')
         for z, m in ((-.34, 'lumVerte'), (0, 'lumBleu'), (.34, 'lumVerte')): box(.03, .2, .28, 1.485, F + .4, z, 'graphite', 0, 'cadreEcranL'); box(.02, .15, .22, 1.465, F + .425, z, m, 0, 'ecranL')
         # table du carrousel, chambre de mesure
@@ -2466,9 +2466,6 @@ def n_laboratoire():
     for i in range(3): box(.02, .07, .1, X0 - .03, B + 1.5, zs - .15 + i * .15, ('paqI', 'coque', 'paqII')[i], 0, 'pastille')
     bouche(-2, zs, '-x', True, 2 + X0, None)
     L = niveau(F0, 1); puits(B + .3, F0 + E - .2, L); vitrage(1, L, F0)
-    # porte de service au dos et ses deux marches
-    box(.05, 1.0, .6, 1.72, B + .3, .78, 'graphite', .01, 'cadrePorteL'); box(.03, .92, .5, 1.75, B + .32, .78, 'coqueF', .01, 'porteL'); box(.02, .2, .3, 1.77, B + .92, .78, 'lumBleu', 0, 'hublotL'); box(.03, .04, .1, 1.775, B + .75, .62, 'acierC', 0, 'poigneeL'); box(.1, .05, .7, 1.77, B + 1.29, .78, 'graphite', .01, 'auventL')
-    box(.18, .3, .64, 1.82, B, .78, 'graphite', .01, 'marcheL'); box(.17, .02, .6, 1.82, B + .295, .78, 'jaune', 0, 'nezMarche')
     # deux bouteilles d'azote des analyseurs, et le coffret électrique de l'autre côté du sas
     box(.34, .06, .78, -1.2, B, 1.1, 'graphite', .01, 'socleGaz')
     for z in (.9, 1.3): cyl(.13, .72, -1.22, B + .05, z, 'coque', 18, .03, 'bouteille'); cyl(.134, .1, -1.22, B + .56, z, 'bleu', 18, 0, 'bandeBouteille'); cyl(.045, .1, -1.22, B + .76, z, 'acierC', 10, 0, 'robinet')
@@ -2505,7 +2502,74 @@ def n_laboratoire():
     enfant(fondre([box(.38, .05, .44, xs, B + .56, zs, 'jaune', .01, 'plateauMC'), box(.38, .04, .44, xs, B + .98, zs, 'jaune', .01, 'cielMC'), box(.18, .06, .2, xs, B + 1.02, zs, 'graphite', .01, 'attache'), *[box(.035, .4, .035, xs + sx * .17, B + .6, zs + sz * .2, 'graphite', 0, 'coinMC') for sx in (-1, 1) for sz in (-1, 1)]], 'cabine'), c)
     enfant(fondre([box(.22, .21, .22, xs, B + .61, zs, 'paqI', .02, 'paquet'), box(.226, .035, .226, xs, B + .7, zs, 'coque', 0, 'cerclePaquet')], 'paquetMC'), vide('PaquetMC', xs, B + .61, zs))
 
+FON_P = .32   # pas des moules de la chaîne de coulée (vide Moules)
+FON_X = (.18, .5, .82, 1.14, 1.46)
+def n_fonderie_bloc():
+    """fonderie, ébauche : le minerai entre à l'ouest, une benne le monte et le verse dans la trémie du four à induction (creuset rouge dans sa bobine
+       de cuivre) ; le métal coule par la rigole dans une chaîne de moules, qui passe sous le caisson de refroidissement ; les lingots sortent à l'est.
+       vides : Benne (monte puis pivote, axe à son bord droit), Moules (avance d'un pas FON_P), Lingot0-4 (dans les moules), Coulee (le jet), Fumee"""
+    B = socleC(4.86, 4.86); O = 'orange'; fx = -.45; y0 = B + .72; pi = math.pi
+    # A. sas du minerai et tour de la benne
+    wx = -1.6; hs = 1.72
+    box(.7, hs, 1.5, wx, B, 0, 'coque', .03, 'sas'); box(.74, .14, 1.54, wx, B, 0, 'graphite', .01, 'plintheSas'); box(.74, .08, 1.54, wx, B + hs - .06, 0, 'graphite', .01, 'coiffeSas'); box(.72, .08, 1.52, wx, B + 1.5, 0, O, 0, 'bandeSas')
+    bouche(-2.5, 0, '-x', True, 2.5 - 1.95, None)
+    for z in (-.36, .36): box(.09, 1.75, .09, -1.72, B + hs, z, 'graphite', .01, 'railBenne')
+    box(.2, .1, .84, -1.72, B + hs + 1.72, 0, 'graphite', .01, 'teteBenne'); cyl(.1, .3, -1.72, B + hs + 1.82, -.15, 'coqueF', 14, .01, 'treuil', 'z')
+    # B. four : embase, creuset dans sa bobine, culasses, couronne, trémie
+    box(1.3, .72, 1.5, fx, B, 0, 'coque', .04, 'embaseFour'); box(1.34, .14, 1.54, fx, B, 0, 'graphite', .02, 'jupeFour'); box(1.32, .08, 1.52, fx, B + .5, 0, O, 0, 'bandeFour')
+    cyl(.74, .1, fx, y0 - .02, 0, 'graphite', 28, .02, 'soleFour'); cyl(.5, 1.2, fx, y0 + .05, 0, 'braise', 28, 0, 'creuset')
+    for i in range(5): tore(.57, .055, fx, y0 + .48 + i * .165, 0, 'cuivre', 32, 8, 'bobine')
+    for i in range(4): a = pi / 4 + i * pi / 2; box(.16, 1.2, .2, fx + .7 * math.cos(a), y0 + .05, .7 * math.sin(a), 'graphite', .02, 'culasse', ry=-a)
+    cyl(.8, .24, fx, y0 + 1.22, 0, 'coque', 28, .03, 'couronne'); cyl(.82, .07, fx, y0 + 1.3, 0, O, 28, 0, 'cercleCouronne')
+    yt = y0 + 1.46
+    # trémie ouverte : quatre pans inclinés, le minerai dedans
+    tx, a, b, h = -.72, .24, .42, .42
+    for q in range(4):
+        A, C = q * pi / 2, (q + 1) * pi / 2; d = pi / 4; pt = lambda r, an, y: (tx + r * math.sqrt(2) * math.cos(an - d), y, r * math.sqrt(2) * math.sin(an - d))
+        ep = .035; p = [pt(r, an, y) for r, y in ((a, yt - .02), (b, yt + h)) for an in (A, C)] + [pt(r - ep, an, y) for r, y in ((a, yt - .02), (b, yt + h)) for an in (A, C)]; enveloppe(p, 'jaune', 'panTremie')
+    for k, (dx, dz) in enumerate(((0, 0), (.13, .12), (-.12, .1), (.1, -.13), (-.13, -.1))): roc(.12, tx + dx, yt + .2 + (k == 0) * .06, dz, 'minFer', seed=k + 3, sub=1, nom='minerai')
+    # C. coulée : trou, rigole, chaîne de moules, caisson de refroidissement et de démoulage
+    yc = B + 1.02
+    box(.34, .34, .42, fx + .66, yc - .1, 0, 'graphite', .02, 'trouCoulee'); poutre((fx + .8, yc + .1, 0), (.46, yc + .02, 0), .26, .07, 'graphite', 'rigole'); poutre((fx + .8, yc + .145, 0), (.47, yc + .065, 0), .14, .03, 'braise', 'filRigole')
+    box(1.4, B + .5 - .22, .5, .8, .22, 0, 'graphite', .02, 'batiChaine')
+    for z in (-.29, .29): box(1.45, .2, .06, .85, .86, z, O, .01, 'joueChaine')
+    box(.2, .3, .5, .2, .82, 0, 'graphite', .01, 'carterRenvoi')
+    m = vide('Moules', 0, 0, 0); ym = .92
+    for i, x in enumerate(FON_X):
+        for w, d, dx, dz, H in ((.25, .42, 0, 0, .04), (.03, .44, -.12, 0, .13), (.03, .44, .12, 0, .13), (.21, .03, 0, -.205, .13), (.21, .03, 0, .205, .13)): enfant(box(w, H, d, x + dx, ym, dz, 'coqueF', 0, 'moule'), m)
+        l = vide('Lingot%d' % i, x, ym + .04, 0); enfant(box(.2, .075, .37, x, ym + .04, 0, 'braise' if i < 4 else 'acierC', 0, 'metal'), l); enfant(l, m)
+    enfant(cyl(.045, .2, .5, 1.0, 0, 'braise', 12, 0, 'jet'), vide('Coulee', .5, 1.0, 0))
+    ex, ew = 1.7, .5
+    box(ew, 1.62, 1.4, ex, B, 0, 'coque', .03, 'caissonFroid'); box(ew + .04, .14, 1.44, ex, B, 0, 'graphite', .01, 'plintheFroid'); box(ew + .04, .08, 1.44, ex, B + 1.56, 0, 'graphite', .01, 'coiffeFroid'); box(ew + .02, .07, 1.42, ex, B + 1.44, 0, O, 0, 'bandeFroid')
+    box(.03, .42, .54, ex - ew / 2 - .005, .9, 0, 'noir', 0, 'entreeTunnel'); box(.12, .06, .7, ex - ew / 2 - .05, 1.34, 0, 'graphite', .01, 'auventTunnel')
+    bouche(2.5, 0, '+x', False, 2.5 - ex - ew / 2, None)
+    ventilo(ex, B + 1.64, -.36, .19, 0, 'extracteur')
+    # D. eau en circuit fermé : groupe froid derrière, vers la bobine et vers le caisson
+    gx, gz = 1.35, -1.7
+    box(1.3, .7, .8, gx, B, gz, 'coque', .04, 'groupeFroid'); box(1.32, .07, .82, gx, B + .5, gz, O, 0, 'bandeGF')
+    for k in (0, 1): ventilo(gx - .32 + k * .64, B + .7, gz, .22, k + 1, 'ventGF')
+    conduite([(gx + .3, B + .35, gz + .4), (gx + .3, B + .35, -.7)], .06, 'bleu', 'eauCaisson')
+    for y, xx in ((B + .2, .5), (B + .42, .5)): conduite([(gx - .65, y, gz + .1), (.11, y, gz + .1), (.11, y, -.75)], .05, 'bleu' if y < B + .3 else 'acierC', 'eauBobine')
+    # E. fumées : hotte de la couronne, filtre, cheminée
+    cx, cz = -.45, -1.75
+    box(.9, 1.1, .75, cx, B, cz, 'coqueF', .03, 'filtre'); box(.94, .07, .79, cx, B + 1.1, cz, 'graphite', .01, 'toitFiltre')
+    conduite([(cx, y0 + 1.34, -.74), (cx, y0 + 1.34, -1.2), (cx, B + .8, -1.2), (cx, B + .8, -1.375)], .13, 'coqueF', 'gaineFumees')
+    cyl(.24, 2.1, cx, B + 1.17, cz, 'graphite', 22, .02, 'cheminee'); cyl(.25, .1, cx, B + 2.7, cz, O, 22, 0, 'bagueCh'); cyl(.29, .08, cx, B + 3.24, cz, 'graphite', 22, .01, 'capCh'); grilleCh(cx, B + 3.33, cz, .26); vide('Fumee', cx, B + 3.4, cz)
+    # F. courant : armoire de puissance devant, barres de cuivre vers la bobine
+    ax, az = -.45, 1.65
+    box(1.3, 1.0, .7, ax, B, az, 'coqueF', .03, 'armoire'); box(1.34, .07, .74, ax, B + 1.0, az, 'graphite', .01, 'toitArmoire')
+    for x in (-.42, 0, .42): box(.36, .74, .03, ax + x, B + .14, az + .36, 'coque', .01, 'porteArmoire')
+    for x in (-.1, .1): conduite([(ax + x, B + 1.05, az - .1), (ax + x, B + 1.45, az - .1), (ax + x, B + 1.45, .6)], .05, 'cuivre', 'barreCuivre')
+    # G. benne
+    e = vide('Benne', -1.32, B + hs + .1, 0); yb = B + hs + .06
+    pc = [box(.35, .05, .54, -1.53, yb + .01, 0, 'jaune', 0, 'fondBenne'), box(.04, .3, .56, -1.7, yb, 0, 'jaune', 0, 'dosBenne'), box(.04, .22, .56, -1.36, yb, 0, 'jaune', 0, 'bordBenne')] + [box(.34, .28, .04, -1.53, yb, z, 'jaune', 0, 'joueBenne') for z in (-.27, .27)]
+    for o in pc: enfant(o, e)
+    ch = vide('MineraiBenne', -1.53, yb + .2, 0)
+    for k, (dx, dz) in enumerate(((.05, 0), (-.06, .13), (-.05, -.13))): enfant(roc(.11, -1.53 + dx, yb + .14, dz, 'minFer', seed=k + 11, sub=1, nom='rocBenne'), ch)
+    enfant(ch, e)
+
 MODELES = {
+    'fonderie-bloc': (n_fonderie_bloc, dict(taille=1024, relief=False)),
     'laboratoire': (n_laboratoire, dict(taille=2048, relief=True)),
     'laboratoire-bloc': (n_laboratoire_bloc, dict(taille=1024, relief=False)),
     'ascenseur': (n_ascenseur, dict(taille=3072, relief=True, distance=3)),

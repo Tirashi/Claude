@@ -2,6 +2,8 @@
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
+  {id:'avalider',nom:'À valider',l:[
+    ['fonderie-bloc','Fonderie (ébauche)','5 × 5','Volumes et animation seulement, les détails viendront après ton accord. Le minerai entre à l\'ouest, une benne le hisse et le verse dans la trémie. Le four fond le métal dans un creuset entouré d\'une bobine de cuivre, alimentée par l\'armoire électrique de devant et refroidie par le groupe froid de derrière. Le métal coule par la rigole dans une chaîne de moules ; les lingots refroidissent en avançant et sortent à l\'est. Les fumées passent par le filtre puis la cheminée.']]},
   {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
     ['laboratoire','Laboratoire','4 × 4','Fait le 23/12 avec la méthode des modèles, c\'est le premier modèle Blender de ce bâtiment. Les paquets de recherche entrent par le sas, un monte-charge vitré les hisse à l\'étage, un petit convoyeur à rouleaux les passe au carrousel, qui les fait tourner sous quatre analyseurs, autour d\'une chambre de mesure. Sous la coupole, on voit travailler le dernier étage ; la parabole envoie les résultats. Il s\'empile : ici 1, 2, 3 puis 5 étages.'],
     ['ascenseur','Ascenseur orbital','23 × 23','Refait le 23/12 avec la méthode des modèles, d\'après le dessin validé le 18/12. Les pièces entrent dans les quatre quais par les tapis, montent par un monte-charge et sortent sur un chariot. Les chariots chargent le grimpeur, une cabine serrée sur le câble par ses galets, qui part vers l\'orbite et redescend chercher la suite. Au fond du puits, la mâchoire orange tient le câble et quatre vérins le tendent ; en haut, l\'anneau de guidage le garde droit. Les quatre paraboles du halo envoient son énergie au grimpeur. Dans le jeu, la station grandit à chaque phase livrée.'],
@@ -191,6 +193,9 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       const cb=new T.Mesh(new T.CylinderGeometry(.42,.42,60,12),new T.MeshStandardMaterial({color:new T.Color(0x2a2f36).convertSRGBToLinear(),roughness:.4}));cb.position.y=31.7;o.add(cb);// le câble et les six segments du halo, dessinés par le jeu
       for(let k=0;k<6;k++){const t=new T.Mesh(new T.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new T.MeshBasicMaterial({color:new T.Color(0x35c4ff).convertSRGBToLinear()}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;o.add(t)}
       ANIM.push(['orbital',n,{C,K}])}
+      if(n.name==='Moules'){// fonderie : la chaîne avance d'un pas toutes les 4 s, la benne fait un voyage toutes les 8 s
+        const f=k=>o.getObjectByName(k),L=[0,1,2,3,4].map(i=>f('Lingot'+i)),be=f('Benne');L.forEach(l=>l.traverse(q=>{if(q.isMesh){q.material=q.material.clone();l.userData.m=q.material}}));
+        ANIM.push(['fonderie',n,{L,be,by:be.position.y,mi:f('MineraiBenne'),jet:f('Coulee'),x0:n.position.x}])}
       if(n.name==='Cabine'&&o.getObjectByName('Carrousel2')){// laboratoire : le module d'étage est cloné, le toit monte (comme le fera le jeu)
         const f=q=>o.getObjectByName(q),et=[[f('Phase2'),f('Carrousel2'),f('Verriere2')].filter(Boolean)],toit=[f('Phase3'),f('Verriere3'),f('Parabole'),f('Helice0')].filter(Boolean);toit.forEach(q=>q.userData.y0=q.position.y);
         for(let k=1;k<4;k++)et.push(et[0].map(q=>{const c=q.clone(true);c.position.y+=1.3*k;labo.push([q.parent,c]);return c}));
@@ -302,6 +307,12 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       const u=tt%16,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},e=ss(.4,3)-ss(4,6.4),h=ss(4.6,10.6)-ss(10.8,15.8);
       n.position.y=n.userData.y0+28*h*h;for(const q of[...v.C,...v.K]){const p0=q.userData.p0,l=Math.hypot(p0.x,p0.z)||1;q.position.set(p0.x*(1-3.72*e/l),p0.y,p0.z*(1-3.72*e/l))}
       v.K.forEach(q=>q.visible=u<3.5)}
+    else if(a==='fonderie'){const V=v,u=tt%4,w=tt%8,ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)},av=ss(u,2.5,3.5);
+      n.position.x=V.x0+.32*av;V.jet.visible=u<2.1;V.L[0].visible=false;V.L[1].scale.y=.08+.92*Math.min(1,u/2.1);
+      // le métal refroidit : jaune-orangé, rouge, rouge sombre, puis gris (couleur, lueur)
+      const C=[[0xff8a2a,0xff5a10,6],[0xff8a2a,0xff5a10,6],[0xe0501c,0xff3808,2],[0x8a5a48,0xc02404,.6],[0x9aa3ab,0x000000,0],[0x9aa3ab,0x000000,0]];
+      V.L.forEach((l,i)=>{const m=l.userData.m,A=C[i],B=C[i+1],T=new THREE.Color();m.color.setHex(A[0]).convertSRGBToLinear().lerp(T.setHex(B[0]).convertSRGBToLinear(),av);m.emissive.setHex(A[1]).convertSRGBToLinear().lerp(T.setHex(B[1]).convertSRGBToLinear(),av);m.emissiveIntensity=A[2]+(B[2]-A[2])*av});
+      const h=ss(w,.4,2.8)-ss(w,4.8,7);V.be.position.y=V.by+.98*h;V.be.rotation.z=-1.95*(ss(w,2.8,3.6)-ss(w,4.1,4.8));V.mi.visible=w<3.5}
     else if(a==='labo'){// pile de 1, 2, 3 puis 5 étages (8 s chacune) ; la cabine livre un paquet à un étage, redescend à vide
       const V=v,N=[1,2,3,5][Math.floor(tt/8)%4],u=tt%4,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},but=Math.floor(tt/4)%2?N-1:N>>1,h=ss(.4,1.8)-ss(2.4,3.8);
       V.et.forEach((e,i)=>e.forEach(q=>q.visible=i<N-1));V.toit.forEach(q=>q.position.y=q.userData.y0+1.3*(N-2));V.car.forEach((q,i)=>q.rotation.y+=dt*(i%2?-.7:.7));
