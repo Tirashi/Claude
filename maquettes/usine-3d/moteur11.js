@@ -458,11 +458,12 @@ function poseBras(x,z,d,attend){const k=cle(x,z);if(!terre(x,z))return null;effa
   const n=k=>o.getObjectByName(k);
   const a={type:'bras',x,z,d,obj:g,A:n('element-a'),B:n('element-b'),D:n('element-d'),F:n('element-f'),cA:n('claw-a'),cB:n('claw-b'),phase:'attend',t:0,yaw:Math.PI,porte:null,pose:[.6,1.3],ouv:1,attend:!!attend};if(attend)plan(g,1);
   occupe.set(k,a);bras.push(a);return a;}
-function ik(f,h){ // f, h en cases depuis le pied du bras → angles épaule / coude
-  f/=SA;h=h/SA-EP;const D=Math.min(Math.hypot(f,h),L1+L2-.01);const al=Math.atan2(f,h);
+function ik(f,h,q){ // f, h en cases depuis le pied du bras → angles épaule / coude
+  f/=SA*(q||1);h=(h/SA-EP)/(q||1);const D=Math.min(Math.hypot(f,h),L1+L2-.01);   // q : allonge du bras long
+  const al=Math.atan2(f,h);
   const be=Math.acos((L1*L1+D*D-L2*L2)/(2*L1*D));const ga=Math.acos((L1*L1+L2*L2-D*D)/(2*L1*L2));return [al-be,Math.PI-ga];}
 const POSE_HAUT=ik(.75,1.05),POSE_TAPIS=ik(1,.52),POSE_BAT=ik(1,.9);
-function cible(a,cote){const d=cote=='av'?a.d:opp(a.d);const o=occupe.get(cle(a.x+DX[d],a.z+DZ[d]));return o&&!o.attend?o:null;}
+function cible(a,cote){const d=cote=='av'?a.d:opp(a.d);const n=(cote=='av'?a.av:a.ar)||1,o=occupe.get(cle(a.x+DX[d]*n,a.z+DZ[d]*n));return o&&!o.attend?o:null;}
 function accepte(c,t){if(!c)return false;if(c.type=='tapis')return !c.noeud;if(c.type!='bat'||!c.pret)return false;
   const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.labo)return !!PAQUETS[t]&&(c.stock[t]||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;if(T.tir){const F=besoinFusee(c);return t in F&&!(c.vol>0)&&(c.stock[t]||0)<F[t];}
   const E=recDe(c).entrees;if(E&&E[t])return (c.stock[t]||0)<E[t]*4;return false;}
@@ -480,14 +481,14 @@ function deposer(a,it){const dst=cible(a,'av');if(!dst)return false;
   const T=TYPES[dst.t];if(!accepte(dst,it.t)&&!(T.ascenseur&&surplus(it.t)))return false;oteItem(it.m);if(T.entrepot||T.port||T.ascenseur)recoit(dst,it.t);else if(T.tampon){dst.sorte=it.t;dst.nb=(dst.nb||0)+1;}else dst.stock[it.t]=(dst.stock[it.t]||0)+1;if(!T.entrepot)note(dst,'e'+it.t,1);return true;}
 const _pa=new THREE.Vector3(),_pb=new THREE.Vector3();
 function majBras(dt,vit){
-  for(const a of bras){if(a.attend)continue;a.t+=dt*vit*REG.bras;let pose=POSE_HAUT,yaw=a.yaw,ouv=a.ouv;
+  for(const a of bras){if(a.attend)continue;a.t+=dt*vit*REG.bras;const PO=posesBras(a),HT=PO.haut;let pose=HT,yaw=a.yaw,ouv=a.ouv;
     const swing=.42,desc=.2;
-    if(a.phase=='attend'){yaw=Math.PI;pose=POSE_HAUT;const it=vit>0&&prendre(a);if(it){a.porte=it;a.phase='prise';a.t=0;a.src=cible(a,'ar').type;}}
-    if(a.phase=='prise'){const k=Math.min(1,a.t/desc);const bas=a.src=='tapis'?POSE_TAPIS:POSE_BAT;pose=mix(POSE_HAUT,bas,Math.sin(k*Math.PI));ouv=1-k;if(a.t>=desc){a.phase='va';a.t=0;}}
-    if(a.phase=='va'){const k=lisse(Math.min(1,a.t/swing));yaw=Math.PI*(1-k);pose=POSE_HAUT;ouv=0;if(a.t>=swing){a.phase='pose';a.t=0;}}
-    if(a.phase=='pose'){const dst=cible(a,'av');const bas=dst&&dst.type=='tapis'?POSE_TAPIS:POSE_BAT;yaw=0;const k=Math.min(1,a.t/desc);pose=mix(POSE_HAUT,bas,Math.min(1,k*2));ouv=0;
+    if(a.phase=='attend'){yaw=Math.PI;pose=HT;const it=vit>0&&prendre(a);if(it){a.porte=it;a.phase='prise';a.t=0;a.src=cible(a,'ar').type;}}
+    if(a.phase=='prise'){const k=Math.min(1,a.t/desc);const bas=(a.src=='tapis'?PO.ta:PO.ba)[0];pose=mix(HT,bas,Math.sin(k*Math.PI));ouv=1-k;if(a.t>=desc){a.phase='va';a.t=0;}}
+    if(a.phase=='va'){const k=lisse(Math.min(1,a.t/swing));yaw=Math.PI*(1-k);pose=HT;ouv=0;if(a.t>=swing){a.phase='pose';a.t=0;}}
+    if(a.phase=='pose'){const dst=cible(a,'av');const bas=(dst&&dst.type=='tapis'?PO.ta:PO.ba)[1];yaw=0;const k=Math.min(1,a.t/desc);pose=mix(HT,bas,Math.min(1,k*2));ouv=0;
       if(a.t>=desc){if(dst&&deposer(a,a.porte)){a.porte=null;a.phase='revient';a.t=0;}else{a.t=desc;}}}
-    if(a.phase=='revient'){const k=lisse(Math.min(1,a.t/swing));yaw=Math.PI*k;pose=mix(POSE_BAT,POSE_HAUT,Math.min(1,k*3));ouv=k;if(a.t>=swing){a.phase='attend';a.t=0;}}
+    if(a.phase=='revient'){const k=lisse(Math.min(1,a.t/swing));yaw=Math.PI*k;pose=mix(PO.ba[1],HT,Math.min(1,k*3));ouv=k;if(a.t>=swing){a.phase='attend';a.t=0;}}
     a.A.rotation.y=yaw;a.B.rotation.x=pose[0];a.D.rotation.x=pose[1];
     a.cA.position.x=.2+.12*ouv;a.cB.position.x=-(.2+.12*ouv);
     if(a.porte){a.cA.localToWorld(_pa.set(0,.34,0));a.cB.localToWorld(_pb.set(0,.34,0));_pa.add(_pb).multiplyScalar(.5);a.porte.m.position.copy(_pa);a.porte.m.rotation.set(0,a.obj.rotation.y+yaw,0);}

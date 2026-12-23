@@ -31,7 +31,7 @@ selEl.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-g]');if
 
 // ---------------------------------------------------------------- relevé : positions relatives, réglages compris
 function releve(L){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const [x,z,w,h] of rects(L)){x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x+w);z1=Math.max(z1,z+h);}
-  return {w:x1-x0,h:z1-z0,L:L.map(o=>({k:genre(o),bat:o.type=='bat',x:o.x-x0,z:o.z-z0,w:o.w||1,h:o.h||1,d:o.d,L:o.vers?o.long+1:0,p:o.prend||null,g:o.reserve==null?null:o.reserve,r:o.rec||null,j:o.saut?[...o.saut]:null,o}))};}
+  return {w:x1-x0,h:z1-z0,L:L.map(o=>({k:genre(o),bat:o.type=='bat',x:o.x-x0,z:o.z-z0,w:o.w||1,h:o.h||1,d:o.d,L:o.vers?o.long+1:0,p:o.prend||null,g:o.reserve==null?null:o.reserve,pt:o.type=='bras'?codePortee(o):0,r:o.rec||null,j:o.saut?[...o.saut]:null,o}))};}
 // n quarts de tour dans le sens des aiguilles d'une montre
 function tourne(G,n){for(n=((n%4)+4)%4;n>0;n--)G={w:G.h,h:G.w,L:G.L.map(q=>({...q,x:G.h-q.z-q.h,z:q.x,w:q.h,h:q.w,d:q.k=='conduite'?0:(q.d+1)%4,j:q.j?[3,0,1,2].map(i=>q.j[i]):null}))};return G;}
 function prixGroupe(L){const k={};for(const q of L)for(const m in COUTS[q.k])k[m]=(k[m]||0)+COUTS[q.k][m];for(const m in k)k[m]=Math.ceil(k[m]);return coutHtml(k,1);}
@@ -48,7 +48,7 @@ const groupeEnMain=()=>tourne(DEPLACE||PRESSE,dir);
 const M_ROUGE=new THREE.MeshBasicMaterial({color:0xff4040,transparent:true,opacity:.65,depthWrite:false}),M_ORANGE=new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.65,depthWrite:false});
 function fantomeGroupe(){const G=groupeEnMain(),o=new THREE.Group(),tp=[];o.userData.G=G;
   for(const q of G.L){if(q.k=='tapis'){tp.push(q);continue;}const a=[Math.PI,Math.PI/2,0,-Math.PI/2][q.d];let m;
-    if(q.k=='bras'){m=apercu('bras',()=>{const g=new THREE.Group(),b=clone('fk:robot-arm-a');b.scale.setScalar(SA);g.add(b);return g;});m.rotation.y=a;}
+    if(q.k=='bras'){const R=q.pt>11?[Math.floor(q.pt/10),q.pt%10]:[1,1];m=apercu('bras'+R,()=>modeleBras(R));m.rotation.y=a;}
     else if(q.k=='pont'){m=apercu('pont'+q.L,()=>{const g=new THREE.Group();g.add(modelePont(q.L));return g;});m.rotation.y=versD(q.d);}
     else if(NOEUDS.includes(q.k)){m=apercu(q.k,()=>{const g=new THREE.Group();g.add(modeleNoeud(q.k));return g;});m.rotation.y=a;}
     else m=apercu(q.k+q.d,()=>modeleBat(q.k,q.d));

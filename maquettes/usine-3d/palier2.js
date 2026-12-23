@@ -52,12 +52,9 @@ const prixRech=r=>`${P.rech.prog[r.id]||0} / ${r.prix} ${ico('paquet1')}${r.prix
 
 // ---------------------------------------------------------------- contrats du palier 2
 CONTRATS.push(
-  {id:'hopital',palier:2,client:'Hôpital de Port-Clair',q:{circuit:60},mot:'Nos appareils sont morts la nuit de la tempête. On opère à la lampe à huile. Il nous faut des circuits.',
-    dons:[{id:'labo',nom:'Échange de chercheurs',txt:'Les laboratoires étudient moitié plus vite'},{id:'fil2',nom:'Recette : fil étiré',txt:'1 lingot de cuivre → 3 fils, au lieu de 2'}]},
-  {id:'phare',palier:2,client:'Phares du Nord',q:{verre:120},mot:'On rallume les phares, comme avant les satellites. Il manque les lentilles. Envoyez du verre.',
-    dons:[{id:'verre2',nom:'Recette : verre flotté',txt:'3 sables → 2 verres, au lieu de 4 → 2'},{id:'cap2',nom:'Hangars à étages',txt:'Les hangars gardent 200 pièces de plus de chaque sorte'}]},
-  {id:'dirig',palier:2,client:'Compagnie des dirigeables',q:{moteur:40},mot:'Sans guidage, plus un avion ne décolle. Nos dirigeables, eux, volent à vue. Il leur faut des moteurs.',
-    dons:[{id:'moteur2',nom:'Recette : moteurs compacts',txt:'4 engrenages et 4 aimants → 4 moteurs, au lieu de 8 et 4'},{id:'vapeur2',nom:'Chaudières calorifugées',txt:'Les centrales à vapeur donnent 80 kW au lieu de 60'}]});
+  {id:'hopital',palier:2,client:'Hôpital de Port-Clair',q:{circuit:60},mot:'Nos appareils sont morts la nuit de la tempête. On opère à la lampe à huile. Il nous faut des circuits.'},
+  {id:'phare',palier:2,client:'Phares du Nord',q:{verre:120},mot:'On rallume les phares, comme avant les satellites. Il manque les lentilles. Envoyez du verre.'},
+  {id:'dirig',palier:2,client:'Compagnie des dirigeables',q:{moteur:40},mot:'Sans guidage, plus un avion ne décolle. Nos dirigeables, eux, volent à vue. Il leur faut des moteurs.'});
 Object.assign(DONS,{cap(){BONUS.cap+=200;},cap2(){BONUS.cap+=200;},labo(){BONUS.labo=1.5;},fil2(){ouvreRecette('asm1','fil2');},verre2(){ouvreRecette('fonderie','verre2');},moteur2(){ouvreRecette('asm2','moteur2');},vapeur2(){SOURCE.vapeur=80;}});
 
 // ---------------------------------------------------------------- objectifs

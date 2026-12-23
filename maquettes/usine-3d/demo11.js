@@ -63,9 +63,9 @@ async function joueDemo(){
   await dit('Un tapis de plus, du hangar jusqu\'au quai.');await camera(100,84,66);await trait(94,65,98,65);await piece('beton');await trait(98,65,98,109);await lache();await camera(98,63,24,.5,.7);await attends(calme,12);await pause(1.5);chapitre('pont');
   await dit('Les drones montent le terminal.',1);await camera(97,104,48,.3,.8);await attends(()=>nb('port'),25);
   await bouton('#menus [data-f=port]');await pause(1.2);await bouton('[data-ct=ville]');await pause(.6);await lache();
-  await dit('Sablonne a besoin de béton pour sa digue.',1);await camera(97,106,46,.25,.75);await attends(()=>P.port.recompense,40);chapitre('contrat');await pause(.6);
+  await dit('Sablonne a besoin de béton pour sa digue.',1);await camera(97,106,46,.25,.75);await attends(()=>P.port.faits.ville,40);chapitre('contrat');await pause(.6);
   if(fen!='port')await bouton('#menus [data-f=port]');await pause(1.5);await bouton('[data-don=beton2]');await pause(.6);await lache();
-  await dit('En échange, une meilleure recette de béton. Je l\'applique aux cimenteries.');await camera(76,80,44);for(const q of [[74,72],[71,79],[71,86]])await recette(...q,'beton2');
+  await dit('Le contrat donne un plan. Je l\'échange contre une meilleure recette de béton, pour mes cimenteries.');await camera(76,80,44);for(const q of [[74,72],[71,79],[71,86]])await recette(...q,'beton2');
   await dit('Il reste à nourrir les fondations.',1);await camera(120,64,90,.3,.85);await attends(()=>avancePhase()>.85,60);await camera(150,62,60,.6,.6);await attends(()=>P.phase.faite,45);chapitre('fin');
   await dit('');await pause(4);if(fen)await lache();await camera(151,61,66,1.2,.5,4);await dit('Le palier 1 est terminé. Le cuivre, maintenant.');await pause(1.5);
   // ---------------------------------------------------------------- palier 2
