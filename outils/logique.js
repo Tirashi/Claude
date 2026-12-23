@@ -61,9 +61,10 @@ const TESTS = {
     delete score.secrets.lune; Neige.album(true); if ($('pages').querySelectorAll('li').length !== S.length + Object.keys(Neige.SOUVENIRS).length) out.push('album incomplet'); Neige.album(false);
     // six boules au plus ; une grosse boule lancée fort écroule le bonhomme, qui retrouve sa tenue une fois reconstruit
     const garde = M.ents.slice(); M.ents.length = 0; const g = creer(M, innerWidth * .6, 50); for (const r of [42, 35, 29, 24, 20]) assembler(M, g, creer(M, innerWidth * .6, r)); g.tenue = 'haut'; g.teinte = '#2f7fc1';
+    const fumee = M.fumee; M.fumee = null; // sans la cheminée du village, qui avale les boules passant au-dessus (secret du ramoneur)
     const lancer = (r, v) => { const b = creer(M, g.x - 150, r); b.y = g.y - 60; b.etat = 'air'; b.lance = true; b.vx = v; for (let i = 0; i < 100; i++) avancer(M, 1 / 60); };
     lancer(12, 700); if (g.b.length !== 6) out.push('une petite boule écroule un géant');
-    lancer(40, 1200); if (g.b.length !== 1 || M.garde.length !== 1) out.push('une grosse boule lancée fort ne fait rien');
+    lancer(40, 1200); if (g.b.length !== 1 || M.garde.length !== 1) out.push('une grosse boule lancée fort ne fait rien'); M.fumee = fumee;
     const n1 = score.total, a = creer(M, innerWidth * .5, 40); assembler(M, a, creer(M, innerWidth * .5, 20)); if (a.tenue !== 'haut' || a.teinte !== '#2f7fc1' || score.total !== n1) out.push('tenue perdue après un écroulement');
     M.ents.length = 0; M.ents.push(...garde); M.garde = []; M.chutes = []; sauver();
     M.ents.length = 0; charger(); if (!M.ents.some(e => e.tenue === 'seau' && e.plus.includes('lunettes'))) out.push('tenue non sauvegardée');

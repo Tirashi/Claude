@@ -53,10 +53,17 @@ Pour agrandir :
 
 Itch.io demande maintenant une vérification de navigateur (le téléchargement automatique `itch.py` échoue) : les packs gratuits d'itch.io sont à envoyer en zip par l'utilisateur ; l'API marche toujours pour les packs achetés.
 
-## Multijoueur (plus tard, rien de programmé)
-Piste : un joueur héberge et fait autorité sur la physique ; les autres envoient des actions (prendre, ranger, lancer) et reçoivent les positions des jouets qui bougent. Liaison par WebRTC, mise en relation par Supabase ou par le futur serveur ([`serveur.md`](serveur.md)). Impossible dans un artefact, à essayer sur le site publié. Dans le jeu, séparer dès la session 1 l'état des jouets et l'affichage.
+## Multijoueur : 4 joueurs, un hôte et 3 invités (réflexion du 23/12, rien de programmé, à discuter)
+**Faisable.** Mesuré dans la maison (jouets qui bougent en même temps) : « La hotte » 13 à la première mesure puis 0 au calme, 1 par lancer ; « Haut comme un jouet » 5, 0, puis 2 à 4 ; « Les jouets remontés » 103 au départ, puis 10 à 30 en continu. On n'envoie que ceux-là : ordre de grandeur calculé, une dizaine de ko/s par invité à 20 envois par seconde.
+- **Rôles** : l'hôte fait tourner la physique et tranche (deux mains sur le même jouet : le premier arrivé l'a). Les invités envoient des actions (prendre, ranger, lancer) et leur position ; ils affichent la réponse tout de suite et se corrigent si l'hôte refuse.
+- **Liaison** : WebRTC de navigateur à navigateur, sans serveur de jeu. Il faut une mise en relation (code de salon) : Supabase Realtime, gratuit et déjà là, ou plus tard le VPS ([`serveur.md`](serveur.md)). Une partie des connexions (10 à 25 % selon des études anciennes sur les appels vidéo) ne passe pas en direct et demande un relais TURN : à prévoir en second temps. Seulement sur le site publié, pas dans un artefact.
+- **À changer dans le code** : séparer l'état et l'affichage ; une hotte, une sélection et des recharges par joueur ; `geler` doit garder éveillées les pièces où se trouve n'importe quel joueur ; les fuyards fuient le joueur le plus proche ; des lutins visibles pour les autres.
+- **Si l'hôte part**, la partie s'arrête ; elle est sauvegardée chez lui.
+- **Proposé** : progression commune (chacun a ses pouvoirs et sa hotte, débloqués par le total de l'équipe) ; on peut rejoindre en cours de partie ; 1 440 jouets à quatre, rien de plus au début.
+- **Étapes** : 1. le vrai jeu solo, écrit avec l'état séparé ; 2. deux onglets du même PC ; 3. deux PC par Internet avec un code ; 4. quatre joueurs, coupures et relais.
 
 ## Décisions ouvertes
 1. ~~La règle~~ : **décidé le 23/12, les trois sont gardées** comme trois modes du même jeu (La hotte, Les jouets remontés, Haut comme un jouet), avec la même maison, les mêmes jouets et les mêmes gestes. **Tous ouverts dès le début** (décidé le 23/12).
 2. ~~Le nom~~ : **L'atelier en pagaille**, gardé le 23/12.
 3. ~~Les pièces~~ : **toutes ouvertes dès le début** (décidé le 23/12, voir « Progression »). Les thèmes des quatre pièces restent une proposition.
+4. Multijoueur : progression commune ou chacun la sienne ; solo d'abord ou essai à deux tout de suite.
