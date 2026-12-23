@@ -86,22 +86,31 @@ const B3DM={
     const k=taille/(axe==='y'?sz.y:axe==='max'?Math.max(sz.x,sz.y,sz.z):Math.max(sz.x,sz.z));g.translate(-c.x,centrer?-c.y:-b.min.y,-c.z);g.scale(k,k,k);g.computeBoundingBox();return g},
   // arbres : modèle complet près du centre de la vue, version allégée (« -lod », 140 à 340 triangles au lieu de 900 à 1 600) plus loin
   // (retour du 14/12 : 20 images/s, les arbres faisaient 3,4 des 3,5 millions de triangles) ; rayon du détail : window.AH_ARB (réglage de qualité)
+  // des milliers d'objets immobiles répartis en quartiers de 80 cases, chacun avec sa sphère englobante : hors de l'écran, ou hors de la zone
+  // des ombres, un quartier n'est plus dessiné (23/12 : toute la forêt de l'île l'était à chaque image, 5 des 6,4 millions de triangles)
+  quartiers(T,world,m){const C=80,Q=new Map();return{raz(){for(const q of Q.values())q.n=0},
+    mettre(M4){const e=M4.elements,x=Math.floor(e[12]/C),z=Math.floor(e[14]/C),k=x+','+z;let q=Q.get(k);if(!q)Q.set(k,q={x,z,n:0,a:[],im:null});for(let c=0;c<16;c++)q.a[q.n*16+c]=e[c];q.n++},
+    finir(ombre){for(const q of Q.values()){if(!q.n){if(q.im)q.im.visible=false;continue}q.a.length=q.n*16;
+      if(!q.im||q.im.instanceMatrix.count<q.n){if(q.im){world.remove(q.im);q.im.dispose()}const g=new T.BufferGeometry();for(const a in m.g.attributes)g.setAttribute(a,m.g.attributes[a]);if(m.g.index)g.setIndex(m.g.index);
+        g.boundingSphere=new T.Sphere(new T.Vector3((q.x+.5)*C,2,(q.z+.5)*C),C*.71+6);q.im=new T.InstancedMesh(g,m.mat,Math.ceil(q.n*1.3)+8);q.im.receiveShadow=true;q.im.frustumCulled=true;/* faux par défaut pour un InstancedMesh */world.add(q.im)}
+      q.im.instanceMatrix.array.set(q.a);q.im.count=q.n;q.im.visible=true;q.im.castShadow=ombre;q.im.instanceMatrix.needsUpdate=true}}}},
   mkArbres({T,world,TREES,TREEI}){const V=[['pin',.45,1],['pin2',.25,.95],['sapin',.2,.7],['bouleau',.1,.9]].map(([n,p,f])=>({f,p,m:B3DM.fusion(n),l:B3DM.fusion(n+'-lod')})).filter(v=>v.m);
     if(!V.length||!TREEI.length)return null;const CAP=Math.max(2600,TREES.length),o=new T.Object3D();// 16/12 : de quoi poser toute la forêt en modèles Blender (réglage Haute)
     const mkI=m=>{const im=new T.InstancedMesh(m.g,m.mat,CAP);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
-    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||1);/* 16/12 : plus assombrie (le lointain est maintenant le même arbre simplifié) */v.il=mkI(v.l)}else v.il=v.im});
-    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,1200);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im}).filter(Boolean);
+    V.forEach(v=>{B3DM.norme(v.m.g,4.4,'y');v.im=mkI(v.m);if(v.l){B3DM.norme(v.l.g,4.4,'y');v.l.mat=v.l.mat.clone();v.l.mat.color.multiplyScalar(window.AH_LODC||1);/* 16/12 : plus assombrie (le lointain est maintenant le même arbre simplifié) */v.il=B3DM.quartiers(T,world,v.l)}else v.il=null});
+    const deco=[['buisson',1.3],['souche',.9]].map(([n,t])=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);return B3DM.quartiers(T,world,m)}).filter(Boolean);
     const h=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)},vi=TREES.map((t,i)=>{let r=h(i),k=0;while(k<V.length-1&&r>V[k].p){r-=V[k].p;k++}return k});
     const orig=TREEI.map(im=>im.instanceMatrix.array.slice()),pres=new Uint8Array(TREES.length);let cle='';
     return{raz(){cle=''},lod(cam){if(!cam)return;const on=B3D.on,R=window.AH_ARBR?window.AH_ARBR:Math.max(34,Math.min(105,cam.dist*1.15)),Rn=window.AH_ARB===undefined?40:window.AH_ARB,k=window.AH_LODOMB+':'+(on?(Math.round(cam.tx/6)+','+Math.round(cam.tz/6)+','+Math.round(R/8)+','+Rn):'off');if(k===cle)return;cle=k;
       const L=[];if(on)for(let i=0;i<TREES.length;i++){const t=TREES[i];if(t[4])continue;const dx=t[0]-cam.tx,dz=t[2]-cam.tz,d=dx*dx+dz*dz;if(d<R*R)L.push([d,i])}
-      if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
-      for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||v.il===v.im,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
-        o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();(pres?v.im:v.il).setMatrixAt(cnt[q]++,o.matrix);
-        const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();deco[j].setMatrixAt(nd[j]++,o.matrix)}}}
-      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il!==v.im){v.il.count=nl[k];v.il.instanceMatrix.needsUpdate=true;v.il.castShadow=window.AH_LODOMB!==false}});deco.forEach((im,j)=>{im.count=nd[j];im.instanceMatrix.needsUpdate=true});
+      if(L.length>CAP*1.6)L.sort((a,b)=>a[0]-b[0]);for(const v of V)if(v.il)v.il.raz();for(const d of deco)d.raz();const n=V.map(()=>0),nl=V.map(()=>0),nd=deco.map(()=>0),nv=new Uint8Array(TREES.length),Rn2=Rn*Rn;
+      for(const[d,i]of L){const q=vi[i],v=V[q],pres=d<Rn2||!v.il,cnt=pres?n:nl;if(cnt[q]>=CAP)continue;const[x,y,z,s]=TREES[i];nv[i]=1;
+        o.position.set(x,y,z);o.rotation.set(0,h(i+7)*6.28,0);o.scale.setScalar(s*v.f);o.updateMatrix();if(pres)v.im.setMatrixAt(cnt[q],o.matrix);else v.il.mettre(o.matrix);cnt[q]++;
+        const r=h(i+3);if(deco.length&&r<.12){const j=r<.035&&deco[1]?1:0;if(nd[j]<1200){o.position.set(x+(h(i+5)-.5)*1.6,y,z+(h(i+9)-.5)*1.6);o.scale.setScalar(.7+h(i+11)*.6);o.updateMatrix();nd[j]++;deco[j].mettre(o.matrix)}}}
+      V.forEach((v,k)=>{v.im.count=n[k];v.im.instanceMatrix.needsUpdate=true;if(v.il)v.il.finir(window.AH_LODOMB!==false)});deco.forEach(d=>d.finir(false));
       // les arbres écrits en code s'effacent là où pousse un arbre Blender
-      TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i]||TREES[i][4])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv)}}},
+      TREEI.forEach((im,q)=>{const A=im.instanceMatrix.array,O=orig[q];for(let i=0;i<TREES.length;i++)if(nv[i]!==pres[i]){if(nv[i]||TREES[i][4])A.fill(0,i*16,i*16+16);else for(let c=0;c<16;c++)A[i*16+c]=O[i*16+c]}im.instanceMatrix.needsUpdate=true});pres.set(nv);
+      const reste=TREES.some((t,i)=>!nv[i]&&!t[4]);TREEI.forEach(t=>t.ims.forEach(im=>im.visible=reste))}}},// tous remplacés : on ne les envoie plus à la carte
   rochers({T,world,W,H,hash,ORE,rocks}){if(!B3D.on){if(this.roch)this.roch.forEach(im=>im.count=0);if(this.rq)this.rq.forEach(q=>q.count=0);return false}
     if(!this.roch){const mk=(n,t)=>{const m=B3DM.fusion(n);if(!m)return null;B3DM.norme(m.g,t);const im=new T.InstancedMesh(m.g,m.mat,6000);im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);return im};
       this.rochT={roche:mk('rochers',1),col:null};this.rochT.col=this.rochT.roche;for(const o of new Set([...ORE,'calcaire'])){const im=this.rochT[o]=mk('gisement-'+(o==='silice'?'calcaire':o),.95);if(im&&o==='silice'){im.material=im.material.clone();im.material.color&&im.material.color.set('#e8d9a2')}if(im){im.material=im.material.clone();if(im.material.color)im.material.color.multiplyScalar(.82);if(im.material.emissive)im.material.emissive.multiplyScalar(.4)}}this.roch=[...new Set(Object.values(this.rochT).filter(Boolean))]}
