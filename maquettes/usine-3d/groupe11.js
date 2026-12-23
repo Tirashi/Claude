@@ -31,7 +31,7 @@ selEl.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-g]');if
 
 // ---------------------------------------------------------------- relevé : positions relatives, réglages compris
 function releve(L){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const [x,z,w,h] of rects(L)){x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x+w);z1=Math.max(z1,z+h);}
-  return {w:x1-x0,h:z1-z0,L:L.map(o=>({k:genre(o),bat:o.type=='bat',x:o.x-x0,z:o.z-z0,w:o.w||1,h:o.h||1,d:o.d,L:o.vers?o.long+1:0,p:o.prend||null,g:o.reserve==null?null:o.reserve,pt:o.type=='bras'?codePortee(o):0,r:o.rec||null,j:o.saut?[...o.saut]:null,o}))};}
+  return {w:x1-x0,h:z1-z0,L:L.map(o=>({k:genre(o),bat:o.type=='bat',x:o.x-x0,z:o.z-z0,w:o.w||1,h:o.h||1,d:o.d,L:o.vers?o.long+1:0,p:o.prend||null,g:o.reserve==null?null:o.reserve,pt:o.type=='bras'?codePortee(o):0,r:o.rec||null,j:o.saut?[...o.saut]:null,dm:o.dem?[...o.dem]:null,o}))};}
 // n quarts de tour dans le sens des aiguilles d'une montre
 function tourne(G,n){for(n=((n%4)+4)%4;n>0;n--)G={w:G.h,h:G.w,L:G.L.map(q=>({...q,x:G.h-q.z-q.h,z:q.x,w:q.h,h:q.w,d:q.k=='conduite'?0:(q.d+1)%4,j:q.j?[3,0,1,2].map(i=>q.j[i]):null}))};return G;}
 function prixGroupe(L){const k={};for(const q of L)for(const m in COUTS[q.k])k[m]=(k[m]||0)+COUTS[q.k][m];for(const m in k)k[m]=Math.ceil(k[m]);return coutHtml(k,1);}
@@ -73,7 +73,8 @@ function survolGroupe(x,z){const G=fantome.userData.G,[ox,oz]=coinGroupe(G,x,z),
   aCote(`<h4>${DEPLACE?'Déplacer':'Copie de'} ${unGroupe(G.L.length)}</h4>${C.rouge.length?al('La place est prise (en rouge)'):''}${C.saute.size?al(DEPLACE?'Une foreuse n\'aurait plus de gisement':'Sans gisement, laissé de côté : '+C.saute.size+' foreuse'+(C.saute.size>1?'s':'')):''}${relieGroupe(G,ox,oz)?'':al('Pas relié au courant')}${DEPLACE?'':`<div class="ligne">${prixGroupe(reste)}</div>`+courantTxt({L:reste})}<small>R : pivoter · clic : poser · Échap : ${DEPLACE?'annuler':'arrêter'}</small>`);}
 
 // ---------------------------------------------------------------- poser
-function reprend(o,de){for(const c of ['nb','sorte','ici','stock','sortie','feu'])if(de[c]!=null)o[c]=de[c];}
+function reprend(o,de){for(const c of ['nb','sorte','ici','stock','sortie','feu'])if(de[c]!=null)o[c]=de[c];
+  if(de.t=='tir'||de.t=='tour')for(const t in de.stock)if(de.t=='tir'||MAT.includes(t)){P.stock[t]=Math.max(0,(P.stock[t]||0)-de.stock[t]);if(de.t=='tour'&&HANGAR.ici)HANGAR.ici[t]=Math.max(0,(HANGAR.ici[t]||0)-de.stock[t]);}}
 function colleGroupe(x,z){const G=groupeEnMain(),[ox,oz]=coinGroupe(G,x,z),dep=DEPLACE;
   if(dep&&dep.L.some(q=>occupe.get(cle(q.o.x,q.o.z))!=q.o)){message('Le groupe a changé entre-temps : encadre-le de nouveau');choisir(null);return;}
   const C=controle(G,ox,oz);if(C.rouge.length){message('La place est prise, en rouge');return;}if(dep&&C.saute.size){message('Une foreuse n\'aurait plus de gisement sous elle');return;}

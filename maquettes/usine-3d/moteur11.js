@@ -418,13 +418,13 @@ function modeleBat(t,d){const T=TYPES[t];const o=new THREE.Group();const anim={}
     if(k=='fk:piston-round')anim.piston=(anim.piston||[]).concat(c.getObjectByName('arm')||[]);
     if(k=='ci:windmill')anim.pales=c.getObjectByName('blades');
 }
-  if(EQUIPE_BAT[t])EQUIPE_BAT[t](o,anim);if(BATIMENTS[t]||['port','pont','site','depot','foreuse'].includes(t))soude(o,anim);if(!T.nu){const q=new THREE.Group();reperes(q,T.w,T.h);soude(q);o.add(q);}
+  if(EQUIPE_BAT[t])EQUIPE_BAT[t](o,anim);if(BATIMENTS[t]||['port','pont','site','depot','foreuse','tour'].includes(t))soude(o,anim);if(!T.nu){const q=new THREE.Group();reperes(q,T.w,T.h);soude(q);o.add(q);}
   const g=new THREE.Group();g.add(o);o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];g.userData=anim;return g;}
 // b.pret : terminé. Sinon, un petit élément attend d'être payé (b.attend), un grand est un chantier que les drones livrent.
 function poseBat(t,x,z,d,instant,opt){if(NOEUDS.includes(t))return poseNoeud(t,x,z,d,!instant);const [w,h]=emprise(t,d);const T=TYPES[t];
   if(t=='conduite'){d=0;const o=occupe.get(cle(x,z));if(!terre(x,z)||o&&o.type!='arbre')return null;}else if(!libreEmprise(x,z,w,h))return null;if(t=='pompe'&&!rive(x,z,d))return null;if(T.foreuse&&surGisement(x,z,w,h)<w*h/2)return null;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++)effaceDecor(x+i,z+j);
-  const b={type:'bat',t,x,z,d,w,h,stock:{},sortie:[],prog:0,actif:false,pret:!!instant,montee:instant?1:0,manque:'',k:1,recu:{},route:{},cout:COUTS[t]||{}};if(T.choix)b.rec=opt&&opt.rec||T.choix[0];if(opt&&opt.saut)b.saut=[...opt.saut];
+  const b={type:'bat',t,x,z,d,w,h,stock:{},sortie:[],prog:0,actif:false,pret:!!instant,montee:instant?1:0,manque:'',k:1,recu:{},route:{},cout:COUTS[t]||{}};if(T.choix)b.rec=opt&&opt.rec||T.choix[0];if(opt&&opt.saut)b.saut=[...opt.saut];if(opt&&opt.dem)b.dem=[...opt.dem];
   for(const [m,i,u,v] of CAILLOUX)if(u>x-.05&&u<x+w+.05&&v>z-.05&&v<z+h+.05){m.setMatrixAt(i,NUL);m.instanceMatrix.needsUpdate=true;}
   b.obj=modeleBat(t,d);const hp=T.nu?0:HPAD();b.obj.position.set(x+w/2,hp,z+h/2);S.add(b.obj);b.haut=boite(b.obj).max.y;
   if(T.foreuse){const c={};for(let j=0;j<h;j++)for(let i=0;i<w;i++){const g=gis.get(cle(x+i,z+j));if(g)c[g]=(c[g]||0)+1;}b.minerai=Object.keys(c).sort((a,e)=>c[e]-c[a])[0];}
@@ -465,11 +465,12 @@ function ik(f,h,q){ // f, h en cases depuis le pied du bras → angles épaule /
 const POSE_HAUT=ik(.75,1.05),POSE_TAPIS=ik(1,.52),POSE_BAT=ik(1,.9);
 function cible(a,cote){const d=cote=='av'?a.d:opp(a.d);const n=(cote=='av'?a.av:a.ar)||1,o=occupe.get(cle(a.x+DX[d]*n,a.z+DZ[d]*n));return o&&!o.attend?o:null;}
 function accepte(c,t){if(!c)return false;if(c.type=='tapis')return !c.noeud;if(c.type!='bat'||!c.pret)return false;
-  const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.labo)return !!PAQUETS[t]&&(c.stock[t]||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;if(T.tir){const F=besoinFusee(c);return t in F&&!(c.vol>0)&&(c.stock[t]||0)<F[t];}
+  const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.tour)return tourAccepte(c,t);if(T.labo)return !!PAQUETS[t]&&(c.stock[t]||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;if(T.tir){const F=besoinFusee(c);return t in F&&!(c.vol>0)&&(c.stock[t]||0)<F[t];}
   const E=recDe(c).entrees;if(E&&E[t])return (c.stock[t]||0)<E[t]*4;return false;}
 function prendre(a){const c=cible(a,'ar'),dst=cible(a,'av');if(!c||!dst||c.noeud)return null;
   if(c.type=='tapis'){for(let i=0;i<c.items.length;i++){const it=c.items[i];if(it.p>.25&&accepte(dst,it.t)&&(dst.type!='tapis'||libreSur(dst))){c.items.splice(i,1);return it;}}return null;}
   if(c.type=='bat'&&TYPES[c.t].entrepot){const t=pieceSortie(a,c,dst);if(!t)return null;P.stock[t]--;c.ici[t]--;compteFlux(t,-1,'h');return {t,m:meshItem(t)};}
+  if(estTour(c)){const t=c.pret&&pieceTour(a,c,dst);if(!t)return null;c.stock[t]--;return {t,m:meshItem(t)};}
   if(c.type=='bat'&&c.pret&&c.nb>0&&accepte(dst,c.sorte)&&(dst.type!='tapis'||libreSur(dst))){if(passeSonTour(a,c))return null;a.pris=temps;c.nb--;note(c,'s',1);return {t:c.sorte,m:meshItem(c.sorte)};}
   if(c.type=='bat'&&c.pret&&c.sortie.length&&accepte(dst,c.sortie[0])&&(dst.type!='tapis'||libreSur(dst))){if(passeSonTour(a,c))return null;a.pris=temps;const t=c.sortie.shift();return {t,m:meshItem(t)};}
   return null;}
