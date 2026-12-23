@@ -215,3 +215,33 @@ if(window.B3D&&B3D.ok){
       O.Lingot1.scale.y=.08+.92*Math.min(1,bt_/.53);pose(cr,teinte('four',.2+.8*ch));pose(mi,minerai(b.ore));
       // la benne : un voyage pour deux lingots
       const u=(n%2+bt_)*4,h=ss(u,.4,2.8)-ss(u,4.8,7);O.Benne.position.y=Y0+HB*h;O.Benne.rotation.z=-1.95*(ss(u,2.8,3.6)-ss(u,4.1,4.8));O.MineraiBenne.visible=u<3.5}})}}
+
+/* assembleuse I (23/12, n_assembleuse1 de nb6.py) : l'atelier de presse suit la vraie production (b.t = avancement de la pièce en cours) : coup de
+   presse, fraisage, puis le transfert avance d'un poste. Les pièces changent avec la recette : le modèle contient les formes de toutes les recettes
+   (vides Forme_…, jamais affichés), dont chaque poste reprend la géométrie ; deux maillages par poste au plus, matières partagées. */
+{const PAS=.7,COURSE=.45,GEO={},MET={},lin=c=>new THREE.Color(c).convertSRGBToLinear(),ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)};
+  // recette (ce qui sort) : [ce qui arrive, après la presse, après la fraiseuse]
+  const SUITE={engrenage:['lingot','galette','engrenage'],plaque:['lingot','plat','plaque'],fil:['lingot','rond','fil'],poutre:['lingot','bloc','poutre'],aimant:['lingot','galette','aimant'],paquet1:['engrenage','plateau','paquet1']};
+  const TEINTE={lcuivre:'#d98a4a',acier:'#7f95ad'};
+  const metal=r=>{const c=TEINTE[r]||'#a9b2ba';return MET[c]||(MET[c]=new THREE.MeshStandardMaterial({color:lin(c),roughness:.35,metalness:.6}))};
+  // géométrie d'une forme, dans le repère de son vide : m = le métal (teinte de la recette), a = l'appoint (sa matière)
+  function forme(O,nom){if(GEO[nom])return GEO[nom];const v=O['Forme_'+nom];if(!v)return null;const f={};v.updateMatrixWorld(true);const inv=v.matrixWorld.clone().invert();
+    v.traverse(q=>{if(!q.isMesh)return;const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));if(/^metalP/.test(q.material.name))f.m=g;else{f.a=g;f.am=q.material}});return GEO[nom]=f}
+  const bt=B3DM.batiment.bind(B3DM);
+  B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='asm1'||!r)return r;
+    const O={};g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});if(!O.Coulisseau||!O.Poste3||!O.Forme_lingot)return r;
+    for(const n in SUITE)SUITE[n].forEach(f=>forme(O,f));for(const n in O)if(/^Forme_/.test(n)&&O[n].parent)O[n].parent.remove(O[n]);
+    const M=['Volant','Poulie','Coulisseau','Fraiseuse','Broche','BarreA','BarreB'],p0={};for(const n of M){O[n].userData.dyn=1;p0[n]=O[n].position.clone()}
+    // un poste = deux maillages qui changent de géométrie
+    const P=[0,1,2,3].map(i=>{const v=O['Poste'+i];v.userData.dyn=1;while(v.children.length)v.remove(v.children[0]);const m=new THREE.Mesh(GEO.lingot.m,metal()),a=new THREE.Mesh(GEO.lingot.m,metal());for(const q of[m,a]){q.castShadow=false;q.receiveShadow=true;q.userData.dyn=q.userData.solo=1;v.add(q)}a.visible=false;return{v,m,a,x:v.position.x,f:''}});
+    const pose=(q,f,mt)=>{const F=GEO[f];if(q.f!==f){q.f=f;if(F.m)q.m.geometry=F.m;if(F.a){q.a.geometry=F.a;q.a.material=F.am}q.a.visible=!!F.a}if(q.m.material!==mt)q.m.material=mt};
+    const a0=r.anim;let t0=b.t||0,n=0,v=0,rec=b.rec;// n : pièces faites depuis la pose ou le changement de recette ; v : élan du volant
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const w=!!b.work,u=b.t||0;if(!dt&&!t){n=v=0;t0=u}/* fin des essais de bake() */if(b.rec!==rec){rec=b.rec;n=0;t0=u}if(u<t0-.3)n++;t0=u;
+      v+=((w?1:0)-v)*Math.min(1,dt*(w?1.2:.35));O.Volant.rotation.z-=dt*3.2*v;O.Poulie.rotation.z-=dt*15.5*v;O.Broche.rotation.y+=dt*(u<.36?22:5)*v;
+      const R=R1[b.rec]||R1.engrenage,mt=metal(Object.keys(R.inp)[0]),F=SUITE[R.out]||SUITE.engrenage;
+      O.Coulisseau.position.y=p0.Coulisseau.y-COURSE*(ss(u,.03,.13)-ss(u,.17,.32));O.Fraiseuse.position.y=p0.Fraiseuse.y-.36*(ss(u,.02,.1)-ss(u,.28,.36));
+      const av=ss(u,.44,.66),pi=ss(u,.36,.42)-ss(u,.68,.74),bx=PAS*(av-ss(u,.76,.98)),tr=u<.7;
+      O.BarreA.position.x=p0.BarreA.x+bx;O.BarreB.position.x=p0.BarreB.x+bx;O.BarreA.position.z=p0.BarreA.z-.1*pi;O.BarreB.position.z=p0.BarreB.z+.1*pi;
+      // après le pas (tr faux), chaque poste montre déjà la pièce qui vient d'y arriver
+      const d=tr?PAS*av:0,k=tr?n:n+1;P[0].v.position.x=P[0].x+(tr?d:-.6+.6*ss(u,.76,.98));P[0].v.visible=(tr?u>0||n>0:u>.76);for(let i=1;i<4;i++){P[i].v.position.x=P[i].x+d;P[i].v.visible=k>=i}
+      pose(P[0],F[0],mt);pose(P[1],tr&&u>=.13?F[1]:F[0],mt);pose(P[2],F[1],mt);pose(P[3],tr&&u>=.24?F[2]:F[1],mt)}})}}

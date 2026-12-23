@@ -147,10 +147,11 @@ def texte(t, taille, x, y, z, m, ep=.02, ry=0, nom='texte', bev=.003, res=4):
     o = bpy.data.objects.new(nom, cu); col().objects.link(o); cu.materials.append(_m(m)); o['net'] = 1  # gardé hors de la texture cuite (lettres trop fines)
     o.location = G(x, y, z); o.rotation_euler = (math.pi / 2, 0, math.pi / 2 + ry); return o
 def prisme(pts, z0, z1, m, nom='prisme', bev=0, axe='z'):
-    """polygone (x, y) du jeu extrudé de z0 à z1 (axe 'z') ; axe 'x' : pts en (z, y), extrudé de x = z0 à z1"""
+    """polygone (x, y) du jeu extrudé de z0 à z1 (axe 'z') ; axe 'x' : pts en (z, y), extrudé de x = z0 à z1 ; axe 'y' : pts en (x, z), de y = z0 à z1"""
     bm = bmesh.new(); vs0 = []; vs1 = []
     for (a, b) in pts:
         if axe == 'z': p0, p1 = G(a, b, z0), G(a, b, z1)
+        elif axe == 'y': p0, p1 = G(a, z0, b), G(a, z1, b)
         else: p0, p1 = G(z0, b, a), G(z1, b, a)
         vs0.append(bm.verts.new(p0)); vs1.append(bm.verts.new(p1))
     n = len(pts)
@@ -560,6 +561,7 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = distance
     for o in col().objects:
         if o.name.startswith(('det', 'peint')): o.hide_render = True              # relief et peinture : pas d'ombre cuite
+        if o.get('sansAO'): o.hide_render = True                                 # pièces qui passent : elles ne laissent pas d'ombre sur le corps
     bpy.ops.object.select_all(action='DESELECT'); C.select_set(True); vl.objects.active = C
     sc.cycles.samples = 12; sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})

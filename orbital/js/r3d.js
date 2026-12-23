@@ -634,7 +634,7 @@ function R3D(){
     const bb=new T.Box3(),sz=new T.Vector3();g.traverse(m=>{if(m.isMesh&&!m.userData.st&&m.castShadow){bb.setFromObject(m).getSize(sz);if(Math.max(sz.x,sz.y,sz.z)<1.2)m.castShadow=false}})
     // les pièces mobiles de même forme et de même matière dans un même groupe : un seul maillage instancié,
     // recopié à chaque image depuis les pièces d'origine (gardées invisibles pour que l'animation les pilote)
-    const ig=new Map();g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.userData.st||mchg.has(m)||Array.isArray(m.material)||!m.parent)return;
+    const ig=new Map();g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.userData.st||mchg.has(m)||m.userData.solo/* sa géométrie change (assembleuse I) */||Array.isArray(m.material)||!m.parent)return;
       const key=m.material.uuid+m.geometry.uuid;if(!ig.has(key))ig.set(key,[]);ig.get(key).push(m)});
     const out=[];for(const list of ig.values()){if(list.length<2)continue;const m=list[0],im=new T.InstancedMesh(m.geometry,m.material,list.length);
       im.castShadow=list.some(q=>q.castShadow);im.receiveShadow=m.receiveShadow;im.frustumCulled=false;g.add(im);list.forEach(q=>q.layers.set(31));out.push({im,list})}
