@@ -14,7 +14,7 @@ const PHASES=['Fondations','Ancrage','Tour','Câble','Grimpeurs','Station'];
 const RECH=[
   {id:'pont',nom:'Aires de stockage',prix:20,don:'Un tampon de 200 pièces d\'une seule sorte, à poser sur une ligne',img:'stock'},
   {id:'vite',nom:'Drones rapides',prix:30,don:'Les drones de construction volent moitié plus vite',img:'depot',fait(){REG.vol=16.5;}},
-  {id:'caisse',nom:'Grosses caisses',prix:30,don:'Chaque drone porte 32 pièces par voyage au lieu de 16',img:'i_beton',fait(){REG.charge=32;}},
+  {id:'caisse',nom:'Grosses caisses',prix:30,apres:'vite',don:'Chaque drone porte 32 pièces par voyage au lieu de 16',img:'i_beton',fait(){REG.charge=32;}},
   {id:'bras1',nom:'Bras rapides',prix:40,don:'Tous les bras passent de 45 à 65 pièces par minute',img:'bras',fait(){REG.bras=Math.max(REG.bras,1.6);}},
   {id:'bras2',nom:'Bras à servomoteurs',prix:80,apres:'bras1',don:'Tous les bras passent à 90 pièces par minute',img:'bras',fait(){REG.bras=2.5;}},
   {id:'solaire',nom:'Champ solaire',prix:40,don:'9 kW sur 6 × 4 cases, contre 5 kW pour une éolienne',img:'solaire'},
@@ -23,18 +23,18 @@ const RECH=[
 const DEBLOQUE={stock:'pont',solaire:'solaire',port:'port'};   // élément -> recherche qui l'ouvre
 const CONTRATS=[
   {id:'ville',client:'Ville de Sablonne',q:{beton:80},mot:'Notre digue a cédé pendant la tempête et plus aucun satellite ne nous annonce la prochaine. Il nous faut du béton.',
-    dons:[{id:'beton2',nom:'Recette : béton léger',txt:'3 calcaires → 2 bétons, au lieu de 4 → 2'},{id:'cap',nom:'Rayonnages en hauteur',txt:'Les hangars gardent 200 pièces de plus de chaque sorte'}]},
+    dons:[{id:'beton2',nom:'Recette : béton léger',txt:'2 calcaires → 3 bétons, au lieu de 2 → 2'},{id:'cap',nom:'Rayonnages en hauteur',txt:'Les hangars gardent 200 pièces de plus de chaque sorte'}]},
   {id:'naval',client:'Chantier naval du Cap',q:{plaque:120},mot:'Sans navigation, nos bateaux restent à quai. On les répare pour guider les convois à l\'ancienne. Envoyez des plaques.',
-    dons:[{id:'plaque2',nom:'Recette : plaques laminées',txt:'4 lingots → 3 plaques, au lieu de 9 → 6'},{id:'vent',nom:'Pales profilées',txt:'Les éoliennes donnent 20 % de courant en plus'}]},
+    dons:[{id:'plaque2',nom:'Recette : plaques laminées',txt:'2 lingots → 3 plaques, au lieu de 2 → 2'},{id:'vent',nom:'Pales profilées',txt:'Les éoliennes donnent 20 % de courant en plus'}]},
   {id:'mines',client:'Mines du Sud',q:{engrenage:60},mot:'Nos treuils sont grillés, on remonte tout à la main. Des engrenages, et on repart.',
-    dons:[{id:'engrenage2',nom:'Recette : engrenages moulés',txt:'3 lingots → 2 engrenages, au lieu de 4 → 2'},{id:'trepan',nom:'Trépans trempés',txt:'Les foreuses extraient 20 % plus vite'}]}];
-Object.assign(TYPES.asm1,{rec:['3 lingots de fer → 2 plaques','2 lingots de fer → 1 engrenage','2 engrenages → 1 paquet de recherche I'],alt:null});
-TYPES.fonderie.rec=['1 minerai de fer → 1 lingot de fer'];TYPES.eol.rec=['Environ 5 kW, jour et nuit','Collée à une autre source, elle partage son courant sans poteau'];TYPES.solaire.rec=['9 kW','Collé à une autre source, il partage son courant sans poteau'];TYPES.solaire.kw=9;TYPES.stock.tampon=1;
+    dons:[{id:'engrenage2',nom:'Recette : engrenages moulés',txt:'2 lingots → 3 engrenages, au lieu de 2 → 2'},{id:'trepan',nom:'Trépans trempés',txt:'Les foreuses extraient 20 % plus vite'}]}];
+Object.assign(TYPES.asm1,{rec:['1 lingot de fer → 1 plaque ou 1 engrenage','1 engrenage → 1 paquet de recherche I','Une fonderie en nourrit une'],alt:null});
+TYPES.fonderie.rec=['1 minerai de fer → 1 lingot de fer','Une foreuse en nourrit deux'];TYPES.eol.rec=['Environ 5 kW, jour et nuit','Collée à une autre source, elle partage son courant sans poteau'];TYPES.solaire.rec=['9 kW','Collé à une autre source, il partage son courant sans poteau'];TYPES.solaire.kw=9;TYPES.stock.tampon=1;
 TYPES.stock.rec=['Tampon de 200 pièces d\'une seule sorte : un bras la remplit, un autre la vide','Posée sur un tapis droit, elle s\'y branche avec ses deux bras','Les chantiers n\'y puisent jamais'];
 TYPES.depot.rec=['Ce qui entre ici sert à construire partout : tous les hangars partagent leur stock','Trois drones de plus, 400 places de plus par sorte','Un bras posé contre lui peut aussi en sortir des pièces, parmi celles qui y sont entrées'];TYPES.depot.nom='Hangar';
 TYPES.poteau.rec=['Relie les autres poteaux à 12 cases. Glisser en pose une ligne','Donne le courant à ce qui est à 6 cases'];TYPES.foreuse.rec=['30 minerais / min, posée sur un gisement','Elle verse sur le tapis placé devant sa flèche'];
 TYPES.port.rec=['Reçoit les pièces des contrats, par bras, sur n\'importe quel côté'];TYPES.site.rec=['Six phases de pièces, livrées par bras sur n\'importe quel côté'];
-TYPES.lab.rec=['Étudie 10 paquets / min pour la recherche choisie'];
+TYPES.lab.rec=['Étudie 15 paquets / min pour la recherche choisie'];
 const TYP_OUTIL={tapis:{nom:'Tapis',rec:['Jusqu\'à 210 pièces / min. Se trace en glissant','Passe par-dessus les tapis qu\'il traverse','Tiré du côté d\'un tapis en marche, il y pose un séparateur','D\'une machine à l\'autre, il pose ses bras (Maj : sans bras)']},bras:{nom:'Bras',rec:['Prend derrière lui et pose devant (flèche), sans courant','45 pièces / min au départ, plus avec la recherche']}};
 const infoType=k=>TYPES[k]||TYP_OUTIL[k];
 const BARRE=[['log','Logistique',['tapis','bras','separ','fusion_t','stock','depot']],['ext','Extraction',['foreuse']],['usi','Usines',['fonderie','cim','asm1','lab']],['ene','Énergie',['eol','solaire','poteau']],['pro','Port',['port']]];
@@ -82,11 +82,11 @@ const recu=t=>P.entres[t]||0;
 const ETAPES=[
   {t:'Percer le fer',m:'Ici le Contrôle. La tempête a grillé presque tout ce qui volait. Cette île est notre meilleure chance de rallumer le ciel. Commençons par le fer.',a:'Pose une foreuse sur le gisement de fer, puis un tapis devant sa flèche.',v:LIEUX.fer,q:()=>[nb('foreuse',b=>b.minerai=='fer'),1]},
   {t:'Du courant',m:'Le vent, lui, n\'est pas tombé en panne.',a:'Pose 2 éoliennes, puis des poteaux : 12 cases au plus entre deux, 6 jusqu\'aux machines.',v:LIEUX.fer,q:()=>[Math.min(nb('eol'),2)+(bats.some(b=>b.t=='foreuse'&&b.net&&b.net.offre>0)?1:0),3]},
-  {t:'Premiers lingots',m:'On vous voit sur les écrans : la foreuse tourne.',a:'Mène le minerai jusqu\'à une fonderie. Un bras prend sur le tapis et nourrit la machine.',v:LIEUX.fer,q:()=>[P.fait.lingot||0,5]},
-  {t:'Des plaques au hangar',m:'Votre stock de départ ne durera pas. Fabriquez de quoi construire.',a:'Une assembleuse I réglée sur les plaques, puis un tapis et un bras jusqu\'au hangar.',v:[92,62],q:()=>[recu('plaque'),10]},
+  {t:'Premiers lingots',m:'On vous voit sur les écrans : la foreuse tourne.',a:'Mène le minerai jusqu\'à une fonderie. Un bras prend sur le tapis et nourrit la machine. Une foreuse nourrit deux fonderies.',v:LIEUX.fer,q:()=>[P.fait.lingot||0,5]},
+  {t:'Des plaques au hangar',m:'Votre stock de départ ne durera pas. Fabriquez de quoi construire.',a:'Une fonderie nourrit une assembleuse I : règle-la sur les plaques, puis un tapis et un bras jusqu\'au hangar.',v:[92,62],q:()=>[recu('plaque'),10]},
   {t:'Du béton au hangar',m:'Tout ce qui tient debout ici commence par du béton.',a:'Foreuse sur le calcaire, cimenterie, puis le hangar.',v:LIEUX.calcaire,q:()=>[recu('beton'),10]},
   {t:'Des engrenages au hangar',m:'Et des engrenages, pour tout ce qui bouge.',a:'Une deuxième assembleuse I, réglée sur les engrenages.',v:[92,62],q:()=>[recu('engrenage'),10]},
-  {t:'Première recherche',m:'Nos archives ont brûlé avec les satellites. Il faudra retrouver ce qu\'on savait faire.',a:'Fabrique des paquets I (2 engrenages), nourris un laboratoire et choisis une recherche.',v:[92,62],f:'rech',q:()=>[P.fait.etudie||0,10]},
+  {t:'Première recherche',m:'Nos archives ont brûlé avec les satellites. Il faudra retrouver ce qu\'on savait faire.',a:'Fabrique des paquets I (1 engrenage chacun), nourris un laboratoire et choisis une recherche.',v:[92,62],f:'rech',q:()=>[P.fait.etudie||0,10]},
   {t:'Ouvrir le port',m:'Des gens appellent sur toutes les fréquences. Ils ont besoin de nous, et nous d\'eux.',a:'Recherche « Le port », puis pose le terminal sur son quai, au sud.',v:[97,110],f:'rech',q:()=>[nb('port'),1]},
   {t:'Un premier contrat',m:'Une voix sur la radio, enfin claire. Répondez-leur.',a:'Choisis un contrat et livre-le au terminal par tapis et bras.',v:[97,110],f:'port',q:()=>[Object.keys(P.port.faits).length+(P.port.recompense?1:0),1]},
   {t:'Les fondations',m:'L\'ascenseur est la seule solution qui dure. Coulez ses fondations.',a:'Livre à l\'ascenseur, à l\'est : 400 bétons, 200 plaques et 100 engrenages. Des bras posés contre le hangar peuvent les en sortir.',v:[151,61],f:'asc',q:()=>[P.phase.faite?700:Math.floor(avancePhase()*700),700]}];
@@ -140,7 +140,7 @@ function vignettes(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,
 const ico=(t,c)=>`<img class="ico" src="${VIGN['i_'+t]}" alt="${nomItem(t)}" title="${nomItem(t)}">`+(c==null?'':c);
 const coutHtml=(c,n)=>Object.entries(c||{}).map(([m,q])=>`<span class="ct${(P.stock[m]||0)<q*(n||1)?' non':''}">${ico(m)}${q==.5?(n?Math.ceil(n/2):'½'):q*(n||1)}</span>`).join('');
 let outil=null,dir=1,fantome=null,catAct='ext',copieRec=null;let surToile=false;const ficheEl=el('fiche');
-function choisir(k,rec){outil=k;if(k!='groupe')DEPLACE=null;copieRec=rec||null;if(k){selection(null);const c=BARRE.find(c=>c[2].includes(k));if(c)catAct=c[0];}barre();ficheEl.style.display='none';if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.1:0;
+function choisir(k,rec){outil=k;if(k!='groupe')DEPLACE=null;copieRec=rec||null;if(k){selection(null);const c=BARRE.find(c=>c[2].includes(k));if(c)catAct=c[0];}barre();ficheEl.style.display='none';if(fantome){S.remove(fantome);fantome=null;}grille.material.opacity=k?.22:0;grille.visible=!!k;SIGNE.visible=false;
   if(k&&k!='demolir'){fantome=modeleFantome(k);S.add(fantome);if(dernier)survol(caseSous(dernier));}document.body.classList.toggle('demol',k=='demolir');majCouverture();}
 function modeleFantome(k){if(k=='groupe')return fantomeGroupe();if(k=='reglage')return fantomeReglage();
   const o=new THREE.Group();let m;
@@ -168,7 +168,7 @@ let glisse=null,trace=null,dernier=null;const toile=R.domElement;
 toile.addEventListener('contextmenu',e=>e.preventDefault());
 toile.addEventListener('pointerdown',e=>{toile.setPointerCapture(e.pointerId);if(document.activeElement)document.activeElement.blur();dernier=e;
   if(e.button==2||e.button==1){glisse={mode:'tourne',x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};return;}
-  const c=caseSous(e);if(!c)return;if(!outil&&e.shiftKey){selection(null);glisse={mode:'zone',x0:c[0],z0:c[1],x1:c[0],z1:c[1]};traceZone(glisse);return;}if(outil)debutGeste();if(outil=='tapis'||outil=='poteau'||outil=='conduite'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],libre:e.shiftKey};majTrace();return;}
+  const c=caseSous(e);if(!c)return;if(!outil&&e.shiftKey){const deja=GROUPE.length?[...GROUPE]:SEL?[SEL]:[];selection(null);glisse={mode:'zone',deja,x0:c[0],z0:c[1],x1:c[0],z1:c[1]};traceZone(glisse);return;}if(outil)debutGeste();if(outil=='tapis'||outil=='poteau'||outil=='conduite'){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],libre:e.shiftKey};majTrace();return;}
   if(e.shiftKey&&enRangee(outil)){trace={x0:c[0],z0:c[1],x1:c[0],z1:c[1],rang:true,libre:true};majTrace();return;}
   if(outil=='demolir'||outil=='reglage'){glisse={mode:'demolir'};clicOutil(c);glisse.bouge=true;return;}if(outil){clicOutil(c);return;}glisse={mode:'deplace',x:e.clientX,y:e.clientY,p:c[2],c};});
 addEventListener('pointerup',e=>{if(trace&&e.button==0){trace.libre=e.shiftKey;finTrace();}if(e.button==0)finGeste();const g=glisse;glisse=null;if(!g)return;if(g.mode=='zone'){finZone(g);return;}
@@ -185,9 +185,11 @@ toile.addEventListener('wheel',e=>{e.preventDefault();if(molette(e))return;vue.d
 // ---------------------------------------------------------------- tracé : tapis, ponts et bras calculés ensemble
 // Un seul calcul sert à l'aperçu et à la pose. Les deux coudes possibles sont essayés, le premier qui passe est gardé.
 let traceObjs=[];const otrace=()=>{for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome)fantome.visible=true;ficheEl.style.display='none';};
+let CHEMIN_H=true;   // le dernier chemin calculé part-il à l'horizontale ?
 function chemin(x,z,x1,z1,autre){const pts=[],dx=Math.sign(x1-x),dz=Math.sign(z1-z),ax=Math.abs(x1-x),az=Math.abs(z1-z);if(!ax&&!az)return [[x,z,dir]];
   const seg=(n,d)=>{for(let i=0;i<n;i++){pts.push([x,z,d]);x+=DX[d];z+=DZ[d];}},dh=dx>0?1:3,dv=dz>0?2:0;
-  if((ax>=az)!=!!autre){seg(ax,dh);if(az)seg(az,dv);pts.push([x,z,az?dv:dh]);}else{seg(az,dv);if(ax)seg(ax,dh);pts.push([x,z,ax?dh:dv]);}return pts;}
+  const h=CHEMIN_H=(trace&&trace.coude?trace.coude=='h':ax>=az)!=!!autre;
+  if(h){seg(ax,dh);if(az)seg(az,dv);pts.push([x,z,az?dv:dh]);}else{seg(az,dv);if(ax)seg(ax,dh);pts.push([x,z,ax?dh:dv]);}return pts;}
 const occ=c=>occupe.get(cle(c[0],c[1])),videCase=c=>{const o=occ(c);return terre(c[0],c[1])&&(!o||o.type=='arbre');};
 const batEn=c=>{const o=occ(c);return o&&o.type=='bat'?o:null;};
 const recoitBras=b=>{const T=TYPES[b.t];return !!(T.entrepot||T.tampon||T.labo||T.ascenseur||T.port||T.choix||T.centrale||T.tir||recDe(b)&&recDe(b).entrees);},donneBras=b=>{const T=TYPES[b.t];return !T.foreuse&&!T.labo&&!!(T.entrepot||T.tampon||T.choix||recDe(b)&&recDe(b).entrees);};
@@ -195,7 +197,7 @@ function planTrace(autre){const t=trace,auto=!t.libre,Q={cases:[],ponts:[],bras:
   let B0=batEn([t.x0,t.z0]),B1=batEn([t.x1,t.z1]),x0=t.x0,z0=t.z0,deb=false,fin=false;
   if(auto&&B0&&TYPES[B0.t].foreuse){if(B1==B0)B1=null;[x0,z0]=caseSortie(B0);B0=null;if(batEn([t.x1,t.z1])&&!B1)return Object.assign(Q,{cases:videCase([x0,z0])?[[x0,z0,occ([t.x0,t.z0]).d]]:[]});}
   if(auto&&B0&&B0==B1){Q.mot='Glisse vers l\'extérieur : un bras sortira les pièces';return Q;}
-  const pts=chemin(x0,z0,t.x1,t.z1,autre),clic=pts.length==1,av=(c,n)=>[c[0]+DX[c[2]]*n,c[1]+DZ[c[2]]*n];
+  const pts=chemin(x0,z0,t.x1,t.z1,autre);Q.h=CHEMIN_H;const clic=pts.length==1,av=(c,n)=>[c[0]+DX[c[2]]*n,c[1]+DZ[c[2]]*n];
   if(auto){
     if(B0&&donneBras(B0)){let s=0;while(pts.length&&batEn(pts[0])==B0)s=pts.shift()[2];deb=true;if(pts.length&&pts[0][2]!=s&&pts.length>1)non(pts[0],'Le bras de sortie a besoin d\'une case droite');}
     if(B1&&recoitBras(B1)){while(pts.length&&batEn(pts[pts.length-1])==B1)pts.pop();fin=true;}
@@ -234,8 +236,10 @@ const transporte=o=>{const s=new Set();let q=o;for(let i=0;i<14&&q;i++){for(cons
 function jonction(Q,c,B0,fin){const n=c.length-1;if(n<1||fin)return;const l=c[n],o=occ(l),v=o&&o.type=='tapis'?o:!o||o.type=='arbre'?tapis.get(cle(l[0]+DX[l[2]],l[1]+DZ[l[2]])):null;if(!v||v.noeud||v!=o&&v.d==opp(l[2]))return;
   const d0=occ(c[0]),src=d0&&d0.type=='tapis'?transporte(d0):new Set(),T0=B0||batEn([trace.x0,trace.z0]);if(T0){if(T0.minerai)src.add(T0.minerai);else if(recDe(T0).sortie)src.add(recDe(T0).sortie);}
   const dst=transporte(v),noms=s=>[...s].map(t=>nomItem(t).toLowerCase()).join(', ');Q.rejoint=dst.size?'Se verse dans un tapis qui porte : '+noms(dst):'Se verse dans un autre tapis';Q.melange=src.size&&dst.size&&[...src].some(t=>!dst.has(t))?noms(src)+' et '+noms(dst):'';}
-const meilleurPlan=()=>{const a=planTrace();if(!a.rouge.length)return a;const b=planTrace(true);return b.rouge.length?a:b;};
-const GT=new THREE.PlaneGeometry(.92,.92).rotateX(-Math.PI/2),MT=[new THREE.MeshBasicMaterial({color:0x7cff9a,transparent:true,opacity:.5,depthWrite:false}),new THREE.MeshBasicMaterial({color:0xff5555,transparent:true,opacity:.6,depthWrite:false})],GF=new THREE.ConeGeometry(.2,.4,3).rotateX(-Math.PI/2),MF=new THREE.MeshBasicMaterial({color:0xf6c445});
+const meilleurPlan=()=>{const a=planTrace();if(!a.rouge.length||trace.coude)return a;const b=planTrace(true);return b.rouge.length?a:b;};
+// l'aperçu est à plat sur le sol, dessiné par-dessus tout : en hauteur, la perspective le décalait du quadrillage
+const GT=new THREE.PlaneGeometry(.92,.92).rotateX(-Math.PI/2),MT=[new THREE.MeshBasicMaterial({color:0x7cff9a,transparent:true,opacity:.5,depthWrite:false}),new THREE.MeshBasicMaterial({color:0xff5555,transparent:true,opacity:.6,depthWrite:false})],GF=new THREE.ConeGeometry(.2,.4,3).rotateX(-Math.PI/2),MF=new THREE.MeshBasicMaterial({color:0xf6c445}),MS=[0x7cff9a,0xff5555].map((c,i)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,depthWrite:false,depthTest:false})),MFS=new THREE.MeshBasicMaterial({color:0xf6c445,transparent:true,depthTest:false,depthWrite:false});
+const caseSol=(x,z,r)=>{const m=new THREE.Mesh(GT,MS[r?1:0]);m.position.set(x+.5,.03,z+.5);m.renderOrder=r?5:4;return m;},flecheSol=(x,z,d)=>{const f=flecheEn(x,.04,z,d);f.material=MFS;f.scale.y=.02;f.renderOrder=6;return f;};
 const APERCU={};function apercu(k,f){if(!APERCU[k]){const o=APERCU[k]=f();o.traverse(n=>{if(n.isMesh){n.material=MT[0];n.castShadow=false;}});}return APERCU[k].clone();}
 function aCote(html){ficheEl.innerHTML=html;ficheEl.style.display='block';ficheEl.style.left=Math.min(innerWidth-330,dernier.clientX+18)+'px';ficheEl.style.top=Math.max(8,Math.min(innerHeight-ficheEl.offsetHeight-8,dernier.clientY+16))+'px';}
 const flecheEn=(x,y,z,d)=>{const f=new THREE.Mesh(GF,MF);f.position.set(x+.5,y,z+.5);f.rotation.y=[0,-Math.PI/2,Math.PI,Math.PI/2][d];return f;};
@@ -245,13 +249,13 @@ function majTrace(){for(const o of traceObjs)S.remove(o);traceObjs=[];if(fantome
   if(outil=='poteau'){const {pts,mot,ancre}=planPoteaux();let p=ancre;for(const q of pts){const m=new THREE.Mesh(GT,MT[0]);m.position.set(q[0]+.5,.08,q[1]+.5);const r=cercle(DESSERT+.5);r.position.set(q[0]+.5,.06,q[1]+.5);const o=apercu('poteau',()=>modeleBat('poteau',0));o.position.set(q[0]+.5,0,q[1]+.5);met(m,r,o);if(p){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),l=new THREE.Mesh(new THREE.BoxGeometry(L,.06,.06),MF);l.position.set((p[0]+q[0])/2+.5,2.6,(p[1]+q[1])/2+.5);l.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0]);met(l);}p=q;}
     aCote(`<h4>${pts.length} poteau${pts.length>1?'x':''}</h4>${mot?mot+'<br>':''}<div class="ligne">${coutHtml(COUTS.poteau,pts.length)}</div>`);return;}
   const Q=meilleurPlan(),k={};let n=0;const compte=(c,q)=>{if(q)for(const m in c)k[m]=(k[m]||0)+c[m]*q;};
-  for(const [x,z,d] of Q.cases){const r=Q.rouge.some(q=>q[0]==x&&q[1]==z),m=new THREE.Mesh(GT,MT[r?1:0]);m.position.set(x+.5,.43,z+.5);met(m,flecheEn(x,.46,z,d));if(!r&&!tapis.has(cle(x,z)))n++;}
+  for(const [x,z,d] of Q.cases){const r=Q.rouge.some(q=>q[0]==x&&q[1]==z),m=caseSol(x,z,r);met(m,flecheSol(x,z,d));if(!r&&!tapis.has(cle(x,z)))n++;}
   for(const [x,z,d,L] of Q.ponts){const o=apercu('pont'+L,()=>{const g=new THREE.Group(),m=modelePont(L);g.add(m);return g;});o.rotation.y=versD(d);o.position.set(x+.5,0,z+.5);met(o,flecheEn(x+DX[d]*(L-1)/2,1.4,z+DZ[d]*(L-1)/2,d));}
-  for(const [x,z,d] of Q.bras){const o=apercu('bras',()=>{const g=new THREE.Group(),a=clone('fk:robot-arm-a');a.scale.setScalar(SA);g.add(a);return g;});o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];o.position.set(x+.5,0,z+.5);met(o,flecheEn(x,1.9,z,d));}
+  for(const [x,z,d] of Q.bras){const o=apercu('bras',()=>{const g=new THREE.Group(),a=clone('fk:robot-arm-a');a.scale.setScalar(SA);g.add(a);return g;});o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];o.position.set(x+.5,0,z+.5);met(o,signeBras(x,z,d));}
   if(Q.sep){const [x,z,d]=Q.sep,o=apercu('separ',()=>{const g=new THREE.Group();g.add(modeleNoeud('separ'));return g;});o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];o.position.set(x+.5,.02,z+.5);met(o);}
-  for(const [x,z] of Q.rouge){const m=new THREE.Mesh(GT,MT[1]);m.position.set(x+.5,.5,z+.5);m.renderOrder=3;met(m);}
+  for(const [x,z] of Q.rouge)met(caseSol(x,z,true));
   compte(COUTS.tapis,n);compte(COUTS.pont,Q.ponts.length);compte(COUTS.bras,Q.bras.length);if(Q.sep)compte(COUTS.separ,1);for(const m in k)k[m]=Math.ceil(k[m]);const s=(q,m)=>q?q+' '+m+(q>1&&!/s$/.test(m)?'s':''):'';
-  aCote(`<h4>${[s(n,'case')+(n?' de tapis':''),s(Q.ponts.length,'pont'),s(Q.bras.length,'bras'),Q.sep?'1 séparateur':''].filter(Boolean).join(', ')||'Tapis'}</h4>${Q.mot?`<div style="color:#ffb59f">${Q.mot}</div>`:''}${Q.rejoint?`<div>${Q.rejoint}</div>`:''}${Q.melange?`<div style="color:#ffb59f">Les pièces vont se mélanger</div>`:''}${Q.sep?'<div>Un séparateur prendra une partie de la ligne</div>':''}<div class="ligne">${coutHtml(k,1)}</div>`);}
+  aCote(`<h4>${[s(n,'case')+(n?' de tapis':''),s(Q.ponts.length,'pont'),s(Q.bras.length,'bras'),Q.sep?'1 séparateur':''].filter(Boolean).join(', ')||'Tapis'}</h4>${Q.mot?`<div style="color:#ffb59f">${Q.mot}</div>`:''}${Q.rejoint?`<div>${Q.rejoint}</div>`:''}${Q.melange?`<div style="color:#ffb59f">Les pièces vont se mélanger</div>`:''}${Q.sep?'<div>Un séparateur prendra une partie de la ligne</div>':''}${trace.x0!=trace.x1&&trace.z0!=trace.z1?'<small><kbd>R</kbd>changer le virage de côté</small>':''}<div class="ligne">${coutHtml(k,1)}</div>`);}
 function finTrace(){
   if(trace.rang){poseRangee();return;}
   if(outil=='conduite'){poseConduites();return;}
@@ -331,7 +335,7 @@ const MANQUE=b=>{const m=b.manque;return m=='plein'?'Sortie pleine : rien ne la 
 function etatBat(b){const T=TYPES[b.t];if(!b.pret)return b.attend?'Attend sa plaque':attendMateriel(b)?'Chantier : le hangar manque de matériaux':'Chantier en cours';
   if(b.manque)return MANQUE(b);if(T.tir)return b.vol>0?'Décollage !':fuseePrete(b)?'Fusée prête'+(P.sat.choix?' : '+SATS[P.sat.choix].nom+' attend son tour':''):'Fusée montée à '+Math.floor(partFusee(b)*100)+' %';if(SOURCE[b.t])return b.net?'En marche':'Aucun poteau à portée';if(T.entrepot)return 'Stock commun aux hangars';if(T.tampon)return b.nb?b.nb+' '+nomItem(b.sorte).toLowerCase():'Vide';if(T.ascenseur)return P.phase.fin2?'Phase 2 livrée':'Phase '+palier()+' : '+Math.round(avancePhase()*100)+' %';
   if(T.port){const c=contratCours();return c?'Contrat : '+c.client:'Aucun contrat en cours';}if(T.nu)return '';return b.actif?(b.k<.98&&KW[b.t]?'Ralentie : '+Math.round(b.k*100)+' % du courant':'En marche'):'';}
-function survol(c){if(!c||!P){ficheEl.style.display='none';return;}const [x,z]=c;
+function survol(c){montreSigne();if(!c||!P){ficheEl.style.display='none';return;}const [x,z]=c;
   if(outil=='groupe'){survolGroupe(x,z);return;}if(outil=='reglage'){survolReglage(x,z);return;}
   if(fantome){const fl=fantome.userData.fl,zo=fantome.userData.zone,un=outil=='tapis'||outil=='bras'||NOEUDS.includes(outil);let ox=x,oz=z,w=1,h=1,ok,mot='';
     if(outil=='port'){ox=QUAI.x0+1;oz=QUAI.z-8;w=24;h=8;ok=true;}
@@ -339,14 +343,15 @@ function survol(c){if(!c||!P){ficheEl.style.display='none';return;}const [x,z]=c
     else{[ox,oz,w,h]=coinOutil(outil,x,z);ok=libreEmprise(ox,oz,w,h);if(outil=='pompe'&&ok&&!rive(ox,oz,dir)){const n=[1,2,3].map(i=>(dir+i)%4).find(i=>rive(ox,oz,i));if(n!=null){dir=n;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);}else{ok=false;mot='À poser au bord de l\'eau';}}if(!ok&&outil=='stock'&&lignesSous(ox,oz,w,h)){ok=true;mot='Se branche sur le tapis, avec un bras de chaque côté';}if(ok&&TYPES[outil].foreuse){const n=surGisement(ox,oz,w,h);ok=n>=w*h/2;mot=ok?'Gisement : '+GIS[mineraiSous(ox,oz,w,h)].nom:'Il faut un gisement dessous';}
       if((KW[outil]||SOURCE[outil])&&ok){const q={x:ox,z:oz,w,h},p=bats.find(b=>b.t=='poteau'&&ecart(q,b.x+.5,b.z+.5)<=DESSERT),v=p||bats.find(b=>(SOURCE[outil]?KW[b.t]||SOURCE[b.t]:SOURCE[b.t])&&colles(q,b));mot+=(mot?'<br>':'')+(p?'Un poteau est à portée':v?'Collé à '+TYPES[v.t].nom.toLowerCase()+' : relié sans poteau':'<span style="color:#ffb59f">Pas relié : pose un poteau à 6 cases au plus</span>');if(KW[outil]&&v&&v.net&&v.net.demande+KW[outil]>v.net.offre)mot+=`<br><span style="color:#ffb59f">Courant trop juste : ${Math.round(v.net.demande)} + ${KW[outil]} kW demandés, ${Math.round(v.net.offre)} fournis</span>`;}}
     let d=dir;{const q=NOEUDS.includes(outil)&&tapis.get(cle(x,z));if(q&&!q.noeud)d=sensNoeud(outil,q);const t=[Math.PI,Math.PI/2,0,-Math.PI/2];if(NOEUDS.includes(outil))fantome.children[0].rotation.y=t[d]-t[dir];}
-    fantome.position.set(ox,0,oz);const utile=outil=='tapis'||outil=='bras'||outil=='foreuse'||NOEUDS.includes(outil);fl.visible=utile;fl.position.set(w/2+DX[d]*(un?.35:w/2+.35),.75,h/2+DZ[d]*(un?.35:h/2+.35));fl.rotation.z=[0,-Math.PI/2,Math.PI,Math.PI/2][d];
+    fantome.position.set(ox,0,oz);const utile=outil=='tapis'||outil=='bras'||outil=='foreuse'||NOEUDS.includes(outil);fl.visible=utile&&outil!='bras';fl.position.set(w/2+DX[d]*(un?.35:w/2+.35),.75,h/2+DZ[d]*(un?.35:h/2+.35));fl.rotation.z=[0,-Math.PI/2,Math.PI,Math.PI/2][d];
+    if(outil=='bras'){montreSigne(x,z,dir);mot=ok?texteBras(x,z,dir):'Case occupée';}
     if(outil=='foreuse'){const [a,b]=caseSortie({x:ox,z:oz,w,h,d});fl.position.set(a-ox+.5,.75,b-oz+.5);}
     zo.position.set(w/2,.06,h/2);zo.scale.set(w,h,1);zo.material.color.set(ok?0x7cff9a:0xff5555);if(mot)aCote(mot);else ficheEl.style.display='none';return;}
   const o=occupe.get(cle(x,z));let t='';
-  if(o&&o==SEL){ficheEl.style.display='none';return;}   // son panneau dit déjà tout
+  if(o&&o==SEL){ficheEl.style.display='none';if(o.type=='bras')montreSigne(x,z,o.d);return;}   // son panneau dit déjà tout
   if(o&&o.type=='bat'){t=`<h4>${TYPES[o.t].nom}</h4>${etatBat(o)}`;const h=debitsBat(o);if(h)t+=h;}
   else if(o&&o.type=='tapis')t=`<h4>${o.noeud?TYPES[/^pont/.test(o.noeud)?'pont':o.noeud].nom:'Tapis'}</h4>${o.attend?'Attend ses matériaux':[...new Set(o.items.map(i=>nomItem(i.t)))].join(', ')||'Vide'}${o.attend?'':`<div class="dl"><span>Débit</span><b>${Math.round(debitTapis(o))} / min</b></div>`}<small>R : pivoter</small>`;
-  else if(o&&o.type=='bras')t=`<h4>Bras</h4>${o.attend?'Attend son engrenage':o.porte?'Porte : '+nomItem(o.porte.t).toLowerCase():'Attend'}<div class="dl"><span>Cadence</span><b>${cadBras()} / min au plus</b></div><small>R : pivoter</small>`;
+  else if(o&&o.type=='bras')montreSigne(x,z,o.d),t=`<h4>Bras</h4>${texteBras(x,z,o.d)}${o.attend?'Attend son engrenage':o.porte?'Porte : '+nomItem(o.porte.t).toLowerCase():'Attend'}<div class="dl"><span>Cadence</span><b>${cadBras()} / min au plus</b></div><small>R : pivoter</small>`;
   else if(o&&o.type=='reserve')t='<h4>Emplacement du port</h4>À débloquer par la recherche';
   else if(gis.has(cle(x,z))){const g=gis.get(cle(x,z));t='<h4>Gisement de '+GIS[g].nom+'</h4>'+(['fer','calcaire'].includes(g)||palier()>1&&['cuivre','sable','charbon'].includes(g)?'':['cuivre','sable','charbon'].includes(g)?'Servira au palier 2':'Servira aux paliers suivants')+'<br><small>'+GIS_NB(x,z)+'</small>';}
   if(t)aCote(t);else ficheEl.style.display='none';}
@@ -356,7 +361,7 @@ function mineraiSous(x,z,w,h){const c={};for(let j=0;j<h;j++)for(let i=0;i<w;i++
 let SEL=null;const selEl=el('sel');
 const recetteHtml=Q=>Object.entries(Q.entrees).map(([t,n])=>n+' '+ico(t)).join(' + ')+' → '+(Q.n||1)+' '+ico(Q.sortie);
 const CADRE=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:0xf6c445});for(let i=0;i<4;i++)CADRE.add(new THREE.Mesh(new THREE.BoxGeometry(1,.05,.08),m));S.add(CADRE);CADRE.visible=false;}
-function selection(o){videGroupe();ficheEl.style.display='none';if(o&&o.de)o=o.de;SEL=o;CADRE.visible=!!o;selEl.style.display=o?'block':'none';selEl.dataset.h='';if(o){const w=o.w||1,h=o.h||1;[[w,0,-h/2,0],[w,0,h/2,0],[h,-w/2,0,1],[h,w/2,0,1]].forEach(([l,x,z,r],i)=>{const m=CADRE.children[i];m.scale.x=l+.1;m.position.set(x,.1,z);m.rotation.y=r?Math.PI/2:0;});CADRE.position.set(o.x+w/2,0,o.z+h/2);majSel();}}
+function selection(o){videGroupe();montreSigne();ficheEl.style.display='none';if(o&&o.de)o=o.de;SEL=o;CADRE.visible=!!o;selEl.style.display=o?'block':'none';selEl.dataset.h='';if(o){const w=o.w||1,h=o.h||1;[[w,0,-h/2,0],[w,0,h/2,0],[h,-w/2,0,1],[h,w/2,0,1]].forEach(([l,x,z,r],i)=>{const m=CADRE.children[i];m.scale.x=l+.1;m.position.set(x,.1,z);m.rotation.y=r?Math.PI/2:0;});CADRE.position.set(o.x+w/2,0,o.z+h/2);majSel();}}
 function majSel(){const o=SEL;if(!o)return;let h='';const bt=(a,t,c)=>`<button data-a="${a}"${c?' class="'+c+'"':''}>${t}</button>`,barreQ=(t,a,b)=>`<div class="q">${ico(t)}<span>${nomItem(t)}</span><b>${nf(a)} / ${nf(b)}</b></div><div class="jauge"><div style="width:${Math.min(100,a/b*100)}%"></div></div>`;
   if(o.type=='bat'){const T=TYPES[o.t];h=`<h3>${T.nom}</h3><div class="etat ${o.manque||!o.pret?'mal':'bien'}">${etatBat(o)}</div>`;if(T.tampon&&o.pret)h+=barreQ(o.sorte||'plaque',o.nb||0,200).replace(o.sorte?'~':nomItem('plaque'),o.sorte?'~':'Vide');
     if(!o.pret&&T.choix){h+='<h4>Recette</h4>';for(const r of T.choix)h+=boutonRecette(r,o.rec==r);}
@@ -391,7 +396,8 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key
   if(e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!='range')return;const k=e.key.toLowerCase();touches.add(k);if(!P)return;
   if(k==' '){e.preventDefault();if(vit11){avantPause=vit11;vitesse11(0);}else vitesse11(avantPause);}
   const vise=()=>{const c=dernier&&caseSous(dernier);return SEL||c&&occupe.get(cle(c[0],c[1]));};
-  if(k=='r'){if(outil&&!['demolir','port','reglage'].includes(outil)&&!(trace&&trace.rang&&(dir=(dir+(e.shiftKey?3:1))%4,majTrace(),1))){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
+  if(k=='r'&&trace&&(outil=='tapis'||outil=='conduite')&&trace.x0!=trace.x1&&trace.z0!=trace.z1){const Q=outil=='tapis'?meilleurPlan():meilleureConduite();trace.coude=Q.h?'v':'h';majTrace();}
+  else if(k=='r'){if(outil&&!['demolir','port','reglage'].includes(outil)&&!(trace&&trace.rang&&(dir=(dir+(e.shiftKey?3:1))%4,majTrace(),1))){dir=(dir+(e.shiftKey?3:1))%4;S.remove(fantome);fantome=modeleFantome(outil);S.add(fantome);if(dernier)survol(caseSous(dernier));}else if(GROUPE.length)message('Copie ou déplace le groupe d\'abord, puis R le fait pivoter');else if(!outil)pivote(vise(),e.shiftKey?-1:1);}
   if(k=='escape'){if(fen)ouvreFen(fen);else if(trace){trace=null;otrace();}else if(glisse&&glisse.mode=='zone'){glisse=null;selection(null);}else if(outil)choisir(null);else if(SEL||GROUPE.length)selection(null);else ouvreFen('menu');}
   if(k=='delete'){if(GROUPE.length)demolitGroupe();else if(SEL)geste(()=>demolir(SEL));}if(k=='c'||k=='i')copier(vise());if(k=='k'&&!fen)prendReglage(vise());if(k=='o'&&!fen)vaProbleme();if(k=='u'&&(!fen||fen=='plans')){if(plansOuverts())planOte=-1,ouvreFen('plans');else message('Il faut d\'abord la recherche « Plans »');}
   if(k=='l')etiqOn=!etiqOn;if(k=='f')bascule('debits');if(k=='n')bascule('energie');if(k=='b')bascule('bilan');if(k=='j')ouvreFen('recettes');
@@ -402,13 +408,15 @@ function majClavier(dt){const v=vue.dist*.9*dt,f=[-Math.sin(vue.yaw),-Math.cos(v
 
 // ---------------------------------------------------------------- boucle
 let avant=performance.now(),hudT=0;
+// les ombres redessinent toute l'usine : une image sur trois suffit, sauf si la vue vient de sauter
+let imOmbre=0,vueO=[1e9,0,0];function ombresParfois(){R.shadowMap.autoUpdate=false;const loin=Math.hypot(vue.x-vueO[0],vue.z-vueO[1])>vue.dist*.12||Math.abs(vue.dist-vueO[2])>vue.dist*.12;if(imOmbre++%3&&!loin)return;R.shadowMap.needsUpdate=true;vueO=[vue.x,vue.z,vue.dist];}
 function pas(dt){temps+=dt;simCiel(dt);majBats(dt);majTapis(dt);majBras(dt,1);majChantiers(dt);majDrones(dt);}
 function boucle(){const now=performance.now(),dt=Math.min(.05,(now-avant)/1000);avant=now;const g=dt*vit11;
   majClavier(dt);placeCam();if(g){TEX_BANDE.offset.y=(TEX_BANDE.offset.y-VIT*STRIES*g)%1;for(let i=0;i<vit11;i++)pas(dt);majFumee(g);majBateaux(g);majAnims(g);majCiel(g);}majPops(dt);dessineTousTapis();dessineItems();majPortNavire();
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.opacity=0;}if(feteT>0){feteT-=dt;if(feteT<=0)el('fete').classList.remove('on');}
   hudT-=dt;if(hudT<=0){hudT=.25;if(COUV_SALE||energieOn)majCouverture();majProblemes();majBandeau();majEtapes();majCouts();majSel();if(surToile&&!outil&&!trace&&!fen&&dernier)survol(caseSous(dernier));if(fen)dessineFen();}
   sauveT-=dt;if(sauveT<=0){sauveT=15;sauve();}
-  R.render(S,cam);majEtiquettes();requestAnimationFrame(boucle);}
+  ombresParfois();R.render(S,cam);majEtiquettes();requestAnimationFrame(boucle);}
 addEventListener('visibilitychange',()=>{if(document.hidden)sauve();});addEventListener('pagehide',sauve);
 charge().then(()=>{
   ICT.manque=texIcone('!','#f6c445');ICT.plein=texIcone('■','#9ad0ff');ICT.energie=texIcone('⚡','#ff8a6a');ICT.prise=texIcone('⌁','#ff8a6a');ICT.attend=texIcone('…','#5fc8ff');

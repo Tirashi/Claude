@@ -125,8 +125,9 @@ function construitSol(){
     pc.count=n;pc.receiveShadow=pc.castShadow=true;pl.frustumCulled=pc.frustumCulled=false;S.add(pl);if(n)S.add(pc);}
   // pétrole et eau chaude : une vraie mare d'un seul tenant, avec son bord et ses bulles
   for(const [x,z,q,t] of MARES)mare(x,z,q,t);
-  const lg=[];for(let x=0;x<=W;x++)lg.push(x,0,0,x,0,H);for(let z=0;z<=H;z++)lg.push(0,0,z,W,0,z);const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(lg,3));   // une ligne par case, carrée (elle était étirée)
-  const gr=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:0x000000}));gr.position.y=.02;gr.frustumCulled=false;gr.material.transparent=true;gr.material.depthWrite=false;gr.material.opacity=0;S.add(gr);grille=gr;}
+  // quadrillage : un sol de tuiles peintes d'un trait au bord, exactement sur les cases (les lignes d'un pixel ne se voyaient pas partout)
+  const cg=document.createElement('canvas');cg.width=cg.height=128;const gq=cg.getContext('2d');gq.strokeStyle='#1a1408';gq.lineWidth=5;gq.strokeRect(0,0,128,128);const tq=new THREE.CanvasTexture(cg);tq.wrapS=tq.wrapT=THREE.RepeatWrapping;tq.repeat.set(W,H);tq.anisotropy=16;
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(W,H).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:tq,transparent:true,depthWrite:false,opacity:0}));gr.position.set(W/2,.02,H/2);gr.renderOrder=2;S.add(gr);grille=gr;}
 const sources=[],bulles=[],CAILLOUX=[];
 function texGisement(t){const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),P=GIS[t].c,gros=t=='calcaire'?1.6:t=='sable'?.55:1;g.fillStyle=P[0];g.fillRect(0,0,N,N);
   for(let i=0;i<220;i++){g.globalAlpha=.25+rnd()*.3;g.fillStyle=P[1+Math.floor(rnd()*3)];g.beginPath();g.arc(rnd()*N,rnd()*N,3+rnd()*8,0,7);g.fill();}g.globalAlpha=1;
@@ -362,7 +363,7 @@ const TYPES={
  mint:{nom:'Extracteur de terres rares',cat:'ext',w:4,h:4,rec:['Gisement de terres rares (île au large) → terres rares'],p:[]},
  // usines
  fonderie:{nom:'Fonderie',cat:'usi',w:5,h:5,rec:['1 minerai de fer → 1 lingot de fer','1 minerai de cuivre → 1 lingot de cuivre','2 sables siliceux → 1 verre'],p:[['ci:building-c',3.9,3.9,0.5,-.45,0,1]],entrees:{fer:1},sortie:'lingot',duree:4},
- cim:{nom:'Cimenterie',cat:'usi',w:7,h:5,rec:['2 calcaires → 1 béton'],p:[],choix:['beton']},
+ cim:{nom:'Cimenterie',cat:'usi',w:7,h:5,rec:['1 calcaire → 1 béton'],p:[],choix:['beton']},
  asm1:{nom:'Assembleuse I',cat:'usi',w:6,h:5,rec:['3 lingots de fer → 2 plaques','2 lingots de fer → 1 engrenage','2 engrenages → 1 paquet de recherche I','1 lingot de cuivre → 2 fils','2 aciers → 1 poutre d\'acier'],p:[],choix:['plaque','engrenage','paquet1'],alt:['Fil étiré : 1 lingot de cuivre → 3 fils','Plaque laminée : 2 lingots de fer → 1 plaque','Aimant fritté : 3 lingots de fer → 1 aimant']},
  asm2:{nom:'Assembleuse II',cat:'usi',w:6,h:6,rec:['1 plaque + 3 fils → 1 circuit imprimé','1 lingot + 2 fils → 1 aimant','1 circuit + 1 aimant → 1 paquet II','2 engrenages + 1 aimant → 1 moteur','2 lingots de cuivre + 1 plaque → 1 batterie','1 silicium + 2 fils → 1 semi-conducteur','1 semi-conducteur + 1 poutre → 1 paquet III','2 charbons + 1 résine → 1 fibre de carbone','1 microcontrôleur + 2 fibres → 1 paquet IV','4 fibres + 1 acier → 1 câble tressé','1 moteur linéaire + 1 câble → 1 paquet V','1 terre rare + 2 lingots de cuivre → 1 supraconducteur','2 microcontrôleurs + 1 supra → 1 processeur','1 processeur + 1 supra → 1 paquet VI'],p:[],alt:['Plaque rivetée : 2 lingots + 1 béton → 3 plaques','Béton armé : 2 calcaires + 1 lingot → 4 bétons','Béton prompt : 1 calcaire + 1 sable siliceux → 2 bétons','Moteur à engrenages : 3 engrenages + 2 fils → 1 moteur','Circuit sur verre : 1 verre + 2 fils → 1 circuit']},
  lab:{nom:'Laboratoire',cat:'usi',w:4,h:4,rec:['Consomme les paquets de recherche pour la recherche'],p:[],labo:1},
@@ -389,8 +390,9 @@ const TYPES={
    p:[['sk:platform_large',22,22,0,0,0,1],['sk:hangar_smallA',4,4,0,-9.3],['sk:hangar_smallA',4,4,0,9.3,Math.PI],['sk:hangar_smallA',4,4,-9.3,0,Math.PI/2],['sk:hangar_smallA',4,4,9.3,0,-Math.PI/2],['sk:satelliteDish_large',3.4,3.4,-6.4,6.2,0,1,0,.57],['sk:machine_generatorLarge',3.2,3.2,6.4,-6.2,0,1,0,.57]]},
 };
 // recettes de l'assembleuse I (durées tirées des cadences d'Orbital Corp : 15, 10 et 10 / min)
-const REC1={engrenage:{nom:'engrenages',entrees:{lingot:2},sortie:'engrenage',n:1,duree:4},paquet1:{nom:'paquets de recherche I',entrees:{engrenage:2},sortie:'paquet1',n:1,duree:6},plaque:{nom:'plaques de fer',entrees:{lingot:3},sortie:'plaque',n:2,duree:8},beton:{nom:'béton',entrees:{calcaire:2},sortie:'beton',n:1,duree:4},
-  plaque2:{nom:'plaques laminées',entrees:{lingot:4},sortie:'plaque',n:3,duree:9,alt:1},engrenage2:{nom:'engrenages moulés',entrees:{lingot:3},sortie:'engrenage',n:2,duree:6,alt:1},beton2:{nom:'béton léger',entrees:{calcaire:3},sortie:'beton',n:2,duree:6,alt:1}};
+// palier 1 : chaque machine prend 15 pièces par minute et en rend 15, une foreuse (30) en nourrit donc deux
+const REC1={engrenage:{nom:'engrenages',entrees:{lingot:1},sortie:'engrenage',n:1,duree:4},paquet1:{nom:'paquets de recherche I',entrees:{engrenage:1},sortie:'paquet1',n:1,duree:4},plaque:{nom:'plaques de fer',entrees:{lingot:1},sortie:'plaque',n:1,duree:4},beton:{nom:'béton',entrees:{calcaire:1},sortie:'beton',n:1,duree:4},
+  plaque2:{nom:'plaques laminées',entrees:{lingot:2},sortie:'plaque',n:3,duree:8,alt:1},engrenage2:{nom:'engrenages moulés',entrees:{lingot:2},sortie:'engrenage',n:3,duree:8,alt:1},beton2:{nom:'béton léger',entrees:{calcaire:2},sortie:'beton',n:3,duree:8,alt:1}};
 const recDe=b=>b.rec?REC1[b.rec]:TYPES[b.t];   // la recette suivie par un bâtiment
 const CATS=[['log','Logistique'],['ext','Extraction'],['usi','Usines'],['ene','Énergie'],['pro','Grands projets']];
 const bats=[];
@@ -593,7 +595,7 @@ function majBats(dt){majReseaux();for(const r of RESEAUX)r.offre=r.demande=0;
       else if(b.prog>0||ok){if(k>.05){if(b.prog==0)for(const [t,n] of Object.entries(Q.entrees)){b.stock[t]-=n;compteFlux(t,n,'c');}b.prog+=dt*k/Q.duree;}b.actif=k>.05;
         if(b.prog>=1){b.prog=0;b.cycles=(b.cycles||0)+1;const n=(Q.n||1)+(b.t=='fonderie'?enPlus(b,(BONUS.releve-1)*(Q.n||1)):0);for(let i=0;i<n;i++)b.sortie.push(Q.sortie);compteFlux(Q.sortie,n,'p');note(b,'p',n);}}
       else{b.actif=false;manque=Object.entries(Q.entrees).filter(([t,n])=>(b.stock[t]||0)<n).map(e=>e[0])[0];}}
-    if(T.labo){const R_=P.rech;if(!R_.cours){b.actif=false;manque='recherche';}else{const pq=b.prog>0?b.paq||'paquet1':choisitPaquet(b);if(pq){if(k>.05){if(b.prog==0){b.paq=pq;b.stock[pq]--;compteFlux(pq,1,'c');}b.prog+=dt*k/6*BONUS.labo;}b.actif=k>.05;if(b.prog>=1){b.prog=0;note(b,'p',1);if(!paquetEtudie(pq))b.stock[pq]=(b.stock[pq]||0)+1;else for(let i=enPlus(P.sat,BONUS.relais-1);i>0;i--)paquetEtudie(pq);}}else{b.actif=false;manque=Object.keys(resteRech())[0]||'paquet1';}}}
+    if(T.labo){const R_=P.rech;if(!R_.cours){b.actif=false;manque='recherche';}else{const pq=b.prog>0?b.paq||'paquet1':choisitPaquet(b);if(pq){if(k>.05){if(b.prog==0){b.paq=pq;b.stock[pq]--;compteFlux(pq,1,'c');}b.prog+=dt*k/4*BONUS.labo;}b.actif=k>.05;if(b.prog>=1){b.prog=0;note(b,'p',1);if(!paquetEtudie(pq))b.stock[pq]=(b.stock[pq]||0)+1;else for(let i=enPlus(P.sat,BONUS.relais-1);i>0;i--)paquetEtudie(pq);}}else{b.actif=false;manque=Object.keys(resteRech())[0]||'paquet1';}}}
     b.manque=KW[b.t]&&!b.net?'poteau':KW[b.t]&&k<=.05?'courant':manque;
     const m=b.manque,ic=!m?(KW[b.t]&&k<.6?ICT.energie:null):m=='poteau'?ICT.prise:m=='courant'?ICT.energie:m=='plein'?(vue.dist<60?ICT.plein:null):m=='sortie'?ICT.manque:ICT.manque;
     b.icone.visible=!!ic;if(ic){b.icone.material.map=ic;const e=tailleIcone();b.icone.scale.set(e,e,1);}b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;if(T.tampon){b.actif=!!(b.nb&&(debitBat(b,'s')||debitBat(b,'e'+b.sorte)));majTas(b);}}

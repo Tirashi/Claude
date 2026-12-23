@@ -39,7 +39,7 @@ function majCentrale(b,dt){const n=b.net,l=n&&n.offre>0?Math.max(.1,Math.min(1,n
 
 // ---------------------------------------------------------------- tracé : deux coudes essayés, les obstacles se passent par-dessous
 function planConduite(autre){const t=trace,b0=batEn([t.x0,t.z0]),b1=batEn([t.x1,t.z1]);let a=[t.x0,t.z0],b=[t.x1,t.z1];if(b0&&aBride(b0))a=caseEau(b0);if(b1&&aBride(b1)&&b1!=b0)b=caseEau(b1);
-  const c=chemin(a[0],a[1],b[0],b[1],autre),Q={cases:[],sauts:[],rouge:[],mot:''},non=(i,m)=>{Q.rouge.push(c[i]);Q.mot=Q.mot||m;},bon=i=>videCase(c[i])||!!estConduite(c[i][0],c[i][1]);
+  const c=chemin(a[0],a[1],b[0],b[1],autre),Q={h:CHEMIN_H,cases:[],sauts:[],rouge:[],mot:''},non=(i,m)=>{Q.rouge.push(c[i]);Q.mot=Q.mot||m;},bon=i=>videCase(c[i])||!!estConduite(c[i][0],c[i][1]);
   for(let i=0;i<c.length;i++){if(bon(i)){Q.cases.push(c[i]);continue;}if(!terre(c[i][0],c[i][1])){non(i,'La conduite ne va pas dans l\'eau');continue;}
     let j=i;while(j<c.length&&!bon(j)&&terre(c[j][0],c[j][1]))j++;const d=i?c[i-1][2]:-1;
     if(!i||j>=c.length){for(let k=i;k<j;k++)non(k,'La case du bout est occupée');i=j-1;continue;}
@@ -47,11 +47,11 @@ function planConduite(autre){const t=trace,b0=batEn([t.x0,t.z0]),b1=batEn([t.x1,
     if(!droit){for(let k=i;k<j;k++)non(k,j-i+1>SAUT_MAX?'Le passage souterrain fait '+(SAUT_MAX-1)+' cases au plus':'Il faut une ligne droite pour passer dessous');i=j-1;continue;}
     Q.sauts.push([c[i-1],c[j],d,j-i+1]);i=j-1;}
   return Q;}
-const meilleureConduite=()=>{const a=planConduite();if(!a.rouge.length)return a;const b=planConduite(true);return b.rouge.length?a:b;};
+const meilleureConduite=()=>{const a=planConduite();if(!a.rouge.length||trace.coude)return a;const b=planConduite(true);return b.rouge.length?a:b;};
 function traceConduite(met){const Q=meilleureConduite();let n=0;
-  for(const [x,z] of Q.cases){const m=new THREE.Mesh(GT,MT[0]);m.position.set(x+.5,.4,z+.5);met(m);if(!estConduite(x,z))n++;}
+  for(const [x,z] of Q.cases){met(caseSol(x,z));if(!estConduite(x,z))n++;}
   for(const [a,b,d,L] of Q.sauts){const m=new THREE.Mesh(new THREE.BoxGeometry(d%2?L-1:.16,.06,d%2?.16:L-1),M_EAU);m.position.set((a[0]+b[0])/2+.5,.62,(a[1]+b[1])/2+.5);met(m);}
-  for(const [x,z] of Q.rouge){const m=new THREE.Mesh(GT,MT[1]);m.position.set(x+.5,.5,z+.5);met(m);}
+  for(const [x,z] of Q.rouge){met(caseSol(x,z,true));}
   aCote(`<h4>Conduite, ${n} case${n>1?'s':''}</h4>${Q.mot?`<div style="color:#ffb59f">${Q.mot}</div>`:''}${Q.sauts.length?`${Q.sauts.length} passage${Q.sauts.length>1?'s':''} souterrain${Q.sauts.length>1?'s':''}<br>`:''}<div class="ligne">${coutHtml(COUTS.conduite,n)}</div>`);}
 const M_EAU=new THREE.MeshBasicMaterial({color:0x5fc8ff,transparent:true,opacity:.75});
 function poseConduites(){const Q=meilleureConduite();otrace();trace=null;if(Q.rouge.length){message(Q.mot);return;}

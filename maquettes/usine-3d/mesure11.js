@@ -1,0 +1,16 @@
+'use strict';
+/* mesure11.js : F9 montre ce que coûte chaque image. Le processeur (simulation, préparation, envoi du dessin) se mesure ; ce qui reste
+   de l'image est l'attente de la carte graphique ou de l'écran. La courbe garde les 240 dernières images. */
+const MES={on:false,sim:0,des:0,n:0,t:performance.now(),der:0,L:[],o:document.createElement('div'),toile:document.createElement('canvas')};
+MES.o.id='mesure';MES.o.className='pan';document.body.append(MES.o);MES.txt=document.createElement('div');MES.txt.style.display='block';MES.toile.width=608;MES.toile.height=88;MES.o.append(MES.toile,MES.txt);
+{const p0=pas,r0=R.render;pas=function(dt){if(!MES.on)return p0(dt);const a=performance.now();p0(dt);MES.sim+=performance.now()-a;};
+ R.render=function(s,c){if(!MES.on||s!==S)return r0.call(R,s,c);const a=performance.now();r0.call(R,s,c);MES.des+=performance.now()-a;MES.appels=R.info.render.calls;MES.tri=R.info.render.triangles;};}
+let puce=null;const carteGraphique=()=>{if(puce!=null)return puce;puce='?';try{const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');puce=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)).replace(/^ANGLE \(|\)$/g,'').replace(/ ?(Direct3D|\(0x).*$/,'').replace(/^[^,]+, /,'');}catch(e){}return puce;};
+function mesureImage(){if(!MES.on)return;const n=performance.now(),d=n-MES.der;if(MES.der){MES.L.push(d);if(MES.L.length>240)MES.L.shift();MES.n++;}MES.der=n;
+  if(n-MES.t>500&&MES.n){const k=1/MES.n,im=(n-MES.t)*k,sim=MES.sim*k,des=MES.des*k,tri=[...MES.L].sort((a,b)=>b-a),pire=tri[Math.floor(tri.length/100)]||im,ms=v=>v.toFixed(1).replace('.',',')+' ms',l=(a,b)=>`<div><span>${a}</span>${b}</div>`;let objets=0;for(const b of tapis.values())objets+=b.items.length;
+    const avis=im<18.5?'Fluide.':sim+des>im*.6?(sim>des?'C\'est la simulation qui ralentit : le processeur est à la limite.':'C\'est l\'envoi du dessin qui ralentit : trop d\'objets à l\'image.'):'La carte graphique est à la limite : baisse la qualité dans le menu.';
+    MES.txt.innerHTML=`<b>${Math.round(1000/im)} images par seconde</b>`+l('Une image, en moyenne',ms(im))+l('Les plus lentes (1 sur 100)',ms(pire))+l('Simulation de l\'usine',ms(sim))+l('Envoi du dessin',ms(des))+l('Dessins par image',nf(MES.appels||0))+l('Triangles',((MES.tri||0)/1e6).toFixed(2).replace('.',',')+' M')+l('Bâtiments, tapis, bras, pièces',[bats.length,tapis.size,bras.length,objets].join(' · '))+l('Image',R.domElement.width+' × '+R.domElement.height)+l('Carte',carteGraphique().slice(0,38))+`<p>${avis}${/Intel|UHD|Iris|SwiftShader|Basic Render/i.test(puce)?' Le navigateur utilise la puce intégrée du PC.':''}</p><p style="opacity:.6">F9 pour fermer</p>`;
+    const g=MES.toile.getContext('2d');g.clearRect(0,0,608,88);g.fillStyle='rgba(255,255,255,.22)';g.fillRect(0,88-16.7*1.7,608,1);MES.L.forEach((v,i)=>{g.fillStyle=v<18.5?'#62c26e':v<34?'#f6c445':'#ff6b5a';const y=Math.min(88,v*1.7);g.fillRect(i*608/240,88-y,2,y);});
+    MES.t=n;MES.n=MES.sim=MES.des=0;}}
+{const f0=majEtiquettes;majEtiquettes=function(){f0();mesureImage();};}
+addEventListener('keydown',e=>{if(e.key!='F9')return;e.preventDefault();MES.on=!MES.on;MES.o.style.display=MES.on?'block':'none';Object.assign(MES,{der:0,n:0,sim:0,des:0,t:performance.now(),L:[]});});

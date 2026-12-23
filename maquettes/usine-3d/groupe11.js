@@ -19,8 +19,11 @@ function dansZone(x0,z0,x1,z1){const [a,b]=x0<x1?[x0,x1]:[x1,x0],[c,d]=z0<z1?[z0
     if(!un&&o.vers&&!(dans(o.x,o.z)&&dans(o.vers.x,o.vers.z)))continue;
     if(!un&&o.type=='bat'&&(Math.min(b+1,o.x+o.w)-Math.max(a,o.x))*(Math.min(d+1,o.z+o.h)-Math.max(c,o.z))<o.w*o.h/2)continue;vu.add(o);}
   return [...vu];}
-function traceZone(q){const x=Math.min(q.x0,q.x1),z=Math.min(q.z0,q.z1);cadres(ZONE_SOL,[[x,z,Math.abs(q.x1-q.x0)+1,Math.abs(q.z1-q.z0)+1,.14]]);cadres(CADRES,rects(dansZone(q.x0,q.z0,q.x1,q.z1)));ficheEl.style.display='none';}
-function finZone(q){vide3(ZONE_SOL);const L=dansZone(q.x0,q.z0,q.x1,q.z1);selection(null);if(!L.length){message('Rien à prendre dans cette zone');return;}prendGroupe(L);}
+function traceZone(q){const x=Math.min(q.x0,q.x1),z=Math.min(q.z0,q.z1);cadres(ZONE_SOL,[[x,z,Math.abs(q.x1-q.x0)+1,Math.abs(q.z1-q.z0)+1,.14]]);const un=q.x0==q.x1&&q.z0==q.z1;cadres(CADRES,rects([...new Set([...(un?q.deja||[]:[]),...dansZone(q.x0,q.z0,q.x1,q.z1)])]));ficheEl.style.display='none';}
+function finZone(q){vide3(ZONE_SOL);const L=dansZone(q.x0,q.z0,q.x1,q.z1);selection(null);
+  // Maj + clic : ajoute ce qui est sous la souris à la sélection, ou l'en retire
+  if(q.x0==q.x1&&q.z0==q.z1){const D=(q.deja||[]).filter(o=>o!=HANGAR&&o!=SITE&&o.t!='port'),o=L[0],G=!o?D:D.includes(o)?D.filter(a=>a!=o):[...D,o];if(G.length)prendGroupe(G);if(!o)message('Rien à ajouter ici');return;}
+  if(!L.length){message('Rien à prendre dans cette zone');return;}prendGroupe(L);}
 function prendGroupe(L){GROUPE=L;cadres(CADRES,rects(L));const n={};for(const o of L){const k=genre(o);n[k]=(n[k]||0)+1;}const e=releve(L);
   selEl.innerHTML=`<h3>${unGroupe(L.length)}</h3>${Object.entries(n).map(([k,q])=>`<div class="dl"><span>${infoType(k).nom}</span><b>${q}</b></div>`).join('')}${courantTxt(e)}${reglagesGroupe(L)}<h4>Prix d'une copie</h4><div class="ligne">${prixGroupe(e.L)}</div><div class="bas" style="flex-wrap:wrap"><button data-g="copie">Copier <kbd>Ctrl C</kbd></button><button data-g="deplace">Déplacer <kbd>Ctrl X</kbd></button>${plansOuverts()?'<button data-g="plan">Garder en plan</button>':''}<button data-g="demolit" class="rouge">Démolir <kbd>Suppr</kbd></button></div>`;selEl.dataset.h='';selEl.style.display='block';}
 function videGroupe(){GROUPE=[];vide3(CADRES);vide3(ZONE_SOL);}

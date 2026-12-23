@@ -21,8 +21,8 @@ function modelesPalier2(M){const V=THREE.Color,g0=g=>g.index?g.toNonIndexed():g,
 
 // ---------------------------------------------------------------- recettes, machines, coûts
 Object.assign(REC1,{lingot:{nom:'lingots de fer',entrees:{fer:1},sortie:'lingot',n:1,duree:4},lcuivre:{nom:'lingots de cuivre',entrees:{cuivre:1},sortie:'lcuivre',n:1,duree:4},verre:{nom:'verre',entrees:{sable:2},sortie:'verre',n:1,duree:4},
-  fil:{nom:'fil de cuivre',entrees:{lcuivre:1},sortie:'fil',n:2,duree:4},circuit:{nom:'circuits',entrees:{plaque:1,fil:3},sortie:'circuit',n:1,duree:5},aimant:{nom:'aimants',entrees:{lingot:1,fil:2},sortie:'aimant',n:1,duree:5},
-  paquet2:{nom:'paquets de recherche II',entrees:{circuit:1,aimant:1},sortie:'paquet2',n:1,duree:6},moteur:{nom:'moteurs',entrees:{engrenage:2,aimant:1},sortie:'moteur',n:1,duree:8},
+  fil:{nom:'fil de cuivre',entrees:{lcuivre:1},sortie:'fil',n:2,duree:4},circuit:{nom:'circuits',entrees:{plaque:1,fil:3},sortie:'circuit',n:1,duree:4},aimant:{nom:'aimants',entrees:{lingot:1,fil:2},sortie:'aimant',n:1,duree:4},
+  paquet2:{nom:'paquets de recherche II',entrees:{circuit:1,aimant:1},sortie:'paquet2',n:1,duree:4},moteur:{nom:'moteurs',entrees:{engrenage:2,aimant:1},sortie:'moteur',n:1,duree:8},
   fil2:{nom:'fil étiré',entrees:{lcuivre:1},sortie:'fil',n:3,duree:4,alt:1},verre2:{nom:'verre flotté',entrees:{sable:3},sortie:'verre',n:2,duree:5,alt:1},moteur2:{nom:'moteurs compacts',entrees:{engrenage:2,aimant:2},sortie:'moteur',n:2,duree:12,alt:1}});
 TYPES.fonderie.choix=['lingot'];
 Object.assign(TYPES.asm2,{rec:['Pièces à deux ingrédients : circuits, aimants, paquets II'],choix:['circuit','aimant','paquet2'],alt:null});
