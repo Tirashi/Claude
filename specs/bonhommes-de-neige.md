@@ -25,3 +25,16 @@ Décor B seul, mêmes règles que la maquette, plus :
 
 Choix faits sans demande : un simple jouet, sans but ni classement ; nom gardé. À essayer sur le téléphone : geste rouler / soulever, volume des sons.
 Idées : nuit et lampions, tenues à choisir, boule à neige à secouer (décor C).
+
+## Suite validée le 23/12 (« je valide toutes tes idées »)
+[Maquette 2](https://claude.ai/artifact/Nsj8yXQSmEJ8FLYSZuryDQ) : `maquettes/bonhommes-de-neige-2.html`, copie du jeu + curseur d'heure et boutons de surprises. **À choisir : la nuit**, A Lune (bleue), B Violette ou C Polaire (verte).
+1. **Heure réelle** : palettes aube, jour, crépuscule et nuit mélangées ; lever et coucher calculés d'après la date pour le centre de la France, sans position ; fenêtres qui éclairent la neige.
+2. **Père Noël** : traîneau devant la lune, grelots, après 2 ou 3 min de nuit puis rarement ; plus souvent le 24 décembre ; lâche un cadeau en parachute.
+3. **Surprises rares** : étoile filante, aurore, renard, hibou qui se pose sur le plus haut bonhomme.
+4. **Bonshommes vivants** : dorment la nuit, se regardent quand ils sont voisins, frissonnent dans la tempête.
+5. **Tenues à gagner** dans les cadeaux (bonnet de lutin, lunettes, guirlande), à poser soi-même : pas dans la maquette.
+6. **Météo** : neige calme, gros flocons, tempête, ciel dégagé.
+7. **Album de souvenirs** daté des surprises vues : pas dans la maquette.
+8. **Dates spéciales** : guirlandes en décembre, feu d'artifice au Nouvel An.
+
+Ordre proposé : lot 1 = 1, 2 (sans tenue), étoile filante, guirlandes ; lot 2 = 5 et 7 ; lot 3 = le reste.
