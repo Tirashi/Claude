@@ -24,8 +24,10 @@ function enPlus(o,n){o.enPlus=(o.enPlus||0)+n;if(o.enPlus<1)return 0;const q=Mat
 TYPES.tir={nom:'Pas de tir',cat:'pro',w:8,h:8,tir:1,p:[],rec:['Une fusée : 40 plaques, 20 engrenages et 20 charbons, apportés par bras','Chaque satellite aide l\'usine pendant 15 minutes, puis retombe']};
 COUTS.tir={beton:60,plaque:40,engrenage:20};
 {const c=BARRE.find(c=>c[0]=='pro');c[1]='Projets';c[2].push('tir');}
-const PIECES_FUSEE=['sk:rocket_baseA','sk:rocket_sidesB','sk:rocket_fuelA','sk:rocket_topB'],PIECES_FUSEE2=['sk:rocket_baseB','sk:rocket_sidesA','sk:rocket_fuelA','sk:rocket_fuelB','sk:rocket_topA'];
-function modeleFusee(lourde){const g=new THREE.Group(),l=boite(MOD['sk:rocket_fuelA']),s=1.75/(l.max.x-l.min.x);let y=0;g.userData.etages=(lourde?PIECES_FUSEE2:PIECES_FUSEE).map(k=>{const c=clone(k),b=boite(c),q=new THREE.Group();c.scale.setScalar(s);c.position.set(-(b.min.x+b.max.x)/2*s,-b.min.y*s,-(b.min.z+b.max.z)/2*s);q.add(c);q.position.y=y;y+=(b.max.y-b.min.y)*s;g.add(q);return q;});g.userData.haut=y;return g;}
+const PIECES_FUSEE=['sk:rocket_baseA','sk:rocket_fuelB','sk:rocket_fuelA','sk:rocket_topB'],PIECES_FUSEE2=['sk:rocket_baseB','sk:rocket_sidesA','sk:rocket_fuelA','sk:rocket_fuelB','sk:rocket_topA'];
+// les ailerons de la base montent plus haut que son moteur : l'étage suivant se pose sur le moteur, entre les ailerons
+const HAUT_PIECE={'sk:rocket_baseA':1,'sk:rocket_baseB':1};
+function modeleFusee(lourde){const g=new THREE.Group(),l=boite(MOD['sk:rocket_fuelA']),s=1.75/(l.max.x-l.min.x);let y=0;g.userData.etages=(lourde?PIECES_FUSEE2:PIECES_FUSEE).map(k=>{const c=clone(k),b=boite(c),q=new THREE.Group();c.scale.setScalar(s);c.position.set(-(b.min.x+b.max.x)/2*s,-b.min.y*s,-(b.min.z+b.max.z)/2*s);q.add(c);q.position.y=y;y+=(HAUT_PIECE[k]||b.max.y-b.min.y)*s;g.add(q);return q;});g.userData.haut=y;return g;}
 const H_TABLE=.55;
 BATIMENTS.tir=EQUIPE_BAT.tir=(o,anim)=>{
   bx(o,7.4,.12,7.4,0,0,0,CO.gris);cy(o,2.35,H_TABLE-.1,0,.1,0,CO.beton,2.1,16);cy(o,1.15,.04,0,H_TABLE-.02,0,CO.noir,null,16);
@@ -54,7 +56,7 @@ const peutPartir=(b,t)=>fuseePrete(b)&&!enOrbite(t)&&P.sat.vols.length<maxSat()&
 const padPour=t=>bats.filter(b=>b.t=='tir'&&peutPartir(b,t)).sort((a,b)=>(b.lourde||0)-(a.lourde||0))[0]||null;
 const vaVoir=b=>{if(fen)ouvreFen(fen);Object.assign(vue,{x:b.x+4,z:b.z+2,dist:Math.max(34,Math.min(54,vue.dist))});};
 function choisitSat(t){const s=P.sat,i=s.file.indexOf(t);if(SATS[t].lourd&&!P.rech.faites.constel)return;if(i>=0){s.file.splice(i,1);return;}s.file.push(t);const b=padPour(t);if(b)vaVoir(b);}
-function relanceAuto(t){const a=P.sat.auto;if(a[t])delete a[t];else if(Object.keys(a).length>=3)message('Trois satellites au plus : retire d\'abord une autre relance');else a[t]=1;}
+function relanceAuto(t){const a=P.sat.auto;if(a[t])delete a[t];else if(maxSat()<2){for(const k in a)delete a[k];a[t]=1;}else if(Object.keys(a).length>=maxSat())message(maxSat()+' satellites au plus : retire d\'abord une autre relance');else a[t]=1;}
 // changer la fusée d'un pas de tir : ce qui ne sert plus retourne au hangar
 function regleFusee(b,l){if(!!b.lourde==!!l||b.vol>0)return;b.lourde=l?1:0;const F=besoinFusee(b),rend=(t,n)=>{P.stock[t]=(P.stock[t]||0)+n;entreIci(HANGAR,t,n);};
   for(const t in b.stock)if(!(t in F)&&b.stock[t]){rend(t,b.stock[t]);b.stock[t]=0;}
@@ -89,19 +91,19 @@ function ligneFusee(b){const F=besoinFusee(b);return Object.keys(F).map(t=>`<spa
 function fenCiel(){const s=P.sat,L=bats.filter(b=>b.t=='tir'&&b.pret),plus=!!P.rech.faites.constel,m=maxSat();let h='<h2>Satellites</h2>';
   if(!tirOuvert())return h+'<p>Le pas de tir s\'ouvre quand les fondations de l\'ascenseur sont livrées.</p>';
   h+=plus?`<p><b>En l'air : ${s.vols.length} sur 3.</b> Une fusée lourde porte un satellite pour 20 minutes, et ils se cumulent, un de chaque sorte. Une fusée légère porte une Sonde pour 15 minutes, une seule à la fois.</p>`
-    :'<p>Un seul satellite en l\'air à la fois. Il aide l\'usine pendant 15 minutes, puis retombe en étoile filante. Tu peux choisir le suivant d\'avance.</p>';
+    :'<p>Un seul satellite en l\'air à la fois. Il aide l\'usine pendant 15 minutes, puis retombe en étoile filante. Tu peux choisir le suivant d\'avance, ou relancer toujours le même.</p>';
   if(!L.length)h+='<p><b>Pose d\'abord un pas de tir</b> : menu Projets.</p>';
   h+=L.map((b,i)=>`<div class="pad"><b>${L.length>1?'Pas de tir '+(i+1):'Pas de tir'}</b>${plus?`<span class="seg"><button data-fus="${i}:0" class="${b.lourde?'':'on'}">Légère, 15 min</button><button data-fus="${i}:1" class="${b.lourde?'on':''}">Lourde, 20 min</button></span>`:''}<span>${b.vol>0?'Décollage !':fuseePrete(b)?'<span class="oui">Fusée prête</span>':ligneFusee(b)}</span></div>`).join('');
   h+='<div class="cartes trois">';
   for(const t in SATS){const q=SATS[t],v=enOrbite(t),c=s.file.includes(t),clos=q.lourd&&!plus;
-    h+=`<div class="carte${v?' encours':c?' file':clos?' ferme':''}"><b>${q.nom}</b><span>${q.effet}</span><span class="radio">${q.mot}</span>${v?`<span>En orbite, encore ${minutes(v.reste)}</span><div class="jauge"><div style="width:${v.reste/v.vie*100}%"></div></div>`:''}${c?`<span>${v?'Repartira dès qu\'il sera retombé':'Partira dès que possible'}${q.lourd&&!L.some(b=>b.lourde)?' : il lui faut une fusée lourde':''}</span>`:''}<em>${clos?'Avec la recherche « Constellation »':!L.length?'':`<button data-sat="${t}">${c?'Annuler':v?'Prévoir ensuite':padPour(t)?'Lancer':'Dès que possible'}</button>${plus?` <button data-auto="${t}" class="tj${s.auto[t]?' on':''}">Relancer toujours</button>`:''}`}</em></div>`;}
+    h+=`<div class="carte${v?' encours':c?' file':clos?' ferme':''}"><b>${q.nom}</b><span>${q.effet}</span><span class="radio">${q.mot}</span>${v?`<span>En orbite, encore ${minutes(v.reste)}</span><div class="jauge"><div style="width:${v.reste/v.vie*100}%"></div></div>`:''}${c?`<span>${v?'Repartira dès qu\'il sera retombé':'Partira dès que possible'}${q.lourd&&!L.some(b=>b.lourde)?' : il lui faut une fusée lourde':''}</span>`:''}<em>${clos?'Avec la recherche « Constellation »':!L.length?'':`<button data-sat="${t}">${c?'Annuler':v?'Prévoir ensuite':padPour(t)?'Lancer':'Dès que possible'}</button> <button data-auto="${t}" class="tj${s.auto[t]?' on':''}">Relancer toujours</button>`}</em></div>`;}
   return h+'</div>';}
 const libreAuCiel=()=>Object.keys(SATS).some(t=>padPour(t));
 function texteSat(){const s=P.sat,b=pasDeTir();return s.vols.length?(maxSat()>1?s.vols.length+'/3 · ':'')+minutes(Math.min(...s.vols.map(v=>v.reste))):!b?'—':fuseePrete(b)?'prête':Math.floor(partFusee(b)*100)+' %';}
 function majBandeauSat(){const o=el('stS');o.style.display=tirOuvert()?'':'none';if(!tirOuvert())return;const s=P.sat;o.lastChild.textContent=texteSat();o.className='stt'+(libreAuCiel()?' att':'');o.title=s.vols.length?s.vols.map(v=>SATS[v.t].nom+' : '+SATS[v.t].court+', encore '+minutes(v.reste)).join(' · ')+(s.file.length?'. Ensuite : '+s.file.map(t=>SATS[t].nom).join(', '):''):pasDeTir()?'Aucun satellite en l\'air':'Satellites : pose un pas de tir';}
 
 // ---------------------------------------------------------------- la recherche qui ouvre les fusées lourdes
-RECH.push({id:'constel',palier:2,nom:'Constellation',prix:20,prix2:40,apres:'moteur',don:'Trois satellites en l\'air au lieu d\'un, 20 minutes chacun, deux nouveaux au choix et la relance automatique. Leur fusée lourde demande aussi du verre, des circuits et des moteurs',img:'tir',
+RECH.push({id:'constel',palier:2,nom:'Constellation',prix:20,prix2:40,apres:'moteur',don:'Trois satellites en l\'air au lieu d\'un, 20 minutes chacun, et deux nouveaux au choix. Leur fusée lourde demande aussi du verre, des circuits et des moteurs',img:'tir',
   fait(){TYPES.tir.rec=['Fusée légère : 40 plaques, 20 engrenages, 20 charbons, pour 15 minutes','Fusée lourde : en plus, 20 verres, 10 circuits et 5 moteurs, pour 20 minutes','La fusée se choisit sur sa fiche, chaque pièce arrive par bras','À une case du hangar, des bras sans réglage suffisent'];}});
 
 // ---------------------------------------------------------------- objectif, juste après les fondations

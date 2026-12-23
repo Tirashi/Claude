@@ -16,7 +16,7 @@ function signeBras(x,z,d,mots,ok){const g=new THREE.Group();g.position.set(x+.5,
 const SIGNE=new THREE.Group();S.add(SIGNE);
 // ce qu'il y a d'un côté du bras : [nom, est-ce que ça marche]
 function coteBras(x,z,d,pose){const e=pose?d:opp(d),o=occupe.get(cle(x+DX[e],z+DZ[e]));if(!o||!['tapis','bat'].includes(o.type))return ['rien',false];
-  if(o.type=='tapis')return o.noeud?[(TYPES[/^pont/.test(o.noeud)?'pont':o.noeud].nom||'carrefour').toLowerCase(),false]:['le tapis'+(o.items.length?' ('+[...new Set(o.items.map(i=>nomItem(i.t).toLowerCase()))].join(', ')+')':''),true];
+  if(o.type=='tapis')return o.noeud?[(TYPES[/^pont/.test(o.noeud)?'pont':o.noeud].nom||'carrefour').toLowerCase(),false]:['le tapis'+(o.items.length?' ('+[...new Set(o.items.map(i=>nomBas(i.t)))].join(', ')+')':''),true];
   return [TYPES[o.t].nom,pose?recoitBras(o):donneBras(o)];}
 function montreSigne(x,z,d){const k=x==null?'':[x,z,d,coteBras(x,z,d,false)[1],coteBras(x,z,d,true)[1]].join();SIGNE.visible=!!k;if(!k||SIGNE.userData.k==k)return;SIGNE.userData.k=k;SIGNE.children.length=0;
   // une case vide n'est pas une erreur : on peut poser le bras avant sa machine

@@ -41,7 +41,7 @@ const BARRE=[['log','Logistique',['tapis','bras','separ','fusion_t','stock','dep
 let P,HANGAR,SITE,NAVIRE;
 const nouvellePartie=()=>({stock:Object.assign({},DEPART),rech:{faites:{},cours:null,file:[],prog:{}},port:{faits:{},dons:{},cours:null,livre:{},recompense:null},phase:{livre:{},faite:false},sat:{vols:[],file:[],auto:{},lances:0,max:0},fait:{},entres:{},etape:0,temps:0,debut:0});
 const el=id=>document.getElementById(id),nf=n=>Math.floor(n).toLocaleString('fr-FR');
-const nomItem=t=>(ITEMS[t]||{nom:t}).nom;
+const nomItem=t=>(ITEMS[t]||{nom:t}).nom;const nomBas=t=>nomItem(t).toLowerCase().replace(/ (i{1,3}|iv|vi?)$/,m=>m.toUpperCase());
 const ouvert=k=>k=='tir'?tirOuvert():!DEBLOQUE[k]||!!P.rech.faites[DEBLOQUE[k]];
 const nb=(t,f)=>bats.filter(b=>b.t==t&&b.pret&&(!f||f(b))).length;
 
@@ -56,19 +56,31 @@ let ATT={},attT=-1;function attendu(t){const i=Math.floor(temps*2);if(i!=attT){a
 const RESERVE=50,sortDuHangar=a=>{const c=cible(a,'ar');return !!c&&c.type=='bat'&&!!TYPES[c.t].entrepot;};
 function pieceSortie(a,c,dst){if(!c.pret||dst.type=='bat'&&TYPES[dst.t].entrepot)return null;c.ici=c.ici||{};const g=a.reserve==null?RESERVE:a.reserve;
   return (a.prend?[a.prend]:dst.type=='bat'?MAT:[]).find(t=>(c.ici[t]||0)>=1&&(P.stock[t]||0)>=Math.max(g,attendu(t))+1&&accepte(dst,t)&&(dst.type!='tapis'||libreSur(dst)))||null;}
-function veut(b,t){const T=TYPES[b.t];if(T.entrepot)return (P.stock[t]||0)<capacite();if(T.ascenseur)return !P.phase.fin2&&(P.phase.livre[t]||0)<(PHASE[t]||0)||surplus(t);const c=contratCours();return !!c&&!P.port.recompense&&(P.port.livre[t]||0)<(c.q[t]||0);}
-// à partir de la phase 2, l'ascenseur rend au hangar tout ce dont il n'a pas besoin : une ligne ne reste jamais bouchée quand on change de pièce
+function veut(b,t){const T=TYPES[b.t];if(T.entrepot)return (P.stock[t]||0)<capacite();if(T.ascenseur)return !P.phase.fin2&&(P.phase.livre[t]||0)<(PHASE[t]||0);const c=contratCours();return !!c&&!P.port.recompense&&(P.port.livre[t]||0)<(c.q[t]||0);}
+// l'ascenseur ne prend que les pièces de sa phase ; seule une pièce déjà dans la pince d'un bras est rendue au hangar. Le reste des tapis se vide d'un clic (videLignes)
 const surplus=t=>!!P.phase.no&&(P.phase.fin2||(P.phase.livre[t]||0)>=(PHASE[t]||0));
 function recoit(b,t){const T=TYPES[b.t];if(T.ascenseur&&surplus(t)){P.stock[t]=(P.stock[t]||0)+1;entreIci(HANGAR,t,1);return;}compteFlux(t,1,T.entrepot?'h':'l');
   if(T.entrepot){entreIci(b,t,1);P.stock[t]=(P.stock[t]||0)+1;P.entres[t]=(P.entres[t]||0)+1;}
-  else if(T.ascenseur){P.phase.livre[t]=(P.phase.livre[t]||0)+1;if(Object.keys(PHASE).every(m=>(P.phase.livre[m]||0)>=PHASE[m]))phaseLivree();}
+  else if(T.ascenseur){P.phase.livre[t]=(P.phase.livre[t]||0)+1;if(P.phase.livre[t]==PHASE[t])message('L\'ascenseur a tout ce qu\'il lui faut : '+nomBas(t));if(Object.keys(PHASE).every(m=>(P.phase.livre[m]||0)>=PHASE[m]))phaseLivree();}
   else{P.port.livre[t]=(P.port.livre[t]||0)+1;const c=contratCours();if(Object.keys(c.q).every(m=>(P.port.livre[m]||0)>=c.q[m])){P.port.recompense=c.id;if(NAVIRE)NAVIRE.voyage=DUREE_VOYAGE;fete('Contrat rempli : '+c.client);ouvreFen('port');}}}
 const avancePhase=()=>P.phase.fin2?1:Object.keys(PHASE).reduce((a,m)=>a+Math.min(PHASE[m],P.phase.livre[m]||0),0)/somme(PHASE),phaseFinie=()=>P.phase.faite;
+// les lignes qui mènent à l'ascenseur, remontées jusqu'au premier séparateur, et ce qu'elles portent d'inutile
+function lignesAsc(){const amont=new Map(),vus=new Set(),file=[],T=[],B=[];for(const q of tapis.values()){if(q.noeud=='separ')continue;const n=voisinF(q,q.d);if(n){if(!amont.has(n))amont.set(n,[]);amont.get(n).push(q);}}
+  for(const a of bras)if(!a.attend&&cible(a,'av')==SITE){const q=cible(a,'ar');if(q&&q.type=='tapis'&&!vus.has(q)){vus.add(q);file.push(q);}}
+  while(file.length){const q=file.pop();T.push(q);if(q.noeud=='separ')continue;for(const n of amont.get(q)||[])if(!vus.has(n)){vus.add(n);file.push(n);}}
+  for(const a of bras)if(a.porte&&vus.has(cible(a,'av')))B.push(a);return {T,B};}
+const inutile=t=>!veut(SITE,t);
+function resteLignes(){const N={},{T}=lignesAsc();for(const q of T)for(const i of q.items)if(inutile(i.t))N[i.t]=(N[i.t]||0)+1;return Object.entries(N);}
+function videLignes(){const {T,B}=lignesAsc();let n=0;const rend=(t,m)=>{oteItem(m);P.stock[t]=(P.stock[t]||0)+1;entreIci(HANGAR,t,1);n++;};
+  for(const q of T)q.items=q.items.filter(i=>!inutile(i.t)||(rend(i.t,i.m),false));for(const a of B)if(inutile(a.porte.t)){rend(a.porte.t,a.porte.m);a.porte=null;a.phase='revient';a.t=0;}
+  message(n+' pièces renvoyées au hangar');}
 const contratCours=()=>CONTRATS.find(c=>c.id==P.port.cours),portActif=()=>!!contratCours();
 // ---------------------------------------------------------------- recherche
 const recherche=id=>RECH.find(r=>r.id==id);
 const verrou=r=>r.palier==2&&!P.phase.no||r.apres&&!P.rech.faites[r.apres]&&P.rech.cours!=r.apres&&!P.rech.file.includes(r.apres);
-function choisitRecherche(id){const R_=P.rech;if(R_.faites[id])return;if(recherche(id).palier==2&&!P.phase.no){message('Le palier 2 s\'ouvre quand les fondations de l\'ascenseur sont livrées');return;}if(verrou(recherche(id))){message('Il faut d\'abord « '+recherche(recherche(id).apres).nom+' »');return;}if(R_.cours==id){R_.cours=R_.file.shift()||null;}else if(R_.file.includes(id))R_.file.splice(R_.file.indexOf(id),1);else if(!R_.cours)R_.cours=id;else R_.file.push(id);dessineFen();}
+// arrêter une recherche retire aussi celles qui en dépendent : rien ne reste en attente sans pouvoir avancer
+function nettoieRech(){const R_=P.rech,L=[];for(const id of [R_.cours,...R_.file]){const r=recherche(id);if(r&&!R_.faites[id]&&!L.includes(id)&&(!r.apres||R_.faites[r.apres]||L.includes(r.apres)))L.push(id);}R_.cours=L.shift()||null;R_.file=L;}
+function choisitRecherche(id){const R_=P.rech;if(R_.faites[id])return;if(R_.cours==id||R_.file.includes(id)){if(R_.cours==id)R_.cours=null;else R_.file.splice(R_.file.indexOf(id),1);nettoieRech();dessineFen();return;}if(recherche(id).palier==2&&!P.phase.no){message('Le palier 2 s\'ouvre quand les fondations de l\'ascenseur sont livrées');return;}if(verrou(recherche(id))){message('Il faut d\'abord « '+recherche(recherche(id).apres).nom+' »');return;}if(!R_.cours)R_.cours=id;else R_.file.push(id);dessineFen();}
 function paquetEtudie(t){const R_=P.rech,r=recherche(R_.cours);t=t||'paquet1';if(!r||!resteRech()[t])return false;   // une fiole de trop retourne dans le laboratoire
   if(t=='paquet2'){R_.prog2=R_.prog2||{};R_.prog2[r.id]=(R_.prog2[r.id]||0)+1;P.fait.etudie2=(P.fait.etudie2||0)+1;}else{P.fait.etudie=(P.fait.etudie||0)+1;R_.prog[r.id]=(R_.prog[r.id]||0)+1;}
   if(!Object.keys(resteRech()).length){R_.faites[r.id]=1;if(r.fait)r.fait();R_.cours=R_.file.shift()||null;fete('Recherche terminée : '+r.nom);barre();}return true;}
@@ -120,7 +132,7 @@ function charge11(t){let D;try{D=JSON.parse(t);}catch(e){return false;}if(!D||D.
   P=Object.assign(nouvellePartie(),D.P);reglePhase();temps=P.temps||0;P.debut=Math.floor(temps/5);
   // une recherche devenue moins chère que ce qui est déjà étudié est terminée
   for(const r of RECH)if(!P.rech.faites[r.id]&&(P.rech.prog[r.id]||0)>=r.prix&&((P.rech.prog2||{})[r.id]||0)>=(r.prix2||0)){P.rech.faites[r.id]=1;P.rech.file=P.rech.file.filter(i=>i!=r.id);if(P.rech.cours==r.id)P.rech.cours=P.rech.file.shift()||null;}
-  for(const r of RECH)if(P.rech.faites[r.id]&&r.fait)r.fait();for(const d in P.port.dons)DONS[d]();majSatellite();
+  for(const r of RECH)if(P.rech.faites[r.id]&&r.fait)r.fait();for(const d in P.port.dons)DONS[d]();majSatellite();nettoieRech();
   const objs=(b,l)=>{for(const [t,p,e] of l||[])b.items.push({t,p,e,m:meshItem(t)});};
   for(const [x,z,d,n,at,L,I,J] of D.T){let b;if(n=='pont')b=posePont(x,z,d,L+1,at);else if(n)b=poseNoeud(n,x,z,d,at);else b=poseTapis(x,z,d,at);if(!b)continue;objs(b,I);if(J)objs(b.vers,J);if(at)PLANS.push({o:b,cout:COUTS[n||'tapis']});}
   for(const q of D.B){const b=q.t=='port'?posePortIci(!!q.ok):poseBat(q.t,q.x,q.z,q.d,!!q.ok,{rec:q.r,saut:q.j});if(!b)continue;b.stock=q.s;if(q.f)b.feu=q.f;if(q.q)b.paq=q.q;b.sortie=q.o;b.prog=q.p;b.recu=q.u||{};b.nb=q.n;b.sorte=q.y;if(q.i)b.ici=q.i;if(q.l)b.lourde=1;if(b.attend)PLANS.push({o:b,cout:COUTS[q.t]});}
@@ -235,7 +247,7 @@ function planTrace(autre){const t=trace,auto=!t.libre,Q={cases:[],ponts:[],bras:
 const transporte=o=>{const s=new Set();let q=o;for(let i=0;i<14&&q;i++){for(const it of q.items)s.add(it.t);q=q.noeud?null:tapis.get(cle(q.x+DX[entreeDe(q)],q.z+DZ[entreeDe(q)]));if(q==o)break;}return s;};
 function jonction(Q,c,B0,fin){const n=c.length-1;if(n<1||fin)return;const l=c[n],o=occ(l),v=o&&o.type=='tapis'?o:!o||o.type=='arbre'?tapis.get(cle(l[0]+DX[l[2]],l[1]+DZ[l[2]])):null;if(!v||v.noeud||v!=o&&v.d==opp(l[2]))return;
   const d0=occ(c[0]),src=d0&&d0.type=='tapis'?transporte(d0):new Set(),T0=B0||batEn([trace.x0,trace.z0]);if(T0){if(T0.minerai)src.add(T0.minerai);else if(recDe(T0).sortie)src.add(recDe(T0).sortie);}
-  const dst=transporte(v),noms=s=>[...s].map(t=>nomItem(t).toLowerCase()).join(', ');Q.rejoint=dst.size?'Se verse dans un tapis qui porte : '+noms(dst):'Se verse dans un autre tapis';Q.melange=src.size&&dst.size&&[...src].some(t=>!dst.has(t))?noms(src)+' et '+noms(dst):'';}
+  const dst=transporte(v),noms=s=>[...s].map(t=>nomBas(t)).join(', ');Q.rejoint=dst.size?'Se verse dans un tapis qui porte : '+noms(dst):'Se verse dans un autre tapis';Q.melange=src.size&&dst.size&&[...src].some(t=>!dst.has(t))?noms(src)+' et '+noms(dst):'';}
 const meilleurPlan=()=>{const a=planTrace();if(!a.rouge.length||trace.coude)return a;const b=planTrace(true);return b.rouge.length?a:b;};
 // l'aperçu est à plat sur le sol, dessiné par-dessus tout : en hauteur, la perspective le décalait du quadrillage
 const GT=new THREE.PlaneGeometry(.92,.92).rotateX(-Math.PI/2),MT=[new THREE.MeshBasicMaterial({color:0x7cff9a,transparent:true,opacity:.5,depthWrite:false}),new THREE.MeshBasicMaterial({color:0xff5555,transparent:true,opacity:.6,depthWrite:false})],GF=new THREE.ConeGeometry(.2,.4,3).rotateX(-Math.PI/2),MF=new THREE.MeshBasicMaterial({color:0xf6c445}),MS=[0x7cff9a,0xff5555].map((c,i)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,depthWrite:false,depthTest:false})),MFS=new THREE.MeshBasicMaterial({color:0xf6c445,transparent:true,depthTest:false,depthWrite:false});
@@ -333,9 +345,9 @@ function demolir(o){if(o==HANGAR||o==SITE){message(o==SITE?'L\'ascenseur reste o
     bats.splice(bats.indexOf(o),1);for(let j=0;j<o.h;j++)for(let k=0;k<o.w;k++)occupe.delete(cle(o.x+k,o.z+j));
     if(o.t=='port'){for(let j=0;j<o.h;j++)for(let k=0;k<o.w;k++)occupe.set(cle(o.x+k,o.z+j),{type:'reserve'});MARQUE.visible=true;if(NAVIRE){S.remove(NAVIRE.g);bateaux.splice(bateaux.indexOf(NAVIRE),1);NAVIRE=null;}barre();}RSALE=true;}
   if(SEL==o)selection(null);}
-const MANQUE=b=>{const m=b.manque;return m=='plein'?'Sortie pleine : rien ne la vide':m=='sortie'?'Pas de tapis devant la flèche':m=='poteau'?'Relié à rien : pose un poteau':m=='courant'?'Aucune source sur ce réseau de poteaux':m=='recherche'?'Aucune recherche choisie':m=='conduite'?'Aucune conduite à sa bride':m=='eau'?'Attend de l\'eau : la pompe ne suit pas':m?'Attend : '+nomItem(m).toLowerCase():'';};
+const MANQUE=b=>{const m=b.manque;return m=='plein'?'Sortie pleine : rien ne la vide':m=='sortie'?'Pas de tapis devant la flèche':m=='poteau'?'Relié à rien : pose un poteau':m=='courant'?'Aucune source sur ce réseau de poteaux':m=='recherche'?'Aucune recherche choisie':m=='conduite'?'Aucune conduite à sa bride':m=='eau'?'Attend de l\'eau : la pompe ne suit pas':m?'Attend : '+nomBas(m):'';};
 function etatBat(b){const T=TYPES[b.t];if(!b.pret)return b.attend?'Attend sa plaque':attendMateriel(b)?'Chantier : le hangar manque de matériaux':'Chantier en cours';
-  if(b.manque)return MANQUE(b);if(T.tir)return b.vol>0?'Décollage !':fuseePrete(b)?'Fusée '+(b.lourde?'lourde ':'')+'prête'+(P.sat.file.length?' : '+SATS[P.sat.file[0]].nom+' attend son tour':''):'Fusée montée à '+Math.floor(partFusee(b)*100)+' %';if(SOURCE[b.t])return b.net?'En marche':'Aucun poteau à portée';if(T.entrepot)return 'Stock commun aux hangars';if(T.tampon)return b.nb?b.nb+' '+nomItem(b.sorte).toLowerCase():'Vide';if(T.ascenseur)return P.phase.fin2?'Phase 2 livrée':'Phase '+palier()+' : '+Math.round(avancePhase()*100)+' %';
+  if(b.manque)return MANQUE(b);if(T.tir)return b.vol>0?'Décollage !':fuseePrete(b)?'Fusée '+(b.lourde?'lourde ':'')+'prête'+(P.sat.file.length?' : '+SATS[P.sat.file[0]].nom+' attend son tour':''):'Fusée montée à '+Math.floor(partFusee(b)*100)+' %';if(SOURCE[b.t])return b.net?'En marche':'Aucun poteau à portée';if(T.entrepot)return 'Stock commun aux hangars';if(T.tampon)return b.nb?b.nb+' '+nomBas(b.sorte):'Vide';if(T.ascenseur)return P.phase.fin2?'Phase 2 livrée':'Phase '+palier()+' : '+Math.round(avancePhase()*100)+' %';
   if(T.port){const c=contratCours();return c?'Contrat : '+c.client:'Aucun contrat en cours';}if(T.nu)return '';return b.actif?(b.k<.98&&KW[b.t]?'Ralentie : '+Math.round(b.k*100)+' % du courant':'En marche'):'';}
 function survol(c){montreSigne();if(!c||!P){ficheEl.style.display='none';return;}const [x,z]=c;
   if(outil=='groupe'){survolGroupe(x,z);return;}if(outil=='reglage'){survolReglage(x,z);return;}
@@ -353,7 +365,7 @@ function survol(c){montreSigne();if(!c||!P){ficheEl.style.display='none';return;
   if(o&&o==SEL){ficheEl.style.display='none';if(o.type=='bras')montreSigne(x,z,o.d);return;}   // son panneau dit déjà tout
   if(o&&o.type=='bat'){t=`<h4>${TYPES[o.t].nom}</h4>${etatBat(o)}`;const h=debitsBat(o);if(h)t+=h;}
   else if(o&&o.type=='tapis')t=`<h4>${o.noeud?TYPES[/^pont/.test(o.noeud)?'pont':o.noeud].nom:'Tapis'}</h4>${o.attend?'Attend ses matériaux':[...new Set(o.items.map(i=>nomItem(i.t)))].join(', ')||'Vide'}${o.attend?'':`<div class="dl"><span>Débit</span><b>${Math.round(debitTapis(o))} / min</b></div>`}<small>R : pivoter</small>`;
-  else if(o&&o.type=='bras')montreSigne(x,z,o.d),t=`<h4>Bras</h4>${texteBras(x,z,o.d)}${o.attend?'Attend son engrenage':o.porte?'Porte : '+nomItem(o.porte.t).toLowerCase():'Attend'}<div class="dl"><span>Cadence</span><b>${cadBras()} / min au plus</b></div><small>R : pivoter</small>`;
+  else if(o&&o.type=='bras')montreSigne(x,z,o.d),t=`<h4>Bras</h4>${texteBras(x,z,o.d)}${o.attend?'Attend son engrenage':o.porte?'Porte : '+nomBas(o.porte.t):'Attend'}<div class="dl"><span>Cadence</span><b>${cadBras()} / min au plus</b></div><small>R : pivoter</small>`;
   else if(o&&o.type=='reserve')t='<h4>Emplacement du port</h4>À débloquer par la recherche';
   else if(gis.has(cle(x,z))){const g=gis.get(cle(x,z));t='<h4>Gisement de '+GIS[g].nom+'</h4>'+(['fer','calcaire'].includes(g)||palier()>1&&['cuivre','sable','charbon'].includes(g)?'':['cuivre','sable','charbon'].includes(g)?'Servira au palier 2':'Servira aux paliers suivants')+'<br><small>'+GIS_NB(x,z)+'</small>';}
   if(t)aCote(t);else ficheEl.style.display='none';}
@@ -375,19 +387,19 @@ function majSel(){const o=SEL;if(!o)return;let h='';const bt=(a,t,c)=>`<button d
       if(Q.entrees)h+='<h4>Dans la machine</h4><div class="ligne">'+Object.keys(Q.entrees).map(t=>ico(t,' '+(o.stock[t]||0))).join(' ')+' · à sortir '+o.sortie.length+'</div>';
       if(T.labo){const r=recherche(P.rech.cours);h+=r?`<h4>${r.nom}</h4><div class="jauge"><div style="width:${faitRech(r)/totalRech(r)*100}%"></div></div>`:'';h+=`<div class="ligne">${Object.keys(PAQUETS).filter(t=>t=='paquet1'||palier()>1).map(t=>ico(t,' '+(o.stock[t]||0))).join(' ')} en réserve</div>`+bt('fen-rech','Choisir une recherche');}
       if(T.entrepot)for(const t in ITEMS)if(MAT.includes(t)||P.stock[t]>0)h+=barreQ(t,P.stock[t]||0,capacite());
-      if(T.ascenseur){for(const t in PHASE)h+=barreQ(t,Math.min(PHASE[t],P.phase.livre[t]||0),PHASE[t]);h+=bt('fen-asc','Les six phases');}
+      if(T.ascenseur){for(const t in PHASE)h+=barreQ(t,Math.min(PHASE[t],P.phase.livre[t]||0),PHASE[t]);const R_=resteLignes(),n=R_.reduce((a,q)=>a+q[1],0);if(n)h+=`<div class="ligne">Ses tapis portent des pièces dont il n'a pas besoin : ${R_.map(([t,n])=>`<span class="ct">${ico(t)}${n}</span>`).join(' ')}</div>`+bt('vider','Les renvoyer au hangar');h+=bt('fen-asc','Les six phases');}
       if(T.centrale)h+=barreQ('charbon',Math.floor(o.stock.charbon||0),6)+barreQ('eau',Math.floor(o.stock.eau||0),CUVE);if(o.t=='pompe')h+=`<div class="dl"><span>${ico('eau')} Verse</span><b>${Math.round(o.verse||0)} / min<i>, sur ${EAU_MIN}</i></b></div>`;
       if(T.tir){const F=besoinFusee(o);if(P.rech.faites.constel)h+=`<h4>Fusée</h4><button class="recette${o.lourde?'':' on'}" data-a="fus-0"><b>Légère</b><i>15 min</i></button><button class="recette${o.lourde?' on':''}" data-a="fus-1"><b>Lourde</b><i>20 min</i></button>`;for(const t in F)h+=barreQ(t,Math.min(F[t],o.stock[t]||0),F[t]);h+=bt('fen-ciel','Choisir le satellite');}
       if(T.port){const c=contratCours();if(c)for(const t in c.q)h+=barreQ(t,P.port.livre[t]||0,c.q[t]);h+=bt('fen-port','Voir les contrats');}
       if(SOURCE[o.t])h+=`<div class="ligne">Donne ${Math.round(SOURCE[o.t]*(o.t=='eol'?BONUS.eol*BONUS.meteo:o.t=='solaire'?BONUS.meteo:1)*10)/10} kW</div>`;}
     if(o.net&&(KW[o.t]||SOURCE[o.t]||o.t=='poteau'))h+=`<div class="dl"><span>Son réseau</span><b class="${o.net.demande>o.net.offre?'non':''}">${Math.round(o.net.demande)} / ${Math.round(o.net.offre)} kW</b></div>`;}
-  else h=`<h3>${o.type=='bras'?'Bras':o.noeud?TYPES[o.noeud].nom:'Tapis'}</h3><div class="etat">${o.attend?'Attend ses matériaux':o.type=='bras'?(o.porte?'Porte : '+nomItem(o.porte.t).toLowerCase():sortDuHangar(o)&&o.prend&&attendu(o.prend)>=(P.stock[o.prend]||0)&&attendu(o.prend)?'Laisse ces pièces aux chantiers':'Attend une pièce'):Math.round(debitTapis(o))+' pièces / min'}</div>`;
+  else h=`<h3>${o.type=='bras'?'Bras':o.noeud?TYPES[o.noeud].nom:'Tapis'}</h3><div class="etat">${o.attend?'Attend ses matériaux':o.type=='bras'?(o.porte?'Porte : '+nomBas(o.porte.t):sortDuHangar(o)&&o.prend&&attendu(o.prend)>=(P.stock[o.prend]||0)&&attendu(o.prend)?'Laisse ces pièces aux chantiers':'Attend une pièce'):Math.round(debitTapis(o))+' pièces / min'}</div>`;
   if(o.type=='bras'&&sortDuHangar(o)){const g=o.reserve==null?RESERVE:o.reserve;h+='<h4>Pièce à sortir du hangar</h4>'+MAT.map(t=>`<button class="recette${o.prend==t?' on':''}" data-prend="${t}">${ico(t)} ${nomItem(t)}</button>`).join('')+'<h4>Toujours garder au hangar</h4><div class="ligne">'+[0,50,100,200].map(n=>`<button class="garde${g==n?' on':''}" data-garde="${n}">${n}</button>`).join('')+'</div>';}
   if(reglable(o))h+=bt('reglage','Copier ce réglage <kbd>K</kbd>');
   h+='<div class="bas">'+(o!=HANGAR&&o!=SITE&&o.t!='port'?bt('copier','Copier <kbd>C</kbd>'):'')+(o!=HANGAR&&o!=SITE?bt('demolir','Démolir <kbd>Suppr</kbd>','rouge'):'')+'</div>';
   if(selEl.dataset.h!=h){selEl.dataset.h=h;selEl.innerHTML=h;}}
 selEl.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!SEL)return;e.preventDefault();const o=SEL,a=b.dataset.a;debutGeste();   // au pointerdown : la fiche se redessine pendant le clic
-  if(b.dataset.prend)o.prend=b.dataset.prend;else if(b.dataset.garde)o.reserve=+b.dataset.garde;else if(b.dataset.r){regle(o,b.dataset.r);}else if(a=='premier'){chantiers.splice(chantiers.indexOf(o),1);chantiers.unshift(o);}else if(a=='copier')copier(o);else if(a=='reglage')prendReglage(o);else if(a=='demolir')demolir(o);else if(a&&a.startsWith('fus-'))regleFusee(o,a=='fus-1');else if(a&&a.startsWith('fen-'))ouvreFen(a.slice(4));finGeste();majSel();});
+  if(b.dataset.prend)o.prend=b.dataset.prend;else if(b.dataset.garde)o.reserve=+b.dataset.garde;else if(b.dataset.r){regle(o,b.dataset.r);}else if(a=='premier'){chantiers.splice(chantiers.indexOf(o),1);chantiers.unshift(o);}else if(a=='copier')copier(o);else if(a=='reglage')prendReglage(o);else if(a=='demolir')demolir(o);else if(a=='vider')videLignes();else if(a&&a.startsWith('fus-'))regleFusee(o,a=='fus-1');else if(a&&a.startsWith('fen-'))ouvreFen(a.slice(4));finGeste();majSel();});
 function regle(b,r){if(b.rec==r)return;b.rec=r;b.prog=0;for(const t in b.stock)if(!REC1[r].entrees[t])b.stock[t]=0;for(const a of bras)if(a.porte&&cible(a,'av')==b&&!REC1[r].entrees[a.porte.t]){oteItem(a.porte.m);a.porte=null;a.phase='revient';a.t=0;}}
 function copier(o){if(!o)return;const k=o.type=='bat'?o.t:o.type=='bras'?'bras':o.noeud&&!/^pont/.test(o.noeud)?o.noeud:'tapis';if(k=='site'||k=='port')return;if(o.d!=null)dir=o.d;choisir(k,o.type=='bras'?o.prend:o.rec);}
 

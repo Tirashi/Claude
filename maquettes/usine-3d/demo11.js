@@ -69,6 +69,7 @@ async function joueDemo(){
   await dit('Il reste à nourrir les fondations.',1);await camera(120,64,90,.3,.85);await attends(()=>avancePhase()>.85,60);await camera(150,62,60,.6,.6);await attends(()=>P.phase.faite,45);chapitre('fin');
   await dit('');await pause(4);if(fen)await lache();await camera(151,61,66,1.2,.5,4);await dit('Le palier 1 est terminé. Le cuivre, maintenant.');await pause(1.5);
   // ---------------------------------------------------------------- palier 2
+  const vide_=async()=>{await lache();await camera(SITE.x+SITE.w/2,SITE.z+SITE.h/2,50);await surCase(SITE.x+2,SITE.z+2);await clic();await pause(.4);if(document.querySelector('#sel [data-a=vider]'))await bouton('#sel [data-a=vider]');else note('rien à vider');await pause(.3);await lache();};
   const bras=async(l)=>{for(const q of l)await trait(...q);},sort=async(x,z,t,g)=>{await lache();await surCase(x,z);await clic();if(t)await bouton(`#sel [data-prend=${t}]`);if(g!=null)await bouton(`#sel [data-garde="${g}"]`);await pause(.3);await lache();};
   const cherche=async(...l)=>{await bouton('#menus [data-f=rech]');for(const r of l)await bouton(`[data-rech=${r}]`);await pause(1);await lache();},faite=r=>()=>!!P.rech.faites[r];
   await cherche('cuivre','verre','asm2');await dit('Le laboratoire a du travail. Tout coûte des plaques : je commence par en doubler la production.');
@@ -103,8 +104,8 @@ async function joueDemo(){
   await camera(94,26,46);for(const [x,v] of [[87,85],[104,102]]){await pose_('asm1',x,18,0);await trait(x+2,16,x+2,20);await recette(x+2,19,'fil');await pose_('asm2',x,24,1);await pose_('bras',x+2,23,2);await trait(x+2,27,v,27);}
   await recette(89,26,'aimant');await trait(88,31,88,27);await pose_('asm1',104,31,0);await pose_('bras',106,30,0);await trait(106,37,106,33);await lache();chapitre('x2');
   await dit('Les moteurs, eux aussi contre le hangar : engrenages et aimants entrent, moteurs ressortent.',1);await camera(95,66,38,.2,.9);await attends(faite('moteur'),60);await pose_('asm2',92,67,1);await pose_('bras',93,66,2);await pose_('bras',95,66,0);await recette(94,69,'moteur');await lache();chapitre('moteurs');
-  await dit('Les trois lignes de l\'ascenseur changent de pièce : circuits, verre, aimants.');await camera(100,63,30);await sort(96,59,'circuit',0);await sort(96,60,'verre',0);await sort(96,61,'aimant');chapitre('ascenseur 2');
+  await dit('Les trois lignes de l\'ascenseur changent de pièce : circuits, verre, aimants.');await camera(100,63,30);await sort(96,59,'circuit',0);await sort(96,60,'verre',0);await sort(96,61,'aimant');await vide_();chapitre('ascenseur 2');
   await dit('L\'usine tourne seule. La tour s\'ancre, pièce après pièce.',1);await camera(100,46,96,.3,.85);await attends(()=>(P.phase.livre.aimant||0)>=200,60,3000);chapitre('aimants livrés');
-  await dit('Les 200 aimants sont livrés : la ligne passe aux moteurs.');await camera(100,64,30);await sort(96,61,'moteur',0);await dit('',1);await camera(146,62,60,.5,.65);await attends(()=>avancePhase()>.93,60,3000);chapitre('bientôt');await attends(()=>P.phase.fin2,30,3000);chapitre('fin 2');
+  await dit('Les 200 aimants sont livrés : la ligne passe aux moteurs.');await camera(100,64,30);await sort(96,61,'moteur',0);await vide_();await dit('',1);await camera(146,62,60,.5,.65);await attends(()=>avancePhase()>.93,60,3000);chapitre('bientôt');await attends(()=>P.phase.fin2,30,3000);chapitre('fin 2');
   await dit('');await pause(4);if(fen)await lache();await camera(151,61,66,1.2,.5,4);await dit('La tour est ancrée. À toi de jouer.');note('messages : '+msgEl.textContent);note('FINI');
 }

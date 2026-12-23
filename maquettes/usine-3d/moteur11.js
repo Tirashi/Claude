@@ -477,7 +477,7 @@ function passeSonTour(a,c){const t=c.nb>0?c.sorte:c.sortie[0];return bras.some(o
 function libreSur(b){return !b.items.some(i=>Math.abs(i.p-.5)<ECART);}
 function deposer(a,it){const dst=cible(a,'av');if(!dst)return false;
   if(dst.type=='tapis'){if(!libreSur(dst))return false;it.p=.5;it.e=opp(dst.d);posItem(dst,it,_v);it.dec=it.m.position.clone().sub(_v);it.dt=1;dst.items.push(it);return true;}   // l'écart entre la pince et le tapis se résorbe en douceur
-  if(!accepte(dst,it.t))return false;oteItem(it.m);const T=TYPES[dst.t];if(T.entrepot||T.port||T.ascenseur)recoit(dst,it.t);else if(T.tampon){dst.sorte=it.t;dst.nb=(dst.nb||0)+1;}else dst.stock[it.t]=(dst.stock[it.t]||0)+1;if(!T.entrepot)note(dst,'e'+it.t,1);return true;}
+  const T=TYPES[dst.t];if(!accepte(dst,it.t)&&!(T.ascenseur&&surplus(it.t)))return false;oteItem(it.m);if(T.entrepot||T.port||T.ascenseur)recoit(dst,it.t);else if(T.tampon){dst.sorte=it.t;dst.nb=(dst.nb||0)+1;}else dst.stock[it.t]=(dst.stock[it.t]||0)+1;if(!T.entrepot)note(dst,'e'+it.t,1);return true;}
 const _pa=new THREE.Vector3(),_pb=new THREE.Vector3();
 function majBras(dt,vit){
   for(const a of bras){if(a.attend)continue;a.t+=dt*vit*REG.bras;let pose=POSE_HAUT,yaw=a.yaw,ouv=a.ouv;

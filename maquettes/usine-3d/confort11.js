@@ -26,7 +26,7 @@ function molette(e){if(!trace||!trace.rang)return false;const d=e.deltaY||e.delt
 let REGLAGE=null;
 const reglable=o=>!!o&&(o.type=='bat'?!!(TYPES[o.t].choix&&TYPES[o.t].choix.length>1):o.type=='bras'&&sortDuHangar(o));
 const accepteReglage=o=>reglable(o)&&!!REGLAGE&&(REGLAGE.r?o.type=='bat'&&TYPES[o.t].choix.includes(REGLAGE.r):o.type=='bras');
-const nomReglage=g=>g.r?REC1[g.r].nom:(g.p?nomItem(g.p).toLowerCase():'rien')+', garder '+(g.g==null?RESERVE:g.g);
+const nomReglage=g=>g.r?REC1[g.r].nom:(g.p?nomBas(g.p):'rien')+', garder '+(g.g==null?RESERVE:g.g);
 function prendReglage(o){if(!reglable(o)){message(o&&(o.type=='bat'||o.type=='bras')?'Rien à copier ici : il faut une machine à plusieurs recettes, ou un bras qui sort du hangar':'Vise une machine, puis K copie sa recette');return;}
   REGLAGE=o.type=='bat'?{r:o.rec}:{p:o.prend||null,g:o.reserve==null?null:o.reserve};choisir('reglage');}
 function fantomeReglage(){const o=new THREE.Group(),m=new THREE.Mesh(GT,MT[0]);m.visible=false;o.add(m);o.userData.zone=o.userData.fl=m;return o;}
@@ -51,4 +51,4 @@ function reglagesGroupe(L){let h='';const par={};for(const o of L)if(o.type=='ba
   for(const t in par){const l=par[t];h+=`<div data-gt="${t}"><h4>Recette : ${TYPES[t].nom} × ${l.length}</h4>${TYPES[t].choix.map(r=>{const n=l.filter(o=>o.rec==r).length;return boutonRecette(r,n==l.length).replace('</b>',n&&n<l.length?` (${n})</b>`:'</b>');}).join('')}</div>`;}
   const a=L.filter(o=>o.type=='bras'&&reglable(o));if(a.length)h+=`<h4>Pièce à sortir du hangar : Bras × ${a.length}</h4>`+MAT.map(t=>`<button class="recette${a.every(o=>o.prend==t)?' on':''}" data-gp="${t}">${ico(t)} ${nomItem(t)}</button>`).join('');return h;}
 selEl.addEventListener('pointerdown',e=>{if(!GROUPE.length)return;const b=e.target.closest('[data-r],[data-gp]');if(!b)return;e.preventDefault();const L=GROUPE.filter(o=>occupe.get(cle(o.x,o.z))==o),t=b.dataset.r&&b.closest('[data-gt]').dataset.gt;let n=0;
-  geste(()=>{for(const o of L){if(t?o.type=='bat'&&o.t==t:o.type=='bras'&&reglable(o)){n++;if(t)regle(o,b.dataset.r);else o.prend=b.dataset.gp;}}});prendGroupe(L);message(t?`${TYPES[t].nom} × ${n} : ${REC1[b.dataset.r].nom}`:`Bras × ${n} : ${nomItem(b.dataset.gp).toLowerCase()}`);});
+  geste(()=>{for(const o of L){if(t?o.type=='bat'&&o.t==t:o.type=='bras'&&reglable(o)){n++;if(t)regle(o,b.dataset.r);else o.prend=b.dataset.gp;}}});prendGroupe(L);message(t?`${TYPES[t].nom} × ${n} : ${REC1[b.dataset.r].nom}`:`Bras × ${n} : ${nomBas(b.dataset.gp)}`);});
