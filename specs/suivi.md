@@ -7,7 +7,8 @@ Décisions du 23/12 : trois modes gardés, tout ouvert dès le début, seuls les
 2e passe : murs, train et affichettes corrigés, maison de 4 pièces et 96 sortes (11 packs Kenney de plus), rendu et calcul allégés ; 169 images/s sur le PC de l'utilisateur ; marche un peu plus rapide.
 
 ## 23/12 : Bonshommes de neige
-Maquette jouable à trois décors, B Village choisie, puis jeu dans `bonhommes-de-neige/` (scène gardée, sons, menu, faire fondre), sur l'accueil en disquette, transfert `LUDO1-`, tests ; cache v222.
+Maquette jouable à trois décors, B Village choisie, puis jeu dans `bonhommes-de-neige/` (scène gardée, sons, menu, faire fondre), sur l'accueil en disquette, transfert `LUDO1-`, tests ; cache v222. Puis (v225) onze secrets qui donnent des décors à poser, album illustré avec devinettes, neuf tenues, bouton Photo, chien qui rapporte et bonshommes qui se vengent.
+Puis maquette 2 (heure réelle, Père Noël, surprises), nuit **A Lune** choisie, et programmation des huit idées validées d'un coup (ciel, Père Noël et cadeaux, surprises au hasard, météo, garde-robe, album) ; cache v223, sur main. Puis lot « géants et boules lancées » (cache v224).
 
 ## 09/12 : Mon journal, lot 1
 Annuler / refaire pour tout, tailles et pointes (stylo, crayon, feutre), sommaire en vignettes, date du jour, page en image (PNG), tourner la page en glissant ; lots 2 (maquette) et 3 notés dans [`journal.md`](journal.md) ; cache v203.

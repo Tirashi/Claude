@@ -45,6 +45,28 @@ const TESTS = {
     if (petite.b.length !== 1 || grosse.b.length !== 1) out.push('une grosse boule tient sur une petite');
     const nb = M.ents.length; sauver(); M.ents.length = 0; charger();
     if (M.ents.length !== nb || !M.ents.some(e => e.b.length === 2 && e.tenue)) out.push('scène mal reprise : ' + M.ents.length + ' au lieu de ' + nb);
+    // le ciel : toutes les heures, sans erreur, avec du jour à midi et de la nuit à 23 h
+    const { J, EV } = Neige, avant = J.h; J.reel = false; const nuit = h => { J.h = h; Neige.majHeure(); return J.pal.nuit; };
+    for (let h = 0; h < 24; h += .1) if (!(nuit(h) >= 0)) out.push('palette cassée à ' + h);
+    if (nuit(12) > 0 || nuit(23) < 1) out.push('jour et nuit inversés'); J.h = avant; J.reel = true; Neige.majHeure();
+    // la garde-robe : une tenue de cadeau reste fermée tant qu'elle n'est pas gagnée ; la tenue est gardée
+    const e = M.ents.find(e => e.b.length === 2), $ = id => document.getElementById(id); score.tenues.length = 0; Neige.habiller(e);
+    $('t-lutin').click(); if (e.tenue === 'lutin') out.push('tenue de cadeau portée sans être gagnée');
+    $('t-seau').click(); if (e.tenue !== 'seau') out.push('tenue non changée');
+    score.tenues.push('lunettes'); Neige.habiller(null); Neige.habiller(e); $('t-lunettes').click(); Neige.habiller(null);
+    // les secrets : chacun donne un décor une seule fois, gardé avec la scène ; coffre, album et décors se dessinent
+    const S = Object.keys(Neige.SECRETS); M.decors.length = 0; score.secrets = {}; for (const id of S) { if (!Neige.gagner(id, innerWidth * .5)) out.push('secret non gagné : ' + id); if (Neige.gagner(id, 9)) out.push('secret gagné deux fois : ' + id); }
+    for (let i = 0; i < 60; i++) avancer(M, 1 / 60); sauver(); M.decors.length = 0; const nE = M.ents.length; charger(); M.ents.length = nE; if (M.decors.length !== S.length) out.push('décors mal repris : ' + M.decors.length);
+    Neige.coffre(true); $('d-hibou').click(); if (M.decors.some(d => d.id === 'hibou')) out.push('décor non rangé'); Neige.coffre(false);
+    delete score.secrets.lune; Neige.album(true); if ($('pages').querySelectorAll('li').length !== S.length + Object.keys(Neige.SOUVENIRS).length) out.push('album incomplet'); Neige.album(false);
+    // six boules au plus ; une grosse boule lancée fort écroule le bonhomme, qui retrouve sa tenue une fois reconstruit
+    const garde = M.ents.slice(); M.ents.length = 0; const g = creer(M, innerWidth * .6, 50); for (const r of [42, 35, 29, 24, 20]) assembler(M, g, creer(M, innerWidth * .6, r)); g.tenue = 'haut'; g.teinte = '#2f7fc1';
+    const lancer = (r, v) => { const b = creer(M, g.x - 150, r); b.y = g.y - 60; b.etat = 'air'; b.lance = true; b.vx = v; for (let i = 0; i < 100; i++) avancer(M, 1 / 60); };
+    lancer(12, 700); if (g.b.length !== 6) out.push('une petite boule écroule un géant');
+    lancer(40, 1200); if (g.b.length !== 1 || M.garde.length !== 1) out.push('une grosse boule lancée fort ne fait rien');
+    const n1 = score.total, a = creer(M, innerWidth * .5, 40); assembler(M, a, creer(M, innerWidth * .5, 20)); if (a.tenue !== 'haut' || a.teinte !== '#2f7fc1' || score.total !== n1) out.push('tenue perdue après un écroulement');
+    M.ents.length = 0; M.ents.push(...garde); M.garde = []; M.chutes = []; sauver();
+    M.ents.length = 0; charger(); if (!M.ents.some(e => e.tenue === 'seau' && e.plus.includes('lunettes'))) out.push('tenue non sauvegardée');
     return out;
   }),
   'ecrase/index.html': async (p, D) => p.evaluate(D => {
@@ -289,7 +311,7 @@ const TESTS = {
   }, D),
   'index.html': async p => p.evaluate(() => {
     // des records dans plusieurs jeux, exportés en LUDO1-, effacés, puis réimportés
-    const recs = { 'temples.partie': { salle: 'C', arr: 'S', hp: 5, max: 6, cles: 0, boom: true, grandecle: false, pont: true, ouvertes: {}, salles: { A: { clear: true, coffre: true } }, vus: { A: 1, C: 1 }, fini: false }, 'tetris16.best': 1234, 'demineur.best': { moyen: 61000 }, 'demineur.jour': { 20261122: 90000 }, 'demineur.prairie': { score: 120, dist: 80 }, 'neige.v1': { total: 4, grand: 97 }, 'nurikabe.best': { 7: 61000 }, 'nurikabe.jour': { 20261128: 90000 }, 'codesecret.best': { N: 5040 }, 'codesecret.jour': { N20261128: 4030 }, 'queens16.best': { 6: 41000 }, 'sudoku.best': { '9-2': 300000 }, 'orbite.stars': { 3: 2 }, 'yams.best': 250, 'escadrille.best': { normal: 12 },
+    const recs = { 'temples.partie': { salle: 'C', arr: 'S', hp: 5, max: 6, cles: 0, boom: true, grandecle: false, pont: true, ouvertes: {}, salles: { A: { clear: true, coffre: true } }, vus: { A: 1, C: 1 }, fini: false }, 'tetris16.best': 1234, 'demineur.best': { moyen: 61000 }, 'demineur.jour': { 20261122: 90000 }, 'demineur.prairie': { score: 120, dist: 80 }, 'neige.v1': { total: 4, grand: 97, tenues: ['lutin', 'cape'], ciel: ['nuit'], lune: ['2026-12-24'], vus: { noel: '2026-12-24', chien: '2026-12-24' }, secrets: { lune: '2026-12-24' }, noels: 2 }, 'nurikabe.best': { 7: 61000 }, 'nurikabe.jour': { 20261128: 90000 }, 'codesecret.best': { N: 5040 }, 'codesecret.jour': { N20261128: 4030 }, 'queens16.best': { 6: 41000 }, 'sudoku.best': { '9-2': 300000 }, 'orbite.stars': { 3: 2 }, 'yams.best': 250, 'escadrille.best': { normal: 12 },
       'odyssee.stars': { '1-2': 3 }, 'journal.v1': { v: 1, books: [{ id: 'a1', t: 'Test', c: '#8b3a2f', x: 'cuir', items: [], pages: [{ paper: 'ligne', font: 'comic', fs: 22, html: '', md: '', expert: false, items: [], strokes: [] }], mod: 5 }], stamps: [], custom: [] }, 'nebula.best': 900, 'lunerover.stars': { 4: 3 }, 'amiral.best': { hard: 30 }, 'pontstellaire.best': { 9: 90000 },
       'amiral.palmares': { victoires: 3, normal: 1 }, 'amiral.daily': { 20261019: 24 }, 'magasinier.niveaux': { 0: { coups: 7, etoiles: 2 }, 13: { coups: 9, etoiles: 3 } },
       'magasinier.daily': { 20261020: 41 }, 'bannis.stats': { nuits: 3, record: 7, gagnees: 0, eclats: 61, kills: 58 }, 'strategieciel.record': { parties: 2, vagues: 5, victoires: 0 }, 'allees.cartes': { riviere: { semaines: 4, contents: 33 } }, 'allees.jour': { 20261128: { semaines: 2, contents: 12 } }, 'tankarena.best': 7, 'tankarena.stats': { parties: 4, victoires: 2, total: 19 }, 'tankarena.survie': { vague: 9, kills: 31, parties: 3 }, 'romet.machines': { foire: { t: [true, false, true, true, false, false], butin: 312, parties: 3 } }, 'capitaine.niveaux': { 2: { coups: 6, etoiles: 3 }, 15: { coups: 20, etoiles: 2 } }, 'capitaine.daily': { 20261021: 17 }, 'duche.best': 3120, 'duche.daily': { 20261020: 2800 },
