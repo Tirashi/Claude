@@ -2090,7 +2090,72 @@ def n_fission():
     dalles(6.2, 6.2, B)
     bouche(-3.5, 0, '-x', True, .5, ('a', 'bloc'))
 
+# ================================================================ ascenseur orbital, ébauche (23 × 23) : allure du 18/12 (station ronde, quatre quais, halo) ; cœur ouvert où l'on voit l'ancrage du câble et le grimpeur qu'on charge
+def n_ascenseur_bloc():
+    B = socleC(22.86, 22.86); J = 'sarcelle'; pi = math.pi; D4 = [pi / 4 + k * pi / 2 for k in range(4)]
+    dalles(21.6, 21.6, B, 2.2, .02)
+    R1, H1, RP = 6.4, 2.3, 1.95; Y2 = B + H1                                   # tambour, puits central
+    # A. tambour du bas percé d'un puits
+    secteur(0, 0, B, [(R1, 0), (R1, H1), (RP, H1), (RP, .02), (0.02, .02), (0.02, 0)], 0, 2 * pi - 1e-4, 'coque', 'tambour', 64)
+    AN = lambda y, r0, r1, h, m, nom: secteur(0, 0, y, [(r1, 0), (r1, h), (r0, h), (r0, 0)], .01, 2 * pi + .0099, m, nom, 64)      # anneau plein
+    AN(B, R1 - .1, R1 + .15, .25, 'graphite', 'jupeT'); AN(Y2 - .02, R1 - .3, R1 + .1, .16, 'graphite', 'corniche')
+    AN(B + 1.5, R1 - .05, R1 + .06, .14, J, 'bandeT')
+    AN(Y2 - .01, RP + .03, RP + .12, .04, 'lumBleu', 'margelle')
+    # B. fond du puits : massif d'ancrage, mâchoire du câble, quatre vérins qui le tendent
+    cyl(1.6, .1, 0, B + .02, 0, 'graphite', 40, 0, 'fondPuits'); tour([(1.1, 0), (1.1, .5), (.7, .8), (.7, 1.25), (0, 1.25)], 0, B + .1, 0, 'coqueF', 32, 'massifAncrage'); cyl(.8, .16, 0, B + 1.3, 0, 'orange', 28, 0, 'machoire')
+    for a in D4:
+        c, s = math.cos(a), math.sin(a); p, q = (1.42 * c, B + .1, 1.42 * s), (.78 * c, B + 1.4, .78 * s); m = tuple((u + v) / 2 for u, v in zip(p, q))
+        tube([p, m], .13, 'graphite', 'verin', 1); tube([m, q], .075, 'acierC', 'tigeVerin', 1)
+    # C. couronne du haut en quatre arcs, ouverte devant chaque quai ; baies turquoise
+    H2 = 1.1; g = pi / 11
+    for k in range(4):
+        a0, a1 = k * pi / 2 + g, (k + 1) * pi / 2 - g
+        secteur(0, 0, Y2 - .02, [(4.5, 0), (4.5, H2), (3.0, H2), (3.0, 0)], a0, a1, 'coque', 'couronne', 14); secteur(0, 0, Y2 + H2 - .1, [(4.6, 0), (4.6, .16), (2.9, .16), (2.9, 0)], a0 - .02, a1 + .02, 'graphite', 'toitCouronne', 14)
+        secteur(0, 0, Y2 + .44, [(4.54, 0), (4.54, .38), (4.4, .38), (4.4, 0)], a0 + .12, a1 - .12, 'lumBleu', 'baie', 12); secteur(0, 0, Y2 + .2, [(4.55, 0), (4.55, .12), (4.4, .12), (4.4, 0)], a0 + .01, a1 - .01, J, 'bandeCour', 14)
+    # D. quais : entrée du tapis, monte-charge, rail, chariot et sa caisse (vides Chariot0-3, Caisse0-3)
+    for k in range(4):
+        c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[k]; P = lambda u, v=0: (c * u - s * v, s * u + c * v)
+        def bx(u, y, lr, h, lt, m, nom, v=0, bev=0): x, z = P(u, v); return box(lt if s else lr, h, lr if s else lt, x, y, z, m, bev, nom)
+        bx(7.55, B, 3.1, 2.75, 3.0, 'coque', 'quai', bev=.1); bx(7.55, B + 2.73, 3.2, .16, 3.1, 'graphite', 'toitQuai'); bx(7.55, B + 1.95, 3.18, .16, 3.08, J, 'bandeQuai')
+        bx(5.95, Y2 - .02, 1.5, 1.6, 1.9, 'coque', 'monteCharge', bev=.05); bx(5.95, Y2 + 1.56, 1.6, .12, 2.0, 'graphite', 'toitMonte'); bx(5.19, Y2 + .02, .04, 1.25, 1.4, 'noir', 'porteMonte')
+        for v in (-.32, .32): bx(3.62, Y2 - .01, 3.1, .1, .09, 'acierC', 'rail', v)
+        ch = vide('Chariot%d' % k, *[P(5.75)[0], Y2 + .1, P(5.75)[1]]); enfant(bx(5.75, Y2 + .12, .8, .14, 1.0, 'graphite', 'chassisCh'), ch)
+        ca = vide('Caisse%d' % k, *[P(5.75)[0], Y2 + .26, P(5.75)[1]]); enfant(bx(5.75, Y2 + .26, .6, .55, .8, 'orange', 'caisse', bev=.03), ca)
+        bouche(*[round(v, 3) for v in P(11.5)], ('+x', '+z', '-x', '-z')[k], True, 2.4, None)
+    # E. grimpeur (vide Grimpeur) : deux coques autour du câble, galets, anneau récepteur d'énergie dessous
+    gr = vide('Grimpeur', 0, Y2 + .35, 0); G_ = lambda o: enfant(o, gr); y = Y2 + .35
+    for a in (0, pi):
+        G_(secteur(0, 0, y, [(.62, 0), (1.05, 0), (1.28, .25), (1.28, 1.75), (1.05, 2.15), (.62, 2.3)], a + .24, a + pi - .24, 'coque', 'coqueGr', 14))
+        for h in (.4, 1.5): G_(secteur(0, 0, y + h, [(1.33, 0), (1.33, .2), (1.1, .2), (1.1, 0)], a + .22, a + pi - .22, 'jaune', 'bandeGr', 14))
+        G_(secteur(0, 0, y + .8, [(1.31, 0), (1.31, .5), (1.1, .5), (1.1, 0)], a + .6, a + pi - .6, 'lumBleu', 'baieGr', 10))
+    for h in (.45, 1.15, 1.85):
+        for sx in (-1, 1): G_(cyl(.27, .3, sx * .72, y + h, -.15, 'graphite', 16, 0, 'galet', 'z'))
+    G_(secteur(0, 0, y - .14, [(1.42, 0), (1.42, .15), (.55, .15), (.55, 0)], 0, 2 * pi - 1e-4, 'graphite', 'recepteur', 32)); G_(tore(1.2, .06, 0, y - .14, 0, 'cyan', 32, 6, 'feuRecepteur'))
+    # F. phase 2 (vide Phase2) : contreforts ancrés dans la roche par des tirants
+    p2 = vide('Phase2', 0, B, 0)
+    for a in D4:
+        c, s = math.cos(a), math.sin(a); Q = lambda r, h, v=0: (c * r - s * v, B + h, s * r + c * v); E = lambda o: enfant(o, p2)
+        E(enveloppe([Q(r, h, v) for v in (-.7, .7) for r, h in ((6.0, 0), (6.0, 2.1), (6.7, 2.1), (9.9, .5), (9.9, 0))], 'coque', 'contrefort')); E(poutre(Q(10.0, .55), Q(6.35, 2.32), .7, .22, 'graphite', 'arete'))
+        E(box(1.7, .3, 2.2, c * 9.8, B, s * 9.8, 'graphite', .04, 'semelle', -a))
+        for v in (-.8, .8): E(cyl(.2, .5, c * 9.9 - s * v, B + .28, s * 9.9 + c * v, 'orange', 14, 0, 'tirant'))
+    # G. halo sur quatre piliers, dans l'axe des contreforts (rainure du jeu : rayon 6,45 à 7,65 de haut)
+    YH = 7.2
+    for k in range(4):                                                      # les piliers partent du toit des monte-charges, au-dessus de la porte des chariots
+        a = k * pi / 2; c, s = math.cos(a), math.sin(a)
+        box(.7, YH - Y2 - 1.6, .8, c * 5.95, Y2 + 1.67, s * 5.95, 'graphite', .04, 'pilier', -a); box(1.0, .4, 1.1, c * 5.95, Y2 + 1.67, s * 5.95, 'coque', .05, 'piedPilier', -a); box(1.1, 1.2, 1.3, c * 5.75, YH - .15, s * 5.75, 'coque', .08, 'noeudHalo', -a)
+    secteur(0, 0, YH, [(6.4, 0), (6.4, .2), (6.3, .2), (6.3, .7), (6.4, .7), (6.4, .9), (5.65, .9), (5.65, 0)], 0, 2 * pi - 1e-4, 'coque', 'halo', 72)
+    # H. phase 3 (vide Phase3) : tour de guidage du câble, tenue par quatre bras au halo
+    p3 = vide('Phase3', 0, Y2, 0); T_ = lambda o: enfant(o, p3); yg = YH + .15; yb = Y2 + H2 + .05
+    for k in range(4):
+        a = k * pi / 2; c, s = math.cos(a), math.sin(a); T_(poutre((1.75 * c, yg + .3, 1.75 * s), (5.3 * c, yg + .3, 5.3 * s), .34, .3, 'graphite', 'bras'))
+        for d in (-1, 1):                                                   # deux jambes de part et d'autre de chaque passage de chariot
+            u, w = a + d * (g + .1), a + d * .3; T_(poutre((3.5 * math.cos(u), yb, 3.5 * math.sin(u)), (1.8 * math.cos(w), yg + .1, 1.8 * math.sin(w)), .16, .16, 'coque', 'jambe')); T_(box(.5, .12, .4, 3.5 * math.cos(u), yb, 3.5 * math.sin(u), 'graphite', 0, 'piedJambe', -u))
+    T_(secteur(0, 0, yg, [(1.95, 0), (1.95, .6), (1.52, .6), (1.52, 0)], 0, 2 * pi - 1e-4, 'coque', 'anneauGuide', 36)); T_(secteur(0, 0, yg + .22, [(2.0, 0), (2.0, .16), (1.85, .16), (1.85, 0)], .05, 2 * pi + .049, J, 'bandeGuide', 36))
+    for sx in (-1, 1):
+        for sz in (-1, 1): hachures((sx * 10.9, sz * 10.8), (sx * 8.9, sz * 10.8), .3, B + .012, .4); hachures((sx * 10.8, sz * 10.6), (sx * 10.8, sz * 8.9), .3, B + .012, .4)
+
 MODELES = {
+    'ascenseur-bloc': (n_ascenseur_bloc, dict(taille=1024, relief=False, distance=3)),
     'fission': (n_fission, dict(taille=2048, relief=True)),
     'fission-bloc': (n_fission_bloc, dict(taille=1024, relief=False)),
     'geothermie': (n_geothermie, dict(taille=2048, relief=True)),
