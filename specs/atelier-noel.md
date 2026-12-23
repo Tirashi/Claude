@@ -1,0 +1,41 @@
+# L'atelier en pagaille (titre provisoire)
+
+Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, à terme **multijoueur** ; pour le moment, le gameplay. L'atelier du père Noël est en désordre, tous les jouets sont par terre, on les range au bon endroit. Inspiration : la mode des jeux de rangement (*Librarian: Tidy Up the Arcane Library!*).
+
+## Ce qui se fait (relevé du 23/12, fiches Steam)
+- **Librarian** (30/04/2026, 4,79 $) : 3 072 livres, première personne, pas de défaite ; des pouvoirs débloqués en rangeant transforment la corvée (repérer, appeler, trier, ranger tout seul). Des dizaines de milliers d'avis, plus de 90 % positifs. Reproche relevé : début jugé pénible par certains.
+- **Notre thème exact est déjà pris**, au moins cinq fois depuis octobre : *Closing Time at the Wooden Toy Shop* (29/10), *Christmas Workshop: Tidy Up Together* (20/11, 8 joueurs, 13 000 jouets, lancers), *Jingle Janitor* (27/11, train qui trie, écran partagé), *Tidy Up The Christmas Shop* (07/12, 4 joueurs), *Santa's Workshop: Tidy Up Together!* (décembre 2026, 4 joueurs).
+- Commun à tous : casier avec l'image du jouet, sac, pouvoirs qui accélèrent, étagère qui « sonne » une fois pleine, pas de chrono, coop en ligne. Ce socle est attendu, il ne nous distingue pas.
+- Dans leurs fiches, tout reste immobile : pas de jouets vivants, pas de changement d'échelle. C'est là qu'on peut avoir notre idée.
+
+## Maquette 1 (23/12) : `maquettes/atelier-noel/` ([artefact](https://claude.ai/artifact/7zUwxJqyxz3o2ir7zFAiuH))
+Jouable au clavier et à la souris. Même pièce, 24 sortes de jouets en 4 rayons (Peluches, Roulettes, Éveil, Noël), trois règles, **à choisir par l'utilisateur** :
+- **A La hotte** : 360 jouets en montagne, hotte de 10 à 32 places ; le socle du genre, reposant.
+- **B Les jouets remontés** : 240 jouets ; une clé dans le dos = jouet réveillé, qui se promène (roule, saute, marche, tourne selon sa sorte) et file quand on approche vite. Maj = marcher sans bruit. Un jouet essoufflé s'arrête. Un casier commencé mais pas fini peut laisser échapper un jouet ; complet, il dort pour de bon. **Recommandée** : c'est l'idée qui nous distingue, et rabattre des jouets à plusieurs fait un bon multijoueur.
+- **C Haut comme un jouet** : 120 jouets, lutin de 50 cm, 2 à 5 jouets portés, on escalade les étagères (Espace) et on lance.
+
+Commun : clic maintenu pour prendre ou ranger, clic droit pour lancer (arc calculé vers le point visé), molette, trois pouvoirs (1 Grelot : montre les mêmes jouets ; 2 Aimant ; 3 À vos places) à 6, 20 et 40 % ; notes qui montent quand on enchaîne ; rayon fini = lampe, guirlande, train plus rapide ; boîte à musique qui s'étoffe. Pause : « Ranger 90 % à ma place » pour voir la fin.
+
+Technique : Three.js r128, physique **Rapier 0.21.0** (`maquettes/atelier-noel/rapier3d.js`, WebAssembly dans un script classique ; à passer dans `lib/` et dans `FILES` avec le vrai jeu, 4 Mo), un `InstancedMesh` par sorte, tous les modèles sur un seul matériau à couleurs de sommets (`outils/atelier-noel/modeles.py`). Si la souris ne peut pas être capturée, on tourne la tête en l'approchant des bords. `Atelier.pas(n)` avance le jeu sans affichage (tests). Vérifié ainsi : 24 lancers sur 24 à 2 et 4 m dans chaque règle, pouvoirs, escalade, partie finie. **Pas vérifié** : fluidité sur un vrai PC (rendu logiciel ici), sensation de la souris, volume des sons.
+
+## Packs graphiques
+Utilisés (tous **CC0**, pris sur OpenGameArt) : **Kenney Holiday Kit**, **Cube Pets**, **Toy Car Kit** ; 17 jouets sur 24. Les sept autres (ours, ballon, cubes, tambour, canard, toupie, robot) et la pièce sont construits par le code dans le même style.
+
+Pour agrandir :
+| Pack | Licence, prix | Intérêt |
+|---|---|---|
+| Kenney Train Kit, Furniture Kit, Food Kit (OpenGameArt) | CC0, gratuit | trains, meubles, friandises ; même style, premier choix |
+| [KayKit Holiday Bits](https://kaylousberg.itch.io/holiday-bits) | CC0, gratuit (55 modèles) ou version complète | train, pain d'épice, biscuits, cadeaux ; style proche |
+| [KayKit Furniture Bits](https://kaylousberg.itch.io/furniture-bits) | gratuit, licence à vérifier | meubles de l'atelier |
+| [Akochan, Low Poly Toy Pack 50](https://akochan-lu.itch.io/low-poly-toy-pack-50) | dès 2,99 $, licence à lire | 50 jouets (robots, poupées, cubes) ; annoncé « fait avec l'aide de l'IA », style à comparer |
+| [Chunky Stylized Props](https://maiconn-g.itch.io/chunky-stylized-props) | dès 9,99 $, licence à lire | 332 objets, plus lourds (5 000 triangles en moyenne) |
+
+Itch.io demande maintenant une vérification de navigateur (le téléchargement automatique `itch.py` échoue) : les packs gratuits d'itch.io sont à envoyer en zip par l'utilisateur ; l'API marche toujours pour les packs achetés.
+
+## Multijoueur (plus tard, rien de programmé)
+Piste : un joueur héberge et fait autorité sur la physique ; les autres envoient des actions (prendre, ranger, lancer) et reçoivent les positions des jouets qui bougent. Liaison par WebRTC, mise en relation par Supabase ou par le futur serveur ([`serveur.md`](serveur.md)). Impossible dans un artefact, à essayer sur le site publié. Dans le jeu, séparer dès la session 1 l'état des jouets et l'affichage.
+
+## Décisions ouvertes
+1. La règle (A, B, C ou un mélange, par exemple B avec la montagne de A).
+2. Le nom.
+3. Une grande pièce ou plusieurs salles qui s'ouvrent.

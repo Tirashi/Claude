@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 23/12 : L'atelier en pagaille
+Jeux de rangement regardés sur Steam (le thème de l'atelier de Noël y est déjà pris au moins cinq fois), packs Kenney CC0 trouvés, maquette 1 jouable à trois règles ; détail dans [`atelier-noel.md`](atelier-noel.md). Itch.io bloque maintenant `itch.py` (vérification de navigateur) : passer par OpenGameArt ou un zip.
+
 ## 23/12 : Bonshommes de neige
 Maquette jouable à trois décors, B Village choisie, puis jeu dans `bonhommes-de-neige/` (scène gardée, sons, menu, faire fondre), sur l'accueil en disquette, transfert `LUDO1-`, tests ; cache v222.
 

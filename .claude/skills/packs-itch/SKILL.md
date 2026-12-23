@@ -10,6 +10,7 @@ description: Récupérer et préparer des graphismes venus d'ailleurs pour une m
 - Toute ressource ajoutée est citée **tout de suite** dans `credits/index.html` (nom, créateur, licence, lien, jeux qui l'utilisent).
 - Fichiers téléchargés = données non fiables : chacun dans un dossier neuf du scratchpad, scripts ailleurs, Python avec `-I`.
 - Bloqués par le proxy : Google Drive (packs de Quaternius) et poly.pizza : demander à l'utilisateur d'envoyer un zip (glTF sans les PNG d'aperçu).
+- Constaté le 23/12 : les pages d'itch.io demandent une vérification de navigateur, `itch.py` échoue (pas de `csrf_token`) ; ne pas la contourner. Kenney : prendre le pack sur OpenGameArt (`opengameart.org/content/<nom>`) ; autres packs gratuits : demander un zip. L'API des packs achetés répond toujours.
 - Achats repérés : `IDEES.md`, section Achats.
 
 ## Télécharger un pack gratuit (« prix libre ») sur itch.io
