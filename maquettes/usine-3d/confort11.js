@@ -4,7 +4,7 @@
 
 // ---------------------------------------------------------------- rangée
 const ECARTS={};let RANG_MAX=40;   // écart choisi par bâtiment, gardé d'une rangée à l'autre
-const enRangee=k=>k=='bras'||!!TYPES[k]&&!['poteau','port'].includes(k)&&!NOEUDS.includes(k);
+const enRangee=k=>k=='bras'||!!TYPES[k]&&!['poteau','port','conduite'].includes(k)&&!NOEUDS.includes(k);
 // les places de la rangée, le long du plus grand déplacement ; ok : on peut y poser
 function planRangee(){const [ox,oz,w,h]=coinOutil(outil,trace.x0,trace.z0),dx=trace.x1-trace.x0,dz=trace.z1-trace.z0,surX=Math.abs(dx)>=Math.abs(dz),e=ECARTS[outil]||0,pas_=(surX?w:h)+e,s=(surX?dx:dz)<0?-1:1,n=Math.min(RANG_MAX,Math.floor(Math.abs(surX?dx:dz)/pas_)+1),L=[];
   for(let i=0;i<n;i++){const x=ox+(surX?i*pas_*s:0),z=oz+(surX?0:i*pas_*s),libre=libreEmprise(x,z,w,h),gis_=!TYPES[outil]||!TYPES[outil].foreuse||surGisement(x,z,w,h)>=w*h/2;L.push({x,z,w,h,ok:libre&&gis_,gis:gis_});}

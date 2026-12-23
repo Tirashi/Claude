@@ -200,12 +200,12 @@ let GEO={};
 const VUS=new Set(),POOL={},NPOOL=5200;
 function meshItem(t){const m=new THREE.Object3D();m.t=t;VUS.add(m);return m;}
 function oteItem(m){VUS.delete(m);}
-function modeleItem(t){if(t=='fer'||t=='charbon'||t=='calcaire')return [GEO.pepite,GEO[t]];if(t=='lingot')return [GEO.lingot,GEO.lingotM];if(t=='beton')return [GEO.cube,GEO.betonM];if(t=='engrenage')return [GEO.eng,GEO.engM];if(t=='plaque')return [GEO.plaque,GEO.plaqueM];return [GEO.fiole,GEO.paqM];}
+function modeleItem(t){if(GEO.II[t])return GEO.II[t];if(t=='fer'||t=='charbon'||t=='calcaire')return [GEO.pepite,GEO[t]];if(t=='lingot')return [GEO.lingot,GEO.lingotM];if(t=='beton')return [GEO.cube,GEO.betonM];if(t=='engrenage')return [GEO.eng,GEO.engM];if(t=='plaque')return [GEO.plaque,GEO.plaqueM];return [GEO.fiole,GEO.paqM];}
 let HALOS;const _mh=new THREE.Matrix4();
-function dessineItems(){const n={};let nh=0;if(!HALOS){HALOS=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15,1.15).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:TEX_HALO,color:0xff7a5c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),600);HALOS.frustumCulled=false;HALOS.renderOrder=3;S.add(HALOS);}for(const m of VUS){const t=m.t;let P=POOL[t];if(!P){const [g,ma]=modeleItem(t);P=POOL[t]=new THREE.InstancedMesh(g,ma,NPOOL);P.castShadow=true;P.frustumCulled=false;S.add(P);}
+function dessineItems(){const n={};let nh=0;if(!HALOS){HALOS=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15,1.15).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:TEX_HALO,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),600);for(const t in PAQUETS)PAQUETS[t]=new THREE.Color(PAQUETS[t]);HALOS.frustumCulled=false;HALOS.renderOrder=3;S.add(HALOS);}for(const m of VUS){const t=m.t;let P=POOL[t];if(!P){const [g,ma]=modeleItem(t);P=POOL[t]=new THREE.InstancedMesh(g,ma,NPOOL);P.castShadow=true;P.frustumCulled=false;S.add(P);}
     const i=n[t]||0;if(i>=NPOOL)continue;m.updateMatrix();P.setMatrixAt(i,m.matrix);n[t]=i+1;
-    if(t=='paquet1'&&nh<600){const e=m.scale.x*(1+.12*Math.sin(temps*4+m.position.x*2+m.position.z*2));_mh.makeScale(e,1,e);_mh.setPosition(m.position.x,m.position.y+.14*m.scale.x,m.position.z);HALOS.setMatrixAt(nh++,_mh);}}
-  HALOS.count=nh;HALOS.instanceMatrix.needsUpdate=true;
+    if(PAQUETS[t]&&nh<600){HALOS.setColorAt(nh,PAQUETS[t]);const e=m.scale.x*(1+.12*Math.sin(temps*4+m.position.x*2+m.position.z*2));_mh.makeScale(e,1,e);_mh.setPosition(m.position.x,m.position.y+.14*m.scale.x,m.position.z);HALOS.setMatrixAt(nh++,_mh);}}
+  HALOS.count=nh;if(HALOS.instanceColor)HALOS.instanceColor.needsUpdate=true;HALOS.instanceMatrix.needsUpdate=true;
   for(const t in POOL){POOL[t].count=n[t]||0;POOL[t].instanceMatrix.needsUpdate=true;}}
 function prepareItems(){const M=(c,x)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,flatShading:true},x||{}));
   GEO.pepite=new THREE.DodecahedronGeometry(.15,0);GEO.pepite.scale(1,.8,1);{const c=clone('fk:cog-a');c.updateMatrixWorld(true);let g;c.traverse(o=>{if(o.isMesh&&!g){g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);}});g.computeBoundingBox();const v=g.boundingBox.getSize(new THREE.Vector3());g.center();const e=.36/Math.max(v.x,v.y,v.z);g.scale(e,e,e);GEO.eng=g;}GEO.fer=M(0x83432a);GEO.charbon=M(0x2b2b31,{roughness:.6});GEO.calcaire=M(0xe8e2d0);
@@ -214,11 +214,11 @@ function prepareItems(){const M=(c,x)=>new THREE.MeshStandardMaterial(Object.ass
   GEO.lingotM=M(0xada397,{roughness:.5,metalness:.15});
   {const tole=(w,h,l,x,y,z,ry)=>{const g=new THREE.BoxGeometry(w,h,l).toNonIndexed();if(ry)g.rotateY(ry);g.translate(x,y,z);return g;},L=[tole(.46,.028,.4,0,-.04,0,.06),tole(.46,.028,.4,0,0,0,-.05)];for(const x of [-.17,.17])for(const z of [-.14,.14])L.push(tole(.045,.03,.045,x,.02,z));GEO.plaque=colle(L);}GEO.plaqueM=M(0x86b7e2,{roughness:.35,metalness:.25});
   {const c=(a,b,h,y)=>{const g=new THREE.CylinderGeometry(a,b,h,6).toNonIndexed();g.translate(0,y,0);return g;};GEO.fiole=colle([c(.13,.15,.2,-.01),c(.09,.09,.09,.13)]);}
-  GEO.engM=M(0xe0a13a,{roughness:.45});GEO.cube=new THREE.BoxGeometry(.26,.22,.26);GEO.betonM=M(0x9c9c98);GEO.paqM=M(0xff5a48,{emissive:0xff3018,emissiveIntensity:.85});}
+  GEO.engM=M(0xe0a13a,{roughness:.45});GEO.cube=new THREE.BoxGeometry(.26,.22,.26);GEO.betonM=M(0x9c9c98);GEO.paqM=M(0xff5a48,{emissive:0xff3018,emissiveIntensity:.85});modelesPalier2(M);}
 function colle(L){const P=[];for(const g of L)P.push(...g.attributes.position.array);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;}
 
 // ---------------------------------------------------------------- tapis
-const VIT=1.5, ECART=.34, HT=.36;       // cases par seconde, écart entre marchandises, hauteur du tapis
+let VIT=1.5;const ECART=.34, HT=.36;       // cases par seconde, écart entre marchandises, hauteur du tapis
 const tapis=new Map();                  // case -> {x,z,d,items:[{t,p,e,m}],obj,forme}
 function poseTapis(x,z,d,attend){const k=cle(x,z);if(!terre(x,z))return null;effaceDecor(x,z);if(occupe.has(k))return null;
   const b={type:'tapis',x,z,d,items:[],obj:null,attend:!!attend};tapis.set(k,b);occupe.set(k,b);formes(x,z);return b;}
@@ -250,7 +250,7 @@ function modelePont(L){const o=new THREE.Group();const m=maille(pieceCourbee('po
   for(let c=1;c<L;c++)for(const z of [-.44,.44]){if(c>1&&c<L-1&&(c-1)%2)continue;cy(o,.055,monte(c,L)+.2,c-.5,0,z,CO.lilas,null,8);cy(o,.1,.06,c-.5,0,z,CO.jaune,null,8);}
   return o;}
 function posePont(x,z,d,L,attend){const dx=DX[d],dz=DZ[d],fin=[x+dx*(L-1),z+dz*(L-1)];for(const [a,b] of [[x,z],fin]){const o=occupe.get(cle(a,b));if(!terre(a,b)||o&&o.type!='arbre'&&(o.type!='tapis'||o.noeud))return null;}
-  for(let i=1;i<L-1;i++){const o=occupe.get(cle(x+dx*i,z+dz*i));if(o&&o.type!='arbre'&&o.type!='tapis')return null;effaceDecor(x+dx*i,z+dz*i);}
+  for(let i=1;i<L-1;i++){const o=occupe.get(cle(x+dx*i,z+dz*i));if(o&&o.type!='arbre'&&o.type!='tapis'&&o.t!='conduite')return null;effaceDecor(x+dx*i,z+dz*i);}
   effaceDecor(x,z);effaceDecor(...fin);const it=n=>({type:'tapis',noeud:n,x,z,d,items:[],obj:null,attend:!!attend});const a=it('pont'),b=it('pontB');b.x=fin[0];b.z=fin[1];a.long=L-1;a.vers=b;b.de=a;
   for(const q of [a,b]){const o=occupe.get(cle(q.x,q.z));if(o&&o.type=='tapis')demolir(o);tapis.set(cle(q.x,q.z),q);occupe.set(cle(q.x,q.z),q);}formes(a.x,a.z);formes(b.x,b.z);return a;}
 // carrefour vu de face (+z) : un capot sur quatre pieds, une flèche jaune par entrée, une bleue par sortie
@@ -420,9 +420,9 @@ function modeleBat(t,d){const T=TYPES[t];const o=new THREE.Group();const anim={}
   const g=new THREE.Group();g.add(o);o.rotation.y=[Math.PI,Math.PI/2,0,-Math.PI/2][d];g.userData=anim;return g;}
 // b.pret : terminé. Sinon, un petit élément attend d'être payé (b.attend), un grand est un chantier que les drones livrent.
 function poseBat(t,x,z,d,instant,opt){if(NOEUDS.includes(t))return poseNoeud(t,x,z,d,!instant);const [w,h]=emprise(t,d);const T=TYPES[t];
-  if(!libreEmprise(x,z,w,h))return null;if(T.foreuse&&surGisement(x,z,w,h)<w*h/2)return null;
+  if(t=='conduite'){d=0;const o=occupe.get(cle(x,z));if(!terre(x,z)||o&&o.type!='arbre')return null;}else if(!libreEmprise(x,z,w,h))return null;if(t=='pompe'&&!rive(x,z,d))return null;if(T.foreuse&&surGisement(x,z,w,h)<w*h/2)return null;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++)effaceDecor(x+i,z+j);
-  const b={type:'bat',t,x,z,d,w,h,stock:{},sortie:[],prog:0,actif:false,pret:!!instant,montee:instant?1:0,manque:'',k:1,recu:{},route:{},cout:COUTS[t]||{}};if(T.choix)b.rec=opt&&opt.rec||T.choix[0];
+  const b={type:'bat',t,x,z,d,w,h,stock:{},sortie:[],prog:0,actif:false,pret:!!instant,montee:instant?1:0,manque:'',k:1,recu:{},route:{},cout:COUTS[t]||{}};if(T.choix)b.rec=opt&&opt.rec||T.choix[0];if(opt&&opt.saut)b.saut=[...opt.saut];
   for(const [m,i,u,v] of CAILLOUX)if(u>x-.05&&u<x+w+.05&&v>z-.05&&v<z+h+.05){m.setMatrixAt(i,NUL);m.instanceMatrix.needsUpdate=true;}
   b.obj=modeleBat(t,d);const hp=T.nu?0:HPAD();b.obj.position.set(x+w/2,hp,z+h/2);S.add(b.obj);b.haut=boite(b.obj).max.y;
   if(T.foreuse){const c={};for(let j=0;j<h;j++)for(let i=0;i<w;i++){const g=gis.get(cle(x+i,z+j));if(g)c[g]=(c[g]||0)+1;}b.minerai=Object.keys(c).sort((a,e)=>c[e]-c[a])[0];}
@@ -462,7 +462,7 @@ function ik(f,h){ // f, h en cases depuis le pied du bras → angles épaule / c
 const POSE_HAUT=ik(.75,1.05),POSE_TAPIS=ik(1,.52),POSE_BAT=ik(1,.9);
 function cible(a,cote){const d=cote=='av'?a.d:opp(a.d);const o=occupe.get(cle(a.x+DX[d],a.z+DZ[d]));return o&&!o.attend?o:null;}
 function accepte(c,t){if(!c)return false;if(c.type=='tapis')return !c.noeud;if(c.type!='bat'||!c.pret)return false;
-  const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.labo)return t=='paquet1'&&(c.stock.paquet1||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;
+  const T=TYPES[c.t];if(T.entrepot||T.port||T.ascenseur)return veut(c,t);if(T.tampon)return (!c.sorte||c.sorte==t||!c.nb)&&(c.nb||0)<200;if(T.labo)return !!PAQUETS[t]&&(c.stock[t]||0)<8;if(T.centrale)return t=='charbon'&&(c.stock.charbon||0)<6;
   const E=recDe(c).entrees;if(E&&E[t])return (c.stock[t]||0)<E[t]*4;return false;}
 function prendre(a){const c=cible(a,'ar'),dst=cible(a,'av');if(!c||!dst||c.noeud)return null;
   if(c.type=='tapis'){for(let i=0;i<c.items.length;i++){const it=c.items[i];if(it.p>.25&&accepte(dst,it.t)&&(dst.type!='tapis'||libreSur(dst))){c.items.splice(i,1);return it;}}return null;}
@@ -557,7 +557,7 @@ const ecart=(b,x,z)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.z-z,0,z-b
 // deux emprises collées, ou séparées d'une case au plus
 const colles=(a,b)=>Math.max(a.x-b.x-b.w,b.x-a.x-a.w)<=1&&Math.max(a.z-b.z-b.h,b.z-a.z-a.h)<=1;
 // Un seul réseau par ensemble relié : poteau à poteau (12 cases), poteau à tout ce qu'il dessert (6 cases), et source à ce qui la touche.
-function majReseaux(){if(!RSALE)return;RSALE=false;const V=bats.filter(b=>b.pret&&(b.t=='poteau'||KW[b.t]||SOURCE[b.t])),L=V.filter(b=>b.t=='poteau');for(const c of [...FILS_G.children]){FILS_G.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+function majReseaux(){if(!RSALE)return;RSALE=false;ESALE=true;const V=bats.filter(b=>b.pret&&(b.t=='poteau'||KW[b.t]||SOURCE[b.t])),L=V.filter(b=>b.t=='poteau');for(const c of [...FILS_G.children]){FILS_G.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   const f=new Map(V.map(b=>[b,b])),rac=a=>{while(f.get(a)!=a)a=f.get(a);return a;},unit=(a,b)=>{a=rac(a);b=rac(b);if(a==b)return false;f.set(a,b);return true;};
   const E=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const d=Math.hypot(L[i].x-L[j].x,L[i].z-L[j].z);if(d<=LIEN)E.push([d,L[i],L[j]]);}E.sort((a,b)=>a[0]-b[0]);
   const T=[],dirs=new Map(L.map(b=>[b,[0,0]]));for(const [,A,B] of E){if(!unit(A,B))continue;T.push([A,B]);const a=2*Math.atan2(B.z-A.z,B.x-A.x);for(const q of [A,B]){const v=dirs.get(q);v[0]+=Math.cos(a);v[1]+=Math.sin(a);}}
@@ -579,11 +579,12 @@ function debitBat(b,k){const i=Math.floor(temps/5);if(b.fx0==null)return 0;const
 function compteFlux(t,n,sens){const i=Math.floor(temps/5),F=FLUX_T[t]=FLUX_T[t]||[];let e=F[F.length-1];if(!e||e.i!=i){F.push(e={i,p:0,c:0,h:0,l:0});if(F.length>13)F.shift();}e[sens]+=n;if(sens=='p')P.fait[t]=(P.fait[t]||0)+n;}
 function parMinute(t,sens){const i=Math.floor(temps/5),n=Math.max(2,Math.min(12,i-(P.debut||0)));let q=0;for(const e of FLUX_T[t]||[])if(e.i<i&&e.i>=i-n)q+=e[sens];return q*12/n;}
 function majBats(dt){majReseaux();for(const r of RESEAUX)r.offre=r.demande=0;
-  for(const b of bats){if(!b.pret||!b.net)continue;if(b.t=='eol')b.net.offre+=(SOURCE.eol+Math.sin(temps*.3+b.x)*.4)*BONUS.eol;else if(b.t=='solaire')b.net.offre+=SOURCE.solaire;else if(KW[b.t])b.net.demande+=b.actif||b.t=='foreuse'?KW[b.t]:.8;}
+  for(const b of bats){if(!b.pret||!b.net)continue;if(b.t=='eol')b.net.offre+=(SOURCE.eol+Math.sin(temps*.3+b.x)*.4)*BONUS.eol;else if(b.t=='solaire')b.net.offre+=SOURCE.solaire;else if(TYPES[b.t].centrale)b.net.offre+=b.feu>0?SOURCE[b.t]:0;else if(KW[b.t])b.net.demande+=b.actif||b.t=='foreuse'?KW[b.t]:.8;}
+  majEau(dt);
   energie={offre:0,demande:0,k:1};for(const r of RESEAUX){r.k=r.offre<=0?0:Math.min(1,r.offre/Math.max(.01,r.demande));energie.offre+=r.offre;energie.demande+=r.demande;}energie.k=energie.demande?Math.min(1,energie.offre/energie.demande):1;
   for(const b of bats){const T=TYPES[b.t],u=b.obj.userData;if(!b.pret){b.icone.visible=!T.nu&&attendMateriel(b);if(b.icone.visible){b.icone.material.map=ICT.attend;b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;}continue;}if(T.nu){b.icone.visible=false;continue;}
     const Q=recDe(b);let manque='';b.k=KW[b.t]?(b.net?b.net.k:0):1;const k=b.k;
-    if(u.pales)u.pales.rotation.x-=dt*2.2;if(SOURCE[b.t])b.actif=true;
+    if(u.pales)u.pales.rotation.x-=dt*2.2;if(T.centrale)manque=majCentrale(b,dt);else if(SOURCE[b.t])b.actif=true;if(b.t=='pompe'&&!b.rEau)manque='conduite';
     if(T.foreuse){const [x,z]=caseSortie(b),q=tapis.get(cle(x,z)),tp=q&&!q.attend?q:null;b.actif=!!tp&&k>.05;if(!tp)manque='sortie';
       if(b.actif){b.prog+=dt*k/2*BONUS.foreuse;if(b.prog>=1){if(placeSurTapis(tp,b.minerai,.15,opp(b.d)==tp.d?opp(tp.d):opp(b.d))){b.prog=0;compteFlux(b.minerai,1,'p');note(b,'p',1);}else{b.prog=1;b.actif=false;manque='plein';}}}
       if(b.actif&&rnd()<dt*2){const p=b.obj.position.clone();p.y=.25;p.x+=(rnd()-.5)*b.w;p.z+=(rnd()-.5)*b.h;emet(p,'#a89878',.4);}}
@@ -592,7 +593,7 @@ function majBats(dt){majReseaux();for(const r of RESEAUX)r.offre=r.demande=0;
       else if(b.prog>0||ok){if(k>.05){if(b.prog==0)for(const [t,n] of Object.entries(Q.entrees)){b.stock[t]-=n;compteFlux(t,n,'c');}b.prog+=dt*k/Q.duree;}b.actif=k>.05;
         if(b.prog>=1){b.prog=0;b.cycles=(b.cycles||0)+1;const n=Q.n||1;for(let i=0;i<n;i++)b.sortie.push(Q.sortie);compteFlux(Q.sortie,n,'p');note(b,'p',n);}}
       else{b.actif=false;manque=Object.entries(Q.entrees).filter(([t,n])=>(b.stock[t]||0)<n).map(e=>e[0])[0];}}
-    if(T.labo){const R_=P.rech;if(!R_.cours){b.actif=false;manque='recherche';}else if(b.prog>0||(b.stock.paquet1||0)>0){if(k>.05){if(b.prog==0){b.stock.paquet1--;compteFlux('paquet1',1,'c');}b.prog+=dt*k/6;}b.actif=k>.05;if(b.prog>=1){b.prog=0;note(b,'p',1);paquetEtudie();}}else{b.actif=false;manque='paquet1';}}
+    if(T.labo){const R_=P.rech;if(!R_.cours){b.actif=false;manque='recherche';}else{const pq=b.prog>0?b.paq||'paquet1':choisitPaquet(b);if(pq){if(k>.05){if(b.prog==0){b.paq=pq;b.stock[pq]--;compteFlux(pq,1,'c');}b.prog+=dt*k/6*BONUS.labo;}b.actif=k>.05;if(b.prog>=1){b.prog=0;note(b,'p',1);if(!paquetEtudie(pq))b.stock[pq]=(b.stock[pq]||0)+1;}}else{b.actif=false;manque=Object.keys(resteRech())[0]||'paquet1';}}}
     b.manque=KW[b.t]&&!b.net?'poteau':KW[b.t]&&k<=.05?'courant':manque;
     const m=b.manque,ic=!m?(KW[b.t]&&k<.6?ICT.energie:null):m=='poteau'?ICT.prise:m=='courant'?ICT.energie:m=='plein'?(vue.dist<60?ICT.plein:null):m=='sortie'?ICT.manque:ICT.manque;
     b.icone.visible=!!ic;if(ic){b.icone.material.map=ic;const e=tailleIcone();b.icone.scale.set(e,e,1);}b.icone.position.y=b.haut+.7+Math.sin(temps*3)*.08;if(T.tampon){b.actif=!!(b.nb&&(debitBat(b,'s')||debitBat(b,'e'+b.sorte)));majTas(b);}}
@@ -748,8 +749,9 @@ function majPort(b,u,dt){const k=portActif()?1:0;b.tPort=(b.tPort||0)+dt*k;const
     g.bras.rotation.y=a;const x=g.x-Math.sin(a)*R,z=g.z-Math.cos(a)*R;g.pince.position.set(x,y,z);g.cable.scale.y=(3.1*1.5+.1-y)/1.5+.05;
     const pris=p>=2.8&&p<11.5;const f=p<2.8?A:B;if(pris)g.charge.position.set(x,Math.max(0,y-bas),z);else g.charge.position.set(g.x-Math.sin(f)*R,p<2.8?ya:yb,g.z-Math.cos(f)*R);}}
 // fondations : le pied monte par tiers, puis les bras du halo ; la phase livrée, son segment s'allume et la tour sort de terre
-function majAscenseur(b,u,dt){const E=u.etapes,p=avancePhase(),fini=phaseFinie();E.pieds.forEach((g,i)=>g.visible=p>=(i+1)*.27);E.halo.forEach(g=>g.visible=p>=.95);for(const g of E.haut)g.visible=false;
+function majAscenseur(b,u,dt){const E=u.etapes,fini=phaseFinie(),p=fini?1:avancePhase();E.pieds.forEach((g,i)=>g.visible=p>=(i+1)*.27);E.halo.forEach(g=>g.visible=p>=.95);for(const g of E.haut)g.visible=false;
   u.halo6[0].emissiveIntensity=fini?.5+.35*Math.sin(temps*1.6):0;
+  if(P.phase.no)u.halo6[1].emissiveIntensity=P.phase.fin2?.5+.35*Math.sin(temps*1.6+1):avancePhase()*.3;
   b.tTour=fini?(b.tTour||0)+dt:0;E.tour.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tTour/1.6-i));g.visible=k>0;g.position.y=10.8+i*3.55-(1-lisse(k))*3.4;});}
 const VERT=new THREE.Color(0x4dff88),ORANGE=new THREE.Color(0xffa030),ROUGE=new THREE.Color(0xff4030);
 function majForeuse(b,u,dt){const F=u.foret,k=b.k,va=b.actif;b.regime=(b.regime||0)+((va?k:0)-(b.regime||0))*Math.min(1,dt*2);

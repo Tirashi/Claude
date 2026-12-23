@@ -28,9 +28,9 @@ selEl.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-g]');if
 
 // ---------------------------------------------------------------- relevé : positions relatives, réglages compris
 function releve(L){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const [x,z,w,h] of rects(L)){x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x+w);z1=Math.max(z1,z+h);}
-  return {w:x1-x0,h:z1-z0,L:L.map(o=>({k:genre(o),bat:o.type=='bat',x:o.x-x0,z:o.z-z0,w:o.w||1,h:o.h||1,d:o.d,L:o.vers?o.long+1:0,p:o.prend||null,g:o.reserve==null?null:o.reserve,r:o.rec||null,o}))};}
+  return {w:x1-x0,h:z1-z0,L:L.map(o=>({k:genre(o),bat:o.type=='bat',x:o.x-x0,z:o.z-z0,w:o.w||1,h:o.h||1,d:o.d,L:o.vers?o.long+1:0,p:o.prend||null,g:o.reserve==null?null:o.reserve,r:o.rec||null,j:o.saut?[...o.saut]:null,o}))};}
 // n quarts de tour dans le sens des aiguilles d'une montre
-function tourne(G,n){for(n=((n%4)+4)%4;n>0;n--)G={w:G.h,h:G.w,L:G.L.map(q=>({...q,x:G.h-q.z-q.h,z:q.x,w:q.h,h:q.w,d:(q.d+1)%4}))};return G;}
+function tourne(G,n){for(n=((n%4)+4)%4;n>0;n--)G={w:G.h,h:G.w,L:G.L.map(q=>({...q,x:G.h-q.z-q.h,z:q.x,w:q.h,h:q.w,d:q.k=='conduite'?0:(q.d+1)%4,j:q.j?[3,0,1,2].map(i=>q.j[i]):null}))};return G;}
 function prixGroupe(L){const k={};for(const q of L)for(const m in COUTS[q.k])k[m]=(k[m]||0)+COUTS[q.k][m];for(const m in k)k[m]=Math.ceil(k[m]);return coutHtml(k,1);}
 function courantTxt(G){let d=0,f=0;for(const q of G.L){d+=KW[q.k]||0;f+=SOURCE[q.k]||0;}return (d?`<div class="dl"><span>Courant demandé</span><b>${Math.round(d*10)/10} kW</b></div>`:'')+(f?`<div class="dl"><span>Courant fourni</span><b>${f} kW</b></div>`:'');}
 
@@ -59,7 +59,8 @@ function controle(G,ox,oz){const libres=new Set(DEPLACE?DEPLACE.L.flatMap(q=>q.o
   const occ_=(x,z)=>{const o=occupe.get(cle(x,z));return o&&o.type!='arbre'&&!libres.has(o)?o:null;},sous=new Set();for(const b of tapis.values())if(b.noeud=='pont'&&!libres.has(b))for(let i=1;i<b.long;i++)sous.add(cle(b.x+DX[b.d]*i,b.z+DZ[b.d]*i));
   for(const q of G.L){const x=ox+q.x,z=oz+q.z,la=occ_(x,z);if(la&&genre(la)==q.k&&la.x==x&&la.z==z&&(la.d==q.d||q.k=='poteau')&&(!q.L||la.long+1==q.L)){R_.deja.add(q);continue;}
     if(q.L){for(let i=0;i<q.L;i++){const a=x+DX[q.d]*i,c=z+DZ[q.d]*i,o=occ_(a,c),bout=!i||i==q.L-1;if(bout?!terre(a,c)||o:o&&o.type!='tapis')R_.rouge.push([a,c]);}continue;}
-    let mal=0;for(let j=0;j<q.h;j++)for(let i=0;i<q.w;i++)if(!terre(x+i,z+j)||occ_(x+i,z+j)||(q.bat||q.k=='bras')&&sous.has(cle(x+i,z+j))){mal=1;R_.rouge.push([x+i,z+j]);}
+    let mal=0;for(let j=0;j<q.h;j++)for(let i=0;i<q.w;i++)if(!terre(x+i,z+j)||occ_(x+i,z+j)||(q.bat&&q.k!='conduite'||q.k=='bras')&&sous.has(cle(x+i,z+j))){mal=1;R_.rouge.push([x+i,z+j]);}
+    if(!mal&&q.k=='pompe'&&!rive(x,z,q.d))R_.rouge.push([x+1,z+1]);
     if(!mal&&q.bat&&TYPES[q.k].foreuse&&surGisement(x,z,q.w,q.h)<q.w*q.h/2){R_.saute.add(q);for(let j=0;j<q.h;j++)for(let i=0;i<q.w;i++)R_.orange.push([x+i,z+j]);}}
   return R_;}
 function relieGroupe(G,ox,oz){if(!G.L.some(q=>KW[q.k])||G.L.some(q=>SOURCE[q.k]))return true;const V=bats.filter(b=>b.t=='poteau'&&!(DEPLACE&&DEPLACE.L.some(q=>q.o==b)));return G.L.some(q=>q.k=='poteau'?V.some(b=>Math.hypot(b.x-ox-q.x,b.z-oz-q.z)<=LIEN):KW[q.k]&&V.some(b=>ecart({x:ox+q.x,z:oz+q.z,w:q.w,h:q.h},b.x+.5,b.z+.5)<=DESSERT));}
@@ -69,7 +70,7 @@ function survolGroupe(x,z){const G=fantome.userData.G,[ox,oz]=coinGroupe(G,x,z),
   aCote(`<h4>${DEPLACE?'Déplacer':'Copie de'} ${unGroupe(G.L.length)}</h4>${C.rouge.length?al('La place est prise (en rouge)'):''}${C.saute.size?al(DEPLACE?'Une foreuse n\'aurait plus de gisement':'Sans gisement, laissé de côté : '+C.saute.size+' foreuse'+(C.saute.size>1?'s':'')):''}${relieGroupe(G,ox,oz)?'':al('Pas relié au courant')}${DEPLACE?'':`<div class="ligne">${prixGroupe(reste)}</div>`+courantTxt({L:reste})}<small>R : pivoter · clic : poser · Échap : ${DEPLACE?'annuler':'arrêter'}</small>`);}
 
 // ---------------------------------------------------------------- poser
-function reprend(o,de){for(const c of ['nb','sorte','ici','stock','sortie'])if(de[c]!=null)o[c]=de[c];}
+function reprend(o,de){for(const c of ['nb','sorte','ici','stock','sortie','feu'])if(de[c]!=null)o[c]=de[c];}
 function colleGroupe(x,z){const G=groupeEnMain(),[ox,oz]=coinGroupe(G,x,z),dep=DEPLACE;
   if(dep&&dep.L.some(q=>occupe.get(cle(q.o.x,q.o.z))!=q.o)){message('Le groupe a changé entre-temps : encadre-le de nouveau');choisir(null);return;}
   const C=controle(G,ox,oz);if(C.rouge.length){message('La place est prise, en rouge');return;}if(dep&&C.saute.size){message('Une foreuse n\'aurait plus de gisement sous elle');return;}

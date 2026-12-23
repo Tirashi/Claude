@@ -17,7 +17,7 @@ function gardePlan(){if(!plansOuverts()){message('Il faut d\'abord la recherche 
   setTimeout(()=>{const i=fenEl.querySelector('[data-nomplan="0"]');if(i){i.focus();i.select();}},60);}   // après le clic, qui reprend le focus
 // vue de dessus : les machines avec leur vignette, les tapis en gris, les bras et poteaux en points
 function dessinPlan(G){let s='';const r=(x,z,w,h,c)=>`<rect x="${x+.06}" y="${z+.06}" width="${w-.12}" height="${h-.12}" rx=".15" fill="${c}"/>`;
-  for(const q of G.L){if(q.k=='tapis'||q.k=='pont')for(let i=0;i<(q.L||1);i++)s+=r(q.x+(q.L?DX[q.d]*i:0),q.z+(q.L?DZ[q.d]*i:0),1,1,q.L?'#8fa3c4':'#6d7890');else if(NOEUDS.includes(q.k))s+=r(q.x,q.z,1,1,'#f6c445');else if(q.k=='bras')s+=r(q.x+.15,q.z+.15,.7,.7,'#ffd98a');else if(q.k=='poteau')s+=r(q.x+.25,q.z+.25,.5,.5,'#ff9a6a');
+  for(const q of G.L){if(q.k=='tapis'||q.k=='pont')for(let i=0;i<(q.L||1);i++)s+=r(q.x+(q.L?DX[q.d]*i:0),q.z+(q.L?DZ[q.d]*i:0),1,1,q.L?'#8fa3c4':'#6d7890');else if(NOEUDS.includes(q.k))s+=r(q.x,q.z,1,1,'#f6c445');else if(q.k=='bras')s+=r(q.x+.15,q.z+.15,.7,.7,'#ffd98a');else if(q.k=='conduite')s+=r(q.x+.2,q.z+.2,.6,.6,'#5f9be8');else if(q.k=='poteau')s+=r(q.x+.25,q.z+.25,.5,.5,'#ff9a6a');
     else{const c=Math.min(q.w,q.h);s+=r(q.x,q.z,q.w,q.h,'#4a566c')+`<image href="${VIGN[q.k]}" x="${q.x+(q.w-c)/2}" y="${q.z+(q.h-c)/2}" width="${c}" height="${c}"/>`;}}
   return `<svg class="dessin" viewBox="-.5 -.5 ${G.w+1} ${G.h+1}">${s}</svg>`;}
 function fenPlans(){let h='<h2>Plans</h2>';if(!plansOuverts())return h+'<p>La bibliothèque de plans s\'ouvre avec la recherche « Plans », à la fin du palier 1.</p>';
