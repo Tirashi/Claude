@@ -1838,7 +1838,98 @@ def n_geothermie_bloc():
     for k in range(3): x = gx - .22 + k * .22; cyl(.045, .3, x, B + .61, gz, 'cuivre', 10, 0, 'borneTr'); box(.6, .3, .1, 1.6, B + .9, tz + .37, 'graphite', .01, 'boiteBornes') if k == 0 else None; conduite([(x, B + .88, gz), (x, B + 1.05, gz), (x, B + 1.05, tz + .4)], .018, 'noir', 'cableTr')
     dalles(4.3, 4.3, B)
 
+# ================================================================ fission, ébauche (7 × 7) : enceinte à tranche vitrée (piscine du cœur, barres de contrôle, générateurs de vapeur), turbine, tour
+PAL.update(coeurB=('#2f9cff', .3, 0, '#3fb4ff', 5.))
+
+def secteur(cx, cz, y0, profil, a0, a1, m, nom, n=24):
+    """profil fermé [(rayon, hauteur), ...] tourné de a0 à a1 (radians, 0 = droite, pi/2 = devant), bouts fermés"""
+    import bmesh
+    bm = bmesh.new(); R = []
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n; R.append([bm.verts.new(G(cx + r * math.cos(a), y0 + h, cz + r * math.sin(a))) for r, h in profil])
+    k = len(profil)
+    for A, C in zip(R, R[1:]):
+        for j in range(k): bm.faces.new((A[j], A[(j + 1) % k], C[(j + 1) % k], C[j]))
+    bm.faces.new(R[0]); bm.faces.new(list(reversed(R[-1]))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return obj_bm(bm, nom, m)
+
+def n_fission_bloc():
+    B = socleC(6.86, 6.86); J = 'jaune'; rd = math.radians
+    # A. combustible : le tapis entre dans un petit bâtiment, un conduit de transfert le mène à l'enceinte
+    box(.92, 1.05, 1.45, -2.54, B, 0, 'coque', .02, 'halleComb'); box(.97, .1, 1.51, -2.545, B + .8, 0, J, 0, 'bandeComb')
+    cx, cz, R, H = -.65, -.55, 1.38, 1.75
+    box(.7, .34, .4, -2.0, B + .3, -.35, 'graphite', 0, 'transfert')
+    # B. enceinte : béton sur les deux tiers, tranche vitrée devant à droite, dôme compris
+    dome = lambda r, e: [(max(.02, (r - e) * math.cos(t)), H + (r - e) * .72 * math.sin(t)) for t in [k * math.pi / 16 for k in range(9)]]
+    a0, a1 = rd(8), rd(118)
+    secteur(cx, cz, B, [(R, 0)] + dome(R, 0) + dome(R, .13)[::-1] + [(R - .13, 0)], a1, a0 + 2 * math.pi, 'coque', 'enceinte', 34)
+    secteur(cx, cz, B + H - .1, [(R + .04, 0), (R + .04, .16), (R - .02, .16), (R - .02, 0)], a1 + .015, a0 + 2 * math.pi - .015, J, 'bandeEnc', 34)
+    secteur(cx, cz, B, [(R + .06, 0), (R + .06, .16), (R - .13, .16), (R - .13, 0)], a0, a1, 'graphite', 'seuil', 14)
+    g = vide('Verriere', cx, B + .16, cz)
+    enfant(secteur(cx, cz, B, [(R - .04, .16)] + dome(R, .04) + dome(R, .055)[::-1] + [(R - .055, .16)], a0 + .01, a1 - .01, 'vitre', 'verre', 16), g)
+    for k in range(5):
+        a = a0 + (a1 - a0) * k / 4; P = [(R, 0)] + dome(R, .02); tube([(cx + r * math.cos(a), B + h, cz + r * math.sin(a)) for r, h in P], .04, 'graphite', 'arete', 1)
+    secteur(cx, cz, B + H - .03, [(R + .02, 0), (R + .02, .06), (R - .08, .06), (R - .08, 0)], a0, a1, 'graphite', 'lisse', 14)
+    # C. piscine du cœur (lueur bleue), assemblages, barres de contrôle (vide Barres : monte = plus de puissance), portique
+    qx, qz = cx + .2, cz + .3; yq = B + .62
+    tour([(.6, 0), (.6, .62), (.66, .62), (.66, .72), (.52, .72), (.52, .56), (0, .56)], qx, B, qz, 'coque', 28, 'cuve'); tore(.6, .035, qx, B + .72, qz, J, 28, 6, 'levreCuve')
+    cyl(.52, .02, qx, yq, qz, 'coeurB', 28, 0, 'eauCoeur')
+    vide('LueurCoeur', qx, yq + .3, qz)
+    b = vide('Barres', qx, B + 1.3, qz); W = lambda o: enfant(o, b)
+    for i in range(-1, 2):
+        for j in range(-1, 2):
+            x, z = qx + i * .23, qz + j * .23; box(.15, .1, .15, x, yq - .02, z, 'graphite', 0, 'assemblage'); W(cyl(.03, .85, x, B + .6, z, 'acierC', 8, 0, 'barre'))
+    W(box(.64, .08, .64, qx, B + 1.4, qz, 'graphite', .01, 'araignee')); W(box(.7, .05, .2, qx, B + 1.48, qz, J, 0, 'traverseBarres'))
+    for s in (-1, 1): cyl(.035, 1.75, qx + s * .5 * .72, B + .7, qz - s * .5 * .72, 'acierC', 10, 0, 'guide')
+    # D. deux générateurs de vapeur dans l'enceinte ; l'eau du cœur y monte (orange), la vapeur en sort
+    G1, G2 = (cx - .72, cz - .1), (cx + .62, cz - .62)
+    for x, z in (G1, G2):
+        tour([(.2, 0), (.2, .85), (.27, 1.05), (.27, 1.55), (.12, 1.75), (0, 1.75)], x, B, z, 'coque', 20, 'genVap'); cyl(.28, .1, x, B + 1.25, z, J, 20, 0, 'bandeGV')
+    conduite([(qx - .55, B + .4, qz - .1), (G1[0], B + .4, qz - .1), (G1[0], B + .4, G1[1] + .18)], .07, 'orange', 'boucle1'); conduite([(qx + .2, B + .4, qz - .55), (qx + .2, B + .4, G2[1]), (G2[0] - .18, B + .4, G2[1])], .07, 'orange', 'boucle2')
+    yv = B + 1.95; tz = 1.15
+    conduite(arrondi([(G2[0], B + 1.7, G2[1]), (G2[0], yv, G2[1]), (1.0, yv, G2[1]), (1.0, yv, tz), (1.0, B + 1.5, tz)], .2), .11, 'coque', 'vapeur')
+    # E. turbine sur son condenseur : corps haute pression, corps basse pression vitré (vide Turbine), alternateur
+    ty = B + 1.12
+    box(2.65, .55, 1.25, 1.8, B, tz, 'coqueF', .02, 'condenseur'); box(2.7, .08, 1.3, 1.8, B + .54, tz, 'graphite', 0, 'tableTurb')
+    box(.62, .78, .8, 1.0, B + .61, tz, 'coque', .05, 'corpsHP'); box(.66, .09, .84, 1.0, B + 1.1, tz, J, 0, 'bandeHP')
+    box(1.02, .4, 1.1, 1.86, B + .61, tz, 'coque', .02, 'carterBP'); box(1.06, .07, 1.16, 1.86, B + .98, tz, J, 0, 'bandeBP')
+    t = vide('Turbine', 1.86, ty, tz); X = lambda o: enfant(o, t)
+    X(cyl(.075, 1.25, 1.3, ty, tz, 'acierC', 14, 0, 'arbre', 'x'))
+    for k in range(6):                                                      # double flux : les roues grandissent du milieu vers les bouts
+        r = (.46, .38, .3, .3, .38, .46)[k]; x = 1.46 + k * .16
+        X(cyl(r * .72, .06, x - .03, ty, tz, 'graphite', 20, 0, 'disque', 'x'))
+        for j in range(16): a = j * math.pi / 8; X(poutre((x, ty + r * .7 * math.cos(a), tz + r * .7 * math.sin(a)), (x, ty + r * math.cos(a), tz + r * math.sin(a)), .07, .05, 'acierC', 'aube'))
+    A = [(B + 1.04, tz - .54), (B + 1.35, tz - .52), (B + 1.58, tz - .38), (B + 1.7, tz - .16), (B + 1.7, tz + .16), (B + 1.58, tz + .38), (B + 1.35, tz + .52), (B + 1.04, tz + .54)]
+    for x in (1.38, 1.86, 2.34): tube([(x, y, z) for y, z in A], .032, 'graphite', 'arceau', 1)
+    for x in (1.62, 2.1):
+        for p, q in zip(A, A[1:]): enfant(ailette(x, .42, p, q, .012, 'vitre', 'verreT'), g)
+    cyl(.4, .6, 2.48, ty, tz, 'coque', 26, .03, 'alternateur', 'x'); cyl(.415, .12, 2.7, ty, tz, J, 26, 0, 'bandeAlt', 'x'); box(.55, .22, .6, 2.78, B + .61, tz, 'graphite', .01, 'berceauAlt')
+    # F. tour de refroidissement sur pieds, bassin ; eau tiède (bague orange) vers la tour, eau froide (bleu) par les pompes vers le condenseur
+    rx, rz, R0 = 1.95, -1.95, 1.25; yt = B + .4
+    secteur(rx, rz, yt, [(R0, 0), (R0 * .84, .7), (R0 * .68, 1.6), (R0 * .64, 2.1), (R0 * .7, 2.8), (R0 * .64, 2.8), (R0 * .58, 2.1), (R0 * .62, 1.6), (R0 * .78, .7), (R0 * .94, 0)], 0, 2 * math.pi, 'coque', 'tourRef', 36)
+    tore(R0 * .67, .06, rx, yt + 2.4, rz, J, 36, 6, 'bandeTour')
+    tour([(R0 + .06, 0), (R0 + .06, .2), (R0 - .04, .2), (R0 - .04, .12), (0, .12)], rx, B, rz, 'graphite', 32, 'bassin'); cyl(R0 - .05, .04, rx, B + .12, rz, 'eau', 32, 0, 'eauBassin')
+    for k in range(14):
+        a, c = k / 14 * 2 * math.pi, (k + .5) / 14 * 2 * math.pi; r = R0 - .06
+        poutre((rx + r * math.cos(a), B + .15, rz + r * math.sin(a)), (rx + r * math.cos(c), yt + .03, rz + r * math.sin(c)), .06, .06, 'coqueF', 'piedTour'); poutre((rx + r * math.cos(c), yt + .03, rz + r * math.sin(c)), (rx + r * math.cos(a + 2 * math.pi / 14), B + .15, rz + r * math.sin(a + 2 * math.pi / 14)), .06, .06, 'coqueF', 'piedTour')
+    vide('FumeeV', rx, yt + 2.85, rz)
+    conduite(arrondi([(1.35, B + .32, tz - .61), (1.35, B + .32, -.12), (1.35, B + 1.0, -.12), (1.35, B + 1.0, -1.12)], .16), .1, 'coque', 'eauTiede'); cyl(.115, .08, 1.35, B + .6, -.12, 'orange', 18, 0, 'bagueTiede')
+    ex, ez = 2.4, -.2
+    box(.9, .1, .62, ex, B, ez, 'graphite', 0, 'dallePompes')
+    for s in (-1, 1): cyl(.15, .2, ex + s * .22, B + .1, ez, 'bleu', 18, 0, 'pompe'); cyl(.11, .34, ex + s * .22, B + .3, ez, 'coqueF', 16, 0, 'moteurPompe'); conduite([(ex + s * .22, B + .18, rz + R0 - .02), (ex + s * .22, B + .18, tz - .61)], .065, 'bleu', 'eauFroide')
+    arrivee(3.43, ez, ex + .3, 'arriveeEau', vanne=False)
+    # G. l'eau condensée repart vers l'enceinte (bleu)
+    conduite(arrondi([(.485, B + .2, 1.35), (.05, B + .2, 1.35), (.05, B + .2, .35)], .14), .06, 'bleu', 'retourEau')
+    # H. transformateurs, câbles de l'alternateur ; salle de commande
+    gx, gz = 2.55, 2.75
+    box(1.1, .6, .55, gx, B, gz, 'coqueF', .02, 'transfo'); box(.7, .3, .14, 2.72, B + 1.0, tz + .4, 'graphite', .01, 'boiteBornes')
+    for k in range(3): x = gx - .1 + k * .25; cyl(.045, .3, x, B + .59, gz, 'cuivre', 10, 0, 'borneTr'); conduite(arrondi([(x, B + .87, gz), (x, B + 1.15, gz), (x, B + 1.15, tz + .45)], .12, 3), .018, 'noir', 'cableTr')
+    box(1.7, .85, 1.15, -2.2, B, 2.35, 'coque', .02, 'salleCommande'); box(1.76, .1, 1.21, -2.2, B + .62, 2.35, J, 0, 'bandeCommande'); box(1.3, .24, .03, -2.2, B + .32, 2.93, 'cyan', 0, 'baieCommande'); box(1.4, .08, .9, -2.2, B + .84, 2.35, 'graphite', 0, 'toitCommande')
+    dalles(6.2, 6.2, B)
+    bouche(-3.5, 0, '-x', True, .5, ('combustible', 'bloc'))
+
 MODELES = {
+    'fission-bloc': (n_fission_bloc, dict(taille=1024, relief=False)),
     'geothermie': (n_geothermie, dict(taille=2048, relief=True)),
     'geothermie-bloc': (n_geothermie_bloc, dict(taille=1024, relief=False)),
     'fourarc': (n_fourarc, dict(taille=2048, relief=True)),
