@@ -18,27 +18,43 @@
 <canvas id="c" aria-label="Jeu de neige"></canvas>
 <p id="aide" aria-live="polite"></p>
 <button id="b-menu" aria-label="Menu"><i></i><i></i><i></i></button>
-<section id="garde-robe" aria-label="Garde-robe" hidden>
+<section id="garde-robe" class="feuille" aria-label="Garde-robe" hidden>
   <p id="note" aria-live="polite" hidden></p>
-  <div id="vetements"></div>
+  <div id="vetements" class="tuiles"></div>
   <div class="rang"><div id="couleurs"></div><button id="b-habille" class="fort">Terminé</button></div>
 </section>
+<section id="coffre" class="feuille" aria-label="Décors" hidden>
+  <p id="indice" aria-live="polite"></p>
+  <div id="decors" class="tuiles"></div>
+  <button id="b-coffre-fin" class="fort">Terminé</button>
+</section>
+<div id="eclair"></div>
 <div id="voile" hidden>
   <section id="menu" role="dialog" aria-label="Menu">
     <h1>Bonshommes de neige</h1>
     <p id="compte"></p>
     <button id="b-jouer" class="fort">Continuer</button>
-    <button id="b-album">Souvenirs</button>
+    <button id="b-album">Album</button>
+    <button id="b-coffre">Décors</button>
+    <button id="b-photo">Photo</button>
     <button id="b-son">Son : oui</button>
     <button id="b-raz">Tout effacer</button>
     <a href="../index.html" class="ludo-retour">Retour à la Ludothèque</a>
   </section>
-  <section id="album" role="dialog" aria-label="Souvenirs" hidden>
-    <h2>Souvenirs</h2>
-    <ul id="souvenirs"></ul>
+  <section id="album" role="dialog" aria-label="Album" hidden>
+    <h2>Album</h2>
+    <div id="pages"></div>
     <button id="b-album-fin" class="fort">Retour</button>
   </section>
+  <section id="photo" role="dialog" aria-label="Photo" hidden>
+    <img id="cliche" alt="Photo du village">
+    <p id="mot-photo"></p>
+    <button id="b-envoyer" class="fort">Envoyer</button>
+    <a id="b-garder" download="village-de-neige.jpg">Enregistrer</a>
+    <button id="b-photo-fin">Retour</button>
+  </section>
 </div>
+<script src="dessins.js"></script>
 <script src="jeu.js"></script>
 <script>
 /* Ludothèque : mode hors connexion. Pas de bouton « ◀ MENU » ajouté par-dessus le jeu :

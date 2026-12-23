@@ -51,8 +51,8 @@ Dans le jeu :
   - boule d'au moins un tiers du ventre et lancée fort : il s'écroule ; sa tenue attend (`M.garde`, sauvegardé) et revient au prochain bonhomme bâti, qui n'est pas compté comme nouveau.
 - Souvenirs ajoutés : « Un géant de six boules », « La grande dégringolade ».
 
-## Lots suivants (à ne pas oublier)
-**Lot A, les secrets du village** (l'utilisateur aime beaucoup l'idée de petits décors à débloquer, 23/12 ; « toquer à la porte » et « cliquer sur la lune » sont de lui, le reste est proposé, à valider). Chaque secret donne un décor à poser et déplacer, gardé dans un coffre :
+## Secrets, tenues, photo et chien (23/12, v225, « fait tout »)
+**Lot A, les secrets du village** (l'utilisateur aime beaucoup l'idée de petits décors à débloquer, 23/12 ; « toquer à la porte » et « cliquer sur la lune » sont de lui, le reste est proposé, validé). Chaque secret donne un décor à poser et déplacer (bas de l'écran = rangé), repris dans la feuille **Décors** du menu :
 | Secret | Ce qui se passe | Décor gagné |
 |---|---|---|
 | Toquer trois fois à la porte du chalet | la lumière bouge, un lutin ouvre et râle | lanterne |
@@ -67,8 +67,12 @@ Dans le jeu :
 | Réunir cinq bonshommes | ils chantent | feu de camp |
 | Bâtir un géant de six boules | drapeau planté au sommet | toise géante |
 
-Indices : dans l'album, une ligne « ? » par secret avec une petite devinette, pour ne pas devoir tout toucher au hasard.
+L'**album** est illustré : une vignette dessinée par secret et par souvenir, une devinette pour chaque secret pas encore trouvé (et le compte pour la lune et le ciel). La même devinette s'affiche en touchant un « ? » de la feuille Décors.
 
-**Lot B, les tenues** : couronne (géant de cinq boules), bois de renne (Père Noël vu cinq fois), chapeau de sorcier, bonnet péruvien, nœud papillon, moustache, pipe, balai, cape.
+Gestes : l'étoile filante, le hibou, le renard et le chien réagissent dès l'appui ; porte, lune, sapins et décors seulement au relâcher sans avoir glissé, pour ne pas gêner le roulage. Les bonshommes passent avant les décors. La toise s'allonge avec le plus grand bonhomme. L'étoile lâchée près du petit sapin se pose à sa cime. Une fois la lanterne gagnée, toquer donne un cadeau par jour.
 
-**Lot C** : bouton photo (image à enregistrer ou à envoyer), chien qui rapporte les boules, bataille (un bonhomme touché renvoie une boule qui s'écrase sur l'écran).
+**Lot B, les tenues** : couronne (géant de cinq boules), bois de renne (Père Noël vu cinq fois) ; chapeau de sorcier, bonnet péruvien, nœud papillon, moustache, pipe à bulles, balai et cape dans les cadeaux.
+
+**Lot C** : bouton Photo (cadre blanc daté, à envoyer ou à enregistrer), chien qui rapporte les petites boules lancées, bataille (un bonhomme touché renvoie une boule qui s'écrase sur l'écran). Deux souvenirs de plus : `chien`, `bataille`.
+
+Pas essayé sur un vrai téléphone : sons, fluidité, envoi de la photo.

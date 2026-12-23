@@ -82,6 +82,7 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-23", "maj", "bonhommes-de-neige", "Le village de Bonshommes de neige cache onze secrets : chacun donne un décor à poser où tu veux. L'album illustré garde tout et souffle des indices. Et aussi : neuf nouvelles tenues, un chien qui rapporte les boules, des bonshommes qui se vengent et un bouton Photo."],
   ["2026-12-23", "maj", "bonhommes-de-neige", "Bonshommes de neige : empile jusqu'à six boules pour bâtir un géant qui se balance, et lance des boules d'un geste vif. Une petite fait voler le chapeau, une grosse fait tout écrouler ; reconstruis le bonhomme et il retrouve sa tenue."],
   ["2026-12-23", "maj", "bonhommes-de-neige", "Bonshommes de neige suit maintenant la vraie heure : aube, jour, crépuscule et nuit étoilée. La nuit, guette le Père Noël devant la lune et les cadeaux qu'il laisse tomber. Touche un bonhomme pour changer sa tenue, et retrouve tes surprises dans l'album de souvenirs."],
   ["2026-12-23", "neuf", "bonhommes-de-neige", "Nouveau : Bonshommes de neige. Il neige sur le village : roule une boule qui grossit, attrape-la et pose-la sur une plus grosse pour faire un bonhomme de neige. Il garde la forme de tes boules, te suit des yeux, et la scène reste là jusqu'à ta prochaine visite."],
