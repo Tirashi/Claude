@@ -2,6 +2,9 @@
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
+  {id:'avalider',nom:'À valider',l:[
+    ['port-bloc','Terminal du port (ébauche)','14 × 10','Ébauche du 24/12, seulement les volumes et le mouvement. Les pièces du contrat entrent par les quatre trappes côté terre et tombent sur un tapis qui les rassemble au milieu. L\'empoteuse jaune les pousse dans un conteneur ouvert. Plein, il roule jusque sous la grue, qui le prend, avance sur ses rails, le sort au-dessus de l\'eau et le pose sur le pont. À gauche, les conteneurs vides attendent sous leur abri. Le navire part quand son pont est plein.'],
+    ['navire-bloc','Navire du port (ébauche)','—','Ébauche du 24/12. Amarré par l\'arrière : le pont dégagé est du côté du quai, dix-huit conteneurs sur deux couches. Le château, sa passerelle vitrée et les cheminées sont à l\'avant, hors de portée de la grue. Canots orange, radar, guindeau à la proue.']]},
   {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
     ['cimenterie','Cimenterie','7 × 5','Refaite le 23/12 avec la méthode des modèles : on suit la pierre jusqu\'au bloc. Elle tombe entre deux rouleaux dentés, un élévateur à godets la monte dans le silo, le four tournant la cuit (air soufflé par le tuyau orange, fumées par la cheminée), puis le malaxeur la mêle à l\'eau et remplit les coffrages. Chaque coffrage avance d\'un poste, passe au démoulage et le béton sort à l\'est. Devant : la cuve d\'eau et sa pompe, le pupitre, des blocs finis sur palette.'],
     ['assembleuse','Assembleuse II','6 × 6','Refaite le 23/12 avec la méthode des modèles : une cellule robotisée, qui réunit deux matières. Chacune sort du magasin sur sa table à rouleaux ; deux grands bras les prennent avec leurs ventouses et les empilent sur la même palette ; le convoyeur avance d\'un pas, la tête de montage descend les visser et les souder, puis la pièce finie passe au contrôle et sort à l\'est (les ratés tombent dans le bac rouge). Les pièces suivent la recette choisie ; ici six recettes défilent, deux pièces de chaque : circuit, moteur, paquet III, batterie, fibre, processeur. Derrière : les armoires des robots et la pompe à vide des ventouses. Au-dessus du magasin : la cabine de pilotage.'],
@@ -195,6 +198,13 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       const cb=new T.Mesh(new T.CylinderGeometry(.42,.42,60,12),new T.MeshStandardMaterial({color:new T.Color(0x2a2f36).convertSRGBToLinear(),roughness:.4}));cb.position.y=31.7;o.add(cb);// le câble et les six segments du halo, dessinés par le jeu
       for(let k=0;k<6;k++){const t=new T.Mesh(new T.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new T.MeshBasicMaterial({color:new T.Color(0x35c4ff).convertSRGBToLinear()}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;o.add(t)}
       ANIM.push(['orbital',n,{C,K}])}
+      if(n.name==='RadarN')ANIM.push(['spinY',n,1.4]);
+      if(n.name==='PontQ'&&!ens){// port : le quai est posé 0,9 au-dessus de l'eau, le navire est chargé à côté
+        const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});
+        charge(ids[i].replace('port','navire')).then(ns=>{if(!ns||tok!==jeton)return;const k=ns.clone(true);k.position.set(0,-.9,15.9);o.add(k);P.nav=k;P.fret=[];k.traverse(q=>{const m=/^Fret(\d+)$/.exec(q.name);if(m)P.fret[m[1]-1]=q;if(q.name==='AmarresN')P.am=q;if(q.name==='RadarN')ANIM.push(['spinY',q,1.4])});
+          o.position.y+=.93;const eau=new T.Mesh(new T.PlaneGeometry(600,300),new T.MeshStandardMaterial({color:new T.Color(0x2f7f96).convertSRGBToLinear(),roughness:.25}));eau.rotation.x=-Math.PI/2;eau.position.set(0,-.9,155);eau.receiveShadow=true;o.add(eau);
+          const mur=new T.Mesh(new T.BoxGeometry(14.4,.96,10.1),new T.MeshStandardMaterial({color:new T.Color(0x8f8c84).convertSRGBToLinear(),roughness:.95}));mur.position.set(0,-.47,0);mur.receiveShadow=true;o.add(mur);
+          ANIM.push(['port',n,P]);courant.updateMatrixWorld(true);cadre(new T.Box3(new T.Vector3(-8,0,-6),new T.Vector3(8,9,25)),true)}).catch(()=>{})}
       if(n.name==='Malaxe1'){// cimenterie : un coffrage rempli toutes les 4 s
         const P={};['Broyeur1','Broyeur2','Pierres','Godets','Tambour','Malaxe1','Malaxe2','Gachee','Coffrages','Dose','Dose2'].forEach(k=>{P[k]=o.getObjectByName(k);if(P[k])P[k].userData.p0=P[k].position.clone()});if(P.Dose2)ANIM.push(['ciment',n,P])}
       if(n.name==='Monteur'){// assembleuse II : deux robots (cinématique inverse à deux segments), un pas de convoyeur toutes les 4 s
@@ -318,6 +328,20 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       const u=tt%16,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},e=ss(.4,3)-ss(4,6.4),h=ss(4.6,10.6)-ss(10.8,15.8);
       n.position.y=n.userData.y0+28*h*h;for(const q of[...v.C,...v.K]){const p0=q.userData.p0,l=Math.hypot(p0.x,p0.z)||1;q.position.set(p0.x*(1-3.72*e/l),p0.y,p0.z*(1-3.72*e/l))}
       v.K.forEach(q=>q.visible=u<3.5)}
+    else if(a==='port'){// 9 s par conteneur ; au chargement douze sont à bord, puis le navire part plein et revient vide
+      const V=v,C=9,N0=12,VOY=30,ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)},T1=(18-N0)*C,T2=T1+VOY,cyc=T2+(18*C+VOY);let q=tt%cyc,i,u,mer=-1;
+      if(q<T1){i=N0+Math.floor(q/C);u=q%C}else if(q<T2){mer=(q-T1)/VOY;i=18;u=0}else{q-=T2;if(q<18*C){i=Math.floor(q/C);u=q%C}else{mer=(q-18*C)/VOY;i=18;u=0}}
+      const P0=k=>V[k].userData.p0,pose=mer<0&&u>6.3,j=Math.min(i,17),sx=(j%3-1)*1.95,sz=12.6-2.55*Math.floor(j%9/3),sy=1.07+1.12*Math.floor(j/9);
+      const roule=mer<0?ss(u,1.6,3):0,leve=ss(u,3.5,4.6),va=ss(u,4.1,5.7),desc=ss(u,5.4,6.3),rev=ss(u,7,8.8),remonte=ss(u,6.4,7.2),HT=4.3;
+      const y=mer<0?.5+(HT-.5)*leve+(sy-HT)*desc:.5,prise=mer<0&&u>=3.5;// la caisse suit le palonnier de 3,5 à 6,3 s
+      V.CaisseQ.position.set(sx*va,y,-.4+3.3*roule+(sz-2.9)*va);V.CaisseQ.visible=mer<0&&!pose;V.PortesQ.visible=u>1.3&&mer<0;
+      const g=mer<0?va*(1-rev):0;V.PontQ.position.x=P0('PontQ').x+sx*g;V.TrolleyQ.position.z=P0('TrolleyQ').z+(sz-2.9)*g;
+      const bas=mer<0?ss(u,2.7,3.4):0,yp=mer>=0?HT+1.1:!prise?HT+1.1-(HT-.5)*bas:!pose?y+1.1:sy+1.1+(HT-sy)*remonte,d=yp-1.6;// hauteur du palonnier
+      V.SpreaderQ.position.y=P0('SpreaderQ').y+d;V.CablesQ.scale.y=(4.36-d)/4.36;
+      V.VidesQ.position.x=P0('VidesQ').x+(mer<0?1.6*ss(u,3.2,4.6):0);V.PoussoirQ.position.z=P0('PoussoirQ').z+(mer<0&&u<1.3?.75*Math.sin(Math.PI*u/1.3):0);
+      const av=tt*.5%.75;V.LotsG.position.x=P0('LotsG').x+av;V.LotsD.position.x=P0('LotsD').x-av;
+      V.fret.forEach((f,k)=>f.visible=mer>=0?mer<.5:k<i||(k===i&&pose));V.am.visible=mer<0;
+      V.nav.position.z=15.9+(mer<0?0:mer<.5?150*Math.pow(mer*2,2):150*Math.pow(2-mer*2,2));V.nav.position.y=-.9+.03*Math.sin(tt*.8);V.nav.rotation.z=.006*Math.sin(tt*.6)}
     else if(a==='ciment'){const V=v,u=tt%4/4,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},pas=.8*ss(.66,.92),P0=k=>V[k].userData.p0;
       V.Broyeur1.rotation.z-=dt*1.6;V.Broyeur2.rotation.z+=dt*1.6;V.Tambour.rotation.x+=dt*.7;V.Malaxe1.rotation.x+=dt*2.6;V.Malaxe2.rotation.x-=dt*2.6;V.Godets.position.y=P0('Godets').y+.4*(tt*.9%1);
       V.Pierres.position.y=P0('Pierres').y+.03*Math.sin(tt*9)-.12*(tt%1.4/1.4);V.Pierres.rotation.y=.12*Math.sin(tt*5);

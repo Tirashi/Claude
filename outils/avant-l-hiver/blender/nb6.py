@@ -3434,7 +3434,104 @@ def n_cimenterie():
     hachures((1.75, 2.2), (2.85, 2.2), .12, B + .006)
 
 
+# ---- port et navire (24/12) : origine du terminal au milieu de l'emprise 14 x 10 (terre z = -5, bord du quai z = +5) ;
+# origine du navire à la ligne de flottaison, poupe à z = -10 ; à quai, il est en (0, -.9, 15.9) dans le repère du terminal
+PORT_CT = ('#3f7fbf', .55, .15)
+def _conteneur(x, y, z, ouvert=False, nom='ct'):
+    """conteneur 1,1 x 1,1 x 2,4 posé sur y ; ouvert : portes absentes côté terre"""
+    if ouvert:
+        L = [box(1.1, .06, 2.4, x, y, z, 'ctB', 0, nom), box(1.1, .06, 2.4, x, y + 1.04, z, 'ctB', 0, nom), box(.98, .98, .05, x, y + .06, z + 1.175, 'ctB', 0, nom)]
+        L += [box(.06, .98, 2.4, x + s * .52, y + .06, z, 'ctB', 0, nom) for s in (-1, 1)]
+    else: L = [box(1.1, 1.1, 2.4, x, y, z, 'ctB', 0, nom)]
+    for q in (-1.18, 1.18): L += [box(.1, 1.14, .1, x + s * .52, y - .01, z + q, 'graphite', 0, nom) for s in (-1, 1)]
+    for s in (-1, 1): L += [box(.03, .86, .08, x + s * .56, y + .12, z + q, 'ctB', 0, nom) for q in (-.8, -.4, 0, .4, .8)]
+    return L
+
+def n_port_bloc():
+    """terminal du port, ébauche : trappes, tapis collecteur, empoteuse, chemin de rouleaux, portique de quai sur rails"""
+    PAL.update(ctB=PORT_CT, betonQ=('#a7a59d', .9, 0)); A, N = 'bleu', 'graphite'
+    box(13.86, .2, 9.86, 0, 0, 0, N, .06, 'socleC', seg=2); box(13.56, .02, 9.56, 0, .2, 0, 'coqueF', .01, 'plateauC'); B = .22
+    def lot(objs, v, nom): o = fondre(objs, nom); o['sansAO'] = 1; enfant(o, v)
+    # A. réception : quatre trappes côté terre, sorties sur le tapis collecteur
+    box(11.6, 1.75, 1.3, 0, B, -3.7, 'coque', .05, 'reception'); box(11.64, .1, 1.34, 0, B + 1.45, -3.7, A, 0, 'bandeR'); box(11.8, .1, 1.5, 0, B + 1.75, -3.7, N, .02, 'toitR')
+    for x in (-4.5, -1.5, 1.5, 4.5): bouche(x, -5, '-z', True, .65, None)
+    for x in (-4.5, -1.5, 1.5, 4.5): box(.8, .5, .04, x, .62, -3.04, 'noir', 0, 'sortieR'); box(.94, .08, .2, x, 1.14, -3.0, A, 0, 'linteauR')
+    for s in (-1, 1):
+        box(4.8, .3, .56, s * 3.2, B, -2.62, N, .01, 'batiTapis'); box(4.8, .05, .5, s * 3.2, B + .3, -2.62, 'noir', 0, 'tapisC'); [box(4.8, .12, .05, s * 3.2, B + .28, -2.62 + q * .29, A, 0, 'joueT') for q in (-1, 1)]
+        lot([box(.36, .28, .34, s * (1.1 + k * .75), B + .355, -2.62, ('bois', 'orange')[k % 2], .01, 'lot') for k in range(6)], vide('LotsG' if s < 0 else 'LotsD', 0, 0, 0), 'lotsP')
+    # B. empoteuse : elle pousse les lots dans le conteneur ouvert
+    box(1.7, 1.9, .9, 0, B, -2.55, 'jaune', .05, 'empoteuse'); box(1.74, .12, .94, 0, B + 1.9, -2.55, N, .01, 'toitE'); box(.96, .9, .06, 0, .62, -2.09, 'noir', 0, 'gueuleE')
+    lot([box(.8, .7, .1, 0, .72, -2.0, 'acierC', 0, 'plateau'), box(.12, .12, .9, 0, 1.0, -2.55, 'acierC', 0, 'tige'), box(.6, .5, .4, 0, .74, -1.82, 'bois', 0, 'lot')], vide('PoussoirQ', 0, 0, -2.05), 'poussoirP')
+    # C. conteneurs vides : abri à gauche, rangée qui avance de 1,6 ; plein : chemin de rouleaux jusque sous la grue
+    T = .5
+    box(2.5, .1, 2.9, -5.45, B + 1.75, -.4, N, .02, 'toitAbri'); box(.1, 1.75, 2.8, -6.65, B, -.4, 'coque', .02, 'murAbri'); [box(2.4, 1.75, .1, -5.45, B, -.4 + q * 1.36, 'coque', .02, 'murAbri') for q in (-1, 1)]; box(.08, .14, 2.9, -4.2, B + 1.62, -.4, A, 0, 'bandeAbri')
+    for q in (-.8, .8): box(5.0, T - B - .02, .16, -3.1, B, -.4 + q, N, 0, 'longeronV')
+    for s in (-1, 1): box(.14, T - B - .02, 5.75, s * .42, B, 1.27, N, 0, 'longeronP')
+    for k in range(14): cyl(.05, .74, -.37, T - .06, -1.4 + k * .42, 'acierC', 8, 0, 'rouleau', 'x')
+    L = []
+    for k in (1, 2, 3): L += _conteneur(-1.6 * k, T, -.4, True)
+    lot(L, vide('VidesQ', 0, 0, 0), 'videsP')
+    c = vide('CaisseQ', 0, T, -.4); lot(_conteneur(0, T, -.4, True), c, 'caisseP')
+    p = vide('PortesQ', 0, T, -1.6); lot([box(.98, .98, .05, 0, T + .06, -1.58, 'ctB', 0, 'porteCt'), box(.04, .9, .03, 0, T + .1, -1.62, 'acierC', 0, 'barreCt')], p, 'portesP'); enfant(p, c)
+    # D. à droite : deux conteneurs en attente, pupitre ; bord du quai : bollards, défenses
+    for x, y in ((4.4, B), (5.9, B), (5.15, B + 1.12)): _conteneur(x, y, -.6)
+    box(.46, .7, .3, 2.2, B, -.9, N, .02, 'pupitreF'); box(.5, .16, .36, 2.2, B + .7, -.9, 'coque', .02, 'tetePupitre')
+    for x in (-6.2, -3.6, 3.6, 6.2): cyl(.13, .3, x, B, 4.72, N, 12, .01, 'bollard'); cyl(.19, .08, x, B + .3, 4.72, 'jaune', 12, .01, 'bollard')
+    for z in (1.25, 4.35): box(12.6, .05, .12, 0, B, z, 'acierC', 0, 'railP')
+    # E. portique : il roule en x, le chariot roule sous la flèche
+    H = 7.2; pq = vide('PontQ', 0, 0, 2.8); L = []; J = 'jaune'
+    for s in (-1, 1):
+        for z in (1.25, 4.35): L += [box(.36, H - 1.13, .36, s * 3.2, .7, z, J, 0, 'jambe'), box(.9, .4, .34, s * 3.2, .32, z, N, 0, 'bogie')] + [cyl(.13, .2, s * 3.2 + q, B + .16, z - .1, 'acierC', 10, 0, 'roue', 'z') for q in (-.28, .28)]
+        L += [box(.3, .4, 2.8, s * 3.2, 2.1, 2.8, J, 0, 'traverse'), poutre((s * 3.2, 2.4, 1.3), (s * 3.2, 6.9, 4.3), .16, .16, J, 'contrefiche')]
+    for z in (1.25, 4.35): L.append(box(6.8, .45, .4, 0, H - .45, z, J, 0, 'sommier'))
+    for s in (-1, 1):
+        L += [box(.22, .42, 15.3, s * .75, 6.3, 6.45, J, 0, 'fleche'), poutre((s * .75, H, 4.35), (s * .3, 9.9, 4.0), .2, .2, J, 'mat'), poutre((s * .75, H, 1.25), (s * .3, 9.9, 4.0), .14, .14, J, 'mat')]
+        for z in (8.8, 13.6): L.append(poutre((s * .3, 9.85, 4.0), (s * .75, 6.7, z), .07, .07, N, 'hauban'))
+        L.append(poutre((s * .3, 9.85, 4.0), (s * .75, 6.7, -.9), .07, .07, N, 'hauban'))
+    for z in (-1.1, 6.6, 9.2, 11.8, 14.0): L.append(box(1.5, .2, .2, 0, 6.45, z, J, 0, 'entretoise'))
+    L += [box(.9, .2, .3, 0, 9.8, 4.0, J, 0, 'teteMat'), box(2.0, 1.2, 1.9, 0, 6.74, 0, 'coque', 0, 'treuils'), box(2.1, .1, 2.0, 0, 7.94, 0, N, 0, 'toitTreuils')]
+    lot(L, pq, 'portiqueP')
+    ch = vide('TrolleyQ', 0, 6.2, 2.9); lot([box(1.24, .22, 1.5, 0, 6.1, 2.9, N, 0, 'trolley'), box(.7, .75, .7, .97, 5.3, 3.3, 'coque', 0, 'cabineG'), box(.8, .1, .5, .8, 6.03, 3.3, N, 0, 'attacheCab'), box(.72, .35, .72, .97, 5.45, 3.3, 'cyan', 0, 'vitreG')], ch, 'trolleyP')
+    sp = vide('SpreaderQ', 0, 1.6, 2.9); lot([box(.3, .14, 2.3, 0, 1.62, 2.9, 'orange', 0, 'palonnier')] + [box(1.1, .12, .16, 0, 1.62, 2.9 + q, 'orange', 0, 'palonnier') for q in (-1.1, 1.1)], sp, 'spreaderP')
+    ca = vide('CablesQ', 0, 6.1, 2.9); lot([box(.035, 4.36, .035, sx * .13, 1.74, 2.9 + sz * .6, N, 0, 'cableQ') for sx in (-1, 1) for sz in (-1, 1)], ca, 'cablesP')
+    for q in (sp, ca): enfant(q, ch)
+    enfant(ch, pq)
+
+def n_navire_bloc():
+    """navire ravitailleur, ébauche : pont dégagé à l'arrière (dix-huit conteneurs), château à l'avant"""
+    PAL.update(ctB=PORT_CT, marine=('#27425f', .5, .15), sousmarin=('#a63d2f', .6, 0), pontN=('#5f7a6c', .85, 0)); N = 'graphite'
+    def niv(y, b, zb, zp=-10.0, z0=None):
+        """contour de la coque au niveau y : demi-largeur b, étrave en zb"""
+        z1 = 2.5; P = [(-b, zp if z0 is None else z0), (b, zp if z0 is None else z0)] + [(s * b * math.cos(t * math.pi / 2) ** .8, max(z1, z0 or z1) + (zb - max(z1, z0 or z1)) * math.sin(t * math.pi / 2)) for t in (0, .2, .4, .6, .8, .93) for s in (-1, 1)] + [(0, zb)]
+        return [(x, y, z) for x, z in P]
+    enveloppe(niv(-1.3, 2.5, 7.6, -9.4) + niv(.12, 3.0, 8.6), 'sousmarin', 'carene'); enveloppe(niv(.12, 3.0, 8.6) + niv(1.75, 3.15, 9.7), 'marine', 'coqueN')
+    enveloppe(niv(1.75, 3.17, 9.72) + niv(1.9, 3.17, 9.8), 'coque', 'liston'); enveloppe(niv(1.9, 3.15, 9.8, z0=3.6) + niv(2.9, 3.2, 10.3, z0=3.6), 'marine', 'gaillard'); enveloppe(niv(2.9, 3.05, 10.1, z0=3.62) + niv(2.94, 3.05, 10.1, z0=3.62), 'pontN', 'pontGaillard')
+    box(5.7, .06, 8.1, 0, 1.9, -5.85, 'pontN', 0, 'pontAr')
+    for s in (-1, 1): box(.14, .75, 13.35, s * 3.06, 1.9, -3.1, 'marine', 0, 'pavois'); box(.2, .07, 13.35, s * 3.06, 2.65, -3.1, 'coque', 0, 'lisseP')
+    # dix-huit emplacements : trois en largeur, trois rangs, deux couches ; Fret01 à Fret18, du château vers la poupe
+    for i in range(18):
+        x, z, y = (i % 3 - 1) * 1.95, -3.3 - 2.55 * (i % 9 // 3), 1.965 + 1.12 * (i // 9); lot = fondre(_conteneur(x, y, z), 'fretP'); lot['sansAO'] = 1; enfant(lot, vide('Fret%02d' % (i + 1), x, y, z))
+    for q in (-2, -1, 0, 1): [box(.12, 1.2, .12, .975 + 1.95 * q, 1.95, z, 'jaune', 0, 'guideCt') for z in (-2.02, -4.575, -7.125)]
+    # château : quatre niveaux, passerelle vitrée, cheminées, radar, canots
+    box(5.6, 1.4, 4.6, 0, 1.9, 1.0, 'coque', .06, 'chateau'); box(5.0, 1.1, 4.0, 0, 3.3, 1.2, 'coque', .06, 'chateau'); box(4.4, 1.0, 3.3, 0, 4.4, 1.35, 'coque', .06, 'chateau')
+    enveloppe([(sx * 2.7, 5.4, z) for sx in (-1, 1) for z in (.2, 2.7)] + [(sx * 2.8, 6.3, z) for sx in (-1, 1) for z in (.1, 3.0)], 'coque', 'passerelle'); box(5.72, .12, 3.1, 0, 6.3, 1.55, N, .02, 'toitPass')
+    enveloppe([(sx * 2.76, 5.62, z) for sx in (-1, 1) for z in (.16, 2.8)] + [(sx * 2.83, 6.12, z) for sx in (-1, 1) for z in (.1, 2.98)], 'cyan', 'vitresPass')
+    for y in (3.95, 5.0): [cyl(.13, .04, x, y, 3.2 if y < 4.5 else 3.0, N, 12, 0, 'hublotN', 'z') for x in (-1.6, -.55, .55, 1.6)]
+    for s in (-1, 1):
+        box(.6, 2.6, .8, s * 1.9, 3.3, -.95, 'marine', .04, 'cheminee'); box(.64, .3, .84, s * 1.9, 5.3, -.95, 'orange', 0, 'bandeCh'); cyl(.16, .34, s * 1.9, 5.86, -.95, N, 12, 0, 'potCh')
+        enveloppe([(s * 2.86 + a, 3.55, 1.4 + b) for a in (-.15, .15) for b in (-.8, .8)] + [(s * 2.86 + a, 3.9, 1.4 + b) for a in (-.3, .3) for b in (-1.05, 1.05)] + [(s * 2.86, 4.15, 1.4 + b) for b in (-.6, .6)], 'orange', 'canot')
+        for z in (.75, 2.05): box(.1, .32, .1, s * 2.7, 3.3, z, N, 0, 'bossoir')
+    vide('Fumee', 1.9, 6.3, -.95)
+    cyl(.1, 1.7, 0, 6.42, 1.2, 'coque', 10, 0, 'matN'); box(1.6, .06, .08, 0, 7.4, 1.2, N, 0, 'vergue'); r = vide('RadarN', 0, 8.15, 1.2); lot = fondre([box(1.5, .14, .12, 0, 8.14, 1.2, 'coque', 0, 'radar')], 'radarP'); lot['sansAO'] = 1; enfant(lot, r)
+    # plage avant : guindeau, mât, ancres
+    cyl(.24, 1.3, -.65, 3.25, 5.6, N, 14, 0, 'guindeau', 'x'); box(1.7, .3, .7, 0, 2.94, 5.6, 'jaune', .02, 'baseGuind'); cyl(.08, 2.4, 0, 2.94, 7.4, 'coque', 8, 0, 'matAv'); garde_corps([(-2.95, 3.9), (-2.75, 5.6), (-1.9, 7.8), (-.9, 9.2), (0, 9.8), (.9, 9.2), (1.9, 7.8), (2.75, 5.6), (2.95, 3.9)], 2.94, .5, 'coque', .02)
+    # amarres (cachées quand il part) : de la poupe aux bollards du quai
+    am = vide('AmarresN', 0, 0, -10); lot = fondre([poutre((s * 2.7, 2.0, -9.8), (s * x, 1.36, -11.18), .05, .05, 'bois', 'amarre') for s in (-1, 1) for x in (3.6,)], 'amarresP'); lot['sansAO'] = 1; enfant(lot, am)
+    for s in (-1, 1): cyl(.12, .3, s * 2.7, 1.9, -9.8, 'jaune', 10, 0, 'bitte')
+
+
 MODELES = {
+    'port-bloc': (n_port_bloc, dict(taille=1024)), 'navire-bloc': (n_navire_bloc, dict(taille=1024)),
     'cimenterie': (n_cimenterie, dict(taille=2048, relief=True)),
     'cimenterie-bloc': (n_cimenterie_bloc, dict(taille=1024, relief=False)),
     'assembleuse': (n_assembleuse, dict(taille=2048, relief=True)),
