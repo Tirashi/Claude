@@ -143,6 +143,17 @@ if(window.FUSEE){
     let pl=null;g.traverse(n=>{if(n.name==='Lueur'||n.name==='Plasma'){pl=n;n.userData.dyn=1}});const a0=r.anim;   // les hublots ne luisent qu'en marche et palpitent
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(pl){pl.visible=(b.kwP||0)>0;if(pl.visible)pl.scale.y=1+.04*Math.sin(t*7)+.03*Math.sin(t*17.3)}}})}}
 
+  // centrale à fission : les barres de contrôle montent, le cœur luit et la turbine accélère avec la puissance produite ; tranche vitrée transparente (matière partagée)
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);let verre=null,halo=null;B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fission'||!r)return r;
+    let tu=null,ba=null,lu=null;g.traverse(n=>{if(n.name==='Turbine'){tu=n;n.userData.dyn=1}if(n.name==='Barres'){ba=n;n.userData.dyn=1}if(n.name==='LueurCoeur')lu=n;
+      if(n.name==='Verriere'){n.userData.dyn=1;n.traverse(q=>{if(!q.isMesh)return;if(!verre){verre=q.material.clone();verre.name='verriereF';verre.transparent=true;verre.opacity=.13;verre.depthWrite=false}q.material=verre;q.castShadow=false})}});
+    if(!tu||!ba)return r;let sp=null;
+    if(lu){if(!halo){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createRadialGradient(32,32,2,32,32,30);d.addColorStop(0,'rgba(255,255,255,.9)');d.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=d;x.fillRect(0,0,64,64);halo=new THREE.CanvasTexture(c)}
+      lu.userData.dyn=1;sp=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:0x3fa4ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(2.3,1.9,1);sp.raycast=()=>{};lu.add(sp)}
+    const Y0=ba.position.y,a0=r.anim;let p=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);p+=(Math.min(1,(b.kwP||0)/P56.fis)-p)*Math.min(1,dt*.6);
+      ba.position.y=Y0-.34*(1-p);tu.rotation.x+=dt*7*p;if(sp){sp.material.opacity=p*(.85+.05*Math.sin(t*2.3));sp.visible=p>.02}}})}}
+
   // enrichisseur : les têtes des rotors tournent vite, le piston de la presse frappe
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='enrich'||!r)return r;
     const TP=[];let pi=null;g.traverse(n=>{if(/^Toupie\d+$/.test(n.name)){TP.push(n);n.userData.dyn=1}if(n.name==='Piston'){pi=n;n.userData.dyn=1}});
