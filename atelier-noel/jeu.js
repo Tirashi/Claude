@@ -35,23 +35,25 @@ async function charger() {
   $('choix').innerHTML = Object.entries(REGLES).map(([k, r]) => `<div class="mode" id="m-${k}"><b>${r.t}</b><span>${r.d}</span><i></i><div><button id="r-${k}"></button><button id="n-${k}" class="neuf"></button></div></div>`).join('');
   for (const k in REGLES) { $('r-' + k).onclick = () => lancerPartie(k, !!Sauve.partie(k)); $('n-' + k).onclick = e => { const b = e.currentTarget; if (b.classList.contains('sur')) return lancerPartie(k, false); b.classList.add('sur'); b.textContent = 'Sûr ? Elle sera perdue'; clearTimeout(b.t); b.t = setTimeout(cartes, 4000); }; }
   const tailles = () => { $('t-1').className = choix ? '' : 'sel'; $('t-4').className = choix ? 'sel' : ''; }; $('t-1').onclick = () => { choix = false; tailles(); }; $('t-4').onclick = () => { choix = true; tailles(); }; tailles();
-  entrer(false); appliquer(); repandre('hotte'); $('charge').hidden = true; ecran('titre'); let av = performance.now(); window.imageJeu = image; const boucle = t => { requestAnimationFrame(boucle); const ms = t - av, dt = Math.max(0, Math.min(.05, ms / 1000)), t0 = performance.now(); av = t; image(dt); mesurer(ms, performance.now() - t0); }; requestAnimationFrame(boucle);
+  entrer(false); Menus.preparer(); appliquer(); repandre('hotte'); $('charge').hidden = true; ecran('titre'); let av = performance.now(); window.imageJeu = image; const boucle = t => { requestAnimationFrame(boucle); const ms = t - av, dt = Math.max(0, Math.min(.05, ms / 1000)), t0 = performance.now(); av = t; image(dt); mesurer(ms, performance.now() - t0); }; requestAnimationFrame(boucle);
 }
 let choix = true, matMain;
 /* les trois modes de l'écran titre : reprendre la partie gardée, ou en commencer une */
 function cartes() {
-  for (const k in REGLES) { const p = Sauve.partie(k), n = $('n-' + k); $('m-' + k).querySelector('i').textContent = p ? `${p.g ? 'La maison' : 'Une pièce'}, ${p.poses} jouets sur ${p.total}, ${mmss(p.ch)}` : REGLES[k].k; $('r-' + k).textContent = p ? 'Reprendre' : 'Jouer'; n.hidden = !p; n.classList.remove('sur'); n.textContent = 'Recommencer'; }
+  Menus.reprise();
+  for (const k in REGLES) { const p = Sauve.partie(k), n = $('n-' + k), m = $('m-' + k); let u = m.querySelector('u'); if (!u) { u = document.createElement('u'); u.append(document.createElement('s')); m.querySelector('i').after(u); const c = toile(160, 160); c.getContext('2d').drawImage(icones[Math.max(0, SORTES.findIndex(s => s.id === { hotte: 'ours', remontes: 'robot', petit: 'canard' }[k]))], 0, 0); m.prepend(c); }
+    u.style.visibility = p ? '' : 'hidden'; u.firstChild.style.width = p ? p.poses / p.total * 100 + '%' : 0; m.querySelector('i').textContent = p ? `${p.g ? 'La maison' : 'Une pièce'}, ${p.poses} jouets sur ${p.total}, ${mmss(p.ch)}` : REGLES[k].k; $('r-' + k).textContent = p ? 'Reprendre' : 'Jouer'; n.hidden = !p; n.classList.remove('sur'); n.textContent = 'Recommencer'; }
 }
 function lancerPartie(k, reprise) {
   if (Net.role === 'invite') return; Sons.demarrer(); $('charge').textContent = reprise ? 'On rouvre l’atelier…' : 'On renverse les jouets…'; $('charge').hidden = false;
   setTimeout(() => { if (reprise && Sauve.reprendre(k)) { commencer(); Net.nouvellePartie(); } else { jouer(k, choix); Sauve.garder(); } $('charge').hidden = true; }, 60);
 }
 function taille() { const w = innerWidth, h = innerHeight; rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-function ecran(e) { etat = e; for (const i of ['titre', 'pause', 'fin']) $(i).hidden = i !== e; $('reglages').hidden = true; if (e === 'titre') cartes(); $('hud').hidden = !(e === 'jeu' || e === 'pause'); }
+function ecran(e) { etat = e; for (const i of ['titre', 'pause', 'fin']) $(i).hidden = i !== e; $('reglages').hidden = true; if (e === 'titre') cartes(); $('hud').hidden = !(e === 'jeu' || e === 'pause'); Menus.ecran(e); }
 
 /* ---------- la maison ---------- */
 /* On garde la petite et la grande maison une fois bâties. */
-const maisons = {};
+const maisons = {}, CHAT = [-.95, -2.75];
 function entrer(g) {
   jouets.forEach(libere); jouets = []; if (J) { monde.removeRigidBody(J.b); monde.removeCharacterController(J.c); J = null; }
   grande = g; NS = g ? 96 : 24; let m = maisons[g];
@@ -64,6 +66,8 @@ function entrer(g) {
       const at = toile(6 * 160, 4 * 160), c = at.getContext('2d'); for (let k = 0; k < 24; k++) { const x = k % 6 * 160, y = (k / 6 | 0) * 160; c.fillStyle = '#fff2da'; c.beginPath(); c.roundRect ? c.roundRect(x + 5, y + 5, 150, 150, 26) : c.rect(x + 5, y + 5, 150, 150); c.fill(); c.drawImage(icones[i * 24 + k], x + 14, y + 14, 132, 132); }
       const mPh = affiche(tex(at), true); D.etageres.forEach((e, q) => { for (let k = 0; k < 6; k++) { const s = SORTES[i * 24 + q * 6 + k], cx = (k % 2 - .5) * (CW + EP), by = Y0 + (2 - (k / 2 | 0)) * (CH + EP) + (k > 3 ? EP / 2 : 0); m.casiers.push({ s, e, k: e.k, i: k, cx, by, n: 0, dus: 0, plein: 0 });
         const pg = new THREE.PlaneGeometry(.52, .52), uv = pg.attributes.uv; for (let v = 0; v < 4; v++) uv.setXY(v, (k + uv.getX(v)) / 6, 1 - (q + 1 - uv.getY(v)) / 4); e.pose(new THREE.Mesh(pg, mPh), cx, by + .3, .06); } }); }
+    // la pièce seule a son décor en plus, et le chat qui dort devant le feu
+    if (!g) { const D = m.S[0], boiteFixe = (a, b, c, x, y, z) => solide(a, b, c, x, y, z); decorer(D, boiteFixe); D.chat = faireChat(matMain); D.chat.g.scale.setScalar(1.25); D.scene.add(D.chat.g); D.anim.push((t, dt) => D.chat.maj(t, dt)); solide(.2, .14, .28, CHAT[0], .14, CHAT[1]); }
     m.S.forEach(D => D.scene.updateMatrixWorld(true));
   }
   ({ monde, S, casiers, etageres, groupes } = m); S[0].scene.add(suit); ombres();
@@ -96,7 +100,7 @@ function regard() {
   const voir = (i, R, de, n) => { for (const po of S[i].portes) { if (po.autre === de) continue; const q = parPorte(po); if (!q) continue; const t = [Math.max(R[0], q[0]), Math.max(R[1], q[1]), Math.min(R[2], q[2]), Math.min(R[3], q[3])]; if (t[0] >= t[2] || t[1] >= t[3]) continue; const v = vues[po.autre]; vues[po.autre] = v ? [Math.min(v[0], t[0]), Math.min(v[1], t[1]), Math.max(v[2], t[2]), Math.max(v[3], t[3])] : t; if (n) voir(po.autre, t, i, n - 1); } }; voir(sa, TOUT, sa, 1);
 }
 function dessiner() {
-  image0++; const w = innerWidth, h = innerHeight; rendu.info.reset(); rendu.setScissorTest(false); rendu.clear();
+  if (Menus.dessiner()) return; image0++; const w = innerWidth, h = innerHeight; rendu.info.reset(); rendu.setScissorTest(false); rendu.clear();
   const une = (i, v) => { const D = S[i], sh = D.spot.shadow; if (D.bouge && image0 % (i === ici ? 2 : 4) === 0) { sh.needsUpdate = true; D.bouge = false; } if (v !== TOUT) { rendu.setScissorTest(true); rendu.setScissor(Math.floor((v[0] + 1) / 2 * w), Math.floor((v[1] + 1) / 2 * h), Math.ceil((v[2] - v[0]) / 2 * w) + 2, Math.ceil((v[3] - v[1]) / 2 * h) + 2); } else rendu.setScissorTest(false); rendu.render(D.scene, cam); };
   vues.forEach((v, i) => { if (v && i !== ici) une(i, v); }); une(ici, TOUT);
 }
@@ -145,7 +149,7 @@ function jouer(k, g = grande) {
   commencer(); Net.nouvellePartie();
 }
 function commencer() {
-  for (const t in touches) touches[t] = false; appui = null; ecran('jeu'); regard(); hud(true); capturer();
+  for (const t in touches) touches[t] = false; appui = null; geste = 0; recul = 0; ecran('jeu'); regard(); hud(true); capturer();
   dire({ hotte: 'Attrape les jouets, trouve leur casier !', remontes: 'Doucement… ils détalent quand on court', petit: 'Espace contre une étagère : on grimpe !' }[cle], 3.5);
 }
 /* chez un invité : la même maison, sans physique pour les jouets, qui suivent ceux de l'hôte */
@@ -157,6 +161,27 @@ function installer(k, x0) {
   const col = monde.createCollider(RAPIER.ColliderDesc.capsule(r.ht / 2 - r.ray, r.ray).setCollisionGroups(GR(G_JOUEUR, petit ? 0 : G_JOUET)), b), c = monde.createCharacterController(.015);
   c.enableAutostep(petit ? .16 : .3, .05, petit); c.enableSnapToGround(petit ? .06 : .2); c.setApplyImpulsesToDynamicBodies(petit); if (petit) c.setCharacterMass(12); c.setMaxSlopeClimbAngle(1.1);
   J = { b, col, c, p: V(x0, r.ht / 2 + .03, z0), vy: 0, sol: true, yaw: 0, pitch: -.12, pas: 0, vit: 0, bob: 0, groupe: GR(0xffff, petit ? G_FIXE | G_JOUET : G_FIXE) };
+}
+
+/* ---------- gestes ---------- */
+/* 1 coucou (en marchant, on ne voit que sa main) ; 2 assis, 3 couché, 4 pompes : la caméra recule et on se voit de face. Les autres joueurs voient tout. */
+const TOUCHES_GESTES = { KeyC: 1, KeyX: 2, KeyV: 3, KeyB: 4 }, POSES = ['', '', 'assis', 'couche', 'pompes'], ECH = .88;   // ECH : taille d'un lutin par rapport à la hauteur du joueur
+let geste = 0, tGeste = 0, recul = 0, capGeste = 0, mainCoucou = null; const tv3 = V();
+function faireGeste(n) {
+  if (n === 1) { if (geste > 1) return; geste = 1; tGeste = 2; if (mainCoucou) cam.remove(mainCoucou); const L = Moi.look; mainCoucou = new THREE.Mesh(fusion([[cyl(.05, .062, .3, 14), L.tunique, 0, -.2], [new THREE.TorusGeometry(.055, .02, 8, 18).rotateX(Q), '#fff4e2', 0, -.05], [oval(.055, 1, 1.15, .7), L.peau, 0, .02], [oval(.022, 1, 1.5, 1), L.peau, -.052, .03, 0, 0, 0, .7]]), matMain); cam.add(mainCoucou); return; }
+  if (geste === n) return seLever(); if (!J.sol) return; if (geste <= 1) capGeste = J.yaw + Math.PI - .5; geste = n; appui = null; if (recul < .01) { Moi.l.jouer('repos'); Moi.l.maj(0); } dire('Bouge pour te relever', 2);
+}
+function seLever() { geste = 0; }
+/* comment un lutin bouge : le tien quand tu te vois, et celui des autres */
+function animer(l, { geste: g = 0, air = false, vit = 0, arriere = false, porte = false }) {
+  const e = regle.ht / 1.6, bras = g === 1 ? 'coucou' : porte ? 'porte' : null;
+  if (g > 1) l.jouer(POSES[g]); else if (air) l.jouer('saut', { bras }); else if (vit < .3 * e) l.jouer('repos', { bras }); else if (arriere) l.jouer('recule', { bras, allure: borne(vit / (1.7 * e), .6, 2.2) }); else if (vit < 2 * e) l.jouer('marche', { bras, allure: borne(vit / (1.3 * e), .6, 1.7) }); else l.jouer('course', { bras, allure: borne(vit / (3.8 * e), .75, 1.5) });
+}
+function camera(dt) {
+  if (geste === 1 && (tGeste -= dt) <= 0) geste = 0; if (mainCoucou) { mainCoucou.visible = geste === 1; const u = Math.min(1, (2 - tGeste) * 5, tGeste * 5); mainCoucou.position.set(-.27, -.52 + .32 * u, -.6); mainCoucou.rotation.z = .1 + Math.sin(temps * 13) * .28; }
+  recul += ((geste > 1 ? 1 : 0) - recul) * Math.min(1, dt * 5); if (recul < .01) recul = 0; const g = Moi.l.g; g.visible = recul > .4; enMain.visible = !recul; if (!recul) return;
+  const h = regle.ht, sa = salleDe(J.p); if (g.parent !== S[sa].scene) S[sa].scene.add(g); g.scale.setScalar(h * ECH); g.position.set(J.p.x, J.p.y - h / 2 - .01, J.p.z); g.rotation.set(0, capGeste + Math.PI, 0); animer(Moi.l, { geste }); Moi.l.maj(dt); S[sa].bouge = true;
+  cam.updateMatrixWorld(); cam.getWorldDirection(dirV); tv3.set(J.p.x, J.p.y - h / 2 + h * .42, J.p.z); const max = h * 1.75, t = monde.castRay(new RAPIER.Ray(tv3, { x: -dirV.x, y: -dirV.y, z: -dirV.z }), max, true, undefined, GR(0xffff, G_FIXE)), d = Math.max(.3, (t ? t.timeOfImpact ?? t.toi ?? max : max) - .12); tv3.addScaledVector(dirV, -d); tv3.y = Math.max(tv3.y, .12); cam.position.lerp(tv3, recul);
 }
 
 /* ---------- jouets remontés ---------- */
@@ -222,7 +247,7 @@ function pose(j, c, lance, muet) {
 const main = () => enMain.getWorldPosition(V());
 function ranger(c) { const j = sac.find(o => o.s === c.s.i && o.etat === 'sac'); if (!j) return false; return versCasier(j, c); }
 function lancer() {
-  const j = tenu; if (!j || j.etat !== 'sac') return; sac.splice(sac.indexOf(j), 1); if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true;
+  const j = tenu; if (recul || !j || j.etat !== 'sac') return; sac.splice(sac.indexOf(j), 1); if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true;
   cam.getWorldDirection(dirV); const o = cam.position.clone().addScaledVector(dirV, regle.ray + .12); o.y -= .06; const h = rayonCasier(cam.position, dirV, 14), ray = new RAPIER.Ray(cam.position, dirV), t = monde.castRay(ray, 14, true, undefined, GR(0xffff, G_FIXE)), dist = Math.max(.6, h ? h.d + .1 : t ? (t.timeOfImpact ?? t.toi ?? 6) : 8), but = cam.position.clone().addScaledVector(dirV, dist).sub(o), T = borne(but.length() / 8.5, .1, .95);
   const v = { x: but.x / T, y: but.y / T + 4.905 * T, z: but.z / T }; Sons.jouer('lancer');
   if (Net.role === 'invite') { Net.versHote({ t: 'lancer', i: j.id, o: o.toArray(), v: [v.x, v.y, v.z], y: J.yaw }); Net.auSol(j, o, [v.x, v.y, v.z]); return; }
@@ -251,6 +276,7 @@ function jaillir(p, n) { const P = eclats.geometry.attributes.position, C = ecla
 
 /* ---------- joueur ---------- */
 function bouger(dt) {
+  if (geste > 1 && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].some(t => touches[t])) seLever();
   const T = touches, f = (T.KeyW || T.ArrowUp ? 1 : 0) - (T.KeyS || T.ArrowDown ? 1 : 0), l = (T.KeyD || T.ArrowRight ? 1 : 0) - (T.KeyA || T.ArrowLeft ? 1 : 0), maj = T.ShiftLeft || T.ShiftRight, n = Math.hypot(f, l) || 1, vit = maj ? regle.court : regle.v;
   if (repli) { const k = 2.6 * souris * dt, m = v => Math.sign(v) * Math.max(0, Math.abs(v) - .16); J.yaw -= m(mouse.x) * k; J.pitch = borne(J.pitch - m(mouse.y) * k, -1.5, 1.5); }
   const s = Math.sin(J.yaw), c = Math.cos(J.yaw), k = Math.min(1, dt * 12); J.vx = (J.vx || 0) + ((-s * f + c * l) / n * vit - (J.vx || 0)) * k; J.vz = (J.vz || 0) + ((-c * f - s * l) / n * vit - (J.vz || 0)) * k;
@@ -269,10 +295,10 @@ function image(dt) {
   }
   vues.forEach((v, i) => { if (v && S[i]) for (const f of S[i].anim) f(temps, dt); });
   if (jeu) {
-    chrono += dt; if ((tGarde -= dt) < 0) { tGarde = 15; Sauve.garder(); } cam.position.set(J.p.x, J.p.y - regle.ht / 2 + regle.yeux + (Sauve.reglages.balance ? Math.sin(J.bob * 4.2) * .012 * regle.yeux : 0), J.p.z); cam.rotation.set(J.pitch, J.yaw, 0); regard();
+    chrono += dt; if ((tGarde -= dt) < 0) { tGarde = 15; Sauve.garder(); } cam.position.set(J.p.x, J.p.y - regle.ht / 2 + regle.yeux + (Sauve.reglages.balance ? Math.sin(J.bob * 4.2) * .012 * regle.yeux : 0), J.p.z); cam.rotation.set(J.pitch, J.yaw, 0); camera(dt); regard();
     if (cle === 'remontes' && Net.role !== 'invite') { reveilT -= dt; if (reveilT <= 0) { reveilT = 5 + Math.random() * 6; if (eveilles.size < (grande ? 60 : 26)) { if (Math.random() < .3) evasion(); else reveiller(); } } }
-    progres(); recharge = recharge.map(r => Math.max(0, r - dt)); grelot = Math.max(0, grelot - dt); cible = viser(); agir(dt);
-  } else if (etat === 'titre') { const a = temps * .07 + .3; cam.position.set(Math.sin(a) * 4.6, 2.3, Math.cos(a) * 3.4); cam.lookAt(0, .75, -.4); regard(); }
+    progres(); recharge = recharge.map(r => Math.max(0, r - dt)); grelot = Math.max(0, grelot - dt); cible = recul ? null : viser(); agir(dt);
+  } else if (etat === 'titre') Menus.image(dt);
   Net.image(dt);
   // jouets
   if (!fige) {
@@ -301,7 +327,7 @@ function agir(dt) {
   if (appui === 'prendre' && cible && cible.j) { tAppui = .1; if (!prendre(cible.j)) appui = null; }
   else if (appui === 'ranger' && cible && cible.c) { tAppui = .085; ranger(cible.c); }
 }
-function clic() { Sons.demarrer(); tAppui = 0; if (!cible) return; if (cible.j) appui = 'prendre'; else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
+function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.j) appui = 'prendre'; else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
 function reperes() {
   const j = cible && cible.j; surligne.visible = !!j; if (j) { surligne.geometry = SORTES[j.s].g; surligne.position.copy(j.p); surligne.quaternion.copy(j.q); surligne.scale.setScalar(1.08); }
   const c = cible && cible.c; cadre.visible = !!c; if (c) { cadre.position.set(c.cx, c.by + CH / 2, CD + .01).applyMatrix4(c.e.M); cadre.rotation.y = c.e.ry; cadre.material.color.set(enSac(c.s.i) ? '#ffd76a' : '#8d7a6a'); }
@@ -323,7 +349,7 @@ function hud(tout) {
   // une case par place, vide ou non : deux jouets identiques prennent deux cases
   const np = places(), h = $('hotte'); h.innerHTML = Array.from({ length: np }, (_, i) => `<div class="${!sac[i] ? 'vide' : sac[i] === tenu ? 'sel' : ''}"></div>`).join(''); h.className = np > 9 ? 'serre' : ''; $('place').className = np > 9 ? 'haut' : ''; sac.forEach((j, i) => { const c = toile(160, 160); c.getContext('2d').drawImage(icones[j.s], 0, 0); h.children[i].append(c); });
   $('place').textContent = `Hotte ${sac.length}/${np}` + (niv[3] < HOTTE.a.length ? ` · ${regle.hotte[niv[3] + 1]} places dans ${Math.max(1, seuil(HOTTE, niv[3]) - poses)} jouets` : '');
-  if (tout) $('aide').innerHTML = [['Z Q S D', 'se déplacer'], ['Clic', 'prendre, ranger'], ['Clic droit', 'lancer'], ['Molette', 'choisir le jouet'], ['Maj', regle.maj], ['Espace', cle === 'petit' ? 'sauter, grimper' : 'sauter'], ['Échap', 'pause']].map(([a, b]) => `<div>${b} <kbd>${a}</kbd></div>`).join('');
+  if (tout) $('aide').innerHTML = [['Z Q S D', 'se déplacer'], ['Clic', 'prendre, ranger'], ['Clic droit', 'lancer'], ['Molette', 'choisir le jouet'], ['C', 'faire coucou'], ['X V B', 'assis, couché, pompes'], ['Maj', regle.maj], ['Espace', cle === 'petit' ? 'sauter, grimper' : 'sauter'], ['Échap', 'pause']].map(([a, b]) => `<div>${b} <kbd>${a}</kbd></div>`).join('');
 }
 function dire(t, s) { const m = $('msg'); m.textContent = t; m.className = 'vu'; msgT = s; }
 function finir() { const mieux = Sauve.finie(); ecran('fin'); if (document.pointerLockElement) document.exitPointerLock(); const L = [`${total} jouets rangés en ${mmss(chrono)}.`]; if (stats.lancers) L.push(`${stats.lancers} lancers réussis, le plus long à ${stats.loin.toFixed(1).replace('.', ',')} m.`); if (cle === 'remontes') L.push(`${stats.attrapes} jouets attrapés en pleine balade.`); if (mieux) L.push('C’est ton meilleur temps !'); $('bilan').textContent = L.join(' '); }
@@ -339,11 +365,11 @@ addEventListener('mousemove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; m
 addEventListener('mousedown', e => { if (etat !== 'jeu') return; if (!capture && echecs < 3 && !window.ESSAI) capturer(); if (e.button === 0) clic(); else if (e.button === 2) lancer(); });
 addEventListener('mouseup', e => { if (e.button === 0) appui = null; }); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (etat !== 'jeu' || !sac.length) return; tenir(sac[(sac.indexOf(tenu) + (e.deltaY > 0 ? 1 : -1) + sac.length) % sac.length]); hudSale = true; }, { passive: true });
-addEventListener('keydown', e => { if (e.code === 'Escape' && !$('reglages').hidden) { $('reglages').hidden = true; return; } if (etat === 'pause' && e.code === 'Escape' && !e.repeat) return reprendre(); if (etat !== 'jeu') return; touches[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) pouvoir(n); if (e.code === 'Escape' || e.code === 'KeyP') pause(); });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('reglages').hidden) { $('reglages').hidden = true; e.preventDefault(); return; } if (etat === 'pause' && e.code === 'Escape' && !e.repeat) return reprendre(); if (etat !== 'jeu') return; touches[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) pouvoir(n); if (TOUCHES_GESTES[e.code]) faireGeste(TOUCHES_GESTES[e.code]); if (e.code === 'Escape' || e.code === 'KeyP') pause(); });
 addEventListener('keyup', e => { touches[e.code] = false; }); addEventListener('blur', () => { for (const t in touches) touches[t] = false; appui = null; if (etat === 'jeu' && !window.ESSAI) pause(); });
 function reprendre() { ecran('jeu'); capturer(); }
 $('b-reprendre').onclick = reprendre; const menu = () => { if (Net.role === 'invite') return Net.quitter(); Sauve.garder(); Net.titre(); retourTitre(); }; $('b-menu').onclick = menu; $('b-fin').onclick = menu;
-function retourTitre() { Net.autres.forEach(A => { if (A.g && A.g.parent) A.g.parent.remove(A.g); A.salle = -1; A.but = null; if (A.b) { monde.removeRigidBody(A.b); A.b = null; } }); if (grande) entrer(false); repandre('hotte'); ecran('titre'); }
+function retourTitre() { Net.autres.forEach(A => { Net.oter(A); A.but = null; if (A.b) { monde.removeRigidBody(A.b); A.b = null; } }); if (grande) entrer(false); repandre('hotte'); ecran('titre'); }
 addEventListener('pagehide', () => Sauve.garder()); document.addEventListener('visibilitychange', () => { if (document.hidden) Sauve.garder(); });
 
 /* ---------- réglages ---------- */
@@ -353,7 +379,7 @@ function appliquer() {
 }
 { const R = Sauve.reglages, C = { 'v-son': 'son', 'v-mus': 'mus', 'v-sou': 'sou', 'v-champ': 'champ', 'v-qual': 'qual', 'v-bal': 'balance' };
   for (const i in C) { const e = $(i), k = C[i], b = e.type === 'checkbox'; if (b) e.checked = R[k]; else e.value = R[k]; e.addEventListener('input', () => { R[k] = b ? e.checked : e.type === 'range' ? +e.value : e.value; Sauve.regler(); appliquer(); if (k === 'son') { Sons.demarrer(); Sons.jouer('ranger', 4); } }); }
-  $('b-reglages').onclick = $('b-reglages2').onclick = () => { $('reglages').hidden = false; $('b-ok').focus(); }; $('b-ok').onclick = () => { $('reglages').hidden = true; };
+  $('b-param').onclick = $('b-reglages2').onclick = () => { $('reglages').hidden = false; $('v-son').focus(); }; $('b-ok').onclick = () => { $('reglages').hidden = true; };
   $('b-plein').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }; }
 function avancer(part) { for (const j of jouets) { if (poses >= total * part) break; if (j.etat !== 'sol') continue; const c = casiers[j.s]; if (c.n >= c.dus) continue; const n = c.n++; libere(j); j.p.copy(creneau(c, n)); j.q.setFromAxisAngle(HAUT, c.e.ry); placer(j); pose(j, c, false, true); } casiers.forEach(etiquette); Sons.niveau(poses / total); }
 /* F : mesures ; résolution baissée toute seule si l'ordinateur ne suit pas */
@@ -361,4 +387,4 @@ let mesT = 0, mesN = 0, mesP = 0, lents = 0, voirMes = false;
 function mesurer(ms, cout) { if (etat !== 'jeu' || document.hidden) { mesT = mesN = mesP = 0; return; } mesT += ms; mesN++; mesP = Math.max(mesP, cout); if (mesT < 1000) return; const ips = 1000 * mesN / mesT, I = rendu.info.render; lents = ips < 48 && Sauve.reglages.qual === 'auto' ? lents + 1 : 0; const pr = rendu.getPixelRatio(); if (lents >= 3 && pr > .75) { lents = 0; rendu.setPixelRatio(Math.max(.75, pr * .85)); taille(); }
   if (voirMes) $('mesure').textContent = `${ips.toFixed(0)} images/s · calcul au pire ${mesP.toFixed(1)} ms · ${(I.triangles / 1000).toFixed(0)} k triangles · ${I.calls} appels · résolution ×${pr.toFixed(2)} · ${total} jouets · pièces vues ${vues.filter(Boolean).length}`; mesT = mesN = mesP = 0; }
 addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && etat === 'jeu') { voirMes = !voirMes; $('mesure').hidden = !voirMes; $('mesure').textContent = 'Mesure…'; } });
-window.Atelier = { pas: n => { window.SANS_RENDU = 1; for (let i = 0; i < n; i++) image(1 / 60); window.SANS_RENDU = 0; }, get e() { return { niv, recharge, places: places(), etat, poses, total, sac, jouets, casiers, J, cible, sel, stats, rendu, repli }; }, jouer, avancer, prendre, ranger, lancer, pouvoir, viser, evasion, touches, get S() { return S; }, get vues() { return vues; }, get groupes() { return groupes; }, cam: () => cam, regard, instances, dessiner, lampes, regarder: (x, z, yaw, p = 0, y) => { J.p.set(x, y ?? regle.ht / 2 + .03, z); J.b.setTranslation(J.p, true); J.yaw = yaw; J.pitch = p; } };
+window.Atelier = { faireGeste, get geste() { return { geste, recul, capGeste }; }, pas: n => { window.SANS_RENDU = 1; for (let i = 0; i < n; i++) image(1 / 60); window.SANS_RENDU = 0; }, get e() { return { niv, recharge, places: places(), etat, poses, total, sac, jouets, casiers, J, cible, sel, stats, rendu, repli }; }, jouer, avancer, prendre, ranger, lancer, pouvoir, viser, evasion, touches, get S() { return S; }, get vues() { return vues; }, get groupes() { return groupes; }, cam: () => cam, regard, instances, dessiner, lampes, regarder: (x, z, yaw, p = 0, y) => { J.p.set(x, y ?? regle.ht / 2 + .03, z); J.b.setTranslation(J.p, true); J.yaw = yaw; J.pitch = p; } };

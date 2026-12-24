@@ -28,12 +28,22 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - Vérifié ici : toute la fin, les 12 lancers, le chat, le jouet doré, le retour au titre. **Pas vérifié** : la fluidité sur un vrai PC et les sons à l'oreille.
 
 ## Maquette du vestiaire et des menus (24/12) : `maquettes/atelier-noel-vestiaire/` ([artefact](https://claude.ai/artifact/CX3s4eoEDoAhPb469TG5iz))
-À juger ; rien n'est encore dans le jeu.
+**Validée le 24/12 et passée dans le jeu** (session 2 ci-dessous) ; l'ancienne adresse y renvoie, l'artefact reste.
 - **Menus** (demande de l'utilisateur) : première page **Solo, Multijoueur, Vestiaire, Paramètres, Retour**. Proposé en plus : « Reprendre » en tête quand une partie est gardée. Solo = choix de la taille et des trois modes ; Multijoueur = créer (code) ou rejoindre, puis salon où les lutins arrivent devant la cheminée avec leur prénom, l'hôte choisit ensuite le jeu ; Paramètres avec les commandes ; Échap revient en arrière ; ton lutin et le chat sont sur l'écran titre. Boutons dessinés comme les étiquettes de casier (crème, dorées quand on les choisit).
 - **Vestiaire** : coin à part avec un vrai miroir (scène dessinée une 2e fois), on tourne le lutin à la souris. 5 visages, 8 chapeaux et « sans », **5 tenues** (demandées le 24/12 : tunique de lutin, chemise à foulard, grand col, grand froid, soldat de bois = les corps du mage, de l'archer, du voleur, du barbare et du chevalier), 7 accessoires cumulables, 6 réglages de couleur, 3 tailles, 3 carrures, prénom, Au hasard, Annuler. Vignettes faites avec ton propre lutin. **Tout ouvert dès le début**, sauf un emplacement « Caché dans l'atelier ».
 - **Technique** : `lutin.js` (`Lutin.faire(look)`, `habiller`, `jouer`, `maj`) à reprendre tel quel dans le jeu ; `REGLES_TENUE` = une règle de couleurs par corps ; les têtes et les corps KayKit se mélangent parce qu'ils ont le même squelette ; `lutin-donnees.js` (1,1 Mo) fabriqué par `node outils/atelier-noel/persos.js - <sortie>` ; peau, cheveux et vêtements se séparent par la teinte dans la texture KayKit ; artefact par `python3 outils/atelier-noel/artefact-fin.py <dossier> atelier-noel-vestiaire`.
 - **Simulé dans la maquette** : les amis du salon ; rien n'est enregistré ; la partie à reprendre est un exemple. À prévoir : garder tenue et prénom, les envoyer aux autres joueurs, taille et carrure sans effet sur la vue ni la vitesse ; plus tard manches à ta couleur, miroir dans l'atelier, gestes, motifs.
 - Vérifié ici : tous les boutons, 27 tenues regardées de face et de dos, le lancement et le retour d'une partie. **Pas vérifié** : la fluidité du miroir sur un vrai PC.
+
+## Session 2 (24/12) : menus, vestiaire et gestes dans le jeu
+Demandée après « ça me plaît vraiment bien » et l'ajout des tenues. Fichiers `menus.js`, `lutin.js`, `coin.js`, `decor-plus.js`, `lourd/lutins.js`.
+- **Menus** de la maquette, branchés pour de vrai : « Reprendre » propose la dernière partie gardée ; le salon montre les vrais joueurs ; l'hôte revient au salon après une partie.
+- **Lutin** : prénom et look gardés (`atelier.lutin`), transférés par `LUDO1-` ; première fois, tunique de couleur au hasard. Taille et carrure ne changent ni la vue ni la vitesse.
+- **À plusieurs** : lutin KayKit habillé, nom au-dessus de la tête (numéro ajouté si deux joueurs ont le même) ; il marche, court, recule, saute, porte à deux mains, prend, range et lance. Prénom et look passent par la liaison directe, pas par le salon public, et sont nettoyés à l'arrivée (`Lutin.propre`). Messages réseau en version 3.
+- **Gestes** : **C** coucou (en marchant, on voit sa main), **X** assis, **V** couché, **B** pompes ; la caméra recule et on se voit de face ; bouger relève.
+- **Décor** de la maquette de la fin (outils, pots de peinture, plans, horloge…) et chat endormi, dans la **pièce seule** seulement : la maison a des murs en miroir et demande son propre décor. La vitrine des jouets dorés attend la fin.
+- **Reste** : la fin, le chat qui vit, le jouet doré, si la maquette de la fin plaît ; décor des quatre pièces.
+- **Pas vérifié** : fluidité sur un vrai PC (miroir, quatre lutins), deux vrais ordinateurs avec cette version.
 
 ## Ce qui se fait (relevé du 23/12, fiches Steam)
 - **Librarian** (30/04/2026, 4,79 $) : 3 072 livres, première personne, pas de défaite ; des pouvoirs débloqués en rangeant transforment la corvée (repérer, appeler, trier, ranger tout seul). Des dizaines de milliers d'avis, plus de 90 % positifs. Reproche relevé : début jugé pénible par certains.
@@ -84,7 +94,7 @@ Pour agrandir :
 | [Akochan, Low Poly Toy Pack 50](https://akochan-lu.itch.io/low-poly-toy-pack-50) | dès 2,99 $, licence à lire | 50 jouets (robots, poupées, cubes) ; annoncé « fait avec l'aide de l'IA », style à comparer |
 | [Chunky Stylized Props](https://maiconn-g.itch.io/chunky-stylized-props) | dès 9,99 $, licence à lire | 332 objets, plus lourds (5 000 triangles en moyenne) |
 
-Itch.io demande maintenant une vérification de navigateur (le téléchargement automatique `itch.py` échoue) : les packs gratuits d'itch.io sont à envoyer en zip par l'utilisateur ; l'API marche toujours pour les packs achetés.
+Itch.io demande maintenant une vérification de navigateur (`itch.py` échoue) ; son API donne quand même les packs gratuits et achetés (skill `packs-itch`).
 
 ## Multijoueur : 4 joueurs, un hôte et 3 invités (réflexion du 23/12 ; essai à deux programmé)
 **Faisable.** Mesuré dans la maison (jouets qui bougent en même temps) : « La hotte » 13 à la première mesure puis 0 au calme, 1 par lancer ; « Haut comme un jouet » 5, 0, puis 2 à 4 ; « Les jouets remontés » 103 au départ, puis 10 à 30 en continu. On n'envoie que ceux-là : ordre de grandeur calculé, une dizaine de ko/s par invité à 20 envois par seconde.
@@ -106,4 +116,4 @@ Itch.io demande maintenant une vérification de navigateur (le téléchargement 
 3. ~~Les pièces~~ : **toutes ouvertes dès le début** (décidé le 23/12, voir « Progression »). Les thèmes des quatre pièces restent une proposition.
 4. Multijoueur : ~~progression~~ commune et ~~essai à deux d'abord~~ (accepté le 23/12) ; essai réussi le 24/12.
 
-**Gestes possibles** (24/12, pack KayKit Character Animations 1.1 complet, même squelette que nos lutins ; pas encore dans la maquette) : `PickUp`, `Throw`, `Interact`, `Holding_A` à `C` (jouets pris, lancés, portés) ; `Waving`, `Sit_Floor_*`, `Sit_Chair_*`, `Lie_*`, `Push_Ups` (gestes entre joueurs, sieste) ; `Jump_*`, `Crouching`, `Walking_Backwards` (déplacements) ; `Hammering`, `Sawing`, `Working_A` à `C` (lutins du décor ou de la fin). Pas de danse dans le pack.
+**Gestes possibles** (24/12, pack KayKit Character Animations 1.1 complet, même squelette que nos lutins ; une partie est dans le jeu depuis la session 2) : `PickUp`, `Throw`, `Interact`, `Holding_A` à `C` (jouets pris, lancés, portés) ; `Waving`, `Sit_Floor_*`, `Sit_Chair_*`, `Lie_*`, `Push_Ups` (gestes entre joueurs, sieste) ; `Jump_*`, `Crouching`, `Walking_Backwards` (déplacements) ; `Hammering`, `Sawing`, `Working_A` à `C` (lutins du décor ou de la fin). Pas de danse dans le pack.

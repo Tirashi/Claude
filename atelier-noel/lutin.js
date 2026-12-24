@@ -1,6 +1,7 @@
-/* Le lutin personnalisable : têtes, corps et animations KayKit (lutin-donnees.js), chapeaux et accessoires faits ici.
-   Lutin.faire(look) rend { g, look, habiller(look), jouer(nom, opts), maj(dt) } ; g : pieds à 0, regarde vers +z.
-   look = { tete, chapeau, tenue, acc: [], taille, carrure, tunique, pantalon, cuir, accent, cheveux, peau } : tout tient dans une courte chaîne (Lutin.code). */
+/* Le lutin personnalisable : têtes, corps et animations KayKit (lourd/lutins.js), chapeaux et accessoires faits ici.
+   Lutin.faire(look) rend { g, look, habiller(look), jouer(nom, { bras, allure }), mimer(nom), maj(dt) } ; g : pieds à 0, regarde vers +z, haut d'environ 1.
+   Les bras s'animent à part du reste : on porte, on prend, on lance ou on salue en marchant.
+   look = { tete, chapeau, tenue, acc: [], taille, carrure, tunique, pantalon, cuir, accent, cheveux, peau } ; Lutin.propre(x) nettoie un look venu d'ailleurs. */
 'use strict';
 const Lutin = (() => {
   const R = PERSOS.kay, CREME = '#fff4e2', OR = '#f0b233', BLANC = '#ffffff';
@@ -83,8 +84,13 @@ const Lutin = (() => {
   };
   const MAIN = .72;
   const EN_PLUS = { soldat: () => [...[-1, 1].flatMap(s => [[oval(.13, 1.15, .42, 1.15), OR, s * .34, 1.24, 0, 0, 0, s * -.35]]), ...[.98, .85, .72].flatMap(y => [[sph(.03, 10, 8), OR, .13, y, .37 - (y - .72) * .22], [sph(.03, 10, 8), OR, -.02, y, .385 - (y - .72) * .22]])] };
-  let clips; const animations = () => clips = clips || Object.fromEntries(R.clips.map(c => [c.n, new THREE.AnimationClip(c.n, c.d, c.t.map(([n, t, v]) => /quaternion$/.test(n) ? new THREE.QuaternionKeyframeTrack(n, t, v) : new THREE.VectorKeyframeTrack(n, t, v)))]));
-  const GESTES = { repos: 'Idle_A', marche: 'Walking_A', course: 'Running_A', joie: 'Cheering' };
+  /* nom du geste : [animation, reste affiché ensuite (geste tenu), vitesse] */
+  const GESTES = { repos: ['Idle_A'], marche: ['Walking_A'], course: ['Running_A'], recule: ['Walking_Backwards'], saut: ['Jump_Idle'], joie: ['Cheering'], assis: ['Sit_Floor_Idle', 'Sit_Floor_Down', 1.4], couche: ['Lie_Idle', 'Lie_Down', 1.7], pompes: ['Push_Ups'], porte: ['Holding_A'], coucou: ['Waving'], prend: ['PickUp', 0, 2.6], lance: ['Throw', 0, 2.2] };
+  const BRAS = /^(upperarm|lowerarm|wrist|hand)/, clips = {};
+  function clip(n, bras) {   // la moitié « bras » ou « reste » d'une animation du pack
+    const k = n + bras; if (clips[k]) return clips[k]; const c = R.clips.find(o => o.n === n);
+    return clips[k] = new THREE.AnimationClip(k, c.d, c.t.filter(([n]) => BRAS.test(n) === bras).map(([n, t, v]) => { const T = Float32Array.from(new Uint16Array(octets(t)), x => x / 1000), W = Float32Array.from(new Int16Array(octets(v)), x => x / 10000); return /quaternion$/.test(n) ? new THREE.QuaternionKeyframeTrack(n, T, W) : new THREE.VectorKeyframeTrack(n, T, W); }));
+  }
 
   function batir(L) {
     const S = squelette(), tete = (TETES[L.tete] || TETES.court)[0], capuche = L.tete === 'capuche', chap = L.chapeau, dur = capuche || !COUPE[chap] ? 0 : COUPE[chap];
@@ -102,13 +108,23 @@ const Lutin = (() => {
     const t = (TAILLES[L.taille] || TAILLES.moyen)[1], c = (CARRURES[L.carrure] || CARRURES.normal)[1]; S.g.scale.set(.5 * t * c, .5 * t, .5 * t * c); return S;
   }
   function faire(look) {
-    mats(); const g = new THREE.Group(); let S, mx, act, cours, nom = 'repos'; const L = { g, look };
-    L.habiller = l => { const t = cours ? cours.time : Math.random() * 2; if (S) { g.remove(S.g); mx.stopAllAction(); S.g.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.geometry.dispose(); }); } L.look = l; S = batir(l); g.add(S.g); mx = new THREE.AnimationMixer(S.g); act = {}; cours = null; L.jouer(nom); cours.time = t; mx.update(0); };
-    L.jouer = n => { nom = n; const a = act[n] = act[n] || mx.clipAction(animations()[GESTES[n]]); if (cours === a) return; a.reset().play(); if (cours) cours.crossFadeTo(a, .22, false); cours = a; };
-    L.maj = dt => mx.update(dt); L.habiller(look); return L;
+    mats(); const g = new THREE.Group(); let S, mx, cours, voulu = {}, geste = null, tGeste = 0; const L = { g, look };
+    const mettre = (bras, nom, allure = 1, une) => {   // fait passer les bras ou le reste à un geste, en fondu
+      const C = cours[+bras]; if (C.nom === nom && !une) { if (C.a) C.a.timeScale = allure; return; } const [n, entree, v = 1] = GESTES[nom], a = mx.clipAction(clip(entree || n, bras)); C.nom = nom;
+      a.reset(); a.setLoop(entree || une ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = entree || une ? v : allure; a.setEffectiveWeight(1).play(); if (C.a && C.a !== a) C.a.crossFadeTo(a, .18, false); C.a = a; C.suite = entree ? clip(entree, bras).duration / v : 0;
+    };
+    const suivre = (dt, bras) => { const C = cours[+bras]; if (!C.suite || (C.suite -= dt) > 0) return; C.suite = 0; const a = mx.clipAction(clip(GESTES[C.nom][0], bras)); a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 1; a.setEffectiveWeight(1).play(); C.a.crossFadeTo(a, .2, false); C.a = a; };
+    const appliquer = () => { const { nom = 'repos', bras, allure } = voulu; mettre(false, nom, allure); if (!geste) mettre(true, bras || nom, bras ? 1 : allure); };
+    L.habiller = l => { if (S) { g.remove(S.g); mx.stopAllAction(); S.g.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.geometry.dispose(); }); } L.look = l; S = batir(l); g.add(S.g); mx = new THREE.AnimationMixer(S.g); cours = [{}, {}]; geste = null; appliquer(); mx.update(0); };
+    L.jouer = (nom, { bras = null, allure = 1 } = {}) => { voulu = { nom, bras, allure }; appliquer(); };
+    L.mimer = nom => { geste = nom; const [n, , v = 1] = GESTES[nom]; tGeste = clip(n, true).duration / v - .12; mettre(true, nom, 1, true); };   // un geste des bras, une fois
+    L.maj = dt => { if (geste && (tGeste -= dt) <= 0) { geste = null; appliquer(); } suivre(dt, false); suivre(dt, true); mx.update(dt); }; L.habiller(look); return L;
   }
   const NORMAL = { tete: 'court', chapeau: 'tombant', tenue: 'lutin', acc: [], taille: 'moyen', carrure: 'normal', tunique: '#c93a2b', accent: '#fff4e2', pantalon: '#2c5a45', cuir: '#5a3521', cheveux: '#7a4524', peau: '#f3c49c' };
   const un = l => l[Math.random() * l.length | 0];
   function hasard() { const l = { ...NORMAL, tete: un(Object.keys(TETES)), chapeau: un(Object.keys(CHAPEAUX)), tenue: un(Object.keys(TENUES)), taille: un(Object.keys(TAILLES)), carrure: un(Object.keys(CARRURES)) }; for (const k in COULEURS) l[k] = un(COULEURS[k][1]); while (l.accent === l.tunique) l.accent = un(COULEURS.accent[1]); l.acc = Object.keys(ACC).filter(a => Math.random() < .28 && !(a === 'barbe' && l.tete === 'barbu')); return l; }
-  return { faire, hasard, NORMAL, TENUES, TETES, CHAPEAUX, ACC, TAILLES, CARRURES, COULEURS };
+  /* un look reçu d'un autre joueur ou relu du navigateur : rien d'inconnu ne passe */
+  function propre(l) { const o = { ...NORMAL }; if (!l || typeof l !== 'object') return o; const cle = (T, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(T, v); for (const [k, T] of Object.entries({ tete: TETES, chapeau: CHAPEAUX, tenue: TENUES, taille: TAILLES, carrure: CARRURES })) if (cle(T, l[k])) o[k] = l[k]; for (const k in COULEURS) if (/^#[0-9a-f]{6}$/i.test(l[k])) o[k] = l[k]; o.acc = Array.isArray(l.acc) ? Object.keys(ACC).filter(a => l.acc.includes(a)) : []; return o; }
+  const nom = n => String(n == null ? '' : n).replace(/[^\p{L}\p{N} '’.-]/gu, '').trim().slice(0, 12) || 'Lutin';
+  return { faire, hasard, propre, nom, NORMAL, TENUES, TETES, CHAPEAUX, ACC, TAILLES, CARRURES, COULEURS };
 })();

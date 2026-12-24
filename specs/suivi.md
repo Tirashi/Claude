@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, session 2 : menus, vestiaire, gestes
+Maquette du vestiaire validée puis programmée dans `atelier-noel/` (v227) : première page Solo, Multijoueur, Vestiaire, Paramètres, Retour ; salon avec les vrais lutins ; tenue et prénom gardés et envoyés aux autres ; décor en plus et chat dans la pièce seule ; gestes du pack KayKit Character Animations 1.1 (pris par l'API d'itch.io). Détails, touches et ce qui n'est pas vérifié : [cahier des charges](atelier-noel.md). À essayer.
+
 ## 24/12 : L'atelier en pagaille, maquette du vestiaire et des menus
 Personnages KayKit retenus. Maquette jouable des nouveaux menus (Solo, Multijoueur, Vestiaire, Paramètres, Retour) et du vestiaire à miroir, puis cinq tenues tirées des autres corps du pack ([artefact](https://claude.ai/artifact/CX3s4eoEDoAhPb469TG5iz)), à juger ; détail dans [`atelier-noel.md`](atelier-noel.md).
 

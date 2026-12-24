@@ -134,10 +134,11 @@ const shots = process.argv[2];
       if (shots) await p.screenshot({ path: `${shots}/fumee-ciel-de-guerre.png` });
     }
     if (url === 'atelier-noel/index.html') {
-      // L'atelier en pagaille : une pièce, un jouet pris et rangé, partie gardée puis reprise, le reste rangé = écran de fin
+      // L'atelier en pagaille : le vestiaire habille le lutin et s'en souvient, une pièce, un geste, un jouet pris et rangé, partie gardée puis reprise, le reste rangé = écran de fin
       await p.waitForFunction(() => window.Atelier && Atelier.e.etat === 'titre', null, { timeout: 60000 });
       const r = await p.evaluate(() => {
-        window.ESSAI = 1; Sauve.effacer('petit'); Atelier.jouer('petit', false); const j = Atelier.e.jouets.find(o => o.etat === 'sol');
+        window.ESSAI = 1; Menus.page('vestiaire', true); document.querySelector('[data-o=tenue]').click(); document.querySelector('[data-t=soldat]').click(); if (Sauve.lutin().look.tenue !== 'soldat' || Menus.p.page !== 'vestiaire') return 'la tenue n’est pas gardée'; Menus.page('accueil', true);
+        Sauve.effacer('petit'); Atelier.jouer('petit', false); Atelier.pas(60); Atelier.faireGeste(2); Atelier.pas(60); if (Atelier.geste.recul < .9) return 'le lutin ne s’assoit pas'; Atelier.faireGeste(2); Atelier.pas(120); const j = Atelier.e.jouets.find(o => o.etat === 'sol');
         if (!Atelier.prendre(j)) return 'le jouet ne se prend pas'; Atelier.pas(30); Atelier.ranger(Atelier.e.casiers[j.s]); Atelier.pas(60); if (Atelier.e.poses !== 1) return 'le jouet pris ne se range pas';
         Atelier.avancer(.5); Atelier.prendre(Atelier.e.jouets.find(o => o.etat === 'sol')); Atelier.pas(30); const n = Atelier.e.poses, t = Atelier.e.sac[0].id;
         pause(); document.getElementById('b-menu').click(); if (!Sauve.partie('petit')) return 'la partie n’est pas gardée';

@@ -1,5 +1,6 @@
 /* Ce que le jeu garde dans le navigateur (préfixe « atelier. ») :
    - reglages : volumes, souris, champ de vision, qualité, balancement ;
+   - lutin : ton prénom, ton look, et « fait » si tu es passé au vestiaire (transféré) ;
    - carnet : jouets rangés en tout, plus long panier, parties finies et meilleur temps par mode (seul transféré par LUDO1-) ;
    - parties : l'essentiel d'une partie par mode (lu aussi par la fiche de l'accueil) ; monde.<mode> : la place de chaque jouet,
      12 octets par jouet dans l'ordre de leur numéro (état, position en mm, rotation). Un même « tampon » relie les deux. */
@@ -9,6 +10,8 @@ const Sauve = (() => {
   const carnet = Object.assign({ ranges: 0, panier: 0, attrapes: 0, fins: {}, temps: {} }, lire('carnet', {}));
   const reglages = Object.assign({ son: .8, mus: .5, sou: 1, champ: 72, qual: 'auto', balance: true }, lire('reglages', {}));
   const parties = () => lire('parties', {}) || {}, partie = k => { const p = parties()[k]; return p && p.v === 1 && p.poses < p.total ? p : null; };
+  const derniere = () => { const P = parties(); return ['hotte', 'remontes', 'petit'].filter(partie).sort((a, b) => parseInt(P[b].t, 36) - parseInt(P[a].t, 36))[0]; };
+  const lutin = () => { const l = lire('lutin', null); return l && typeof l === 'object' ? l : null; }, garderLutin = (m, fait) => ecrire('lutin', { nom: m.nom, look: m.look, fait });
   const place = j => j.etat === 'range' || (j.etat === 'anim' && !!j.a.c);
 
   function garder() {
@@ -31,5 +34,5 @@ const Sauve = (() => {
     installer(k, S[0].X0); J.p.set(P.p[0], P.p[1], P.p[2]); J.b.setTranslation(J.p, true); J.yaw = P.p[3]; J.pitch = P.p[4]; cam.position.copy(J.p); S.forEach(D => { D.vuT = 1.4; }); return true;
   }
   function finie() { if (Net.role !== 'invite') effacer(cle); const c = cle + (grande ? 4 : 1), avant = carnet.temps[c]; carnet.fins[cle] = (carnet.fins[cle] || 0) + 1; const t = Math.round(chrono); if (!avant || t < avant) carnet.temps[c] = t; ecrire('carnet', carnet); return avant && t < avant; }
-  return { carnet, reglages, partie, garder, effacer, reprendre, finie, noter: () => ecrire('carnet', carnet), regler: () => ecrire('reglages', reglages) };
+  return { carnet, reglages, partie, derniere, lutin, garderLutin, garder, effacer, reprendre, finie, noter: () => ecrire('carnet', carnet), regler: () => ecrire('reglages', reglages) };
 })();
