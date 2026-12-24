@@ -105,3 +105,5 @@ Itch.io demande maintenant une vérification de navigateur (le téléchargement 
 2. ~~Le nom~~ : **L'atelier en pagaille**, gardé le 23/12.
 3. ~~Les pièces~~ : **toutes ouvertes dès le début** (décidé le 23/12, voir « Progression »). Les thèmes des quatre pièces restent une proposition.
 4. Multijoueur : ~~progression~~ commune et ~~essai à deux d'abord~~ (accepté le 23/12) ; essai réussi le 24/12.
+
+**Gestes possibles** (24/12, pack KayKit Character Animations 1.1 complet, même squelette que nos lutins ; pas encore dans la maquette) : `PickUp`, `Throw`, `Interact`, `Holding_A` à `C` (jouets pris, lancés, portés) ; `Waving`, `Sit_Floor_*`, `Sit_Chair_*`, `Lie_*`, `Push_Ups` (gestes entre joueurs, sieste) ; `Jump_*`, `Crouching`, `Walking_Backwards` (déplacements) ; `Hammering`, `Sawing`, `Working_A` à `C` (lutins du décor ou de la fin). Pas de danse dans le pack.
