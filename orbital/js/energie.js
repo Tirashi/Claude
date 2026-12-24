@@ -9,7 +9,7 @@
       (une fiche, une source du réseau) ; 1 kW par panneau.
    5. Tapis Mark II (180 / min) et III (360 / min) : reprendre l'outil Tapis change de niveau ; tracer sur un tapis
       d'un niveau plus bas l'améliore sur place. Fusionneurs, séparateurs et passages suivent le meilleur niveau cherché.
-   Chargé après drones.js, avant ui.js. Modèles Blender : centralebois, pompe, vapeur, panneau.
+   Chargé après drones.js, avant ui.js. Modèles Blender : centralebois, pompe, vapeur, et pour le champ panneau, solcoffret, solmat, solrobot.
    ====================================================================== */
 const EN={genb:{kw:10,f:4},vapeur:{kw:60,f:5,eau:60},pompe:{eau:120,kw:3},sol:{kw:1,cost:{plaque:2,fil:3}},cond:{cost:{lingot:.5}},solMax:40};
 const SOL={w:6,h:5};// taille du champ solaire en cours de pose (K.solaire lit ces valeurs)
@@ -161,13 +161,23 @@ if(window.FUSEE){
       b3('genb','centralebois',(g,b)=>{slab(g,5,5);box(3,1.3,3,.2,.16,0,coque,g);box(3.06,.12,3.06,.2,1.2,0,ora,g);box(1.2,.14,.06,.2,.7,1.52,fen,g);cyl(.3,2.6,.95,1.46,.7,coque,g,16);for(let k=0;k<3;k++)cyl(.1,1.4,-.5+k*.0,.28+k*.18,1.95-k*.1,mat('#8a5a30',{roughness:.9}),g,8);return{}});
       b3('pompe','pompe',(g,b)=>{slab(g,3,3);box(1.5,.9,1.3,.2,.16,0,coque,g);box(1.56,.1,1.36,.2,.85,0,blu,g);cyl(.2,1.6,-1.55,-1,0,mat('#a8b2b8',{roughness:.4,metalness:.6}),g,12);return{}});
       b3('vapeur','vapeur',(g,b)=>{slab(g,7,7);box(2.4,2.6,2.4,-1.6,.16,0,coque,g);box(2.46,.12,2.46,-1.6,2.3,0,ora,g);cyl(1.3,3.9,1.65,.16,1.75,mat('#b9b7b0',{roughness:.9}),g,24);box(3,1.4,1.9,1.6,.16,-1.85,coque,g);cyl(.35,6.2,-2.5,.4,-2.5,coque,g,16);return{}});
-      // champ solaire : un panneau du modèle Blender par emplacement (InstancedMesh), sinon une table écrite en code
-      let pan=null;const panG=()=>{if(pan)return pan;const f=window.B3D&&B3D.on&&B3D.sc&&B3D.sc.panneau&&typeof B3DM!=='undefined'?B3DM.fusion('panneau'):null;
-        if(f)return pan={g:f.g,m:f.mat};const geo=new T.BoxGeometry(1.7,.06,1.5);geo.rotateX(.49);geo.translate(0,.75,0);return{g:geo,m:mat('#1d3550',{roughness:.25,metalness:.5})}};
-      M.solaire=(g,b)=>{const fw=b.fw||SOL.w,fh=b.fh||SOL.h,P=solPos(fw,fh),p=panG(),im=new T.InstancedMesh(p.g,p.m,Math.max(1,P.length)),o=new T.Object3D();
-        P.forEach(([x,z],i)=>{o.position.set(x,.1,z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.count=P.length;im.castShadow=true;im.receiveShadow=true;g.add(im);
+      // champ solaire (24/12, quatre pièces Blender) : le panneau 2 × 2 répété, un coffret et un robot de nettoyage par rangée, un mât au
+      // coin arrière gauche ; sinon une table écrite en code, tournée comme eux vers le soleil du jeu (+z)
+      const PC={},bl=()=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc.solmat&&typeof B3DM!=='undefined';
+      const piece=nom=>{if(PC[nom])return PC[nom];const f=bl()?B3DM.fusion(nom):null;return f?PC[nom]={g:f.g,m:f.mat}:null};
+      const tableCode=()=>{const geo=new T.BoxGeometry(1.9,.06,1.6);geo.rotateX(.454);geo.translate(0,.8,0);return{g:geo,m:mat('#1d3550',{roughness:.25,metalness:.5})}};
+      PW.solaire.mat=n=>bl()?[n.x+.22,2.43,n.y+.05]:null;// le câble du réseau arrive en haut du mât
+      M.solaire=(g,b)=>{const fw=b.fw||SOL.w,fh=b.fh||SOL.h,P=solPos(fw,fh),o=new T.Object3D(),y=.08,x0=-fw/2+1,Z=[...new Set(P.map(p=>p[1]))],long=2*Math.floor(fw/2);
+        const pose=(p,L)=>{const im=new T.InstancedMesh(p.g,p.m,Math.max(1,L.length));L.forEach(([x,z],i)=>{o.position.set(x,y,z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.count=L.length;im.castShadow=true;im.receiveShadow=true;g.add(im);return im};
+        pose(piece('panneau')||tableCode(),P);
         const sol=new T.Mesh(new T.BoxGeometry(fw-.1,.08,fh-.1),mat('#8c8a80',{roughness:.95}));sol.position.y=.04;sol.receiveShadow=true;g.add(sol);
-        for(let j=0;j+2<=fh;j+=3){box(.12,1.1,.12,-fw/2+.15,.08,j+1-fh/2,gra,g);glow(g,-fw/2+.15,1.25,j+1-fh/2,.25,0x7cd8ff)}return{}}},
+        if(!Z.length||!piece('solrobot'))return{};
+        pose(piece('solcoffret'),Z.map(z=>[x0,z]));pose(piece('solmat'),[[x0,Z[0]]]);
+        if(Z.length>1){const l=Z[Z.length-1]-Z[0];box(.13,.08,l,-fw/2+.12,y,Z[0]-.74+l/2,gra,g)}// chemin de câbles d'une rangée à l'autre
+        const R=pose(piece('solrobot'),Z.map(z=>[0,z])),bord=-fw/2,l1=x=>Math.max(0,Math.min(1,x)),V=.4,D=long-.56,T1=D/V,cyc=2*T1+16;R.frustumCulled=false;let tc=((b.x||0)*5+(b.y||0)*11)%cyc;
+        // le robot traverse sa rangée, attend 4 s au bout, revient, attend 12 s ; les rangées sont décalées
+        const met=()=>{Z.forEach((z,i)=>{const u=(tc+i*cyc*.37)%cyc,q=l1(u/T1)-l1((u-T1-4)/T1);o.position.set(bord+.2+q*D,y,z);o.updateMatrix();R.setMatrixAt(i,o.matrix)});R.instanceMatrix.needsUpdate=true};met();
+        return{anim(dt){if(!b.work||!dt)return;tc=(tc+dt)%cyc;met()}}}},
     init(o){if(base.init)base.init(o);const T=o.T;this.T=T;this.sc=o.scene;
       const tube=new T.CylinderGeometry(.11,.11,1,10);tube.rotateZ(Math.PI/2);const demi=new T.CylinderGeometry(.11,.11,.5,10);demi.rotateZ(Math.PI/2);
       const mt=new T.MeshStandardMaterial({color:0xb8c2c9,roughness:.35,metalness:.6}),mj=new T.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.3});

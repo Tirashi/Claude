@@ -4001,7 +4001,75 @@ def n_solaire_bloc():
     box(.16, .1, 3.0, -2.8, y, -.9, N, 0, 'collecteurS'); cyl(.05, 2.2, -2.8, y, -2.3, N, 10, 0, 'matS'); box(.08, .07, .5, -2.8, 2.2, -2.3 + .1, N, 0, 'traverseMS'); [cyl(.045, .14, -2.8, 2.27, -2.38 + k * .17, 'orange', 10, 0, 'isolantS') for k in range(3)]
 
 
+def n_batteries():
+    """banc de batteries (même agencement que l'ébauche) ; un segment de jauge (NiveauB0) et une impulsion (FluxB0), copiés par le jeu"""
+    PAL.update(jaugeV=('#35d863', .4, 0, '#12b044', .9)); B = socleC(2.86, 2.86); J, N, C, F = 'jaune', 'graphite', 'coque', 'coqueF'; lot = _lotM; H = 1.62; zr = .46
+    for s in (-1, 1):
+        x = s * .78
+        for q in (-1, 1): box(.07, H - .1, 1.38, x + q * .54, B, zr, C, 0, 'flancB'); [box(.012, 1.0, .1, x + q * .58, B + .2, zr - .4 + j * .3, F, 0, 'nervureB') for j in range(4)]
+        box(1.16, .1, 1.4, x, B + H - .1, zr, C, .02, 'toitB'); box(1.18, .07, 1.42, x, B + H - .24, zr, J, 0, 'bandeB'); box(1.02, H - .1, .5, x, B, zr - .42, N, 0, 'fondB'); box(1.17, .06, 1.41, x, B, zr, N, 0, 'plintheB')
+        for k in range(4):
+            y = B + .06 + k * .33; box(1.02, .04, .8, x, y - .02, zr + .2, N, 0, 'etagere')
+            for i in range(5): xc = x - .4 + i * .2; cyl(.085, .22, xc, y + .02, zr + .46, J, 10, 0, 'cellule'); cyl(.095, .03, xc, y + .04, zr + .46, N, 10, 0, 'bagueC'); cyl(.035, .025, xc, y + .24, zr + .46, 'acierC', 6, 0, 'borne')
+            box(.9, .012, .03, x, y + .262, zr + .46, 'cuivre', 0, 'barrette')
+        # grille de protection : cadre, barreaux, serrure
+        zg = zr + .655
+        for q in (-1, 1): box(.04, 1.27, .04, x + q * .48, B + .07, zg, N, 0, 'cadreG')
+        [box(.96, .035, .035, x, y, zg, N, 0, 'traverseG') for y in (B + .07, B + 1.3)]; [cyl(.011, 1.24, x - .3 + i * .2, B + .08, zg, 'acierC', 6, 0, 'barreau') for i in range(4)]
+        xl = s * .235; box(.075, 1.31, .03, xl, B + .06, zr + .705, N, 0, 'fondJauge'); [box(.085, .012, .046, xl, B + .06 + k * .327, zr + .71, C, 0, 'cranJ') for k in range(5)]
+        ventilo(x, B + H, zr + .3, .27, 1 if s < 0 else 2)
+        box(.042, .042, .42, x, B + H + .104, .05, 'cuivre', 0, 'barreB'); box(.15, .17, .15, x, B + H, .24, N, .01, 'isolB'); ouies(x, B + .9, zr - .7, 3, 'x', .7)
+    lot([box(.05, .25, .02, -.235, B + .1, zr + .73, 'jaugeV', 0, 'segJauge')], vide('NiveauB0', -.235, B + .1, zr + .73), 'jaugeP')
+    yb = B + H + .1
+    box(1.62, .05, .05, 0, yb, -.17, 'cuivre', 0, 'collecteur'); box(.044, .6, .044, -.72, yb - .57, -.17, 'cuivre', 0, 'descente'); box(.05, .05, .5, -.72, yb - .6, -.4, 'cuivre', 0, 'descente'); box(.12, .1, .06, -.72, yb - .5, -.215, N, 0, 'isolB'); [box(.09, .1, .09, q * .38, yb - .1, -.17, N, 0, 'isolB') for q in (-1, 1)]
+    # onduleur
+    ox, oz = -.72, -.93; box(1.2, 1.2, .8, ox, B, oz, C, .04, 'onduleur'); box(1.22, .07, .82, ox, B + .95, oz, 'bleu', 0, 'bandeO'); box(1.21, .08, .81, ox, B, oz, N, 0, 'plintheO'); box(.54, .34, .02, ox - .2, B + .48, oz - .405, N, 0, 'cadreO'); box(.46, .26, .02, ox - .2, B + .52, oz - .415, 'cyan', 0, 'ecranO'); ouies(ox + .32, B + .62, oz - .4, 4, 'x', .34); ouies(ox - .6, B + .55, oz, 4, 'z', .5); box(.8, .05, .5, ox, B + 1.2, oz - .08, N, .01, 'grilleO'); [voyant(ox - .4 + k * .16, B + .36, oz - .38) for k in range(2)]
+    # gaine, transformateur, câbles, mât
+    box(.4, .16, .2, .04, B + .2, oz, N, 0, 'gaineO'); tx = .74; box(.96, .06, .74, tx, B, oz, N, .01, 'socleT'); box(.9, .68, .5, tx, B + .06, oz, F, .04, 'transfoB'); [box(.03, .52, .66, tx - .36 + k * .12, B + .13, oz, N, 0, 'ailetteT') for k in range(7)]
+    for k in range(3):
+        x = .48 + k * .26; cyl(.045, .28, x, B + .74, oz, 'orange', 8, 0, 'isolantT'); [cyl(.075, .03, x, B + .77 + j * .075, oz, 'orange', 10, 0, 'jupeT') for j in range(3)]; tube([(x, B + 1.02, oz), (.3 + k * .13, 1.75, -.5), ((k - 1) * .22, 2.36, -.03)], .018, N, 'cableT')
+    cyl(.055, 2.1, 0, B, 0, N, 12, 0, 'mat'); cyl(.11, .05, 0, B, 0, 'acierC', 12, 0, 'embaseMat'); box(.62, .07, .08, 0, 2.3, 0, N, 0, 'traverseM')
+    for k in (-1, 0, 1): cyl(.03, .16, k * .22, 2.37, 0, 'orange', 8, 0, 'isolantM'); [cyl(.055, .025, k * .22, 2.39 + j * .06, 0, 'orange', 10, 0, 'jupeM') for j in range(2)]
+    box(.26, .5, .2, 0, B, 1.1, N, .02, 'pupitreB'); poutre((0, .8, 1.0), (0, .7, 1.22), .24, .03, 'cyan', 'ecranB')
+    lot([box(.09, .09, .09, 0, yb - .02, -.17, 'cyan', .015, 'impulsion')], vide('FluxB0', 0, yb + .025, -.17), 'fluxP')
+    hachures((-1.2, 1.3), (-.35, 1.3), .12, B + .006); hachures((.35, 1.3), (1.2, 1.3), .12, B + .006)
+
+def n_panneau():
+    """panneau solaire 2 x 2 répété par le champ : deux modules face au soleil (+z), pieds, chemin de câbles continu d'un panneau au suivant"""
+    N, C = 'graphite', 'coque'
+    for q in (-.55, .55):
+        a, b = _sol(.12, 0, q), _sol(.86, 0, q)
+        for p in (a, b): box(.08, p[1], .08, q, 0, p[2], N, 0, 'piedS'); box(.22, .05, .22, q, 0, p[2], C, .01, 'plotS')
+        poutre((q, .1, a[2]), (q, b[1] - .1, b[2]), .05, .05, N, 'jambeS')
+    for u in (.2, .8): p = _sol(u); box(1.98, .06, .06, 0, p[1] - .005, p[2], N, 0, 'panneS')
+    for q in (-.495, .495):
+        poutre(_sol(.01, .06, q), _sol(.99, .06, q), .95, .05, C, 'cadreS'); poutre(_sol(.035, .09, q), _sol(.965, .09, q), .87, .02, 'bleuF', 'cellules'); poutre(_sol(.035, .102, q), _sol(.965, .102, q), .018, .01, C, 'joint')
+        for u in (.19, .345, .5, .655, .81): poutre(_sol(u - .005, .099, q), _sol(u + .005, .099, q), .872, .01, C, 'joint')
+        p = _sol(.7, .0, q); box(.2, .1, .12, q, p[1] - .06, p[2], N, 0, 'boiteJ'); tube([(q + .06, p[1] - .02, p[2]), (q + .06, .5, -.62), (q + .06, .08, -.7)], .014, N, 'cableJ')
+    box(2.0, .1, .14, 0, 0, -.74, N, 0, 'cheminC'); [box(.03, .11, .15, x, 0, -.74, F_, 0, 'attacheC') for x in (-.7, 0, .7) for F_ in ('coqueF',)]
+
+def n_solcoffret():
+    """coffret de rangée, dans le repère du premier panneau de la rangée"""
+    x, z = -.45, -.88; box(.66, .06, .3, x, 0, z, 'graphite', 0, 'socleR'); box(.62, .74, .24, x, .06, z, 'coque', .03, 'coffretR'); box(.64, .06, .26, x, .64, z, 'bleu', 0, 'bandeR'); box(.68, .04, .3, x, .8, z, 'graphite', .01, 'toitR'); ouies(x - .12, .4, z - .12, 3, 'x', .26); box(.012, .5, .01, x + .08, .1, z - .123, 'graphite', 0, 'jointR'); box(.03, .1, .03, x + .14, .34, z - .125, 'graphite', 0, 'poigneeR'); voyant(x + .22, .54, z - .1); tube([(x - .2, .2, z + .1), (x - .2, .12, z + .16)], .03, 'orange', 'cableR')
+
+def n_solmat():
+    """mât de raccordement du champ, dans le repère du premier panneau ; isolateur du milieu en (-.78, 2.36, -.95)"""
+    x, z = -.78, -.95; N = 'graphite'; cyl(.1, .05, x, 0, z, 'acierC', 12, 0, 'embaseS'); cyl(.045, 2.15, x, 0, z, N, 12, 0, 'matS'); box(.4, .06, .07, x, 2.13, z, N, 0, 'traverseMS'); poutre((x, 1.9, z), (x + .16, 2.14, z), .03, .03, N, 'jambeMS')
+    for k in (-1, 0, 1): cyl(.028, .16, x + k * .15, 2.19, z, 'orange', 8, 0, 'isolantS'); [cyl(.05, .025, x + k * .15, 2.21 + j * .06, z, 'orange', 10, 0, 'jupeS') for j in range(2)]
+    tube([(x + .045, 2.1, z), (x + .06, 1.2, z), (x + .09, .72, z + .02), (x + .14, .62, z + .05)], .02, 'orange', 'cableMS')
+
+def n_solrobot():
+    """robot de nettoyage : origine au bord gauche de la rangée (x = 0), z au centre du panneau ; il avance en +x"""
+    N, J = 'graphite', 'jaune'; poutre(_sol(-.02, .24), _sol(1.02, .24), .2, .09, J, 'corpsN'); poutre(_sol(.3, .295), _sol(.7, .295), .15, .02, 'bleuF', 'celluleN'); poutre(_sol(.02, .172, .19), _sol(.98, .172, .19), .1, .1, 'bleu', 'brosseN')
+    for k in range(9): poutre(_sol(.05 + k * .108, .172, .19), _sol(.07 + k * .108, .172, .19), .125, .125, 'coque', 'poilsN')
+    for u in (-.02, 1.02):
+        p = _sol(u, .17); box(.36, .17, .1, .06, p[1] - .085, p[2], N, .02, 'chariotN'); [cyl(.05, .11, x, p[1] - .1, p[2] - .055, 'acierC', 10, 0, 'galetN', 'z') for x in (-.06, .18)]
+    p = _sol(1.0, .3); cyl(.035, .06, 0, p[1], p[2], 'orange', 8, 0, 'feuN')
+
+
 MODELES = {
+    'batteries': (n_batteries, dict(taille=2048, relief=True)), 'panneau': (n_panneau, dict(taille=1024)), 'solcoffret': (n_solcoffret, dict(taille=512)),
+    'solmat': (n_solmat, dict(taille=512)), 'solrobot': (n_solrobot, dict(taille=512)),
     'batteries-bloc': (n_batteries_bloc, dict(taille=1024)), 'solaire-bloc': (n_solaire_bloc, dict(taille=1024)),
     'mineuranium': (n_mineuranium, dict(taille=2048, relief=True)), 'extracteurterres': (n_extracteurterres, dict(taille=2048, relief=True)),
     'mineuranium-bloc': (n_mineuranium_bloc, dict(taille=1024)), 'extracteurterres-bloc': (n_extracteurterres_bloc, dict(taille=1024)),

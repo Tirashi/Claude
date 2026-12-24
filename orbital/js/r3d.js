@@ -802,7 +802,7 @@ function R3D(){
       if(!pa&&!pb)continue;const pr=pa?b:a,po=pa?a:b,c1=ctr(pr),c2=ctr(po),d=Math.hypot(c1.x-c2.x,c1.y-c2.y);
       const cur=best.get(pr);if(!cur||d<cur.d)best.set(pr,{po,d})}
     for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T0=topOf(po)[0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
-      r=Math.min(pr.fw||2,pr.fh||2)*.5,e=[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}
+      r=Math.min(pr.fw||2,pr.fh||2)*.5,e=(PW[pr.k].mat&&PW[pr.k].mat(pr))||[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}// PW[…].mat : point d'accroche en haut du mât (batteries, champ solaire)
     if(pts.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));wires=new T.LineSegments(g,wireM);world.add(wires)}}
 
   /* ---- pictogrammes d'état, étiquettes de débit, icônes qui montent ---- */

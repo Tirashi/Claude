@@ -54,7 +54,7 @@ if(window.FUSEE){
   // ---- le banc de batteries ----
   K.bat={nom:'Banc de batteries',court:'Batteries',w:3,h:3,cost:{batterie:10,beton:6,plaque:4},tech:'batterie',
     desc:'Garde le courant en trop et le rend quand il en manque (vent qui tombe) : '+BANC.kw+' kW au plus, '+BANC.cap/60+' kW·min de réserve. Relie-le au réseau par un poteau à moins de 12 cases.'};
-  PROD.bat=b=>b.dis||0;PW.bat={cov:0,link:12,top:1.6};HPMAX.bat=60;
+  PROD.bat=b=>b.dis||0;PW.bat={cov:0,link:12,top:2.5};HPMAX.bat=60;
   {const i=TOOLS.findIndex(t=>t.k==='rm');TOOLS.splice(i,0,{k:'bat'})}
   {const c=CATS.find(c=>c.id==='ene');if(c&&!c.ks.includes('bat'))c.ks.push('bat')}
   ICON.bat='<rect x="4" y="7" width="16" height="12" rx="1.5"/><path d="M8 7V5h3v2M13 7V5h3v2M8 13h3M14.5 11.5v3M13 13h3"/>';LBL.bat='BATTERIES';
@@ -113,11 +113,27 @@ if(window.FUSEE){
     models(Mo,H){if(base.models)base.models(Mo,H);const{mat,box,cyl,slab,glow}=H;
       const conc=mat('#9a9890',{roughness:.95}),corps=mat('#e7e9e6',{roughness:.45,metalness:.15}),dark=mat('#2a2e33',{roughness:.6}),jaune=mat('#e2ad2b',{roughness:.5}),
         led=mat('#7cff9a',{roughness:.3,emissive:'#3ad86a',emissiveIntensity:1});
-      Mo.bat=(g,b)=>{const B=.16;slab(g,3,3,conc);const N=[];
+      const code=(g,b)=>{const B=.16;slab(g,3,3,conc);const N=[];
         for(const x of[-.75,.75]){box(1.2,1.5,2.5,x,B,0,corps,g);box(1.24,.12,2.54,x,B+1.5,0,dark,g);box(1.22,.18,2.52,x,B+.25,0,jaune,g);
           for(let k=0;k<4;k++)N.push(box(.18,.1,.04,x-.3+k*.2,B+1.1,1.27,led,g))}
         cyl(.06,.5,0,B+1.6,0,dark,g,6);
-        return{anim(dt,t){const p=(b.e||0)/BANC.cap;N.forEach((n,k)=>{n.visible=p>(k%4)/4+.01;if(n.material)n.material.emissiveIntensity=b.flux?.8+.4*Math.sin(t*6):.8})}}}}});
+        return{anim(dt,t){const p=(b.e||0)/BANC.cap;N.forEach((n,k)=>{n.visible=p>(k%4)/4+.01;if(n.material)n.material.emissiveIntensity=b.flux?.8+.4*Math.sin(t*6):.8})}}};
+      const bl=()=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc.batteries&&typeof B3DM!=='undefined';
+      PW.bat.mat=n=>bl()&&!n.vueCode?[n.x+1.5,2.53,n.y+1.5]:null;// le câble du réseau arrive en haut du mât
+      Mo.bat=(g,b)=>bl()&&!b.vueCode?banc(B3DM.batiment('bat',g,b,H),g,b):code(g,b)}});
+  if(typeof B3D_K!=='undefined')B3D_K.bat='batteries';
+  // banc de batteries fait dans Blender (24/12) : huit segments de jauge, impulsions sur les barres de cuivre (vers les baies quand il se
+  // charge, dans l'autre sens quand il rend le courant), ventilateurs qui tournent avec le débit
+  const TEINTE={};
+  function banc(r,g,b){const N={},HE=[];g.traverse(n=>{N[n.name]=N[n.name]||n;if(/^Helice/.test(n.name))HE.push(n)});const a0=r&&r.anim;if(!N.NiveauB0||!N.FluxB0)return r;
+    const cop=(o,n)=>{const L=[o];for(let i=1;i<n;i++){const c=o.clone(true);o.parent.add(c);L.push(c)}L.forEach(c=>c.userData.dyn=1);return L};
+    // couleurs franches : la lumière cuite dans l'image paraissait blanche
+    const teinte=(o,c)=>o.traverse(m=>{if(m.isMesh)m.material=TEINTE[c]=TEINTE[c]||new THREE.MeshStandardMaterial({color:0x05080a,emissive:new THREE.Color(c).convertSRGBToLinear(),emissiveIntensity:1,roughness:.5})});teinte(N.NiveauB0,'#2fd45c');teinte(N.FluxB0,'#35b4ff');
+    const J=cop(N.NiveauB0,8),F=cop(N.FluxB0,4),y0=N.NiveauB0.position.y,z0=N.NiveauB0.position.z;J.forEach((c,i)=>c.position.set(i%2?.235:-.235,y0+(i>>1)*.327,z0));
+    const P=[-1,1].map(d=>[[-.72,1.365,-.6],[-.72,1.365,-.17],[-.72,1.965,-.17],[d*.78,1.965,-.17],[d*.78,1.965,.24]]),L=P.map(Q=>Q.slice(1).map((q,i)=>Math.hypot(q[0]-Q[i][0],q[1]-Q[i][1],q[2]-Q[i][2]))),TT=L.map(l=>l.reduce((a,c)=>a+c,0));let ph=((b.x||0)*7+(b.y||0)*3)%10/10,v=0;
+    const met=()=>{const p=(b.e||0)/BANC.cap;J.forEach((c,i)=>c.visible=p>i/8+.01);
+      F.forEach((f,i)=>{f.visible=!!b.flux;if(!b.flux)return;const k=i%2,Q=P[k];let s=(((ph*TT[1]/TT[k]+(i>>1)*.5)%1+1)%1)*TT[k],j=0;while(j<3&&s>L[k][j])s-=L[k][j++];const u=Math.min(1,s/L[k][j]),A=Q[j],B=Q[j+1];f.position.set(A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,A[2]+(B[2]-A[2])*u)})};
+    met();return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const f=b.flux||0;v+=((f?1:0)-v)*Math.min(1,dt*1.2);HE.forEach(n=>n.rotation.y+=dt*v*14);if(f)ph=(ph+Math.sign(f)*dt*.7/TT[1])%1000;met()}})}
   if(typeof RESCOL!=='undefined')for(const[k,[, ,c]]of Object.entries(OBJ2))RESCOL[k]=c;
 
   // ---- icônes ----
