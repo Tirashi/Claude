@@ -7,6 +7,8 @@ h = open(os.path.join(M, 'index.html')).read(); f = base64.b64encode(open(os.pat
 h = h.replace('../polices/baloo2.woff2', 'data:font/woff2;base64,' + f).replace('../lib/', '')
 h = h.replace('<script src="three.min.js">', '<script>window.SANS_RESEAU = 1; window.ludoArtefact = true;</script>\n<style>.ludo-retour{display:none!important}</style>\n<script src="three.min.js">')   # un artefact ne peut pas joindre un autre ordinateur
 h = re.sub(r'<script>\n/\* Ludothèque : mode hors.*?</script>\n', '', h, flags=re.S).replace(' href="../index.html"', '')
+# un raccourci d'essai, dans l'artefact seulement : le mode choisi, déjà rangé, sans toucher aux parties gardées ni aux records
+h = h.replace('</body>', """<script>{ const b = document.createElement('button'); b.className = 'et'; b.id = 'b-voirfin'; b.textContent = 'Essai : voir la fin'; b.onclick = () => { Sons.demarrer(); $('charge').hidden = false; const { garder, finie } = Sauve; Sauve.garder = () => {}; Sauve.finie = () => false; setTimeout(() => { jouer('hotte', false); avancer(1); $('charge').hidden = true; const n = setInterval(() => { if (etat === 'titre') { clearInterval(n); Object.assign(Sauve, { garder, finie }); } }, 100); }, 60); }; document.querySelector('[data-page=accueil] .liste').append(b); }</script>\n</body>""", 1); assert 'b-voirfin' in h
 assert '../' not in h and 'SANS_RESEAU' in h
 open(os.path.join(S, 'index.html'), 'w').write(h)
 os.makedirs(os.path.join(S, 'lourd'), exist_ok=True)
