@@ -215,7 +215,7 @@ function prepareItems(){const M=(c,x)=>new THREE.MeshStandardMaterial(Object.ass
   GEO.lingotM=M(0xada397,{roughness:.5,metalness:.15});
   {const tole=(w,h,l,x,y,z,ry)=>{const g=new THREE.BoxGeometry(w,h,l).toNonIndexed();if(ry)g.rotateY(ry);g.translate(x,y,z);return g;},L=[tole(.46,.028,.4,0,-.04,0,.06),tole(.46,.028,.4,0,0,0,-.05)];for(const x of [-.17,.17])for(const z of [-.14,.14])L.push(tole(.045,.03,.045,x,.02,z));GEO.plaque=colle(L);}GEO.plaqueM=M(0x86b7e2,{roughness:.35,metalness:.25});
   {const c=(a,b,h,y)=>{const g=new THREE.CylinderGeometry(a,b,h,6).toNonIndexed();g.translate(0,y,0);return g;};GEO.fiole=colle([c(.13,.15,.2,-.01),c(.09,.09,.09,.13)]);}
-  GEO.engM=M(0xe0a13a,{roughness:.45});GEO.cube=new THREE.BoxGeometry(.26,.22,.26);GEO.betonM=M(0x9c9c98);GEO.paqM=M(0xff5a48,{emissive:0xff3018,emissiveIntensity:.85});modelesPalier2(M);}
+  GEO.engM=M(0xe0a13a,{roughness:.45});GEO.cube=new THREE.BoxGeometry(.26,.22,.26);GEO.betonM=M(0x9c9c98);GEO.paqM=M(0xff5a48,{emissive:0xff3018,emissiveIntensity:.85});modelesPalier2(M);poseKaykit();}
 function colle(L){const P=[];for(const g of L)P.push(...g.attributes.position.array);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;}
 
 // ---------------------------------------------------------------- tapis

@@ -24,12 +24,16 @@ def teinte(c,t):   # garde le relief clair / sombre de la texture, change la cou
 # (modèle, x, y, z, tour en degrés, à plat, teinte)
 def tas(n,t=None):return [(n+'_Nugget_Large',0,0,-.05,0,0,t),(n+'_Nugget_Medium',.27,0,.14,70,0,t),(n+'_Nugget_Medium',-.24,0,.2,200,0,t)]
 def barres(n):return [(n+'_Bar',-.22,0,0,0,0,None),(n+'_Bar',.22,0,0,0,0,None),(n+'_Bar',0,.25,0,0,0,None)]
-VIOLET=(158,132,232,165)
-LOTS={'fer':(.44,tas('Iron',(150,84,58,120))),'cuivre':(.44,tas('Copper')),'charbon':(.44,tas('Iron',(52,52,60,120))),'calcaire':(.44,tas('Silver',(236,228,206,205))),
- 'lingot':(.46,barres('Iron')),'lcuivre':(.46,barres('Copper')),'acier':(.48,[('Silver_Bar',-.22,0,0,0,0,None),('Silver_Bar',.22,0,0,0,0,None),('Silver_Bar',0,.25,0,90,0,None)]),
- 'beton':(.42,[('Stone_Brick',-.24,0,0,0,0,None),('Stone_Brick',.24,0,0,0,0,None),('Stone_Brick',0,.3,0,90,0,None)]),
- 'engrenage':(.4,[('Parts_Cog',0,0,0,0,1,(224,161,58,125))]),'silicium':(.44,[('Gem_Medium',0,0,0,20,0,VIOLET),('Gem_Small',.26,0,.12,80,0,VIOLET),('Gem_Small',-.24,0,.14,-50,0,VIOLET)]),
- 'sable':(.4,[('Food_Flour',0,0,0,25,0,None)])}
+VIOLET=(158,132,232,165);BLEU=(96,146,214,205);CLAIR=(226,218,200,175)
+LOTS={'fer':(.44,tas('Iron',(150,84,58,120))),'cuivre':(.44,tas('Copper')),'charbon':(.44,tas('Iron',(98,99,116,120))),'calcaire':(.44,tas('Silver',(236,228,206,205))),
+ 'lingot':(.46,barres('Iron')),'lcuivre':(.46,barres('Copper')),'acier':(.48,[('Silver_Bar',-.22,0,0,0,0,BLEU),('Silver_Bar',.22,0,0,0,0,BLEU),('Silver_Bar',0,.25,0,90,0,BLEU)]),
+ 'beton':(.42,[('Stone_Brick',-.24,0,0,0,0,CLAIR),('Stone_Brick',.24,0,0,0,0,CLAIR),('Stone_Brick',0,.3,0,90,0,CLAIR)]),
+ 'engrenage':(.45,[('Parts_Cog',0,0,0,0,1,(238,172,62,125))]),'silicium':(.44,[('Gem_Medium',0,0,0,20,0,VIOLET),('Gem_Small',.26,0,.12,80,0,VIOLET),('Gem_Small',-.24,0,.14,-50,0,VIOLET)])}
+POSE="""// remplace les modèles de ces marchandises ; appelé par prepareItems, avant les vignettes
+function poseKaykit(){for(const t in KAYKIT){const b=Uint8Array.from(atob(KAYKIT[t]),c=>c.charCodeAt(0)),n=b.length/9,q=new Int16Array(b.buffer,0,n*3),P=new Float32Array(n*3),C=new Float32Array(n*3),k=new THREE.Color();
+  for(let i=0;i<n;i++){for(let j=0;j<3;j++)P[i*3+j]=q[i*3+j]/1e4-(j==1?.1:0);k.setRGB(b[n*6+i*3]/255,b[n*6+i*3+1]/255,b[n*6+i*3+2]/255).convertSRGBToLinear();C[i*3]=k.r;C[i*3+1]=k.g;C[i*3+2]=k.b;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();GEO.II[t]=[g,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.75,flatShading:true})];}}
+"""
 S={}
 for nom,(taille,L) in LOTS.items():
     V=[]
@@ -38,7 +42,7 @@ for nom,(taille,L) in LOTS.items():
         for tri in T:
             q=[]
             for (px,py,pz),col in tri:
-                if plat:py,pz=pz+.075,-(py-.2)
+                if plat:py,pz=(pz+.075)*.55,-(py-.2)   # à plat, et plus mince pour se lire de haut
                 q.append(((px*c+pz*s+x,py+y,-px*s+pz*c+z),teinte(col,t)))
             u=[q[1][0][i]-q[0][0][i] for i in range(3)];w=[q[2][0][i]-q[0][0][i] for i in range(3)];n=(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]);l=math.sqrt(sum(k*k for k in n)) or 1
             if n[1]/l<-.6:continue   # le dessous ne se voit jamais
@@ -46,4 +50,4 @@ for nom,(taille,L) in LOTS.items():
     lo=[min(v[0][i] for v in V) for i in range(3)];hi=[max(v[0][i] for v in V) for i in range(3)];e=taille/max(hi[0]-lo[0],hi[2]-lo[2]);c=[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2]
     P=[int(round((v[0][i]-c[i])*e*1e4)) for v in V for i in range(3)];C=[k for v in V for k in v[1]]
     S[nom]=base64.b64encode(struct.pack('<%dh'%len(P),*P)+bytes(C)).decode();print(nom,len(V)//3,'triangles, haut de',round((hi[1]-lo[1])*e,2))
-open(out,'w').write("// Fabriqué par outils/usine-kaykit/fabriquer.py : marchandises d'après « Resource Bits » de KayKit (Kay Lousberg, CC0). Ne pas modifier à la main.\nconst KAYKIT="+json.dumps(S)+";\n");print(os.path.getsize(out)//1024,'Ko')
+open(out,'w').write("// Fabriqué par outils/usine-kaykit/fabriquer.py : marchandises d'après « Resource Bits » de KayKit (Kay Lousberg, CC0). Ne pas modifier à la main.\nconst KAYKIT="+json.dumps(S)+";\n"+POSE);print(os.path.getsize(out)//1024,'Ko')
