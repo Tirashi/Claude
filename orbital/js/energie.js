@@ -166,6 +166,8 @@ if(window.FUSEE){
       const PC={},bl=()=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc.solmat&&typeof B3DM!=='undefined';
       const piece=nom=>{if(PC[nom])return PC[nom];const f=bl()?B3DM.fusion(nom):null;return f?PC[nom]={g:f.g,m:f.mat}:null};
       const tableCode=()=>{const geo=new T.BoxGeometry(1.9,.06,1.6);geo.rotateX(.454);geo.translate(0,.8,0);return{g:geo,m:mat('#1d3550',{roughness:.25,metalness:.5})}};
+      PW.vapeur.mat=n=>{if(!(window.B3D&&B3D.on&&B3D.sc&&B3D.sc.vapeur)||n.vueCode)return null;const a=-(n.d||0)*Math.PI/2,c=Math.cos(a),s=Math.sin(a);// mât du réseau, à côté du transformateur : il tourne avec le bâtiment
+        return[n.x+3.5+2.75*c+.1*s,3.54,n.y+3.5-2.75*s+.1*c]};
       PW.solaire.mat=n=>bl()?[n.x+.22,2.43,n.y+.05]:null;// le câble du réseau arrive en haut du mât
       M.solaire=(g,b)=>{const fw=b.fw||SOL.w,fh=b.fh||SOL.h,P=solPos(fw,fh),o=new T.Object3D(),y=.08,x0=-fw/2+1,Z=[...new Set(P.map(p=>p[1]))],long=2*Math.floor(fw/2);
         const pose=(p,L)=>{const im=new T.InstancedMesh(p.g,p.m,Math.max(1,L.length));L.forEach(([x,z],i)=>{o.position.set(x,y,z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.count=L.length;im.castShadow=true;im.receiveShadow=true;g.add(im);return im};

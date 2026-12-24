@@ -4127,8 +4127,148 @@ def n_vapeur_bloc():
     vide('Fumee0', 2.35, B + 6.05, fz)
 
 
+def n_vapeur():
+    """centrale à vapeur : même agencement et mêmes vides que l'ébauche (Verriere en plus : les vitres du foyer)"""
+    PAL.update(cendre=('#8f8b84', .95, 0)); B = socleC(6.86, 6.86); C, F, N, J = 'coque', 'coqueF', 'graphite', 'orange'; lot = _lotM; Yg = .72; zc = -.575; dalles(6.4, 6.4, B, .9, .02); pi = math.pi; A = arrondi
+    def cadran(x, y, z): cyl(.09, .07, x, y, z - .02, N, 18, .005, 'boitierC', 'z'); cyl(.074, .012, x, y, z + .045, 'blanc', 18, 0, 'cadranC', 'z'); poutre((x - .02, y - .02, z + .059), (x + .035, y + .035, z + .059), .012, .006, 'rouge', 'aiguilleC')
+    def bride(x, y, z, r, axe, m='graphite', n=8):
+        cyl(r, .05, x - (.025 if axe == 'x' else 0), y - (.025 if axe == 'y' else 0), z - (.025 if axe == 'z' else 0), m, 20, .006, 'brideV', axe)
+    # A. sas : le charbon entre au niveau du tapis et passe droit sur la grille
+    box(.94, 1.62, 1.6, -2.45, B, 0, C, .04, 'sas'); box(.96, .1, 1.62, -2.45, B + 1.36, 0, J, 0, 'bandeSas'); bouche(-3.5, 0, '-x', True, .6, None)
+    # B. foyer : murs, sole, fenêtre en façade ; briques au fond
+    box(3.2, .3, 1.85, -.4, B, zc, N, .02, 'soubassement'); box(3.2, 1.33, .12, -.4, B + .3, -1.44, C, 0, 'murFond'); box(2.96, 1.2, .06, -.4, B + .32, -1.35, 'briqueF', 0, 'briques')
+    box(.12, 1.33, 1.73, -1.94, B + .3, -.515, C, 0, 'murG'); box(.12, .95, 1.73, 1.14, B + .68, -.515, C, 0, 'murD'); [box(.12, .38, .35, 1.14, B + .3, z, C, 0, 'murDb') for z in (-1.205, .175)]
+    box(3.24, .28, 1.9, -.4, 1.85, zc, C, .03, 'voute'); box(3.28, .09, 1.94, -.4, 1.93, zc, J, 0, 'bandeF')
+    box(3.08, .12, .1, -.4, B + .3, .3, C, 0, 'allege'); [box(.09, 1.2, .1, x, B + .42, .3, N, 0, 'montantF') for x in (-1.84, -1.12, -.4, .32, 1.04)]
+    # grille mobile : deux tambours, barreaux (GrilleF avance d'un pas de 0,2 et recommence : tous pareils, bouts cachés)
+    for x in (-1.8, 1.0): cyl(.1, 1.5, x, Yg - .13, -1.3, N, 14, 0, 'tambourG', 'z')
+    lot([box(.15, .05, 1.52, -1.72 + k * .2, Yg - .05, -.54, 'acier', 0, 'barreau') for k in range(14)], vide('GrilleF', 0, 0, 0), 'grilleP')
+    g = vide('GrainF', -1.7, Yg + .07, 0)
+    for n, m in (('NoirF', 'charbon'), ('BraiseF', 'braise'), ('CendreF', 'cendre')): v = vide(n, -1.7, Yg + .07, 0); lot([roc(.12 if n != 'CendreF' else .085, -1.7, Yg + .07, 0, m, seed=5, sub=1, nom='grain')], v, 'g' + n); enfant(v, g)
+    for k in range(5): x, z = -.95 + k * .38, (-.45, -.08, -.3, -.02, -.4)[k]; lot([tour([(0, 0), (.13, .1), (.1, .3), (0, .72)], x, Yg + .02, z, 'braise', 7, 'flammeE'), tour([(0, 0), (.07, .08), (.05, .2), (0, .45)], x + .07, Yg + .02, z + .09, 'chaud', 6, 'flammeI')], vide('FlammeF%d' % k, x, Yg + .02, z), 'flammeP')
+    # cendres : goulotte et benne sur roues
+    poutre((1.05, Yg - .06, zc + .06), (1.62, .58, zc + .06), .9, .04, N, 'goulotte')
+    bx, bz = 1.92, zc + .06; box(.76, .05, .94, bx, .31, bz, J, 0, 'fondBenne'); [box(.05, .3, 1.0, bx + s * .39, .3, bz, J, 0, 'paroiBenne') for s in (-1, 1)]; [box(.74, .3, .05, bx, .3, bz + s * .475, J, 0, 'paroiBenne') for s in (-1, 1)]
+    box(.72, .16, .89, bx, .345, bz, 'cendre', 0, 'tasCendre'); [cyl(.08, .06, bx + sx * .25, .3, bz + sz * .56 - .03, N, 12, 0, 'roueBenne', 'z') for sx in (-1, 1) for sz in (-1, 1)]
+    # C. chaudière au-dessus du foyer : corps, tubes d'eau en façade, ballon
+    box(2.2, 1.4, 1.35, -.4, 2.1, -.8, C, .04, 'corpsCh'); box(2.24, .09, 1.39, -.4, 3.2, -.8, J, 0, 'bandeCh'); cyl(.09, 2.3, -1.55, 2.24, .1, 'bleu', 14, 0, 'collecteurE', 'x')
+    for k in range(9): x = -1.36 + k * .24; conduite([(x, 2.24, .1), (x, 3.45, .1), (x, 3.76, -.22)], .05, 'bleu', 'tubeE')
+    cyl(.38, 2.7, -1.75, 3.88, -.42, C, 28, 0, 'ballon', 'x'); [sphere(.379, x, 3.88, -.42, C, 24, 12, 'fondBallon', (.5, 1, 1)) for x in (-1.75, .95)]; [cyl(.4, .1, x, 3.88, -.42, N, 24, 0, 'cercleB', 'x') for x in (-1.45, -.45, .55)]; [box(.2, .4, .6, x, 3.45, -.55, N, 0, 'berceauB') for x in (-1.2, .4)]
+    # D. vapeur : du ballon à la turbine
+    conduite(A([(.7, 4.2, -.42), (.7, 4.55, -.42), (1.45, 4.55, -.42), (1.45, 2.05, -.42), (1.45, 2.05, 2.1), (1.45, 1.55, 2.1)], .22), .11, C, 'vapeur'); poutre((1.45, B, .85), (1.45, 1.96, .85), .1, .1, N, 'piedV'); cyl(.17, .08, 1.45, 3.0, -.42, J, 16, 0, 'brideV'); cyl(.16, .2, 1.45, 2.05, 1.2, N, 18, .01, 'corpsVanne', 'z'); bride(1.45, 2.05, 1.17, .19, 'z'); bride(1.45, 2.05, 1.43, .19, 'z'); volantV(1.45, 2.18, 1.3)
+    # E. turbine (rotor visible par le dessus et l'avant), alternateur, transformateur
+    ty, tz = B + .95, 2.1; box(3.7, .38, 1.15, .95, B, tz, F, .02, 'massif'); box(2.3, .5, 1.1, .5, B + .37, tz, C, .02, 'carterBas'); box(2.34, .07, 1.14, .5, B + .78, tz, J, 0, 'bandeT')
+    t = vide('Turbine', .5, ty, tz); L = [cyl(.075, 2.75, -.75, ty, tz, 'acierC', 12, 0, 'arbre', 'x')]
+    for k in range(7):
+        r = .47 - k * .04; x = -.4 + k * .27; L.append(cyl(r * .72, .08, x - .04, ty, tz, N, 20, 0, 'disque', 'x'))
+        for j in range(16): a = j * pi / 8; c, q = math.cos(a), math.sin(a); L.append(enveloppe([(x + d, ty + h * r * c - d * e / .05 * q * .9 - w * q * .008, tz + h * r * q + d * e / .05 * c * .9 + w * c * .008) for h, e in ((.68, .02), (1, .045)) for d in (-.05, .05) for w in (-1, 1)], 'acierC', 'aube'))
+    lot(L, t, 'rotorT')
+    for a0, a1 in ((90, 118), (118, 146), (146, 174)):                    # quart arrière du carter
+        P = lambda a: (tz + .53 * math.cos(math.radians(a)), ty + .53 * math.sin(math.radians(a))); (z0, y0), (z1, y1) = P(a0), P(a1); poutre((.5, y0, z0), (.5, y1, z1), 2.26, .05, C, 'carterHaut')
+    box(.32, .3, .32, 1.45, ty + .4, tz, C, .02, 'admission')
+    cyl(.42, .85, 1.85, ty, tz, C, 24, .03, 'alternateur', 'x'); cyl(.435, .12, 2.4, ty, tz, J, 24, 0, 'bandeAlt', 'x'); box(.7, .34, .62, 2.27, B + .37, tz, N, 0, 'berceauAlt')
+    gx, gz = 2.75, .55; box(.6, .72, .5, gx, B + .06, gz, F, .03, 'transfo'); box(.4, .2, .3, 2.3, ty + .34, tz, N, 0, 'boiteAlt')
+    for k in range(3): x = gx - .26 + k * .26; cyl(.035, .3, x, B + .74, gz, J, 12, 0, 'borne'); [cyl(.06, .03, x, B + .8 + q * .08, gz, J, 12, 0, 'jupeBorne') for q in range(3)]; tube([(x, B + 1.03, gz), (x - .1, 1.75, 1.2), (2.2 + k * .1, ty + .5, tz)], .02, N, 'cableT')
+    # F. condenseur : la vapeur détendue y redevient eau ; bassin et arrivées d'eau en bleu, deux ventilateurs
+    cx, cz = -2.2, 2.2; box(1.95, .3, 1.95, cx, B, cz, 'bleu', .02, 'bassin'); box(1.75, 1.15, 1.75, cx, B + .29, cz, C, .03, 'condenseur'); box(1.79, .09, 1.79, cx, B + 1.2, cz, 'bleu', 0, 'bandeC')
+    for k in (1, 2): z = cz - 1.29 + k * .86; ventilo(cx, B + 1.43, z, .36, k); vide('FumeeV%d' % k, cx, B + 1.75, z)
+    cyl(.3, .66, -1.35, ty, tz, C, 20, 0, 'echappement', 'x'); cyl(.35, .08, -.98, ty, tz, N, 20, 0, 'brideEch', 'x')
+    for a, b in (((cx, YC, cz + .84), (cx, YC, 3.46)), ((cx - .9, YC, cz), (-3.46, YC, cz))): conduite([a, b], .1, 'bleu', 'arriveeE')
+    cyl(.17, .08, cx, YC, 3.42, 'bleu', 16, 0, 'brideE', 'z'); cyl(.17, .08, -3.5, YC, cz, 'bleu', 16, 0, 'brideE', 'x')
+    # pompe : l'eau condensée remonte au ballon
+    box(.5, .1, .36, -1.75, B, .98, N, 0, 'socleP'); cyl(.14, .46, -1.98, .47, .98, 'bleu', 16, 0, 'pompeV', 'x'); conduite([(-1.62, .47, 1.34), (-1.62, .47, .98)], .07, 'bleu', 'eauP')
+    conduite(A([(-1.95, .47, .98), (-2.2, .47, .98), (-2.2, 2.2, .98), (-2.2, 2.2, -.42), (-2.2, 3.88, -.42), (-1.95, 3.88, -.42)], .14), .07, 'bleu', 'eauRetour')
+    # G. fumées : filtre à poussières sur pieds, ventilateur, cheminée
+    fx, fz = -.5, -2.55; box(.8, .6, .75, -.4, 2.45, -1.7, N, 0, 'carneau'); box(2.1, 1.5, 1.1, fx, 1.35, fz, C, .03, 'filtre'); box(2.14, .09, 1.14, fx, 2.55, fz, J, 0, 'bandeFi')
+    for s in (-1, 1):
+        enveloppe([(fx + s * .5 + a * .48, 1.36, fz + b * .5) for a in (-1, 1) for b in (-1, 1)] + [(fx + s * .5 + a * .12, .75, fz + b * .12) for a in (-1, 1) for b in (-1, 1)], F, 'tremieFi'); cyl(.13, .5, fx + s * .5, B, fz, N, 12, 0, 'futPoussiere')
+        for q in (-1, 1): box(.1, 1.16, .1, fx + s * .98, B, fz + q * .48, N, 0, 'piedFi')
+    conduite([(.5, 2.1, fz), (2.35, 2.1, fz)], .2, N, 'gaineF')
+    tour([(0, 0), (.6, 0), (.6, .3), (.48, .36), (.36, 6.0), (.3, 6.0), (.3, 5.8), (0, 5.8)], 2.35, B, fz, C, 26, 'cheminee'); cyl(.385, .5, 2.35, B + 5.4, fz, N, 24, 0, 'bagueCh'); [cyl(r, .1, 2.35, B + y, fz, J, 24, 0, 'cercleCh') for r, y in ((.42, 4.2), (.44, 3.5))]
+    vide('Fumee0', 2.35, B + 6.05, fz)
+
+    # ================ détails
+    # A. sas : écluse rotative et son moteur, regard sur le toit, tôles rivetées
+    box(.7, .05, 1.2, -2.45, B + 1.62, 0, N, .01, 'toitSas'); box(.4, .05, .5, -2.45, B + 1.67, -.2, F, .01, 'regardSas'); [cyl(.03, .04, -2.45 + a * .15, B + 1.71, -.2 + b * .2, N, 8, 0, 'ecrouSas') for a in (-1, 1) for b in (-1, 1)]
+    cyl(.24, .12, -2.45, B + .72, -.91, N, 22, .01, 'flasqueEcl', 'z'); cyl(.15, .3, -2.45, B + .72, -1.2, 'bleu', 18, .015, 'moteurEcl', 'z'); cyl(.155, .05, -2.45, B + .72, -1.24, N, 18, 0, 'capotEcl', 'z'); box(.2, .5, .16, -2.45, B, -1.04, N, 0, 'consoleEcl')
+    for z in (-.803, .803): [rivet(-2.85 + k * .2, B + y, z, 'z', .022) for k in range(5) for y in (.12, 1.28)]; box(.03, 1.2, .03, -2.15, B + .1, z, N, 0, 'nervureSas')
+    ouies(-2.55, B + .75, .81, 4, 'x', .36)
+    # B. foyer : vitres (vide Verriere), porte de décrassage, regards, jambages, soufflante sous la grille
+    g = vide('Verriere', -.4, 1.2, .33); [enfant(box(.6, 1.17, .02, x, .65, .325, 'vitre', 0, 'verre'), g) for x in (-1.48, -.76, -.04, .68)]
+    for x in (-1.84, -1.12, -.4, .32, 1.04): [cyl(.022, .03, x, y, .35, 'acierC', 8, 0, 'boulonF', 'z') for y in (.74, 1.24, 1.74)]
+    box(3.1, .06, .05, -.4, 1.79, .33, N, 0, 'linteauF'); [rivet(-1.9 + k * .2, B + .36, .352, 'z', .02) for k in range(16)]
+    for k in range(5): box(.09, 1.55, .08, -1.8 + k * .7, B + .02, -1.53, F, 0, 'jambageF')
+    for z in (-1.2, -.3): cyl(.11, .06, 1.2, 1.42, z, N, 16, .008, 'regardF', 'x'); cyl(.075, .015, 1.255, 1.42, z, 'braise', 16, 0, 'verreRegard', 'x')
+    box(.05, .06, 1.0, 1.215, 1.1, zc + .06, N, 0, 'linteauCendre'); [box(.05, .42, .05, 1.215, B + .3, zc + .06 + q * .49, N, 0, 'jambageCendre') for q in (-1, 1)]
+    for q in (-1, 1): poutre((1.2, Yg + .02, zc + .06 + q * .44), (1.6, .68, zc + .06 + q * .44), .04, .14, N, 'joueGoulotte')
+    box(.3, .3, .26, 1.0, B + .2, -1.6, F, .02, 'reducteurG'); cyl(.1, .26, .98, .57, -1.98, 'bleu', 16, .01, 'moteurG', 'z')
+    sx, sz = -2.55, -1.95; cyl(.4, .3, sx - .15, B + .52, sz, F, 28, .015, 'volute', 'x'); cyl(.42, .05, sx - .17, B + .52, sz, N, 28, 0, 'joueVol', 'x'); cyl(.42, .05, sx + .12, B + .52, sz, N, 28, 0, 'joueVol', 'x')
+    cyl(.24, .06, sx - .22, B + .52, sz, J, 22, 0, 'ouieVol', 'x'); cyl(.19, .02, sx - .235, B + .52, sz, 'noir', 22, 0, 'gueuleVol', 'x'); [box(.015, .025, .4, sx - .245, B + .43 + k * .08, sz, 'acierC', 0, 'grilleVol') for k in range(3)]
+    cyl(.15, .34, sx + .2, B + .52, sz, 'bleu', 18, .015, 'moteurVol', 'x'); box(.8, .14, .5, sx + .1, B, sz, N, .01, 'socleVol'); box(.2, .24, .22, sx + .37, B + .13, sz, N, 0, 'berceauVol')
+    conduite(A([(sx, B + .52, sz + .3), (sx, B + .52, -1.42), (-2.18, .66, -1.42), (-2.18, .66, -1.2), (-1.98, .66, -1.2)], .1), .1, F, 'airG')
+    # benne : nervures, rebord, poignée
+    for q in (-1, 1): box(.84, .04, .05, bx, .59, bz + q * .5, N, 0, 'rebordBenne'); box(.05, .038, .94, bx + q * .415, .59, bz, N, 0, 'rebordBenne'); [box(.04, .27, .03, bx + k * .2, .31, bz + q * .512, J, 0, 'nervureBenne') for k in (-1, 0, 1)]
+    tube([(bx + .42, .5, bz - .2), (bx + .52, .5, bz - .2), (bx + .52, .5, bz + .2), (bx + .42, .5, bz + .2)], .02, N, 'poigneeBenne'); [roc(.1, bx + a, .5, bz + b, 'cendre', seed=k + 7, sub=1, nom='cendreB') for k, (a, b) in enumerate(((-.12, -.2), (.1, .06), (-.08, .24), (.16, -.3)))]
+    # C. chaudière : passerelle et garde-corps, échelles, raidisseurs, trou d'homme, soupapes, niveau d'eau
+    garde_corps([(1.18, -.98), (1.18, .33), (-1.98, .33)], 2.13, .42, J, .016); echelle(1.24, -1.24, B, 2.4, 'x', False, 'acierC'); echelle(.72, -1.16, 2.13, 3.62, 'x', False, 'acierC'); garde_corps([(-1.46, -.95), (-1.46, -1.43), (.66, -1.43)], 3.5, .36, J, .014)
+    for y in (2.66, 3.08): box(2.24, .06, 1.39, -.4, y, -.8, N, 0, 'raidisseurCh')
+    box(2.16, .05, .05, -.4, 2.86, .1, N, 0, 'lisseTubes'); cyl(.06, .05, -1.6, 2.24, .1, N, 14, 0, 'bouchonC', 'x'); bride(.72, 2.24, .1, .12, 'x'); [box(.08, .1, .1, x, 2.1, .1, N, 0, 'supportC') for x in (-1.45, -.4, .65)]
+    cyl(.13, .05, 1.115, 3.88, -.42, N, 18, .006, 'trouHomme', 'x'); [cyl(.018, .02, 1.165, 3.88 + .095 * math.cos(a), -.42 + .095 * math.sin(a), 'acierC', 8, 0, 'boulonH', 'x') for a in [k * pi / 3 for k in range(6)]]
+    for x in (-1.1, -.75): cyl(.05, .16, x, 4.24, -.42, N, 12, 0, 'piedSoupape'); cyl(.075, .2, x, 4.4, -.42, J, 14, .01, 'soupape'); conduite([(x, 4.48, -.46), (x, 4.48, -.7)], .035, N, 'echapSoupape')
+    [box(.05, .05, .06, x, 3.88 + y, -.03, N, 0, 'priseNiveau') for x in (-.12,) for y in (-.16, .1)]; cyl(.03, .3, -.12, 3.7, .01, 'cyan', 12, 0, 'niveauEau'); cadran(.2, 3.92, -.04); bride(.7, 4.32, -.42, .17, 'y'); cyl(.13, .1, .7, 4.22, -.42, N, 16, 0, 'piquageV')
+    bride(-2.2, 3.0, -.42, .11, 'y'); bride(-2.2, 1.95, .98, .11, 'y')
+    # D. vapeur : brides et suspentes
+    for y in (4.1, 2.45): bride(1.45, y, -.42, .16, 'y')
+    box(.34, .05, .16, 1.45, 1.92, .85, N, 0, 'selleV'); box(.24, .04, .24, 1.45, B, .85, N, 0, 'platineV'); bride(1.45, 1.72, tz, .17, 'y')
+    # E. turbine : boulons du plan de joint, nervures, paliers, manomètres ; alternateur à ailettes, bornes ; pupitre
+    for k in range(9):
+        for q in (-1, 1): cyl(.022, .03, -.5 + k * .25, B + .85, tz + q * .545, 'acierC', 8, 0, 'boulonT') if q > 0 else None
+    for x in (-.5, .0, .5, 1.0, 1.5): box(.05, .4, .06, x, B + .38, tz + .56, F, 0, 'nervureT')
+    for x in (-.25, .25): ouies(x, B + .56, tz + .555, 3, 'x', .3)
+    cadran(.75, B + .6, tz + .55); cadran(1.25, B + .6, tz + .55)
+    for x in (-.78, 1.66): box(.12, .42, .3, x, B + .38, tz, N, .015, 'palierT'); cyl(.17, .14, x - .07, ty, tz, N, 18, 0, 'chapeauPalier', 'x')
+    for k in range(5): cyl(.436, .03, 1.95 + k * .08, ty, tz, N, 28, 0, 'ailetteAlt', 'x')
+    cyl(.3, .06, 2.69, ty, tz, N, 24, .01, 'flasqueAlt', 'x'); [box(.02, .03, .4 - .12 * abs(k - 1), 2.755, ty - .115 + k * .1, tz, 'acierC', 0, 'grilleAlt') for k in range(3)]
+    for k in range(6): [rivet(-.75 + k * .62, B + .3, tz + .577, 'z', .022)]
+    px, pz = 3.0, 2.95; box(.34, .62, .5, px, B, pz, F, .02, 'pupitre'); enveloppe([(px - .17, B + .62, pz - .25), (px - .17, B + .62, pz + .25), (px + .17, B + .62, pz - .25), (px + .17, B + .62, pz + .25), (px - .17, B + .84, pz - .25), (px - .17, B + .84, pz + .25)], N, 'visiere'); poutre((px - .1, B + .806, pz), (px + .1, B + .677, pz), .36, .014, 'cyan', 'ecranP')
+    # transformateur : châssis, radiateurs, conservateur, mât du réseau (le câble du jeu arrive à la traverse)
+    box(.9, .07, .74, gx, B, gz, N, .01, 'chassisTr')
+    for q in (-1, 1): [box(.05, .54, .09, gx - .22 + k * .11, B + .14, gz + q * .29, N, 0, 'radiateurTr') for k in range(5)]
+    mx, mz = gx, .1; box(.3, .06, .3, mx, B, mz, N, 0, 'platineMat'); cyl(.07, 3.3, mx, B, mz, F, 14, 0, 'matR', r2=.05); box(.86, .08, .08, mx, B + 3.05, mz, N, 0, 'traverseMat')
+    for k in range(3): x = mx - .34 + k * .34; cyl(.03, .2, x, B + 3.12, mz, J, 10, 0, 'isolMat'); [cyl(.055, .025, x, B + 3.16 + q * .07, mz, J, 12, 0, 'jupeMat') for q in range(2)]; tube([(gx - .26 + k * .26, B + 1.03, gz), (gx - .3 + k * .3, B + 2.1, gz - .12), (x, B + 3.31, mz)], .014, N, 'cableMat')
+    # F. condenseur : bassin à margelle, persiennes d'entrée d'air, ailettes, brides d'eau
+    for q in (-1, 1): box(2.0, .05, .08, cx, B + .255, cz + q * .94, C, 0, 'margelleB'); box(.08, .05, 1.8, cx + q * .96, B + .28, cz, C, 0, 'margelleB')
+    box(1.5, .62, .02, cx, B + .46, cz + .88, 'noir', 0, 'fondPers'); [poutre((cx - .75, B + .54 + k * .12, cz + .915), (cx + .75, B + .54 + k * .12, cz + .915), .05, .03, F, 'persienne') for k in range(5)]; [box(.04, .64, .06, cx + x, B + .45, cz + .915, N, 0, 'montantPers') for x in (-.75, 0, .75)]
+    box(.02, .62, 1.5, cx - .88, B + .46, cz, 'noir', 0, 'fondPers'); [poutre((cx - .915, B + .54 + k * .12, cz - .75), (cx - .915, B + .54 + k * .12, cz + .75), .05, .03, F, 'persienne') for k in range(5)]; [box(.06, .64, .04, cx - .915, B + .45, cz + z, N, 0, 'montantPers') for z in (-.75, 0, .75)]
+    for k in range(3): cyl(.335, .05, -1.27 + k * .1, ty, tz, N, 24, 0, 'souffletE', 'x')
+    for x, z, ax in ((cx, 3.32, 'z'), (-3.38, cz, 'x')): bride(x, YC, z, .16, ax, N)
+    cyl(.05, .24, -1.6, .47, .98, N, 12, 0, 'arbreP', 'x'); cyl(.13, .3, -1.42, .47, .98, 'bleu', 16, .01, 'moteurP', 'x'); cyl(.135, .05, -1.14, .47, .98, N, 16, 0, 'capotP', 'x'); box(.24, .14, .22, -1.28, B, .98, N, 0, 'berceauP')
+    # G. filtre : nervures, brides des trémies, rampe d'air pulsé, échelle, fûts ; ventilateur de tirage
+    for x in (-1.2, -.5, .2): box(.06, 1.24, .05, x, 1.38, fz - .565, F, 0, 'nervureFi')
+    for x in (-.85, -.15): box(.5, .8, .03, x, 1.55, fz - .56, F, .01, 'porteFi'); box(.04, .16, .05, x + .19, 1.9, fz - .585, N, 0, 'poigneeFi')
+    cyl(.07, 1.9, fx - .95, 2.98, fz + .36, 'acierC', 14, 0, 'rampeAir', 'x'); [box(.08, .1, .1, fx + a * .8, 2.84, fz + .36, N, 0, 'pattesR') for a in (-1, 1)]
+    for k in range(6): x = fx - .75 + k * .3; conduite(A([(x, 2.98, fz + .32), (x, 2.98, fz), (x, 2.84, fz)], .08), .022, N, 'soufflette'); cyl(.045, .1, x, 2.93, fz + .22, J, 10, 0, 'electrovanne')
+    echelle(fx - 1.08, fz - .1, B, 3.1, '-x', False, 'acierC'); garde_corps([(fx - 1.0, fz - .5), (fx + 1.0, fz - .5), (fx + 1.0, fz + .1)], 2.85, .36, J, .014)
+    for q in (-1, 1): box(1.0, .06, 1.08, fx + q * .505, 1.33, fz, N, 0, 'brideFi') if q < 0 else None
+    for q in (-1, 1): cyl(.15, .05, fx + q * .5, B + .49, fz, J, 14, 0, 'couvercleFut'); cyl(.135, .03, fx + q * .5, B + .22, fz, F, 14, 0, 'cercleFut')
+    for z in (-1.52, -1.95): box(.86, .66, .05, -.4, 2.42, z, F, 0, 'brideCarneau')
+    cyl(.4, .3, 1.15, 2.1, fz, F, 28, .015, 'voluteT', 'x'); [cyl(.42, .05, x, 2.1, fz, N, 28, 0, 'joueT', 'x') for x in (1.12, 1.43)]; cyl(.13, .34, 1.3, 2.1, fz - .72, 'bleu', 16, .01, 'moteurTi', 'z'); box(.2, .3, .3, 1.3, 1.72, fz - .56, N, 0, 'consoleTi')
+    for z in (-.3, .3): poutre((1.3, B, fz + z), (1.3, 1.8, fz + z * .7), .09, .09, N, 'piedTirage'); box(.2, .04, .2, 1.3, B, fz + z, N, 0, 'platineTi')
+    bride(.62, 2.1, fz, .27, 'x'); bride(1.86, 2.1, fz, .27, 'x')
+    # cheminée : embase boulonnée, porte, passerelle, échelle, feux
+    kx = 2.35; [cyl(.03, .05, kx + .54 * math.cos(a), B + .29, fz + .54 * math.sin(a), 'acierC', 8, 0, 'boulonCh') for a in [k * pi / 5 for k in range(10)]]
+    box(.34, .5, .1, kx, B + .32, fz + .43, N, .01, 'porteCh'); cyl(.68, .05, kx, B + 4.55, fz, N, 26, 0, 'passerelleCh'); [tore(.65, .016, kx, B + 4.6 + h, fz, J, 26, 5, 'lisseCh') for h in (.2, .38)]
+    [poutre((kx + .65 * math.cos(a), B + 4.58, fz + .65 * math.sin(a)), (kx + .65 * math.cos(a), B + 4.98, fz + .65 * math.sin(a)), .025, .025, J, 'potelet') for a in [k * pi / 4 + .39 for k in range(8)]]
+    [poutre((kx + .4 * math.cos(a), B + 4.2, fz + .4 * math.sin(a)), (kx + .62 * math.cos(a), B + 4.55, fz + .62 * math.sin(a)), .04, .04, N, 'consoleCh') for a in [k * pi / 2 + .78 for k in range(4)]]
+    for q in (-.15, .15): poutre((kx + .52, B, fz + q), (kx + .42, B + 5.0, fz + q), .035, .035, 'acierC', 'montantCh')
+    for k in range(24): y = .3 + k * .19; poutre((kx + .52 - y * .02, B + y, fz - .15), (kx + .52 - y * .02, B + y, fz + .15), .022, .022, 'acierC', 'barreauCh')
+    for y in (1.27, 2.41, 3.55): poutre((kx + .38, B + y + .05, fz), (kx + .52 - y * .02, B + y + .05, fz), .26, .03, N, 'attacheCh')
+    for a in (.8, 2.4, 3.9, 5.5): sphere(.05, kx + .385 * math.cos(a), B + 5.65, fz + .385 * math.sin(a), 'rouge', 8, 6, 'feuCh')
+    hachures((1.4, .12), (2.35, .12), .1, B + .002)
+
+
 MODELES = {
-    'vapeur-bloc': (n_vapeur_bloc, dict(taille=1024)),
+    'vapeur-bloc': (n_vapeur_bloc, dict(taille=1024)), 'vapeur': (n_vapeur, dict(taille=2048, relief=True)),
     'batteries': (n_batteries, dict(taille=2048, relief=True)), 'panneau': (n_panneau, dict(taille=1024)), 'solcoffret': (n_solcoffret, dict(taille=512)),
     'solmat': (n_solmat, dict(taille=512)), 'solrobot': (n_solrobot, dict(taille=512)),
     'batteries-bloc': (n_batteries_bloc, dict(taille=1024)), 'solaire-bloc': (n_solaire_bloc, dict(taille=1024)),

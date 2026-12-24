@@ -174,6 +174,26 @@ if(window.FUSEE){
       pose();
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;pose()}}})}}
 
+  // centrale à vapeur : le charbon traverse le foyer en 30 s sur la grille mobile (noir, braise, cendre), puis tombe dans la benne ;
+  // sans combustible, les flammes tombent, la grille et la turbine s'arrêtent et les braises redeviennent noires.
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),VX=2.8/30,FG=new Map();let verre=null,flamme=null,braise=null;
+    // flamme : dégradé du jaune (pied) au rouge éteint (pointe), en lumière ajoutée
+    const degrade=g=>{if(FG.has(g))return FG.get(g);const q=g.clone(),P=q.attributes.position,C=[];q.computeBoundingBox();const y0=q.boundingBox.min.y,h=q.boundingBox.max.y-y0||1;
+      for(let i=0;i<P.count;i++){const u=(P.getY(i)-y0)/h;C.push(1-.75*u*u,.62*(1-u)*(1-u)+.05,.16*(1-u)**3)}q.setAttribute('color',new THREE.Float32BufferAttribute(C,3));FG.set(g,q);return q};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='vapeur')return r;
+      const V={};g.traverse(n=>{if(/^(GrainF|GrilleF|FlammeF\d|Turbine|Verriere)$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1}});if(!V.GrainF||!V.GrilleF)return r;
+      if(V.Verriere)V.Verriere.traverse(q=>{if(!q.isMesh)return;if(!verre){verre=q.material.clone();verre.name='verriereV';verre.transparent=true;verre.opacity=.1;verre.depthWrite=false}q.material=verre;q.castShadow=false});
+      const FL=[0,1,2,3,4].map(i=>V['FlammeF'+i]).filter(Boolean);
+      FL.forEach(f=>f.traverse(q=>{if(!q.isMesh)return;flamme=flamme||new THREE.MeshBasicMaterial({name:'flammeV',vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending});q.geometry=degrade(q.geometry);q.material=flamme;q.castShadow=q.receiveShadow=false}));
+      V.GrainF.traverse(n=>{if(n.name==='BraiseF')n.traverse(q=>{if(!q.isMesh)return;braise=braise||new THREE.MeshStandardMaterial({name:'braiseV',color:0x1c0502,roughness:1,emissive:0xd81a02,emissiveIntensity:.75,flatShading:true});q.material=braise;q.castShadow=false})});
+      const G=[V.GrainF];for(let i=1;i<30;i++){const c=V.GrainF.clone(true);V.GrainF.parent.add(c);c.userData.dyn=1;c.rotation.y=i*1.3;G.push(c)}
+      const N=G.map(c=>['NoirF','BraiseF','CendreF'].map(q=>c.getObjectByName(q))),a0=r.anim,ph=(b.x*7+b.y*13)%30||0;let tc=ph,p=0;
+      const pose=t=>{V.GrilleF.position.x=(tc*VX)%.2;G.forEach((c,i)=>{const u=(tc+i)%31.6,l=i%3,q=Math.max(0,u-30);c.position.set(-1.78+Math.min(u,30)*VX+q*.42,.79-q*.07-Math.max(0,q-1.3)*1.2,[.02,-.5,-1.02][l]+(i%5-2)*.04);
+          const e=u<6.5+l?0:u<23.5+l*1.3?(p>.08?1:0):2;N[i].forEach((o,j)=>{if(o)o.visible=j===e})});
+        FL.forEach((f,i)=>{f.visible=p>.08;f.scale.set(1+.1*Math.sin(t*5+i*2),p*(.95+.25*Math.sin(t*7.3+i*1.7)+.14*Math.sin(t*13+i)),1)})};pose(0);
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const v=b.work!==false&&b.staff!==false?Math.min(1,(b.kwP||0)/EN.vapeur.kw):0;p+=(v-p)*Math.min(1,dt*.6);if(p<.004&&v===0){if(p===0)return;p=0}
+        tc+=dt*p;if(V.Turbine)V.Turbine.rotation.x+=dt*7*p;pose(t)}})}}
+
   // mine d'uranium : une benne toutes les 6 s (10 / min) ; elle monte, bascule dans la trémie, redescend. h = hauteur au-dessus de la
   // pose du fichier ; une fois par tour, un minerai pauvre passe sous le portique et il est poussé dans le bac de rebut.
   // extracteur de terres rares : la roue, le tapis montant et le tambour magnétique ralentissent doucement à l'arrêt.
