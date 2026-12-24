@@ -35,6 +35,13 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - **Simulé dans la maquette** : les amis du salon ; rien n'est enregistré ; la partie à reprendre est un exemple. À prévoir : garder tenue et prénom, les envoyer aux autres joueurs, taille et carrure sans effet sur la vue ni la vitesse ; plus tard manches à ta couleur, miroir dans l'atelier, gestes, motifs.
 - Vérifié ici : tous les boutons, 27 tenues regardées de face et de dos, le lancement et le retour d'une partie. **Pas vérifié** : la fluidité du miroir sur un vrai PC.
 
+## Maquette du décor KayKit (24/12), à juger
+[Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) (`maquettes/atelier-noel-kaykit/`, qui lit les scripts du jeu ; `meubles.js` = les meubles, `kaykit.js` = 170 modèles tassés par `outils/atelier-noel/kaykit.py`, 3,5 Mo).
+- **But** : voir si les packs gratuits suffisent avant d'acheter [The Complete KayKit](https://kaylousberg.itch.io/kaykit-complete) (150 $, 34 % de remise jusqu'au 07/01, packs futurs compris ; d'après l'utilisateur, il contient en plus plusieurs packs de personnages et d'accessoires).
+- **Contenu** : l'atelier et la cuisine de la vraie maison, compatibles avec ses portes ; touche K ou bouton pour l'avant / après, dix vues, promenade, planche de 15 jouets comparés. Murs, étagères de rangement, cheminée et plafond restent faits par le code ; le port et le garage ne changent pas.
+- **Pas trouvé dans les huit packs gratuits utilisés** : animaux, bateaux, fruits, robots (Kenney reste utile pour ces jouets).
+- **Si elle plaît** : passer `meubles.js` dans le jeu, trier les modèles utilisés, meubler le port et le garage.
+
 ## Session 2 (24/12) : menus, vestiaire et gestes dans le jeu
 Demandée après « ça me plaît vraiment bien » et l'ajout des tenues. Fichiers `menus.js`, `lutin.js`, `coin.js`, `decor-plus.js`, `lourd/lutins.js`.
 - **Menus** de la maquette, branchés pour de vrai : « Reprendre » propose la dernière partie gardée ; le salon montre les vrais joueurs ; l'hôte revient au salon après une partie.
