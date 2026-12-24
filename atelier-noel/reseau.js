@@ -2,6 +2,8 @@
    - L'hôte fait tourner la physique et tranche ; les invités envoient ce qu'ils font et affichent ce que l'hôte répond.
    - Les appareils se parlent directement (WebRTC). Supabase Realtime ne sert qu'à se trouver ; deux fenêtres du même
      navigateur se trouvent aussi sans lui (BroadcastChannel).
+   - Quand la liaison directe ne se fait pas (4G, ou deux téléphones Android sur le même Wi-Fi), la partie passe par Supabase
+     (« relayer ») : moins d'envois par seconde, tout chiffré avec une clé que seuls les deux joueurs connaissent.
    - Deux canaux : « sur » (tout arrive, dans l'ordre : qui prend quoi) et « vite » (positions, une perte est sans importance).
    Numéros : l'hôte est le joueur 0, les invités 1 à 3. Le reste du jeu demande seulement Net.role : null, 'hote' ou 'invite'.
    Si l'hôte disparaît (téléphone verrouillé, page fermée), les invités cherchent d'abord quelqu'un sous le même code ; sinon le
@@ -10,7 +12,7 @@
 'use strict';
 const Net = (() => {
   const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-  const VERSION = 5, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
+  const VERSION = 6, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
   const GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
   const R = { role: null, moi: 0, nom: '', code: '', partie: 0, autres: new Map(), sansGarde: false };   // sansGarde : partie reprise à un autre, qui écraserait la mienne ; autres : numéro → joueur { n, lien, p, yaw… }
   let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0, reveil = 0, eu = false, veille = null;
@@ -28,7 +30,7 @@ const Net = (() => {
   /* ---------- se trouver ---------- */
   function ouvrirSalon(code, recu, joint1) {
     const vus = new Set(), moi = alea(8), sujet = 'realtime:atelier-' + code; let ref = 0, ws = null, coeur = 0, joint = false, attente = [], ferme = false;
-    const entrer = m => { if (!m || m.de === moi || (m.a && m.a !== moi) || vus.has(m.id)) return; vus.add(m.id); recu(m); };
+    const entrer = m => { if (!m || m.de === moi || (m.a && m.a !== moi) || vus.has(m.id)) return; if (vus.size > 400) vus.clear(); vus.add(m.id); recu(m); };
     const bc = window.BroadcastChannel ? new BroadcastChannel('atelier-' + code) : null; if (bc) bc.onmessage = e => entrer(e.data);
     const pousser = (topic, event, payload) => ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref), join_ref: topic === sujet ? '1' : null }));
     const crier = m => pousser(sujet, 'broadcast', { type: 'broadcast', event: 'sig', payload: m });
@@ -53,10 +55,38 @@ const Net = (() => {
     L.filer = m => { if (vite.readyState === 'open' && vite.bufferedAmount < 60000) vite.send(m instanceof ArrayBuffer ? m : JSON.stringify(m)); };
     L.fermer = () => { L.mort = true; try { pc.close(); } catch (e) { /* déjà fermé */ } }; return L;
   }
+  /* ---------- le relais : la même liaison (« dire », « filer »), mais par un salon à deux ---------- */
+  // Supabase gratuit : 100 messages par seconde et 2 millions par mois, envois et réceptions comptés ; d'où un paquet groupé 8 fois par seconde, 5 à plusieurs
+  const ATTENTE = 7000, SUBTIL = window.crypto && crypto.subtle, b64 = b => { b = new Uint8Array(b); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); }, d64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  let cles = null; const mesCles = () => cles || (cles = !SUBTIL ? Promise.resolve(null) : (async () => { const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); return { prive: k.privateKey, public: b64(await crypto.subtle.exportKey('raw', k.publicKey)) }; })().catch(() => null));
+  let nRelais = 0;
+  /* L garde le même objet : ceux qui s'en servent ne voient pas la différence. sujet : le salon à deux ; k : la clé publique de l'autre */
+  function relayer(L, sujet, k, recu, ouvert) {
+    if (L.relais || L.mort) return; L.relais = true; try { L.pc.close(); } catch (e) { /* déjà fermé */ } nRelais++;
+    const fiables = new Map(), avance = new Map(), cle = mesCles().then(async m => crypto.subtle.deriveKey({ name: 'ECDH', public: await crypto.subtle.importKey('raw', d64(k), { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, m.prive, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+    let vite = {}, places = null, nFile = 0, attendu = 1, nPaquet = 0, vu = 0, dernierEnvoi = 0, ouv = false, ferme = false, aller = Promise.resolve(), retour = Promise.resolve();
+    const emballe = m => m instanceof ArrayBuffer ? { b: b64(m) } : m, deballe = m => m && typeof m.b === 'string' && !m.t ? d64(m.b).buffer : m;
+    const C = ouvrirSalon(sujet, m => { if (m.t !== 'r' || typeof m.d !== 'string') return; retour = retour.then(async () => {
+      if (ferme) return; let p; try { const o = d64(m.d); p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.subarray(0, 12) }, await cle, o.subarray(12)))); } catch (e) { return; }   // abîmé, ou pas pour nous
+      if (ferme) return; if (!ouv) { ouv = true; ouvert(); } for (const n of fiables.keys()) if (n <= p.a) fiables.delete(n);
+      for (const [n, x] of p.f) if (n >= attendu) avance.set(n, x); while (avance.has(attendu)) { const x = avance.get(attendu); avance.delete(attendu++); recu(deballe(x)); if (ferme) return; } if (p.n <= vu) return; vu = p.n; for (const x of p.v) { recu(deballe(x)); if (ferme) return; } }).catch(e => console.error(e)); });
+    // les positions des jouets s'accumulent entre deux envois : on ne garde que la dernière de chacun
+    const ajouter = b => { const u = new Uint8Array(b); if (!places || places.t[1] !== u[1]) places = { t: null, l: new Map() }; places.t = u.slice(0, 6); for (let o = 6; o < u.length; o += 14) places.l.set(u[o] << 8 | u[o + 1], u.slice(o, o + 14)); };
+    function envoyer(force) {
+      const t = performance.now(); if (ferme || (!force && t - dernierEnvoi < (nRelais > 1 ? 200 : 120))) return; dernierEnvoi = t; const f = []; let taille = 0;
+      for (const [n, x] of fiables) { if (t - x.t < 600) continue; if (taille > 60000) break; x.t = t; f.push([n, x.m]); taille += x.m.b ? x.m.b.length : 200; }
+      const v = Object.values(vite); vite = {}; if (places) { const u = new Uint8Array(6 + places.l.size * 14); u.set(places.t); let o = 6; for (const x of places.l.values()) { u.set(x, o); o += 14; } v.push(emballe(u.buffer)); places = null; }
+      const s = JSON.stringify({ n: ++nPaquet, a: attendu - 1, f, v }); aller = aller.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cle, new TextEncoder().encode(s))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); C.dire({ t: 'r', d: b64(o) }); }).catch(() => {});
+    }
+    L.dire = m => { fiables.set(++nFile, { m: emballe(m), t: -1e9 }); envoyer(m.t === 'adieu' || m.t === 'renvoi' || m.t === 'charge'); };
+    L.filer = m => { if (m instanceof ArrayBuffer) ajouter(m); else vite[m.t] = m; envoyer(); };
+    const T = setInterval(() => { if (!ouv || fiables.size || places || Object.keys(vite).length || performance.now() - dernierEnvoi > 1500) envoyer(); }, 130);
+    L.fermer = () => { if (ferme) return; L.mort = ferme = true; nRelais--; clearInterval(T); aller.then(() => C.fermer()); };
+  }
   const canaux = pc => [pc.createDataChannel('sur', { negotiated: true, id: 1 }), pc.createDataChannel('vite', { negotiated: true, id: 2, ordered: false, maxRetransmits: 0 })];
   function ecouter(L, recu, perdu) {
     const f = e => recu(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); L.sur.onmessage = L.vite.onmessage = f;
-    const fin = () => { if (!L.mort) { L.fermer(); perdu(); } }; L.sur.onclose = fin; L.pc.addEventListener('connectionstatechange', () => { if (L.pc.connectionState === 'failed') fin(); });
+    const fin = () => { if (L.mort || L.relais) return; if (L.secours && !L.ouvert) return L.secours(); L.fermer(); perdu(); }; L.sur.onclose = fin; L.pc.addEventListener('connectionstatechange', () => { if (L.pc.connectionState === 'failed') fin(); });
   }
 
   /* ---------- héberger ---------- */
@@ -64,37 +94,43 @@ const Net = (() => {
   const prets = () => [...R.autres.values()].filter(A => A.pret);
   // deux hôtes sous le même code (une coupure les a séparés) : le plus entouré, puis le plus avancé, garde la partie
   const force = () => [prets().length, enPartie() ? poses : -1, MOI];
+  let retour = false;   // en train de redevenir l'invité d'un autre
   const plusFort = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
   function accueillir(code) {
-    R.role = 'hote'; R.moi = 0; R.nom = Moi.nom; R.code = code; const enCours = new Set(); let retour = false;
+    retour = false;
+    R.role = 'hote'; R.moi = 0; R.nom = Moi.nom; R.code = code; const enCours = new Set();
     salon = ouvrirSalon(R.code, async m => {
-      if (m.t === 'offre') { if (!retour && !prets().length && R.role === 'hote') { retour = true; if (!await revenir(m)) retour = false; } return; }
+      if (m.t === 'offre') { if (!retour && !prets().length && R.role === 'hote') { retour = true; if (!await revenir(m)) { retour = false; if (salon) setTimeout(chercherHote, 1000); } } return; }
       if (m.t === 'salut') {
         if (Array.isArray(m.h)) { if (retour) return; if (!plusFort(force(), m.h)) return void chercherHote(); }
-        if (m.v !== VERSION) return salon.dire({ t: 'refus', a: m.de, r: 'Vos deux jeux n’ont pas la même version : rechargez la page.' }); if (enCours.has(m.de)) return; salon.dire({ t: 'ici', a: m.de });
+        if (m.v !== VERSION) return salon.dire({ t: 'refus', a: m.de, r: 'Vos deux jeux n’ont pas la même version : rechargez la page.' }); if (enCours.has(m.de)) { const A = [...R.autres.values()].find(a => a.id === m.de); if (A && !A.pret && A.offre) salon.dire(A.offre); return; } salon.dire({ t: 'ici', a: m.de });   // il redemande : l'offre s'est perdue
         for (const A of [...R.autres.values()]) if (m.j && A.ident === m.j) { A.lien.fermer(); perdre(A, true); }   // il revient avant qu'on ait vu qu'il était parti
         const n = [1, 2, 3].slice(0, MAX).find(i => !R.autres.has(i)); if (!n) return salon.dire({ t: 'refus', a: m.de, r: 'La partie est complète.' });
-        enCours.add(m.de); const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), A = { n, id: m.de, ident: m.j, lien: L, pret: false, vues: 0, ms: 0, dernier: 0 }; R.autres.set(n, A);
-        const garde = setTimeout(() => { if (!A.pret) { L.fermer(); perdre(A); } }, 25000);
-        sur.onopen = () => { clearTimeout(garde); A.pret = true; arriver(A); }; ecouter(L, x => { if (R.autres.get(n) === A) recuHote(A, x); }, () => { clearTimeout(garde); perdre(A); });
-        await pc.setLocalDescription(await pc.createOffer()); await pret(pc); if (!L.mort) salon.dire({ t: 'offre', a: m.de, sdp: pc.localDescription.sdp });
+        enCours.add(m.de); const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), A = { n, oubli: () => enCours.delete(m.de), id: m.de, ident: m.j, lien: L, pret: false, vues: 0, ms: 0, dernier: 0 }; R.autres.set(n, A);
+        const garde = setTimeout(() => { if (!A.pret) { L.fermer(); perdre(A); } }, 35000);
+        const pris = () => { if (A.pret) return; clearTimeout(garde); L.ouvert = A.pret = true; arriver(A); }; A.recu = x => { if (R.autres.get(n) === A) recuHote(A, x); }; A.pris = pris;
+        L.secours = () => {};   // la liaison directe a raté : c'est l'invité qui demande le relais
+        sur.onopen = pris; ecouter(L, A.recu, () => { clearTimeout(garde); perdre(A); });
+        await pc.setLocalDescription(await pc.createOffer()); await pret(pc); if (!L.mort) { const K = await mesCles(); if (L.mort) return; A.offre = { t: 'offre', a: m.de, k: K && K.public, sdp: pc.localDescription.sdp }; if (salon) salon.dire(A.offre); }
+      } else if (m.t === 'non') { const A = [...R.autres.values()].find(a => a.id === m.de); if (A) { A.lien.fermer(); perdre(A); }
+      } else if (m.t === 'relais') { const A = [...R.autres.values()].find(a => a.id === m.de); if (A && !A.pret && typeof m.k === 'string') relayer(A.lien, `${R.code}-${m.de}`, m.k, A.recu, A.pris);
       } else if (m.t === 'reponse') { const A = [...R.autres.values()].find(a => a.id === m.de); if (A && A.lien.pc.signalingState === 'have-local-offer') A.lien.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => { A.lien.fermer(); perdre(A); }); }
     }, () => { if (eu) chercherHote(); });
     veiller(); panneau();
   }
   // un hôte resté seul après une coupure : la partie a peut-être continué sans lui
-  function chercherHote() { let n = 0; const S0 = salon, f = () => { if (R.role !== 'hote' || salon !== S0 || prets().length || n++ > 3) return; salon.dire({ t: 'salut', v: VERSION, j: MOI, h: force() }); setTimeout(f, 1500); }; f(); }
+  function chercherHote() { let n = 0; const S0 = salon, f = () => { if (R.role !== 'hote' || salon !== S0 || prets().length || retour || n++ > 7) return; salon.dire({ t: 'salut', v: VERSION, j: MOI, h: force() }); setTimeout(f, 1500); }; f(); }
   const revenir = m => new Promise(ok => {
-    const L = repondre(m, () => { if (R.role !== 'hote' || prets().length) { L.fermer(); return ok(false); } Sauve.garder(); for (const A of R.autres.values()) { oter(A); if (A.b) monde.removeRigidBody(A.b); A.lien.fermer(); } R.autres.clear(); R.role = 'invite'; R.sansGarde = false; entree(L); dire('Te revoilà ! La partie a continué sans toi.', 3); ok(true); },
-      () => { if (R.hote === L) orphelin(); else ok(false); }); setTimeout(() => { if (R.hote !== L) { L.fermer(); ok(false); } }, 15000);
+    const L = repondre(m, () => { if (R.role !== 'hote' || prets().length) { if (salon) salon.dire({ t: 'non', a: m.de }); L.fermer(); return ok(false); } Sauve.garder(); for (const A of R.autres.values()) { oter(A); if (A.b) monde.removeRigidBody(A.b); A.lien.fermer(); } R.autres.clear(); R.role = 'invite'; R.sansGarde = false; entree(L); dire('Te revoilà ! La partie a continué sans toi.', 3); ok(true); },
+      () => { if (R.hote === L) orphelin(); else ok(false); }); setTimeout(() => { if (R.hote !== L) { L.fermer(); ok(false); } }, 25000);
   });
   function arriver(A) { eu = true; A.dernier = performance.now(); A.lien.dire({ t: 'toi', n: A.n }); if (enPartie()) envoyerPartie(A); else A.lien.dire({ t: 'attente' }); panneau(); }
   const enPartie = () => R.role && (etat === 'jeu' || etat === 'pause' || etat === 'fin') && !!J;
   function perdre(A, revient) {
-    if (R.autres.get(A.n) !== A) return; R.autres.delete(A.n); if (A.pret && !revient) dire(`${nomDe(A)} est parti`, 2.5); if (A.b) { monde.removeRigidBody(A.b); A.b = null; } oter(A);
+    if (R.autres.get(A.n) !== A) return; R.autres.delete(A.n); if (A.oubli) A.oubli(); if (A.pret && !revient) dire(`${nomDe(A)} est parti`, 2.5); if (A.b) { monde.removeRigidBody(A.b); A.b = null; } oter(A);
     // ce qu'il portait retombe à ses pieds
     if (enPartie()) for (const j of jouets) if (tenuPar(j, A.n)) { const p = A.but ? A.but.clone() : V(S[0].X0, 1, S[0].Z0 + 2); p.x += Math.random() * .5 - .25; p.z += Math.random() * .5 - .25; jeter(j, p, { x: 0, y: 1, z: 0 }, 0, 0); }
-    if (enPartie()) Quetes.parti(A.n); tous({ t: 'parti', n: A.n }); panneau(); if (A.pret && !revient && !prets().length) setTimeout(chercherHote, 800);
+    if (enPartie()) Quetes.parti(A.n); tous({ t: 'parti', n: A.n }); panneau(); if (!revient && !prets().length) setTimeout(chercherHote, 800);
   }
   const tenuPar = (j, n) => j.qui === n && (j.etat === 'autre' || (j.etat === 'anim' && !j.a.c && j.a.k == null));
   const tous = (m, sauf) => { for (const A of R.autres.values()) if (A.pret && A.n !== sauf) A.lien.dire(m); };
@@ -132,15 +168,17 @@ const Net = (() => {
   }
   // répond à l'offre d'un hôte ; « ouvert » quand la liaison marche, « coupe » quand elle tombe ou n'a pas pu se faire
   function repondre(m, ouvert, coupe) {
-    const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), S0 = salon; sur.onopen = ouvert; ecouter(L, x => { if (R.hote === L) recuInvite(x); }, coupe);
+    const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), S0 = salon, recu = x => { if (R.hote === L) recuInvite(x); }, ok = () => { if (L.ouvert) return; L.ouvert = true; ouvert(); };
+    sur.onopen = ok; ecouter(L, recu, coupe);
+    if (m.k && SUBTIL) { let n = 0; L.secours = async () => { if (L.ouvert || L.mort || L.relais) return; const K = await mesCles(); if (!K || L.ouvert || L.mort || L.relais) return; dit('Liaison directe impossible, on passe par un relais…'); relayer(L, `${R.code}-${S0.moi}`, m.k, recu, ok); const dem = () => { if (L.ouvert || L.mort || n++ > 6) return; S0.dire({ t: 'relais', a: m.de, k: K.public }); setTimeout(dem, 2000); }; dem(); }; setTimeout(() => L.secours(), ATTENTE); }
     (async () => { try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await pret(pc); if (!L.mort) S0.dire({ t: 'reponse', a: m.de, sdp: pc.localDescription.sdp }); } catch (e) { if (!L.mort) { L.fermer(); coupe(); } } })(); return L;
   }
   function entree(L) { for (const A of R.autres.values()) oter(A); R.autres.clear(); R.hote = L; dernier = performance.now(); patience = 0; L.dire(fiche()); if (salon) { salon.fermer(); salon = null; } dit(''); veiller(); panneau(); }
   /* cherche un hôte sous le code R.code pendant « delai » ms, plus longtemps dès que quelqu'un a répondu */
   function chercher(delai, rate) {
-    const E = essai = { offre: false, fini: false }; const finir = t => { if (E.fini) return; E.fini = true; clearInterval(E.s); clearTimeout(E.t); if (E.L) E.L.fermer(); essai = null; const p = salon && salon.panne; if (salon) { salon.fermer(); salon = null; } rate(t || (E.offre ? 'Connexion directe impossible entre vos deux réseaux.' : p ? 'Le service de mise en relation ne répond pas.' : 'Aucune partie ouverte avec ce code.'), E.offre); };
+    const E = essai = { offre: false, fini: false }; const finir = t => { if (E.fini) return; E.fini = true; clearInterval(E.s); clearTimeout(E.t); if (E.L) E.L.fermer(); essai = null; const p = salon && salon.panne; if (salon) { salon.fermer(); salon = null; } rate(t || (E.offre ? 'La liaison n’a pas pu se faire. Vérifie les deux connexions et réessaie.' : p ? 'Le service de mise en relation ne répond pas.' : 'Aucune partie ouverte avec ce code.'), E.offre); };
     if (salon) salon.fermer(); salon = ouvrirSalon(R.code, m => {
-      if (E.fini) return; if (m.t === 'refus') return finir(m.r); if (m.t === 'ici' && !E.vu) { E.vu = true; clearTimeout(E.t); E.t = setTimeout(finir, 20000); return; } if (m.t !== 'offre' || E.offre) return; E.offre = true; dit('Partie trouvée, on se connecte…');
+      if (E.fini) return; if (m.t === 'refus') return finir(m.r); if (m.t === 'ici' && !E.vu) { E.vu = true; clearTimeout(E.t); E.t = setTimeout(finir, 28000); return; } if (m.t !== 'offre' || E.offre) return; E.offre = true; dit('Partie trouvée, on se connecte…');
       const L = E.L = repondre(m, () => { E.fini = true; clearInterval(E.s); clearTimeout(E.t); essai = null; entree(L); }, () => { if (!E.fini) return finir(); if (R.hote === L) orphelin(); });
     });
     const saluer = () => { if (!E.offre) salon.dire({ t: 'salut', v: VERSION, j: MOI }); }; saluer(); E.s = setInterval(saluer, 2000); E.t = setTimeout(() => finir(), delai);
@@ -277,7 +315,7 @@ const Net = (() => {
     const l = !on ? [] : [{ n: R.moi, nom: R.nom || Moi.nom, look: Moi.look, moi: true }, ...[...R.autres.values()].filter(A => inv || A.pret)].sort((a, b) => a.n - b.n), pastille = A => { const i = document.createElement('i'); i.style.background = (A.look || Lutin.NORMAL).tunique; return i; };
     const E = $('equipe'); E.hidden = !on; E.textContent = ''; if (on) { const b = document.createElement('b'); b.textContent = R.code; E.append(b, ...l.map(pastille), document.createElement('span')); }
     // en pause : qui est là, et l'hôte peut retirer quelqu'un
-    const P = $('p-equipe'); P.hidden = !on; if (!on) return; P.innerHTML = `<p>Code de la partie : <b>${R.code}</b></p>`;
+    const P = $('p-equipe'); P.hidden = !on; if (!on) return; P.innerHTML = `<p>Code de la partie : <b>${R.code}</b>${nRelais ? ' · par relais, un peu moins fluide' : ''}</p>`;
     for (const A of l) { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = `${A.nom || 'Un lutin'}${A.moi ? ' (toi)' : A.n ? '' : ' (hôte)'}`; d.append(pastille(A), s); if (!inv && A.n) { const b = document.createElement('button'); b.textContent = 'Retirer'; b.onclick = () => { if (R.autres.get(A.n) !== A) return; A.lien.dire({ t: 'renvoi' }); setTimeout(() => { A.lien.fermer(); perdre(A, true); dire(`${nomDe(A)} est retiré`, 2); }, 300); }; d.append(b); } P.append(d); }
   }
   setInterval(() => { const e = $('equipe').querySelector('span'); if (!e) return; const a = R.role === 'hote' ? Math.max(0, ...[...R.autres.values()].map(A => A.ms || 0)) : R.ms; e.textContent = a ? a + ' ms' : R.role === 'hote' && !R.autres.size ? 'on attend…' : ''; }, 1000);
@@ -291,6 +329,6 @@ const Net = (() => {
   // la peur des jouets remontés : le joueur le plus proche compte
   const joueurs = () => { const l = [J]; for (const A of R.autres.values()) if (A.p) l.push(A); return l; };
   const vuParAutre = i => R.role === 'hote' && [...R.autres.values()].some(A => A.vues >> i & 1);
-  return Object.assign(R, { heberger, rejoindre, quitter, tous, versHote, image, avantPhysique, nouvellePartie, resynchroniser, joueurs, vuParAutre, auSol, enPartie, presenter, batir, oter, chargement: () => { if (R.role === 'hote') tous({ t: 'charge' }); }, titre: () => { if (R.role === 'hote') tous({ t: 'attente' }); } });
+  return Object.assign(R, { relais: () => nRelais, heberger, rejoindre, quitter, tous, versHote, image, avantPhysique, nouvellePartie, resynchroniser, joueurs, vuParAutre, auSol, enPartie, presenter, batir, oter, chargement: () => { if (R.role === 'hote') tous({ t: 'charge' }); }, titre: () => { if (R.role === 'hote') tous({ t: 'attente' }); } });
 })();
 charger().catch(e => { $('charge').textContent = 'Impossible d’ouvrir l’atelier : ' + e.message; console.error(e); });

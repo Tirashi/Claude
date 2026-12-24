@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, relais (v233)
+- Essai de l'utilisateur entre deux téléphones : partie trouvée, puis « connexion directe impossible ». Relais chiffré par Supabase quand le direct échoue ([cdc](atelier-noel.md), « Le relais »). À réessayer avec les deux mêmes téléphones.
+
 ## 24/12 : L'atelier en pagaille, tout appareil à plusieurs (v232)
 - Demande : « n'importe quel device puisse héberger ou rejoindre une partie ». Multijoueur ouvert sur téléphone, code envoyé par un lien, écran gardé allumé, et relève quand l'hôte disparaît ([cdc](atelier-noel.md)). Essais à trois (deux téléphones et un PC imités) : l'hôte ferme, dort 17 s puis revient, ou quitte le salon ; rien de perdu. À essayer pour de vrai en Wi-Fi puis en 4G.
 
