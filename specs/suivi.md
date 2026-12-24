@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, maquette de la fin
+Maquette jouable (décor de l'atelier, chat, jouet doré, fin complète, trois styles de personnages à comparer ; [artefact](https://claude.ai/artifact/Pz79rCzK4oyP1gKTUyxeyy)), à juger ; détail dans [`atelier-noel.md`](atelier-noel.md).
+
 ## 24/12 : L'atelier en pagaille, le jeu (session 1)
 Essai à deux confirmé par l'utilisateur sur deux PC différents. La maquette est devenue le jeu dans `atelier-noel/` (l'ancienne adresse y renvoie) : parties gardées, écran titre, réglages, équipe en pause, accueil (démo, disquette), transfert, tests ; cache v226.
 
