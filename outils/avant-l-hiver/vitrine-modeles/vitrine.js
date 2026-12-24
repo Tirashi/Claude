@@ -2,6 +2,9 @@
    Chaque modèle : modeles/<id>.glb (corps « Corps » + pièces animées nommées) et modeles/<id>-ao.jpg (occlusion cuite). */
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
+  {id:'avalider',nom:'À valider',l:[
+    ['batteries-bloc','Banc de batteries (ébauche)','3 × 3','Ébauche du 24/12, seulement les volumes et le mouvement. Deux baies ouvertes montrent leurs cellules jaunes, les mêmes que sur les tapis. Au milieu, huit segments verts disent combien il reste. Derrière, l\'onduleur et le transformateur ; au centre, le mât où s\'accroche le câble du réseau. Les impulsions bleues courent sur les barres de cuivre vers les baies quand elles se chargent, et dans l\'autre sens quand elles rendent le courant. Ici, une charge puis une décharge.'],
+    ['solaire-bloc','Champ solaire (ébauche)','6 × 5 en exemple','Ébauche du 24/12, un morceau de champ : dans le jeu, il garde la taille que tu traces. Les panneaux regardent maintenant le soleil (les anciens lui tournaient le dos). Chaque rangée a son chemin de câbles et son coffret, reliés au mât. Un robot jaune à brosse bleue nettoie les panneaux en allant et venant le long de la rangée.']]},
   {id:'nb4',nom:'Essai Nano Banana 3 (19/12)',l:[
     ['port','Terminal du port','14 × 10','Fait le 24/12 avec la méthode des modèles ; il remplace le port écrit en code. Les pièces du contrat entrent par les quatre trappes côté terre, tombent sur un tapis qui les rassemble, et l\'empoteuse jaune les pousse dans un conteneur ouvert. Les vides attendent sous leur abri. Plein, le conteneur roule jusque sous la grue, qui le prend, avance sur ses rails et le pose à sa place sur le pont. Le navire part quand ses dix-huit places sont prises. Dans le jeu, les conteneurs prennent la couleur du client.'],
     ['navire','Navire du port','—','Fait le 24/12 avec la méthode des modèles. Amarré par l\'arrière : le pont dégagé est du côté du quai, dix-huit places marquées au sol, entre des guides jaunes. Le château, sa passerelle vitrée et ses deux cheminées sont à l\'avant, hors de portée de la grue. Canots orange sous leurs bossoirs, radar, dôme, guindeau et ses chaînes, ancres.'],
@@ -216,6 +219,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       ANIM.push(['orbital',n,{C,K}])}
       if(n.name==='RadarN')ANIM.push(['spinY',n,1.4]);
       if(n.name==='SkipU'||n.name==='RoueT'){const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});ANIM.push([n.name==='SkipU'?'mineU':'roueT',n,P]);if(P.MineraiU)P.MU=MINES.COPIES(P.MineraiU,5);if(P.GrainT){P.GT=MINES.COPIES(P.GrainT,4);P.ST=MINES.COPIES(P.MotteT,4)}}
+      if(n.name==='FluxB0'||n.name==='NettoieS0'){const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});ANIM.push([n.name==='FluxB0'?'bancB':'solaireS',n,P])}
       if(n.name==='PontQ'&&!ens){// port : le quai est posé 0,9 au-dessus de l'eau, le navire est chargé à côté
         const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});
         charge(ids[i].replace('port','navire')).then(ns=>{if(!ns||tok!==jeton)return;const k=ns.clone(true);k.position.set(0,-.9,15.9);o.add(k);P.nav=k;k.traverse(q=>{if(q.name==='FretQ')P.fret=[q];if(q.name==='AmarresN')P.am=q;if(q.name==='RadarN')ANIM.push(['spinY',q,1.4])});
@@ -354,6 +358,14 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MU.forEach((o,i)=>MINES.TRAJ(o,MINES.TU,(tt+i+1)%6));
       MINES.TRAJ(V.RebutU,MINES.TR,u);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(ss(2.79,3.15)-ss(3.25,3.8))}
     else if(a==='roueT'){const V=v;V.RoueT.rotation.z=tt*.7;V.TambourM.rotation.z=-tt*1.1;V.GT.forEach((o,i)=>MINES.TRAJ(o,MINES.TG,(tt+i*1.6)%6.4));V.ST.forEach((o,i)=>MINES.TRAJ(o,MINES.TS,(tt+i*1.6+.8)%6.4))}
+    else if(a==='bancB'){// 12 s de charge, 1,5 s d'attente, 12 s de décharge, 1,5 s d'attente
+      const V=v,u=tt%27,p=u<12?u/12:u<13.5?1:u<25.5?1-(u-13.5)/12:0,sens=u<12?1:u>=13.5&&u<25.5?-1:0;
+      for(let k=0;k<8;k++)V['NiveauB'+k].visible=p>(k%4)/4+.02;
+      for(let k=0;k<4;k++){const f=V['FluxB'+k],d=k%2?1:-1,P=[[-.72,1.4,-.17],[-.72,1.965,-.17],[d*.78,1.965,-.17],[d*.78,1.965,.2]];f.visible=!!sens;if(!sens)continue;
+        const L=[];let T=0;for(let i=1;i<4;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]);L.push(l);T+=l}
+        let s=(tt*.7/T+(k>>1)*.5)%1;if(sens<0)s=1-s;s*=T;let i=0;while(i<2&&s>L[i])s-=L[i++];const g=L[i]?s/L[i]:0,A=P[i],B=P[i+1];f.position.set(A[0]+(B[0]-A[0])*g,A[1]+(B[1]-A[1])*g,A[2]+(B[2]-A[2])*g)}}
+    else if(a==='solaireS'){// le robot traverse la rangée en 14 s, attend 3 s au bout
+      for(const r of[0,1]){const u=(tt+r*9)%34,l=x=>Math.max(0,Math.min(1,x)),q=l(u/14)-l((u-17)/14);v['NettoieS'+r].position.x=v['NettoieS'+r].userData.p0.x+q*5.45}}
     else if(a==='port'){// 9 s par conteneur ; au chargement douze sont à bord, puis le navire part plein et revient vide
       const V=v,C=9,N0=12,VOY=30,ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)},T1=(18-N0)*C,T2=T1+VOY,cyc=T2+(18*C+VOY);let q=tt%cyc,i,u,mer=-1;
       if(q<T1){i=N0+Math.floor(q/C);u=q%C}else if(q<T2){mer=(q-T1)/VOY;i=18;u=0}else{q-=T2;if(q<18*C){i=Math.floor(q/C);u=q%C}else{mer=(q-18*C)/VOY;i=18;u=0}}

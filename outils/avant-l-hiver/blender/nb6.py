@@ -3944,7 +3944,65 @@ def n_extracteurterres():
     qx, qz = .5, 1.6; box(.4, .58, .26, qx, B, qz, N, .02, 'pupitreF'); enveloppe([(qx + ax * .24, B + yy, qz + z) for ax in (-1, 1) for yy, z in ((.58, -.15), (.58, .18), (.82, -.15), (.66, .18))], C, 'tetePupitre'); poutre((qx, B + .785, qz - .08), (qx, B + .71, qz + .1), .34, .015, 'cyan', 'ecranPupitre'); sphere(.028, qx + .2, B + .73, qz + .08, 'rouge', 8, 5, 'arretU')
 
 
+# ---- banc de batteries (24/12) : 3 x 3 ; mât de raccordement au centre exact, là où le jeu attache le câble
+def n_batteries_bloc():
+    """banc de batteries, ébauche : deux baies de cellules, jauges, barres de cuivre, onduleur, transformateur, mât"""
+    B = socleC(2.86, 2.86); J, N, C, F = 'jaune', 'graphite', 'coque', 'coqueF'; lot = _lotM; H = 1.62; zr = .46
+    for s in (-1, 1):
+        x = s * .78
+        for q in (-1, 1): box(.07, H - .1, 1.38, x + q * .54, B, zr, C, 0, 'flancB')
+        box(1.16, .1, 1.4, x, B + H - .1, zr, C, .02, 'toitB'); box(1.18, .07, 1.42, x, B + H - .24, zr, J, 0, 'bandeB'); box(1.02, H - .1, .5, x, B, zr - .42, N, 0, 'fondB')
+        for k in range(4):
+            y = B + .06 + k * .33; box(1.02, .04, .8, x, y - .04, zr + .2, N, 0, 'etagere')
+            for i in range(5): cyl(.085, .23, x - .4 + i * .2, y, zr + .46, J, 12, .01, 'cellule'); cyl(.035, .025, x - .4 + i * .2, y + .23, zr + .46, 'acierC', 8, 0, 'borne')
+        xl = s * .235; box(.07, 1.32, .03, xl, B + .04, zr + .71, N, 0, 'fondJauge')
+        for k in range(4): lot([box(.045, .26, .02, xl, B + .07 + k * .33, zr + .735, 'lumVerte', 0, 'segJauge')], vide('NiveauB%d' % (k + (0 if s < 0 else 4)), xl, B + .07 + k * .33, zr + .735), 'jaugeP')
+        ventilo(x, B + H, zr + .3, .27, 1 if s < 0 else 2)
+        box(.05, .05, .5, x, B + H + .1, .06, 'cuivre', 0, 'barreB'); box(.1, .12, .1, x, B + H, .22, N, 0, 'isolB')
+    yb = B + H + .1
+    box(1.62, .05, .05, 0, yb, -.17, 'cuivre', 0, 'collecteur'); box(.044, .6, .044, -.72, yb - .57, -.17, 'cuivre', 0, 'descente'); box(.05, .05, .5, -.72, yb - .6, -.4, 'cuivre', 0, 'descente')
+    # arrière : onduleur, gaine, transformateur
+    box(1.2, 1.2, .8, -.72, B, -.93, C, .04, 'onduleur'); box(1.22, .07, .82, -.72, B + .95, -.93, 'bleu', 0, 'bandeO'); box(.5, .3, .02, -.72, B + .5, -1.34, 'cyan', 0, 'ecranO')
+    box(.4, .16, .2, .04, B + .2, -.93, N, 0, 'gaineO'); box(.96, .74, .66, .74, B, -.93, F, .04, 'transfoB')
+    for k in range(3): cyl(.07, .28, .48 + k * .26, B + .74, -.93, 'orange', 12, .01, 'isolantT'); tube([(.48 + k * .26, B + 1.02, -.93), (.3 + k * .13, 1.75, -.5), ((k - 1) * .22, 2.44, 0)], .018, N, 'cableT')
+    # mât
+    cyl(.055, 2.2, 0, B, 0, N, 12, 0, 'mat'); box(.62, .07, .08, 0, 2.3, 0, N, 0, 'traverseM'); [cyl(.045, .14, k * .22, 2.37, 0, 'orange', 10, 0, 'isolantM') for k in (-1, 0, 1)]
+    box(.26, .5, .2, 0, B, 1.12, N, .02, 'pupitreB'); poutre((0, .8, 1.02), (0, .7, 1.24), .24, .03, 'cyan', 'ecranB')
+    for k in range(4): lot([box(.1, .1, .1, 0, yb - .025, -.17, 'cyan', .02, 'impulsion')], vide('FluxB%d' % k, 0, yb + .025, -.17), 'fluxP')
+
+SOL_T = .4538; SOL_L = 1.7
+def _sol(u, d=0, x=0, z=0, y=0):
+    """point de la table d'un panneau : u de 0 (bord bas, devant) à 1 (bord haut, derrière), d au-dessus de la surface"""
+    c, s = math.cos(SOL_T), math.sin(SOL_T); return (x, y + .42 + u * SOL_L * s + d * c, z + SOL_L * c * (.5 - u) + d * s)
+def _table_sol(x, z, y):
+    N, C = 'graphite', 'coque'
+    for q in (-.55, .55):
+        a, b = _sol(.12, 0, x + q, z, y), _sol(.86, 0, x + q, z, y)
+        for p in (a, b): box(.08, p[1] - y, .08, x + q, y, p[2], N, 0, 'piedS'); box(.22, .05, .22, x + q, y, p[2], C, 0, 'plotS')
+        poutre((x + q, y + .1, a[2]), (x + q, b[1] - .1, b[2]), .05, .05, N, 'jambeS')
+    for u in (.2, .8): p = _sol(u, 0, x, z, y); box(1.98, .06, .06, x, p[1] - .005, p[2], N, 0, 'panneS')
+    for q in (-.495, .495):
+        poutre(_sol(.01, .06, x + q, z, y), _sol(.99, .06, x + q, z, y), .95, .05, C, 'cadreS'); poutre(_sol(.035, .09, x + q, z, y), _sol(.965, .09, x + q, z, y), .87, .02, 'bleuF', 'cellules')
+        poutre(_sol(.035, .102, x + q, z, y), _sol(.965, .102, x + q, z, y), .02, .012, C, 'joint')
+        for u in (.265, .5, .735): poutre(_sol(u - .006, .102, x + q, z, y), _sol(u + .006, .102, x + q, z, y), .87, .012, C, 'joint')
+
+def n_solaire_bloc():
+    """champ solaire, ébauche : échantillon de 6 x 5 (deux rangées de trois panneaux), face au soleil du jeu (+z)"""
+    N, C, J = 'graphite', 'coque', 'jaune'; y = .1; box(5.9, .1, 4.9, 0, 0, 0, 'beton', .03, 'sol')
+    for r, z in enumerate((-1.5, 1.5)):
+        for x in (-2, 0, 2): _table_sol(x, z, y)
+        # chemin de câbles, coffret de rangée
+        box(5.6, .1, .16, .1, y, z - .9, N, 0, 'cheminC'); box(.62, .75, .26, -2.5, y + .1, z - .86, C, .03, 'coffretR'); box(.64, .06, .28, -2.5, y + .68, z - .86, 'bleu', 0, 'bandeR')
+        # robot de nettoyage : poutre en travers de la table, brosse, moteur ; il roule sur les deux bords
+        o = []
+        a, b = _sol(-.02, .2, -2.8, z, y), _sol(1.02, .2, -2.8, z, y); o += [poutre(a, b, .2, .1, J, 'corpsN')]; o += [poutre(_sol(.02, .16, -2.62, z, y), _sol(.98, .16, -2.62, z, y), .12, .12, 'bleu', 'brosseN')]
+        for u in (-.02, 1.02): p = _sol(u, .13, -2.8, z, y); o += [box(.3, .2, .14, -2.76, p[1] - .1, p[2], N, .02, 'chariotN')]
+        _lotM(o, vide('NettoieS%d' % r, -2.8, y, z), 'nettoieP')
+    box(.16, .1, 3.0, -2.8, y, -.9, N, 0, 'collecteurS'); cyl(.05, 2.2, -2.8, y, -2.3, N, 10, 0, 'matS'); box(.08, .07, .5, -2.8, 2.2, -2.3 + .1, N, 0, 'traverseMS'); [cyl(.045, .14, -2.8, 2.27, -2.38 + k * .17, 'orange', 10, 0, 'isolantS') for k in range(3)]
+
+
 MODELES = {
+    'batteries-bloc': (n_batteries_bloc, dict(taille=1024)), 'solaire-bloc': (n_solaire_bloc, dict(taille=1024)),
     'mineuranium': (n_mineuranium, dict(taille=2048, relief=True)), 'extracteurterres': (n_extracteurterres, dict(taille=2048, relief=True)),
     'mineuranium-bloc': (n_mineuranium_bloc, dict(taille=1024)), 'extracteurterres-bloc': (n_extracteurterres_bloc, dict(taille=1024)),
     'port': (n_port, dict(taille=2048, relief=True)), 'navire': (n_navire, dict(taille=2048, relief=True)),
