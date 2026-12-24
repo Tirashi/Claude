@@ -12,7 +12,16 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 .pn{background:rgba(22,27,33,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px}
 #haut{position:fixed;top:10px;left:10px;right:10px;padding:10px 14px 8px;z-index:3}
 #haut h1{font-size:17px;font-weight:800;letter-spacing:.2px}#haut h1 span{color:#f2b431}
-#haut p{font-size:12px;opacity:.7;margin-top:1px}
+#tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tete button,#liste button{font:600 14px Outfit,sans-serif;color:#e8ecef;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:8px 11px;cursor:pointer}
+#cats i,#liste i{font-style:normal;opacity:.6;margin-left:2px}#cats button.av:not(.on){border-color:#f2b431;color:#f2b431}
+#voir b{display:block;font-size:13px;color:#f2b431;margin-top:8px}#voir ul{margin:2px 0 0 17px;font-size:13.5px;line-height:1.4}
+#desc.court{max-height:2.75em;min-height:0;overflow-y:auto;text-align:left}#desc{max-height:7em;overflow-y:auto}
+#liste{position:fixed;inset:10px;z-index:6;display:none;flex-direction:column;padding:12px;background:rgba(22,27,33,.95)}#liste.ouvert{display:flex}
+#lh{display:flex;gap:8px;margin-bottom:8px}#cherche{flex:1;min-width:0;font:400 16px Outfit,sans-serif;color:#f4f6f8;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:9px 12px}
+#listeIn{overflow-y:auto;flex:1}#liste section{margin-bottom:16px}#liste h2{font-size:14px;color:#f2b431;margin:4px 0 7px}#liste section button{margin:0 6px 6px 0;padding:9px 11px}
+#liste button.on{background:#f2b431;color:#1b1f24}#rien{display:none;opacity:.7;font-size:14px}[hidden]{display:none!important}
+@media (min-width:1100px){#liste{left:auto;width:330px}}
 #cats{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}#cats::-webkit-scrollbar{display:none}
 #cats button,#bas button{font:600 13px Outfit,sans-serif;color:#e8ecef;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 10px;white-space:nowrap;cursor:pointer}
 #cats button.on{background:#f2b431;color:#1b1f24;border-color:#f2b431}
@@ -28,11 +37,12 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 #outils button.on{background:#f2b431;color:#1b1f24;border-color:#f2b431}
 #charge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;font-weight:600;z-index:4;display:none}
 .etq{position:fixed;transform:translate(-50%,-100%);padding:3px 8px;font:600 12px Outfit,sans-serif;border-radius:8px;background:rgba(22,27,33,.72);pointer-events:none;z-index:2;white-space:nowrap}
-@media (min-width:820px){#bas{left:50%;right:auto;width:560px;transform:translateX(-50%)}#haut{right:auto;width:560px}}
+@media (min-width:820px){#bas{left:50%;right:auto;width:560px;transform:translateX(-50%)}#haut{right:auto;width:560px}#cats{flex-wrap:wrap;overflow:visible}}
 </style></head><body>
-<div id="haut" class="pn"><h1>Avant l'hiver <span>· les modèles 3D</span></h1><p>Usines semi-futuristes faites dans Blender · glisse pour tourner</p><div id="cats"></div></div>
+<div id="haut" class="pn"><div id="tete"><h1>Orbital Corp <span>· les modèles 3D</span></h1><button id="bListe" aria-expanded="false" aria-controls="liste">☰ Liste</button></div><div id="cats"></div></div>
 <div id="bas" class="pn"><div id="ligne"><button class="fl" id="prec">◀</button><div id="nom"><b>…</b><small></small></div><button class="fl" id="suiv">▶</button></div>
-<div id="desc"></div><div id="outils"><button id="bEns">Toute la catégorie</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button><button id="bRelief" class="on" title="Relief cuit : rivets, dalles, usure des arêtes (fonderie)">Relief</button><button id="bLancer" style="display:none">🚀 Lancer</button></div></div>
+<div id="voir"></div><div id="desc"></div><div id="outils"><button id="bEns">Tout l'onglet</button><button id="bTour" class="on">Tourne</button><button id="bJour">Jour</button><button id="bRelief" class="on" title="Relief cuit : rivets, dalles, usure des arêtes (fonderie)">Relief</button><button id="bLancer" style="display:none">🚀 Lancer</button></div></div>
+<div id="liste" class="pn"><div id="lh"><input id="cherche" type="search" placeholder="Chercher un modèle" aria-label="Chercher un modèle"><button id="fermer" aria-label="Fermer la liste">✕</button></div><div id="listeIn"></div></div>
 <div id="charge" class="pn">Chargement…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
