@@ -1,15 +1,28 @@
 /* Le lutin personnalisable : têtes, corps et animations KayKit (lourd/lutins.js), chapeaux et accessoires faits ici.
    Lutin.faire(look) rend { g, look, habiller(look), jouer(nom, { bras, allure }), mimer(nom), maj(dt) } ; g : pieds à 0, regarde vers +z, haut d'environ 1.
    Les bras s'animent à part du reste : on porte, on prend, on lance ou on salue en marchant.
-   look = { tete, chapeau, tenue, acc: [], taille, carrure, tunique, pantalon, cuir, accent, cheveux, peau } ; Lutin.propre(x) nettoie un look venu d'ailleurs. */
+   Têtes et tenues du bundle (lourd/kaykit-persos.js) : même squelette, donc tout se mélange ; « teint » : couleurs d'origine, ou celles du lutin.
+   look = { tete, chapeau, tenue, acc: [], teint, taille, carrure, tunique, pantalon, cuir, accent, cheveux, peau } ; Lutin.propre(x) nettoie un look venu d'ailleurs. */
 'use strict';
 const Lutin = (() => {
   const R = PERSOS.kay, CREME = '#fff4e2', OR = '#f0b233', BLANC = '#ffffff';
   const TETES = { court: ['Knight', 'Cheveux courts'], long: ['Mage', 'Cheveux longs'], moustache: ['Ranger', 'Moustache'], barbu: ['Barbarian', 'Grande barbe'], capuche: ['Rogue_Hooded', 'Capuche'] };
-  const CHAPEAUX = { tombant: 'Bonnet tombant', droit: 'Bonnet pointu', raye: 'Bonnet rayé', bois: 'Bois de renne', houx: 'Couronne de houx', oreilles: 'Cache-oreilles', etoile: 'Étoile du sapin', ours: "Tête d'ours", rien: 'Sans chapeau' };
-  const ACC = { lunettes: 'Lunettes', nez: 'Nez rouge', barbe: 'Fausse barbe', echarpe: 'Écharpe', tablier: 'Tablier', grelots: 'Grelots', cape: 'Cape' };
+  /* têtes du bundle : [pièce, nom, zone de couleur des cheveux ou null, a : ses propres oreilles ou un masque]. Une zone : [teinte min, max, saturation min, max, clarté min, max] */
+  const TETES_B = { tresse: ['Helper_A/Helper_A_Head', 'Queue de cheval', [.07, .16, .55, 1, .3, .75], 1], roux: ['Helper_B/Helper_B_Head', 'Mèche rousse', [.05, .13, .6, 1, 0, .67], 1], sage: ['Lorekeeper/Lorekeeper_Head', 'Vieux sage', [.4, .7, 0, 1, .5, 1]], sorciere: ['Witch/Witch_Head', 'Cheveux roses', [.93, 1.03, .3, 1, 0, .8]], couettes: ['MagicalGirl/MagicalGirl_Head', 'Couettes à rubans', [.08, .16, .5, 1, 0, .8]], bleue: ['Protagonist_A/Protagonist_A_Head', 'Casquette rose', [.45, .55, .2, 1, 0, .75]], bandana: ['Protagonist_B/Protagonist_B_Head', 'Bandana', [.52, .63, .4, 1, 0, .75]], rando: ['Hiker/Hiker_Head', 'Barbe courte', [0, .09, .3, .75, 0, .6]], mecano: ['Engineer/Engineer_Head', 'Barbe en pointe', [0, .1, .7, 1, 0, .6]], fermier: ['Farmer_A/Farmer_A_Head', 'Barbe de fermier', [0, .09, .3, .75, 0, .6]], pilote: ['Driver/Driver_Head', 'Crête', [0, .09, .15, .75, 0, .6]], espace: ['SpaceRanger/SpaceRanger_Head', 'Coupe en brosse', [0, .09, .15, .75, 0, .6]], parade: ['ToySoldier/ToySoldier_Head', 'Joues roses', [0, .13, .1, .7, 0, .45]], ninja: ['Ninja/Ninja_Head', 'Chignon', [0, 1.1, 0, .12, 0, .3]], heros: ['Superhero/Superhero_Head', 'Masque de héros', [0, .09, .3, .75, 0, .6], 1], clown: ['Clown/Clown_Head', 'Clown', [.45, .6, .5, 1, 0, .9], 1], dino: ['MonsterCostume/MonsterCostume_Head', 'Dinosaure', null, 1], nounours: ['Animatronic_Normal/Animatronic_Normal_Head', 'Ours en peluche', null, 1], robot: ['Robot_One/Robot_One_Head', 'Robot', null, 1], heaume: ['Paladin_with_Helmet/Paladin_Helmet', 'Heaume ailé', null, 1] };
+  for (const k in TETES_B) TETES[k] = TETES_B[k];
+  const CHAPEAUX = { tombant: 'Bonnet tombant', droit: 'Bonnet pointu', raye: 'Bonnet rayé', bois: 'Bois de renne', houx: 'Couronne de houx', oreilles: 'Cache-oreilles', etoile: 'Étoile du sapin', ours: "Tête d'ours", noel: 'Bonnet de Noël', casquette: 'Casquette', paille: 'Chapeau de paille', magie: 'Chapeau de sorcière', shako: 'Shako', bibi: 'Mini-chapeau', aviateur: "Lunettes d'aviateur", bandeau: 'Bandeau de ninja', rien: 'Sans chapeau' };
+  const CHAPEAUX_B = { noel: ['Helper_B/Helper_B_Hat', [.35, .55, .5, 1, 0, .6]], casquette: ['Hiker/Hiker_Hat', [.5, .65, .4, 1, 0, .8]], paille: ['Farmer_A/Farmer_A_Hat'], magie: ['Witch/Witch_Hat', [.03, .13, .5, 1, 0, .8]], shako: ['ToySoldier/ToySoldier_Hat', [.95, 1.04, .5, 1, 0, .8]], bibi: ['Clown/Clown_Hat', [.95, 1.04, .5, 1, 0, .8]], aviateur: ['Engineer/Engineer_Goggles'], bandeau: ['Ninja/Ninja_Headband', [.95, 1.08, .3, 1, 0, .8]] };
+  const ACC = { lunettes: 'Lunettes', nez: 'Nez rouge', barbe: 'Fausse barbe', echarpe: 'Écharpe', tablier: 'Tablier', grelots: 'Grelots', cape: 'Cape', noires: 'Lunettes noires', rondes: 'Lunettes rondes', masque: 'Masque de ninja', heros: 'Cape de héros', sac: 'Sac à dos' };
+  const ACC_B = { noires: 'Driver/Driver_Sunglasses', rondes: 'Witch/Witch_Glasses', masque: 'Ninja/Ninja_Mask', heros: 'Superhero/Superhero_Cape', sac: 'Hiker/Hiker_Backpack' };
   /* Les cinq corps du pack, mis aux couleurs du lutin. Une règle par corps : (h, s, l, x, L) → couleur ; x = distance à l'axe (bras tendus), pour séparer manches et mains. */
   const TENUES = { lutin: ['Mage', 'Tunique de lutin'], foulard: ['Ranger', 'Chemise à foulard'], pelerine: ['Rogue_Hooded', 'Grand col'], froid: ['Barbarian', 'Grand froid'], soldat: ['Knight', 'Soldat de bois'] };
+  /* tenues du bundle : [personnage, nom, zone de la première couleur, de la deuxième, du pantalon, le pantalon prend la première couleur] */
+  const V0 = [.35, .55, .5, 1, 0, .6], BLEU = [.5, .66, .3, 1, 0, .75], OCRE = [.05, .16, .25, 1, 0, .8], GRIS = [0, 1.1, 0, .13, .12, .85], ROUGE = [.93, 1.045, .5, 1, 0, .9];
+  const TENUES_B = { atelier: ['Helper_B', "Lutin de l'atelier", V0, [.08, .13, .3, .6, .7, 1], [.9, 1.02, .4, 1, 0, .7]], parade: ['ToySoldier', 'Habit de parade', ROUGE, [.08, .15, .6, 1, 0, .8], BLEU], sage: ['Lorekeeper', 'Robe de sage', [.4, .66, .12, 1, 0, .75], [.05, .13, .3, .7, .45, .9], [0, .1, .1, .45, 0, .6]], rando: ['Hiker', 'Randonneur', [.08, .17, .6, 1, 0, .8], BLEU, [0, 1.1, 0, .13, 0, .6]], meca: ['Engineer', 'Mécano', GRIS, OCRE, OCRE], pilote: ['Driver', 'Blouson de pilote', [.02, .1, .8, 1, 0, .67], null, [.5, .66, .1, 1, 0, .6]], fermier: ['Farmer_A', 'Salopette', BLEU, null, BLEU, 1], baskets: ['Protagonist_A', 'Blouson rose', [.86, 1, .6, 1, 0, .92], null, BLEU], teddy: ['Protagonist_B', 'Veste jaune', [.07, .15, .5, 1, 0, .8], [.7, .9, .15, 1, 0, .8], [.5, .66, .1, 1, 0, .6]], sorciere: ['Witch', 'Tablier et jupe', [.03, .12, .65, 1, 0, .67], [.14, .28, .2, 1, 0, .7]], magique: ['MagicalGirl', 'Robe à nœud', [.93, 1.045, .5, 1, 0, .92], null, ROUGE, 1], heros: ['Superhero', 'Super-héros', BLEU, ROUGE, BLEU, 1], espace: ['SpaceRanger', "Combinaison de l'espace", [.02, .1, .6, 1, 0, .8], [0, 1.1, 0, .13, 0, .5], [.5, .66, .1, 1, 0, .5]], ninja: ['Ninja', 'Ninja', GRIS, ROUGE, [0, .1, 0, .6, 0, .6]], clown: ['Clown', 'Clown', [.17, .38, .3, 1, 0, .8], [.45, .6, .5, 1, 0, .7], [.08, .15, .7, 1, 0, .8]], dino: ['MonsterCostume', 'Pyjama dinosaure', [.2, .5, .3, 1, 0, .8], null, [.2, .5, .3, 1, 0, .8], 1], nounours: ['Animatronic_Normal', 'Ours en peluche', [.62, .8, .3, 1, 0, 1]], robot: ['Robot_One', 'Robot', GRIS, OCRE, GRIS, 1], paladin: ['Paladin_with_Helmet', 'Armure dorée', OCRE, BLEU, OCRE, 1] };
+  for (const k in TENUES_B) TENUES[k] = TENUES_B[k];
+  const LOGO = { Protagonist_A: [.12, .84, 1.02], Protagonist_B: [.12, .7, 1.05], Driver: [.1, .7, 1.05] };
+  const dans = (z, h, s, l) => !!z && (h >= z[0] && h <= z[1] || h + 1 <= z[1]) && s >= z[2] && s <= z[3] && l >= z[4] && l <= z[5];
+  const TEINTS = { origine: ["D'origine"], mien: ['Mes couleurs'] };   // couleurs des têtes et tenues du bundle
   const TAILLES = { petit: ['Petit', .9], moyen: ['Moyen', 1], grand: ['Grand', 1.1] }, CARRURES = { mince: ['Mince', .92], normal: ['Normal', 1], rond: ['Rond', 1.16] };
   const COULEURS = {
     tunique: ['Tunique', ['#c93a2b', '#2f8f5b', '#2f7fd0', '#e0a21f', '#8a55c4', '#e0709a', '#1f9aa3', '#e8773a', '#f1e6d2', '#3c4354']],
@@ -28,11 +41,11 @@ const Lutin = (() => {
     const k = nom + cle + coupe; let g = cache.get(k); if (g) { cache.delete(k); cache.set(k, g); return g; }
     const p = R.pieces[nom], q = new Uint16Array(octets(p.p)), n = new Int8Array(octets(p.n)), c = new Uint8Array(octets(p.c)), nb = q.length / 3, P = new Float32Array(nb * 3), N = new Float32Array(nb * 3), C = new Float32Array(nb * 3), h = {};
     for (let i = 0; i < nb; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = p.mn[j] + q[i * 3 + j] / 65535 * (p.mx[j] - p.mn[j]); N[i * 3 + j] = n[i * 3 + j] / 127; }
-      ta.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255); ta.getHSL(h); (regle(h.h, h.s, h.l, Math.abs(P[i * 3])) || ta).clone().convertSRGBToLinear().toArray(C, i * 3);
+      ta.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255); ta.getHSL(h); (regle(h.h, h.s, h.l, Math.abs(P[i * 3]), P[i * 3 + 1], P[i * 3 + 2]) || ta).clone().convertSRGBToLinear().toArray(C, i * 3);
       const y = P[i * 3 + 1]; if (coupe && y > coupe) { P[i * 3 + 1] = coupe + (y - coupe) * .15; P[i * 3] *= .85; P[i * 3 + 2] *= .85; } }
     g = new THREE.BufferGeometry(); const w = new Float32Array(new Uint8Array(octets(p.jw))); for (let i = 0; i < nb; i++) { const s = w[i * 4] + w[i * 4 + 1] + w[i * 4 + 2] + w[i * 4 + 3] || 1; for (let j = 0; j < 4; j++) w[i * 4 + j] /= s; }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint8Array(octets(p.ji)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(octets(p.i)), 1));
-    cache.set(k, g); if (cache.size > 160) { const v = cache.keys().next().value; cache.get(v).dispose(); cache.delete(v); } return g;
+    cache.set(k, g); if (cache.size > 320) { const v = cache.keys().next().value; cache.get(v).dispose(); cache.delete(v); } return g;
   }
 
   /* ---------- chapeaux et accessoires, dans le repère du personnage (tête entre 1,1 et 2,1 ; yeux à 1,6 ; devant : +z) ---------- */
@@ -51,7 +64,7 @@ const Lutin = (() => {
     oreilles: L => [serre(.54, '#3c4354'), ...[-1, 1].flatMap(s => [[oval(.2, .62, 1, 1), L.accent, s * .56, 1.58, 0], [oval(.13, .5, 1, 1), L.tunique, s * .66, 1.58, 0]])],
     etoile: () => [serre(.53, '#2c6b48'), baton(0, 2.1, 0, .02, 2.36, 0, .014, .014, '#c9d0d8'), [etoile(.24, .05), '#ffc93c', .02, 2.56, 0]],
   };
-  const COUPE = { tombant: 1.98, droit: 1.98, raye: 1.98, bois: 2.08, houx: 1.98, oreilles: 2.08, etoile: 2.08, ours: 1.84, rien: 0 };
+  const COUPE = { tombant: 1.98, droit: 1.98, raye: 1.98, bois: 2.08, houx: 1.98, oreilles: 2.08, etoile: 2.08, ours: 1.84, noel: 1.98, casquette: 1.98, paille: 1.94, magie: 1.92, shako: 2.05, bibi: 0, aviateur: 0, bandeau: 0, rien: 0 };
   const TETE_ACC = {
     lunettes: () => [...[-1, 1].flatMap(s => [[new THREE.TorusGeometry(.13, .022, 8, 22), '#d9a441', s * .19, 1.6, .5], baton(s * .32, 1.62, .48, s * .5, 1.64, .08, .014, .014, '#d9a441')]), baton(-.06, 1.62, .52, .06, 1.62, .52, .016, .016, '#d9a441')],
     nez: () => [[sph(.095), '#e0342a', 0, 1.47, .56]],
@@ -93,17 +106,26 @@ const Lutin = (() => {
   }
 
   function batir(L) {
-    const S = squelette(), tete = (TETES[L.tete] || TETES.court)[0], capuche = L.tete === 'capuche', chap = L.chapeau, dur = capuche || !COUPE[chap] ? 0 : COUPE[chap];
-    const tenue = TENUES[L.tenue] ? L.tenue : 'lutin', kay = TENUES[tenue][0] + '_', regles = REGLES_TENUE[tenue], corps = (h, s, l, x) => regles.corps(h, s, l, x, L), jambes = (h, s, l, x) => regles.jambes(h, s, l, x, L);
-    const visage = (h, s, l) => h > .4 && h < .48 && s > .9 ? teinte(L.tunique, l, .35) : h > .48 && h < .6 && s > .12 ? null : h < .13 && s > .75 ? teinte(L.peau, l, .77) : teinte(L.cheveux, l, l < .2 ? .13 : l < .5 && s < .5 && s > .2 ? .44 : .62);
-    const kc = L.tunique + L.cuir + L.peau + L.accent + L.pantalon, kj = L.cuir + L.pantalon, kt = L.cheveux + L.peau + (capuche ? L.tunique : ''); let pc;
-    for (const p of ['Body', 'ArmLeft', 'ArmRight']) { const q = S.met(kay + p, corps, kc); if (p === 'Body') pc = q; } for (const p of ['LegLeft', 'LegRight']) S.met(kay + p, jambes, kj);
-    const pt = S.met(tete + '_Head', visage, kt, dur), surTete = [];
+    const S = squelette(), T = TETES[L.tete] || TETES.court, neuve = !!TETES_B[L.tete], tete = neuve ? T[0] : T[0] + '_Head', capuche = L.tete === 'capuche', masque = capuche || !!T[3] && !/^(Helper|Clown|Super)/.test(T[0]), chap = L.chapeau, dur = masque || !COUPE[chap] ? 0 : COUPE[chap], mien = L.teint === 'mien';
+    const tenue = TENUES[L.tenue] ? L.tenue : 'lutin', peau = (h, s, l) => peauDe(h, s, l) ? teinte(L.peau, l, .77) : null; let pc;
+    if (TENUES_B[tenue]) {
+      const [nom, , z1, z2, z3, un] = TENUES_B[tenue], haut = (h, s, l) => mien ? dans(z1, h, s, l) ? teinte(L.tunique, l, .5) : dans(z2, h, s, l) ? teinte(L.accent, l, z2[4] > .6 ? .8 : .5) : peau(h, s, l) : peau(h, s, l), bas = (h, s, l) => mien && dans(z3, h, s, l) ? teinte(un ? L.tunique : L.pantalon, l, .45) : mien && dans(z1, h, s, l) ? teinte(L.tunique, l, .5) : peau(h, s, l), k = mien ? L.tunique + L.accent + L.pantalon + L.peau : 'o' + L.peau;
+      // les dessins des tee-shirts ne tiennent pas dans des couleurs de sommets : tissu uni
+      const c = nom === 'Animatronic_Normal' ? (h, s, l) => mien ? teinte(L.tunique, .5, .5) : ta.setHSL(.71, .5, .7) : /^(Protag|Driver)/.test(nom) ? (h, s, l, x, y, z) => x < LOGO[nom][0] && y > LOGO[nom][1] && y < LOGO[nom][2] && z > .1 ? ta.setHSL(.6, .12, .94) : haut(h, s, l) : haut;
+      for (const p of Object.keys(R.pieces)) if (p.startsWith(nom + '/') && /_(Body|Chest|Arm|Leg|WindupKey)/.test(p)) { const j = /_Leg/.test(p), q = S.met(p, j ? bas : /Body/.test(p) ? c : haut, k); if (/Body|Chest/.test(p)) pc = q; }
+    } else {
+      const kay = TENUES[tenue][0] + '_', regles = REGLES_TENUE[tenue], corps = (h, s, l, x) => regles.corps(h, s, l, x, L), jambes = (h, s, l, x) => regles.jambes(h, s, l, x, L), kc = L.tunique + L.cuir + L.peau + L.accent + L.pantalon, kj = L.cuir + L.pantalon;
+      for (const p of ['Body', 'ArmLeft', 'ArmRight']) { const q = S.met(kay + p, corps, kc); if (p === 'Body') pc = q; } for (const p of ['LegLeft', 'LegRight']) S.met(kay + p, jambes, kj);
+    }
+    const visage = neuve ? (h, s, l) => mien && dans(T[2], h, s, l) ? teinte(L.cheveux, l, T[2][4] ? .85 : .5) : peau(h, s, l) : (h, s, l) => h > .4 && h < .48 && s > .9 ? teinte(L.tunique, l, .35) : h > .48 && h < .6 && s > .12 ? null : h < .13 && s > .75 ? teinte(L.peau, l, .77) : teinte(L.cheveux, l, l < .2 ? .13 : l < .5 && s < .5 && s > .2 ? .44 : .62);
+    const kt = (neuve ? mien ? 'm' : 'o' : '') + L.cheveux + L.peau + (capuche ? L.tunique : ''), pt = S.met(tete, visage, kt, dur), surTete = [];
     if (chap === 'ours') S.met('Barbarian_BearHat', () => null, '');
-    else if (POSE_CHAPEAU[chap]) surTete.push(...POSE_CHAPEAU[chap](L).map(([g, c, x = 0, y = 0, z = 0, ...r]) => capuche ? [g.clone().scale(1.06, 1.06, 1.06), c, x * 1.06, y * 1.06 - .06, z * 1.06, ...r] : [g, c, x, y, z, ...r]));
-    if (chap !== 'oreilles') for (const s of [-1, 1]) { const g = new THREE.ConeGeometry(.15, .42, 10); g.scale(1, 1, .45); g.translate(0, .17, 0); g.rotateZ(-s * 1.1); surTete.push([g, L.peau, s * .5, 1.6, 0]); }
+    else if (CHAPEAUX_B[chap]) { const [n, z] = CHAPEAUX_B[chap]; S.met(n, (h, s, l) => mien && dans(z, h, s, l) ? teinte(L.tunique, l, .45) : null, mien ? 'm' + L.tunique : 'o'); }
+    else if (POSE_CHAPEAU[chap]) surTete.push(...POSE_CHAPEAU[chap](L).map(([g, c, x = 0, y = 0, z = 0, ...r]) => masque ? [g.clone().scale(1.06, 1.06, 1.06), c, x * 1.06, y * 1.06 - .06, z * 1.06, ...r] : [g, c, x, y, z, ...r]));
+    if (chap !== 'oreilles' && !T[3]) for (const s of [-1, 1]) { const g = new THREE.ConeGeometry(.15, .42, 10); g.scale(1, 1, .45); g.translate(0, .17, 0); g.rotateZ(-s * 1.1); surTete.push([g, L.peau, s * .5, 1.6, 0]); }
     for (const a of L.acc) if (TETE_ACC[a]) surTete.push(...TETE_ACC[a](L)); if (surTete.length) S.sur(pt, surTete, 'head');
     const surCorps = [...(EN_PLUS[tenue] ? EN_PLUS[tenue](L) : []), ...L.acc.flatMap(a => CORPS_ACC[a] ? CORPS_ACC[a](L) : [])]; if (surCorps.length) S.sur(pc, surCorps, 'chest');
+    for (const a of L.acc) if (ACC_B[a]) S.met(ACC_B[a], () => null, '');
     if (L.acc.includes('cape')) S.met('Mage_Cape', (h, s, l) => h < .13 && s > .5 ? null : teinte(L.accent, l, .4), L.accent);
     const t = (TAILLES[L.taille] || TAILLES.moyen)[1], c = (CARRURES[L.carrure] || CARRURES.normal)[1]; S.g.scale.set(.5 * t * c, .5 * t, .5 * t * c); return S;
   }
@@ -120,11 +142,11 @@ const Lutin = (() => {
     L.mimer = nom => { geste = nom; const [n, , v = 1] = GESTES[nom]; tGeste = clip(n, true).duration / v - .12; mettre(true, nom, 1, true); };   // un geste des bras, une fois
     L.maj = dt => { if (geste && (tGeste -= dt) <= 0) { geste = null; appliquer(); } suivre(dt, false); suivre(dt, true); mx.update(dt); }; L.habiller(look); return L;
   }
-  const NORMAL = { tete: 'court', chapeau: 'tombant', tenue: 'lutin', acc: [], taille: 'moyen', carrure: 'normal', tunique: '#c93a2b', accent: '#fff4e2', pantalon: '#2c5a45', cuir: '#5a3521', cheveux: '#7a4524', peau: '#f3c49c' };
+  const NORMAL = { tete: 'court', chapeau: 'tombant', tenue: 'lutin', acc: [], teint: 'origine', taille: 'moyen', carrure: 'normal', tunique: '#c93a2b', accent: '#fff4e2', pantalon: '#2c5a45', cuir: '#5a3521', cheveux: '#7a4524', peau: '#f3c49c' };
   const un = l => l[Math.random() * l.length | 0];
-  function hasard() { const l = { ...NORMAL, tete: un(Object.keys(TETES)), chapeau: un(Object.keys(CHAPEAUX)), tenue: un(Object.keys(TENUES)), taille: un(Object.keys(TAILLES)), carrure: un(Object.keys(CARRURES)) }; for (const k in COULEURS) l[k] = un(COULEURS[k][1]); while (l.accent === l.tunique) l.accent = un(COULEURS.accent[1]); l.acc = Object.keys(ACC).filter(a => Math.random() < .28 && !(a === 'barbe' && l.tete === 'barbu')); return l; }
+  function hasard() { const l = { ...NORMAL, tete: un(Object.keys(TETES)), chapeau: un(Object.keys(CHAPEAUX)), tenue: un(Object.keys(TENUES)), taille: un(Object.keys(TAILLES)), carrure: un(Object.keys(CARRURES)), teint: un(['origine', 'mien']) }; for (const k in COULEURS) l[k] = un(COULEURS[k][1]); while (l.accent === l.tunique) l.accent = un(COULEURS.accent[1]); l.acc = Object.keys(ACC).filter(a => Math.random() < .17 && !(a === 'barbe' && l.tete === 'barbu')); return l; }
   /* un look reçu d'un autre joueur ou relu du navigateur : rien d'inconnu ne passe */
-  function propre(l) { const o = { ...NORMAL }; if (!l || typeof l !== 'object') return o; const cle = (T, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(T, v); for (const [k, T] of Object.entries({ tete: TETES, chapeau: CHAPEAUX, tenue: TENUES, taille: TAILLES, carrure: CARRURES })) if (cle(T, l[k])) o[k] = l[k]; for (const k in COULEURS) if (/^#[0-9a-f]{6}$/i.test(l[k])) o[k] = l[k]; o.acc = Array.isArray(l.acc) ? Object.keys(ACC).filter(a => l.acc.includes(a)) : []; return o; }
+  function propre(l) { const o = { ...NORMAL }; if (!l || typeof l !== 'object') return o; const cle = (T, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(T, v); for (const [k, T] of Object.entries({ tete: TETES, chapeau: CHAPEAUX, tenue: TENUES, taille: TAILLES, carrure: CARRURES, teint: TEINTS })) if (cle(T, l[k])) o[k] = l[k]; for (const k in COULEURS) if (/^#[0-9a-f]{6}$/i.test(l[k])) o[k] = l[k]; o.acc = Array.isArray(l.acc) ? Object.keys(ACC).filter(a => l.acc.includes(a)) : []; return o; }
   const nom = n => String(n == null ? '' : n).replace(/[^\p{L}\p{N} '’.-]/gu, '').trim().slice(0, 12) || 'Lutin';
-  return { faire, hasard, propre, nom, NORMAL, TENUES, TETES, CHAPEAUX, ACC, TAILLES, CARRURES, COULEURS };
+  return { faire, hasard, propre, nom, NORMAL, TENUES, TETES, CHAPEAUX, ACC, TEINTS, DU_BUNDLE: l => !!(TETES_B[l.tete] || TENUES_B[l.tenue] || CHAPEAUX_B[l.chapeau]), TAILLES, CARRURES, COULEURS };
 })();

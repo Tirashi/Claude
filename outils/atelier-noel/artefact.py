@@ -10,6 +10,6 @@ h = re.sub(r'<script>\n/\* Ludothèque : mode hors.*?</script>\n', '', h, flags=
 assert '../' not in h and 'SANS_RESEAU' in h
 open(os.path.join(S, 'index.html'), 'w').write(h)
 os.makedirs(os.path.join(S, 'lourd'), exist_ok=True)
-for n in ('charge.js', 'jouets.js', 'sons.js', 'coque.js', 'figurants.js', 'feu.js', 'meubles.js', 'decor.js', 'decor-plus.js', 'sauvegarde.js', 'lutin.js', 'coin.js', 'jeu.js', 'menus.js', 'reseau.js', 'lourd/rapier3d.js', 'lourd/modeles.js', 'lourd/modeles2.js', 'lourd/lutins.js', 'lourd/kaykit.js', 'lourd/kaykit-persos.js'): shutil.copy(os.path.join(M, n), os.path.join(S, n))
+for n in ('charge.js', 'jouets.js', 'sons.js', 'coque.js', 'figurants.js', 'feu.js', 'meubles.js', 'decor.js', 'decor-plus.js', 'sauvegarde.js', 'lutin.js', 'coin.js', 'jeu.js', 'quetes.js', 'menus.js', 'reseau.js', 'lourd/rapier3d.js', 'lourd/modeles.js', 'lourd/modeles2.js', 'lourd/lutins.js', 'lourd/kaykit.js', 'lourd/kaykit-persos.js'): shutil.copy(os.path.join(M, n), os.path.join(S, n))
 for n in ('three.min.js',): shutil.copy(os.path.join(R, 'lib', n), S)
 print(sorted(os.listdir(S)))

@@ -25,7 +25,7 @@ function meubler(D, i, { grande, boite, solide, scene, pousser }) {
     M('chair_large_red', -2.0, 0, -3.72, .64, .55, true); M('chair_large_green', 2.0, 0, -3.72, .64, -.55, true); M('footstool_red', -1.62, 0, -3.05, .62, .55, true);
     if (grande) { M('stool', 1.62, 0, -2.98, .6, 0, true); M('plate_decorated_A', 1.62, .42, -2.98, .42, .6); }   // la pièce seule garde la place : les lutins des menus y posent
     M('bookcase_single_decoratedA', -1.98, 0, -F + .2, [.6, .76, .7], 0, true); M('bookcase_single_decoratedB', 1.98, 0, -F + .2, [.6, .76, .7], 0, true);
-    perso('PereNoel', 'Sit_Chair_Idle', -1.95, -3.66, .55, .8);
+    D.noel = perso('PereNoel', 'Sit_Chair_Idle', -1.95, -3.66, .55, .8); D.noel.g.scale.set(.88, .8, .88); D.noel.mur = solide(.2, .8, .2, -2.55, .8, -2.9); D.noel.mur.setEnabled(false);   // quetes.js l'habille ; tout habillé, il se tient debout à côté
     // coin gauche : commode et cadres
     M('cabinet_medium_decorated', -LX + .33, 0, -3.42, .62, Q, true); cadre2('pictureframe_large_A', -LX, 1.85, -3.66, .6, Q, '#cfe3ee', sapin); cadre2('pictureframe_small_A', -LX, 1.95, -3.05, .7, Q, '#c93a2b', neige);
     // coin droit : les lits superposés des lutins
@@ -37,7 +37,11 @@ function meubler(D, i, { grande, boite, solide, scene, pousser }) {
     // l'établi et son mur d'outils
     const X = grande ? 3.35 : 4.2, XM = grande ? X : 4.72, H = .8, z = F - .62;   // seule, la pièce a deux fenêtres sur ce mur : le tableau d'outils passe à côté
     M('Toy_Workbench_decorated', X - 1.08, 0, z, [.7, .8, .7], PI, true); M('Toy_Workbench', X + 1.08, 0, z, [.7, .8, .7], PI, true);
-    perso('Helper_A', 'Hammering', X - 1.0, F - 1.66, .65, .8, 0, 'hammer'); perso('Helper_B', 'Working_A', X + 1.05, F - 1.66, .8);
+    // les deux lutins qui réparent, chacun devant son billot, et la caisse des jouets cassés entre eux (places : quetes.js)
+    D.etabli = X; D.lutinsAtelier = [perso('Helper_A', 'Hammering', X - 1.0, 3.34, 1.45, .8, 0, 'hammer'), perso('Helper_B', 'Idle_B', X + 1.05, 3.34, -1.45, .8, 0, 'hammer')];
+    for (const x of [-.52, .57]) { pousser([cyl(.15, .17, .72, 18), '#8a5a34', X + x, .36, 3.3]); pousser([cyl(.155, .155, .04, 18), '#e0b27a', X + x, .74, 3.3]); solide(.13, .38, .13, X + x, .38, 3.3); }
+    for (const [w, h, d, x, y, z] of [[.72, .04, .5, 0, .1, 0], [.72, .3, .04, 0, .23, -.25], [.72, .3, .04, 0, .23, .25], [.04, .3, .5, -.35, .23, 0], [.04, .3, .5, .35, .23, 0]]) boite(w, h, d, '#b9773f', X + .02 + x, y, 3.26 + z); solide(.36, .19, .27, X + .02, .19, 3.26);
+    { const c = toile(512, 176), g = c.getContext('2d'); g.fillStyle = '#c9302a'; g.fillRect(0, 0, 512, 176); g.strokeStyle = '#fff2da'; g.lineWidth = 10; g.strokeRect(12, 12, 488, 152); g.fillStyle = '#fff2da'; g.font = "800 74px 'Baloo 2',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('À réparer', 256, 94); const m = new THREE.Mesh(new THREE.PlaneGeometry(.6, .21), affiche(tex(c))); m.position.set(X + .02, .25, 2.985); m.rotation.y = PI; scene.add(m); D.extra.push(m); }
     boite(2.9, 1.16, .05, '#c98345', XM, 1.84, F - .03); for (const a of [-1, 1]) { boite(.08, 1.28, .09, '#7d4526', XM + a * 1.48, 1.84, F - .04); boite(3.04, .08, .09, '#7d4526', XM, 1.84 + a * .6, F - .04); }
     [['saw', .52, 2.14, .62, 0, -.08], ['hammer', -.02, 2.08, .5], ['mallet', -.36, 2.06, .5], ['wrench_A', -.66, 2.16, .55], ['wrench_B', -.84, 2.16, .55], ['scissors', -1.1, 2.12, .42], ['screwdriver_A_long_color', 1.24, 1.5, .5], ['screwdriver_B_long_color', 1.1, 1.5, .5], ['chisel', .96, 1.5, .46], ['file', .82, 1.5, .48], ['handdrill', .48, 1.62, .42], ['drafting_compass', .1, 1.66, .48], ['tongs', -.24, 1.62, .42], ['magnifying_glass', -.56, 1.5, .5], ['pencil_A_long', -.82, 1.56, .5], ['pencil_B_long', -.92, 1.56, .5], ['rope_bundle_A', -1.16, 1.55, .34, Q]].forEach(([n, x, y, s, rx = 0, rz = 0]) => { M(n, XM + x, y, F - .11, s, PI, false, rx, rz); if (n !== 'rope_bundle_A') boite(.05, .02, .06, '#5a626c', XM + x, y + .16 * s, F - .07); });
     const T = (n, x, dz, s, ry = 0, dy = 0, rx = 0, rz = 0) => M(n, X + 1.08 + x, H + .002 + dy, z + dz, s, ry, false, rx, rz);

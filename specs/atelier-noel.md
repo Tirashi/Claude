@@ -47,6 +47,16 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - **Pas trouvé** : je n'ai pas cherché de remplaçant pour tous les jouets (animaux, bateaux, fruits) ; Kenney reste en place.
 - **Validée le 24/12** et passée dans le jeu (session 3). Mesuré sur cinq vues, jouets retombés : 164 000 à 863 000 triangles, contre 125 000 à 438 000 avant ; un seul maillage par personnage. Pas vérifié : fluidité sur un vrai PC.
 
+## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
+Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).
+- **Vestiaire** : 20 têtes, 19 tenues, 8 chapeaux et 5 accessoires du bundle, tous mélangeables entre eux et avec les anciens. Deux jeux de couleurs au choix : « D'origine » ou « Mes couleurs ». Les logos des tee-shirts sont remplacés par du tissu uni (ils ne tiennent pas dans des couleurs de sommets).
+- **Le père Noël est en pyjama** : ses 8 affaires (bonnet, lunettes, manteau, ceinture, gants, pantalon, bottes, hotte) sont cachées, deux par pièce dans la maison, les huit dans la pièce seule ; cachettes tirées au hasard parmi 26. On les ramasse (elles ne prennent pas de place dans la hotte), on les lui rapporte, il les enfile une par une. Lui parler donne un indice. Tout habillé, il se lève et reste debout.
+- **Fin de partie** : il faut les jouets **et** les affaires. Quand il ne manque plus que ça, des étoiles montrent où elles sont.
+- **Jouets cassés** : un sur 60 (24 dans la maison en mode La hotte, 6 dans la pièce seule), reconnaissables à leur ressort. Aucun casier n'en veut ; on les pose (ou on les lance) dans la caisse « À réparer » de l'atelier, les deux lutins les réparent en 4 s environ et les rendent par terre.
+- **Casier complet** : clac de tiroir, cascade de harpe, accord de cloches avec écho. **Étagère complète** (5 s) : les jouets dansent sur la musique, confettis, et une étoile dorée se pose au-dessus et y reste.
+- À plusieurs : tout est décidé par l'hôte ; un joueur qui s'en va rend ce qu'il avait en poche. Les parties gardées avant se reprennent : les affaires sont cachées, sans jouet cassé.
+- Vérifié ici : cachettes, père Noël et caisse à portée dans les trois modes, maison et pièce seule ; 2 et 3 joueurs simulés, mêmes mondes jusqu'à la fin. Pas entendu (sons), pas essayé sur un vrai PC.
+
 ## Session 3 (24/12) : le décor KayKit dans le jeu
 Demandée après la maquette (« Passer dans le jeu »). Le décor remplace l'ancien dans la maison **et** dans la pièce seule.
 - **Fichiers** : `coque.js`, `meubles.js`, `feu.js`, `figurants.js` ; `lourd/kaykit.js` (176 modèles, 4,4 Mo) et `lourd/kaykit-persos.js` (9 personnages, 2 Mo), triés par `outils/atelier-noel/tri-kaykit.py`, soit environ 2,5 Mo de plus à télécharger la première fois.

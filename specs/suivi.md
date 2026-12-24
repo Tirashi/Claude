@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, session 4 : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
+Cinq demandes de l'utilisateur programmées (v229) : têtes et tenues du bundle au vestiaire, 8 affaires du père Noël à retrouver, jouets cassés à faire réparer, son de casier complet, fête d'une étagère complète. Détails : [cahier des charges](atelier-noel.md). À essayer.
+
 ## 24/12 : L'atelier en pagaille, session 3 : le décor KayKit dans le jeu
 Maquette validée puis passée dans `atelier-noel/` (v228), maison et pièce seule ; étiquette et jaquette refaites. Détails : [cahier des charges](atelier-noel.md). À essayer.
 
