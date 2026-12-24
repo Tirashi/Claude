@@ -1,0 +1,22 @@
+/* L'atelier en pagaille : fiche de l'accueil (voir accueil-outils.js). Démo, pour ordinateur ; pas de classement (jeu reposant).
+   Clés : atelier.carnet (compteurs, transféré), atelier.parties et atelier.monde.<mode> (parties en cours, trop grosses pour LUDO1-), atelier.reglages. */
+Ludo.fiche({
+  k: "atelier-noel/index.html",
+  carte: {n: "L'ATELIER EN PAGAILLE", img: "atelier-noel/etiquette.jpg", jaq: "atelier-noel/jaquette.jpg", s: "ATELIER", ic: "ateliernoel", fam: "3d", lb: "linear-gradient(#c93a2b, #12352b)", lt: "#fff2da", sh: "#f6bd4b", demo: true, disquette: true,
+    d: "Pour ordinateur, clavier et souris. L'atelier du père Noël est sens dessus dessous : des centaines de jouets par terre, à ramasser et à ranger dans les bons casiers, à la première personne. Trois modes : La hotte, reposant ; Les jouets remontés, qui se réveillent et s'enfuient ; Haut comme un jouet, où un lutin de 50 cm escalade les étagères. Des pouvoirs et une hotte plus grande au fil du rangement. Seul, ou jusqu'à quatre par Internet avec un code.", tags: ["3D", "PC", "1 A 4 JOUEURS"]},
+  meta: {added: "2026-12-24", updated: "2026-12-24", genres: ["ADRESSE"]},
+  enCours: () => { const l = Object.values(rk("atelier.parties", {}) || {}).filter(p => p && p.poses < p.total); if (!l.length) return null; const p = l.reduce((a, b) => b.poses / b.total > a.poses / a.total ? b : a); return Math.floor(100 * p.poses / p.total) + " % RANGE"; },
+  records: () => { const c = rk("atelier.carnet", {}) || {}, f = sum(c.fins); return [["Jouets rangés", num(c.ranges)], ["Ateliers remis en ordre", num(f)], ["Plus long panier", c.panier ? String(c.panier).replace(".", ",") + " m" : null], ["Jouets rattrapés", num(c.attrapes)]]; },
+  nom: "L'atelier en pagaille",
+  transfert: {cles: ["atelier.carnet"],
+    collecter(g){ const c = readKey("atelier.carnet", null); if (c && c.ranges) g.atelier = c; },
+    decrire(g, out){ if (g.atelier) out.push(`L'atelier en pagaille : ${nf(g.atelier.ranges)} jouets rangés`); },
+    fusionner(g, done){
+      if (!g.atelier || typeof g.atelier !== "object") return; const a = g.atelier, m = readKey("atelier.carnet", {}) || {}, v = x => Math.max(0, Number(x) || 0), n = {fins: {}, temps: {}};
+      for (const k of ["ranges", "panier", "attrapes"]) n[k] = Math.max(v(a[k]), v(m[k]));
+      for (const k of ["hotte", "remontes", "petit"]){ const f = Math.max(v((a.fins || {})[k]), v((m.fins || {})[k])); if (f) n.fins[k] = f;
+        for (const t of [k + 1, k + 4]){ const l = [v((a.temps || {})[t]), v((m.temps || {})[t])].filter(Boolean); if (l.length) n.temps[t] = Math.min(...l); } }
+      const plat = o => ["ranges", "panier", "attrapes"].map(k => v(o[k])).concat(sum(o.fins), sum(o.temps)).join();
+      if (plat(n) !== plat(m)){ writeKey("atelier.carnet", n); done.push("L'atelier en pagaille : carnet"); }
+    }}
+});

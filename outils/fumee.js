@@ -5,7 +5,7 @@
    node outils/fumee.js [dossier-captures]   (code de sortie 1 en cas d'erreur) */
 const { BASE, phone } = require('./pw');
 const PAGES = ['index.html', 'classements/index.html#sudoku-1', 'queens/index.html', 'demineur/index.html', 'demineur/index.html#prairie', 'allees-et-venues/index.html', 'temples/index.html', 'racines/index.html', 'bonhommes-de-neige/index.html', 'nurikabe/index.html', 'code-secret/index.html', 'picross/index.html', 'lignee/index.html', 'injagility/index.html', 'injagility/parcours.html',
-  'touche-coule/index.html', 'amiral/index.html', 'club/index.html', 'orbite/index.html', 'lune-rover/index.html', 'pont-stellaire/index.html', 'sudoku/index.html', 'calculator/index.html', 'alunissage/index.html', 'nebula/index.html', 'ile/index.html', 'empilage/index.html', 'odyssee/index.html', 'yams/index.html', 'escadrille/index.html', 'capitaine-du-port/index.html', 'magasinier/index.html', 'ciel-de-guerre/index.html', 'ecurie/index.html', 'strategie-ciel/index.html', 'tank-arena/index.html', 'bannis/index.html', 'romet/index.html', 'dragon-simulator/index.html', 'bastion/index.html', 'terres-franches/index.html', 'duche/index.html', 'bannieres/index.html', 'boutique/index.html', 'mineur-de-l-espace/index.html', 'the-des-jarls/index.html', 'doggy-saga/index.html',
+  'touche-coule/index.html', 'amiral/index.html', 'club/index.html', 'orbite/index.html', 'lune-rover/index.html', 'pont-stellaire/index.html', 'sudoku/index.html', 'calculator/index.html', 'alunissage/index.html', 'nebula/index.html', 'ile/index.html', 'empilage/index.html', 'odyssee/index.html', 'yams/index.html', 'escadrille/index.html', 'capitaine-du-port/index.html', 'magasinier/index.html', 'ciel-de-guerre/index.html', 'ecurie/index.html', 'strategie-ciel/index.html', 'atelier-noel/index.html', 'tank-arena/index.html', 'bannis/index.html', 'romet/index.html', 'dragon-simulator/index.html', 'bastion/index.html', 'terres-franches/index.html', 'duche/index.html', 'bannieres/index.html', 'boutique/index.html', 'mineur-de-l-espace/index.html', 'the-des-jarls/index.html', 'doggy-saga/index.html',
   'mot-d-or/index.html', 'lanterne/index.html', 'tetris/index.html', 'snake/index.html', 'asteroids/index.html', 'solitaire/index.html', 'jeu-de-la-vie/index.html', 'pokedex/index.html', 'musique/index.html', 'journal/index.html'];
 const shots = process.argv[2];
 (async () => {
@@ -132,6 +132,20 @@ const shots = process.argv[2];
       });
       if (r !== 'ok') errs.push('Ciel de guerre : ' + r);
       if (shots) await p.screenshot({ path: `${shots}/fumee-ciel-de-guerre.png` });
+    }
+    if (url === 'atelier-noel/index.html') {
+      // L'atelier en pagaille : une pièce, un jouet pris et rangé, partie gardée puis reprise, le reste rangé = écran de fin
+      await p.waitForFunction(() => window.Atelier && Atelier.e.etat === 'titre', null, { timeout: 60000 });
+      const r = await p.evaluate(() => {
+        window.ESSAI = 1; Sauve.effacer('petit'); Atelier.jouer('petit', false); const j = Atelier.e.jouets.find(o => o.etat === 'sol');
+        if (!Atelier.prendre(j)) return 'le jouet ne se prend pas'; Atelier.pas(30); Atelier.ranger(Atelier.e.casiers[j.s]); Atelier.pas(60); if (Atelier.e.poses !== 1) return 'le jouet pris ne se range pas';
+        Atelier.avancer(.5); Atelier.prendre(Atelier.e.jouets.find(o => o.etat === 'sol')); Atelier.pas(30); const n = Atelier.e.poses, t = Atelier.e.sac[0].id;
+        pause(); document.getElementById('b-menu').click(); if (!Sauve.partie('petit')) return 'la partie n’est pas gardée';
+        if (!Sauve.reprendre('petit')) return 'la partie gardée ne se relit pas'; commencer(); if (Atelier.e.poses !== n || Atelier.e.sac.length !== 1 || Atelier.e.sac[0].id !== t) return `reprise : ${Atelier.e.poses} rangés au lieu de ${n}, hotte ${Atelier.e.sac.length}`;
+        Atelier.ranger(Atelier.e.casiers[Atelier.e.sac[0].s]); Atelier.pas(60); Atelier.avancer(1); return Atelier.e.poses === Atelier.e.total ? 'ok' : 'il reste des jouets';
+      });
+      if (r !== 'ok') errs.push("L'atelier en pagaille : " + r);
+      else await p.waitForFunction(() => Atelier.e.etat === 'fin' && !Sauve.partie('petit'), null, { timeout: 15000 }).catch(() => errs.push("L'atelier en pagaille : pas d'écran de fin"));
     }
     if (url === 'strategie-ciel/index.html') {
       // Stratégie spatiale : les modèles se chargent, une partie démarre, un collecteur mine, une production sort du chantier, une vague arrive et se bat, le porte-vaisseaux détruit = écran de fin

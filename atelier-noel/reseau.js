@@ -7,7 +7,7 @@
 'use strict';
 const Net = (() => {
   const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-  const VERSION = 1, MAX = 3, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20, COUL = ['#c93a2b', '#2f8f5b', '#2f7fd0', '#e0a21f'], NOMS = ['rouge', 'vert', 'bleu', 'jaune'];
+  const VERSION = 2, MAX = 3, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20, COUL = ['#c93a2b', '#2f8f5b', '#2f7fd0', '#e0a21f'], NOMS = ['rouge', 'vert', 'bleu', 'jaune'];
   const GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
   const R = { role: null, moi: 0, code: '', partie: 0, autres: new Map() };   // autres : numéro → joueur { n, lien, p, yaw… }
   let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0;
@@ -113,6 +113,7 @@ const Net = (() => {
     dernier = performance.now();
     if (m instanceof ArrayBuffer) return lire(m);
     if (m.t === 'pong') { R.ms = Math.round(performance.now() - m.h); return; }
+    if (m.t === 'renvoi') return fini('L’hôte t’a retiré de la partie.');
     if (m.t === 'toi') { R.moi = m.n; return; }
     if (m.t === 'attente') { if (etat !== 'titre') { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); } return dit('Connecté. L’hôte choisit le jeu…'); }
     if (m.t === 'partie') { R.partie = m.np; charge = true; for (const A of R.autres.values()) oter(A); ouvrirPartie(m.k, m.g); chrono = m.ch; niv = m.niv.slice(); return; }
@@ -172,7 +173,7 @@ const Net = (() => {
   /* ---------- à chaque image ---------- */
   function avantPhysique() {   // chez l'hôte, les invités poussent les jouets comme lui
     if (R.role !== 'hote') return;
-    for (const A of R.autres.values()) if (A.p) { if (!A.b) { A.b = monde.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(A.p.x, A.p.y, A.p.z)); monde.createCollider(RAPIER.ColliderDesc.capsule(regle.ht / 2 - regle.ray, regle.ray).setCollisionGroups(GR(G_JOUEUR, cle === 'petit' ? 0 : G_JOUET)), A.b); } A.b.setNextKinematicTranslation(A.p); }
+    for (const A of R.autres.values()) if (A.p) { if (!A.b) { A.b = monde.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(A.p.x, A.p.y, A.p.z)); monde.createCollider(RAPIER.ColliderDesc.capsule(regle.ht / 2 - regle.ray, regle.ray).setCollisionGroups(GR(G_JOUEUR, G_JOUET)), A.b); } A.b.setNextKinematicTranslation(A.p); }
   }
   function image(dt) {
     if (!R.role || !enPartie()) return; const k = 1 - Math.exp(-dt * 14);
@@ -200,8 +201,11 @@ const Net = (() => {
 
   /* ---------- écran ---------- */
   function panneau() {
-    const n = R.role === 'hote' ? 1 + [...R.autres.values()].filter(A => A.pret).length : R.autres.size + 1, on = !!R.role; $('net-off').hidden = on; $('net-on').hidden = !on; $('choix').classList.toggle('bloque', R.role === 'invite'); $('b-avance').hidden = R.role === 'invite'; $('b-menu').textContent = $('b-fin').textContent = R.role === 'invite' ? 'Quitter la partie' : 'Choisir une autre règle';
-    $('net-code').textContent = R.role === 'hote' ? R.code : ''; if (R.role === 'hote') dit(n > 1 ? `${n} joueurs : choisis un jeu ci-dessous.` : 'Donne ce code à l’autre joueur, puis choisis un jeu.'); $('equipe').hidden = !on; $('equipe').innerHTML = on ? `<b>${R.code}</b>` + [R.moi, ...R.autres.keys()].sort().map(i => `<i style="background:${COUL[i]}"></i>`).join('') + '<span></span>' : '';
+    const n = R.role === 'hote' ? 1 + [...R.autres.values()].filter(A => A.pret).length : R.autres.size + 1, on = !!R.role; $('net-off').hidden = on; $('net-on').hidden = !on; $('choix').classList.toggle('bloque', R.role === 'invite'); $('b-fin').textContent = R.role === 'invite' ? 'Quitter la partie' : 'Revenir au titre'; $('b-menu').textContent = R.role === 'invite' ? 'Quitter la partie' : 'Garder et revenir au titre';
+    $('net-code').textContent = R.role === 'hote' ? R.code : ''; if (R.role === 'hote') dit(n > 1 ? `${n} joueurs : choisis un mode ci-dessous.` : 'Donne ce code aux autres (3 au plus), puis choisis un mode.'); $('equipe').hidden = !on; $('equipe').innerHTML = on ? `<b>${R.code}</b>` + [R.moi, ...R.autres.keys()].sort().map(i => `<i style="background:${COUL[i]}"></i>`).join('') + '<span></span>' : '';
+    // en pause : qui est là, et l'hôte peut retirer quelqu'un
+    const P = $('p-equipe'); P.hidden = !on; if (!on) return; P.innerHTML = `<p>Code de la partie : <b>${R.code}</b></p>`;
+    for (const i of [R.moi, ...[...R.autres.values()].filter(A => R.role === 'invite' || A.pret).map(A => A.n)].sort()) { const l = document.createElement('div'); l.innerHTML = `<i style="background:${COUL[i]}"></i><span>Lutin ${NOMS[i]}${i === R.moi ? ' (toi)' : i ? '' : ' (hôte)'}</span>`; if (R.role === 'hote' && i) { const b = document.createElement('button'); b.textContent = 'Retirer'; b.onclick = () => { const A = R.autres.get(i); if (!A) return; A.lien.dire({ t: 'renvoi' }); setTimeout(() => { A.lien.fermer(); perdre(A); }, 300); }; l.append(b); } P.append(l); }
   }
   setInterval(() => { const e = $('equipe').querySelector('span'); if (!e) return; const a = R.role === 'hote' ? Math.max(0, ...[...R.autres.values()].map(A => A.ms || 0)) : R.ms; e.textContent = a ? a + ' ms' : R.role === 'hote' && !R.autres.size ? 'on attend…' : ''; }, 1000);
   function quitter() {
@@ -210,7 +214,7 @@ const Net = (() => {
     for (const A of R.autres.values()) { oter(A); if (A.b) monde.removeRigidBody(A.b); A.b = null; if (A.lien) A.lien.fermer(); } R.autres.clear(); if (R.hote) R.hote.fermer(); R.hote = null; R.role = null; R.moi = 0; R.ms = 0; glisse.clear(); if (horloge) { horloge.terminate(); horloge = null; } dit(''); panneau();
     if (enJeu) { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); }   // sans l'hôte, les jouets d'un invité n'ont plus de physique
   }
-  $('b-heberger').onclick = heberger; $('b-quitter').onclick = quitter; $('f-code').onsubmit = e => { e.preventDefault(); Sons.demarrer(); rejoindre($('code').value); }; addEventListener('pagehide', quitter);
+  $('b-heberger').onclick = heberger; $('b-quitter').onclick = quitter; $('f-code').onsubmit = e => { e.preventDefault(); Sons.demarrer(); try { sessionStorage.setItem('atelier.code', $('code').value); } catch (x) { /* stockage bloqué */ } rejoindre($('code').value); }; try { $('code').value = sessionStorage.getItem('atelier.code') || ''; } catch (e) { /* stockage bloqué */ } addEventListener('pagehide', quitter);
   if (window.SANS_RESEAU) { $('net').hidden = true; }
   // la peur des jouets remontés : le joueur le plus proche compte
   const joueurs = () => { const l = [J]; for (const A of R.autres.values()) if (A.p) l.push(A); return l; };

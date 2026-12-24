@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, le jeu (session 1)
+Essai à deux confirmé par l'utilisateur sur deux PC différents. La maquette est devenue le jeu dans `atelier-noel/` (l'ancienne adresse y renvoie) : parties gardées, écran titre, réglages, équipe en pause, accueil (démo, disquette), transfert, tests ; cache v226.
+
 ## 23/12 : L'atelier en pagaille
 Jeux de rangement regardés sur Steam (le thème de l'atelier de Noël y est déjà pris au moins cinq fois), packs Kenney CC0 trouvés, maquette 1 jouable à trois règles ; détail dans [`atelier-noel.md`](atelier-noel.md). Itch.io bloque maintenant `itch.py` (vérification de navigateur) : passer par OpenGameArt ou un zip.
 

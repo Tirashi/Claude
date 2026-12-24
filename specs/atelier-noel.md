@@ -2,6 +2,18 @@
 
 Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, à terme **multijoueur** ; pour le moment, le gameplay. L'atelier du père Noël est en désordre, tous les jouets sont par terre, on les range au bon endroit. Inspiration : la mode des jeux de rangement (*Librarian: Tidy Up the Arcane Library!*).
 
+## Le jeu (depuis le 24/12) : `atelier-noel/`
+« Ça marche à deux même sur deux PC différents, on passe au vrai jeu » (24/12). **Session 1, le socle** :
+- La maquette est devenue le jeu (même code, dossier `atelier-noel/`) ; l'ancienne adresse de la maquette y renvoie.
+- **Une partie gardée par mode**, toute seule (toutes les 15 s, en pause, en quittant) : place de chaque jouet, hotte, pouvoirs, temps, position. Titre : Reprendre, ou Recommencer (à confirmer). L'hôte peut reprendre sa partie gardée avec des invités.
+- **Réglages** gardés : sons, musique, vitesse de la souris, champ de vision, qualité (automatique, haute, légère sans ombres), balancement de la marche ; plein écran.
+- **À plusieurs** : jusqu'à 4, équipe et code affichés en pause, l'hôte peut retirer quelqu'un ; en « Haut comme un jouet », un invité pousse maintenant les jouets.
+- **Carnet** : jouets rangés, plus long panier, jouets rattrapés, parties finies, meilleur temps par mode. Pas de classement (jeu reposant).
+- Sur l'accueil en démo (disquette), étiquette et jaquette tirées du jeu, transfert `LUDO1-` du carnet seulement.
+- Vérifié ici : reprise dans les trois modes sans jouet perdu (17 sur 1 440 glissent de plus de 5 cm quand le tas se repose), 4 joueurs en C et 2 en B avec les mêmes mondes. **Pas vérifié** : 4 vrais ordinateurs, fluidité à 4.
+
+**Proposé pour la suite** (à choisir) : 2. la vie de l'atelier (lutin qui commente, chat, surprises cachées, fin en fête avec le traîneau) ; 3. sons et musique enregistrés ; 4. plus de sortes et décor plus riche par pièce ; 5. relais TURN pour les réseaux qui refusent la liaison directe.
+
 ## Ce qui se fait (relevé du 23/12, fiches Steam)
 - **Librarian** (30/04/2026, 4,79 $) : 3 072 livres, première personne, pas de défaite ; des pouvoirs débloqués en rangeant transforment la corvée (repérer, appeler, trier, ranger tout seul). Des dizaines de milliers d'avis, plus de 90 % positifs. Reproche relevé : début jugé pénible par certains.
 - **Notre thème exact est déjà pris**, au moins cinq fois depuis octobre : *Closing Time at the Wooden Toy Shop* (29/10), *Christmas Workshop: Tidy Up Together* (20/11, 8 joueurs, 13 000 jouets, lancers), *Jingle Janitor* (27/11, train qui trie, écran partagé), *Tidy Up The Christmas Shop* (07/12, 4 joueurs), *Santa's Workshop: Tidy Up Together!* (décembre 2026, 4 joueurs).
@@ -63,12 +75,12 @@ Itch.io demande maintenant une vérification de navigateur (le téléchargement 
 - **Essai à deux** (demandé et fait le 23/12) dans la maquette, `maquettes/atelier-noel/reseau.js` (objet `Net`) : sur l'écran titre, « Créer une partie » donne un code de 5 signes, l'autre le tape et rejoint, même en cours de partie. On voit le lutin de l'autre (une couleur par joueur) et le jouet qu'il tient ; prendre, ranger, lancer, pouvoirs et trois modes à plusieurs ; progression commune, hotte et recharges à chacun ; les jouets remontés fuient le joueur le plus proche. La pause d'un joueur n'arrête pas les autres ; fenêtre de l'hôte cachée : un minuteur à part continue la partie. Jusqu'à 3 invités acceptés.
   - Mise en relation par un salon public Supabase Realtime `atelier-CODE` (message écrit d'après le client officiel `realtime-js`), et par `BroadcastChannel` entre deux fenêtres du même navigateur ; adresses par les serveurs STUN publics de Cloudflare et de Google ; pas de relais TURN.
   - Canal « sur » (ordres JSON, positions finales) et canal « vite » (20 fois par seconde, 14 octets par jouet qui bouge). Relevé en « Les jouets remontés » : 0,6 à 1,4 ko par envoi, soit 12 à 28 ko/s par invité.
-  - Vérifié ici (`outils/atelier-noel/reseau-essai.js`) : 2 joueurs en A et B, 3 en C, mêmes jouets et mêmes casiers partout, dispute d'un même jouet, départ (ses jouets retombent), retour, fin de partie, hôte caché, mauvais code. **Pas vérifié** : deux vrais ordinateurs par Internet, Supabase réel, fluidité ressentie.
-  - Limites connues : en C, un invité traverse les jouets au sol au lieu de les pousser ; les jouets d'un invité ont environ un dixième de seconde de retard.
+  - Vérifié ici (`outils/atelier-noel/reseau-essai.js`) : 2 joueurs en A et B, 3 en C, mêmes jouets et mêmes casiers partout, dispute d'un même jouet, départ (ses jouets retombent), retour, fin de partie, hôte caché, mauvais code. **Confirmé par l'utilisateur le 24/12** entre deux PC différents.
+  - Limite connue : les jouets d'un invité ont environ un dixième de seconde de retard.
 - **Étapes** : 1. le vrai jeu solo, écrit avec l'état séparé ; 2. deux onglets du même PC ; 3. deux PC par Internet avec un code ; 4. quatre joueurs, coupures et relais.
 
 ## Décisions ouvertes
 1. ~~La règle~~ : **décidé le 23/12, les trois sont gardées** comme trois modes du même jeu (La hotte, Les jouets remontés, Haut comme un jouet), avec la même maison, les mêmes jouets et les mêmes gestes. **Tous ouverts dès le début** (décidé le 23/12).
 2. ~~Le nom~~ : **L'atelier en pagaille**, gardé le 23/12.
 3. ~~Les pièces~~ : **toutes ouvertes dès le début** (décidé le 23/12, voir « Progression »). Les thèmes des quatre pièces restent une proposition.
-4. Multijoueur : ~~progression~~ commune et ~~essai à deux d'abord~~ (accepté le 23/12) ; suite à décider après l'essai entre deux ordinateurs.
+4. Multijoueur : ~~progression~~ commune et ~~essai à deux d'abord~~ (accepté le 23/12) ; essai réussi le 24/12.
