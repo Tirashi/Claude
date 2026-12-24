@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, session 3 : le décor KayKit dans le jeu
+Maquette validée puis passée dans `atelier-noel/` (v228), maison et pièce seule ; étiquette et jaquette refaites. Détails : [cahier des charges](atelier-noel.md). À essayer.
+
 ## 24/12 : L'atelier en pagaille, maquette du décor KayKit
 [Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) de l'atelier et de la cuisine, avant / après : d'abord avec les packs gratuits (« beaucoup mieux »), puis, l'utilisateur ayant acheté le bundle The Complete KayKit, avec étagères, fenêtres, poutres, cheminée, lutins, père Noël et 18 personnages, dans les quatre pièces (atelier, cuisine, port, garage) ; feu de cheminée refait (bûches, flammes, braises, étincelles) ; à juger. Détails : [cahier des charges](atelier-noel.md).
 

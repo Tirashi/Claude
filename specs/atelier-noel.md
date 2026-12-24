@@ -45,7 +45,14 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - **Squelette** : tous les personnages de taille moyenne du bundle ont les 23 os et la pose de nos lutins : têtes, corps et accessoires se mélangent donc avec le vestiaire. Pose différente (grands modèles) : BlackKnight, FrostGolem, Clanker, OrcBrute, Monstrosity, 4GTN, Skeleton_Golem ; Barbarian_Large, Barbarian, Druid, Engineer et Knight pas comparés par l'outil (Engineer essayé, il marche). Les dessins fins d'une texture (tee-shirt de l'ourson) se perdent avec des couleurs de sommets.
 - **Fichiers** : `coque.js` (bâti), `meubles.js`, `figurants.js` (personnages), `kaykit.js` (237 modèles, 5,4 Mo, `outils/atelier-noel/kaykit.py`), `kaykit-persos.js` (4,2 Mo, `outils/atelier-noel/kaykit-persos.py`).
 - **Pas trouvé** : je n'ai pas cherché de remplaçant pour tous les jouets (animaux, bateaux, fruits) ; Kenney reste en place.
-- **Si elle plaît** : passer le décor dans le jeu, trier les modèles, ajouter les nouvelles têtes et tenues au vestiaire. Mesuré sur cinq vues, jouets retombés : 164 000 à 863 000 triangles, contre 125 000 à 438 000 avant ; un seul maillage par personnage. Pas vérifié : fluidité sur un vrai PC.
+- **Validée le 24/12** et passée dans le jeu (session 3). Mesuré sur cinq vues, jouets retombés : 164 000 à 863 000 triangles, contre 125 000 à 438 000 avant ; un seul maillage par personnage. Pas vérifié : fluidité sur un vrai PC.
+
+## Session 3 (24/12) : le décor KayKit dans le jeu
+Demandée après la maquette (« Passer dans le jeu »). Le décor remplace l'ancien dans la maison **et** dans la pièce seule.
+- **Fichiers** : `coque.js`, `meubles.js`, `feu.js`, `figurants.js` ; `lourd/kaykit.js` (176 modèles, 4,4 Mo) et `lourd/kaykit-persos.js` (9 personnages, 2 Mo), triés par `outils/atelier-noel/tri-kaykit.py`, soit environ 2,5 Mo de plus à télécharger la première fois.
+- **Pièce seule** : mêmes meubles, établi décalé entre deux fenêtres ; de l'ancien décor il reste l'horloge, les étoiles, l'avion, la marionnette et le chat. Partis : pots de peinture, plans, papiers cadeaux, ancien mur d'outils.
+- **Vérifié** : 1 440 jouets jetés au hasard dans la maison, aucun ne sort ; ceux de la pièce seule et du mode petit restent à portée ; une partie d'avant se reprend même si un jouet était là où il y a un meuble ; portes libres.
+- **Reste** : nouvelles têtes et tenues au vestiaire ; fluidité sur un vrai PC ; l'alcôve du vestiaire garde son ancien décor.
 
 ## Session 2 (24/12) : menus, vestiaire et gestes dans le jeu
 Demandée après « ça me plaît vraiment bien » et l'ajout des tenues. Fichiers `menus.js`, `lutin.js`, `coin.js`, `decor-plus.js`, `lourd/lutins.js`.
@@ -54,7 +61,7 @@ Demandée après « ça me plaît vraiment bien » et l'ajout des tenues. Fichie
 - **À plusieurs** : lutin KayKit habillé, nom au-dessus de la tête (numéro ajouté si deux joueurs ont le même) ; il marche, court, recule, saute, porte à deux mains, prend, range et lance. Prénom et look passent par la liaison directe, pas par le salon public, et sont nettoyés à l'arrivée (`Lutin.propre`). Messages réseau en version 3.
 - **Gestes** : **C** coucou (en marchant, on voit sa main), **X** assis, **V** couché, **B** pompes ; la caméra recule et on se voit de face ; bouger relève.
 - **Décor** de la maquette de la fin (outils, pots de peinture, plans, horloge…) et chat endormi, dans la **pièce seule** seulement : la maison a des murs en miroir et demande son propre décor. La vitrine des jouets dorés attend la fin.
-- **Reste** : la fin, le chat qui vit, le jouet doré, si la maquette de la fin plaît ; décor des quatre pièces.
+- **Reste** : la fin, le chat qui vit, le jouet doré, si la maquette de la fin plaît.
 - **Pas vérifié** : fluidité sur un vrai PC (miroir, quatre lutins), deux vrais ordinateurs avec cette version.
 
 ## Ce qui se fait (relevé du 23/12, fiches Steam)

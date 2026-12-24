@@ -67,7 +67,7 @@ function entrer(g) {
       const mPh = affiche(tex(at), true); D.etageres.forEach((e, q) => { for (let k = 0; k < 6; k++) { const s = SORTES[i * 24 + q * 6 + k], cx = (k % 2 - .5) * (CW + EP), by = Y0 + (2 - (k / 2 | 0)) * (CH + EP) + (k > 3 ? EP / 2 : 0); m.casiers.push({ s, e, k: e.k, i: k, cx, by, n: 0, dus: 0, plein: 0 });
         const pg = new THREE.PlaneGeometry(.52, .52), uv = pg.attributes.uv; for (let v = 0; v < 4; v++) uv.setXY(v, (k + uv.getX(v)) / 6, 1 - (q + 1 - uv.getY(v)) / 4); e.pose(new THREE.Mesh(pg, mPh), cx, by + .3, .06); } }); }
     // la pièce seule a son décor en plus, et le chat qui dort devant le feu
-    if (!g) { const D = m.S[0], boiteFixe = (a, b, c, x, y, z) => solide(a, b, c, x, y, z); decorer(D, boiteFixe); D.chat = faireChat(matMain); D.chat.g.scale.setScalar(1.25); D.scene.add(D.chat.g); D.anim.push((t, dt) => D.chat.maj(t, dt)); solide(.2, .14, .28, CHAT[0], .14, CHAT[1]); }
+    if (!g) { const D = m.S[0]; decorer(D); D.chat = faireChat(matMain); D.chat.g.scale.setScalar(1.25); D.scene.add(D.chat.g); D.anim.push((t, dt) => D.chat.maj(t, dt)); solide(.2, .14, .28, CHAT[0], .14, CHAT[1]); }
     m.S.forEach(D => D.scene.updateMatrixWorld(true));
   }
   ({ monde, S, casiers, etageres, groupes } = m); S[0].scene.add(suit); ombres();
