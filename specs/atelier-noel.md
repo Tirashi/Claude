@@ -36,11 +36,14 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - Vérifié ici : tous les boutons, 27 tenues regardées de face et de dos, le lancement et le retour d'une partie. **Pas vérifié** : la fluidité du miroir sur un vrai PC.
 
 ## Maquette du décor KayKit (24/12), à juger
-[Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) (`maquettes/atelier-noel-kaykit/`, qui lit les scripts du jeu ; `meubles.js` = les meubles, `kaykit.js` = 170 modèles tassés par `outils/atelier-noel/kaykit.py`, 3,5 Mo).
-- **But** : voir si les packs gratuits suffisent avant d'acheter [The Complete KayKit](https://kaylousberg.itch.io/kaykit-complete) (150 $, 34 % de remise jusqu'au 07/01, packs futurs compris ; d'après l'utilisateur, il contient en plus plusieurs packs de personnages et d'accessoires).
-- **Contenu** : l'atelier et la cuisine de la vraie maison, compatibles avec ses portes ; touche K ou bouton pour l'avant / après, dix vues, promenade, planche de 15 jouets comparés. Murs, étagères de rangement, cheminée et plafond restent faits par le code ; le port et le garage ne changent pas.
-- **Pas trouvé dans les huit packs gratuits utilisés** : animaux, bateaux, fruits, robots (Kenney reste utile pour ces jouets).
-- **Si elle plaît** : passer `meubles.js` dans le jeu, trier les modèles utilisés, meubler le port et le garage.
+[Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) (`maquettes/atelier-noel-kaykit/`, qui lit les scripts du jeu).
+- **Version 1**, packs gratuits seuls : « c'est beaucoup mieux avec les modèles de KayKit ». L'utilisateur a ensuite **acheté The Complete KayKit** (v8, 24 packs, CC0 lue dans `License.txt`, packs futurs compris ; pour le reprendre : skill `packs-itch`).
+- **Version 2**, avec le bundle, dans l'atelier et la cuisine : étagères de rangement faites avec les morceaux de la bibliothèque du Dungeon Pack (casiers aux mesures exactes du jeu, solides inchangés), fenêtres à rideaux, poteaux, poutres et consoles sous la corniche du train, encadrements de porte, cheminée de pierre, parquet et tomettes ; bibliothèques de livres, lits superposés, luge, deux établis à jouets, four à pizza. Les murs en planches restent faits par le code (pas de mur de chalet chez KayKit).
+- **Personnages** : deux lutins du pack « The Helpers » travaillent à l'établi, casse-noisette « Toy Soldier » près de la porte, père Noël dans son fauteuil (corps et tête du « Lorekeeper » recolorés + bonnet du lutin). Bouton « Voir les personnages » : 18 alignés et animés.
+- **Squelette** : tous les personnages de taille moyenne du bundle ont les 23 os et la pose de nos lutins : têtes, corps et accessoires se mélangent donc avec le vestiaire. Pose différente (grands modèles) : BlackKnight, FrostGolem, Clanker, OrcBrute, Monstrosity, 4GTN, Skeleton_Golem ; Barbarian_Large, Barbarian, Druid, Engineer et Knight pas comparés par l'outil (Engineer essayé, il marche). Les dessins fins d'une texture (tee-shirt de l'ourson) se perdent avec des couleurs de sommets.
+- **Fichiers** : `coque.js` (bâti), `meubles.js`, `figurants.js` (personnages), `kaykit.js` (195 modèles, 4 Mo, `outils/atelier-noel/kaykit.py`), `kaykit-persos.js` (3,8 Mo, `outils/atelier-noel/kaykit-persos.py`).
+- **Pas trouvé** : je n'ai pas cherché de remplaçant pour tous les jouets (animaux, bateaux, fruits) ; Kenney reste en place.
+- **Si elle plaît** : passer le décor dans le jeu, trier les modèles, meubler le port et le garage, ajouter les nouvelles têtes et tenues au vestiaire. Pas vérifié : fluidité sur un vrai PC (jusqu'à 440 000 triangles dessinés, ombres comprises).
 
 ## Session 2 (24/12) : menus, vestiaire et gestes dans le jeu
 Demandée après « ça me plaît vraiment bien » et l'ajout des tenues. Fichiers `menus.js`, `lutin.js`, `coin.js`, `decor-plus.js`, `lourd/lutins.js`.

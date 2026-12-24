@@ -1,4 +1,4 @@
-/* MAQUETTE : copie du decor.js du jeu où chaque pièce range ses meubles en deux lots, « avant » (Kenney et faits main) et « après » (KayKit, meubles.js) ; la touche K passe de l'un à l'autre. */
+/* MAQUETTE : copie du decor.js du jeu où chaque pièce range ses meubles en deux lots, « avant » (Kenney et faits main) et « après » (KayKit : coque.js pour les étagères, fenêtres, poutres et cheminée, meubles.js pour le reste) ; la touche K passe de l'un à l'autre. */
 /* La maison : une ou quatre pièces (murs, étagères, cheminée, sapin, train au plafond, fenêtres sur la nuit).
    Chaque pièce a sa scène et ses lumières : on ne dessine que celles qu'on voit, et ses ombres ne sont refaites que si un jouet y bouge. */
 'use strict';
@@ -21,6 +21,8 @@ function construireSalle(i, grande, solideMonde) {
   const deux = grande && i < 2, commun = [], avant = [], apres = [], corps = { avant: [], apres: [] };
   const D = { i, scene: racine, X0, Z0, anim: [], etageres: [], lampes: [0, 0, 0, 0], portes: [], ombres: true, grande };
   let pl = commun;                                       // pièces fixes à fusionner
+  const fixe = f => { const q = pl; pl = commun; f(); pl = q; }, vieux = f => { if (!deux) return f(); pl = avant; f(); pl = commun; };   // solides communs aux deux lots ; pièces propres à l'ancien décor
+  const K = { fenetres: [], portes: [], etageres: [] };   // ce que coque.js habille dans le nouveau décor
   const boite = (w, h, d, c, x, y, z, ry = 0) => pl.push([bte(w, h, d), c, x, y, z, 0, ry]);
   const mod = (nom, x, y, z, s = 1, ry = 0) => pl.push([modele(nom).clone().scale(s, s, s), null, x, y, z, 0, ry]);
   // sol
@@ -43,7 +45,7 @@ function construireSalle(i, grande, solideMonde) {
   mur(LX, [], long(LZ, -1), cL(-1)); mur(LX, grande ? [[0, ...PO]] : [[-2.6, ...F], [2.2, ...F]], long(LZ, 1), cL(1));
   for (const s of [-1, 1]) mur(LZ, grande && s !== s0 ? [[3, ...PO]] : [[3, ...F]], cote(LX, s), cC(s));
   const porte = (x, z, ry, autre) => { const u = Math.cos(ry), v = Math.sin(ry), bb = (w, h, d, c, a, y, b) => boite(w, h, d, c, x + a * u + b * v, y, z - a * v + b * u, ry);
-    for (const a of [-1, 1]) { bb(.1, PO[2], .149, '#f1dcb4', a * (PO[0] - .05), PO[2] / 2, -.0745); bb(.16, PO[2] + .16, .05, '#f1dcb4', a * (PO[0] + .08), PO[2] / 2 + .08, .025); } bb(2 * PO[0] - .2, .1, .149, '#f1dcb4', 0, PO[2] - .05, -.0745); bb(2 * PO[0], .16, .05, '#f1dcb4', 0, PO[2] + .08, .025);
+    K.portes.push([x, z, ry]); vieux(() => { for (const a of [-1, 1]) { bb(.1, PO[2], .149, '#f1dcb4', a * (PO[0] - .05), PO[2] / 2, -.0745); bb(.16, PO[2] + .16, .05, '#f1dcb4', a * (PO[0] + .08), PO[2] / 2 + .08, .025); } bb(2 * PO[0] - .2, .1, .149, '#f1dcb4', 0, PO[2] - .05, -.0745); bb(2 * PO[0], .16, .05, '#f1dcb4', 0, PO[2] + .08, .025); });
     const P = (a, y) => new THREE.Vector3(x + a * u - .15 * v, y, z - a * v - .15 * u).applyMatrix4(scene.matrixWorld); D.portes.push({ autre, coins: [P(-PO[0], 0), P(PO[0], 0), P(PO[0], PO[2]), P(-PO[0], PO[2])] });
     const ct = toile(512, 112), g = ct.getContext('2d'); g.fillStyle = RAYONS[autre * 4].c; g.fillRect(0, 0, 512, 112); g.fillStyle = '#fff2da'; g.font = "800 74px 'Baloo 2',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SALLES[autre].n, 256, 62);
     bb(1.06, .27, .04, '#4a2e20', 0, PO[2] - .02, .07); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, .22), affiche(tex(ct))); m.position.set(x + .1 * v, PO[2] - .02, z + .1 * u); m.rotation.y = ry; scene.add(m); };
@@ -54,15 +56,15 @@ function construireSalle(i, grande, solideMonde) {
   const flocons = [];
   const fenetre = (x, z, ry) => { const u = Math.cos(ry), v = Math.sin(ry), at = (a, b) => [x + a * u + b * v, z - a * v + b * u]; const bb = (w, h, d, c, a, y, b) => { const [X, Z] = at(a, b); boite(w, h, d, c, X, y, Z, ry); }; const m = (F[1] + F[2]) / 2, H = F[2] - F[1];
     const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.1), fond); const [X, Z] = at(0, -.75); p.position.set(X, m, Z); p.rotation.y = ry; scene.add(p);
-    for (const a of [-.88, .88]) bb(.12, H + .2, .22, '#f1dcb4', a, m, 0); for (const y of [F[1] - .04, F[2] + .04]) bb(1.95, .12, .26, '#f1dcb4', 0, y, .02); bb(.05, H, .06, '#f1dcb4', 0, m, 0); bb(1.7, .05, .06, '#f1dcb4', 0, m, 0); bb(1.6, .07, .16, '#f4f8ff', 0, F[1] + .04, -.06);
-    for (const a of [-1.02, 1.02]) bb(.26, H + .3, .07, '#b5322a', a, m, .14); bb(2.4, .2, .1, '#b5322a', 0, F[2] + .16, .15);
+    K.fenetres.push([x, z, ry]); vieux(() => { for (const a of [-.88, .88]) bb(.12, H + .2, .22, '#f1dcb4', a, m, 0); for (const y of [F[1] - .04, F[2] + .04]) bb(1.95, .12, .26, '#f1dcb4', 0, y, .02); bb(.05, H, .06, '#f1dcb4', 0, m, 0); bb(1.7, .05, .06, '#f1dcb4', 0, m, 0); bb(1.6, .07, .16, '#f4f8ff', 0, F[1] + .04, -.06);
+    for (const a of [-1.02, 1.02]) bb(.26, H + .3, .07, '#b5322a', a, m, .14); bb(2.4, .2, .1, '#b5322a', 0, F[2] + .16, .15); });
     for (let i = 0; i < 45; i++) { const [a, b] = [(alea() - .5) * 2, -.2 - alea() * .5], [fx, fz] = at(a, b); flocons.push(fx, F[1] + alea() * H, fz); } };
   if (!grande) { fenetre(-2.6, LZ, Math.PI); fenetre(2.2, LZ, Math.PI); } for (const s of [-1, 1]) if (!grande || s === s0) fenetre(s * LX, 3, -s * Q);
   { const g = new THREE.BufferGeometry(), a = new THREE.Float32BufferAttribute(flocons, 3); g.setAttribute('position', a); scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: .035, toneMapped: false }))); D.anim.push((t, dt) => { for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.25 + i % 5 * .05); if (y < F[1]) y = F[2]; a.setY(i, y); } a.needsUpdate = true; }); }
   // plafond et poutres
   boite(2 * LX + EM, .05, 2 * LZ + EM, '#2b1a12', 0, HT + .085, 0); for (let i = 0; i < 13; i++) boite(1 - .02, .06, 2 * LZ, nuance('#5f4030', .04), -LX + .5 + i, HT + .03, 0);
-  for (const x of [-4.4, 0, 4.4]) boite(.26, .3, 2 * LZ, '#4a2e20', x, HT - .15, 0);
-  for (const [x, z] of [[-LX, -LZ], [LX, -LZ], [-LX, LZ], [LX, LZ]]) boite(.34, HT, .34, '#4a2e20', x, HT / 2, z);
+  vieux(() => { for (const x of [-4.4, 0, 4.4]) boite(.26, .3, 2 * LZ, '#4a2e20', x, HT - .15, 0);
+  for (const [x, z] of [[-LX, -LZ], [LX, -LZ], [-LX, LZ], [LX, LZ]]) boite(.34, HT, .34, '#4a2e20', x, HT / 2, z); });
 
   // étagères : repère local, dos au mur en z = 0, face vers +z
   const W = 2 * CW + 3 * EP, HE = Y0 + 3 * (CH + EP);
@@ -70,8 +72,8 @@ function construireSalle(i, grande, solideMonde) {
   const pose = [[-4.3, -LZ, 0], [4.3, -LZ, 0], [-LX, -1.1, Q], [LX, -1.1, -Q]];
   pose.forEach(([x, z, ry], e) => {
     const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z), MM = scene.matrixWorld.clone().multiply(M), c = { b: '#c98345', f: '#7d4526' }, tmp = new THREE.Vector3();
-    for (const [w, h, d, a, b, k, co] of planches(c)) { tmp.set(a, b, k).applyMatrix4(M); boite(w, h, d, co, tmp.x, tmp.y, tmp.z, ry); solide(w / 2, h / 2, d / 2, tmp.x, tmp.y, tmp.z, ry); }
-    tmp.set(0, HE / 2, .02).applyMatrix4(M); boite(W - .03, HE - .01, .03, '#5f3320', tmp.x, tmp.y, tmp.z, ry); solide(W / 2, HE / 2, .03, tmp.x, tmp.y, tmp.z, ry);
+    for (const [w, h, d, a, b, k, co] of planches(c)) { tmp.set(a, b, k).applyMatrix4(M); vieux(() => boite(w, h, d, co, tmp.x, tmp.y, tmp.z, ry)); solide(w / 2, h / 2, d / 2, tmp.x, tmp.y, tmp.z, ry); }
+    tmp.set(0, HE / 2, .02).applyMatrix4(M); vieux(() => boite(W - .03, HE - .01, .03, '#5f3320', tmp.x, tmp.y, tmp.z, ry)); K.etageres.push([x, z, ry]); solide(W / 2, HE / 2, .03, tmp.x, tmp.y, tmp.z, ry);
     // fronton
     const s = new THREE.Shape(); s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, .12); s.quadraticCurveTo(W * .3, .16, W * .24, .36); s.quadraticCurveTo(0, .52, -W * .24, .36); s.quadraticCurveTo(-W * .3, .16, -W / 2, .12);
     tmp.set(0, HE - .02, CD - .1).applyMatrix4(M); pl.push([new THREE.ExtrudeGeometry(s, { depth: .08, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 2 }), RAYONS[i * 4 + e].c, tmp.x, tmp.y, tmp.z, 0, ry]); solide(W / 2, .2, .05, ...new THREE.Vector3(0, HE + .15, CD - .06).applyMatrix4(M).toArray(), ry);
@@ -84,12 +86,12 @@ function construireSalle(i, grande, solideMonde) {
     D.etageres.push({ M: MM, Mi: MM.clone().invert(), ry: ry + rot, toile: cp, tex: tp, D, lampe, k: i * 4 + e, pose: (m, x, y, z) => { m.position.set(x, y, z).applyMatrix4(M); m.rotation.y = ry; scene.add(m); } });
   });
   // cheminée
-  const P = '#6d7480'; solide(1.25, HT / 2, .5, 0, HT / 2, -LZ + .5);
+  const P = '#6d7480'; solide(1.25, HT / 2, .5, 0, HT / 2, -LZ + .5); vieux(() => {
   for (let r = 0; r < 12; r++) for (let k = 0; k < 5; k++) { const y = r * .32 + .16, larg = r < 6 ? 2.5 : 2.5 - (r - 6) * .13, w = larg / 5, x = (k - 2) * w; if (r < 4 && Math.abs(x) < .8) continue; boite(w - .02, .3, r < 6 ? 1 : .8, nuance(P, .12), x, y, -LZ + (r < 6 ? .5 : .4)); }
   boite(1.7, 1.3, .06, '#1b1210', 0, .65, -LZ + .1); boite(2.9, .14, 1.2, '#7d4526', 0, 1.42, -LZ + .58); boite(2.7, .08, 1.5, '#535a66', 0, .04, -LZ + .75);
   for (const [x, r] of [[-.25, .3], [.25, -.3], [0, 0]]) pl.push([cyl(.09, .09, .8, 9), '#6a3b22', x, r ? .18 : .33, -LZ + .5, 0, r, Q]);
-  mod('sock-red', -.85, .78, -LZ + 1.12, .95); mod('sock-red', .85, .78, -LZ + 1.12, .95); mod('sock-red', 0, .82, -LZ + 1.13, .85); mod('wreath-decorated', 0, 1.95, -LZ + .85, 1.05);
-  const flammes = []; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(.13 - i % 3 * .025, .6, 7).translate(0, .3, 0), new THREE.MeshBasicMaterial({ color: ['#ff7a1c', '#ffb52e', '#ffe08a'][i % 3], toneMapped: false })); m.position.set((i - 3) * .11, .22, -LZ + .5 + i % 3 * .07); scene.add(m); flammes.push(m); }
+  mod('sock-red', -.85, .78, -LZ + 1.12, .95); mod('sock-red', .85, .78, -LZ + 1.12, .95); mod('sock-red', 0, .82, -LZ + 1.13, .85); mod('wreath-decorated', 0, 1.95, -LZ + .85, 1.05); });
+  const flammes = [], zf = -LZ + .5; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(.13 - i % 3 * .025, .6, 7).translate(0, .3, 0), new THREE.MeshBasicMaterial({ color: ['#ff7a1c', '#ffb52e', '#ffe08a'][i % 3], toneMapped: false })); m.position.set((i - 3) * .11, .22, -LZ + .5 + i % 3 * .07); scene.add(m); flammes.push(m); }
   const feu = new THREE.PointLight('#ff8a3c', 1.5, 9, 1.5); feu.position.set(0, .8, -LZ + 1.45); scene.add(feu);
   D.anim.push(t => { flammes.forEach((m, i) => { m.scale.y = .75 + .35 * Math.sin(t * (7 + i) + i * 2); m.rotation.z = .15 * Math.sin(t * 5 + i); }); feu.intensity = 1.45 + .2 * Math.sin(t * 11) + .15 * Math.sin(t * 17.3); });
   if (deux) pl = avant;
@@ -115,7 +117,7 @@ function construireSalle(i, grande, solideMonde) {
   const y = 2.98, cx = LX - .34, cz = LZ - .34, za = 3.86, xa = 1.78, rc = .35, mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), ch = new THREE.CurvePath(), v = (x, z) => new THREE.Vector3(x, y, z);
   const C = [[cx, cz], [-cx, cz], [-cx, -cz], [-xa, -cz], [-xa, -za], [xa, -za], [xa, -cz], [cx, -cz]];
   C.forEach(([x, z], k) => { const [a, b] = C[(k + 7) % 8], [c, d] = C[(k + 1) % 8], u = (p, q) => v(x + Math.sign(p - x) * rc, z + Math.sign(q - z) * rc), B = u(c, d), f = v(c + Math.sign(x - c) * rc, d + Math.sign(z - d) * rc); ch.add(new THREE.QuadraticBezierCurve3(u(a, b), v(x, z), B)); ch.add(new THREE.LineCurve3(B, f)); });
-  const pc = '#c98345'; for (const s of [-1, 1]) { boite(.5, .06, 2 * LZ, pc, s * (LX - .25), y - .03, 0); boite(LX - .5 - xa + .24, .06, .5, pc, s * (LX - .5 + xa - .24) / 2, y - .03, -(LZ - .25)); boite(.48, .06, LZ - .5 - za + .24, pc, s * xa, y - .03, -(LZ - .5 + za - .24) / 2); boite(.08, .3, .08, '#7d4526', s * 1.35, y - .2, -LZ + .84); } boite(2 * LX - 1, .06, .5, pc, 0, y - .03, LZ - .25); boite(2 * xa - .48, .06, .5, pc, 0, y - .03, -za);
+  const corniche = (pc, pb) => { for (const s of [-1, 1]) { boite(.5, .06, 2 * LZ, pc, s * (LX - .25), y - .03, 0); boite(LX - .5 - xa + .24, .06, .5, pc, s * (LX - .5 + xa - .24) / 2, y - .03, -(LZ - .25)); boite(.48, .06, LZ - .5 - za + .24, pc, s * xa, y - .03, -(LZ - .5 + za - .24) / 2); boite(.08, .3, .08, pb, s * 1.35, y - .2, -LZ + .84); } boite(2 * LX - 1, .06, .5, pc, 0, y - .03, LZ - .25); boite(2 * xa - .48, .06, .5, pc, 0, y - .03, -za); }; vieux(() => corniche('#c98345', '#7d4526')); if (deux) { pl = apres; corniche('#9d5c44', '#7f4532'); pl = commun; }
   ch.curves.forEach((c, k) => { const n = k % 2 ? 1 : 6; for (let q = 0; q < n; q++) { const A = c.getPoint(q / n), B = c.getPoint((q + 1) / n), dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); if (l < .01) continue; for (const e of [-.06, .06]) boite(l + .01, .02, .025, '#8d97a5', (A.x + B.x) / 2 - dz / l * e, y + .01, (A.z + B.z) / 2 + dx / l * e, -Math.atan2(dz, dx)); } });
   const L = ch.getLength(); D.voie = { ch, L, y }; const rame = ['train-locomotive', 'train-tender', 'train-wagon', 'train-wagon'].map(n => { const m = new THREE.Mesh(modele(n), mt); m.scale.setScalar(.75); scene.add(m); return m; }), rameK = deux ? ['train_locomotive', 'train_tender_coal', 'train_wagon', 'train_tender_presents_A', 'train_tender_presents_B'].map(n => { const m = new THREE.Mesh(modele('k:' + n), mt); m.scale.setScalar(.62); scene.add(m); return m; }) : [];
   D.vitesseTrain = .5; let sT = 0; D.anim.push((t, dt) => { sT += dt * D.vitesseTrain; const file = (r, pas, q) => r.forEach((m, i) => { const u = (((sT - i * pas) / L) % 1 + 1) % 1, p = ch.getPointAt(u), g = ch.getTangentAt(u); m.position.copy(p).y += .015; m.rotation.y = Math.atan2(g.x, g.z) - q; }); file(rame, .5, Q); file(rameK, .56, 0); });
@@ -123,9 +125,9 @@ function construireSalle(i, grande, solideMonde) {
   D.ampoules = [0, 1, 2, 3].map(k => { const n = 22, m = new THREE.InstancedMesh(sph(.035, 8, 6), new THREE.MeshBasicMaterial({ color: '#3a2a22', toneMapped: false }), n), o = new THREE.Object3D(), [x, z] = [[-LX + .3, -LZ + .3], [LX - .3, -LZ + .3], [-LX + .3, LZ - .3], [LX - .3, LZ - .3]][k]; for (let i = 0; i < n; i++) { const u = i / (n - 1); o.position.set(x * (1 - u), HT - .12 - Math.sin(u * Math.PI) * .5 - u * .1, z * (1 - u)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } scene.add(m); return m; });
   // lustre
   pl.push([cyl(.02, .02, .5, 6), '#3a3f47', 0, HT - .4, 0], [cyl(.16, .42, .22, 20), '#1f5f48', 0, HT - .7, 0]); const am = new THREE.Mesh(sph(.13), new THREE.MeshBasicMaterial({ color: '#ffe7b0', toneMapped: false })); am.position.set(0, HT - .82, 0); scene.add(am);
-  let sol2 = null; if (deux) { pl = apres; sol2 = meubler(D, i, { boite, solide, scene, pousser: x => pl.push(x), sol: scene.children[0] }); }
+  if (deux) { pl = apres; D.mante = 1.66; coque(D, i, K, { boite, pousser: x => pl.push(x), scene, W, HE }); meubler(D, i, { boite, solide, scene, pousser: x => pl.push(x) }); }
   const bati = l => { const m = new THREE.Mesh(fusion(l), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .74 })); m.castShadow = m.receiveShadow = true; scene.add(m); return m; }, mA = deux && bati(avant), mB = deux && bati(apres); pl = commun;
-  D.style = kay => { if (!deux) return; mA.visible = !kay; mB.visible = kay; rame.forEach(m => { m.visible = !kay; }); rameK.forEach(m => { m.visible = kay; }); D.extra.forEach(m => { m.visible = kay; }); if (sol2) { sol2.visible = kay; scene.children[0].visible = !kay; } corps.avant.forEach(c => c.setEnabled(!kay)); corps.apres.forEach(c => c.setEnabled(kay)); D.spot.shadow.needsUpdate = true; };
+  D.style = kay => { if (!deux) return; mA.visible = !kay; mB.visible = kay; rame.forEach(m => { m.visible = !kay; }); rameK.forEach(m => { m.visible = kay; }); D.extra.forEach(m => { m.visible = kay; }); scene.children[0].visible = !kay; corps.avant.forEach(c => c.setEnabled(!kay)); corps.apres.forEach(c => c.setEnabled(kay)); D.spot.shadow.needsUpdate = true; };
   const decor = new THREE.Mesh(fusion(pl), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 })); decor.castShadow = decor.receiveShadow = true; scene.add(decor);
   solide(LX + 1, .5, LZ + 1, 0, -.5, 0); solide(LX + 1, .5, LZ + 1, 0, HT + .5, 0); for (const s of [-1, 1]) { if (!grande || s < 0) solide(LX + 1, HT, .4, 0, HT / 2, s * (LZ + .55)); if (!grande || s === s0) solide(.4, HT, LZ + 1, s * (LX + .55), HT / 2, 0); }
   // lumières

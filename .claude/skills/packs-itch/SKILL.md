@@ -42,3 +42,6 @@ Positions quantifiées en int16 sur la boîte du modèle + indices, par matéria
 ## Capturer une maquette
 `ATTENTE=9000 node .claude/skills/packs-itch/capture.js <fichier.html absolu> [largeur] [code JS à lancer] [sortie.png]`
 Sert `three.min.js`, `GLTFLoader.js`, `SkeletonUtils.js` depuis `lib/`, coupe Google Fonts. `SANS_TEL=1` vide `TEL` (arrête la boucle des téléphones des maquettes). Captures seulement quand c'est utile.
+
+## The Complete KayKit (acheté le 24/12, CC0)
+Jeu 3722247, fichier de 654 Mo (`The Complete KayKit Collection v8.zip`, `uploads` donne la version du jour) ; clé dans `owned-keys`. Dézipper seulement `*.gltf *.bin *.glb *.png *.jpg *.txt` sans `fbx`, `obj`, `SOURCE` (358 Mo). `contents*.png` de chaque pack = planche de ce qu'il contient. Tassage : `outils/atelier-noel/kaykit.py` (modèles, et morceaux détachés d'un modèle avec `MORCEAUX`) et `kaykit-persos.py` (personnages et gestes). Ne jamais mettre le pack entier dans le dépôt : seulement les modèles utilisés.

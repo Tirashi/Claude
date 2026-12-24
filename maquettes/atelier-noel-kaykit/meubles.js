@@ -1,6 +1,6 @@
-/* Les meubles KayKit des deux premières pièces. Repère de la pièce : x vers la droite, z vers la porte (z = 5), cheminée au fond (z = -5). */
+/* Les meubles et les personnages KayKit des deux premières pièces. Repère de la pièce : x vers la droite, z vers la porte (z = 5), cheminée au fond (z = -5). */
 'use strict';
-function meubler(D, i, { boite, solide, scene, pousser, sol }) {
+function meubler(D, i, { boite, solide, scene, pousser }) {
   D.extra = [];
   const ech = s => Array.isArray(s) ? s : [s, s, s];
   /* pose un modèle ; dur : il bloque le joueur et les jouets (une boîte à sa taille) */
@@ -12,7 +12,9 @@ function meubler(D, i, { boite, solide, scene, pousser, sol }) {
   const tri = (g, k, y, l, h) => { g.fillStyle = k; g.beginPath(); g.moveTo(0, y - h); g.lineTo(l, y); g.lineTo(-l, y); g.fill(); }, disque = (g, k, x, y, r) => { g.fillStyle = k; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const sapin = g => { g.fillStyle = '#7d4526'; g.fillRect(-12, 70, 24, 40); tri(g, '#2c8a57', 80, 80, 90); tri(g, '#2c8a57', 30, 62, 80); tri(g, '#2c8a57', -15, 44, 70); disque(g, '#f0b233', 0, -88, 12); }, ours = g => { for (const a of [-1, 1]) disque(g, '#b9743c', a * 52, -62, 28); disque(g, '#b9743c', 0, 0, 80); disque(g, '#ecc58f', 0, 26, 38); disque(g, '#2b1c18', 0, 10, 13); for (const a of [-1, 1]) disque(g, '#2b1c18', a * 30, -20, 9); }, neige = g => { g.strokeStyle = '#fff'; g.lineWidth = 13; g.lineCap = 'round'; for (let k = 0; k < 6; k++) { g.rotate(PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -92); g.moveTo(-26, -78); g.lineTo(0, -52); g.lineTo(26, -78); g.stroke(); } }, tarte = g => { disque(g, '#d99a4a', 0, 0, 86); disque(g, '#c93a2b', 0, 0, 66); g.strokeStyle = '#eebb6d'; g.lineWidth = 12; for (const a of [-36, 0, 36]) { const l = Math.sqrt(66 * 66 - a * a); g.beginPath(); g.moveTo(a, -l); g.lineTo(a, l); g.moveTo(-l, a); g.lineTo(l, a); g.stroke(); } };
   /* le manteau de la cheminée, dans les deux pièces */
-  const mante = l => { for (const [n, x, s, ry = 0, dy = 0] of l) M(n, x, 1.49 + dy, -F + 1.09, s, ry); };
+  const mante = l => { for (const [n, x, s, ry = 0, dy = 0] of l) M(n, x, D.mante + dy, -F + .94, s, ry); for (const [x, y] of [[-1.08, .66], [1.08, .66]]) pousser([modele('sock-red').clone().scale(.95, .95, .95), null, x, D.mante - y - .1, -F + 1.16, 0, 0, 0]); M('wreath', 0, 2.62, -F + .84, .62); };
+  /* un personnage du bundle : sa pièce l'anime, et il bloque le passage */
+  const perso = (n, geste, x, z, ry, e = .8, y = 0) => { const f = figurant(n, geste, e); f.g.position.set(x, y, z); f.g.rotation.y = ry; scene.add(f.g); D.extra.push(f.g); D.anim.push((t, dt) => { if (f.g.visible) f.maj(dt); }); solide(.24, .7, .24, x, .7, z); return f; };
   // le sapin dans son coin, avec ses cadeaux
   const cadeaux = (X, Z, l) => { for (const [n, x, z, s, ry] of l) M(n, X + x, n.includes('sphere') ? .31 * s : 0, Z + z, s, ry, true); };
 
@@ -21,26 +23,28 @@ function meubler(D, i, { boite, solide, scene, pousser, sol }) {
     // deux fauteuils devant le feu
     M('chair_large_red', -2.0, 0, -3.72, .64, .55, true); M('chair_large_green', 2.0, 0, -3.72, .64, -.55, true); M('footstool_red', -1.62, 0, -3.05, .62, .55, true);
     M('stool', 1.62, 0, -2.98, .6, 0, true); M('plate_decorated_A', 1.62, .42, -2.98, .42, .6);
-    for (const s of [-1, 1]) { M('shelf_B_large_decorated', s * 1.98, 1.72, -F, .64); cadre2('pictureframe_medium', s * 1.98, 2.52, -F, .62, 0, s < 0 ? '#f3e2c0' : '#2f6fae', s < 0 ? ours : neige); }
+    M('bookcase_single_decoratedA', -1.98, 0, -F + .2, [.6, .76, .7], 0, true); M('bookcase_single_decoratedB', 1.98, 0, -F + .2, [.6, .76, .7], 0, true);
+    perso('PereNoel', 'Sit_Chair_Idle', -1.95, -3.66, .55, .8);
     // coin gauche : commode et cadres
     M('cabinet_medium_decorated', -LX + .33, 0, -3.42, .62, Q, true); cadre2('pictureframe_large_A', -LX, 1.85, -3.66, .6, Q, '#cfe3ee', sapin); cadre2('pictureframe_small_A', -LX, 1.95, -3.05, .7, Q, '#c93a2b', neige);
-    // coin droit : caisses et tonneau
-    M('box_stacked', LX - .62, 0, -3.45, .34, -.3, true); M('barrel_small', LX - 1.1, 0, -2.95 - .1, .55, 0, true);
+    // coin droit : les lits superposés des lutins
+    M('bed_A_stacked', LX - .55, 0, -3.5, [.5, .62, .47], 0, true);
     // mur de la fenêtre : le bois, la lanterne et la bannière
     M('Wood_Log_Stack', -LX + .6, 0, 1.12, .66, Q, true); M('axe', -LX + .62, 1.06, 1.1, .6, .5, false, 0, 2.5); M('banner_patternA_red', -LX - .22, .38, 1.12, .58, Q);
     // mur de la porte de la cuisine
     M('banner_patternC_green', LX + .22, .38, 1.3, .58, -Q); M('lamp_standing', LX - .42, 0, .78, .68, 0, true); M('Textiles_Stack_Large_Colored', LX - .5, 0, 1.55, .5, .2, true);
     // l'établi et son mur d'outils
-    const X = 3.35, H = .92, z = F - .52; M('table_long', X, 0, z, [.5, H, .86], Q, true);
+    const X = 3.35, H = .8, z = F - .62; M('Toy_Workbench_decorated', X - 1.08, 0, z, [.7, .8, .7], PI, true); M('Toy_Workbench', X + 1.08, 0, z, [.7, .8, .7], PI, true);
+    perso('Helper_A', 'Hammering', X - 1.0, F - 1.66, .65); perso('Helper_B', 'Working_A', X + 1.05, F - 1.66, .8);
     boite(2.9, 1.16, .05, '#c98345', X, 1.84, F - .03); for (const a of [-1, 1]) { boite(.08, 1.28, .09, '#7d4526', X + a * 1.48, 1.84, F - .04); boite(3.04, .08, .09, '#7d4526', X, 1.84 + a * .6, F - .04); }
     [['saw', .52, 2.14, .62, 0, -.08], ['hammer', -.02, 2.08, .5], ['mallet', -.36, 2.06, .5], ['wrench_A', -.66, 2.16, .55], ['wrench_B', -.84, 2.16, .55], ['scissors', -1.1, 2.12, .42], ['screwdriver_A_long_color', 1.24, 1.5, .5], ['screwdriver_B_long_color', 1.1, 1.5, .5], ['chisel', .96, 1.5, .46], ['file', .82, 1.5, .48], ['handdrill', .48, 1.62, .42], ['drafting_compass', .1, 1.66, .48], ['tongs', -.24, 1.62, .42], ['magnifying_glass', -.56, 1.5, .5], ['pencil_A_long', -.82, 1.56, .5], ['pencil_B_long', -.92, 1.56, .5], ['rope_bundle_A', -1.16, 1.55, .34, Q]].forEach(([n, x, y, s, rx = 0, rz = 0]) => { M(n, X + x, y, F - .11, s, PI, false, rx, rz); if (n !== 'rope_bundle_A') boite(.05, .02, .06, '#5a626c', X + x, y + .16 * s, F - .07); });
-    const T = (n, x, dz, s, ry = 0, dy = 0, rx = 0, rz = 0) => M(n, X + x, H + .002 + dy, z + dz, s, ry, false, rx, rz);
-    T('lantern', 1.45, .18, .4, .4); T('handplane', .95, -.08, .42, 1.2); T('Wood_Plank_B', .45, .05, [.8, .5, .7], 1.35); T('pencil_B_long', .55, -.22, .5, .4, .03, Q); T('train_locomotive', -.05, -.12, .62, 2.3); T('journal_open', -.62, .02, .46, PI, .06, -Q + .35); T('present_C_yellow', -1.1, -.08, .5, .25); T('present_B_red', -1.42, .14, .42, .9); T('bucket_metal', 1.36, -.2, .26, .3); T('Parts_Cog', .1, .2, .5, 0, .04, Q); T('football', -.32, .24, .36, 0, .105);
-    M('Textiles_B', X - 1.05, .02, z, .42, 0, true); M('Textiles_C', X - .5, .02, z, .5, 0, true); M('box_large', X + .1, 0, z, .38, PI, true); M('trunk_medium_A', X + .95, 0, z - .02, .58, PI, true);
-    M('stool', X - .55, 0, F - 1.5, .62, 0, true); M('grindstone', X + 2.35, 0, F - .62, .46, PI, true);
+    const T = (n, x, dz, s, ry = 0, dy = 0, rx = 0, rz = 0) => M(n, X + 1.08 + x, H + .002 + dy, z + dz, s, ry, false, rx, rz);
+    T('Toy_Train_Wood', -.55, .1, .5, 2.3); T('Toy_Train_Paint', .1, .15, .5, 2.0); T('Glue_A', .5, .2, .4, .4); T('Glue_B', .66, .1, .4, 2);
+    M('grindstone', X + 2.35, 0, F - .62, .46, PI, true);
     // entre la porte et le sapin : le coin des paquets
     M('Pallet_Wood', -1.85, 0, F - .62, .7, 0, true); M('present_F_red', -1.85, .21, F - .5, .52, 0, true); M('present_E_white', -1.95, .45, F - .52, .55, .1, true); M('present_D_green', -2.0, .21, F - .95, .28, .4); M('present_B_red', -1.5, .21, F - .95, .36, .2);
-    M('trunk_large_A', -3.0, 0, F - .5, .62, PI, true); M('basketball', -3.05, .8, F - .5, .45); M('barrel_small', -3.75, 0, F - .42, .62, 0, true); M('lantern', -3.75, .63, F - .42, .42, .4);
+    M('trunk_large_A', -3.0, 0, F - .5, .62, PI, true); M('basketball', -3.05, .8, F - .5, .45); M('barrel_small', -3.75, 0, F - .42, .62, 0, true); M('lantern', -3.75, .63, F - .42, .42, .4); M('sled', -2.42, .52, F - .3, .8, PI, false, -1.25);
+    perso('ToySoldier', 'Idle_A', -1.3, F - 1.55, PI + .25);
     M('christmas_tree_decorated', -5.35, 0, 3.85, .66, .4); solide(.45, 1.3, .45, -5.35, 1.3, 3.85);
     cadeaux(-5.35, 3.85, [['present_D_green', 1.1, .1, .5, .3], ['present_C_yellow', .95, -.55, .62, -.4], ['present_A_red', 1.35, .62, .66, .2], ['present_B_blue', .35, -1.1, .6, .5], ['present_sphere_A_yellow', .72, -1.0, .62, 0], ['present_E_white', -.35, -1.2, .6, .1], ['present_sphere_B_blue', 1.6, -.2, .5, 0]]);
     return null;
@@ -60,8 +64,8 @@ function meubler(D, i, { boite, solide, scene, pousser, sol }) {
   // coin repas sous la fenêtre
   { const X = 5.35, Z = 2.45, H = .78; M('table_round_A', X, 0, Z, [.5, H, .5], 0, true); M('gingerbread_house_decorated', X, H, Z - .05, .3, -Q); M('hot_chocolate_decorated', X - .45, H, Z + .3, .3, 1); M('hot_chocolate_decorated', X - .32, H, Z - .46, .3, 2.4); M('cookie', X - .5, H, Z - .08, .36); M('gingerbread_man', X + .1, H, Z + .5, .36, .8); for (const [a, n] of [[-1.15, 'chair_A'], [-2.75, 'chair_B'], [.3, 'chair_A']]) M(n, X + Math.sin(a) * 1.0, 0, Z + Math.cos(a) * 1.0, .78, a + PI, true); }
   // de part et d'autre de la cheminée : le four à pain et les marmites
-  M('oven', 1.98, 0, -F + .56, [.62, .92, .5], 0, true); M('pot_large', 2.0, .93, -F + .5, .36, .2);
-  M('kitchentable_A_large_decorated', -1.98, 0, -F + .5, [.43, .86, .46], 0, true);
+  M('pizza_oven', 1.98, 0, -F + .56, [.42, .92, .5], 0, true); M('pot_large', 2.0, .93, -F + .5, .36, .2);
+  M('kitchentable_A_large_decorated_A', -1.98, 0, -F + .5, [.43, .86, .46], 0, true);
   for (const s of [-1, 1]) { const x = s * 1.98; boite(1.2, .05, .05, '#5a626c', x, 2.42, -F + .12); [['pan_A', -.42], ['pan_B', -.02], ['pot_A', .4]].forEach(([n, a], q) => { M(n, x + a, 2.42 - (q === 2 ? .22 : .36), -F + .09, .34, 0, false, Q, 0); boite(.015, .12, .02, '#5a626c', x + a, 2.38, -F + .13); }); }
   // coins du fond
   M('barrel_large', -LX + .55, 0, -3.72, .5, 0, true); M('barrel_small', -LX + .5, 0, -2.98, .6, 0, true); M('crate_buns', LX - .55, 0, -3.72, .42, -Q, true); M('crate_cheese', LX - .55, .33, -3.72, .42, -Q + .1, true); M('crate_onions', LX - .5, 0, -2.98, .36, -Q, true);
@@ -69,7 +73,4 @@ function meubler(D, i, { boite, solide, scene, pousser, sol }) {
   M('cabinet_small_decorated', -LX + .4, 0, 1.0, .72, Q, true); cadre2('pictureframe_large_A', -LX, 1.95, 1.0, .62, Q, '#f3e2c0', tarte); M('chair_stool', -LX + .42, 0, 1.72, .72, 0, true);
   M('cactus_medium_A', LX - .38, 0, .95, .62, 0, true); M('shelf_B_large_decorated', LX, 1.75, 1.0, .6, -Q); M('banner_patternA_red', -LX - .2, .55, -3.4, .5, Q);
   M('wreath', 1.68, 2.2, F - .1, .5, PI);
-  // un carrelage à la place du plancher
-  const c = toile(512, 512), g = c.getContext('2d'); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { g.fillStyle = (a + b) % 2 ? nuance('#b7654a', .03) : nuance('#ecdcbc', .02); g.fillRect(a * 128, b * 128, 128, 128); g.strokeStyle = '#7a4a3860'; g.lineWidth = 4; g.strokeRect(a * 128, b * 128, 128, 128); }
-  const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5.5, 4.25); const m = new THREE.Mesh(sol.geometry, new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); m.rotation.copy(sol.rotation); m.receiveShadow = true; scene.add(m); return m;
 }
