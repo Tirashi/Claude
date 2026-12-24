@@ -1,16 +1,18 @@
 /* Le lutin personnalisable : têtes, corps et animations KayKit (lutin-donnees.js), chapeaux et accessoires faits ici.
    Lutin.faire(look) rend { g, look, habiller(look), jouer(nom, opts), maj(dt) } ; g : pieds à 0, regarde vers +z.
-   look = { tete, chapeau, acc: [], taille, carrure, tunique, pantalon, cuir, accent, cheveux, peau } : tout tient dans une courte chaîne (Lutin.code). */
+   look = { tete, chapeau, tenue, acc: [], taille, carrure, tunique, pantalon, cuir, accent, cheveux, peau } : tout tient dans une courte chaîne (Lutin.code). */
 'use strict';
 const Lutin = (() => {
   const R = PERSOS.kay, CREME = '#fff4e2', OR = '#f0b233', BLANC = '#ffffff';
   const TETES = { court: ['Knight', 'Cheveux courts'], long: ['Mage', 'Cheveux longs'], moustache: ['Ranger', 'Moustache'], barbu: ['Barbarian', 'Grande barbe'], capuche: ['Rogue_Hooded', 'Capuche'] };
   const CHAPEAUX = { tombant: 'Bonnet tombant', droit: 'Bonnet pointu', raye: 'Bonnet rayé', bois: 'Bois de renne', houx: 'Couronne de houx', oreilles: 'Cache-oreilles', etoile: 'Étoile du sapin', ours: "Tête d'ours", rien: 'Sans chapeau' };
   const ACC = { lunettes: 'Lunettes', nez: 'Nez rouge', barbe: 'Fausse barbe', echarpe: 'Écharpe', tablier: 'Tablier', grelots: 'Grelots', cape: 'Cape' };
+  /* Les cinq corps du pack, mis aux couleurs du lutin. Une règle par corps : (h, s, l, x, L) → couleur ; x = distance à l'axe (bras tendus), pour séparer manches et mains. */
+  const TENUES = { lutin: ['Mage', 'Tunique de lutin'], foulard: ['Ranger', 'Chemise à foulard'], pelerine: ['Rogue_Hooded', 'Grand col'], froid: ['Barbarian', 'Grand froid'], soldat: ['Knight', 'Soldat de bois'] };
   const TAILLES = { petit: ['Petit', .9], moyen: ['Moyen', 1], grand: ['Grand', 1.1] }, CARRURES = { mince: ['Mince', .92], normal: ['Normal', 1], rond: ['Rond', 1.16] };
   const COULEURS = {
     tunique: ['Tunique', ['#c93a2b', '#2f8f5b', '#2f7fd0', '#e0a21f', '#8a55c4', '#e0709a', '#1f9aa3', '#e8773a', '#f1e6d2', '#3c4354']],
-    accent: ['Chapeau rayé, écharpe, tablier, cape', ['#fff4e2', '#c93a2b', '#2f8f5b', '#2f7fd0', '#e0a21f', '#8a55c4', '#e0709a', '#3c4354']],
+    accent: ['Deuxième couleur : col, écharpe, tablier, cape…', ['#fff4e2', '#c93a2b', '#2f8f5b', '#2f7fd0', '#e0a21f', '#8a55c4', '#e0709a', '#3c4354']],
     pantalon: ['Pantalon', ['#2c5a45', '#7a2a22', '#2b4a78', '#6b4b2c', '#5a3f78', '#d9cdb8', '#33363f']],
     cuir: ['Ceinture et bottes', ['#5a3521', '#2a2320', '#8a4a2a', '#7a2a22', '#d8b98a']],
     cheveux: ['Cheveux et barbe', ['#7a4524', '#3b2a22', '#d98a3a', '#e6c07a', '#b5452a', '#f1ece2', '#4f7fc0', '#d977a8']],
@@ -25,7 +27,7 @@ const Lutin = (() => {
     const k = nom + cle + coupe; let g = cache.get(k); if (g) { cache.delete(k); cache.set(k, g); return g; }
     const p = R.pieces[nom], q = new Uint16Array(octets(p.p)), n = new Int8Array(octets(p.n)), c = new Uint8Array(octets(p.c)), nb = q.length / 3, P = new Float32Array(nb * 3), N = new Float32Array(nb * 3), C = new Float32Array(nb * 3), h = {};
     for (let i = 0; i < nb; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = p.mn[j] + q[i * 3 + j] / 65535 * (p.mx[j] - p.mn[j]); N[i * 3 + j] = n[i * 3 + j] / 127; }
-      ta.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255); ta.getHSL(h); (regle(h.h, h.s, h.l) || ta).clone().convertSRGBToLinear().toArray(C, i * 3);
+      ta.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255); ta.getHSL(h); (regle(h.h, h.s, h.l, Math.abs(P[i * 3])) || ta).clone().convertSRGBToLinear().toArray(C, i * 3);
       const y = P[i * 3 + 1]; if (coupe && y > coupe) { P[i * 3 + 1] = coupe + (y - coupe) * .15; P[i * 3] *= .85; P[i * 3 + 2] *= .85; } }
     g = new THREE.BufferGeometry(); const w = new Float32Array(new Uint8Array(octets(p.jw))); for (let i = 0; i < nb; i++) { const s = w[i * 4] + w[i * 4 + 1] + w[i * 4 + 2] + w[i * 4 + 3] || 1; for (let j = 0; j < 4; j++) w[i * 4 + j] /= s; }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint8Array(octets(p.ji)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(octets(p.i)), 1));
@@ -66,22 +68,36 @@ const Lutin = (() => {
     return { g, os, num, met(nom, regle, cle, coupe = 0) { const p = R.pieces[nom], m = new THREE.SkinnedMesh(geometrie(nom, regle, cle, coupe), mat); m.bind(new THREE.Skeleton(os, os.map((b, i) => inv(p, i))), new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); return p; },
       sur(p, pieces, ou) { const i = num(ou), m = new THREE.Mesh(fusion(pieces), matR); m.applyMatrix4(inv(p, i)); m.castShadow = true; os[i].add(m); } };
   }
+  const peauDe = (h, s, l) => h < .13 && s > .75 && l > .68;
+  const REGLES_TENUE = {
+    lutin: { corps: (h, s, l, x, L) => peauDe(h, s, l) ? teinte(L.peau, l, .77) : h > .55 && h < .85 && s > .12 && l < .62 ? teinte(L.tunique, l, .4) : h > .45 && h < .56 && s > .2 || h < .13 && s > .3 && l < .46 ? teinte(L.cuir, l, .5) : h < .13 && s > .3 ? null : s < .3 || l > .6 ? teinte(CREME, l, .72) : null,
+      jambes: (h, s, l, x, L) => h < .13 && s > .2 ? teinte(L.cuir, l, .5) : h > .5 ? teinte(L.pantalon, l, .35) : null },
+    foulard: { corps: (h, s, l, x, L) => h > .5 && s > .3 ? teinte(L.accent, l, .47) : h > .45 ? teinte(OR, l, .6) : peauDe(h, s, l) && x > MAIN ? teinte(L.peau, l, .77) : l > .62 ? teinte(L.tunique, l, .84) : teinte(L.cuir, l, .4),
+      jambes: (h, s, l, x, L) => h > .06 && l < .4 || s < .12 ? teinte(L.pantalon, l, .35) : teinte(L.cuir, l, .42) },
+    pelerine: { corps: (h, s, l, x, L) => h > .46 && s > .6 ? teinte(L.tunique, l, .22) : h > .4 && s > .9 ? teinte(L.accent, l, .29) : h > .45 ? teinte(OR, l, .6) : peauDe(h, s, l) ? teinte(L.peau, l, .77) : s < .2 ? teinte(L.pantalon, l, .35) : teinte(L.cuir, l, .47),
+      jambes: (h, s, l, x, L) => s < .2 ? teinte(L.pantalon, l, .35) : teinte(L.cuir, l, .46) },
+    froid: { corps: (h, s, l, x, L) => peauDe(h, s, l) ? teinte(L.tunique, l, .79) : h > .45 && l > .7 ? teinte(CREME, l, .82) : h > .45 && x < .5 ? teinte(OR, l, .55) : h < .13 && s > .34 ? teinte(L.cuir, l, .4) : teinte(L.accent, l, .42),
+      jambes: (h, s, l, x, L) => h > .45 ? teinte(CREME, l, .78) : s < .12 && l > .47 ? teinte(L.pantalon, l, .54) : teinte(L.cuir, l, .4) },
+    soldat: { corps: (h, s, l, x, L) => h > .9 || h < .02 && s > .6 ? null : h < .13 ? teinte(x > .45 ? OR : L.cuir, l, .44) : h > .45 && l > .67 ? teinte(CREME, l, .75) : l < .33 ? teinte(L.pantalon, l, .3) : teinte(L.tunique, l, .55),
+      jambes: (h, s, l, x, L) => h < .13 ? teinte(OR, l, .44) : l < .33 ? teinte(L.pantalon, l, .3) : teinte('#33302f', l, .5) },
+  };
+  const MAIN = .72;
+  const EN_PLUS = { soldat: () => [...[-1, 1].flatMap(s => [[oval(.13, 1.15, .42, 1.15), OR, s * .34, 1.24, 0, 0, 0, s * -.35]]), ...[.98, .85, .72].flatMap(y => [[sph(.03, 10, 8), OR, .13, y, .37 - (y - .72) * .22], [sph(.03, 10, 8), OR, -.02, y, .385 - (y - .72) * .22]])] };
   let clips; const animations = () => clips = clips || Object.fromEntries(R.clips.map(c => [c.n, new THREE.AnimationClip(c.n, c.d, c.t.map(([n, t, v]) => /quaternion$/.test(n) ? new THREE.QuaternionKeyframeTrack(n, t, v) : new THREE.VectorKeyframeTrack(n, t, v)))]));
   const GESTES = { repos: 'Idle_A', marche: 'Walking_A', course: 'Running_A', joie: 'Cheering' };
 
   function batir(L) {
     const S = squelette(), tete = (TETES[L.tete] || TETES.court)[0], capuche = L.tete === 'capuche', chap = L.chapeau, dur = capuche || !COUPE[chap] ? 0 : COUPE[chap];
-    const corps = (h, s, l) => h < .13 && s > .75 && l > .68 ? teinte(L.peau, l, .77) : h > .55 && h < .85 && s > .12 && l < .62 ? teinte(L.tunique, l, .4) : h > .45 && h < .56 && s > .2 || h < .13 && s > .3 && l < .46 ? teinte(L.cuir, l, .5) : h < .13 && s > .3 ? null : s < .3 || l > .6 ? teinte(CREME, l, .72) : null;
-    const jambes = (h, s, l) => h < .13 && s > .2 ? teinte(L.cuir, l, .5) : h > .5 ? teinte(L.pantalon, l, .35) : null;
+    const tenue = TENUES[L.tenue] ? L.tenue : 'lutin', kay = TENUES[tenue][0] + '_', regles = REGLES_TENUE[tenue], corps = (h, s, l, x) => regles.corps(h, s, l, x, L), jambes = (h, s, l, x) => regles.jambes(h, s, l, x, L);
     const visage = (h, s, l) => h > .4 && h < .48 && s > .9 ? teinte(L.tunique, l, .35) : h > .48 && h < .6 && s > .12 ? null : h < .13 && s > .75 ? teinte(L.peau, l, .77) : teinte(L.cheveux, l, l < .2 ? .13 : l < .5 && s < .5 && s > .2 ? .44 : .62);
-    const kc = L.tunique + L.cuir + L.peau, kj = L.cuir + L.pantalon, kt = L.cheveux + L.peau + (capuche ? L.tunique : ''); let pc;
-    for (const p of ['Body', 'ArmLeft', 'ArmRight']) { const q = S.met('Mage_' + p, corps, kc); if (p === 'Body') pc = q; } for (const p of ['LegLeft', 'LegRight']) S.met('Mage_' + p, jambes, kj);
+    const kc = L.tunique + L.cuir + L.peau + L.accent + L.pantalon, kj = L.cuir + L.pantalon, kt = L.cheveux + L.peau + (capuche ? L.tunique : ''); let pc;
+    for (const p of ['Body', 'ArmLeft', 'ArmRight']) { const q = S.met(kay + p, corps, kc); if (p === 'Body') pc = q; } for (const p of ['LegLeft', 'LegRight']) S.met(kay + p, jambes, kj);
     const pt = S.met(tete + '_Head', visage, kt, dur), surTete = [];
     if (chap === 'ours') S.met('Barbarian_BearHat', () => null, '');
     else if (POSE_CHAPEAU[chap]) surTete.push(...POSE_CHAPEAU[chap](L).map(([g, c, x = 0, y = 0, z = 0, ...r]) => capuche ? [g.clone().scale(1.06, 1.06, 1.06), c, x * 1.06, y * 1.06 - .06, z * 1.06, ...r] : [g, c, x, y, z, ...r]));
     if (chap !== 'oreilles') for (const s of [-1, 1]) { const g = new THREE.ConeGeometry(.15, .42, 10); g.scale(1, 1, .45); g.translate(0, .17, 0); g.rotateZ(-s * 1.1); surTete.push([g, L.peau, s * .5, 1.6, 0]); }
     for (const a of L.acc) if (TETE_ACC[a]) surTete.push(...TETE_ACC[a](L)); if (surTete.length) S.sur(pt, surTete, 'head');
-    const surCorps = L.acc.flatMap(a => CORPS_ACC[a] ? CORPS_ACC[a](L) : []); if (surCorps.length) S.sur(pc, surCorps, 'chest');
+    const surCorps = [...(EN_PLUS[tenue] ? EN_PLUS[tenue](L) : []), ...L.acc.flatMap(a => CORPS_ACC[a] ? CORPS_ACC[a](L) : [])]; if (surCorps.length) S.sur(pc, surCorps, 'chest');
     if (L.acc.includes('cape')) S.met('Mage_Cape', (h, s, l) => h < .13 && s > .5 ? null : teinte(L.accent, l, .4), L.accent);
     const t = (TAILLES[L.taille] || TAILLES.moyen)[1], c = (CARRURES[L.carrure] || CARRURES.normal)[1]; S.g.scale.set(.5 * t * c, .5 * t, .5 * t * c); return S;
   }
@@ -91,8 +107,8 @@ const Lutin = (() => {
     L.jouer = n => { nom = n; const a = act[n] = act[n] || mx.clipAction(animations()[GESTES[n]]); if (cours === a) return; a.reset().play(); if (cours) cours.crossFadeTo(a, .22, false); cours = a; };
     L.maj = dt => mx.update(dt); L.habiller(look); return L;
   }
-  const NORMAL = { tete: 'court', chapeau: 'tombant', acc: [], taille: 'moyen', carrure: 'normal', tunique: '#c93a2b', accent: '#fff4e2', pantalon: '#2c5a45', cuir: '#5a3521', cheveux: '#7a4524', peau: '#f3c49c' };
+  const NORMAL = { tete: 'court', chapeau: 'tombant', tenue: 'lutin', acc: [], taille: 'moyen', carrure: 'normal', tunique: '#c93a2b', accent: '#fff4e2', pantalon: '#2c5a45', cuir: '#5a3521', cheveux: '#7a4524', peau: '#f3c49c' };
   const un = l => l[Math.random() * l.length | 0];
-  function hasard() { const l = { ...NORMAL, tete: un(Object.keys(TETES)), chapeau: un(Object.keys(CHAPEAUX)), taille: un(Object.keys(TAILLES)), carrure: un(Object.keys(CARRURES)) }; for (const k in COULEURS) l[k] = un(COULEURS[k][1]); while (l.accent === l.tunique) l.accent = un(COULEURS.accent[1]); l.acc = Object.keys(ACC).filter(a => Math.random() < .28 && !(a === 'barbe' && l.tete === 'barbu')); return l; }
-  return { faire, hasard, NORMAL, TETES, CHAPEAUX, ACC, TAILLES, CARRURES, COULEURS };
+  function hasard() { const l = { ...NORMAL, tete: un(Object.keys(TETES)), chapeau: un(Object.keys(CHAPEAUX)), tenue: un(Object.keys(TENUES)), taille: un(Object.keys(TAILLES)), carrure: un(Object.keys(CARRURES)) }; for (const k in COULEURS) l[k] = un(COULEURS[k][1]); while (l.accent === l.tunique) l.accent = un(COULEURS.accent[1]); l.acc = Object.keys(ACC).filter(a => Math.random() < .28 && !(a === 'barbe' && l.tete === 'barbu')); return l; }
+  return { faire, hasard, NORMAL, TENUES, TETES, CHAPEAUX, ACC, TAILLES, CARRURES, COULEURS };
 })();

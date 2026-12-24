@@ -24,9 +24,10 @@ const clip = c => ({ n: c.name, d: r4(c.duration), t: c.tracks.filter(t => !/sca
   // piste immobile : une seule clé
   if (Vv.every((v, i) => Math.abs(v - Vv[i % k]) < 1e-4)) { T = [0]; Vv = Vv.slice(0, k); } return [t.name, T.map(v => Math.round(v * 1e3) / 1e3), Vv.map(v => Math.round(v * 1e4) / 1e4)]; }) });
 const KIT = ${kit !== '-'};
+const CORPS = KIT ? [] : ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight'];   // les autres tenues : vestiaire seulement
 window.extraire = async () => {
   const A = AVENTURIERS, kay = { pieces: {}, clips: [] };
-  for (const [p, l] of Object.entries({ Mage: ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight', 'Head', 'Cape'], Barbarian: ['Head', 'BearHat'], Knight: ['Head'], Ranger: ['Head'], Rogue_Hooded: ['Head'] })) {
+  for (const [p, l] of Object.entries({ Mage: ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight', 'Head', 'Cape'], Barbarian: ['Head', 'BearHat', ...CORPS], Knight: ['Head', ...CORPS], Ranger: ['Head', ...CORPS], Rogue_Hooded: ['Head', ...CORPS] })) {
     const g = await lire(Uint8Array.from(atob(A.persos[p]), c => c.charCodeAt(0)).buffer); if (!kay.os) kay.os = squelette(g.scene);
     g.scene.traverse(m => { const s = m.isMesh && m.name.split('_').pop(); if (m.isMesh && l.includes(s)) kay.pieces[p + '_' + s] = piece(m, kay.os); }); }
   kay.clips = ['Idle_A', 'Walking_A', 'Running_A', 'Cheering', 'Melee_1H_Attack_Chop'].map(n => clip(A.clips.find(c => c.name === n)));
