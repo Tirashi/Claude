@@ -4313,7 +4313,60 @@ def n_eolienne_bloc():
     conduite([(.3, .32, .3), (gx - .25, .32, gz - .28), (gx - .25, .4, gz - .15)], .05, N, 'cableSol')
 
 
+def n_eolienne():
+    """éolienne détaillée et légère : on en pose beaucoup. Les détails (boulons, joints, grilles) sont cuits dans la texture de relief (det*) ;
+       deux pièces mobiles, chacune d'un seul tenant : TeteE et Rotor. Haut du mât du réseau en (1.2, 2.44, .83) : PW.wind.mat dans energie.js"""
+    B = socleC(3.86, 3.86); C, F, N, J, A = 'coque', 'coqueF', 'graphite', 'orange', 'acierC'; lot = _lotM; pi = math.pi; dalles(3.4, 3.4, B, .85, .02); Y = EO_Y; NY = Y + EO_HT
+    co = lambda k, n: (math.cos((k + .5) * 2 * pi / n), math.sin((k + .5) * 2 * pi / n)); bou = lambda x, y, z, r=.02, m=A: sphere(r, x, y, z, m, 6, 4, 'detBoulonE')
+    # A. fondation : massif de béton, embase boulonnée, mât en trois tronçons bridés
+    tour([(1.0, 0), (1.0, .15), (.95, .2), (.6, .2)], 0, B, 0, F, 28, 'massif'); cyl(.6, .1, 0, B + .2, 0, N, 24, 0, 'embase'); [cyl(.03, .05, .49 * c, B + .3, .49 * d, A, 6, 0, 'tigeA') for c, d in [co(k, 12) for k in range(12)]]
+    for k in range(4): c, d = co(k, 4); poutre((.62 * c, B + .19, .62 * d), (.98 * c, B + .19, .98 * d), .03, .03, N, 'detJointB')
+    cyl(.36, EO_HT, 0, Y, 0, C, 24, 0, 'mat', r2=.2); ray = lambda h: .36 - .16 * h / EO_HT
+    for h in (2.1, 4.2):
+        r = ray(h); cyl(r + .025, .1, 0, Y + h, 0, N, 24, 0, 'bagueMat'); cyl(r + .045, .012, 0, Y + h + .044, 0, A, 24, 0, 'detBride')
+        for k in range(12): c, d = co(k, 12); bou((r + .03) * c, Y + h + .1, (r + .03) * d, .016)
+    for h in (.9, 1.5, 3.1, 5.2): cyl(ray(h) + .008, .02, 0, Y + h, 0, F, 24, 0, 'detSoudure')
+    cyl(.378, .12, 0, Y + .02, 0, J, 24, 0, 'bandeMat')
+    # porte de service, seuil, lampe et marchepied
+    box(.1, .74, .4, .32, Y + .0, 0, N, .01, 'porteCadre'); box(.03, .6, .28, .366, Y + .07, 0, F, 0, 'porte'); box(.12, .05, .24, .36, Y + .8, 0, N, 0, 'casquette'); box(.03, .022, .14, .392, Y + .778, 0, 'jaune', 0, 'lampePorte'); box(.03, .1, .02, .386, Y + .34, .09, A, 0, 'poignee')
+    for y in (.16, .56): box(.012, .05, .04, .383, Y + y, -.13, A, 0, 'detGond')
+    for y in range(4): box(.012, .012, .16, .383, Y + .46 + y * .035, .0, N, 0, 'detGrilleP')
+    box(.24, .2, .44, .7, B + .1, 0, N, .01, 'marche')
+    # B. couronne d'orientation, fixe : la tête tourne dessus
+    cyl(.3, .08, 0, NY - .1, 0, N, 24, 0, 'plateauMat'); cyl(.34, .11, 0, NY - .02, 0, A, 24, 0, 'couronne')
+    for k in range(24): c, d = co(k, 24); box(.03, .07, .03, .342 * c, NY, .342 * d, N, 0, 'detDentC')
+    # C. tête : coque fermée, bandeau, ouïes à l'arrière, radiateur, girouette et feu
+    t = vide('TeteE', 0, NY + .1, 0); y0 = NY + .1; ya = y0 + .46
+    sec = lambda x, b, h, w: [(x, y0 + yy, s * z) for yy, z in ((b, w * .72), (b + (h - b) * .22, w), (b + (h - b) * .75, w), (h, w * .66)) for s in (-1, 1)]
+    L = [enveloppe(sec(.78, .14, .78, .33) + sec(.55, 0, .88, .45) + sec(-.8, 0, .88, .45) + sec(-1.55, .2, .8, .3), C, 'nacelle', .025)]
+    for s in (-1, 1):
+        L += [box(1.3, .07, .03, -.13, y0 + .3, s * .447, J, 0, 'bandeN'), box(.42, .2, .02, -.5, y0 + .44, s * .452, N, 0, 'ouieN')]
+        L += [box(.4, .02, .03, -.5, y0 + .465 + i * .06, s * .46, F, 0, 'lameN') for i in range(3)] + [box(.02, .3, .012, .36, y0 + .42, s * .449, 'acierC', 0, 'jointN')]
+    L += [box(.42, .02, .4, .24, y0 + .875, 0, F, 0, 'trappeN'), box(.1, .03, .04, .36, y0 + .89, 0, N, 0, 'poigneeN')]    # la tête bouge : pas de texture dans le jeu, donc rien en det*
+    L += [box(.05, .3, .34, -1.545, y0 + .35, 0, N, .01, 'grilleAr')] + [box(.03, .025, .3, -1.56, y0 + .4 + i * .08, 0, F, 0, 'lameN') for i in range(3)]
+    L += [box(.5, .17, .44, -.62, y0 + .85, 0, N, .015, 'radiateurN')] + [box(.03, .05, .4, -.8 + i * .09, y0 + 1.01, 0, A, 0, 'ailetteN') for i in range(5)]
+    L += [cyl(.018, .34, -.1, y0 + .85, .14, N, 6, 0, 'matVent'), poutre((-.26, y0 + 1.15, .14), (.08, y0 + 1.15, .14), .02, .03, N, 'girouetteT'), box(.16, .13, .015, -.26, y0 + 1.09, .14, J, 0, 'aileron'), cyl(.035, .03, -1.2, y0 + .81, 0, N, 8, 0, 'piedFeu'), sphere(.05, -1.2, y0 + .86, 0, 'rouge', 8, 5, 'feuN')]
+    lot(L, t, 'nacelleP')
+    r = vide('Rotor', 1.02, ya, 0); R = [sphere(.3, 1.08, ya, 0, C, 16, 10, 'moyeuE', (1.25, 1, 1)), cyl(.31, .09, .76, ya, 0, N, 20, 0, 'bagueMoyeu', 'x')]
+    for i in range(3):
+        a = i * 2 * pi / 3; ca, sa = math.cos(a), math.sin(a); R += [tube([(1.06, ya + .2 * ca, .2 * sa), (1.06, ya + .37 * ca, .37 * sa)], .13, N, 'piedPale'), tube([(1.06, ya + .31 * ca, .31 * sa), (1.06, ya + .35 * ca, .35 * sa)], .15, A, 'bridePale')] + pale_e(2.6, .3, 1.06, a, ya, n=7)
+    lot(R, r, 'rotorP'); enfant(r, t)
+    # D. pied : transformateur à ailettes, câble venu du mât, petit mât du réseau
+    gx, gz = 1.2, 1.25; box(.86, .07, .7, gx, B, gz, N, .01, 'chassisTr'); box(.52, .6, .42, gx, B + .06, gz, F, .02, 'transfo'); box(.6, .05, .5, gx, B + .64, gz, N, .01, 'couvTr')
+    for i in range(5):
+        for s in (-1, 1): box(.03, .42, .07, gx - .2 + i * .1, B + .13, gz + s * .24, N, 0, 'ailetteT')
+    box(.012, .16, .16, gx + .266, B + .36, gz, 'jaune', 0, 'plaqueT'); [bou(gx + .27, B + y, gz + z, .012) for y in (.12, .6) for z in (-.16, .16)]
+    mz = gz - .42; cyl(.1, .08, gx, B, mz, N, 12, 0, 'piedR'); cyl(.06, 2.2, gx, B, mz, F, 12, 0, 'matR'); box(.8, .07, .07, gx, B + 2.0, mz, N, 0, 'traverseMat'); cyl(.066, .1, gx, B + 1.2, mz, J, 12, 0, 'bagueR')
+    for k in (-1, 0, 1):
+        x1, x2 = gx + k * .17, gx + k * .32; cyl(.045, .2, x1, B + .68, gz, J, 8, 0, 'borne'); cyl(.06, .025, x1, B + .76, gz, J, 8, 0, 'jupeB')
+        if k: cyl(.045, .2, x2, B + 2.06, mz, J, 8, 0, 'isolMat'); cyl(.06, .025, x2, B + 2.14, mz, J, 8, 0, 'jupeI')
+        else: cyl(.03, .06, gx, B + 2.18, mz, A, 8, 0, 'teteR')
+        tube([(x1, B + .87, gz), (gx + k * .27, B + 1.5, gz - .1), (x2, B + 2.24, mz)], .014, N, 'cableMat')
+    conduite([(.3, .32, .3), (gx - .25, .32, gz - .28), (gx - .25, .32, gz - .2)], .05, N, 'cableSol')
+
+
 MODELES = {
+    'eolienne': (n_eolienne, dict(taille=2048, relief=True)),
     'eolienne-bloc': (n_eolienne_bloc, dict(taille=1024)),
     'vapeur-bloc': (n_vapeur_bloc, dict(taille=1024)), 'vapeur': (n_vapeur, dict(taille=2048, relief=True)),
     'batteries': (n_batteries, dict(taille=2048, relief=True)), 'panneau': (n_panneau, dict(taille=1024)), 'solcoffret': (n_solcoffret, dict(taille=512)),

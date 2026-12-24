@@ -16,7 +16,18 @@ const B3DM={
     sc.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||/^(feu|cyan)/.test(m.name))return;
       // le corps (texture cuite) : ses matériaux ne diffèrent que par la brillance ; deux familles suffisent, métal et mat
       const k=m.map?['T',m.map.uuid,m.metalness>=.3,h(m.emissive),m.emissiveIntensity,m.side,m.transparent,m.opacity].join('|'):[m.type,m.name,h(m.color),h(m.emissive),m.emissiveIntensity,m.roughness,m.metalness,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading].join('|');
-      if(!this.MU.has(k))this.MU.set(k,m);o.material=this.MU.get(k)})},
+      if(!this.MU.has(k))this.MU.set(k,m);o.material=this.MU.get(k)});
+    const nom=Object.keys(B3D.sc).find(k=>B3D.sc[k]===sc);for(const g of this.SOUDE[nom]||[]){const n=sc.getObjectByName(g);if(n)this.souder(n,g!=='Verriere')}},
+  // 24/12 : pièces soudées en un seul maillage sur le modèle d'origine, donc une seule forme en mémoire pour toutes les copies.
+  // Vitres d'une verrière : redessinées une fois au lieu de quinze. Tête et rotor d'éolienne (on en pose beaucoup) : un dessin chacun
+  // au lieu d'un par matière ; ces pièces n'ont pas de texture, leur couleur passe dans les sommets (coul)
+  SOUDE:{eolienne:['nacelleP','rotorP'],geothermie:['Verriere'],fission:['Verriere']},
+  souder(n,coul){n.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(n.matrixWorld).invert(),L=[],P=[],N=[],U=[],C=[];n.traverse(q=>{if(q.isMesh)L.push(q)});if(L.length<2)return;
+    for(const q of L){const g=q.geometry.index?q.geometry.toNonIndexed():q.geometry.clone(),k=q.material.color;g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld));const a=g.attributes,c=a.position.count;
+      for(let i=0;i<c;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));U.push(a.uv?a.uv.getX(i):0,a.uv?a.uv.getY(i):0);C.push(k.r,k.g,k.b)}g.dispose()}
+    const g=new THREE.BufferGeometry(),F=(k,A,t)=>g.setAttribute(k,new THREE.Float32BufferAttribute(A,t));F('position',P,3);F('normal',N,3);F('uv',U,2);if(coul)F('color',C,3);
+    const mt=coul?this.MC=this.MC||new THREE.MeshStandardMaterial({name:'couleurs',vertexColors:true,roughness:.48,metalness:.08}):L[0].material;
+    L.forEach(q=>q.parent.remove(q));n.add(new THREE.Mesh(g,mt))},
   copie(nom){this.partage(B3D.sc[nom]);const s=B3D.sc[nom].clone(true);s.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
     if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
@@ -51,7 +62,7 @@ const B3DM={
       else if(a==='tourelle'){const ly=-(b.yaw||0)+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8)}
       else if(a==='bras'){if(b.work)n.rotation.y=Math.sin(t*1.3+v)*.8}
       // têtes d'éoliennes : toutes face au même vent, qui tourne lentement (retour du 13/12)
-      else if(a==='tete'){const W=.9+.7*Math.sin(t*.021)+.25*Math.sin(t*.057),ly=W+b.d*Math.PI/2;n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*2)}
+      else if(a==='tete'){const W=.9+.7*Math.sin(t*.021)+.25*Math.sin(t*.057),ly=W+(b.k==='wind'?0:b.d*Math.PI/2);n.rotation.y+=((ly-n.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*2)}
       else if(a==='grue')n.rotation.y=Math.sin(t*.25)*.52;
       else if(a==='manche'){const wf=typeof windF==='function'?windF():.6;n.rotation.y=-.6+.25*Math.sin(t*.7);n.rotation.z=-.5+wf*.42+.05*Math.sin(t*3.1)}
       else if(a==='coulisse'){if(b.work)n.position.y=v-.25*(.5+.5*Math.sin(t*2.2))}
