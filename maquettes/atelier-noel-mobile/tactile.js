@@ -68,7 +68,7 @@ const Tactile = (() => {
     <div id="t-tourne"><svg viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v7h-2V5H8v14h4v3H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 14h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-6z"/></svg>Tourne ton téléphone</div>`);
   const T = $('tact'), doigts = new Map();
   function poserCroix(x, y, dx = 0, dy = 0, on = true) { const c = $('t-croix'), l = Math.hypot(dx, dy), k = Math.min(1, RAY / (l || 1)); c.style.left = x + 'px'; c.style.top = y + 'px'; c.className = (on ? 'on' : '') + (croix && touches.ShiftLeft && cle !== 'remontes' ? ' court' : ''); c.firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
-  const reposCroix = () => poserCroix(92, innerHeight - 88, 0, 0, false);
+  const reposCroix = () => poserCroix(84, innerHeight - 76, 0, 0, false);
   T.addEventListener('pointerdown', e => {
     e.preventDefault(); if (etat !== 'jeu') return; Sons.demarrer(); const b = e.target.closest('button');
     if (b) { b.classList.add('app'); setTimeout(() => b.classList.remove('app'), 140); if (b.id === 't-pause') return void pause(); if (b.id === 't-lancer') { if (tenu) vibrer(10); lancer(); } else if (b.id === 't-saut') { saute = true; doigts.set(e.pointerId, { saut: true }); if (geste > 1) seLever(); } else { cible = recul ? null : viser0(); pouvoir(+b.dataset.i); vibrer(12); } return; }

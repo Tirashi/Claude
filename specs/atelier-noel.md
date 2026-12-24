@@ -53,7 +53,8 @@ Le même jeu, avec `tactile.js` et `tactile.css` par-dessus (`python3 outils/ate
 - **Image** : trois niveaux (Légère, Moyenne, Belle) et un choix automatique qui allège si l'on passe sous 42 images par seconde pendant 3 s. Relevé, La hotte, une pièce, triangles par image en moyenne : Belle 557 000, Moyenne 303 000, Légère 233 000.
 - **Mesures** : images par seconde toujours affichées, bilan complet dans la pause (à photographier).
 - À plusieurs (idée, pas programmé) : un téléphone rejoint avec le code, l'hôte reste un PC, car un téléphone en veille couperait la partie.
-- À savoir : fluidité, confort des pouces, taille des textes. Si l'essai plaît : passer `tactile.js` dans `atelier-noel/`, chargé seulement sur un écran tactile.
+- **Essai de l'utilisateur le 24/12** (Pixel 9a) : 60 images par seconde en qualité Moyenne, « ça tourne très bien », « plutôt agréable à jouer », paysage obligatoire approuvé ; textes trop grands : textes, panneaux et boutons réduits le 24/12, à juger.
+- Ensuite, si c'est validé : passer `tactile.js` dans `atelier-noel/`, chargé seulement sur un écran tactile.
 
 ## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).
