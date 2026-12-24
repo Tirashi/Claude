@@ -26,6 +26,7 @@ const { chromium } = require('playwright'), [, , CAS = 'pause', K = 'hotte'] = p
     const essai = async (t, sel) => { await p.waitForFunction(() => !document.getElementById('charge') || document.getElementById('charge').hidden); if (sel !== '#b-reprise') await p.evaluate(s => document.querySelector(s).click(), sel); else await p.click(sel); await p.waitForFunction("Atelier.e.etat==='jeu'", null, { timeout: 15000 }).catch(() => {}); await w(300); const v = await vue(); ok(`${nom}, ${t}`, await etat(p) === 'jeu' && v === avant, `${avant} → ${v}`); };
     await p.evaluate("pause(); document.getElementById('b-menu').click()"); await w(300); await essai('par l’accueil', '#b-reprise');
     await p.evaluate("pause(); document.getElementById('b-menu').click()"); await w(300); await essai('par la carte du mode', '#r-' + K);
+    await p.evaluate("pause(); document.getElementById('b-menu').click(); Net.role = 'invite'; Net.quitter()"); await w(400); ok('plus invité après avoir quitté', !await p.evaluate('Net.role')); await essai('après une partie à plusieurs', '#b-reprise');
     await p.reload(); await pret(p); await w(300); await essai('après rechargement', '#b-reprise');
     await p.goto('about:blank'); await p.goto('http://localhost:8799/atelier-noel/index.html'); await pret(p); await w(300); await essai('après avoir quitté en jeu', '#b-reprise'); await p.context().close();
   }

@@ -322,7 +322,8 @@ const Net = (() => {
   function quitter() {
     const enJeu = R.role === 'invite' && etat !== 'titre';
     if (essai) { essai.fini = true; clearInterval(essai.s); clearTimeout(essai.t); if (essai.L) essai.L.fermer(); essai = null; } if (R.hote) R.hote.dire({ t: 'adieu' }); else if (R.role === 'hote') tous({ t: 'adieu' }); eu = false; charge = false; if (veille) veille.release(); if (salon) { salon.fermer(); salon = null; }
-    { const l = [...R.autres.values()].map(A => { oter(A); if (A.b) monde.removeRigidBody(A.b); A.b = null; return A.lien; }).concat(R.hote).filter(Boolean); l.forEach(L => { L.mort = true; }); setTimeout(() => l.forEach(L => L.fermer()), 150); } R.autres.clear(); R.hote = null;   // un instant, pour que l'adieu parte R.role = null; R.moi = 0; R.nom = ''; R.ms = 0; R.sansGarde = false; glisse.clear(); if (horloge) { horloge.terminate(); horloge = null; } dit(''); panneau();
+    { const l = [...R.autres.values()].map(A => { oter(A); if (A.b) monde.removeRigidBody(A.b); A.b = null; return A.lien; }).concat(R.hote).filter(Boolean); l.forEach(L => { L.mort = true; }); setTimeout(() => l.forEach(L => L.fermer()), 150); } R.autres.clear(); R.hote = null;   // un instant, pour que l'adieu parte
+    R.role = null; R.moi = 0; R.nom = ''; R.ms = 0; R.sansGarde = false; glisse.clear(); if (horloge) { horloge.terminate(); horloge = null; } dit(''); panneau();
     if (enJeu) { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); }   // sans l'hôte, les jouets d'un invité n'ont plus de physique
   }
   addEventListener('pagehide', quitter);
