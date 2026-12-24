@@ -1,5 +1,6 @@
 // Extrait les personnages de la maquette « la fin » de L'atelier en pagaille : pièces, squelette et animations, couleurs lues dans la texture.
 // node outils/atelier-noel/persos.js <dossier du kit Mini Characters de Kenney> <sortie.js>
+// avec « - » à la place du dossier : seulement les personnages KayKit (maquette du vestiaire)
 // (les personnages KayKit viennent de bannieres/personnages.js : Kay Lousberg, CC0)
 // Sortie : window.PERSOS = { kay: {os, pieces, clips}, mini: {…} }. Lecture : maquettes/atelier-noel-fin/persos.js.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -22,18 +23,20 @@ function piece(m, os) {
 const clip = c => ({ n: c.name, d: r4(c.duration), t: c.tracks.filter(t => !/scale$/.test(t.name)).map(t => { const q = /quaternion$/.test(t.name); let T = Array.from(t.times), Vv = Array.from(t.values); const k = Vv.length / T.length;
   // piste immobile : une seule clé
   if (Vv.every((v, i) => Math.abs(v - Vv[i % k]) < 1e-4)) { T = [0]; Vv = Vv.slice(0, k); } return [t.name, T.map(v => Math.round(v * 1e3) / 1e3), Vv.map(v => Math.round(v * 1e4) / 1e4)]; }) });
+const KIT = ${kit !== '-'};
 window.extraire = async () => {
   const A = AVENTURIERS, kay = { pieces: {}, clips: [] };
-  for (const [p, l] of Object.entries({ Mage: ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight', 'Head'], Barbarian: ['Head'], Knight: ['Head'], Ranger: ['Head'], Rogue_Hooded: ['Head'] })) {
+  for (const [p, l] of Object.entries({ Mage: ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight', 'Head', 'Cape'], Barbarian: ['Head', 'BearHat'], Knight: ['Head'], Ranger: ['Head'], Rogue_Hooded: ['Head'] })) {
     const g = await lire(Uint8Array.from(atob(A.persos[p]), c => c.charCodeAt(0)).buffer); if (!kay.os) kay.os = squelette(g.scene);
     g.scene.traverse(m => { const s = m.isMesh && m.name.split('_').pop(); if (m.isMesh && l.includes(s)) kay.pieces[p + '_' + s] = piece(m, kay.os); }); }
   kay.clips = ['Idle_A', 'Walking_A', 'Running_A', 'Cheering', 'Melee_1H_Attack_Chop'].map(n => clip(A.clips.find(c => c.name === n)));
+  if (!KIT) return JSON.stringify({ kay });
   const mini = { pieces: {}, clips: [] };
   for (const p of ['male-a', 'male-b', 'female-a', 'female-b', 'female-c', 'male-e', 'male-g']) { const g = await charger('/kit/character-' + p + '.glb'); if (!mini.os) { mini.os = squelette(g.scene); mini.clips = ['idle', 'walk', 'sprint', 'emote-yes', 'holding-both', 'interact-right', 'pick-up', 'jump'].map(n => clip(g.animations.find(c => c.name === n))); }
     g.scene.traverse(m => { if (m.isMesh) mini.pieces[p + '_' + (/head/.test(m.name) ? 'tete' : 'corps')] = piece(m, mini.os); }); }
   return JSON.stringify({ kay, mini });
 };</script>`;
 const trouver = d => { for (const f of fs.readdirSync(d, { recursive: true })) if (path.basename(f) === 'character-male-a.glb') return path.dirname(path.join(d, f)); throw new Error('kit introuvable'); };
-const dk = trouver(kit), sv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(page); } fs.readFile(u.startsWith('/kit/') ? path.join(dk, path.normalize(u.slice(5))) : path.join(racine, path.normalize(u)), (e, b) => { r.writeHead(e ? 404 : 200); r.end(b); }); }).listen(0, async () => {
+const dk = kit === '-' ? '' : trouver(kit), sv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(page); } fs.readFile(u.startsWith('/kit/') ? path.join(dk, path.normalize(u.slice(5))) : path.join(racine, path.normalize(u)), (e, b) => { r.writeHead(e ? 404 : 200); r.end(b); }); }).listen(0, async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); await p.goto('http://localhost:' + sv.address().port); const j = await p.evaluate('extraire()');
   fs.writeFileSync(sortie, "/* Personnages de la maquette de la fin, fabriqués par outils/atelier-noel/persos.js : KayKit Adventurers et Character Animations (Kay Lousberg, CC0), Mini Characters (Kenney, CC0). */\nwindow.PERSOS=" + j + ';\n'); console.log(Math.round(j.length / 1024), 'Ko'); const o = JSON.parse(j); for (const k in o) console.log(k, o[k].os.map(a => a.n).join(' '), Object.entries(o[k].pieces).map(([n, v]) => n + ':' + (JSON.stringify(v).length / 1024 | 0)).join(' '), o[k].clips.map(c => c.n + ' ' + c.d + 's ' + (JSON.stringify(c).length / 1024 | 0) + 'Ko').join(', ')); await b.close(); sv.close(); });

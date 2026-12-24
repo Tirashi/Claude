@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, maquette du vestiaire et des menus
+Personnages KayKit retenus. Maquette jouable des nouveaux menus (Solo, Multijoueur, Vestiaire, Paramètres, Retour) et du vestiaire à miroir ([artefact](https://claude.ai/artifact/CX3s4eoEDoAhPb469TG5iz)), à juger ; détail dans [`atelier-noel.md`](atelier-noel.md).
+
 ## 24/12 : L'atelier en pagaille, maquette de la fin
 Maquette jouable (décor de l'atelier, chat, jouet doré, fin complète, trois styles de personnages à comparer ; [artefact](https://claude.ai/artifact/Pz79rCzK4oyP1gKTUyxeyy)), à juger ; détail dans [`atelier-noel.md`](atelier-noel.md).
 
