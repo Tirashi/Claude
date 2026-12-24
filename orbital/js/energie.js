@@ -144,10 +144,10 @@ if(window.FUSEE){
   updHud=(f=>function(){f.apply(this,arguments);if(S.tool==='pompe'&&S.hover&&typeof anchor==='function'){const a=anchor('pompe',S.hover,0),r=pompeDir(a.x,a.y,3,3);if(r.n>0)S.rot=r.d}if(S.tool==='cond'&&!dragC)S.cprev=S.hover?condPath(S.hover.x,S.hover.y,S.hover.x,S.hover.y):null;else if(S.tool!=='cond')S.cprev=null})(updHud);
 
   // ---- fiches ----
-  RINSP.pompe=(b,L)=>{const r=S.eauN&&S.eauN.lien.get(b),reliees=r>=0?S.b.filter(q=>q.k==='vapeur'&&S.eauN.lien.get(q)===r).length:0;
-    let h=L('Débit',Math.round(b.eauD||0)+' / '+EN.pompe.eau+' eau / min',b.eauQ>0?'ok':'bad')+L('Conduite',r>=0?'reliée':'aucune',r>=0?'ok':'bad')+L('Centrales reliées',reliees);
+  RINSP.pompe=(b,L)=>{const r=S.eauN&&S.eauN.lien.get(b),reliees=r>=0?S.b.filter(q=>['vapeur','enrich','fission','fusion'].includes(q.k)&&S.eauN.lien.get(q)===r).length:0;// 24/12 : tout ce qui boit de l'eau, pas seulement la vapeur
+    let h=L('Débit',Math.round(b.eauD||0)+' / '+EN.pompe.eau+' eau / min',b.eauQ>0?'ok':'bad')+L('Conduite',r>=0?'reliée':'aucune',r>=0?'ok':'bad')+L('Bâtiments alimentés',reliees);
     h+=`<div class="st ${b.work?'ok':'bad'}">${!b.cov?'Pas de courant : poteau à moins de 7 cases':r<0?'Pose une conduite qui touche la pompe':!reliees?'Rien ne boit au bout de la conduite':S.pw.r<.999?'Courant faible : elle pompe moins':'Pompe'}</div>`;
-    return h+`<div class="tip">Une pompe donne ${EN.pompe.eau} d'eau par minute : de quoi faire tourner ${EN.pompe.eau/EN.vapeur.eau} centrales à vapeur. La conduite peut passer sous les tapis et les poteaux.</div>`};
+    return h+`<div class="tip">Une pompe donne ${EN.pompe.eau} d'eau par minute : de quoi refroidir une centrale à fission ; il en faut deux pour une centrale à fusion. La conduite peut passer sous les tapis et les poteaux.</div>`};
   RINSP.solaire=(b,L)=>{const n=solN(b.fw,b.fh),on=S.on&&S.on.has(b);return L('Taille',b.fw+' × '+b.fh+' cases')+L('Panneaux',n)+L('Puissance',n*EN.sol.kw+' kW')+
     `<div class="st ${on?'ok':'bad'}">${on?'Relié au réseau':'Pas relié : un poteau à moins de 12 cases de son bord'}</div><div class="tip">Le solaire ne brûle rien et trahit peu l'usine, mais il prend de la place : ${EN.sol.kw} kW pour 6 cases.</div>`};
 

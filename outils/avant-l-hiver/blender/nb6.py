@@ -4365,7 +4365,50 @@ def n_eolienne():
     conduite([(.3, .32, .3), (gx - .25, .32, gz - .28), (gx - .25, .32, gz - .2)], .05, N, 'cableSol')
 
 
+PO_YC, PO_Z = .46, .44        # pompe : axe de la sortie (hauteur des conduites du jeu), écart des deux pompes
+def n_pompe_bloc():
+    """station de prise d'eau (3 × 3), ébauche : mer (-x) -> tuyau de prise -> bassin -> tamis rotatif -> deux pompes verticales plongées dans l'eau propre
+       -> collecteur -> vanne -> bride de sortie (+x). Vides : TamisP (tourne autour de z), ArbreP0 et ArbreP1 (autour de y, même forme : un seul dessin)"""
+    B = socleC(2.86, 2.86); C, F, N, A, J, M = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune', 'bleu'; lot = _lotM; pi = math.pi; PAL.update(eauP=('#3fb2d6', .12, 0))
+    # A. bassin : quatre murs bas, l'eau presque au niveau du sol
+    x0, x1, zb, h, e = -1.38, .08, 1.02, .34, .1; xm = (x0 + x1) / 2; L = x1 - x0
+    for v in (-1, 1): box(L, h, e, xm, B, v * (zb - e / 2), F, .015, 'murB')
+    for x in (x0 + e / 2, x1 - e / 2): box(e, h - .004, 2 * zb - 2 * e, x, B, 0, F, .015, 'murB')
+    box(L - 2 * e, .17, 2 * zb - 2 * e, xm, B, 0, 'eauP', 0, 'eauB')
+    # B. prise d'eau : bride à l'arrière, côté mer
+    cyl(.17, .2, -1.34, B + .17, 0, N, 18, 0, 'prise', 'x'); cyl(.22, .05, -1.4, B + .17, 0, M, 18, 0, 'bridePrise', 'x')
+    # C. tamis rotatif à demi plongé, ses paliers sur les murs, son motoréducteur
+    tx, ty, r = -.99, B + .38, .27; t = vide('TamisP', tx, ty, 0); zl = zb - e - .06
+    O = [cyl(r - .03, 2 * zl - .06, tx, ty, -zl + .03, N, 20, 0, 'tambourT', 'z')] + [cyl(r + .02, .05, tx, ty, z, M, 20, 0, 'jante', 'z') for z in (-zl, zl - .05)]
+    for k in range(10): a = k * pi / 5; O.append(poutre((tx + r * math.cos(a), ty + r * math.sin(a), -zl + .04), (tx + r * math.cos(a), ty + r * math.sin(a), zl - .04), .035, .035, A, 'barreT'))
+    lot(O, t, 'tamis')
+    for v in (-1, 1): box(.22, .16, .14, tx, B + h - .004, v * (zb - .05), N, .01, 'palierT')
+    cyl(.045, 2 * zb + .1, tx, ty, -zb + .02, A, 12, 0, 'axeT', 'z'); box(.26, .3, .2, tx, B + .2, zb + .16, C, .02, 'reducteur'); box(.2, .2, .16, tx, B, zb + .16, N, 0, 'piedRed'); cyl(.09, .26, tx + .13, ty, zb + .16, M, 14, 0, 'moteurT', 'x')
+    # D. dalle au-dessus de l'eau propre, deux pompes verticales
+    px = -.16; box(.46, .07, 2 * zb - .06, px, B + h, 0, N, .01, 'dalleP')
+    for i, z in enumerate((-PO_Z, PO_Z)):
+        cyl(.12, h - .02, px, B + .03, z, A, 16, 0, 'colonne'); y = B + h + .07
+        cyl(.22, .06, px, y, z, N, 20, 0, 'semelle'); cyl(.17, .34, px, y + .06, z, M, 20, .015, 'corpsP'); cyl(.2, .05, px, y + .4, z, N, 20, 0, 'brideP')
+        for k in range(3): a = k * 2 * pi / 3 + pi / 3; box(.05, .22, .05, px + .15 * math.cos(a), y + .45, z + .15 * math.sin(a), N, 0, 'montantL')
+        v = vide('ArbreP%d' % i, px, y + .45, z); lot([cyl(.04, .22, px, y + .45, z, A, 12, 0, 'arbreP'), cyl(.09, .07, px, y + .52, z, J, 6, 0, 'accouplement')], v, 'arbreT')
+        cyl(.2, .05, px, y + .67, z, N, 20, 0, 'platineM'); cyl(.19, .56, px, y + .72, z, C, 20, .02, 'moteurP'); cyl(.2, .09, px, y + 1.28, z, M, 20, .015, 'capotM')
+        for k in range(8): a = (k + .5) * pi / 4; box(.03, .44, .03, px + .19 * math.cos(a), y + .78, z + .19 * math.sin(a), F, 0, 'ailetteM')
+        box(.14, .16, .1, px, y + .92, z + .22 * (1 if i else -1), N, .01, 'boiteB')
+        # refoulement : sort du corps, passe le clapet, descend au collecteur
+        yr = y + .23; tube(arrondi([(px + .12, yr, z), (.6, yr, z), (.6, PO_YC, z)], .12), .085, A, 'refoulement'); cyl(.13, .14, .2, yr, z, M, 16, 0, 'clapet', 'x')
+    # E. collecteur, vanne à volant, bride de sortie au bord
+    cyl(.12, 2 * PO_Z + .3, .6, PO_YC, -PO_Z - .15, A, 18, 0, 'collecteur', 'z'); [cyl(.15, .05, .6, PO_YC, z, M, 18, 0, 'brideC', 'z') for z in (-PO_Z - .19, PO_Z + .14)]
+    cyl(.12, .76, .64, PO_YC, 0, A, 18, 0, 'sortie', 'x'); cyl(.17, .16, .9, PO_YC, 0, M, 18, .01, 'vanne', 'x'); cyl(.025, .3, .98, PO_YC + .14, 0, N, 8, 0, 'tigeV'); tore(.13, .02, .98, PO_YC + .43, 0, 'orange', 18, 6, 'volantP'); box(.24, .025, .03, .98, PO_YC + .42, 0, 'orange', 0, 'rayonV')
+    cyl(.18, .05, 1.38, PO_YC, 0, M, 18, 0, 'brideS', 'x')
+    for x, z in ((.6, -.3), (.6, .3), (1.2, 0)): box(.16, PO_YC - B - .1, .12, x, B, z, N, 0, 'support')
+    # F. coffret de commande et son chemin de câbles vers les moteurs
+    box(.44, .78, .26, .72, B, 1.08, C, .02, 'coffret'); box(.48, .05, .3, .72, B + .78, 1.08, N, .01, 'toitC'); box(.3, .2, .02, .72, B + .46, 1.215, 'cyan', 0, 'ecranC')
+    box(.42, .05, .1, .3, B, 1.16, N, 0, 'cheminC'); poutre((.13, B, 1.16), (.13, B + h + .09, 1.16), .044, .08, N, 'cheminC'); box(.1, .05, 1.92, .13, B + h + .07, .25, N, 0, 'cheminC')
+    for z in (PO_Z, -PO_Z): q = z + (.27 if z > 0 else -.27); tube([(.13, B + h + .1, q), (.1, B + h + .5, q), (px + .04, B + h + 1.0, q - (.02 if z > 0 else -.02))], .022, N, 'cableM')
+
+
 MODELES = {
+    'pompe-bloc': (n_pompe_bloc, dict(taille=1024)),
     'eolienne': (n_eolienne, dict(taille=2048, relief=True)),
     'eolienne-bloc': (n_eolienne_bloc, dict(taille=1024)),
     'vapeur-bloc': (n_vapeur_bloc, dict(taille=1024)), 'vapeur': (n_vapeur, dict(taille=2048, relief=True)),
