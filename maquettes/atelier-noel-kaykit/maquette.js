@@ -4,7 +4,10 @@
   window.ESSAI = 1; REGLES.hotte.n = 5;                     // moins de jouets : la maquette juge le décor
   const Y = Math.PI, VUES = [   // nom, x, z, yaw, pitch
     ["L'atelier : devant le feu", 0, 2.9, 0, -.1], ["L'atelier : les lutins à l'établi", 6.0, 2.75, Y - 1.25, -.16], ["L'atelier : le sapin", -1.6, 1.4, Y - .95, -.12], ["L'atelier : le père Noël au coin du feu", .55, -1.5, .84, -.1], ["L'atelier : les lits des lutins", 3.7, -1.5, -.82, -.12], ["L'atelier : le coin bois", -1.2, -.6, 1.95, -.1],
-    ['La cuisine : les fourneaux', 11.6, 1.2, Y - .52, -.1], ['La cuisine : le frigo et les légumes', 15.0, 1.4, Y + .35, -.1], ['La cuisine : le coin repas', 15.6, -.2, Y + 1.15, -.16], ['La cuisine : la cheminée', 13.3, 2.4, 0, -.06], ['La cuisine : le four à pain', 13.3, -1.2, -.72, -.1]];
+    ['La cuisine : les fourneaux', 11.6, 1.2, Y - .52, -.1], ['La cuisine : le frigo et les légumes', 15.0, 1.4, Y + .35, -.1], ['La cuisine : le coin repas', 15.6, -.2, Y + 1.15, -.16], ['La cuisine : la cheminée', 13.3, 2.4, 0, -.06], ['La cuisine : le four à pain', 13.3, -1.2, -.72, -.1],
+    // le port et le garage sont retournés d'un demi-tour : cheminée au fond, de l'autre côté
+    ...[['Le port : devant le feu', 0, 2.9, 0, -.1], ['Le port : le chantier naval', -.9, 1.7, Y - .75, -.12], ['Le port : la barque et le phare', .3, 1.6, Y + 1.02, -.12]].map(([n, x, z, a, p]) => [n, -x, 10.3 - z, a + Y, p]),
+    ...[['Le garage : devant le feu', 0, 2.9, 0, -.1], ['Le garage : la voiture', -.6, .4, Y - .7, -.14], ["Le garage : l'établi et le robot", 1.2, .6, Y + .75, -.12]].map(([n, x, z, a, p]) => [n, 13.3 - x, 10.3 - z, a + Y, p])];
   let kay = true, v = 0, marche = false; const mq = $('mq'), h = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
   function style(k) { kay = k; S.forEach(D => D.style && D.style(k)); bA.className = k ? '' : 'sel'; bB.className = k ? 'sel' : ''; bA.setAttribute('aria-pressed', !k); bB.setAttribute('aria-pressed', k); }
   /* les pièces ont leur centre à X0, Z0 ; les vues de l'atelier sont données par rapport au sien, celles de la cuisine par rapport à x = X0 de l'atelier */

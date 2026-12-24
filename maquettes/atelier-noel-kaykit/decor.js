@@ -18,7 +18,7 @@ function construireSalle(i, grande, solideMonde) {
   const s0 = !grande ? 1 : (ix ? 1 : -1) * cs;           // côté du mur extérieur (dans le repère de la pièce)
   const racine = new THREE.Scene(), scene = new THREE.Group(); racine.add(scene); scene.position.set(X0, 0, Z0); scene.rotation.y = rot; scene.updateMatrixWorld(true);
   const solide = (a, b, c, x, y, z, ry = 0) => { const k = solideMonde(a, b, c, X0 + cs * x, y, Z0 + cs * z, ry + rot); if (pl === avant) corps.avant.push(k); else if (pl === apres) corps.apres.push(k); return k; };
-  const deux = grande && i < 2, commun = [], avant = [], apres = [], corps = { avant: [], apres: [] };
+  const deux = grande, commun = [], avant = [], apres = [], corps = { avant: [], apres: [] };
   const D = { i, scene: racine, X0, Z0, anim: [], etageres: [], lampes: [0, 0, 0, 0], portes: [], ombres: true, grande };
   let pl = commun;                                       // pièces fixes à fusionner
   const fixe = f => { const q = pl; pl = commun; f(); pl = q; }, vieux = f => { if (!deux) return f(); pl = avant; f(); pl = commun; };   // solides communs aux deux lots ; pièces propres à l'ancien décor

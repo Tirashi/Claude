@@ -1,5 +1,6 @@
-/* Les meubles et les personnages KayKit des deux premières pièces. Repère de la pièce : x vers la droite, z vers la porte (z = 5), cheminée au fond (z = -5). */
+/* Les meubles et les personnages KayKit des quatre pièces. Repère de la pièce : x vers la droite, z vers la porte (z = 5), cheminée au fond (z = -5). */
 'use strict';
+const VOITURE = .6;
 function meubler(D, i, { boite, solide, scene, pousser }) {
   D.extra = [];
   const ech = s => Array.isArray(s) ? s : [s, s, s];
@@ -14,7 +15,7 @@ function meubler(D, i, { boite, solide, scene, pousser }) {
   /* le manteau de la cheminée, dans les deux pièces */
   const mante = l => { for (const [n, x, s, ry = 0, dy = 0] of l) M(n, x, D.mante + dy, -F + .94, s, ry); for (const [x, y] of [[-1.08, .66], [1.08, .66]]) pousser([modele('sock-red').clone().scale(.95, .95, .95), null, x, D.mante - y - .1, -F + 1.16, 0, 0, 0]); M('wreath', 0, 2.62, -F + .84, .62); };
   /* un personnage du bundle : sa pièce l'anime, et il bloque le passage */
-  const perso = (n, geste, x, z, ry, e = .8, y = 0) => { const f = figurant(n, geste, e); f.g.position.set(x, y, z); f.g.rotation.y = ry; scene.add(f.g); D.extra.push(f.g); D.anim.push((t, dt) => { if (f.g.visible) f.maj(dt); }); solide(.24, .7, .24, x, .7, z); return f; };
+  const perso = (n, geste, x, z, ry, e = .8, y = 0, outil) => { const f = figurant(n, geste, e); if (outil) f.tenir(outil); f.g.position.set(x, y, z); f.g.rotation.y = ry; scene.add(f.g); D.extra.push(f.g); D.anim.push((t, dt) => { if (f.g.visible) f.maj(dt); }); solide(.24, .7, .24, x, .7, z); return f; };
   // le sapin dans son coin, avec ses cadeaux
   const cadeaux = (X, Z, l) => { for (const [n, x, z, s, ry] of l) M(n, X + x, n.includes('sphere') ? .31 * s : 0, Z + z, s, ry, true); };
 
@@ -35,7 +36,7 @@ function meubler(D, i, { boite, solide, scene, pousser }) {
     M('banner_patternC_green', LX + .22, .38, 1.3, .58, -Q); M('lamp_standing', LX - .42, 0, .78, .68, 0, true); M('Textiles_Stack_Large_Colored', LX - .5, 0, 1.55, .5, .2, true);
     // l'établi et son mur d'outils
     const X = 3.35, H = .8, z = F - .62; M('Toy_Workbench_decorated', X - 1.08, 0, z, [.7, .8, .7], PI, true); M('Toy_Workbench', X + 1.08, 0, z, [.7, .8, .7], PI, true);
-    perso('Helper_A', 'Hammering', X - 1.0, F - 1.66, .65); perso('Helper_B', 'Working_A', X + 1.05, F - 1.66, .8);
+    perso('Helper_A', 'Hammering', X - 1.0, F - 1.66, .65, .8, 0, 'hammer'); perso('Helper_B', 'Working_A', X + 1.05, F - 1.66, .8);
     boite(2.9, 1.16, .05, '#c98345', X, 1.84, F - .03); for (const a of [-1, 1]) { boite(.08, 1.28, .09, '#7d4526', X + a * 1.48, 1.84, F - .04); boite(3.04, .08, .09, '#7d4526', X, 1.84 + a * .6, F - .04); }
     [['saw', .52, 2.14, .62, 0, -.08], ['hammer', -.02, 2.08, .5], ['mallet', -.36, 2.06, .5], ['wrench_A', -.66, 2.16, .55], ['wrench_B', -.84, 2.16, .55], ['scissors', -1.1, 2.12, .42], ['screwdriver_A_long_color', 1.24, 1.5, .5], ['screwdriver_B_long_color', 1.1, 1.5, .5], ['chisel', .96, 1.5, .46], ['file', .82, 1.5, .48], ['handdrill', .48, 1.62, .42], ['drafting_compass', .1, 1.66, .48], ['tongs', -.24, 1.62, .42], ['magnifying_glass', -.56, 1.5, .5], ['pencil_A_long', -.82, 1.56, .5], ['pencil_B_long', -.92, 1.56, .5], ['rope_bundle_A', -1.16, 1.55, .34, Q]].forEach(([n, x, y, s, rx = 0, rz = 0]) => { M(n, X + x, y, F - .11, s, PI, false, rx, rz); if (n !== 'rope_bundle_A') boite(.05, .02, .06, '#5a626c', X + x, y + .16 * s, F - .07); });
     const T = (n, x, dz, s, ry = 0, dy = 0, rx = 0, rz = 0) => M(n, X + 1.08 + x, H + .002 + dy, z + dz, s, ry, false, rx, rz);
@@ -47,6 +48,45 @@ function meubler(D, i, { boite, solide, scene, pousser }) {
     perso('ToySoldier', 'Idle_A', -1.3, F - 1.55, PI + .25);
     M('christmas_tree_decorated', -5.35, 0, 3.85, .66, .4); solide(.45, 1.3, .45, -5.35, 1.3, 3.85);
     cadeaux(-5.35, 3.85, [['present_D_green', 1.1, .1, .5, .3], ['present_C_yellow', .95, -.55, .62, -.4], ['present_A_red', 1.35, .62, .66, .2], ['present_B_blue', .35, -1.1, .6, .5], ['present_sphere_A_yellow', .72, -1.0, .62, 0], ['present_E_white', -.35, -1.2, .6, .1], ['present_sphere_B_blue', 1.6, -.2, .5, 0]]);
+    return null;
+  }
+
+  if (i === 2) {   /* ---------- le port ---------- fenêtre à droite, porte du garage à gauche */
+    mante([['candle_triple', -1.25, .32], ['bottle_B_brown', -.95, .3], ['coin_stack_medium', -.55, .28], ['ship_red_accent', 0, .24, Q], ['compass_base', .5, .5, 0, .07], ['bottle_A_labeled_green', .85, .32], ['candle_lit', 1.15, .3]]);
+    // de part et d'autre du feu : le chevalier et le trésor
+    perso('Paladin_with_Helmet', 'Idle_A', -1.95, -4.2, .25); M('sword_shield', -1.98, 2.2, -F + .05, .5);
+    M('chest_large_gold', 1.95, 0, -F + .55, .52, -.1, true); M('coin_stack_large', 2.0, 0, -3.72, .38, .5, true); M('coin_stack_medium', 1.55, 0, -3.5, .3, 1); M('sword_shield_gold', 1.98, 2.2, -F + .05, .5);
+    // coins du fond : tonneaux, caisses de cargaison
+    M('barrel_small_stack', -LX + .5, 0, -3.5, .62, Q, true); M('crates_stacked', LX - .75, 0, -3.5, .56, -.2, true);
+    // le chantier naval : un navire sur son établi, ses plans et ses outils
+    const X = -3.5, z = F - .72, H = .78; M('table_long', X, 0, z, [.62, H, .72], Q, true); M('ship_red_accent', X - .1, H, z, .82, Q); M('hammer', X + 1.1, H + .05, z - .15, .4, .6, false, Q); M('map_rolled', X + 1.15, H + .06, z + .2, .5, .5);
+    M('Wood_Planks_Stack_Medium', X - .5, 0, z - 1.02, .4, .1, true); M('bucket_metal', X + .75, 0, z - .95, .34, .5, true); boite(1.5, 1.0, .05, '#c98345', X, 2.05, F - .03); M('map', X, 2.05, F - .06, .68, 0, false, -Q, 0);
+    // le port de pêche : barque, phare, ancre et pêcheur
+    M('lighthouse', LX - .75, 0, F - .8, .5, PI, true); M('boat', 3.55, 0, F - .75, [3.6, 4.4, 4.2], Q, true); M('anchor', 1.75, .12, F - .16, 4.2, PI, false, .12); M('barrel_small', 1.42, 0, F - .5, .55, 0, true);
+    perso('Hiker', 'Fishing_Idle', 4.5, 2.2, .95, .8, 0, 'fishing_rod'); M('Food_Barrel_Fish', LX - .55, 0, 1.55, .5, .4, true); M('fishing_tacklebox', 3.4, 0, 2.7, .6, .9, true);
+    M('chain_hanging_B', LX - .12, 2.75, 1.0, .5, Q);
+    // mur du garage
+    M('crate_large_decorated', -LX + .45, 0, 1.1, .5, Q, true); M('banner_patternA_red', -LX - .15, .75, 1.1, .5, Q); M('keg', -1.55, 0, F - .5, .42, PI, true); M('lantern', -1.55, .86, F - .5, .4, .5);
+    return null;
+  }
+
+  if (i === 3) {   /* ---------- le garage ---------- fenêtre à gauche, porte du port à droite */
+    mante([['car_taxi', -1.1, .55, .5, .03], ['Parts_Cog', -.72, .6, 0, .12], ['car_police', -.35, .55, -.4, .03], ['trafficlight_A', 0, .5], ['car_sedan', .4, .55, .5, .03], ['bicycle_helmet', .8, .24, .3, .02], ['cone', 1.18, .3]]);
+    // le feu : borne d'arcade et réserve
+    M('arcademachine_A', -1.98, 0, -4.45, .66, .12, true); M('toolcart_tall', 1.95, 0, -4.45, .82, 0, true); M('fire_extinguisher', 1.5, 0, -3.85, .55, -.4, true);
+    // coins du fond : bidons, pièces détachées
+    M('Fuel_A_Barrels', -LX + .62, 0, -3.5, .62, 0, true); M('Parts_Pile_Medium', LX - .55, 0, -3.5, .75, -Q, true);
+    // la voiture au garage, son pilote et son mécano
+    M('car', -3.6, 0, F - 1.0, VOITURE, Q); solide(1.42, .8, .82, -3.6, .8, F - 1.0); M('cone', -2.35, 0, F - 2.1, .5, 0, true); M('cone', -5.5, 0, F - 2.05, .5, 0, true); M('Fuel_B_Jerrycan', -5.75, 0, 2.05, .62, .6, true);
+    perso('Driver', 'Waving', -1.62, 3.55, PI + .1); perso('Engineer', 'Working_A', -4.4, 2.6, .25, .8, 0, 'wrench_A');
+    // l'établi du mécanicien et son mur d'outils
+    const X = 3.1, H = .8, z = F - .55; M('table_long', X, 0, z, [.62, H, .62], Q, true); boite(2.4, 1.0, .05, '#6f7fa0', X, 1.75, F - .03); for (const a of [-1, 1]) { boite(.07, 1.1, .08, '#8a4a35', X + a * 1.2, 1.75, F - .04); boite(2.46, .07, .08, '#8a4a35', X, 1.75 + a * .52, F - .04); }
+    [['wrench_A', .9, .62], ['wrench_B', .62, .62], ['hammer', .3, .55], ['saw', -.2, .6], ['handdrill', -.62, .46], ['screwdriver_A_long_color', -.88, .55], ['screwdriver_B_long_color', -1.03, .55]].forEach(([n, x, s]) => { M(n, X + x, 1.8, F - .11, s, PI); boite(.05, .02, .06, '#5a626c', X + x, 1.8 + .16 * s, F - .07); });
+    const T = (n, x, dz, s, ry = 0, dy = 0, rx = 0) => M(n, X + x, H + dy, z + dz, s, ry, false, rx); T('anvil', .85, 0, .4, .3); T('blueprint', 0, -.02, .5, PI); T('wrench_B', .35, -.12, .45, 1, .03, Q); T('Parts_Cog', -.5, .05, .5, 0, .04, Q); T('car_hatchback', -.85, 0, .75, .6, .05);
+    M('toolcart', 1.45, 0, F - .55, .8, PI, true); M('bicycle', 4.75, .37, F - .42, .72, Q); solide(.6, .4, .2, 4.75, .4, F - .42);
+    // la borne du robot
+    M('Robot_ChargingStation', LX - .7, 0, .95 + .12, .72, -Q, true); perso('Robot_One', 'Idle_B', LX - 1.0, 1.07, -Q, .72, .1); M('skateboard_B', LX - 1.15, .16, 1.75 + .1, .62, .2);
+    M('banner_patternC_green', -LX - .15, .75, 1.1, .5, Q); M('barrel_small', -LX + .5, 0, 1.1, .6, 0, true); M('lantern', -LX + .5, .62, 1.1, .42, .4);
     return null;
   }
 
@@ -71,6 +111,6 @@ function meubler(D, i, { boite, solide, scene, pousser }) {
   M('barrel_large', -LX + .55, 0, -3.72, .5, 0, true); M('barrel_small', -LX + .5, 0, -2.98, .6, 0, true); M('crate_buns', LX - .55, 0, -3.72, .42, -Q, true); M('crate_cheese', LX - .55, .33, -3.72, .42, -Q + .1, true); M('crate_onions', LX - .5, 0, -2.98, .36, -Q, true);
   // murs de côté
   M('cabinet_small_decorated', -LX + .4, 0, 1.0, .72, Q, true); cadre2('pictureframe_large_A', -LX, 1.95, 1.0, .62, Q, '#f3e2c0', tarte); M('chair_stool', -LX + .42, 0, 1.72, .72, 0, true);
-  M('cactus_medium_A', LX - .38, 0, .95, .62, 0, true); M('shelf_B_large_decorated', LX, 1.75, 1.0, .6, -Q); M('banner_patternA_red', -LX - .2, .55, -3.4, .5, Q);
+  M('cactus_medium_A', LX - .38, 0, .95, .62, 0, true); M('shelf_B_large_decorated', LX, 1.75, 1.0, .6, -Q); M('banner_patternA_red', -LX - .15, .55, -3.4, .5, Q);
   M('wreath', 1.68, 2.2, F - .1, .5, PI);
 }

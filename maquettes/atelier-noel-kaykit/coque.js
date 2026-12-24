@@ -6,8 +6,8 @@ function coque(D, i, K, { boite, pousser, scene, W, HE }) {
   const E = (n, x, y, z, w, h, d, ry = 0, rx = 0) => { const g = modele('k:' + n).clone(); g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(w / s.x, h / s.y, d / s.z); pousser([g, null, x, y, z, rx, ry, 0]); };
   const repere = (x, z, ry) => { const u = Math.cos(ry), v = Math.sin(ry); return (n, a, y, b, w, h, d, t = 0) => E(n, x + a * u + b * v, y, z - a * v + b * u, w, h, d, ry + t); };
 
-  // sol : parquet dans l'atelier, tomettes dans la cuisine
-  if (i === 0) for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const w = (2 * LX + EM) / 4, d = (2 * LZ + EM) / 3; E('floor_wood_large_dark', (a - 1.5) * w, -.1, (b - 1) * d, w, .1, d); }
+  // sol : parquet dans l'atelier et le port, tomettes dans la cuisine, dalles dans le garage
+  if (i !== 1) for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const w = (2 * LX + EM) / 4, d = (2 * LZ + EM) / 3; E(['floor_wood_large_dark', '', 'floor_wood_large', 'floor_tile_large'][i], (a - 1.5) * w, -.1, (b - 1) * d, w, .1, d); }
   else for (let a = 0; a < 8; a++) for (let b = 0; b < 6; b++) { const w = (2 * LX + EM) / 8, d = (2 * LZ + EM) / 6; E('floor_kitchen_styleB', (a - 3.5) * w, -.1, (b - 2.5) * d, w, .1, d); }
 
   // étagères : la bibliothèque du pack, étages déplacés à la hauteur des casiers
@@ -15,7 +15,7 @@ function coque(D, i, K, { boite, pousser, scene, W, HE }) {
     const u = Math.sin(ry), v = Math.cos(ry); boite(W - .06, HE - .04, .03, '#6f3f30', x + .02 * u, HE / 2, z + .02 * v, ry); }
 
   // fenêtres à rideaux et encadrements de porte
-  for (const [x, z, ry] of K.fenetres) repere(x, z, ry)(i ? 'fenetre_verte' : 'fenetre_rouge', 0, .97, .03, 2.06, 1.7, .62);
+  for (const [x, z, ry] of K.fenetres) repere(x, z, ry)(['fenetre_rouge', 'fenetre_verte', 'fenetre_bleue', 'fenetre_rouge'][i], 0, .97, .03, 2.06, 1.7, .62);
   for (const [x, z, ry] of K.portes) { const P = repere(x, z, ry); for (const a of [-1, 1]) P('post', a * .95, 0, .02, .2, 2.6, .24); P('scaffold_beam_wall', 0, 2.5, .03, 2.34, .2, .27); }
 
   // charpente : poteaux, poutres au plafond, consoles sous la corniche du train

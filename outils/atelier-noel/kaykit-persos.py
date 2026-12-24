@@ -5,8 +5,8 @@ import sys, os, re, json, struct, base64, glob, io
 import numpy as np
 from PIL import Image
 src, sortie = sys.argv[1], sys.argv[2]; R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PERSOS = 'Helper_A Helper_B ToySoldier Lorekeeper Protagonist_A Protagonist_B Hiker Witch Animatronic_Normal Robot_One Clown MagicalGirl Superhero SpaceRanger Farmer_A MonsterCostume Engineer Ninja'.split()
-GESTES = {'Simulation': ['Sit_Chair_Idle'], 'Tools': ['Hammering', 'Working_A', 'Sawing'], 'General': ['Idle_B']}
+PERSOS = 'Helper_A Helper_B ToySoldier Lorekeeper Protagonist_A Protagonist_B Hiker Witch Animatronic_Normal Robot_One Clown MagicalGirl Superhero SpaceRanger Farmer_A MonsterCostume Engineer Ninja Paladin_with_Helmet Driver'.split()
+GESTES = {'Simulation': ['Sit_Chair_Idle'], 'Tools': ['Hammering', 'Working_A', 'Fishing_Idle'], 'General': ['Idle_B']}
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); K = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']; OS = [o['n'] for o in K['os']]
 T = {5126: ('<f4', 4), 5123: ('<u2', 2), 5125: ('<u4', 4), 5121: ('u1', 1), 5120: ('i1', 1), 5122: ('<i2', 2)}; DIM = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 propre = lambda n: re.sub(r'[\[\].:/]', '', n.replace(' ', '_')); b64 = lambda a: base64.b64encode(a.tobytes()).decode()
