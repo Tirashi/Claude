@@ -1,7 +1,7 @@
 'use strict';
 /* palier3.js : le contenu du palier 3, « Tour » : acier, poutres, silicium, semi-conducteurs, fioles III, pylônes. Et les phases de l'ascenseur, tous paliers confondus :
    P.phase = {no: phases déjà livrées (0, 1, 2), livre: pièces de la phase en cours, faite: fondations livrées, fin3: tout est livré}. */
-const PHASE3={poutre:600,semi:300,moteur:200},LES_PHASES=[PHASE1,PHASE2,PHASE3];
+const PHASE3={poutre:300,semi:150,moteur:100},LES_PHASES=[PHASE1,PHASE2,PHASE3];
 // ---------------------------------------------------------------- marchandises
 Object.assign(ITEMS,{acier:{nom:'Acier',col:'#7d94ad'},poutre:{nom:'Poutres',col:'#d0503a'},silicium:{nom:'Silicium',col:'#8a7fd0'},semi:{nom:'Semi-conducteurs',col:'#2f9aa8'},paquet3:{nom:'Fioles de données III',col:'#b06af0'}});
 PAQUETS.paquet3=0xc48aff;
@@ -29,18 +29,18 @@ BONUS.hangar=0;
 // la fiole III demande une poutre et un semi-conducteur : elle s'ouvre avec la seconde des deux recherches
 const ouvreFiole3=()=>{if(P.rech.faites.acier&&P.rech.faites.silicium)ouvreRecette('asm2','paquet3');};
 RECH.push(
-  {id:'acier',palier:3,nom:'L\'acier',prix:50,prix2:50,don:'L\'aciérie coule l\'acier avec des lingots de fer et du charbon, l\'assembleuse I en fait des poutres',img:'acierie',fait(){ouvreRecette('asm1','poutre');ouvrePiece('poutre');ouvreFiole3();}},
-  {id:'silicium',palier:3,nom:'Le silicium',prix:50,prix2:50,don:'Le four à arc tire le silicium du sable. L\'assembleuse II en fait des semi-conducteurs, et avec une poutre une fiole de données III',img:'fourarc',fait(){ouvreRecette('asm2','semi');ouvrePiece('semi');ouvreFiole3();}},
-  {id:'pylone',palier:3,nom:'Haute tension',prix:20,prix2:20,prix3:20,apres:'acier',don:'Des pylônes à 30 cases l\'un de l\'autre, pour les gisements lointains',img:'pylone'},
-  {id:'hangar2',palier:3,nom:'Grands hangars',prix:10,prix2:10,prix3:50,apres:'acier',don:'Chaque hangar garde 800 pièces de chaque sorte au lieu de 400, et ses drones en portent deux fois plus',img:'depot',fait(){BONUS.hangar=400;REG.charge=64;}},
-  {id:'foreuse3',palier:3,nom:'Trépans au silicium',prix:10,prix2:10,prix3:60,apres:'silicium',don:'Toutes les foreuses extraient deux fois plus vite qu\'au début',img:'foreuse',fait(){BONUS.percu=2;majForage();}},
-  {id:'tete',palier:3,nom:'Tête de l\'ascenseur',prix:10,prix2:10,prix3:70,apres:'silicium',don:'Le dernier étage de la tour, là où s\'accrochera le câble. Sans elle, la phase 3 ne se termine pas',img:'tete',fait(){verifiePhase();}});
+  {id:'acier',palier:3,nom:'L\'acier',prix:25,prix2:25,don:'L\'aciérie coule l\'acier avec des lingots de fer et du charbon, l\'assembleuse I en fait des poutres',img:'acierie',fait(){ouvreRecette('asm1','poutre');ouvrePiece('poutre');ouvreFiole3();}},
+  {id:'silicium',palier:3,nom:'Le silicium',prix:25,prix2:25,don:'Le four à arc tire le silicium du sable. L\'assembleuse II en fait des semi-conducteurs, et avec une poutre une fiole de données III',img:'fourarc',fait(){ouvreRecette('asm2','semi');ouvrePiece('semi');ouvreFiole3();}},
+  {id:'pylone',palier:3,nom:'Haute tension',prix:10,prix2:10,prix3:10,apres:'acier',don:'Des pylônes à 30 cases l\'un de l\'autre, pour les gisements lointains',img:'pylone'},
+  {id:'hangar2',palier:3,nom:'Grands hangars',prix:10,prix2:10,prix3:25,apres:'acier',don:'Chaque hangar garde 800 pièces de chaque sorte au lieu de 400, et ses drones en portent deux fois plus',img:'depot',fait(){BONUS.hangar=400;REG.charge=64;}},
+  {id:'foreuse3',palier:3,nom:'Trépans au silicium',prix:10,prix2:10,prix3:30,apres:'silicium',don:'Toutes les foreuses extraient deux fois plus vite qu\'au début',img:'foreuse',fait(){BONUS.percu=2;majForage();}},
+  {id:'tete',palier:3,nom:'Tête de l\'ascenseur',prix:10,prix2:10,prix3:35,apres:'silicium',don:'Le dernier étage de la tour, là où s\'accrochera le câble. Sans elle, la phase 3 ne se termine pas',img:'tete',fait(){verifiePhase();}});
 
 // ---------------------------------------------------------------- port : contrats et améliorations
 CONTRATS.push(
-  {id:'pontsuspendu',palier:3,plans:2,client:'Pont du Détroit',q:{poutre:120},mot:'Deux îles, une seule école. Avec des poutres, les enfants passeraient à pied même par gros temps.'},
-  {id:'reseau',palier:3,plans:2,client:'Électriciens des Îles',q:{semi:80,moteur:30},mot:'On sait refaire du courant, pas encore le partager. Des semi-conducteurs, et chaque île aidera les autres.'},
-  {id:'cale',palier:3,plans:2,client:'Cale sèche de Port-Clair',q:{poutre:60,verre:100},mot:'Un grand navire attend sa coque depuis la tempête. Il ira chercher ceux qui n\'ont pas de radio.'});
+  {id:'pontsuspendu',palier:3,plans:2,client:'Pont du Détroit',q:{poutre:60},mot:'Deux îles, une seule école. Avec des poutres, les enfants passeraient à pied même par gros temps.'},
+  {id:'reseau',palier:3,plans:2,client:'Électriciens des Îles',q:{semi:40,moteur:20},mot:'On sait refaire du courant, pas encore le partager. Des semi-conducteurs, et chaque île aidera les autres.'},
+  {id:'cale',palier:3,plans:2,client:'Cale sèche de Port-Clair',q:{poutre:40,verre:80},mot:'Un grand navire attend sa coque depuis la tempête. Il ira chercher ceux qui n\'ont pas de radio.'});
 Object.assign(DONS,{acier2(){ouvreRecette('acierie','acier2');},poutre2(){ouvreRecette('asm1','poutre2');},semi2(){ouvreRecette('asm2','semi2');}});
 {const L=[{id:'acier2',nom:'Acier affiné',txt:'3 lingots et 2 charbons → 2 aciers, au lieu de 4 et 2',prix:1,r:'acier'},{id:'poutre2',nom:'Poutres en treillis',txt:'3 aciers → 2 poutres, au lieu de 4 → 2',prix:1,r:'acier'},
     {id:'semi2',nom:'Gravure fine',txt:'2 silicium et 4 fils → 3 semi-conducteurs, au lieu de 2',prix:2,r:'silicium'}];AMELIOS.find(g=>g[0]=='Recettes')[1].push(...L);AMELIO.push(...L);}
@@ -51,7 +51,7 @@ ETAPES.push(
   {t:'Les premières poutres',m:'Une poutre bien droite, c\'est une promesse qu\'on peut tenir.',a:'Assembleuse I réglée sur les poutres : 2 aciers chacune. Elles iront à l\'ascenseur, et quelques-unes au hangar pour les pylônes.',v:[134,92],q:()=>[faitP('poutre'),20]},
   {t:'Le silicium',m:'Le sable de nos plages savait compter, autrefois. Rappelez-le-lui.',a:'Recherche « Le silicium ». Le four à arc prend du sable et du charbon. Avec du fil, une assembleuse II en fait des semi-conducteurs. Il lui faut 20 kW.',v:LIEUX.sable,f:'rech',q:()=>[faitP('semi'),20]},
   {t:'Fioles III',m:'Nos chercheurs ont ressorti les plans de la tour. Il leur manque les dernières pages.',a:'Assembleuse II : 1 semi-conducteur et 1 poutre font une fiole III. Puis lance la recherche « Tête de l\'ascenseur ».',v:[92,62],f:'rech',q:()=>[P.fait.etudie3||0,10]},
-  {t:'La tour',m:'On la voit depuis chez nous. Chaque matin, elle est un peu plus haute.',a:'Livre à l\'ascenseur : 600 poutres, 300 semi-conducteurs et 200 moteurs. Il lui faut aussi sa tête, par la recherche.',v:[151,61],f:'asc',q:()=>[P.phase.fin3?1000:P.phase.no>1?Math.min(990,Math.floor(avancePhase()*990)):0,1000]});
+  {t:'La tour',m:'On la voit depuis chez nous. Chaque matin, elle est un peu plus haute.',a:'Livre à l\'ascenseur : 300 poutres, 150 semi-conducteurs et 100 moteurs. Il lui faut aussi sa tête, par la recherche.',v:[151,61],f:'asc',q:()=>[P.phase.fin3?1000:P.phase.no>1?Math.min(990,Math.floor(avancePhase()*990)):0,1000]});
 
 // ---------------------------------------------------------------- phases de l'ascenseur
 const ouvreQuand=n=>n==2?'Le palier 2 s\'ouvre quand les fondations de l\'ascenseur sont livrées':'Le palier 3 s\'ouvre quand l\'ancrage de l\'ascenseur est livré';
@@ -61,6 +61,9 @@ function reglePhase(){const F=P.phase;if(F.faite&&!F.no){F.no=1;F.livre={};}
 const toutLivre=()=>Object.keys(PHASE).every(m=>(P.phase.livre[m]||0)>=PHASE[m]);
 const teteManque=()=>P.phase.no==2&&!P.phase.fin3&&!P.rech.faites.tete&&toutLivre();
 function verifiePhase(){if(P.phase.fin3||!toutLivre())return;if(teteManque())message('Toutes les pièces sont là. Il manque la tête de l\'ascenseur : c\'est une recherche');else phaseLivree();}
+// une partie commencée avec des prix plus élevés : ce qui est déjà payé ou livré en entier se termine au chargement
+function solde(){const R_=P.rech;for(const r of RECH)if(!R_.faites[r.id]&&(R_.cours==r.id||R_.file.includes(r.id))&&FIOLES.every(([,p,g])=>dejaR(r,g)>=(r[p]||0))){R_.faites[r.id]=1;R_.file=R_.file.filter(i=>i!=r.id);if(R_.cours==r.id)R_.cours=R_.file.shift()||null;if(r.fait)r.fait();}
+  if(P.phase.no==2)verifiePhase();}
 function phaseLivree(){const F=P.phase;if(!F.no){F.faite=true;fete('Les fondations de l\'ascenseur sont terminées');}else if(F.no==1){F.no=2;F.livre={};fete('L\'ancrage de l\'ascenseur est terminé');}else{F.fin3=true;fete('La tour de l\'ascenseur est debout');}
   reglePhase();barre();pageR=null;setTimeout(()=>{if(fen!='fin')ouvreFen('fin');},5200);
   const r=F.fin3?40:0;Object.assign(vue,{x:SITE.x+11.5-Math.sin(vue.yaw)*r,z:SITE.z+11.5-Math.cos(vue.yaw)*r,dist:F.fin3?200:80,pitch:F.fin3?.42:.5});}   // la tour entière tient dans l'image

@@ -440,5 +440,5 @@ charge().then(()=>{
   P=nouvellePartie();prepareItems();prepareFumee();prepareBande();prepareDalle();prepareAnims();construitSol();depart();vignettes();options();
   let t=null;try{t=localStorage.getItem(CLE);}catch(e){}if(t&&!DEMO){CHARGE=true;try{charge11(t);}finally{CHARGE=false;}}if(DEMO)effacee=true;
   barre();choisir(null);vitesse11(1);el('charge').remove();placeCam();boucle();if(DEMO)joueDemo();
-  window.__usine11={avance(s){for(let i=0;i<s*20;i++)pas(.05);},P:()=>P,photo};
+  solde();window.__usine11={avance(s){for(let i=0;i<s*20;i++)pas(.05);},P:()=>P,photo};
 });
