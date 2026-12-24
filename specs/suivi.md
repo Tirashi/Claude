@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, portes (v231)
+- Retour d'essai sur le Pixel 9a (« ça marche super bien ») : pancartes à moitié dans le linteau (reclouées devant), montants qui clignotaient (poteaux et linteau pile au même plan que le bout du mur : planche d'habillage, linteau descendu de 3 cm), tentures de l'atelier décollées du mur. Recherche des faces superposées passée sur les quatre pièces et sur la pièce seule.
+
 ## 24/12 : L'atelier en pagaille, essai sur téléphone
 [Essai](https://claude.ai/artifact/TWnCPEr4fW33pCXEuGWcYk) du même jeu au tactile, en paysage, avec image allégée et mesures : fluide (60 images par seconde sur le Pixel 9a) et agréable, textes réduits, puis **passé dans le jeu** (v230, chargé seulement sur un écran tactile). Détails : [cahier des charges](atelier-noel.md).
 

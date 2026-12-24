@@ -31,9 +31,9 @@ function meubler(D, i, { grande, boite, solide, scene, pousser }) {
     // coin droit : les lits superposés des lutins
     M('bed_A_stacked', LX - .55, 0, -3.5, [.5, .62, .47], 0, true);
     // mur de la fenêtre : le bois, la lanterne et la bannière
-    M('Wood_Log_Stack', -LX + .6, 0, 1.12, .66, Q, true); M('axe', -LX + .62, 1.06, 1.1, .6, .5, false, 0, 2.5); M('banner_patternA_red', -LX - .22, .38, 1.12, .58, Q);
+    M('Wood_Log_Stack', -LX + .6, 0, 1.12, .66, Q, true); M('axe', -LX + .62, 1.06, 1.1, .6, .5, false, 0, 2.5); M('banner_patternA_red', -LX - .195, .38, 1.12, .58, Q);
     // mur de la porte de la cuisine
-    if (grande) M('banner_patternC_green', LX + .22, .38, 1.3, .58, -Q); M('lamp_standing', LX - .42, 0, .78, .68, 0, true); M('Textiles_Stack_Large_Colored', LX - .5, 0, 1.55, .5, .2, true);
+    if (grande) M('banner_patternC_green', LX + .195, .38, 1.3, .58, -Q); M('lamp_standing', LX - .42, 0, .78, .68, 0, true); M('Textiles_Stack_Large_Colored', LX - .5, 0, 1.55, .5, .2, true);
     // l'établi et son mur d'outils
     const X = grande ? 3.35 : 4.2, XM = grande ? X : 4.72, H = .8, z = F - .62;   // seule, la pièce a deux fenêtres sur ce mur : le tableau d'outils passe à côté
     M('Toy_Workbench_decorated', X - 1.08, 0, z, [.7, .8, .7], PI, true); M('Toy_Workbench', X + 1.08, 0, z, [.7, .8, .7], PI, true);

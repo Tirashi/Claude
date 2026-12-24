@@ -42,7 +42,8 @@ function construireSalle(i, grande, solideMonde) {
     K.portes.push([x, z, ry]);
     const P = (a, y) => new THREE.Vector3(x + a * u - .15 * v, y, z - a * v - .15 * u).applyMatrix4(scene.matrixWorld); D.portes.push({ autre, coins: [P(-PO[0], 0), P(PO[0], 0), P(PO[0], PO[2]), P(-PO[0], PO[2])] });
     const ct = toile(512, 112), g = ct.getContext('2d'); g.fillStyle = RAYONS[autre * 4].c; g.fillRect(0, 0, 512, 112); g.fillStyle = '#fff2da'; g.font = "800 74px 'Baloo 2',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SALLES[autre].n, 256, 62);
-    bb(1.06, .27, .04, '#4a2e20', 0, PO[2] - .02, .07); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, .22), affiche(tex(ct))); m.position.set(x + .1 * v, PO[2] - .02, z + .1 * u); m.rotation.y = ry; scene.add(m); };
+    bb(1.06, .27, .04, '#4a2e20', 0, PO[2] + .115, .18);   /* clouée sur le linteau, dont la face est à .165 */
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, .22), affiche(tex(ct))); m.position.set(x + .21 * v, PO[2] + .115, z + .21 * u); m.rotation.y = ry; scene.add(m); };
   if (grande) { porte(0, LZ, Math.PI, (1 - iz) * 2 + ix); porte(-s0 * LX, 3, s0 * Q, iz * 2 + 1 - ix); }
   /* moulure, interrompue derrière les étagères : elle traversait leur fond, au même plan que les photos */
   for (const [z, tr] of [[-LZ + .02, [[-5.93, -2.67], [2.67, 5.93]]], [LZ - .02, grande ? [1] : [[-3.7, -1.5], [1.1, 3.3]]]]) { let mo = [[-LX, LX]]; if (tr[0] === 1) mo = [[-LX, -1], [1, LX]]; else for (const [a, b] of tr) mo = mo.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([u, v]) => v - u > .01)); for (const [a, b] of mo) boite(b - a, .1, .06, '#f1dcb4', (a + b) / 2, 1.2, z); }

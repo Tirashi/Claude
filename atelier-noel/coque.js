@@ -16,7 +16,9 @@ function coque(D, i, K, { boite, pousser, scene, W, HE }) {
 
   // fenêtres à rideaux et encadrements de porte
   for (const [x, z, ry] of K.fenetres) repere(x, z, ry)(['fenetre_rouge', 'fenetre_verte', 'fenetre_bleue', 'fenetre_rouge'][i], 0, .97, .03, 2.06, 1.7, .62);
-  for (const [x, z, ry] of K.portes) { const P = repere(x, z, ry); for (const a of [-1, 1]) P('post', a * .95, 0, .02, .2, 2.6, .24); P('scaffold_beam_wall', 0, 2.5, .03, 2.34, .2, .27); }
+  for (const [x, z, ry] of K.portes) { const P = repere(x, z, ry); for (const a of [-1, 1]) P('post', a * .95, 0, .02, .2, 2.6, .24); P('scaffold_beam_wall', 0, 2.47, .0075, 2.34, .23, .315);
+    // le bout du mur est habillé d'une planche qui dépasse de 2 cm (et le linteau descend de 3) : au même plan que le mur, ils clignotaient
+    const u = Math.cos(ry), v = Math.sin(ry); for (const a of [-1, 1]) boite(.05, 2.5, .16, '#7d4030', x + a * .855 * u - .07 * v, 1.25, z - a * .855 * v - .07 * u, ry); }
 
   // charpente : poteaux, poutres au plafond, consoles sous la corniche du train
   for (const a of [-1, 1]) for (const b of [-1, 1]) E('post', a * (LX - .1), 0, b * (LZ - .1), .44, HT, .44);
