@@ -4267,7 +4267,7 @@ def n_vapeur():
     hachures((1.4, .12), (2.35, .12), .1, B + .002)
 
 
-# ================================================================ éolienne, ébauche (4 × 4) : la nacelle vitrée montre l'arbre, l'engrenage, le frein et l'alternateur
+# ================================================================ éolienne, ébauche (4 × 4)
 def pale_e(L, r0, x, a, y, m='coque', mb='orange', n=9):
     """pale vrillée et effilée, attachée à r0 de l'axe (axe x), tournée de l'angle a ; bord d'attaque dans le sens de la rotation. Rend [pale, bout]"""
     import bmesh
@@ -4286,16 +4286,10 @@ def pale_e(L, r0, x, a, y, m='coque', mb='orange', n=9):
         bm.faces.new(S[0]); bm.faces.new(S[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); out.append(obj_bm(bm, 'paleE', mm))
     return out
 
-def roue_e(x, y, z, r, n, ep, m, nom, dec=0):
-    """roue dentée d'axe x : disque et n dents trapézoïdales"""
-    L = [cyl(r - .025, ep, x - ep / 2, y, z, m, max(12, n), 0, nom, 'x')]
-    for k in range(n): a = (k + dec) * 2 * math.pi / n; c, s = math.cos(a), math.sin(a); L.append(poutre((x, y + (r - .04) * c, z + (r - .04) * s), (x, y + (r + .025) * c, z + (r + .025) * s), ep * .96, math.pi * r / n * .95, m, 'dent'))
-    return L
-
 EO_Y, EO_HT = .52, 6.3        # pied et hauteur du mât
 def n_eolienne_bloc():
-    """vent -> pales -> arbre lent -> roue dentée -> pignon rapide -> frein -> alternateur -> câble dans le mât -> transformateur -> mât du réseau.
-       Vides : TeteE (toute la tête), Rotor (pales, arbre lent, grande roue), PignonE (arbre rapide, pignon, disque de frein), Verriere"""
+    """vent -> pales -> nacelle fermée (alternateur dedans) -> câble dans le mât -> transformateur -> mât du réseau. Pas de vitre ni d'engrenage
+       (retour du 24/12 : on en pose beaucoup). Deux vides seulement : TeteE (toute la tête), Rotor (moyeu et pales d'un seul tenant)"""
     B = socleC(3.86, 3.86); C, F, N, J = 'coque', 'coqueF', 'graphite', 'orange'; lot = _lotM; pi = math.pi; dalles(3.4, 3.4, B, .9, .02); Y = EO_Y; NY = Y + EO_HT
     # A. fondation et mât
     cyl(1.0, .2, 0, B, 0, F, 32, .02, 'massif'); cyl(.62, .1, 0, B + .2, 0, N, 28, .01, 'embase'); [cyl(.03, .07, .52 * math.cos(a), B + .3, .52 * math.sin(a), 'acierC', 8, 0, 'tigeA') for a in [k * pi / 6 for k in range(12)]]
@@ -4304,24 +4298,15 @@ def n_eolienne_bloc():
     cyl(.375, .12, 0, Y + .02, 0, J, 28, 0, 'bandeMat'); box(.1, .66, .34, .33, Y + .06, 0, N, .01, 'porte')
     # B. couronne d'orientation (fixe) : la tête tourne dessus
     cyl(.3, .08, 0, NY - .1, 0, N, 26, 0, 'plateauMat'); cyl(.34, .11, 0, NY - .02, 0, 'acierC', 28, 0, 'couronne')
-    # C. tête : coque basse, vitres, arbre et machines
-    t = vide('TeteE', 0, NY + .1, 0); L = []; y0 = NY + .1; ya = y0 + .52; W = .43
-    cad = lambda x, b, h, wb, wh: [(x, y0 + yy, s * z) for yy, z in ((b, wb), ((b + h) * .45, wb), (h, wh)) for s in (-1, 1)]
-    L += [box(2.1, .1, .8, -.35, y0, 0, N, .02, 'plancher'), box(2.06, .3, .06, -.38, y0 + .05, W, C, .02, 'flancN'), box(2.06, .3, .06, -.38, y0 + .05, -W, C, .02, 'flancN'), enveloppe(cad(-1.37, 0, .9, .47, .35) + cad(-1.66, .16, .72, .3, .22), C, 'fondN', .02), enveloppe(cad(.62, 0, .9, .48, .36) + cad(.78, .16, .88, .33, .3), C, 'nezN', .02)]
-    L += [box(2.0, .06, .07, -.375, y0 + .34, s * W, J, 0, 'bandeN') for s in (-1, 1)] + [box(2.1, .05, .06, -.35, y0 + .83, s * .34, N, 0, 'lisseN') for s in (-1, 1)] + [poutre((x, y0 + .36, s * W), (x, y0 + .85, s * .34), .05, .05, N, 'montantN') for x in (-.7, .02) for s in (-1, 1)] + [box(.05, .05, .7, x, y0 + .83, 0, N, 0, 'arceauN') for x in (-.7, .02)]
-    L += [box(.16, .5, .3, .5, y0 + .08, 0, N, .02, 'palierL'), cyl(.17, .18, .41, ya, 0, N, 20, 0, 'chapeauL', 'x')]                                                       # palier de l'arbre lent
-    L += [cyl(.24, .52, -1.34, y0 + .36, .16, C, 24, .02, 'alternateurE', 'x'), cyl(.25, .07, -1.0, y0 + .36, .16, J, 24, 0, 'bandeAE', 'x'), box(.44, .1, .34, -1.08, y0 + .08, .16, N, 0, 'berceauAE'), box(.1, .3, .2, -.62, y0 + .08, .16, N, 0, 'palierV')]
-    L += [box(.34, .16, .5, -1.05, y0 + .86, 0, F, .02, 'radiateurN'), cyl(.02, .3, -.55, y0 + .86, .2, N, 8, 0, 'matVent'), poutre((-.72, y0 + 1.12, .2), (-.42, y0 + 1.12, .2), .02, .03, N, 'girouetteT'), box(.16, .12, .015, -.72, y0 + 1.07, .2, J, 0, 'aileron'), sphere(.05, -1.3, y0 + .9, -.28, 'rouge', 10, 6, 'feuN')]
-    lot(L, t, 'nacelleP'); g = vide('Verriere', 0, y0 + .4, 0); V = []
-    for a, b in ((-1.36, -.73), (-.67, -.01), (.05, .64)):
-        V += [enveloppe([(x, y, s * (z + d)) for x in (a, b) for y, z in ((y0 + .4, W - .02), (y0 + .83, .34)) for d in (0, .012)], 'vitre', 'verre') for s in (-1, 1)] + [box(b - a, .012, .6, (a + b) / 2, y0 + .86, 0, 'vitre', 0, 'verre')]
-    lot(V, g, 'verreP'); enfant(g, t)
-    # rotor : moyeu, pales, arbre lent, grande roue (24 dents) ; pignon (7 dents) sur l'arbre rapide, avec le disque de frein
-    r = vide('Rotor', 1.02, ya, 0); R = [sphere(.3, 1.08, ya, 0, C, 22, 12, 'moyeuE', (1.25, 1, 1)), cyl(.31, .09, .78, ya, 0, N, 24, 0, 'bagueMoyeu', 'x'), cyl(.075, 1.2, -.36, ya, 0, 'acierC', 14, 0, 'arbreLent', 'x')] + roue_e(-.25, ya, 0, .285, 24, .13, 'acierC', 'grandeRoue') + [cyl(.13, .17, -.335, ya, 0, N, 16, 0, 'moyeuRoue', 'x')]
-    for i in range(3): a = i * 2 * pi / 3; R += [tube([(1.06, ya + .2 * math.cos(a), .2 * math.sin(a)), (1.06, ya + .36 * math.cos(a), .36 * math.sin(a))], .13, N, 'piedPale')] + [o for o in pale_e(2.6, .3, 1.06, a, ya)]
+    # C. tête : nacelle fermée, effilée à l'arrière ; radiateur, girouette et feu sur le toit
+    t = vide('TeteE', 0, NY + .1, 0); y0 = NY + .1; ya = y0 + .46
+    sec = lambda x, b, h, w: [(x, y0 + yy, s * z) for yy, z in ((b, w * .72), (b + (h - b) * .22, w), (b + (h - b) * .75, w), (h, w * .66)) for s in (-1, 1)]
+    L = [enveloppe(sec(.78, .14, .78, .33) + sec(.55, 0, .88, .45) + sec(-.8, 0, .88, .45) + sec(-1.55, .2, .8, .3), C, 'nacelle', .025)]
+    L += [box(1.3, .07, .03, -.13, y0 + .3, s * .447, J, 0, 'bandeN') for s in (-1, 1)] + [box(.5, .16, .44, -.62, y0 + .84, 0, N, .02, 'radiateurN'), cyl(.02, .34, -.1, y0 + .84, .12, N, 8, 0, 'matVent'), poutre((-.26, y0 + 1.14, .12), (.06, y0 + 1.14, .12), .02, .03, N, 'girouetteT'), box(.16, .12, .015, -.26, y0 + 1.09, .12, J, 0, 'aileron'), sphere(.05, -1.2, y0 + .86, 0, 'rouge', 8, 5, 'feuN')]
+    lot(L, t, 'nacelleP')
+    r = vide('Rotor', 1.02, ya, 0); R = [sphere(.3, 1.08, ya, 0, C, 18, 10, 'moyeuE', (1.25, 1, 1)), cyl(.31, .09, .76, ya, 0, N, 20, 0, 'bagueMoyeu', 'x')]
+    for i in range(3): a = i * 2 * pi / 3; R += [tube([(1.06, ya + .2 * math.cos(a), .2 * math.sin(a)), (1.06, ya + .36 * math.cos(a), .36 * math.sin(a))], .13, N, 'piedPale')] + pale_e(2.6, .3, 1.06, a, ya)
     lot(R, r, 'rotorP'); enfant(r, t)
-    # arbre rapide : engrène en bas et devant (vers +z) de la grande roue
-    p = vide('PignonE', -.25, y0 + .36, .16); P = [cyl(.035, .72, -.9, y0 + .36, .16, 'acierC', 12, 0, 'arbreRapide', 'x'), cyl(.15, .03, -.5, y0 + .36, .16, J, 22, 0, 'disqueFrein', 'x')] + roue_e(-.25, y0 + .36, .16, .083, 7, .15, J, 'pignon'); lot(P, p, 'pignonP'); enfant(p, t)
     # D. pied : transformateur et mât du réseau
     gx, gz = 1.2, 1.25; box(.86, .07, .7, gx, B, gz, N, .01, 'chassisTr'); box(.56, .62, .46, gx, B + .06, gz, F, .03, 'transfo'); mz = gz - .42; cyl(.06, 2.2, gx, B, mz, F, 14, 0, 'matR'); box(.8, .07, .07, gx, B + 2.0, mz, N, 0, 'traverseMat')
     for k in (-1, 0, 1): cyl(.045, .24, gx + k * .17, B + .66, gz, J, 12, 0, 'borne'); cyl(.045, .2, gx + k * .32, B + 2.06, mz, J, 12, 0, 'isolMat'); tube([(gx + k * .17, B + .88, gz), (gx + k * .27, B + 1.5, gz - .1), (gx + k * .32, B + 2.24, mz)], .014, N, 'cableMat')
