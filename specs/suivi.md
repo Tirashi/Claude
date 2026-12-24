@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
+- « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
+
 ## 24/12 : L'atelier en pagaille, relais (v233)
 - Essai de l'utilisateur entre deux téléphones : partie trouvée, puis « connexion directe impossible ». Relais chiffré par Supabase quand le direct échoue ([cdc](atelier-noel.md), « Le relais »). À réessayer avec les deux mêmes téléphones.
 

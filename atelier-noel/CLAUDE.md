@@ -4,7 +4,7 @@ Jeu PC et téléphone à la première personne (Three.js r128, Rapier 0.21) : ra
 - Un jouet : `{s, id, p, q, etat, qui}` ; états `attente, sol, anim, sac, range, etabli` (en réparation, place `k`), `casse`, et chez les autres joueurs `autre`, `attend`.
 - Sauvegarde : `atelier.parties`, `atelier.monde.<mode>` (12 octets par jouet, + 8 s'il est cassé), `atelier.carnet` et `atelier.lutin`, `atelier.reglages`.
 - Réseau (direct, sinon relais Supabase chiffré : `relayer`) : l'hôte simule et tranche, l'invité n'a pas de physique pour les jouets. **Changer un message = `VERSION` + 1** dans `reseau.js`.
-- Tests : `outils/atelier-noel/reseau-essai.js` et `reseau-releve.js` (l’hôte part ; serveur sur le port 8799 ; Supabase imité), bloc dans `fumee.js`. Artefact : `outils/atelier-noel/artefact.py` (solo). Modèle KayKit de plus : `kaykit.py` puis `tri-kaykit.py`.
+- Tests : `outils/atelier-noel/reseau-essai.js` et `reseau-releve.js` (l’hôte part), `reprise-essai.js` (« Reprendre ») (serveur sur le port 8799 ; Supabase imité), bloc dans `fumee.js`. Artefact : `outils/atelier-noel/artefact.py` (solo). Modèle KayKit de plus : `kaykit.py` puis `tri-kaykit.py`.
 
 ## Pièges
 - **Jamais `sleep()`** de Rapier : le tas passe à travers le plancher ; on met les vitesses à zéro.

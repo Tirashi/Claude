@@ -359,13 +359,17 @@ function finir() { const mieux = Sauve.finie(); ecran('fin'); if (document.point
 
 /* ---------- commandes ---------- */
 let echecs = 0;   // la souris refusée trois fois de suite : on n'insiste plus
-function capturer() { repli = false; const v = $('vue'); if (!v.requestPointerLock) { repli = true; return; } try { const p = v.requestPointerLock(); if (p && p.catch) p.catch(() => setTimeout(sansCapture, 250)); } catch (e) { sansCapture(); } }
-function sansCapture() { if (etat !== 'jeu' || document.pointerLockElement || repli) return; repli = true; if (++echecs === 1 || echecs === 3) dire('Approche la souris des bords pour tourner la tête', 4); }
-document.addEventListener('pointerlockerror', () => setTimeout(sansCapture, 250));
+/* Chrome refuse la souris pendant plus d'une seconde après Échap : on la redemande tout seul, le clic sur « Reprendre » compte encore */
+let essaisSouris = 0, minSouris = 0;
+function capturer() { repli = false; essaisSouris = echecs ? 1 : 9; clearTimeout(minSouris); minSouris = 0; demanderSouris(); }
+function demanderSouris() { const v = $('vue'); if (!v.requestPointerLock) { repli = true; return; } try { const p = v.requestPointerLock(); if (p && p.catch) p.catch(sourisRefusee); } catch (e) { sourisRefusee(); } }
+function sourisRefusee() { if (minSouris) return; minSouris = setTimeout(() => { minSouris = 0; if (etat !== 'jeu' || document.pointerLockElement) return; if (--essaisSouris > 0) demanderSouris(); else sansCapture(); }, 250); }
+function sansCapture() { if (repli) return; repli = true; if (++echecs === 1 || echecs === 3) dire('Approche la souris des bords pour tourner la tête', 4); }
+document.addEventListener('pointerlockerror', sourisRefusee);
 document.addEventListener('pointerlockchange', () => { const c = document.pointerLockElement === $('vue'); if (c && etat !== 'jeu') return document.exitPointerLock(); if (capture && !c && etat === 'jeu') pause(); capture = c; if (c) { repli = false; echecs = 0; } });
 function pause() { Sauve.garder(); appui = null; for (const t in touches) touches[t] = false; ecran('pause'); if (document.pointerLockElement) document.exitPointerLock(); }
 addEventListener('mousemove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; if (etat === 'jeu' && capture) { J.yaw -= e.movementX * .0022 * souris; J.pitch = borne(J.pitch - e.movementY * .0022 * souris, -1.5, 1.5); } });
-addEventListener('mousedown', e => { if (etat !== 'jeu') return; if (!capture && echecs < 3 && !window.ESSAI) capturer(); if (e.button === 0) clic(); else if (e.button === 2) lancer(); });
+addEventListener('mousedown', e => { if (etat !== 'jeu') return; if (!capture && !minSouris && echecs < 3 && !window.ESSAI) capturer(); if (e.button === 0) clic(); else if (e.button === 2) lancer(); });
 addEventListener('mouseup', e => { if (e.button === 0) appui = null; }); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (etat !== 'jeu' || !sac.length) return; tenir(sac[(sac.indexOf(tenu) + (e.deltaY > 0 ? 1 : -1) + sac.length) % sac.length]); hudSale = true; }, { passive: true });
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('reglages').hidden) { $('reglages').hidden = true; e.preventDefault(); return; } if (etat === 'pause' && e.code === 'Escape' && !e.repeat) return reprendre(); if (etat !== 'jeu') return; touches[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) pouvoir(n); if (TOUCHES_GESTES[e.code]) faireGeste(TOUCHES_GESTES[e.code]); if (e.code === 'Escape' || e.code === 'KeyP') pause(); });

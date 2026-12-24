@@ -119,6 +119,6 @@ const Tactile = (() => {
   lancerPartie = (k, r) => { plein(); lancer0(k, r); $('t-aide').className = ''; $('t-aide').hidden = r; Object.assign(bilan, { t: 0, n: 0, bas: 999, longues: 0 }); };
   function plein() { const d = document.documentElement; if (window.ESSAI || document.fullscreenElement || !d.requestFullscreen) return; try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); }).catch(() => {}); } catch (e) { /* refusé ici */ } }
   for (const [i, e] of [['b-heberger', 'click'], ['f-code', 'submit']]) $(i).addEventListener(e, plein);   // un invité ne passe pas par lancerPartie
-  addEventListener('resize', () => { if (etat === 'jeu' && innerHeight > innerWidth) pause(); else reposCroix(); });
+  let debout = 0; addEventListener('resize', () => { clearTimeout(debout); if (innerHeight > innerWidth) debout = setTimeout(() => { if (etat === 'jeu' && innerHeight > innerWidth) pause(); }, 900); else reposCroix(); });   // le passage en plein écran précède la rotation : on lui laisse le temps
   return { toucher, viserDoigt, releve, get niveau() { return N.n; } };
 })();
