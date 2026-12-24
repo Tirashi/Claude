@@ -104,7 +104,7 @@ const Fin = (() => {
   /* un lancer bien visé tombe toujours dans la hotte */
   function lancer() {
     const c = porte; if (!c || M.phase !== 'cadeaux') return; const but = sac3.position.clone().setY(1.02 * sac3.scale.y), d0 = dirVise.lengthSq() ? dirVise : cam.getWorldDirection(dirV), p = cam.getWorldPosition(V()).addScaledVector(d0, .5); p.y = Math.max(.12, p.y - .15); const d = but.clone().sub(p), h = Math.hypot(d.x, d.z), a = Math.atan2(d0.x, d0.z) - Math.atan2(d.x, d.z), v = V();
-    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .34 && d0.y > -.95 && d0.y < .8 && h < 7) versSac(p, v); else v.copy(d0).multiplyScalar(6.5).add(tv.set(0, 1.6, 0));
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .34 && d0.y > -.95 && d0.y < .8 && h < 12) versSac(p, v); else v.copy(d0).multiplyScalar(6.5).add(tv.set(0, 1.6, 0));
     M.mes++; if (invite()) Net.versHote({ t: 'cad', i: c.i, e: 'lance', p: p.toArray(), v: v.toArray() }); changer(c, 'lance', Net.moi, p, v);
   }
   function versSac(p, v) { const d = tv2.copy(sac3.position).setY(1.02 * sac3.scale.y).sub(p), T = borne(Math.hypot(d.x, d.z) / 4.6, .45, 1.15); return v.set(d.x / T, d.y / T + 4.905 * T, d.z / T); }
@@ -125,7 +125,7 @@ const Fin = (() => {
     const s = sac3.position, D = M.D, ox = D.X0, oz = D.Z0; M.gonfle = Math.max(0, (M.gonfle || 0) - dt * 3); gonfler(dans());
     for (const c of M.cadeaux) { const m = c.m, p = m.position;
       if (c.etat === 'vole') { c.t += dt; if (c.t < 0) continue; if (!c.vu) { c.vu = 1; son('pouf'); M.poudre.souffler(c.p0, 8, { coul: ['#ffd76a', '#ffffff', '#ff6b55'], v: .8, haut: .8, taille: .05 }); } const u = Math.min(1, c.t / .9); p.lerpVectors(c.p0, c.p1, u); p.y += Math.sin(u * Math.PI) * 1.1; m.rotation.set(u * 6.283, c.i, 0); m.scale.setScalar(Math.min(1, u * 2)); if (u === 1) { c.etat = 'sol'; m.scale.setScalar(1); sol(c); son('choc'); } }
-      else if (c.etat === 'lance') { c.v.y -= 9.81 * dt; p.addScaledVector(c.v, dt); m.rotation.x += dt * 5; m.rotation.z += dt * 3; if (Math.abs(p.x - ox) > 5.4) { p.x = ox + Math.sign(p.x - ox) * 5.4; c.v.x *= -.4; } if (Math.abs(p.z - oz) > 3.9) { p.z = oz + Math.sign(p.z - oz) * 3.9; c.v.z *= -.4; }
+      else if (c.etat === 'lance') { c.v.y -= 9.81 * dt; p.addScaledVector(c.v, dt); m.rotation.x += dt * 5; m.rotation.z += dt * 3; if (Math.abs(p.x - ox) > 5.4 && c.v.x * (p.x - ox) > 0) { p.x = ox + Math.sign(p.x - ox) * 5.4; c.v.x *= -.4; } if (Math.abs(p.z - oz) > 3.9 && c.v.z * (p.z - oz) > 0) { p.z = oz + Math.sign(p.z - oz) * 3.9; c.v.z *= -.4; }
         if (Math.hypot(p.x - s.x, p.z - s.z) < .5 && p.y < 1.2 && p.y > .5 && c.v.y < 0) { changer(c, 'dedans', c.q); continue; }
         if (p.y < .02) { p.y = 0; const x = p.x - ox, z = p.z - oz; if (c.v.y < -2.2) { c.v.set(c.v.x * .45, -c.v.y * .3, c.v.z * .45); son('choc'); } else if (Math.abs(x) > 3.6 || z > 2.5 || z < -2) c.v.set(-Math.sign(x) * (Math.abs(x) > 3.6 ? 1.4 : 0), 2.4, z > 2.5 ? -1.4 : z < -2 ? 1.4 : 0); else if (!invite()) changer(c, 'sol', -1); else sol(c); } }   // un cadeau égaré revient en sautillant au milieu de la pièce
       else if (c.etat === 'porte' && c.q !== Net.moi) { const A = Net.autres.get(c.q); if (A && A.p) { p.copy(Net.mainDe(A)); m.rotation.y = A.y2 || 0; } }
