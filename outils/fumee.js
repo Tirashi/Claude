@@ -150,7 +150,9 @@ const shots = process.argv[2];
         { const T = document.getElementById('tact'), J = Atelier.e.J, doigt = (type, x, y) => T.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: x, clientY: y, bubbles: true, cancelable: true })), x = J.p.x, z = J.p.z, yaw = J.yaw;
           doigt('pointerdown', 60, 300); doigt('pointermove', 60, 340); Atelier.pas(30); doigt('pointerup', 60, 340); if (Math.hypot(J.p.x - x, J.p.z - z) < .3) return 'le pouce gauche ne fait pas marcher';
           doigt('pointerdown', innerWidth * .8, 300); doigt('pointermove', innerWidth * .8 - 40, 300); doigt('pointerup', innerWidth * .8 - 40, 300); if (Math.abs(J.yaw - yaw) < .1) return 'le pouce droit ne tourne pas la tête'; }
-        Atelier.avancer(1); Atelier.pas(400); return Atelier.e.poses === Atelier.e.total ? 'ok' : 'il reste des jouets';
+        Atelier.avancer(1); Atelier.pas(400); if (Atelier.e.poses !== Atelier.e.total) return 'il reste des jouets'; if (Fin.m.phase !== 'noir') return 'la fin ne commence pas : ' + Fin.m.phase;
+        Fin.passer(); Atelier.pas(60); Fin.passer(); Fin.passer(); Atelier.pas(260); const g = Fin.m.cadeaux.find(o => o.etat === 'sol'); Fin.clic({ f: g }); if (Fin.porte !== g) return 'le cadeau ne se prend pas'; J.yaw = Math.atan2(-(1.35 - J.p.x), -(-2.05 - J.p.z)); J.pitch = 0; Atelier.pas(2); lancer(); Atelier.pas(100); if (g.etat !== 'dedans') return 'le cadeau ne tombe pas dans la hotte : ' + g.etat;
+        Fin.passer(); Fin.passer(); Atelier.pas(30); if (!Fin.dehors) return 'on ne sort pas'; Fin.passer(); Atelier.pas(320); return Atelier.e.etat === 'fin' ? 'ok' : 'pas de bilan : ' + Fin.m.phase;
       });
       if (r !== 'ok') errs.push("L'atelier en pagaille : " + r);
       else await p.waitForFunction(() => Atelier.e.etat === 'fin' && !Sauve.partie('petit'), null, { timeout: 15000 }).catch(() => errs.push("L'atelier en pagaille : pas d'écran de fin"));

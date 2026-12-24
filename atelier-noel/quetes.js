@@ -29,14 +29,14 @@ const Quetes = (() => {
     [[-2.85, 0, -3.75, .5, "à côté de la borne d'arcade"], [2.85, 0, -3.75, -.5, 'près de la servante à outils'], [-5.75, 0, 4.45, 2, 'derrière la voiture'], [5.95, 0, 4.4, -2, 'derrière le vélo'], [-5.95, 0, 1.75, 1.3, 'à côté du tonneau'], [5.95, 0, 2.7, -1.6, 'près de la borne du robot']],
   ];
   const MODES = { nb: 60 };   // un jouet sur 60 est cassé
-  let hab = [], meshes = [], file = [], masque = 0, tMasque = 0, snap = true, debout = 0, prets = {}, ressorts = null, finLance = false, rappel = false, bonjour = false, tMarteau = 0, fetes = [], mots = 0;
+  let hab = [], meshes = [], file = [], masque = 0, tMasque = 0, snap = true, debout = 0, prets = {}, ressorts = null, finLance = false, rappel = false, bonjour = false, tMarteau = 0, fetes = [], mots = 0, tFin = 0;
   const invite = () => Net.role === 'invite', A0 = () => S[0], poches = n => hab.reduce((a, h, k) => h.e === n + 1 ? [...a, k] : a, []), portes = () => hab.reduce((a, h) => a + (h.e === PORTE), 0);
   const masqueVoulu = () => hab.reduce((a, h, k) => h.e === PORTE ? a | 1 << k : a, 0);
   const local = (D, x, y, z) => { const cs = grande && D.i > 1 ? -1 : 1; return V(D.X0 + cs * x, y, D.Z0 + cs * z); };
 
   /* ---------- mise en place ---------- */
   function vider() {
-    for (const m of meshes) if (m && m.parent) m.parent.remove(m); meshes = []; hab = AFFAIRES.map(() => ({ l: [0, 0], e: PORTE })); file = []; snap = true; finLance = rappel = bonjour = false; fetes = []; mots = 0;
+    for (const m of meshes) if (m && m.parent) m.parent.remove(m); meshes = []; hab = AFFAIRES.map(() => ({ l: [0, 0], e: PORTE })); file = []; snap = true; tFin = 0; finLance = rappel = bonjour = false; fetes = []; mots = 0;
     S.forEach(D => { if (D.etoiles) D.etoiles.forEach(m => { m.visible = false; }); }); }
   /* une nouvelle partie : deux affaires par pièce (les huit dans la pièce seule), et les jouets cassés */
   function melanger() {
@@ -123,6 +123,7 @@ const Quetes = (() => {
 
   /* ---------- chaque image ---------- */
   function image(dt, jeu) {
+    if (Fin.en && !snap) return;   // c'est fin.js qui mène
     const D = A0(), N = D.noel, voulu = masqueVoulu(); if (N) {   // le père Noël enfile ses affaires une par une
       if (snap || N.masque == null) { masque = voulu; if (N.masque !== masque) { N.habiller(masque); D.bouge = true; } snap = false; tenueComplete(D, masque === TOUT_HAB, true); }
       else if (masque !== voulu && (tMasque -= dt) <= 0) { tMasque = .5; let k = 0; while (!((masque ^ voulu) >> k & 1)) k++; masque ^= 1 << k; N.habiller(masque); D.bouge = true; if (masque >> k & 1) { jaillir(N.g.getWorldPosition(tv).add(tv2.set(0, .9, .2)), 22); Sons.jouer('habit', portes()); N.pop = .3; } if (masque === voulu) { hudSale = true; if (masque === TOUT_HAB) { Sons.jouer('hoho'); tenueComplete(D, true); dit('Ho ho ho ! Merci, je suis fin prêt !'); } else { const r = hab.length - portes(); dit(r === 1 ? 'Merci ! Il ne m’en manque plus qu’une.' : `Merci, petit lutin ! Encore ${r} affaires à trouver.`); } } }
@@ -133,7 +134,7 @@ const Quetes = (() => {
       if (jeu && tape && (tMarteau -= dt) < 0) { tMarteau = .55; if (cam.position.distanceTo(tv.copy(local(D, X(), .8, 3.3))) < 6 && ici === 0) Sons.jouer('marteau'); } }
     ressort(); feter(dt); if (!jeu) return; if (!invite()) reparer(dt);
     if (!bonjour && poses < total && chrono > 6 && chrono < 60 && msgT <= 0 && !portes()) { bonjour = true; dire('Le père Noël est en pyjama ! Ses 8 affaires sont cachées par ici…', 5); }
-    if (poses < total || finLance) return; if (masque === TOUT_HAB && !snap) { finLance = true; const js = jouets; setTimeout(() => { if (js === jouets && etat !== 'titre') finir(); }, 2600); }
+    if (poses < total || finLance || fetes.length) return; if (masque === TOUT_HAB && !snap) { if (!invite() && (tFin += dt) > 1.6) { finLance = true; Fin.commencer(); } }
     else if (!rappel && msgT <= 0) { rappel = true; dire('Tout est rangé ! Suis les étoiles : il manque les affaires du père Noël.', 5); }
   }
   /* habillé, il se lève de son fauteuil et salue */
@@ -147,5 +148,5 @@ const Quetes = (() => {
   /* quand il ne reste que ça, des étoiles montrent où chercher */
   const reperes = () => { const l = poses >= total ? hab.map((h, k) => h.e === CACHE && meshes[k] ? meshes[k].position : null).filter(Boolean) : poses + lc.length >= total && lc.length ? cassesVus().filter(j => j.etat === 'sol').map(j => j.p) : []; if (poses >= total && poches(Net.moi).length) l.push(tv2.copy(A0().noel.g.position).add(tv.set(A0().X0, 1.6, A0().Z0)).clone()); return l; };
   const hotte = () => { const m = new THREE.Mesh(fusion(grosSac(.95)), matMain); m.castShadow = true; m.position.set(-.78, 0, .1); return m; };
-  return { hotte, vider, melanger, sauver, lire, changer, trouver, donner, parti, relever, poser, deposer, apporter, repare, presCaisse, viser, texte, clic, lignes, image, etagere, reperes, place, devant, geoRessort, fini: () => poses >= total && masqueVoulu() === TOUT_HAB, mesh: k => meshes[k], enlever: j => { const i = file.indexOf(j); if (i >= 0) file.splice(i, 1); }, tout: () => hab.forEach((h, k) => annoncer(k, PORTE)), remettre: j => { j.k = file.length ? Math.max(1, ...file.map(o => o.k)) + 1 : 2; file.push(j); }, get hab() { return hab; }, get file() { return file; }, CACHETTES, AFFAIRES };
+  return { hotte, presser: () => { snap = true; image(0, false); }, vider, melanger, sauver, lire, changer, trouver, donner, parti, relever, poser, deposer, apporter, repare, presCaisse, viser, texte, clic, lignes, image, etagere, reperes, place, devant, geoRessort, fini: () => poses >= total && masqueVoulu() === TOUT_HAB, mesh: k => meshes[k], enlever: j => { const i = file.indexOf(j); if (i >= 0) file.splice(i, 1); }, tout: () => hab.forEach((h, k) => annoncer(k, PORTE)), remettre: j => { j.k = file.length ? Math.max(1, ...file.map(o => o.k)) + 1 : 2; file.push(j); }, get hab() { return hab; }, get file() { return file; }, CACHETTES, AFFAIRES };
 })();

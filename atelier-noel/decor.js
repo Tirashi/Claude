@@ -79,8 +79,8 @@ function construireSalle(i, grande, solideMonde) {
   });
   // cheminée
   const P = '#6d7480'; solide(1.25, HT / 2, .5, 0, HT / 2, -LZ + .5);
-  const feu = new THREE.PointLight('#ff8a3c', 1.5, 9, 1.5); feu.position.set(0, .8, -LZ + 1.45); scene.add(feu);
-  D.anim.push(t => { feu.intensity = 1.45 + .2 * Math.sin(t * 11) + .15 * Math.sin(t * 17.3); });
+  const feu = new THREE.PointLight('#ff8a3c', 1.5, 9, 1.5); feu.position.set(0, .8, -LZ + 1.45); scene.add(feu); D.feu = feu;
+  D.anim.push(t => { feu.intensity = (1.45 + .2 * Math.sin(t * 11) + .15 * Math.sin(t * 17.3)) * (D.braise ?? 1); });
   // lumière dorée du sapin
   const ls = new THREE.PointLight('#ffd27a', .5, 4, 1.6); ls.position.set((grande ? s0 : -1) * 4.3, 1.8, 3.2); scene.add(ls);
   // guirlandes et couronnes ; ampoules qui s'allument quand un rayon est fini

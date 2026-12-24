@@ -51,7 +51,17 @@ const Sons = (() => {
     reveil: () => { const t = A.currentTime; for (let i = 0; i < 6; i++) souffle(t + i * .07, .025, .25, 2600, 6); },
     peur: () => { const t = A.currentTime; ton(700 + Math.random() * 500, t, .12, .13, 'triangle', 1500); },
     pas: () => souffle(A.currentTime, .06, .09, 230, 1.5),
+    /* la fin : pas sur le toit, suie, grelots du traîneau, train, appareil photo, envol */
+    boum: () => { const t = A.currentTime; ton(85, t, .35, .9, 'sine', 38); souffle(t, .25, .4, 160); },
+    suie: () => souffle(A.currentTime, .8, .8, 700, .6, 120),
+    grelots: () => { const t = A.currentTime; for (let i = 0; i < 14; i++) souffle(t + i * .09 + Math.random() * .03, .08, .28, 6200 + Math.random() * 1800, 9); },
+    sifflet: () => { const t = A.currentTime; for (const d of [0, .28]) for (const f of [587, 698, 880]) ton(f, t + d, d ? .6 : .2, .09, 'triangle'); },
+    declic: () => { const t = A.currentTime; souffle(t, .05, .7, 3200, 2); souffle(t + .09, .05, .5, 2100, 2); },
+    envol: () => { const t = A.currentTime; souffle(t, 2.4, .4, 260, .8, 1500); for (let i = 0; i < 26; i++) souffle(t + i * .1, .08, .2, 6200 + Math.random() * 1800, 9); },
+    pouf: () => { const t = A.currentTime; souffle(t, .16, .35, 700); ton(420, t, .12, .2, 'sine', 760); },
+    neige: () => { const t = A.currentTime; souffle(t, .09, .16, 1700, .8, 900); souffle(t + .05, .06, .1, 2600, 1); },
     choc: () => souffle(A.currentTime, .05, .13, 320, 2),
   };
-  return { demarrer, volumes, niveau: v => niveau = v, jouer: (n, x) => { if (A && A.state === 'running') S[n](x); }, get vs() { return vs; }, get vm() { return vm; } };
+  let vent = null; function souffler(on) { if (!A || (!on && !vent)) return; if (!vent) { const s = A.createBufferSource(), b = A.createBiquadFilter(); vent = A.createGain(); s.buffer = bruit; s.loop = true; b.type = 'lowpass'; b.frequency.value = 340; vent.gain.value = 0; s.connect(b).connect(vent).connect(sfx); s.start(); } vent.gain.setTargetAtTime(on ? .12 : 0, A.currentTime, .6); }
+  return { vent: souffler, demarrer, volumes, niveau: v => niveau = v, jouer: (n, x) => { if (A && A.state === 'running') S[n](x); }, get vs() { return vs; }, get vm() { return vm; } };
 })();

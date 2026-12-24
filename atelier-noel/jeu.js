@@ -49,7 +49,7 @@ function lancerPartie(k, reprise) {
   setTimeout(() => { if (reprise && Sauve.reprendre(k)) { commencer(); Net.nouvellePartie(); } else { jouer(k, choix); Sauve.garder(); } $('charge').hidden = true; }, 60);
 }
 function taille() { const w = innerWidth, h = innerHeight; rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-function ecran(e) { etat = e; for (const i of ['titre', 'pause', 'fin']) $(i).hidden = i !== e; $('reglages').hidden = true; if (e === 'titre') cartes(); $('hud').hidden = !(e === 'jeu' || e === 'pause'); Menus.ecran(e); }
+function ecran(e) { etat = e; document.body.dataset.etat = e; for (const i of ['titre', 'pause', 'fin']) $(i).hidden = i !== e; $('reglages').hidden = true; if (e === 'titre') cartes(); $('hud').hidden = !(e === 'jeu' || e === 'pause'); Menus.ecran(e); }
 
 /* ---------- la maison ---------- */
 /* On garde la petite et la grande maison une fois bâties. */
@@ -96,11 +96,12 @@ function parPorte(po) {
 }
 let vues = [TOUT], image0 = 0, ici = 0;
 function regard() {
+  if (Fin.dehors) { vues = []; return; }
   cam.updateMatrixWorld(); const sa = salleDe(cam.position); if (sa !== ici || suit.parent !== S[sa].scene) { ici = sa; S[sa].scene.add(suit); hudSale = true; } vues = []; vues[sa] = TOUT;
   const voir = (i, R, de, n) => { for (const po of S[i].portes) { if (po.autre === de) continue; const q = parPorte(po); if (!q) continue; const t = [Math.max(R[0], q[0]), Math.max(R[1], q[1]), Math.min(R[2], q[2]), Math.min(R[3], q[3])]; if (t[0] >= t[2] || t[1] >= t[3]) continue; const v = vues[po.autre]; vues[po.autre] = v ? [Math.min(v[0], t[0]), Math.min(v[1], t[1]), Math.max(v[2], t[2]), Math.max(v[3], t[3])] : t; if (n) voir(po.autre, t, i, n - 1); } }; voir(sa, TOUT, sa, 1);
 }
 function dessiner() {
-  if (Menus.dessiner()) return; image0++; const w = innerWidth, h = innerHeight; rendu.info.reset(); rendu.setScissorTest(false); rendu.clear();
+  if (Menus.dessiner()) return; if (Fin.dehors) return Fin.dessiner(); image0++; const w = innerWidth, h = innerHeight; rendu.info.reset(); rendu.setScissorTest(false); rendu.clear();
   const une = (i, v) => { const D = S[i], sh = D.spot.shadow; if (D.bouge && image0 % (i === ici ? 2 : 4) === 0) { sh.needsUpdate = true; D.bouge = false; } if (v !== TOUT) { rendu.setScissorTest(true); rendu.setScissor(Math.floor((v[0] + 1) / 2 * w), Math.floor((v[1] + 1) / 2 * h), Math.ceil((v[2] - v[0]) / 2 * w) + 2, Math.ceil((v[3] - v[1]) / 2 * h) + 2); } else rendu.setScissorTest(false); rendu.render(D.scene, cam); };
   vues.forEach((v, i) => { if (v && i !== ici) une(i, v); }); une(ici, TOUT);
 }
@@ -117,6 +118,7 @@ function libere(j) { if (j.b) { monde.removeRigidBody(j.b); j.b = null; } if (j.
 let parId = [];   // les jouets par numéro, le même chez tous les joueurs
 const eveilles = new Set(), mouv = new Set();   // jouets remontés ; jouets en train de voler ou de rebondir
 function repandre(k) {
+  Fin.nettoyer();
   cle = k; regle = REGLES[k]; jouets.forEach(j => { libere(j); retirer(j); }); jouets = []; mouv.clear(); sac = []; sel = -1; cible = null; poses = 0; chrono = 0; suite = 0; recharge = [0, 0, 0]; niv = [0, 0, 0, 0]; tenu = null; grelot = 0; reveilT = 6; etoiles.count = 0; cles.count = 0; stats = { lancers: 0, loin: 0, attrapes: 0, enfuis: 0, repares: 0 }; Quetes.vider();
   // un jouet sur cinq est tombé dans une autre pièce que la sienne (toujours la même pour une sorte)
   const file = []; for (let i = 0; i < NS; i++) for (let n = 0; n < regle.n; n++) file.push({ s: i, n, id: i * regle.n + n, p: V(), q: new THREE.Quaternion(), M: new THREE.Matrix4(), sa: -1, loin: false, etat: 'attente', dep: grande ? (SORTES[i].salle + (n % 5 === 4 ? 1 + i % 3 : 0)) % 4 : 0 });
@@ -178,10 +180,11 @@ function animer(l, { geste: g = 0, air = false, vit = 0, arriere = false, porte 
   if (g > 1) l.jouer(POSES[g]); else if (air) l.jouer('saut', { bras }); else if (vit < .3 * e) l.jouer('repos', { bras }); else if (arriere) l.jouer('recule', { bras, allure: borne(vit / (1.7 * e), .6, 2.2) }); else if (vit < 2 * e) l.jouer('marche', { bras, allure: borne(vit / (1.3 * e), .6, 1.7) }); else l.jouer('course', { bras, allure: borne(vit / (3.8 * e), .75, 1.5) });
 }
 function camera(dt) {
+  if (Fin.film) return;   // la photo d’équipe pose elle-même ton lutin
   if (geste === 1 && (tGeste -= dt) <= 0) geste = 0; if (mainCoucou) { mainCoucou.visible = geste === 1; const u = Math.min(1, (2 - tGeste) * 5, tGeste * 5); mainCoucou.position.set(-.27, -.52 + .32 * u, -.6); mainCoucou.rotation.z = .1 + Math.sin(temps * 13) * .28; }
   recul += ((geste > 1 ? 1 : 0) - recul) * Math.min(1, dt * 5); if (recul < .01) recul = 0; const g = Moi.l.g; g.visible = recul > .4; enMain.visible = !recul; if (!recul) return;
-  const h = regle.ht, sa = salleDe(J.p); if (g.parent !== S[sa].scene) S[sa].scene.add(g); g.scale.setScalar(h * ECH); g.position.set(J.p.x, J.p.y - h / 2 - .01, J.p.z); g.rotation.set(0, capGeste + Math.PI, 0); animer(Moi.l, { geste }); Moi.l.maj(dt); S[sa].bouge = true;
-  cam.updateMatrixWorld(); cam.getWorldDirection(dirV); tv3.set(J.p.x, J.p.y - h / 2 + h * .42, J.p.z); const max = h * 1.75, t = monde.castRay(new RAPIER.Ray(tv3, { x: -dirV.x, y: -dirV.y, z: -dirV.z }), max, true, undefined, GR(0xffff, G_FIXE)), d = Math.max(.3, (t ? t.timeOfImpact ?? t.toi ?? max : max) - .12); tv3.addScaledVector(dirV, -d); tv3.y = Math.max(tv3.y, .12); cam.position.lerp(tv3, recul);
+  const h = regle.ht, sa = salleDe(J.p), sc = Fin.dehors ? Fin.dehors.sc : S[sa].scene; if (g.parent !== sc) sc.add(g); g.scale.setScalar(h * ECH); g.position.set(J.p.x, J.p.y - h / 2 - .01, J.p.z); g.rotation.set(0, capGeste + Math.PI, 0); animer(Moi.l, { geste }); Moi.l.maj(dt); S[sa].bouge = true;
+  cam.updateMatrixWorld(); cam.getWorldDirection(dirV); tv3.set(J.p.x, J.p.y - h / 2 + h * .42, J.p.z); const max = h * 1.75, t = !Fin.dehors && monde.castRay(new RAPIER.Ray(tv3, { x: -dirV.x, y: -dirV.y, z: -dirV.z }), max, true, undefined, GR(0xffff, G_FIXE)), d = Math.max(.3, (t ? t.timeOfImpact ?? t.toi ?? max : max) - .12); tv3.addScaledVector(dirV, -d); tv3.y = Math.max(tv3.y, .12); cam.position.lerp(tv3, recul);
 }
 
 /* ---------- jouets remontés ---------- */
@@ -221,6 +224,7 @@ function progres() {
 }
 const mur = (o, p) => { const d = tv.copy(p).sub(o), l = d.length(); return !!monde.castRay(new RAPIER.Ray(o, d.multiplyScalar(1 / l)), l, true, undefined, GR(0xffff, G_FIXE)); };   // un mur entre les deux ?
 function viser() {
+  if (Fin.en) return Fin.viser();
   cam.getWorldDirection(dirV); const o = cam.position; let b = null, bs = 1e9;
   for (const j of jouets) { if (j.etat !== 'sol') continue; const x = j.p.x - o.x, z = j.p.z - o.z; if (x > 3 || x < -3 || z > 3 || z < -3) continue; const y = j.p.y - o.y, al = x * dirV.x + y * dirV.y + z * dirV.z; if (al < 0 || al > (j.eveil ? regle.portee * .85 : regle.portee)) continue; const pe = Math.sqrt(Math.max(0, x * x + y * y + z * z - al * al)), r = SORTES[j.s].r3 * (j.eveil ? 1.5 : 1.02); if (pe > r) continue; const sc = al + pe * 1.4; if (sc < bs && (j.sa === ici || !mur(o, j.p))) { bs = sc; b = j; } }
   const c = rayonCasier(o, dirV, regle.portee + .4), q = Quetes.viser(o, dirV, regle.portee, bs, c ? c.d : 1e9); if (q) return q; if (b && (!c || bs < c.d + .75)) return { j: b }; return c ? { c: c.c } : null;
@@ -246,6 +250,7 @@ function pose(j, c, lance, muet) {
 const main = () => enMain.getWorldPosition(V());
 function ranger(c) { const j = sac.find(o => o.s === c.s.i && !o.casse && o.etat === 'sac'); if (!j) return false; return versCasier(j, c); }
 function lancer() {
+  if (Fin.en) return Fin.lancer();
   const j = tenu; if (recul || !j || j.etat !== 'sac') return; sac.splice(sac.indexOf(j), 1); if (!sac.includes(tenu)) tenir(sac.find(o => o.s === sel) || sac[sac.length - 1]); hudSale = true;
   cam.getWorldDirection(dirV); const o = cam.position.clone().addScaledVector(dirV, regle.ray + .12); o.y -= .06; const h = rayonCasier(cam.position, dirV, 14), ray = new RAPIER.Ray(cam.position, dirV), t = monde.castRay(ray, 14, true, undefined, GR(0xffff, G_FIXE)), dist = Math.max(.6, h ? h.d + .1 : t ? (t.timeOfImpact ?? t.toi ?? 6) : 8), but = cam.position.clone().addScaledVector(dirV, dist).sub(o), T = borne(but.length() / 8.5, .1, .95);
   const v = { x: but.x / T, y: but.y / T + 4.905 * T, z: but.z / T }; Sons.jouer('lancer');
@@ -262,6 +267,7 @@ function suivreLance(j, dt) {
   if (j.lance.t <= 0) j.lance = null;
 }
 function pouvoir(i) {
+  if (Fin.en) return;
   const P = POUV[i]; if (!niv[i]) return refus(`${P.n} : encore ${seuil(P, 0) - poses} jouets à ranger`); if (recharge[i] > 0) return refus(`${P.n} se recharge`);
   const g = cible && cible.j ? cible.j.s : cible && cible.c ? cible.c.s.i : sel;
   if (i < 2 && g < 0) return refus('Vise un jouet ou un casier');
@@ -275,6 +281,7 @@ function jaillir(p, n) { const P = eclats.geometry.attributes.position, C = ecla
 
 /* ---------- joueur ---------- */
 function bouger(dt) {
+  if (Fin.dehors) return Fin.bouger(dt);
   if (geste > 1 && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].some(t => touches[t])) seLever();
   const T = touches, f = (T.KeyW || T.ArrowUp ? 1 : 0) - (T.KeyS || T.ArrowDown ? 1 : 0), l = (T.KeyD || T.ArrowRight ? 1 : 0) - (T.KeyA || T.ArrowLeft ? 1 : 0), maj = T.ShiftLeft || T.ShiftRight, n = Math.hypot(f, l) || 1, vit = maj ? regle.court : regle.v;
   if (repli) { const k = 2.6 * souris * dt, m = v => Math.sign(v) * Math.max(0, Math.abs(v) - .16); J.yaw -= m(mouse.x) * k; J.pitch = borne(J.pitch - m(mouse.y) * k, -1.5, 1.5); }
@@ -294,10 +301,10 @@ function image(dt) {
   }
   vues.forEach((v, i) => { if (v && S[i]) for (const f of S[i].anim) f(temps, dt); });
   if (jeu) {
-    chrono += dt; if ((tGarde -= dt) < 0) { tGarde = 15; Sauve.garder(); } cam.position.set(J.p.x, J.p.y - regle.ht / 2 + regle.yeux + (Sauve.reglages.balance ? Math.sin(J.bob * 4.2) * .012 * regle.yeux : 0), J.p.z); cam.rotation.set(J.pitch, J.yaw, 0); camera(dt); regard();
+    if (!Fin.en) chrono += dt; if ((tGarde -= dt) < 0) { tGarde = 15; Sauve.garder(); } cam.position.set(J.p.x, J.p.y - regle.ht / 2 + regle.yeux + (Sauve.reglages.balance ? Math.sin(J.bob * 4.2) * .012 * regle.yeux : 0), J.p.z); cam.rotation.set(J.pitch, J.yaw, 0); camera(dt); Fin.maj(dt); Fin.camera(); regard();
     if (cle === 'remontes' && Net.role !== 'invite') { reveilT -= dt; if (reveilT <= 0) { reveilT = 5 + Math.random() * 6; if (eveilles.size < (grande ? 60 : 26)) { if (Math.random() < .3) evasion(); else reveiller(); } } }
     progres(); recharge = recharge.map(r => Math.max(0, r - dt)); grelot = Math.max(0, grelot - dt); cible = recul ? null : viser(); agir(dt);
-  } else if (etat === 'titre') Menus.image(dt);
+  } else if (etat === 'titre') Menus.image(dt); else if (etat === 'fin' && Fin.en) { Fin.maj(dt); Fin.camera(); }
   Net.image(dt); if (!fige) Quetes.image(dt, jeu);
   // jouets
   if (!fige) {
@@ -327,10 +334,10 @@ function agir(dt) {
   else if (appui === 'reparer' && cible && cible.a) { tAppui = .16; if (!Quetes.apporter()) appui = null; }
   else if (appui === 'ranger' && cible && cible.c) { tAppui = .085; ranger(cible.c); }
 }
-function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.j) appui = 'prendre'; else if (!cible.c) Quetes.clic(cible); else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (sac.some(j => j.casse && j.s === cible.c.s.i)) refus('Il est cassé : les lutins de l’atelier vont le réparer'); else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
+function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.j) appui = 'prendre'; else if (cible.f) Fin.clic(cible); else if (!cible.c) Quetes.clic(cible); else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (sac.some(j => j.casse && j.s === cible.c.s.i)) refus('Il est cassé : les lutins de l’atelier vont le réparer'); else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
 let ressortMain = null;
 function reperes() {
-  const j = cible && cible.j; surligne.visible = !!j; if (j) { surligne.geometry = SORTES[j.s].g; surligne.position.copy(j.p); surligne.quaternion.copy(j.q); surligne.scale.setScalar(1.08); } else if (cible && cible.h != null) { const m = Quetes.mesh(cible.h); surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07); }
+  const j = cible && cible.j; surligne.visible = !!j; if (j) { surligne.geometry = SORTES[j.s].g; surligne.position.copy(j.p); surligne.quaternion.copy(j.q); surligne.scale.setScalar(1.08); } else if (cible && cible.f && !Fin.porte) { const m = cible.f.m; surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07 * m.scale.x); } else if (cible && cible.h != null) { const m = Quetes.mesh(cible.h); surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07); }
   const c = cible && cible.c; cadre.visible = !!c; if (c) { cadre.position.set(c.cx, c.by + CH / 2, CD + .01).applyMatrix4(c.e.M); cadre.rotation.y = c.e.ry; cadre.material.color.set(enSac(c.s.i) ? '#ffd76a' : '#8d7a6a'); }
   let n = 0; if (grelot > 0) { for (const o of jouets) if (o.s === grelotG && o.etat === 'sol' && n < 20) { o3.position.copy(o.p).y += .32 + Math.sin(temps * 5 + n) * .04; o3.quaternion.copy(cam.quaternion); o3.scale.setScalar(1.1); o3.updateMatrix(); etoiles.setMatrixAt(n++, o3.matrix); } }
   for (const p of Quetes.reperes()) if (n < 20) { o3.position.copy(p).y += .45 + Math.sin(temps * 5 + n) * .06; o3.quaternion.copy(cam.quaternion); o3.scale.setScalar(1.6); o3.updateMatrix(); etoiles.setMatrixAt(n++, o3.matrix); }
@@ -343,7 +350,8 @@ function etiquette(c) { const E = c.e, g = E.toile.getContext('2d'), y = c.i * 7
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
 let hCle = '', hSec = -1, hPouv = '';
 function hud(tout) {
-  const q = cible && (!cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
+  const q = cible && (cible.f ? Fin.texte() : !cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
+  if (Fin.en) { Fin.compte(); return; }
   const pv = POUV.map((p, i) => niv[i] + (niv[i] ? 'r' + Math.ceil(recharge[i]) : 'x' + poses)).join(); if (pv !== hPouv || tout) { hPouv = pv; $('pouv').innerHTML = POUV.map((p, i) => { const m = niv[i] ? 0 : seuil(p, 0) - poses, r = Math.ceil(recharge[i]); return `<div class="${m <= 0 && !r ? 'ok' : ''}"><kbd>${i + 1}</kbd>${p.n}${m > 0 ? '' : `<i>${p.a.map((_, k) => `<u class="${k < niv[i] ? 'on' : ''}"></u>`).join('')}</i>`}<span>${m > 0 ? `dans ${m} jouets` : r ? `${r} s` : p.d}</span></div>`; }).join(''); }
   if ((chrono | 0) !== hSec || hudSale || tout) { hSec = chrono | 0; $('total').innerHTML = `${poses}/${total}<small>${mmss(chrono)}</small>`; }
   $('aide').style.opacity = chrono > 45 ? 0 : 1; if (!hudSale && !tout) return; hudSale = false;
@@ -355,7 +363,7 @@ function hud(tout) {
   if (tout) $('aide').innerHTML = [['Z Q S D', 'se déplacer'], ['Clic', 'prendre, ranger'], ['Clic droit', 'lancer'], ['Molette', 'choisir le jouet'], ['C', 'faire coucou'], ['X V B', 'assis, couché, pompes'], ['Maj', regle.maj], ['Espace', cle === 'petit' ? 'sauter, grimper' : 'sauter'], ['Échap', 'pause']].map(([a, b]) => `<div>${b} <kbd>${a}</kbd></div>`).join('');
 }
 function dire(t, s) { const m = $('msg'); m.textContent = t; m.className = 'vu'; msgT = s; }
-function finir() { const mieux = Sauve.finie(); ecran('fin'); if (document.pointerLockElement) document.exitPointerLock(); const L = [`${total} jouets rangés en ${mmss(chrono)}.`]; if (stats.lancers) L.push(`${stats.lancers} lancers réussis, le plus long à ${stats.loin.toFixed(1).replace('.', ',')} m.`); if (stats.repares) L.push(`${stats.repares} jouet${stats.repares > 1 ? 's réparés' : ' réparé'} par les lutins.`); L.push('Le père Noël a retrouvé toutes ses affaires.'); if (cle === 'remontes') L.push(`${stats.attrapes} jouets attrapés en pleine balade.`); if (mieux) L.push('C’est ton meilleur temps !'); $('bilan').textContent = L.join(' '); }
+function finir() { const mieux = Sauve.finie(); Fin.bilan(mieux); ecran('fin'); if (document.pointerLockElement) document.exitPointerLock(); }
 
 /* ---------- commandes ---------- */
 let echecs = 0;   // la souris refusée trois fois de suite : on n'insiste plus

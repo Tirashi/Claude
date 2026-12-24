@@ -12,7 +12,7 @@
 'use strict';
 const Net = (() => {
   const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-  const VERSION = 6, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
+  const VERSION = 7, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
   const GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
   const R = { role: null, moi: 0, nom: '', code: '', partie: 0, autres: new Map(), sansGarde: false };   // sansGarde : partie reprise à un autre, qui écraserait la mienne ; autres : numéro → joueur { n, lien, p, yaw… }
   let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0, reveil = 0, eu = false, veille = null;
@@ -130,14 +130,14 @@ const Net = (() => {
     if (R.autres.get(A.n) !== A) return; R.autres.delete(A.n); if (A.oubli) A.oubli(); if (A.pret && !revient) dire(`${nomDe(A)} est parti`, 2.5); if (A.b) { monde.removeRigidBody(A.b); A.b = null; } oter(A);
     // ce qu'il portait retombe à ses pieds
     if (enPartie()) for (const j of jouets) if (tenuPar(j, A.n)) { const p = A.but ? A.but.clone() : V(S[0].X0, 1, S[0].Z0 + 2); p.x += Math.random() * .5 - .25; p.z += Math.random() * .5 - .25; jeter(j, p, { x: 0, y: 1, z: 0 }, 0, 0); }
-    if (enPartie()) Quetes.parti(A.n); tous({ t: 'parti', n: A.n }); panneau(); if (!revient && !prets().length) setTimeout(chercherHote, 800);
+    if (enPartie()) { Quetes.parti(A.n); Fin.parti(A.n); } tous({ t: 'parti', n: A.n }); panneau(); if (!revient && !prets().length) setTimeout(chercherHote, 800);
   }
   const tenuPar = (j, n) => j.qui === n && (j.etat === 'autre' || (j.etat === 'anim' && !j.a.c && j.a.k == null));
   const tous = (m, sauf) => { for (const A of R.autres.values()) if (A.pret && A.n !== sauf) A.lien.dire(m); };
   // le téléphone d'un invité met parfois longtemps à bâtir la maison : on ne le croit pas parti
   function envoyerPartie(A) {
     A.patience = performance.now() + 45000;
-    A.partie = R.partie; A.lien.dire({ t: 'partie', r: 1, np: R.partie, k: cle, g: grande, ch: chrono, niv, hab: Quetes.hab.map(h => [...h.l, h.e]) }); for (let i = 0; i < jouets.length; i += 800) A.lien.dire(coder(jouets.slice(i, i + 800), ++seq)); A.lien.dire({ t: 'pret' });
+    A.partie = R.partie; A.lien.dire({ t: 'partie', r: 1, np: R.partie, k: cle, g: grande, ch: chrono, niv, hab: Quetes.hab.map(h => [...h.l, h.e]) }); for (let i = 0; i < jouets.length; i += 800) A.lien.dire(coder(jouets.slice(i, i + 800), ++seq)); A.lien.dire({ t: 'pret' }); if (Fin.en) A.lien.dire(Fin.etat());
   }
   // après « jouer » ou « ranger 90 % à ma place » : tout le monde repart de l'état de l'hôte
   function nouvellePartie() { R.sansGarde = false; if (R.role !== 'hote') return; R.partie = (R.partie + 1) % 250; for (const A of R.autres.values()) { A.b = null; A.but = null; oter(A); if (A.pret) envoyerPartie(A); } panneau(); }
@@ -149,7 +149,7 @@ const Net = (() => {
     if (m.t === 'moi') { const neuf = !A.look; vetir(A, unique(m.nom, A.n), m.look); if (neuf) { Sons.jouer('casier'); dire(`${A.nom} arrive !`, 2.5); } return equipe(); }
     if (!enPartie() || m.np !== R.partie) return;
     if (m.t === 'j') { const neuf = !A.but; if (neuf) A.but = V(); A.but.set(m.x, m.y, m.z); if (neuf) A.p = A.but.clone(); A.yaw = m.a; A.pitch = m.b; A.sel = m.s; A.vit = m.vi; A.vues = m.vu; A.ms = m.ms; A.ge = m.ge | 0; return; }
-    if (m.t === 'trouve') return Quetes.trouver(m.k | 0, A.n); if (m.t === 'donne') { mimer(A, 'prend'); return Quetes.donner(A.n); }
+    if (m.t === 'cad') return Fin.demande(A, m); if (m.t === 'trouve') return Quetes.trouver(m.k | 0, A.n); if (m.t === 'donne') { mimer(A, 'prend'); return Quetes.donner(A.n); }
     const j = parId[m.i]; if (!j) return; const sien = tenuPar(j, A.n);
     if (m.t === 'prendre') { if (j.etat !== 'sol') return A.lien.dire(etatDe(j)); saisir(j, A); tous({ t: 'pris', i: j.id, q: A.n }); }
     else if (!sien) A.lien.dire(etatDe(j));
@@ -202,7 +202,7 @@ const Net = (() => {
         if (j.etat === 'attend') { if (sac.length < places()) { j.etat = 'sac'; sac.push(j); } else { j.p.copy(J.p); tombe(j); } } if (j.etat === 'sac') { j.qui = 0; continue; }
         if (j.etat === 'autre') { const A = R.autres.get(j.qui); j.p.copy(A && A.p || J.p); j.p.x += Math.random() * .4 - .2; j.p.z += Math.random() * .4 - .2; tombe(j); } else if (j.etat === 'sol') tombe(j);
       }
-      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
+      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); Fin.relever(moi); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
     }
     for (const A of R.autres.values()) oter(A); R.autres.clear(); R.partie = (R.partie + 1) % 250; R.sansGarde = jeu && !!Sauve.partie(cle); eu = true; accueillir(R.code); dit('');
     if (jeu) { dire(`${nom} est parti : tu gardes la partie, les autres reviennent`, 4); Sauve.garder(); } else Menus.reseau();
@@ -217,6 +217,7 @@ const Net = (() => {
     if (m.t === 'equipe') { for (const [n, nom, look] of m.l) { if (n === R.moi) { R.nom = Lutin.nom(nom); continue; } let A = R.autres.get(n); const neuf = !A || !A.look; if (!A) R.autres.set(n, A = { n }); vetir(A, nom, look); if (neuf && enPartie() && n) dire(`${A.nom} arrive !`, 2.5); } return panneau(); }
     if (m.t === 'attente') { patience = 0; if (etat !== 'titre') { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); } return dit(''); }
     if (m.t === 'partie') { const ici = m.r && enPartie() && cle === m.k && grande === m.g && J && { p: J.p.clone(), yaw: J.yaw, pitch: J.pitch }; R.partie = m.np; charge = true; patience = 0; for (const A of R.autres.values()) oter(A); ouvrirPartie(m.k, m.g); if (ici) { J.p.copy(ici.p); J.b.setTranslation(J.p, true); J.yaw = ici.yaw; J.pitch = ici.pitch; cam.position.copy(J.p); } chrono = m.ch; niv = m.niv.slice(); Quetes.lire(m.hab, true); return; }
+    if (m.t === 'fin') return Fin.suivre(m); if (m.t === 'cad') return m.np === R.partie ? Fin.recu(m) : undefined;
     if (m.t === 'hab') return Quetes.changer(m.k, m.e);
     if (m.t === 'pret') { charge = false; casiers.forEach(etiquette); Sons.niveau(poses / total); hudSale = true; commencer(); dit(''); return; }
     if (m.t === 'js') { if (m.np !== R.partie) return; for (const [n, x, y, z, a, b, s, vi, ge] of m.l) { if (n === R.moi) continue; let A = R.autres.get(n); if (!A) R.autres.set(n, A = { n }), panneau(); const neuf = !A.but; if (neuf) A.but = V(); A.but.set(x, y, z); if (neuf) A.p = A.but.clone(); A.yaw = a; A.pitch = b; A.sel = s; A.vit = vi; A.ge = ge | 0; } return; }
@@ -264,12 +265,12 @@ const Net = (() => {
     if (A.g) return; A.g = new THREE.Group(); A.l = Lutin.faire(A.look || Lutin.NORMAL); A.obj = new THREE.Mesh(SORTES[0].g, matMain); A.obj.castShadow = true; A.obj.visible = false; A.plaque = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, toneMapped: false, depthWrite: false })); A.plaque.scale.set(.75, .14, 1); A.g.add(A.l.g, A.obj, A.plaque); nommer(A); A.salle = -1;
   }
   function montrer(A, dt) {
-    batir(A); const sa = salleDe(A.p); if (sa !== A.salle) { S[sa].scene.add(A.g); A.salle = sa; A.g.visible = true; } const h = regle.ht, e = h * ECH, g = A.ge & 7, air = !!(A.ge & 8), porte = A.sel >= 0 && g < 2;
+    if (Fin.film) return; batir(A); const X = Fin.dehors, sa = X ? 9 : salleDe(A.p); if (sa !== A.salle) { (X ? X.sc : S[sa].scene).add(A.g); A.salle = sa; A.g.visible = true; } const h = regle.ht, e = h * ECH, g = A.ge & 7, air = !!(A.ge & 8), porte = A.sel >= 0 && g < 2, cad = Fin.tient(A.n);
     A.g.position.set(A.p.x, A.p.y - h / 2 - .01, A.p.z); A.g.rotation.set(0, (A.y2 || 0) + Math.PI, 0); A.g.scale.setScalar(e);
     // les hanches suivent la direction de la marche, à reculons compris
     const bouge = (A.vit || 0) > .3 * h / 1.6 && g < 2, s = Math.sin(A.y2 || 0), c = Math.cos(A.y2 || 0), av = -(s * A.dx + c * A.dz), co = c * A.dx - s * A.dz, arriere = bouge && av < -.35 * Math.hypot(av, co), but = bouge ? borne(Math.atan2(co, Math.abs(av)), -.9, .9) * (arriere ? 1 : -1) : 0; A.biais = (A.biais || 0) + (but - (A.biais || 0)) * Math.min(1, dt * 8); A.l.g.rotation.y = A.biais;
-    animer(A.l, { geste: g, air, vit: A.vit || 0, arriere, porte }); A.l.maj(dt); A.obj.visible = porte; if (porte) { A.obj.geometry = SORTES[A.sel].g; A.obj.position.set(.02, .43, .36).applyAxisAngle(HAUT, A.biais); A.obj.scale.setScalar(.8 / e * h / 1.6); }
-    A.plaque.visible = true; A.plaque.position.y = g === 3 || g === 4 ? .85 : (Menus.HAUTS[(A.look || Lutin.NORMAL).chapeau] || 1.4) * Lutin.TAILLES[(A.look || Lutin.NORMAL).taille][1] + .14 - (g === 2 ? .2 : 0); S[sa].bouge = S[sa].bouge || bouge || !!g;
+    animer(A.l, { geste: g, air, vit: A.vit || 0, arriere, porte: porte || cad }); A.l.maj(dt); A.obj.visible = porte; if (porte) { A.obj.geometry = SORTES[A.sel].g; A.obj.position.set(.02, .43, .36).applyAxisAngle(HAUT, A.biais); A.obj.scale.setScalar(.8 / e * h / 1.6); }
+    A.plaque.visible = true; A.plaque.position.y = g === 3 || g === 4 ? .85 : (Menus.HAUTS[(A.look || Lutin.NORMAL).chapeau] || 1.4) * Lutin.TAILLES[(A.look || Lutin.NORMAL).taille][1] + .14 - (g === 2 ? .2 : 0); if (!X) S[sa].bouge = S[sa].bouge || bouge || !!g;
   }
   function oter(A) { if (A.g && A.g.parent) A.g.parent.remove(A.g); A.salle = -1; }
   const mainDe = A => { const a = A.y2 ?? A.yaw ?? 0, h = regle.ht, e = h * ECH, q = A.p || A.but || V(S[0].X0, 1, S[0].Z0 + 2); return V(0, 0, -.36 * e).applyAxisAngle(HAUT, a).add(tv.set(q.x, q.y - h / 2 + .43 * e, q.z)); };
@@ -281,7 +282,7 @@ const Net = (() => {
   }
   function image(dt) {
     if (!R.role || !enPartie()) return; const k = 1 - Math.exp(-dt * 14);
-    for (const A of R.autres.values()) if (A.but) { const d = A.p.distanceTo(A.but), x0 = A.p.x, z0 = A.p.z; if (d > 3) A.p.copy(A.but); else A.p.lerp(A.but, k); A.y2 = A.y2 == null ? A.yaw : A.y2 + Math.atan2(Math.sin(A.yaw - A.y2), Math.cos(A.yaw - A.y2)) * k; A.dx = A.p.x - x0; A.dz = A.p.z - z0; montrer(A, dt); if (d > .02) S[salleDe(A.p)].bouge = true; }
+    for (const A of R.autres.values()) if (A.but) { const d = A.p.distanceTo(A.but), x0 = A.p.x, z0 = A.p.z; if (d > 3) A.p.copy(A.but); else A.p.lerp(A.but, k); A.y2 = A.y2 == null ? A.yaw : A.y2 + Math.atan2(Math.sin(A.yaw - A.y2), Math.cos(A.yaw - A.y2)) * k; A.dx = A.p.x - x0; A.dz = A.p.z - z0; montrer(A, dt); if (d > .02 && !Fin.dehors) S[salleDe(A.p)].bouge = true; }
     if (R.role === 'invite') for (const j of glisse) {
       if (j.etat !== 'sol') { glisse.delete(j); continue; }
       if (j.bal) { const b = j.bal; b.t += dt; b.v.y -= 9.81 * dt; j.p.addScaledVector(b.v, dt); if (j.p.y < .1) { j.p.y = .1; b.v.set(0, 0, 0); } if (b.t > 1.5) j.bal = null; placer(j); continue; }   // en attendant les positions de l'hôte
@@ -330,6 +331,6 @@ const Net = (() => {
   // la peur des jouets remontés : le joueur le plus proche compte
   const joueurs = () => { const l = [J]; for (const A of R.autres.values()) if (A.p) l.push(A); return l; };
   const vuParAutre = i => R.role === 'hote' && [...R.autres.values()].some(A => A.vues >> i & 1);
-  return Object.assign(R, { relais: () => nRelais, heberger, rejoindre, quitter, tous, versHote, image, avantPhysique, nouvellePartie, resynchroniser, joueurs, vuParAutre, auSol, enPartie, presenter, batir, oter, chargement: () => { if (R.role === 'hote') tous({ t: 'charge' }); }, titre: () => { if (R.role === 'hote') tous({ t: 'attente' }); } });
+  return Object.assign(R, { relais: () => nRelais, heberger, rejoindre, quitter, mainDe, tous, versHote, image, avantPhysique, nouvellePartie, resynchroniser, joueurs, vuParAutre, auSol, enPartie, presenter, batir, oter, chargement: () => { if (R.role === 'hote') tous({ t: 'charge' }); }, titre: () => { if (R.role === 'hote') tous({ t: 'attente' }); } });
 })();
 charger().catch(e => { $('charge').textContent = 'Impossible d’ouvrir l’atelier : ' + e.message; console.error(e); });

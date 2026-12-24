@@ -23,7 +23,7 @@ function flammeGeo() {
 }
 function foyer(D, x, y, z, { scene, pousser }) {
   const g = new THREE.Group(), o = new THREE.Object3D(), pose = (m, i, X, Y, Z, s, ry = 0) => { o.position.set(X, Y, Z); o.rotation.set(0, ry, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }, has = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5; return v - Math.floor(v); };
-  g.position.set(x, y, z); scene.add(g); D.extra.push(g);
+  g.position.set(x, y, z); scene.add(g); D.extra.push(g); D.foyer = g;
   // trois bûches : deux en travers, une dessus
   for (const [n, X, Y, Z, s, ry, rz] of [['Wood_Log_B', -.05, .08, .1, .42, Math.PI / 2 + .12, 0], ['Wood_Log_B', .06, .08, -.12, .42, Math.PI / 2 - .15, 0], ['Wood_Log_A', .02, .2, 0, .36, Math.PI / 2 + .55, 0]]) pousser([modele('k:' + n).clone().scale(s, s, s), null, x + X, y + Y, z + Z, 0, ry, rz]);
   const fl = new THREE.InstancedMesh(flammeGeo(), FEU.mat, FEU.flammes.length); FEU.flammes.forEach(([X, Y, Z, s, r], i) => pose(fl, i, X, Y, Z, s * .35, Math.sin(r * 2.1) * .35)); fl.frustumCulled = false; g.add(fl);

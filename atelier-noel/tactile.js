@@ -47,6 +47,7 @@ const Tactile = (() => {
     if (geste > 1) return seLever(); if (recul) return; const h = [...$('hotte').children].findIndex(e => { const r = e.getBoundingClientRect(); return x > r.left - 3 && x < r.right + 3 && y > r.top - 6 && y < r.bottom + 10; });
     if (h >= 0) { if (sac[h]) { tenir(sac[h]); hudSale = true; vibrer(6); } return; }
     cible = viserDoigt(x, y); rond(x, y, utile(cible));
+    if (Fin.en) { if (cible) { Fin.clic(cible); vibrer(8); } return; }
     if (!cible) { const p = regle.portee; regle.portee = p * 2.4; const l = viserDoigt(x, y); regle.portee = p; if (utile(l)) dire('Trop loin : approche-toi', .9); return; }
     const n = sac.length; clic(); agir(0); appui = null; if (sac.length !== n) vibrer(8);
   }
@@ -75,7 +76,7 @@ const Tactile = (() => {
   const reposCroix = () => poserCroix(84, innerHeight - 76, 0, 0, false);
   T.addEventListener('pointerdown', e => {
     e.preventDefault(); if (etat !== 'jeu') return; Sons.demarrer(); const b = e.target.closest('button');
-    if (b) { b.classList.add('app'); setTimeout(() => b.classList.remove('app'), 140); if (b.id === 't-pause') return void pause(); if (b.id === 't-lancer') { if (tenu) vibrer(10); lancer(); } else if (b.id === 't-saut') { saute = true; doigts.set(e.pointerId, { saut: true }); if (geste > 1) seLever(); } else { cible = recul ? null : viser0(); pouvoir(+b.dataset.i); vibrer(12); } return; }
+    if (b) { b.classList.add('app'); setTimeout(() => b.classList.remove('app'), 140); if (b.id === 't-pause') return void pause(); if (b.id === 't-lancer') { if (tenu || Fin.porte) vibrer(10); lancer(); } else if (b.id === 't-saut') { saute = true; doigts.set(e.pointerId, { saut: true }); if (geste > 1) seLever(); } else { cible = recul ? null : viser0(); pouvoir(+b.dataset.i); vibrer(12); } return; }
     try { T.setPointerCapture(e.pointerId); } catch (x) { /* doigt simulé */ }
     const gauche = e.clientX < innerWidth * .42 && !croix; const d = { gauche, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), bouge: false }; doigts.set(e.pointerId, d); if (gauche) croix = { d, a: 0, m: 0 };
   });
@@ -106,7 +107,7 @@ const Tactile = (() => {
   dire = (t, s) => dire0(mots(t), s);
   hud = tout => {
     hud0(tout); const s = $('quoi').querySelector('small'); if (s && /clic/i.test(s.textContent)) s.textContent = mots(s.textContent);
-    const k = POUV.map((p, i) => niv[i] ? Math.ceil(recharge[i]) : 'x').join() + !!tenu; if (k === pCle && !tout) return; pCle = k; $('t-lancer').disabled = !tenu;
+    const k = POUV.map((p, i) => niv[i] ? Math.ceil(recharge[i]) : 'x').join() + !!(tenu || Fin.porte) + Fin.en; if (k === pCle && !tout) return; pCle = k; $('t-lancer').disabled = !tenu && !Fin.porte;
     [...$('t-pouv').children].forEach((b, i) => { const r = Math.ceil(recharge[i]); b.hidden = !niv[i]; b.className = r ? 'att' : ''; b.lastChild.textContent = r || ''; });
   };
   const ecran0 = ecran; let vu = false;

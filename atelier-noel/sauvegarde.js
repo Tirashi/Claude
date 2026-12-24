@@ -15,12 +15,12 @@ const Sauve = (() => {
   const place = j => j.etat === 'range' || (j.etat === 'anim' && !!j.a.c);
 
   function garder() {
-    if (Net.role === 'invite' || Net.sansGarde || !J || !['jeu', 'pause'].includes(etat) || attente || Quetes.fini()) return; const n = parId.length, b = new Uint8Array(n * 12), d = new DataView(b.buffer), miens = new Set(sac); let ranges = 0;
+    if (Net.role === 'invite' || Net.sansGarde || !J || !['jeu', 'pause'].includes(etat) || attente) return; const n = parId.length, b = new Uint8Array(n * 12), d = new DataView(b.buffer), miens = new Set(sac); let ranges = 0;
     parId.forEach((j, i) => { const o = i * 12, r = place(j), vol = r && j.etat === 'anim', p = vol ? j.a.p1 : j.k != null ? Quetes.devant(j.k) : j.p, q = vol ? j.a.q1 : j.q; if (r) ranges++;
       d.setUint8(o, r ? 2 : miens.has(j) ? 1 : (j.eveil ? 4 : 0) + (j.casse ? 8 : 0)); if (j.casse && miens.has(j)) d.setUint8(o, 9); [p.x, p.y, p.z].forEach((v, k) => d.setInt16(o + 2 + k * 2, v * 1000)); [q.x, q.y, q.z, q.w].forEach((v, k) => d.setInt8(o + 8 + k, v * 127)); });
     let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); const t = Date.now().toString(36);
-    if (!ecrire('monde.' + cle, t + ':' + btoa(s))) return; const P = parties();
-    P[cle] = { v: 1, t, g: grande, poses: ranges, total, reste: poses >= total ? 1 : 0, hab: Quetes.sauver(), ch: Math.round(chrono), niv: niv.slice(), rech: recharge.map(Math.ceil), stats, sac: sac.map(j => j.id), tenu: tenu ? tenu.id : -1, p: [J.p.x, J.p.y, J.p.z, J.yaw, J.pitch] }; ecrire('parties', P); ecrire('carnet', carnet);
+    if (!ecrire('monde.' + cle, t + ':' + btoa(s))) return; const P = parties(), ou = Fin.dehors ? Fin.place() : J.p;
+    P[cle] = { v: 1, t, g: grande, poses: ranges, total, reste: poses >= total ? 1 : 0, hab: Quetes.sauver(), ch: Math.round(chrono), niv: niv.slice(), rech: recharge.map(Math.ceil), stats, sac: sac.map(j => j.id), tenu: tenu ? tenu.id : -1, p: [ou.x, ou.y, ou.z, J.yaw, J.pitch] }; ecrire('parties', P); ecrire('carnet', carnet);
   }
   function effacer(k) { const P = parties(); delete P[k]; ecrire('parties', P); try { localStorage.removeItem(K + 'monde.' + k); } catch (e) { /* stockage bloqué */ } }
   /* Remet la partie du mode k en place ; faux si elle est illisible. */

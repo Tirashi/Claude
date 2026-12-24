@@ -56,6 +56,15 @@ Essai validé, puis passé dans le jeu : `index.html` les charge seulement si l'
 - **Essai de l'utilisateur le 24/12** (Pixel 9a) : 60 images par seconde en qualité Moyenne, « ça tourne très bien », « plutôt agréable à jouer », paysage obligatoire approuvé ; textes trop grands : textes, panneaux et boutons réduits le 24/12, à juger.
 - Test automatique : les deux pouces, dans `fumee.js` (qui imite un téléphone).
 
+## Session 5 (24/12, v236) : la fin complète
+Fichiers `atelier-noel/fin.js` et `dehors.js`, d'après la maquette de la fin. Différence avec elle : le père Noël est déjà dans l'atelier, donc il n'arrive plus par la cheminée, il **repart** par là.
+- **Déroulé** (tout rangé et père Noël habillé) : `noir` (lumières et feu baissent, guirlandes une à une, 6,6 s) → `danse` (jouets, train qui siffle, 10 s) → `toit` (grelots, pas, le feu s'éteint, « Mon traîneau est arrivé ! ») → `cadeaux` → `depart` (la hotte puis lui dans la cheminée, suie) → `dehors` (on marche sur la neige, le traîneau passe devant la lune) → `photo` (3, 2, 1) → bilan avec la photo, à garder en image (sauf dans l'artefact). Entrée ou « Passer » saute une étape.
+- **Cadeaux** : 9 + 3 par joueur (12 seul, 18 à trois). Un lancer à peu près dans la direction de la hotte tombe dedans. Les deux lutins de l'atelier en lancent trois ; après 16 s sans lancer, ils partent tout seuls un par un : jamais bloqué.
+- **À plusieurs** : l'hôte mène les étapes (seul à pouvoir passer) et tranche pour les cadeaux ; messages `fin` (étape, temps, cadeaux) et `cad` (un cadeau change d'état), version 7. Tout le monde est ramené dans l'atelier au début, même depuis une autre pièce. On peut revenir au milieu ; si l'hôte part, un invité mène la suite.
+- **Partie quittée pendant la fin** : gardée, elle reprend au début de la fin. Le chrono s'arrête quand la fin commence ; le meilleur temps est noté au bilan.
+- Vérifié ici : trois modes, pièce et maison, PC et doigt, trois joueurs (`outils/atelier-noel/fin-reseau.js`). Pas vérifié : les sons à l'oreille, la fluidité dehors sur un vrai téléphone.
+- **Pas fait, à décider** : le chat qui vit (caresses, bêtises), le jouet doré et sa vitrine.
+
 ## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).
 - **Vestiaire** : 20 têtes, 19 tenues, 8 chapeaux et 5 accessoires du bundle, tous mélangeables entre eux et avec les anciens. Deux jeux de couleurs au choix : « D'origine » ou « Mes couleurs ». Les logos des tee-shirts sont remplacés par du tissu uni (ils ne tiennent pas dans des couleurs de sommets).
