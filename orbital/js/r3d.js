@@ -137,8 +137,8 @@ function R3D(){
     x.putImageData(im,0,0);return new T.CanvasTexture(c)})();
   const foamM=new T.MeshBasicMaterial({map:foamTex,transparent:true,depthWrite:false,opacity:.85});const foam=add(new T.PlaneGeometry(DW,DH),foamM,X0+DW/2,SEA+.03,Z0+DH/2,world,false);foam.rotation.x=-Math.PI/2;
   // le quai
-  box(QX1-QX0,7*ECH+.4,1,(QX0+QX1)/2,-7*ECH,QZ-.5,M.concD);for(let x=QX0+1.5;x<QX1;x+=3){box(.4,1.4,.3,x,-1.2,QZ+.15,M.dark);cyl(.18,.45,x+1.5,0,QZ-.4,M.steelD,world,10)}
-  [QZ-1.6,QZ-.6].forEach(z=>box(QX1-QX0-1,.08,.14,(QX0+QX1)/2,.02,z,M.railL));
+  box(QX1-QX0,7*ECH+(window.AH_PORT?.05:.4),1,(QX0+QX1)/2,-7*ECH,QZ-.5,M.concD);if(!window.AH_PORT)for(let x=QX0+1.5;x<QX1;x+=3){box(.4,1.4,.3,x,-1.2,QZ+.15,M.dark);cyl(.18,.45,x+1.5,0,QZ-.4,M.steelD,world,10)}
+  if(!window.AH_PORT)[QZ-1.6,QZ-.6].forEach(z=>box(QX1-QX0-1,.08,.14,(QX0+QX1)/2,.02,z,M.railL));
 
   /* ---- arbres et rochers ---- */
   const TREES=[];
@@ -732,7 +732,7 @@ function R3D(){
     if(t>=3){[[px+20.4,pz+1.6],[px+20.4,pz+3.6]].forEach(([x,z])=>{cyl(.95,3.4,x,.1,z,M.tank,portG,24);add(SPH,M.tank,x,3.5,z,portG).scale.set(.95,.4,.95);cyl(.98,.06,x,1.8,z,M.steel,portG,24)})}
     if(t>=4){const gx=QX0+5;[[-3,QZ-1.6],[3,QZ-1.6]].forEach(([a,z])=>{box(.6,11,.6,gx+a,0,z,M.blue,portG);box(.6,11,.6,gx+a,0,z+1.2,M.blue,portG)});box(7,1,1.8,gx,11,QZ-1,M.blue,portG);box(1.2,1.4,16,gx,11.8,QZ+5,M.blue,portG)}}
   // maquette 17 : la cale où le navire a débarqué le hangar et les caisses du départ (plus de terminal ni de navire)
-  function buildCale(){if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];const xc=(QX0+QX1)/2,w=QX1-QX0-1.2;
+  function buildCale(){if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];if(window.AH_PORT)return;/* le terminal du port occupe la cale (24/12) */const xc=(QX0+QX1)/2,w=QX1-QX0-1.2;
     obox([xc,0,QZ-.2],[xc,SEA-1.2,QZ+5.5],w,.35,M.concD,portG);// la rampe qui descend dans l'eau
     [-1,1].forEach(s=>{obox([xc+s*(w/2+.15),.25,QZ-.2],[xc+s*(w/2+.15),SEA-.9,QZ+5.5],.3,.5,M.conc,portG);box(.36,.1,1.6,xc+s*(w/2-.1),.02,QZ-1.2,M.yellow,portG)});
     for(let k=0;k<6;k++)box(w*.9,.03,.12,xc,.02-k*.01,QZ-.5-k*.5,M.dark,portG);// stries d'arrêt avant la rampe

@@ -1,7 +1,7 @@
 /* ======================================================================
    port.js (Orbital Corp, lot 3 du 19/12) : le port et ses contrats, d'après le concept v3 du 18/12.
-   - Le terminal du port (14 × 4, quatre trappes côté terre) est posé sur la plage, au-dessus de la cale du départ ;
-     le navire s'amarre à la cale, poupe à quai.
+   - Le terminal du port (14 × 10 depuis le 24/12, quatre trappes côté terre) va de la plage au bord de l'eau ;
+     le navire s'amarre au quai par l'arrière. Modèles port et navire (nb6.py), animés à la fin de modeles3d.js.
    - Trois contrats au choix, chacun d'un client à spécialité (compagnie minière, bâtisseur de tours, chantier naval,
      firme d'électronique). On en accepte un : le terminal ne prend que ses pièces. Livré, le navire part, puis revient
      avec la récompense : une recette alternative au choix parmi deux, propre à ce client. Elle « déplace le goulot »
@@ -10,7 +10,7 @@
      (d'autres clients et recettes viendront avec les paliers 3 à 6).
    Chargé après palier2.js, avant ui.js.
    ====================================================================== */
-const PORTK={w:14,h:4,part:20,loin:25,retour:20};// taille du terminal ; durées du voyage (s)
+const PORTK={w:14,h:10,part:20,loin:25,retour:20};// taille du terminal ; durées du voyage (s)
 const CLIENTS=[
   {id:'mine',nom:'Compagnie minière',sp:'Économiser le minerai',col:'#c98a4a',veut:[['lingot',0,1.6],['plaque',0,1],['lcuivre',1,1.2],['fil',1,1.6]],alt:['plaqriv','filetire']},
   {id:'tours',nom:'Bâtisseur de tours',sp:'Béton et fondations',col:'#b9b3a4',veut:[['beton',0,1.4],['plaque',0,1],['verre',1,1]],alt:['betarm','betpro']},
@@ -49,9 +49,18 @@ if(window.FUSEE){
   // le terminal et l'état des contrats (aussi pour une partie sauvegardée avant le lot 3)
   function assurerPort(){if(!portB()){const x0=Math.round((QX0+QX1)/2-PORTK.w/2),y0=QZ-10;
       for(let j=-1;j<=PORTK.h;j++)for(let i=-1;i<=PORTK.w;i++){const c=cell(x0+i,y0+j);if(c&&!c.b&&c.t!=='mer'&&c.t!=='quai')c.t='herbe'}
+      for(let j=0;j<PORTK.h;j++)for(let i=0;i<PORTK.w;i++){const c=cell(x0+i,y0+j);if(c&&!c.b)c.t='herbe'}
       const w=why('port',x0,y0,0);if(w)console.warn('port :',w);mkB('port',x0,y0,0);S.mapv++;S.ver++}
     if(!S.port){S.port={off:[],act:-1,have:{},nav:'quai',t:0,gagne:[],fini:0};for(let i=0;i<3;i++)S.port.off.push(tirer(S.port.off.filter(Boolean).map(o=>o.c)))}}
-  window.AH_PORT={get P(){return S.port},portB,assurerPort,ALTS,CLIENTS};// pour les essais
+  // une partie d'avant le 24/12 : le terminal n'avait que 4 cases de profondeur. Ce qui est bâti entre lui et le quai est
+  // retiré de la sauvegarde P avant la reprise, remboursé avec son contenu ; le terminal passe en premier. Rend le nombre de bâtiments retirés
+  function liberer(P){const q=P.b.find(b=>b[0]==='port');if(!q)return 0;const[,X,Y]=q;let n=0;
+    const rend=(k,x,y,d,xt,plein)=>{if(!K[k]||k==='port')return false;const[w,h]=xt&&xt.fw?[xt.fw,xt.fh]:dims(k,d);if(x+w<=X||x>=X+PORTK.w||y+h<=Y||y>=Y+PORTK.h)return false;
+      const ct=k==='belt'&&xt&&xt.mk>1?BMKC[xt.mk]:K[k].cost||{};for(const[r,m]of Object.entries(ct))P.st[r]=(P.st[r]||0)+m;
+      if(plein){if(k==='stock'&&plein[6]&&plein[7])P.st[plein[6]]=(P.st[plein[6]]||0)+plein[7];for(const[r,m]of Object.entries(plein[8]||{}))if(r in P.st&&m>0)P.st[r]+=m}
+      return true};
+    P.b=[q,...P.b.filter(b=>{if(b===q)return false;const o=rend(b[0],b[1],b[2],b[3],b[13],b);if(o)n++;return!o})];P.gh=(P.gh||[]).filter(g=>!rend(g[0],g[1],g[2],g[3],g[6]));return n}
+  window.AH_PORT={get P(){return S.port},portB,assurerPort,liberer,ALTS,CLIENTS};// pour les essais
   newGame=(f=>function(){f();S.port=null;for(const id in ALTS)S.tech['alt_'+id]=false;assurerPort()})(newGame);
 
   // ---- les recettes alternatives rejoignent les assembleuses (cachées tant qu'on ne les a pas gagnées) ----
@@ -125,7 +134,7 @@ if(window.FUSEE){
       const conc=mat('#a7a59d',{roughness:.95}),dark=mat('#2a2e33',{roughness:.6}),jaune=mat('#e2ad2b',{roughness:.5,metalness:.2}),blanc=mat('#eef0ee',{roughness:.45}),
         coque=mat('#2f4a66',{roughness:.5,metalness:.2}),rouge=mat('#a8382c',{roughness:.6}),pont=mat('#6d7378',{roughness:.8}),vitre=mat('#7fd3ff',{roughness:.15,emissive:'#3aa6e8',emissiveIntensity:.6});
       const COLS=['#b23a2b','#2f6ea6','#e2ad2b','#4f7f63','#d8682a','#8a8f96'].map(c=>mat(c,{roughness:.6}));
-      Mo.port=(g,b)=>{const B=.16,W=PORTK.w,Hh=PORTK.h;slab(g,W,Hh,conc);
+      Mo.port=(g0,b)=>{/* secours si les modèles Blender manquent */const B=.16,W=PORTK.w,Hh=4,g=new T.Group();g0.add(g);slab(g,W,PORTK.h,conc);g.position.z=-3;g.children.forEach(o=>o.position.z+=3);
         // hangar du terminal et quai de chargement
         box(5,2.6,3,-W/2+3.2,B,-.2,blanc,g);box(5.1,.18,3.1,-W/2+3.2,B+2.6,-.2,dark,g);box(1.6,1.8,.06,-W/2+3.2,B,1.33,dark,g);
         for(let i=0;i<4;i++)box(.9,.25,.5,-W/2+2.5+i*3,B,-Hh/2+.3,jaune,g);// les quatre trappes
@@ -136,7 +145,7 @@ if(window.FUSEE){
         const pile=[];for(let i=0;i<8;i++){const c=box(2,.9,.95,-1.6+Math.floor(i/4)*2.2,B+(i%2)*.92,.4+(Math.floor(i/2)%2)*1,COLS[i%6],g);pile.push(c)}
         cyl(.07,4.5,W/2-.5,B,-Hh/2+.4,dark,g,6);glow(g,W/2-.5,B+4.6,-Hh/2+.4,.7,0xfff1c0);
         // le navire : poupe à la cale, proue vers le large ; il part au sud et revient
-        const nav=new T.Group();g.add(nav);const L=24,Bn=6.4,z0=(QZ+6)-(b.y+Hh/2);
+        const nav=new T.Group();g.add(nav);const L=24,Bn=6.4,z0=8.9;
         box(Bn,2.2,L-3,0,-1.2,0,coque,nav);const pr=new T.Mesh(new T.CylinderGeometry(Bn/2,Bn/2,2.2,3,1),coque);pr.rotation.y=Math.PI/2;pr.scale.set(1,1,1.2);pr.position.set(0,-.1,L/2-1.5+.6);nav.add(pr);
         box(Bn+.05,.5,L-3,0,-1.25,0,rouge,nav);box(Bn-.4,.12,L-3.4,0,1,0,pont,nav);
         box(Bn-.6,2.8,3.4,0,1.1,-L/2+3.4,blanc,nav);box(Bn-.4,.9,3.6,0,3.9,-L/2+3.4,blanc,nav);box(Bn-.2,.5,.08,0,4.15,-L/2+5.25,vitre,nav);
@@ -150,5 +159,7 @@ if(window.FUSEE){
           pile.forEach((c,i)=>c.visible=P.nav==='quai'&&C&&f>i/8);cargo.forEach((c,i)=>c.visible=P.nav!=='quai'||f>i/12);
           let dz=0,vis=true;if(P.nav==='part')dz=Math.pow(Math.min(1,P.t/PORTK.part),2)*160;else if(P.nav==='loin')vis=false;else if(P.nav==='retour')dz=Math.pow(1-Math.min(1,P.t/PORTK.retour),2)*160;
           nav.visible=vis;nav.position.z=z0+L/2+dz;nav.position.y=Math.sin(t*.7)*.08;nav.rotation.z=Math.sin(t*.5)*.012;
-          chariot.position.z=C&&P.nav==='quai'?1+6*(.5+.5*Math.sin(t*.6)):1;feux.forEach(l=>{if(l&&l.material)l.material.opacity=.6+.4*Math.sin(t*3)})}}}}});
+          chariot.position.z=C&&P.nav==='quai'?1+6*(.5+.5*Math.sin(t*.6)):1;feux.forEach(l=>{if(l&&l.material)l.material.opacity=.6+.4*Math.sin(t*3)})}}};
+      // les modèles Blender dès qu'ils sont chargés (24/12)
+      const code=Mo.port;Mo.port=(g,b)=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc.port&&B3D.sc.navire&&!b.vueCode?B3DM.batiment('port',g,b,H):code(g,b)}});
 }

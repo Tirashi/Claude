@@ -3,7 +3,7 @@
    avant le lancement de la partie. Touche M : revenir aux modèles écrits en code pour comparer.
    Repère des modèles : +x devant, y en haut, 1 case = 1 unité, origine au centre de l'emprise (le même que le jeu). */
 const B3D_K={drill:'foreuse',saw:'forestiere',smelter:'fonderie',cim:'cimenterie',asm1:'assembleuse1',asm:'assembleuse',wind:'eolienne',gen:'centrale',
-  pole:'poteau',hv:'pylone',depot:'hangar',stock:'stockage',canon:'canon',nid:'basechasseurs',site:'site',merge:'fusionneur',split:'separateur',cross:'passage'};
+  pole:'poteau',hv:'pylone',depot:'hangar',stock:'stockage',canon:'canon',nid:'basechasseurs',port:'port',site:'site',merge:'fusionneur',split:'separateur',cross:'passage'};
 // les aires des drones sur le toit du hangar Blender (semifutur.hangar : aires à ±1,3, toit à 2,82, aire épaisse de 5 cm)
 if(window.B3D&&B3D.ok){PADS.splice(0,3,[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3]);ROOFY=2.87}
 const B3DM={
@@ -294,3 +294,35 @@ if(window.B3D&&B3D.ok){
       O.Pierres.visible=w||((b.inv&&b.inv.calcaire)||0)>0;O.Pierres.position.y=p0.Pierres.y+.03*v*Math.sin(t*9)-.12*(u*2%1);O.Pierres.rotation.y=.12*v*Math.sin(t*5);
       const pas=PAS*ss(u,.66,.92);O.Gachee.visible=w&&u>.08&&u<.56;O.Dose.visible=u>.1;O.Dose.scale.y=.05+.95*ss(u,.1,.56);O.Dose2.visible=n>0;
       O.Coffrages.position.x=p0.Coffrages.x+pas;O.Dose.position.x=p0.Dose.x+pas;O.Dose2.position.x=p0.Dose2.x+pas}})}}
+
+/* port et navire (24/12, n_port et n_navire de nb6.py) : dix-huit places à bord, remplies au rythme du contrat ; un conteneur toutes les
+   9 s, plus vite quand la livraison prend de l'avance. Il roule, la grue le prend, le pose à sa place ; le navire part quand la dernière
+   caisse est posée. Les conteneurs prennent la couleur du client. */
+{const N=18,CY=9,HT=4.3,ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)},bt=B3DM.batiment.bind(B3DM);
+  const place=i=>[(i%3-1)*1.95,12.6-2.55*Math.floor(i%9/3),1.065+1.12*Math.floor(i/9)];// dans le repère du terminal
+  B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='port'||!r||!B3D.sc.navire)return r;
+    const nav=this.copie('navire');nav.position.set(0,SEA,15.9);g.add(nav);const O={},p0={};g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});
+    const NOMS=['CaisseQ','PortesQ','PileQ','PontQ','TrolleyQ','SpreaderQ','CablesQ','PoussoirQ','LotsG','LotsD','FretQ','RadarN','AmarresN'];if(NOMS.some(n=>!O[n]))return r;
+    nav.userData.dyn=1;for(const n of NOMS){if(n!=='PileQ')O[n].userData.dyn=1;p0[n]=O[n].position.clone()}
+    // un seul conteneur ouvert et un seul fermé dans les modèles : les autres en sont des copies
+    const vides=new THREE.Group();vides.userData.dyn=1;O.CaisseQ.parent.add(vides);for(const j of[1,2,3]){const c=O.CaisseQ.clone(true);c.name='VideQ';const pt=c.getObjectByName('PortesQ');if(pt)pt.parent.remove(pt);c.position.x-=1.6*j;vides.add(c)}
+    const fret=[O.FretQ];for(let i=1;i<N;i++){const f=O.FretQ.clone(true),q=place(i);f.position.set(q[0],q[2]-SEA,q[1]-15.9);O.FretQ.parent.add(f);fret.push(f)}
+    // une matière à nous pour la couleur du client
+    const mats=new Map();g.traverse(o=>{if(o.isMesh&&/^ctB/.test(o.material.name||'')){if(!mats.has(o.material))mats.set(o.material,o.material.clone());o.material=mats.get(o.material)}});const teintes=[...mats.values()];let col='';
+    const a0=r.anim;let i=-1,u=0,act=0,som=0,parti=false;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const P=S.port;if(!P)return;if(!dt&&!t){i=-1;u=act=som=0}// fin des essais de bake()
+      const C=P.act>=0&&P.off[P.act],quai=P.nav==='quai',part=P.nav==='part',but=part?N:quai&&C&&!P.choix?Math.min(N,Math.floor(ctrFrac(C)*N+1e-6)):0;
+      if(C&&CLK[C.c].col!==col){col=CLK[C.c].col;for(const m of teintes){m.color.set(col);m.color.convertSRGBToLinear()}}
+      if(i<0||but<i){i=but;u=0}// reprise d'une partie, contrat abandonné ou navire revenu à vide
+      const ATT=6;if(part&&P.t>ATT){i=N;u=0}else if(i<but||u>0){u+=dt*Math.min(7,part?7:1+.6*Math.max(0,but-i-1));if(u>=CY){u=0;i=Math.min(but,i+1)}}
+      let s=0;if(C)for(const q in P.have)s+=P.have[q];if(s!==som){if(s>som)act=2.5;som=s}act=Math.max(0,act-dt);
+      const q=place(Math.min(i,N-1)),on=i<N,roule=on?ss(u,1.6,3):0,leve=ss(u,3.5,4.6),va=ss(u,4.1,5.7),desc=ss(u,5.4,6.3),pose=on&&u>6.3,prise=on&&u>=3.5;
+      const y=.5+(HT-.5)*leve+(q[2]-HT)*desc;O.CaisseQ.position.set(q[0]*va,y,-.4+3.3*roule+(q[1]-2.9)*va);O.CaisseQ.visible=on&&!pose;O.PortesQ.visible=u>1.3;
+      const gr=va*(1-ss(u,7,8.8));O.PontQ.position.x=p0.PontQ.x+q[0]*gr;O.TrolleyQ.position.z=p0.TrolleyQ.z+(q[1]-2.9)*gr;
+      const yp=!prise?HT+1.1-(HT-.5)*ss(u,2.7,3.4):!pose?y+1.1:q[2]+1.1+(HT-q[2])*ss(u,6.4,7.2),d=yp-1.6;// hauteur du palonnier
+      O.SpreaderQ.position.y=p0.SpreaderQ.y+d;O.CablesQ.scale.y=(4.36-d)/4.36;vides.position.x=1.6*ss(u,3.2,4.6);
+      O.PoussoirQ.position.z=p0.PoussoirQ.z+(u>0&&u<1.3?.5*Math.sin(Math.PI*u/1.3):0);const l=O.LotsG.position.x-p0.LotsG.x,av=(l+(act>0?dt*.9:0))%.75;O.LotsG.position.x=p0.LotsG.x+av;O.LotsD.position.x=p0.LotsD.x-av;
+      fret.forEach((f,j)=>f.visible=j<i||(j===i&&pose));
+      let dz=0,vis=true;if(part)dz=150*Math.pow(Math.max(0,Math.min(1,(P.t-ATT)/(PORTK.part-ATT))),2);else if(P.nav==='loin')vis=false;else if(P.nav==='retour')dz=150*Math.pow(1-Math.min(1,P.t/PORTK.retour),2);
+      nav.visible=vis;nav.position.z=15.9+dz;nav.position.y=SEA+.03*Math.sin(t*.8);nav.rotation.z=.006*Math.sin(t*.6);O.AmarresN.visible=dz===0;O.RadarN.rotation.y+=dt*1.4}})}}
+

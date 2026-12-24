@@ -38,7 +38,8 @@
     console.warn('reprise : reposé malgré « '+why(k,x,y,d)+' »',k,x,y);return mkB(k,x,y,d,du)}
   // rend le nombre de bâtiments qui n'ont pas pu être reposés (0 si tout est revenu)
   function charger(P){
-    copier();let perdus=0;
+    copier();let perdus=0;const sousPort=window.AH_PORT?AH_PORT.liberer(P):0;// le terminal agrandi le 24/12
+    if(sousPort)setTimeout(()=>toast('Le port va maintenant jusqu\'au quai : '+sousPort+' bâtiment'+(sousPort>1?'s':'')+' qui s\'y trouvai'+(sousPort>1?'en':'')+'t '+(sousPort>1?'ont':'a')+' été démonté'+(sousPort>1?'s':'')+' et remboursé'+(sousPort>1?'s':'')+'.','warn'),1500);
     // d'abord les recherches et les recettes gagnées : sans elles, les bâtiments débloqués seraient refusés (22/12)
     if(window.AH_RCH)AH_RCH.charger(P.rch);if(P.port)for(const a of P.port.gagne||[])S.tech['alt_'+a]=true;
     // on vide la carte (sauf le site de lancement), puis on repose tout tel quel
