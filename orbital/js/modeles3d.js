@@ -17,16 +17,14 @@ const B3DM={
       // le corps (texture cuite) : ses matériaux ne diffèrent que par la brillance ; deux familles suffisent, métal et mat
       const k=m.map?['T',m.map.uuid,m.metalness>=.3,h(m.emissive),m.emissiveIntensity,m.side,m.transparent,m.opacity].join('|'):[m.type,m.name,h(m.color),h(m.emissive),m.emissiveIntensity,m.roughness,m.metalness,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading].join('|');
       if(!this.MU.has(k))this.MU.set(k,m);o.material=this.MU.get(k)});
-    const nom=Object.keys(B3D.sc).find(k=>B3D.sc[k]===sc);for(const g of this.SOUDE[nom]||[]){const n=sc.getObjectByName(g);if(n)this.souder(n,g!=='Verriere')}},
-  // 24/12 : pièces soudées en un seul maillage sur le modèle d'origine, donc une seule forme en mémoire pour toutes les copies.
-  // Vitres d'une verrière : redessinées une fois au lieu de quinze. Tête et rotor d'éolienne (on en pose beaucoup) : un dessin chacun
-  // au lieu d'un par matière ; ces pièces n'ont pas de texture, leur couleur passe dans les sommets (coul)
-  SOUDE:{eolienne:['nacelleP','rotorP'],geothermie:['Verriere'],fission:['Verriere']},
-  souder(n,coul){n.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(n.matrixWorld).invert(),L=[],P=[],N=[],U=[],C=[];n.traverse(q=>{if(q.isMesh)L.push(q)});if(L.length<2)return;
-    for(const q of L){const g=q.geometry.index?q.geometry.toNonIndexed():q.geometry.clone(),k=q.material.color;g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld));const a=g.attributes,c=a.position.count;
-      for(let i=0;i<c;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));U.push(a.uv?a.uv.getX(i):0,a.uv?a.uv.getY(i):0);C.push(k.r,k.g,k.b)}g.dispose()}
-    const g=new THREE.BufferGeometry(),F=(k,A,t)=>g.setAttribute(k,new THREE.Float32BufferAttribute(A,t));F('position',P,3);F('normal',N,3);F('uv',U,2);if(coul)F('color',C,3);
-    const mt=coul?this.MC=this.MC||new THREE.MeshStandardMaterial({name:'couleurs',vertexColors:true,roughness:.48,metalness:.08}):L[0].material;
+    const nom=Object.keys(B3D.sc).find(k=>B3D.sc[k]===sc);for(const g of this.SOUDE[nom]||[]){const n=sc.getObjectByName(g);if(n)this.souder(n)}},
+  // 24/12 : les vitres d'une verrière, redessinées une fois au lieu de quinze (les pièces mobiles sont soudées dans bake, r3d.js)
+  SOUDE:{geothermie:['Verriere'],fission:['Verriere']},
+  souder(n){n.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(n.matrixWorld).invert(),L=[],P=[],N=[],U=[];n.traverse(q=>{if(q.isMesh)L.push(q)});if(L.length<2)return;
+    for(const q of L){const g=q.geometry.index?q.geometry.toNonIndexed():q.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld));const a=g.attributes,c=a.position.count;
+      for(let i=0;i<c;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));U.push(a.uv?a.uv.getX(i):0,a.uv?a.uv.getY(i):0)}g.dispose()}
+    const g=new THREE.BufferGeometry(),F=(k,A,t)=>g.setAttribute(k,new THREE.Float32BufferAttribute(A,t));F('position',P,3);F('normal',N,3);F('uv',U,2);
+    const mt=L[0].material;
     L.forEach(q=>q.parent.remove(q));n.add(new THREE.Mesh(g,mt))},
   copie(nom){this.partage(B3D.sc[nom]);const s=B3D.sc[nom].clone(true);s.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
     if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
@@ -238,14 +236,22 @@ if(window.B3D&&B3D.ok){
   // géométrie d'une forme, dans le repère de son vide : m = le métal (teinte de la recette), a = l'appoint (sa matière)
   function forme(O,nom){if(GEO[nom])return GEO[nom];const v=O['Forme_'+nom];if(!v)return null;const f={};v.updateMatrixWorld(true);const inv=v.matrixWorld.clone().invert();
     v.traverse(q=>{if(!q.isMesh)return;const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));g.computeBoundingBox();f.h=Math.max(f.h||0,g.boundingBox.max.y);if(/^metalP/.test(q.material.name))f.m=g;else{f.a=g;f.am=q.material}});return GEO[nom]=f}
+  // une pièce = un seul maillage (24/12) : la forme et ses accessoires soudés, couleurs dans les sommets ; une géométrie par forme et par teinte, gardée
+  const PIE=new Map(),MP=[[.55,.05],[.35,.6]].map(([r,m])=>new THREE.MeshStandardMaterial({name:'piece',vertexColors:true,roughness:r,metalness:m}));
+  function piece1(q,f,mt){const k=f+'|'+mt.color.getHexString();if(q.f===k)return;q.f=k;let e=PIE.get(k);
+    if(!e){const F=GEO[f],P=[],N=[],C=[];for(const[geo,c]of[[F.m,mt.color],[F.a,F.am&&F.am.color]]){if(!geo)continue;const h=geo.index?geo.toNonIndexed():geo,a=h.attributes;
+        for(let i=0;i<a.position.count;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));C.push(c.r,c.g,c.b)}}
+      e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(P,3));e.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));e.setAttribute('color',new THREE.Float32BufferAttribute(C,3));PIE.set(k,e)}
+    q.m.geometry=e;q.m.material=MP[mt.metalness>.3?1:0]}
+  const maille=v=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),MP[1]);m.receiveShadow=true;m.userData.dyn=m.userData.solo=1;v.add(m);return m};
   const bt=B3DM.batiment.bind(B3DM);
   B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='asm1'||!r)return r;
     const O={};g.traverse(o=>{if(o.name&&!O[o.name])O[o.name]=o});if(!O.Coulisseau||!O.Poste3||!O.Forme_lingot)return r;
     for(const n in SUITE)SUITE[n].forEach(f=>forme(O,f));for(const n in O)if(/^Forme_/.test(n)&&O[n].parent)O[n].parent.remove(O[n]);
     const M=['Volant','Poulie','Coulisseau','Fraiseuse','Broche','BarreA','BarreB'],p0={};for(const n of M){O[n].userData.dyn=1;p0[n]=O[n].position.clone()}
-    // un poste = deux maillages qui changent de géométrie
-    const P=[0,1,2,3].map(i=>{const v=O['Poste'+i];v.userData.dyn=1;while(v.children.length)v.remove(v.children[0]);const m=new THREE.Mesh(GEO.lingot.m,metal()),a=new THREE.Mesh(GEO.lingot.m,metal());for(const q of[m,a]){q.castShadow=false;q.receiveShadow=true;q.userData.dyn=q.userData.solo=1;v.add(q)}a.visible=false;return{v,m,a,x:v.position.x,f:''}});
-    const pose=(q,f,mt)=>{const F=GEO[f];if(q.f!==f){q.f=f;if(F.m)q.m.geometry=F.m;if(F.a){q.a.geometry=F.a;q.a.material=F.am}q.a.visible=!!F.a}if(q.m.material!==mt)q.m.material=mt};
+    // un poste = un maillage qui change de géométrie
+    const P=[0,1,2,3].map(i=>{const v=O['Poste'+i];v.userData.dyn=1;while(v.children.length)v.remove(v.children[0]);const q={v,m:maille(v),x:v.position.x,f:''};piece1(q,'lingot',metal());return q});
+    const pose=piece1;
     const a0=r.anim;let t0=b.t||0,n=0,v=0,rec=b.rec;// n : pièces faites depuis la pose ou le changement de recette ; v : élan du volant
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const w=!!b.work,u=b.t||0;if(!dt&&!t){n=v=0;t0=u}/* fin des essais de bake() */if(b.rec!==rec){rec=b.rec;n=0;t0=u}if(u<t0-.3)n++;t0=u;
       v+=((w?1:0)-v)*Math.min(1,dt*(w?1.2:.35));O.Volant.rotation.z-=dt*3.2*v;O.Poulie.rotation.z-=dt*15.5*v;O.Broche.rotation.y+=dt*(u<.36?22:5)*v;
@@ -272,9 +278,8 @@ if(window.B3D&&B3D.ok){
     const B2=O.RobotA.clone(true);B2.position.copy(O.RobotB.position);O.RobotB.parent.add(B2);O.RobotB.parent.remove(O.RobotB);
     const axes=o=>['Robot','Epaule','Coude','Poignet'].map(q=>{let v=null;o.traverse(z=>{if(!v&&z.name===q+'A')v=z});v.userData.dyn=1;return v});
     const RA=axes(O.RobotA),RB=axes(B2),p0={};for(const n of['Palettes','Monteur','Eclair']){O[n].userData.dyn=1;p0[n]=O[n].position.clone()}
-    const P={};for(const n of['A','B','A2','B2','A3','B3']){const v=O['Piece'+n];v.userData.dyn=1;while(v.children.length)v.remove(v.children[0]);const m=new THREE.Mesh(GEO.plaque.m,mat(OBJ.plaque)),a=new THREE.Mesh(GEO.plaque.a,GEO.plaque.am);
-      for(const q of[m,a]){q.castShadow=false;q.receiveShadow=true;q.userData.dyn=q.userData.solo=1;v.add(q)}P[n]={v,m,a,p:v.position.clone(),f:''}}
-    const pose=(q,o)=>{const F=GEO[o[0]],mt=mat(o);if(q.f!==o[0]){q.f=o[0];q.m.geometry=F.m;if(F.a){q.a.geometry=F.a;q.a.material=F.am}q.a.visible=!!F.a}if(q.m.material!==mt)q.m.material=mt};
+    const P={};for(const n of['A','B','A2','B2','A3','B3']){const v=O['Piece'+n];v.userData.dyn=1;while(v.children.length)v.remove(v.children[0]);P[n]={v,m:maille(v),p:v.position.clone(),f:''};piece1(P[n],'plaque',mat(OBJ.plaque))}
+    const pose=(q,o)=>piece1(q,o[0],mat(o));
     // un robot : s = côté de sa table (-1 nord, 1 sud), Hp = hauteur de sa pièce, yd = hauteur de dépose ; w = 0 à la table et 1 à la palette ; bas, dep = main descendue. Rend la place de la pièce tenue
     const bras=(R,s,x,z,Hp,yd,w,bas,dep)=>{const c0=Math.atan2(-(1.5*s-z),-1.1-x),c1=s<0?Math.PI*1.5:Math.PI/2,r0=Math.hypot(-1.1-x,1.5*s-z),r1=Math.abs(.5-z),cap=c0+(c1-c0)*w,ray=r0+(r1-r0)*w,
         y=Hp+HAUT-(HAUT-YT)*bas-(HAUT-yd)*dep+MAIN,h=y-YE,d=Math.min(2*L-.01,Math.hypot(ray,h)),f=Math.atan2(ray,h),q=Math.acos(d/(2*L));

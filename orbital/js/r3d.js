@@ -599,6 +599,21 @@ function R3D(){
      les pièces animées sont repérées en faisant tourner l'animation sur des états variés : tout ce qui bouge, change
      de matériau, d'opacité ou de visibilité reste à part */
   const PROBE=[{work:true,staff:true,cov:true,snow:0},{work:false,staff:false,cov:false,snow:1},{work:true,staff:true,cov:true,snow:.5},{work:false,staff:true,cov:true,snow:0}];
+  /* soudure des pièces mobiles (24/12) : ce qui bouge ensemble devient un seul maillage, la couleur de chaque matière passant dans les
+     sommets ; deux pièces de même forme partagent leur géométrie (elles seront instanciées). Chaque soudure n'est calculée qu'une fois :
+     le deuxième bâtiment du même type reprend les géométries du premier. */
+  const LOIN=new Set(['port','depot','tour','nid']);// navire, drones, cargos, chasseurs : ils quittent leur bâtiment, donc toujours dessinés
+  const MCOUL=new T.MeshStandardMaterial({name:'couleurs',vertexColors:true,roughness:.48,metalness:.14}),SOUDES=new Map(),FORMES=new Map(),UNIQ=new Map();
+  const soudable=m=>{const t=m.material;return!!t&&t.isMeshStandardMaterial&&!t.map&&!t.transparent&&!t.vertexColors&&!t.emissive.getHex()&&t.metalness<.5&&!m.userData.dyn&&!m.userData.solo&&!m.children.length};
+  function forme(geo){if(UNIQ.has(geo.uuid))return UNIQ.get(geo.uuid);let h=2166136261;const mel=v=>{h=Math.imul(h^v,16777619)};// même forme déjà vue ? on la reprend
+    for(const k of['position','color']){const a=geo.attributes[k];if(a)for(let i=0;i<a.count;i++){mel(Math.round(a.getX(i)*2000));mel(Math.round(a.getY(i)*2000));mel(Math.round(a.getZ(i)*2000))}}
+    if(geo.index)for(let i=0;i<geo.index.count;i++)mel(geo.index.getX(i));
+    const k=h+'|'+geo.attributes.position.count+'|'+(geo.index?geo.index.count:0)+'|'+!!geo.attributes.color;if(!FORMES.has(k))FORMES.set(k,geo);const f=FORMES.get(k);UNIQ.set(geo.uuid,f);return f}
+  function souder(list){const key=list.map(m=>m.geometry.uuid+m.material.uuid+m.matrix.elements.map(e=>e.toFixed(3)).join()).join('|');if(SOUDES.has(key))return SOUDES.get(key);
+    const P=[],N=[],C=[];for(const m of list){const q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(),k=m.material.color;q.applyMatrix4(m.matrix);const p=q.attributes.position,n=q.attributes.normal;
+      for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(k.r,k.g,k.b)}q.dispose()}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('color',new T.Float32BufferAttribute(C,3));
+    const f=forme(geo);SOUDES.set(key,f);return f}
   function bake(g,b,anim){const ms=[];g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)ms.push(o)});if(!ms.length)return;
     const snap=()=>{g.updateMatrixWorld(true);return ms.map(m=>{let v=true;for(let o=m;o&&o!==g;o=o.parent)if(!o.visible)v=false;const mt=m.material;
       return m.matrixWorld.elements.map(e=>e.toFixed(4)).join(',')+'|'+v+'|'+(mt&&mt.uuid)+'|'+(mt&&mt.opacity)+'|'+(mt&&mt.emissiveIntensity)+'|'+(mt&&mt.color&&mt.color.getHex())})};
@@ -622,8 +637,12 @@ function R3D(){
       for(const q of parts){const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);if(q.attributes.normal)N.set(q.attributes.normal.array,o*3);if(q.attributes.uv)U.set(q.attributes.uv.array,o*2);o+=c;q.dispose()}
       const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));
       const mesh=new T.Mesh(geo,G.mt);mesh.castShadow=G.cs;mesh.receiveShadow=G.rs;mesh.userData.st=1;g.add(mesh);G.list.forEach(([m])=>m.parent.remove(m))}
-    // les pièces qui bougent avec leur groupe (tête de foreuse, chariot…) : fusionnées dans ce groupe, par matériau
-    const mg=new Map();for(const m of ms){const mt=m.material;if(!dyn.has(m)||ldyn.has(m)||m.parent===g||!m.parent||Array.isArray(mt)||!mt||mt.transparent||!m.visible||m.matrix.determinant()<0)continue;
+    // les pièces qui bougent avec leur groupe (tête de foreuse, chariot…) : soudées en une seule, toutes couleurs confondues (24/12)
+    const mc=new Map(),pris=new Set();for(const m of ms){if(!dyn.has(m)||ldyn.has(m)||mchg.has(m)||m.parent===g||!m.parent||!m.visible||m.matrix.determinant()<0||!soudable(m))continue;
+      if(!mc.has(m.parent))mc.set(m.parent,[]);mc.get(m.parent).push(m)}
+    for(const[par,L]of mc){if(L.length<2)continue;const mesh=new T.Mesh(souder(L),MCOUL);mesh.castShadow=L.some(m=>m.castShadow);mesh.receiveShadow=true;L.forEach(m=>{pris.add(m);par.remove(m)});par.add(mesh)}
+    // le reste (matières brillantes ou lumineuses) : par matériau
+    const mg=new Map();for(const m of ms){const mt=m.material;if(pris.has(m)||!dyn.has(m)||ldyn.has(m)||m.parent===g||!m.parent||Array.isArray(mt)||!mt||mt.transparent||!m.visible||m.matrix.determinant()<0)continue;
       const key=m.parent.uuid+mt.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':'');if(!mg.has(key))mg.set(key,{par:m.parent,mt,cs:m.castShadow,rs:m.receiveShadow,list:[]});mg.get(key).list.push(m)}
     for(const G of mg.values()){if(G.list.length<2)continue;let n=0;const parts=G.list.map(m=>{const q=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone());q.applyMatrix4(m.matrix);if(!q.attributes.uv)q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));n+=q.attributes.position.count;return q});
       const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
@@ -634,10 +653,16 @@ function R3D(){
     const bb=new T.Box3(),sz=new T.Vector3();g.traverse(m=>{if(m.isMesh&&!m.userData.st&&m.castShadow){bb.setFromObject(m).getSize(sz);if(Math.max(sz.x,sz.y,sz.z)<1.2)m.castShadow=false}})
     // les pièces mobiles de même forme et de même matière dans un même groupe : un seul maillage instancié,
     // recopié à chaque image depuis les pièces d'origine (gardées invisibles pour que l'animation les pilote)
+    g.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!m.userData.st&&!m.userData.solo&&!mchg.has(m)&&m.geometry.attributes.position)m.geometry=forme(m.geometry)});
     const ig=new Map();g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.userData.st||mchg.has(m)||m.userData.solo/* sa géométrie change (assembleuse I) */||Array.isArray(m.material)||!m.parent)return;
       const key=m.material.uuid+m.geometry.uuid;if(!ig.has(key))ig.set(key,[]);ig.get(key).push(m)});
-    const out=[];for(const list of ig.values()){if(list.length<2)continue;const m=list[0],im=new T.InstancedMesh(m.geometry,m.material,list.length);
-      im.castShadow=list.some(q=>q.castShadow);im.receiveShadow=m.receiveShadow;im.frustumCulled=false;g.add(im);list.forEach(q=>q.layers.set(31));out.push({im,list})}
+    // hors de l'écran, une usine ne doit plus être dessinée : les pièces instanciées ont une sphère qui entoure tout le bâtiment (24/12 ; avant, elles
+    // étaient dessinées partout sur l'île). La géométrie est une enveloppe : ses attributs, donc la mémoire de la carte graphique, restent partagés
+    let sph=null;const enveloppe=q=>{if(!sph)sph=new T.Box3().setFromObject(g).applyMatrix4(inv).expandByScalar(1).getBoundingSphere(new T.Sphere());if(b.k==='site'){sph.center.y=130;sph.radius=155}// le grimpeur de l'ascenseur monte à 260 m
+     
+      const e=new T.BufferGeometry();for(const k in q.attributes)e.setAttribute(k,q.attributes[k]);if(q.index)e.setIndex(q.index);e.boundingSphere=sph.clone();return e};
+    const out=[];for(const list of ig.values()){if(list.length<2)continue;const m=list[0],im=new T.InstancedMesh(enveloppe(m.geometry),m.material,list.length);
+      im.castShadow=list.some(q=>q.castShadow);im.receiveShadow=m.receiveShadow;im.frustumCulled=!LOIN.has(b.k);/* three r128 le met à faux */g.add(im);list.forEach(q=>q.layers.set(31));out.push({im,list})}
     return out}
   /* ---- les pièces immobiles de tous les bâtiments posés sont regroupées par zone de la carte (CHK × CHK cases) :
      un maillage par matériau et par zone, refait seulement quand un bâtiment de la zone apparaît ou disparaît ---- */
