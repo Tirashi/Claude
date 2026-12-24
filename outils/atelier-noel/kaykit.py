@@ -13,7 +13,7 @@ LISTE = {
                 'fridge_A_decorated shelf_papertowel_decorated crate_carrots crate_tomatoes crate_potatoes crate_cheese crate_buns crate_lettuce crate_onions table_round_A_decorated table_round_A chair_A chair_B chair_stool jar_A_large jar_B_large jar_C_large jar_A_medium jar_B_medium jar_C_medium jar_D_medium '
                 'pot_large pot_A pot_B pan_A pan_B dishrack_plates cuttingboard knife papertowel towelrail menu food_burger food_ingredient_carrot food_ingredient_tomato food_ingredient_cheese food_dinner food_stew stew_pot ketchup kitchentable_A_large_decorated_A floor_kitchen floor_kitchen_styleB pizza_oven food_ingredient_onion food_ingredient_lettuce',
   'RPG Tools': 'anvil axe bucket_metal chisel file grindstone hammer handdrill handplane saw scissors screwdriver_A_long_color screwdriver_B_long_color wrench_A wrench_B mallet lantern journal_open fishing_rod fishing_tacklebox map map_rolled compass_base blueprint blueprint_stacked pencil_A_long pencil_B_long rope_bundle_A magnifying_glass drafting_compass tongs shovel',
-  'Resource Bits': 'Wood_Planks_Stack_Medium Wood_Plank_B Wood_Log_Stack Textiles_Stack_Large_Colored Textiles_A Textiles_B Textiles_C Food_Barrel_Fish Fuel_A_Barrels Fuel_B_Jerrycan Gold_Bars Parts_Pile_Medium Parts_Cog Pallet_Wood',
+  'Resource Bits': 'Wood_Planks_Stack_Medium Wood_Plank_B Wood_Log_Stack Wood_Log_A Wood_Log_B Textiles_Stack_Large_Colored Textiles_A Textiles_B Textiles_C Food_Barrel_Fish Fuel_A_Barrels Fuel_B_Jerrycan Gold_Bars Parts_Pile_Medium Parts_Cog Pallet_Wood',
   'Dungeon Pack': 'barrel_large barrel_small box_small_decorated box_large box_stacked shelf_small shelf_large shelves candle_triple candle_lit banner_patternA_red banner_patternC_green keg_decorated table_long table_medium trunk_medium_A trunk_large_A bottle_A_labeled_green bottle_B_brown plate_stack stool crates_stacked sword_shield stairs_wood post scaffold_beam_wall scaffold_pillar_wall floor_wood_large_dark wall_inset pillar bookcase_single_decoratedA bookcase_single_decoratedB bed_A_stacked chest_large_gold chest_gold coin_stack_large coin_stack_medium sword_shield_gold barrel_small_stack keg crate_large_decorated floor_tile_large floor_wood_large table_medium_decorated_A',
   'City Builder': 'car_taxi car_police car_sedan car_hatchback car_stationwagon trafficlight_A',
   'Medieval Hexagon': 'ship_red_accent boat anchor',
@@ -30,6 +30,7 @@ MORCEAUX = {
   'bib_planche': ('Dungeon Pack', 'bookcase_double', lambda a, b, c: 1.4 < a[1] < 1.7), 'bib_montant': ('Dungeon Pack', 'bookcase_double', lambda a, b, c: a[0] < -1.8 and b[0] < 0),
   'fenetre_rouge': ('Restaurant Bits', 'wall_window_closed_curtains_red', lambda a, b, c: b[0] - a[0] < 2.5 and not c[2] > 190), 'fenetre_verte': ('Restaurant Bits', 'wall_window_closed_curtains_green', lambda a, b, c: b[0] - a[0] < 2.5 and not c[2] > 190),
   'fenetre_bleue': ('Restaurant Bits', 'wall_window_closed_curtains_red', lambda a, b, c: b[0] - a[0] < 2.5 and not c[2] > 190),
+  'flamme': ('Dungeon Pack', 'torch_lit', lambda a, b, c: c[0] > 200 and c[2] < 150),   # la flamme de la torche
   'jambe': ('Dungeon Pack', 'scaffold_pillar_wall', lambda a, b, c: a[0] < -1 and b[0] < .5),
 }
 T = {5126: ('<f4', 4), 5123: ('<u2', 2), 5125: ('<u4', 4), 5121: ('u1', 1)}; DIM = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}

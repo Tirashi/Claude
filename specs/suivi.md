@@ -1,7 +1,7 @@
 # Suivi des chantiers (détails)
 
 ## 24/12 : L'atelier en pagaille, maquette du décor KayKit
-[Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) de l'atelier et de la cuisine, avant / après : d'abord avec les packs gratuits (« beaucoup mieux »), puis, l'utilisateur ayant acheté le bundle The Complete KayKit, avec étagères, fenêtres, poutres, cheminée, lutins, père Noël et 18 personnages, dans les quatre pièces (atelier, cuisine, port, garage) ; à juger. Détails : [cahier des charges](atelier-noel.md).
+[Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) de l'atelier et de la cuisine, avant / après : d'abord avec les packs gratuits (« beaucoup mieux »), puis, l'utilisateur ayant acheté le bundle The Complete KayKit, avec étagères, fenêtres, poutres, cheminée, lutins, père Noël et 18 personnages, dans les quatre pièces (atelier, cuisine, port, garage) ; feu de cheminée refait (bûches, flammes, braises, étincelles) ; à juger. Détails : [cahier des charges](atelier-noel.md).
 
 ## 24/12 : L'atelier en pagaille, session 2 : menus, vestiaire, gestes
 Maquette du vestiaire validée puis programmée dans `atelier-noel/` (v227) : première page Solo, Multijoueur, Vestiaire, Paramètres, Retour ; salon avec les vrais lutins ; tenue et prénom gardés et envoyés aux autres ; décor en plus et chat dans la pièce seule ; gestes du pack KayKit Character Animations 1.1 (pris par l'API d'itch.io). Détails, touches et ce qui n'est pas vérifié : [cahier des charges](atelier-noel.md). À essayer.

@@ -27,7 +27,11 @@ function coque(D, i, K, { boite, pousser, scene, W, HE }) {
   for (const s of [-1, 1]) E('post', s * (LX - .06), 0, 1.72, .2, 2.95, .2);
 
   // cheminée de pierre : l'alcôve du donjon, un manteau de bois et le conduit
-  const m = D.mante - .12; E('wall_inset', 0, 0, -F + .5, 2.6, m, 1.02); E('pillar', 0, m, -F + .4, 1.7, HT - m, .82);
+  const m = D.mante - .12; { // l'âtre est noirci par la suie
+    const g = modele('k:wall_inset').clone(); g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(2.6 / s.x, m / s.y, 1.02 / s.z);
+    const p = g.attributes.position, c = g.attributes.color = g.attributes.color.clone(), n = g.attributes.normal; for (let v = 0; v < p.count; v++) { const X = Math.abs(p.getX(v)), Y = p.getY(v), Z = p.getZ(v) + .51; if (X < .73 && Y > .27 && Y < 1.19 && Z > .24 && Z < .77 && n.getZ(v) > -.9 && !(Z > .74 && n.getZ(v) > .8)) { const k = Z > .6 ? .2 : .07; c.setXYZ(v, c.getX(v) * k, c.getY(v) * k * .88, c.getZ(v) * k * .8); } }
+    pousser([g, null, 0, 0, -F + .5, 0, 0, 0]); }
+  E('pillar', 0, m, -F + .4, 1.7, HT - m, .82);
   E('bib_dessus', 0, m, -F + .55, 2.95, .12, 1.14);
-  boite(2.7, .08, .9, '#5d646c', 0, .04, -F + 1.2); for (const [x, r, y] of [[-.22, .3, .16], [.22, -.3, .16], [0, 0, .3]]) pousser([cyl(.085, .085, .8, 9), '#8a4f38', x, y, -F + .52, 0, r, Q]);
+  boite(2.7, .08, .9, '#5d646c', 0, .04, -F + 1.2);
 }
