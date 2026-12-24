@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, essai sur téléphone
+[Essai](https://claude.ai/artifact/TWnCPEr4fW33pCXEuGWcYk) du même jeu au tactile, en paysage, avec image allégée et mesures : à juger sur le téléphone avant de le passer dans le jeu. Détails : [cahier des charges](atelier-noel.md).
+
 ## 24/12 : L'atelier en pagaille, session 4 : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Cinq demandes de l'utilisateur programmées (v229) : têtes et tenues du bundle au vestiaire, 8 affaires du père Noël à retrouver, jouets cassés à faire réparer, son de casier complet, fête d'une étagère complète. Détails : [cahier des charges](atelier-noel.md). À essayer.
 

@@ -47,6 +47,14 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - **Pas trouvé** : je n'ai pas cherché de remplaçant pour tous les jouets (animaux, bateaux, fruits) ; Kenney reste en place.
 - **Validée le 24/12** et passée dans le jeu (session 3). Mesuré sur cinq vues, jouets retombés : 164 000 à 863 000 triangles, contre 125 000 à 438 000 avant ; un seul maillage par personnage. Pas vérifié : fluidité sur un vrai PC.
 
+## Essai sur téléphone (24/12) : `maquettes/atelier-noel-mobile/` ([artefact](https://claude.ai/artifact/TWnCPEr4fW33pCXEuGWcYk)), à juger
+Le même jeu, avec `tactile.js` et `tactile.css` par-dessus (`python3 outils/atelier-noel/artefact.py <dossier> mobile`) ; le jeu PC n'est pas modifié. Solo, une pièce proposée d'abord (la maison reste possible, « lourd »).
+- **Commandes, en paysage** : pouce gauche pour marcher (croix flottante, plus loin = courir ; dans Les jouets remontés, doucement = sans bruit), pouce droit pour regarder ; toucher un jouet, un casier, le père Noël ou la caisse agit là où est le doigt, avec une marge autour ; doigt posé = en prendre ou en ranger plusieurs, et le promener ramasse en balayant ; case de la hotte = choisir ; boutons Lancer, Sauter, pouvoirs, pause.
+- **Image** : trois niveaux (Légère, Moyenne, Belle) et un choix automatique qui allège si l'on passe sous 42 images par seconde pendant 3 s. Relevé, La hotte, une pièce, triangles par image en moyenne : Belle 557 000, Moyenne 303 000, Légère 233 000.
+- **Mesures** : images par seconde toujours affichées, bilan complet dans la pause (à photographier).
+- À plusieurs (idée, pas programmé) : un téléphone rejoint avec le code, l'hôte reste un PC, car un téléphone en veille couperait la partie.
+- À savoir : fluidité, confort des pouces, taille des textes. Si l'essai plaît : passer `tactile.js` dans `atelier-noel/`, chargé seulement sur un écran tactile.
+
 ## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).
 - **Vestiaire** : 20 têtes, 19 tenues, 8 chapeaux et 5 accessoires du bundle, tous mélangeables entre eux et avec les anciens. Deux jeux de couleurs au choix : « D'origine » ou « Mes couleurs ». Les logos des tee-shirts sont remplacés par du tissu uni (ils ne tiennent pas dans des couleurs de sommets).
