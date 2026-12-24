@@ -41,8 +41,9 @@ document.querySelectorAll('[data-va]').forEach(b => { b.onclick = () => { Sons.d
 let bulleT; function bulle(t) { $('bulle').textContent = t; $('bulle').className = 'vu'; clearTimeout(bulleT); bulleT = setTimeout(() => { $('bulle').className = ''; }, 2600); }
 /* jeu.js change d'écran : on entre dans les menus, ou on en sort */
 let avant = '';
+let invitation = /[?&]code=([A-Za-z0-9]{5})\b/.exec(location.search);   // venu par un lien d'invitation
 function ecranMenus(e) {
-  $('noms').hidden = true; if (e === 'titre') { P.passe = []; const p = enSalon() ? 'salon' : 'accueil'; attente = 0; P.page = p; page(p, true); reseau(); }
+  $('noms').hidden = true; if (e === 'titre') { P.passe = []; const p = enSalon() ? 'salon' : 'accueil'; attente = 0; P.page = p; page(p, true); reseau(); if (invitation && !window.SANS_RESEAU) { $('code').value = invitation[1].toUpperCase(); invitation = null; history.replaceState(null, '', location.pathname); page('multi', true); dit('Touche « Rejoindre » pour entrer dans la partie.'); $('b-rejoindre').focus({ preventScroll: true }); } }
   else if (avant === 'titre' || !avant) { if (P.page === 'vestiaire') Net.presenter(); if (Moi.l) { Moi.l.g.visible = false; } Net.autres.forEach(Net.oter); if (P.D) auCoin(P.D.chat); $('voile').style.opacity = 0; }
   avant = e; if (cam.fov !== Sauve.reglages.champ) { cam.fov = Sauve.reglages.champ; cam.updateProjectionMatrix(); }
 }
@@ -65,8 +66,11 @@ $('b-heberger').onclick = () => { Sons.demarrer(); Net.heberger(); }; $('b-quitt
 try { $('code').value = sessionStorage.getItem('atelier.code') || ''; } catch (e) { /* stockage bloqué */ }
 $('f-code').onsubmit = e => { e.preventDefault(); Sons.demarrer(); if (Net.role) return Net.quitter(); try { sessionStorage.setItem('atelier.code', $('code').value); } catch (x) { /* stockage bloqué */ } Net.rejoindre($('code').value); };
 const dit = (t, err) => { const e = $('net-etat'); e.textContent = t; e.className = err ? 'err' : ''; };
-if (window.SANS_RESEAU) { $('b-heberger').hidden = $('f-code').hidden = true; dit('Pour jouer à plusieurs, il faut ouvrir le jeu depuis la Ludothèque : cette copie ne peut pas joindre un autre ordinateur.'); }
-$('b-copier').onclick = () => { const rate = () => bulle('Copie impossible ici : note-le.'); try { navigator.clipboard.writeText(Net.code).then(() => bulle('Code copié.'), rate); } catch (e) { rate(); } };
+if (window.SANS_RESEAU) { $('b-heberger').hidden = $('f-code').hidden = true; dit('Pour jouer à plusieurs, il faut ouvrir le jeu depuis la Ludothèque : cette copie ne peut pas joindre un autre appareil.'); }
+/* le lien porte le code (?code=) : l'ami n'a plus qu'à toucher « Rejoindre » ; sur téléphone, on l'envoie par la messagerie de son choix */
+const lienCode = () => location.origin + location.pathname + '?code=' + Net.code;
+if (window.TACTILE && navigator.share) $('b-copier').textContent = 'Envoyer le code';
+$('b-copier').onclick = () => { if (window.TACTILE && navigator.share) { navigator.share({ title: 'L’atelier en pagaille', text: `Rejoins-moi dans l’atelier du père Noël ! Code : ${Net.code}`, url: lienCode() }).catch(() => {}); return; } const rate = () => bulle('Copie impossible ici : note-le.'); try { navigator.clipboard.writeText(Net.code).then(() => bulle('Code copié.'), rate); } catch (e) { rate(); } };
 const noms = [0, 1, 2, 3].map(() => { const e = document.createElement('span'); $('noms').append(e); return e; });
 const HAUTS = { tombant: 1.42, droit: 1.58, raye: 1.48, bois: 1.4, houx: 1.14, oreilles: 1.12, etoile: 1.42, ours: 1.22, noel: 1.3, casquette: 1.26, paille: 1.3, magie: 1.42, shako: 1.6, bibi: 1.36, aviateur: 1.2, bandeau: 1.26, rien: 1.2 };
 function placerNoms() { if ($('noms').hidden) return; const l = [[Moi.l, Net.nom || Moi.nom, Moi.l.g], ...(P.page === 'salon' ? equipe().slice(0, 3).filter(A => A.g).map(A => [A.l, A.nom, A.g]) : [])]; noms.forEach((e, i) => { e.hidden = !l[i]; if (!l[i]) return; const [L, n, g] = l[i]; tv.copy(g.position).y = .06 + HAUTS[L.look.chapeau] * Lutin.TAILLES[L.look.taille][1]; tv.project(cam); if (e.textContent !== n) e.textContent = n; e.style.transform = `translate(-50%,-100%) translate(${(tv.x + 1) / 2 * innerWidth}px,${(1 - tv.y) / 2 * innerHeight}px)`; }); }

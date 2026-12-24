@@ -45,7 +45,7 @@ function cartes() {
     u.style.visibility = p ? '' : 'hidden'; u.firstChild.style.width = p ? p.poses / p.total * 100 + '%' : 0; m.querySelector('i').textContent = p ? `${p.g ? 'La maison' : 'Une pièce'}, ${p.poses} jouets sur ${p.total}, ${mmss(p.ch)}` : REGLES[k].k; $('r-' + k).textContent = p ? 'Reprendre' : 'Jouer'; n.hidden = !p; n.classList.remove('sur'); n.textContent = 'Recommencer'; }
 }
 function lancerPartie(k, reprise) {
-  if (Net.role === 'invite') return; Sons.demarrer(); $('charge').textContent = reprise ? 'On rouvre l’atelier…' : 'On renverse les jouets…'; $('charge').hidden = false;
+  if (Net.role === 'invite') return; Net.chargement(); Sons.demarrer(); $('charge').textContent = reprise ? 'On rouvre l’atelier…' : 'On renverse les jouets…'; $('charge').hidden = false;
   setTimeout(() => { if (reprise && Sauve.reprendre(k)) { commencer(); Net.nouvellePartie(); } else { jouer(k, choix); Sauve.garder(); } $('charge').hidden = true; }, 60);
 }
 function taille() { const w = innerWidth, h = innerHeight; rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }

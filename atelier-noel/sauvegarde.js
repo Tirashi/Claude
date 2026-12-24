@@ -15,7 +15,7 @@ const Sauve = (() => {
   const place = j => j.etat === 'range' || (j.etat === 'anim' && !!j.a.c);
 
   function garder() {
-    if (Net.role === 'invite' || !J || !['jeu', 'pause'].includes(etat) || attente || Quetes.fini()) return; const n = parId.length, b = new Uint8Array(n * 12), d = new DataView(b.buffer), miens = new Set(sac); let ranges = 0;
+    if (Net.role === 'invite' || Net.sansGarde || !J || !['jeu', 'pause'].includes(etat) || attente || Quetes.fini()) return; const n = parId.length, b = new Uint8Array(n * 12), d = new DataView(b.buffer), miens = new Set(sac); let ranges = 0;
     parId.forEach((j, i) => { const o = i * 12, r = place(j), vol = r && j.etat === 'anim', p = vol ? j.a.p1 : j.k != null ? Quetes.devant(j.k) : j.p, q = vol ? j.a.q1 : j.q; if (r) ranges++;
       d.setUint8(o, r ? 2 : miens.has(j) ? 1 : (j.eveil ? 4 : 0) + (j.casse ? 8 : 0)); if (j.casse && miens.has(j)) d.setUint8(o, 9); [p.x, p.y, p.z].forEach((v, k) => d.setInt16(o + 2 + k * 2, v * 1000)); [q.x, q.y, q.z, q.w].forEach((v, k) => d.setInt8(o + 8 + k, v * 127)); });
     let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); const t = Date.now().toString(36);
@@ -33,6 +33,6 @@ const Sauve = (() => {
     Quetes.lire(P.hab); chrono = P.ch; niv = P.niv.slice(); recharge = P.rech.slice(); Object.assign(stats, P.stats); casiers.forEach(etiquette); Sons.niveau(poses / total);
     installer(k, S[0].X0); J.p.set(P.p[0], P.p[1], P.p[2]); J.b.setTranslation(J.p, true); J.yaw = P.p[3]; J.pitch = P.p[4]; cam.position.copy(J.p); S.forEach(D => { D.vuT = 1.4; }); return true;
   }
-  function finie() { if (Net.role !== 'invite') effacer(cle); const c = cle + (grande ? 4 : 1), avant = carnet.temps[c]; carnet.fins[cle] = (carnet.fins[cle] || 0) + 1; const t = Math.round(chrono); if (!avant || t < avant) carnet.temps[c] = t; ecrire('carnet', carnet); return avant && t < avant; }
+  function finie() { if (Net.role !== 'invite' && !Net.sansGarde) effacer(cle); const c = cle + (grande ? 4 : 1), avant = carnet.temps[c]; carnet.fins[cle] = (carnet.fins[cle] || 0) + 1; const t = Math.round(chrono); if (!avant || t < avant) carnet.temps[c] = t; ecrire('carnet', carnet); return avant && t < avant; }
   return { carnet, reglages, partie, derniere, lutin, garderLutin, garder, effacer, reprendre, finie, noter: () => ecrire('carnet', carnet), regler: () => ecrire('reglages', reglages) };
 })();

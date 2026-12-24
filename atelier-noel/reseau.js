@@ -1,18 +1,21 @@
-/* Jouer à plusieurs. Un joueur héberge, les autres le rejoignent avec un code.
+/* Jouer à plusieurs, ordinateurs et téléphones mélangés. Un joueur héberge, les autres le rejoignent avec un code.
    - L'hôte fait tourner la physique et tranche ; les invités envoient ce qu'ils font et affichent ce que l'hôte répond.
-   - Les ordinateurs se parlent directement (WebRTC). Supabase Realtime ne sert qu'à se trouver ; deux fenêtres du même
+   - Les appareils se parlent directement (WebRTC). Supabase Realtime ne sert qu'à se trouver ; deux fenêtres du même
      navigateur se trouvent aussi sans lui (BroadcastChannel).
    - Deux canaux : « sur » (tout arrive, dans l'ordre : qui prend quoi) et « vite » (positions, une perte est sans importance).
    Numéros : l'hôte est le joueur 0, les invités 1 à 3. Le reste du jeu demande seulement Net.role : null, 'hote' ou 'invite'.
+   Si l'hôte disparaît (téléphone verrouillé, page fermée), les invités cherchent d'abord quelqu'un sous le même code ; sinon le
+   premier d'entre eux garde la partie (« relever ») et les autres le retrouvent. L'ancien hôte, à son retour, redevient un invité.
    Chacun présente son lutin (prénom et look) par la liaison directe, jamais par le salon public ; l'hôte renvoie la liste à tous (« equipe »). */
 'use strict';
 const Net = (() => {
   const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-  const VERSION = 4, MAX = 3, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
+  const VERSION = 5, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
   const GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
-  const R = { role: null, moi: 0, nom: '', code: '', partie: 0, autres: new Map() };   // autres : numéro → joueur { n, lien, p, yaw… }
-  let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0;
+  const R = { role: null, moi: 0, nom: '', code: '', partie: 0, autres: new Map(), sansGarde: false };   // sansGarde : partie reprise à un autre, qui écraserait la mienne ; autres : numéro → joueur { n, lien, p, yaw… }
+  let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0, reveil = 0, eu = false, veille = null;
   const alea = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x % ABC.length]).join('');
+  const MOI = alea(8);   // le même tant que la page est ouverte : l'hôte reconnaît celui qui revient
   const dit = Menus.dit, nomDe = A => A.nom || 'Un lutin';
   /* ---------- les présentations ---------- */
   const fiche = () => ({ t: 'moi', nom: Moi.nom, look: Moi.look });
@@ -23,7 +26,7 @@ const Net = (() => {
   function presenter() { if (R.role === 'hote') { R.nom = Moi.nom; equipe(); } else if (R.hote) R.hote.dire(fiche()); }
 
   /* ---------- se trouver ---------- */
-  function ouvrirSalon(code, recu) {
+  function ouvrirSalon(code, recu, joint1) {
     const vus = new Set(), moi = alea(8), sujet = 'realtime:atelier-' + code; let ref = 0, ws = null, coeur = 0, joint = false, attente = [], ferme = false;
     const entrer = m => { if (!m || m.de === moi || (m.a && m.a !== moi) || vus.has(m.id)) return; vus.add(m.id); recu(m); };
     const bc = window.BroadcastChannel ? new BroadcastChannel('atelier-' + code) : null; if (bc) bc.onmessage = e => entrer(e.data);
@@ -33,11 +36,12 @@ const Net = (() => {
       if (ferme) return; try { ws = new WebSocket(`wss://${REF}/realtime/v1/websocket?apikey=${CLE}&vsn=1.0.0`); } catch (e) { S.panne = true; return; }
       ws.onopen = () => { ref = 0; pousser(sujet, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '', enabled: false }, postgres_changes: [], private: false } }); clearInterval(coeur); coeur = setInterval(() => pousser('phoenix', 'heartbeat', {}), 25000); };
       ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.topic !== sujet) return;
-        if (m.event === 'phx_reply' && m.ref === '1') { joint = m.payload.status === 'ok'; S.panne = !joint; if (joint) { attente.forEach(crier); attente = []; } }
+        if (m.event === 'phx_reply' && m.ref === '1') { joint = m.payload.status === 'ok'; S.panne = !joint; if (joint) { attente.forEach(crier); attente = []; if (joint1) joint1(); } }
         else if (m.event === 'broadcast' && m.payload && m.payload.event === 'sig') entrer(m.payload.payload); };
-      ws.onerror = () => { S.panne = true; }; ws.onclose = () => { joint = false; clearInterval(coeur); if (!ferme) setTimeout(brancher, 3000); };
+      ws.onerror = () => { S.panne = true; }; const W = ws; ws.onclose = () => { if (ws !== W) return; joint = false; clearInterval(coeur); if (!ferme) setTimeout(() => { if (ws === W) brancher(); }, 3000); };
     };
     const S = { moi, panne: false, dire(m) { m = { ...m, de: moi, id: alea(8) }; if (bc) bc.postMessage(m); if (joint) crier(m); else if (attente.push(m) > 6) attente.shift(); },
+      revenir() { if (!ws || ws.readyState > 1) brancher(); },
       fermer() { ferme = true; clearInterval(coeur); if (bc) bc.close(); if (ws) ws.close(); } };
     brancher(); return S;
   }
@@ -56,38 +60,55 @@ const Net = (() => {
   }
 
   /* ---------- héberger ---------- */
-  function heberger() {
-    quitter(); R.role = 'hote'; R.moi = 0; R.nom = Moi.nom; R.code = alea(5); const enCours = new Set();
+  const heberger = () => { quitter(); accueillir(alea(5)); };
+  const prets = () => [...R.autres.values()].filter(A => A.pret);
+  // deux hôtes sous le même code (une coupure les a séparés) : le plus entouré, puis le plus avancé, garde la partie
+  const force = () => [prets().length, enPartie() ? poses : -1, MOI];
+  const plusFort = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
+  function accueillir(code) {
+    R.role = 'hote'; R.moi = 0; R.nom = Moi.nom; R.code = code; const enCours = new Set(); let retour = false;
     salon = ouvrirSalon(R.code, async m => {
+      if (m.t === 'offre') { if (!retour && !prets().length && R.role === 'hote') { retour = true; if (!await revenir(m)) retour = false; } return; }
       if (m.t === 'salut') {
-        if (m.v !== VERSION) return salon.dire({ t: 'refus', a: m.de, r: 'Vos deux jeux n’ont pas la même version : rechargez la page.' }); if (enCours.has(m.de)) return;
+        if (Array.isArray(m.h)) { if (retour) return; if (!plusFort(force(), m.h)) return void chercherHote(); }
+        if (m.v !== VERSION) return salon.dire({ t: 'refus', a: m.de, r: 'Vos deux jeux n’ont pas la même version : rechargez la page.' }); if (enCours.has(m.de)) return; salon.dire({ t: 'ici', a: m.de });
+        for (const A of [...R.autres.values()]) if (m.j && A.ident === m.j) { A.lien.fermer(); perdre(A, true); }   // il revient avant qu'on ait vu qu'il était parti
         const n = [1, 2, 3].slice(0, MAX).find(i => !R.autres.has(i)); if (!n) return salon.dire({ t: 'refus', a: m.de, r: 'La partie est complète.' });
-        enCours.add(m.de); const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), A = { n, id: m.de, lien: L, pret: false, vues: 0, ms: 0 }; R.autres.set(n, A);
+        enCours.add(m.de); const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), A = { n, id: m.de, ident: m.j, lien: L, pret: false, vues: 0, ms: 0, dernier: 0 }; R.autres.set(n, A);
         const garde = setTimeout(() => { if (!A.pret) { L.fermer(); perdre(A); } }, 25000);
         sur.onopen = () => { clearTimeout(garde); A.pret = true; arriver(A); }; ecouter(L, x => { if (R.autres.get(n) === A) recuHote(A, x); }, () => { clearTimeout(garde); perdre(A); });
         await pc.setLocalDescription(await pc.createOffer()); await pret(pc); if (!L.mort) salon.dire({ t: 'offre', a: m.de, sdp: pc.localDescription.sdp });
       } else if (m.t === 'reponse') { const A = [...R.autres.values()].find(a => a.id === m.de); if (A && A.lien.pc.signalingState === 'have-local-offer') A.lien.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => { A.lien.fermer(); perdre(A); }); }
-    });
+    }, () => { if (eu) chercherHote(); });
     veiller(); panneau();
   }
-  function arriver(A) { A.lien.dire({ t: 'toi', n: A.n }); if (enPartie()) envoyerPartie(A); else A.lien.dire({ t: 'attente' }); panneau(); }
+  // un hôte resté seul après une coupure : la partie a peut-être continué sans lui
+  function chercherHote() { let n = 0; const S0 = salon, f = () => { if (R.role !== 'hote' || salon !== S0 || prets().length || n++ > 3) return; salon.dire({ t: 'salut', v: VERSION, j: MOI, h: force() }); setTimeout(f, 1500); }; f(); }
+  const revenir = m => new Promise(ok => {
+    const L = repondre(m, () => { if (R.role !== 'hote' || prets().length) { L.fermer(); return ok(false); } Sauve.garder(); for (const A of R.autres.values()) { oter(A); if (A.b) monde.removeRigidBody(A.b); A.lien.fermer(); } R.autres.clear(); R.role = 'invite'; R.sansGarde = false; entree(L); dire('Te revoilà ! La partie a continué sans toi.', 3); ok(true); },
+      () => { if (R.hote === L) orphelin(); else ok(false); }); setTimeout(() => { if (R.hote !== L) { L.fermer(); ok(false); } }, 15000);
+  });
+  function arriver(A) { eu = true; A.dernier = performance.now(); A.lien.dire({ t: 'toi', n: A.n }); if (enPartie()) envoyerPartie(A); else A.lien.dire({ t: 'attente' }); panneau(); }
   const enPartie = () => R.role && (etat === 'jeu' || etat === 'pause' || etat === 'fin') && !!J;
-  function perdre(A) {
-    if (R.autres.get(A.n) !== A) return; R.autres.delete(A.n); if (A.pret) dire(`${nomDe(A)} est parti`, 2.5); if (A.b) { monde.removeRigidBody(A.b); A.b = null; } oter(A);
+  function perdre(A, revient) {
+    if (R.autres.get(A.n) !== A) return; R.autres.delete(A.n); if (A.pret && !revient) dire(`${nomDe(A)} est parti`, 2.5); if (A.b) { monde.removeRigidBody(A.b); A.b = null; } oter(A);
     // ce qu'il portait retombe à ses pieds
     if (enPartie()) for (const j of jouets) if (tenuPar(j, A.n)) { const p = A.but ? A.but.clone() : V(S[0].X0, 1, S[0].Z0 + 2); p.x += Math.random() * .5 - .25; p.z += Math.random() * .5 - .25; jeter(j, p, { x: 0, y: 1, z: 0 }, 0, 0); }
-    if (enPartie()) Quetes.parti(A.n); tous({ t: 'parti', n: A.n }); panneau();
+    if (enPartie()) Quetes.parti(A.n); tous({ t: 'parti', n: A.n }); panneau(); if (A.pret && !revient && !prets().length) setTimeout(chercherHote, 800);
   }
   const tenuPar = (j, n) => j.qui === n && (j.etat === 'autre' || (j.etat === 'anim' && !j.a.c && j.a.k == null));
   const tous = (m, sauf) => { for (const A of R.autres.values()) if (A.pret && A.n !== sauf) A.lien.dire(m); };
+  // le téléphone d'un invité met parfois longtemps à bâtir la maison : on ne le croit pas parti
   function envoyerPartie(A) {
-    A.partie = R.partie; A.lien.dire({ t: 'partie', np: R.partie, k: cle, g: grande, ch: chrono, niv, hab: Quetes.hab.map(h => [...h.l, h.e]) }); for (let i = 0; i < jouets.length; i += 800) A.lien.dire(coder(jouets.slice(i, i + 800), ++seq)); A.lien.dire({ t: 'pret' });
+    A.patience = performance.now() + 45000;
+    A.partie = R.partie; A.lien.dire({ t: 'partie', r: 1, np: R.partie, k: cle, g: grande, ch: chrono, niv, hab: Quetes.hab.map(h => [...h.l, h.e]) }); for (let i = 0; i < jouets.length; i += 800) A.lien.dire(coder(jouets.slice(i, i + 800), ++seq)); A.lien.dire({ t: 'pret' });
   }
   // après « jouer » ou « ranger 90 % à ma place » : tout le monde repart de l'état de l'hôte
-  function nouvellePartie() { if (R.role !== 'hote') return; R.partie = (R.partie + 1) % 250; for (const A of R.autres.values()) { A.b = null; A.but = null; oter(A); if (A.pret) envoyerPartie(A); } panneau(); }
+  function nouvellePartie() { R.sansGarde = false; if (R.role !== 'hote') return; R.partie = (R.partie + 1) % 250; for (const A of R.autres.values()) { A.b = null; A.but = null; oter(A); if (A.pret) envoyerPartie(A); } panneau(); }
   function resynchroniser() { if (R.role !== 'hote') return; for (const j of jouets) if (j.qui && tenuPar(j, j.qui)) jeter(j, V(S[0].X0, 1, S[0].Z0 + 2), { x: 0, y: 0, z: 0 }, 0, 0); R.partie = (R.partie + 1) % 250; for (const A of R.autres.values()) if (A.pret) envoyerPartie(A); }
   // un invité demande quelque chose ; l'hôte vérifie que c'est encore possible
   function recuHote(A, m) {
+    A.dernier = performance.now(); if (m.t === 'j' && m.np === R.partie) A.patience = 0; if (m.t === 'adieu') { A.lien.fermer(); return perdre(A); }
     if (m.t === 'ping') return A.lien.filer({ t: 'pong', h: m.h });
     if (m.t === 'moi') { const neuf = !A.look; vetir(A, unique(m.nom, A.n), m.look); if (neuf) { Sons.jouer('casier'); dire(`${A.nom} arrive !`, 2.5); } return equipe(); }
     if (!enPartie() || m.np !== R.partie) return;
@@ -107,29 +128,57 @@ const Net = (() => {
   /* ---------- rejoindre ---------- */
   function rejoindre(code) {
     quitter(); code = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) return dit('Le code a 5 lettres ou chiffres.', true);
-    R.role = 'invite'; R.code = code; const E = essai = { offre: false, fini: false }; dit('On cherche la partie…'); panneau();
-    let L = null; const saluer = () => { if (!E.offre) salon.dire({ t: 'salut', v: VERSION }); };
-    const rate = t => { if (E.fini) return; E.fini = true; quitter(); dit(t, true); };
-    salon = ouvrirSalon(code, async m => {
-      if (E.fini) return; if (m.t === 'refus') return rate(m.r); if (m.t !== 'offre' || E.offre) return; E.offre = true; dit('Partie trouvée, on se connecte…');
-      const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc); L = E.L = lien(pc, sur, vite);
-      sur.onopen = () => { E.fini = true; clearTimeout(E.t); clearInterval(E.s); R.hote = L; dernier = performance.now(); L.dire(fiche()); if (salon) { salon.fermer(); salon = null; } dit(''); veiller(); panneau(); };
-      ecouter(L, recuInvite, () => { if (!E.fini) return rate('Connexion directe impossible entre vos deux réseaux.'); fini('La partie de l’hôte est fermée.'); });
-      try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await pret(pc); if (!E.fini) salon.dire({ t: 'reponse', a: m.de, sdp: pc.localDescription.sdp }); } catch (e) { rate('Connexion impossible : ' + e.message); }
+    R.role = 'invite'; R.code = code; dit('On cherche la partie…'); chercher(25000, t => { quitter(); dit(t, true); }); panneau();
+  }
+  // répond à l'offre d'un hôte ; « ouvert » quand la liaison marche, « coupe » quand elle tombe ou n'a pas pu se faire
+  function repondre(m, ouvert, coupe) {
+    const pc = new RTCPeerConnection(GLACE), [sur, vite] = canaux(pc), L = lien(pc, sur, vite), S0 = salon; sur.onopen = ouvert; ecouter(L, x => { if (R.hote === L) recuInvite(x); }, coupe);
+    (async () => { try { await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await pret(pc); if (!L.mort) S0.dire({ t: 'reponse', a: m.de, sdp: pc.localDescription.sdp }); } catch (e) { if (!L.mort) { L.fermer(); coupe(); } } })(); return L;
+  }
+  function entree(L) { for (const A of R.autres.values()) oter(A); R.autres.clear(); R.hote = L; dernier = performance.now(); patience = 0; L.dire(fiche()); if (salon) { salon.fermer(); salon = null; } dit(''); veiller(); panneau(); }
+  /* cherche un hôte sous le code R.code pendant « delai » ms, plus longtemps dès que quelqu'un a répondu */
+  function chercher(delai, rate) {
+    const E = essai = { offre: false, fini: false }; const finir = t => { if (E.fini) return; E.fini = true; clearInterval(E.s); clearTimeout(E.t); if (E.L) E.L.fermer(); essai = null; const p = salon && salon.panne; if (salon) { salon.fermer(); salon = null; } rate(t || (E.offre ? 'Connexion directe impossible entre vos deux réseaux.' : p ? 'Le service de mise en relation ne répond pas.' : 'Aucune partie ouverte avec ce code.'), E.offre); };
+    if (salon) salon.fermer(); salon = ouvrirSalon(R.code, m => {
+      if (E.fini) return; if (m.t === 'refus') return finir(m.r); if (m.t === 'ici' && !E.vu) { E.vu = true; clearTimeout(E.t); E.t = setTimeout(finir, 20000); return; } if (m.t !== 'offre' || E.offre) return; E.offre = true; dit('Partie trouvée, on se connecte…');
+      const L = E.L = repondre(m, () => { E.fini = true; clearInterval(E.s); clearTimeout(E.t); essai = null; entree(L); }, () => { if (!E.fini) return finir(); if (R.hote === L) orphelin(); });
     });
-    saluer(); E.s = setInterval(saluer, 2000); E.t = setTimeout(() => rate(E.offre ? 'Connexion directe impossible entre vos deux réseaux.' : salon && salon.panne ? 'Le service de mise en relation ne répond pas.' : 'Aucune partie ouverte avec ce code.'), 25000);
+    const saluer = () => { if (!E.offre) salon.dire({ t: 'salut', v: VERSION, j: MOI }); }; saluer(); E.s = setInterval(saluer, 2000); E.t = setTimeout(() => finir(), delai);
+  }
+
+  /* ---------- la relève : l'hôte a disparu ---------- */
+  let charge = false, patience = 0;
+  function orphelin(adieu) {
+    if (R.role !== 'invite' || !R.hote) return; R.hote.fermer(); R.hote = null; const H = R.autres.get(0), nom = nomDe(H || {}); if (charge) return fini(`${nom} est parti.`);
+    const avant = [...R.autres.keys()].filter(n => n && n < R.moi).length, jeu = enPartie(), prendre = () => relever(nom); if (H) H.parti = true;
+    if (adieu && !avant) return prendre(); if (jeu) dire(`${nom} ne répond plus, un instant…`, 6);
+    chercher(3500 + avant * 7000, prendre); dit(`${nom} ne répond plus, on cherche la partie…`); panneau();
+  }
+  // je deviens l'hôte : mes jouets reprennent une physique, ce que les autres portaient retombe à leurs pieds
+  function relever(nom) {
+    if (R.role !== 'invite') return; const jeu = enPartie(), moi = R.moi;
+    if (jeu) {
+      for (const j of [...mouv]) finirVol(j); glisse.clear();
+      const tombe = j => { const r = !!j.eveil; j.bal = j.but = j.np = null; j.enMouv = false; j.qui = null; libere(j); corps(j, j.p, j.q); placer(j); if (r) eveille(j); };
+      for (const j of jouets) {
+        if (j.etat === 'attend') { if (sac.length < places()) { j.etat = 'sac'; sac.push(j); } else { j.p.copy(J.p); tombe(j); } } if (j.etat === 'sac') { j.qui = 0; continue; }
+        if (j.etat === 'autre') { const A = R.autres.get(j.qui); j.p.copy(A && A.p || J.p); j.p.x += Math.random() * .4 - .2; j.p.z += Math.random() * .4 - .2; tombe(j); } else if (j.etat === 'sol') tombe(j);
+      }
+      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
+    }
+    for (const A of R.autres.values()) oter(A); R.autres.clear(); R.partie = (R.partie + 1) % 250; R.sansGarde = jeu && !!Sauve.partie(cle); eu = true; accueillir(R.code); dit('');
+    if (jeu) { dire(`${nom} est parti : tu gardes la partie, les autres reviennent`, 4); Sauve.garder(); } else Menus.reseau();
   }
   function fini(t) { quitter(); Menus.page('multi', true); dit(t, true); }
-  let charge = false;
   function recuInvite(m) {
     dernier = performance.now();
-    if (m instanceof ArrayBuffer) return lire(m);
+    if (m instanceof ArrayBuffer) return lire(m); if (m.t === 'charge') { patience = dernier + 45000; return; } if (m.t === 'adieu') return orphelin(true);
     if (m.t === 'pong') { R.ms = Math.round(performance.now() - m.h); return; }
     if (m.t === 'renvoi') return fini('L’hôte t’a retiré de la partie.');
     if (m.t === 'toi') { R.moi = m.n; return; }
     if (m.t === 'equipe') { for (const [n, nom, look] of m.l) { if (n === R.moi) { R.nom = Lutin.nom(nom); continue; } let A = R.autres.get(n); const neuf = !A || !A.look; if (!A) R.autres.set(n, A = { n }); vetir(A, nom, look); if (neuf && enPartie() && n) dire(`${A.nom} arrive !`, 2.5); } return panneau(); }
-    if (m.t === 'attente') { if (etat !== 'titre') { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); } return dit(''); }
-    if (m.t === 'partie') { R.partie = m.np; charge = true; for (const A of R.autres.values()) oter(A); ouvrirPartie(m.k, m.g); chrono = m.ch; niv = m.niv.slice(); Quetes.lire(m.hab, true); return; }
+    if (m.t === 'attente') { patience = 0; if (etat !== 'titre') { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); } return dit(''); }
+    if (m.t === 'partie') { const ici = m.r && enPartie() && cle === m.k && grande === m.g && J && { p: J.p.clone(), yaw: J.yaw, pitch: J.pitch }; R.partie = m.np; charge = true; patience = 0; for (const A of R.autres.values()) oter(A); ouvrirPartie(m.k, m.g); if (ici) { J.p.copy(ici.p); J.b.setTranslation(J.p, true); J.yaw = ici.yaw; J.pitch = ici.pitch; cam.position.copy(J.p); } chrono = m.ch; niv = m.niv.slice(); Quetes.lire(m.hab, true); return; }
     if (m.t === 'hab') return Quetes.changer(m.k, m.e);
     if (m.t === 'pret') { charge = false; casiers.forEach(etiquette); Sons.niveau(poses / total); hudSale = true; commencer(); dit(''); return; }
     if (m.t === 'js') { if (m.np !== R.partie) return; for (const [n, x, y, z, a, b, s, vi, ge] of m.l) { if (n === R.moi) continue; let A = R.autres.get(n); if (!A) R.autres.set(n, A = { n }), panneau(); const neuf = !A.but; if (neuf) A.but = V(); A.but.set(x, y, z); if (neuf) A.p = A.but.clone(); A.yaw = a; A.pitch = b; A.sel = s; A.vit = vi; A.ge = ge | 0; } return; }
@@ -201,7 +250,7 @@ const Net = (() => {
       if (!j.but) { glisse.delete(j); continue; } const d = j.p.distanceTo(j.but); if (d > 2.5) j.p.copy(j.but); else j.p.lerp(j.but, k); j.q.slerp(j.qbut, k); if (d < .001 && j.q.angleTo(j.qbut) < .01) { j.p.copy(j.but); j.q.copy(j.qbut); glisse.delete(j); } placer(j);
     }
     if ((tEnvoi += dt) < PAS) return; tEnvoi %= PAS; const vu = vues.reduce((a, v, i) => v ? a | 1 << i : a, 0), r2 = x => Math.round(x * 1000) / 1000, cap = r2(geste > 1 ? capGeste : J.yaw), ge = geste | (J.sol ? 0 : 8);
-    if (R.role === 'invite') { if (!R.hote) return; R.hote.filer({ t: 'j', np: R.partie, x: r2(J.p.x), y: r2(J.p.y), z: r2(J.p.z), a: cap, b: r2(J.pitch), s: sel, vi: r2(J.vit), ge, vu, ms: R.ms }); if (++R.tops % 20 === 0) R.hote.filer({ t: 'ping', h: performance.now() }); return; }
+    if (R.role === 'invite') { if (!R.hote) return; R.hote.filer({ t: 'j', np: R.partie, x: r2(J.p.x), y: r2(J.p.y), z: r2(J.p.z), a: cap, b: r2(J.pitch), s: sel, vi: r2(J.vit), ge, vu, ms: R.ms }); return; }
     const pres = [...R.autres.values()].filter(A => A.pret); if (!pres.length) return;
     const l = [[0, r2(J.p.x), r2(J.p.y), r2(J.p.z), cap, r2(J.pitch), sel, r2(J.vit), ge]]; for (const A of pres) if (A.but) l.push([A.n, r2(A.but.x), r2(A.but.y), r2(A.but.z), A.yaw, A.pitch, A.sel, A.vit, A.ge | 0]);
     // les jouets qui ont bougé partent par le canal rapide ; un jouet qui s'arrête envoie sa place exacte par le canal sûr
@@ -209,12 +258,18 @@ const Net = (() => {
     const envois = []; for (let i = 0; i < vite.length; i += 80) envois.push(coder(vite.slice(i, i + 80), ++seq)); const fb = finis.length ? coder(finis, ++seq) : null; R.debit = envois.reduce((a, b) => a + b.byteLength, 0);
     for (const A of pres) { A.lien.filer({ t: 'js', np: R.partie, l }); envois.forEach(A.lien.filer); if (fb) A.lien.dire(fb); }
   }
-  // une fenêtre cachée ne dessine plus : chez l'hôte, un minuteur à part continue la partie
+  // une fenêtre cachée ne dessine plus : un minuteur à part continue la partie, et guette les silences
   function veiller() {
-    R.tops = 0; if (horloge) return; try { horloge = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); } catch (e) { horloge = null; return; }
-    let av = performance.now(); horloge.onmessage = () => { const t = performance.now(), dt = (t - av) / 1000; av = t; if (R.role && document.hidden && enPartie()) { window.SANS_RENDU = 1; let r = Math.min(.25, dt); while (r > 0) { window.imageJeu(Math.min(.05, r)); r -= .05; } window.SANS_RENDU = 0; }
-      if (R.role === 'invite' && R.hote && t - dernier > 12000 && enPartie()) fini('On n’entend plus l’hôte.'); };
+    ecranAllume(); R.tops = 0; if (horloge) return; try { horloge = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); } catch (e) { horloge = null; return; }
+    let av = performance.now(), tPouls = 0; horloge.onmessage = () => { const t = performance.now(), dt = (t - av) / 1000; av = t; if (R.role && document.hidden && enPartie()) { window.SANS_RENDU = 1; let r = Math.min(.25, dt); while (r > 0) { window.imageJeu(Math.min(.05, r)); r -= .05; } window.SANS_RENDU = 0; }
+      if (dt > 3) reveil = t; if (t - tPouls < 1000) return; tPouls = t;   // reveil : cet appareil vient lui-même de dormir (ou de charger), le silence ne prouve rien
+      const muet = d => t - Math.max(d, reveil) > SILENCE;
+      if (R.role === 'invite' && R.hote) { R.hote.filer({ t: 'ping', h: t }); if (muet(dernier) && t > patience) orphelin(); }
+      if (R.role === 'hote') for (const A of prets()) if (muet(A.dernier) && !(A.patience > t)) { A.lien.fermer(); perdre(A); } };
   }
+  // l'écran d'un téléphone ne s'éteint pas tout seul pendant une partie à plusieurs
+  async function ecranAllume() { if (!R.role || veille || document.hidden || !navigator.wakeLock) return; try { veille = await navigator.wakeLock.request('screen'); veille.onrelease = () => { veille = null; }; if (!R.role) veille.release(); } catch (e) { veille = null; } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && R.role) { ecranAllume(); if (salon) salon.revenir(); } });
 
   /* ---------- écran ---------- */
   function panneau() {
@@ -223,19 +278,19 @@ const Net = (() => {
     const E = $('equipe'); E.hidden = !on; E.textContent = ''; if (on) { const b = document.createElement('b'); b.textContent = R.code; E.append(b, ...l.map(pastille), document.createElement('span')); }
     // en pause : qui est là, et l'hôte peut retirer quelqu'un
     const P = $('p-equipe'); P.hidden = !on; if (!on) return; P.innerHTML = `<p>Code de la partie : <b>${R.code}</b></p>`;
-    for (const A of l) { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = `${A.nom || 'Un lutin'}${A.moi ? ' (toi)' : A.n ? '' : ' (hôte)'}`; d.append(pastille(A), s); if (!inv && A.n) { const b = document.createElement('button'); b.textContent = 'Retirer'; b.onclick = () => { if (R.autres.get(A.n) !== A) return; A.lien.dire({ t: 'renvoi' }); setTimeout(() => { A.lien.fermer(); perdre(A); }, 300); }; d.append(b); } P.append(d); }
+    for (const A of l) { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = `${A.nom || 'Un lutin'}${A.moi ? ' (toi)' : A.n ? '' : ' (hôte)'}`; d.append(pastille(A), s); if (!inv && A.n) { const b = document.createElement('button'); b.textContent = 'Retirer'; b.onclick = () => { if (R.autres.get(A.n) !== A) return; A.lien.dire({ t: 'renvoi' }); setTimeout(() => { A.lien.fermer(); perdre(A, true); dire(`${nomDe(A)} est retiré`, 2); }, 300); }; d.append(b); } P.append(d); }
   }
   setInterval(() => { const e = $('equipe').querySelector('span'); if (!e) return; const a = R.role === 'hote' ? Math.max(0, ...[...R.autres.values()].map(A => A.ms || 0)) : R.ms; e.textContent = a ? a + ' ms' : R.role === 'hote' && !R.autres.size ? 'on attend…' : ''; }, 1000);
   function quitter() {
     const enJeu = R.role === 'invite' && etat !== 'titre';
-    if (essai) { essai.fini = true; clearInterval(essai.s); clearTimeout(essai.t); if (essai.L) essai.L.fermer(); essai = null; } if (salon) { salon.fermer(); salon = null; }
-    for (const A of R.autres.values()) { oter(A); if (A.b) monde.removeRigidBody(A.b); A.b = null; if (A.lien) A.lien.fermer(); } R.autres.clear(); if (R.hote) R.hote.fermer(); R.hote = null; R.role = null; R.moi = 0; R.nom = ''; R.ms = 0; glisse.clear(); if (horloge) { horloge.terminate(); horloge = null; } dit(''); panneau();
+    if (essai) { essai.fini = true; clearInterval(essai.s); clearTimeout(essai.t); if (essai.L) essai.L.fermer(); essai = null; } if (R.hote) R.hote.dire({ t: 'adieu' }); else if (R.role === 'hote') tous({ t: 'adieu' }); eu = false; charge = false; if (veille) veille.release(); if (salon) { salon.fermer(); salon = null; }
+    { const l = [...R.autres.values()].map(A => { oter(A); if (A.b) monde.removeRigidBody(A.b); A.b = null; return A.lien; }).concat(R.hote).filter(Boolean); l.forEach(L => { L.mort = true; }); setTimeout(() => l.forEach(L => L.fermer()), 150); } R.autres.clear(); R.hote = null;   // un instant, pour que l'adieu parte R.role = null; R.moi = 0; R.nom = ''; R.ms = 0; R.sansGarde = false; glisse.clear(); if (horloge) { horloge.terminate(); horloge = null; } dit(''); panneau();
     if (enJeu) { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); }   // sans l'hôte, les jouets d'un invité n'ont plus de physique
   }
   addEventListener('pagehide', quitter);
   // la peur des jouets remontés : le joueur le plus proche compte
   const joueurs = () => { const l = [J]; for (const A of R.autres.values()) if (A.p) l.push(A); return l; };
   const vuParAutre = i => R.role === 'hote' && [...R.autres.values()].some(A => A.vues >> i & 1);
-  return Object.assign(R, { heberger, rejoindre, quitter, tous, versHote, image, avantPhysique, nouvellePartie, resynchroniser, joueurs, vuParAutre, auSol, enPartie, presenter, batir, oter, titre: () => { if (R.role === 'hote') tous({ t: 'attente' }); } });
+  return Object.assign(R, { heberger, rejoindre, quitter, tous, versHote, image, avantPhysique, nouvellePartie, resynchroniser, joueurs, vuParAutre, auSol, enPartie, presenter, batir, oter, chargement: () => { if (R.role === 'hote') tous({ t: 'charge' }); }, titre: () => { if (R.role === 'hote') tous({ t: 'attente' }); } });
 })();
 charger().catch(e => { $('charge').textContent = 'Impossible d’ouvrir l’atelier : ' + e.message; console.error(e); });

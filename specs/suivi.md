@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, tout appareil à plusieurs (v232)
+- Demande : « n'importe quel device puisse héberger ou rejoindre une partie ». Multijoueur ouvert sur téléphone, code envoyé par un lien, écran gardé allumé, et relève quand l'hôte disparaît ([cdc](atelier-noel.md)). Essais à trois (deux téléphones et un PC imités) : l'hôte ferme, dort 17 s puis revient, ou quitte le salon ; rien de perdu. À essayer pour de vrai en Wi-Fi puis en 4G.
+
 ## 24/12 : L'atelier en pagaille, portes (v231)
 - Retour d'essai sur le Pixel 9a (« ça marche super bien ») : pancartes à moitié dans le linteau (reclouées devant), montants qui clignotaient (poteaux et linteau pile au même plan que le bout du mur : planche d'habillage, linteau descendu de 3 cm), tentures de l'atelier décollées du mur. Recherche des faces superposées passée sur les quatre pièces et sur la pièce seule.
 

@@ -60,6 +60,7 @@ const Quetes = (() => {
   function trouver(k, n) { if (hab[k] && hab[k].e === CACHE) annoncer(k, n + 1); }
   function donner(n) { for (const k of poches(n)) annoncer(k, PORTE); }
   function parti(n) { for (const k of poches(n)) annoncer(k, CACHE); }   // un joueur s'en va : ce qu'il avait en poche retourne dans sa cachette
+  function relever(moi) { for (const h of hab) if (h.e > 0 && h.e < 5) h.e = h.e === moi + 1 ? 1 : CACHE; montrer(); }   // je remplace l'hôte, qui a le numéro 0 : mes poches me suivent
   const dit = t => dire(`Père Noël : «\u00a0${t}\u00a0»`, 4);
   function parler() {
     const p = poches(Net.moi); if (p.length) { if (invite()) Net.versHote({ t: 'donne' }); else donner(0); return; } Sons.jouer('hoho');
@@ -146,5 +147,5 @@ const Quetes = (() => {
   /* quand il ne reste que ça, des étoiles montrent où chercher */
   const reperes = () => { const l = poses >= total ? hab.map((h, k) => h.e === CACHE && meshes[k] ? meshes[k].position : null).filter(Boolean) : poses + lc.length >= total && lc.length ? cassesVus().filter(j => j.etat === 'sol').map(j => j.p) : []; if (poses >= total && poches(Net.moi).length) l.push(tv2.copy(A0().noel.g.position).add(tv.set(A0().X0, 1.6, A0().Z0)).clone()); return l; };
   const hotte = () => { const m = new THREE.Mesh(fusion(grosSac(.95)), matMain); m.castShadow = true; m.position.set(-.78, 0, .1); return m; };
-  return { hotte, vider, melanger, sauver, lire, changer, trouver, donner, parti, poser, deposer, apporter, repare, presCaisse, viser, texte, clic, lignes, image, etagere, reperes, place, devant, geoRessort, fini: () => poses >= total && masqueVoulu() === TOUT_HAB, mesh: k => meshes[k], enlever: j => { const i = file.indexOf(j); if (i >= 0) file.splice(i, 1); }, tout: () => hab.forEach((h, k) => annoncer(k, PORTE)), remettre: j => { j.k = file.length ? Math.max(1, ...file.map(o => o.k)) + 1 : 2; file.push(j); }, get hab() { return hab; }, get file() { return file; }, CACHETTES, AFFAIRES };
+  return { hotte, vider, melanger, sauver, lire, changer, trouver, donner, parti, relever, poser, deposer, apporter, repare, presCaisse, viser, texte, clic, lignes, image, etagere, reperes, place, devant, geoRessort, fini: () => poses >= total && masqueVoulu() === TOUT_HAB, mesh: k => meshes[k], enlever: j => { const i = file.indexOf(j); if (i >= 0) file.splice(i, 1); }, tout: () => hab.forEach((h, k) => annoncer(k, PORTE)), remettre: j => { j.k = file.length ? Math.max(1, ...file.map(o => o.k)) + 1 : 2; file.push(j); }, get hab() { return hab; }, get file() { return file; }, CACHETTES, AFFAIRES };
 })();

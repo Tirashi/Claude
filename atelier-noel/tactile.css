@@ -1,6 +1,6 @@
 /* L'atelier en pagaille sur téléphone (paysage, environ 640 × 320 à 930 × 430) ; chargé par index.html sur un écran tactile */
 html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-[data-va=multi],#pouv,#aide,#mesure{display:none!important}
+#pouv,#aide,#mesure{display:none!important}
 #tact{position:fixed;inset:0;touch-action:none;font-weight:700;text-shadow:0 1px 3px #000}
 #t-croix{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;background:#140b0840;box-shadow:inset 0 0 0 2px #fff2da55;opacity:.55;pointer-events:none}#t-croix.on{opacity:1}#t-croix.court{box-shadow:inset 0 0 0 3px var(--or)}
 #t-croix i{position:absolute;left:29px;top:29px;width:46px;height:46px;border-radius:50%;background:#fff2dacc}
@@ -25,8 +25,12 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
 @media(max-height:520px){
 .page{padding:14px calc(20px + env(safe-area-inset-right)) 14px calc(24px + env(safe-area-inset-left));overflow:auto;touch-action:pan-y}.page h1{font-size:38px;max-width:none}.page h2{font-size:28px}
 .liste{width:min(400px,54%);grid-template-columns:1fr 1fr;gap:9px;margin:auto 0}.liste #b-reprise,.liste .ludo-retour{grid-column:1/3}.liste .sobre{margin-top:2px;font-size:15px!important;min-height:40px!important}.liste .et{font-size:18px;padding:8px 16px 7px;min-height:44px}.et small{font-size:13px}
+[data-page=multi]>div,[data-page=salon]>div{gap:8px;width:min(400px,54%)}[data-page=multi] p,[data-page=salon] p{font-size:14px;line-height:1.25}#s-qui{font-size:16px!important}#net-code{font-size:40px!important;line-height:1}#b-heberger,#b-choisir,#s-lig .et,#f-code .et,[data-page=multi] .sobre{font-size:16px;padding:7px 14px;min-height:42px}#b-heberger small{font-size:12px}#f-code{padding:8px 12px 10px}#f-code label{font-size:16px}#code{min-height:42px;font-size:18px}#p-equipe{font-size:14px}
 [data-page=solo] header{margin-bottom:8px}[data-page=solo] #tailles{margin:0 0 8px}#tailles button{min-height:40px;padding:4px 14px;font-size:14px}.choix{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}.choix .mode{padding:10px 12px}.choix b{font-size:17px;padding-left:50px;min-height:44px;display:flex;align-items:center}.choix .mode canvas{left:8px;top:8px;width:46px;height:46px}.choix span{font-size:12.5px;line-height:1.22;margin:4px 0}.mode i{font-size:12.5px}.mode div{margin:6px 0 0}.mode button{font-size:15px}
 [data-page=solo] header .et{font-size:16px;padding:8px 14px}
 [data-page=vestiaire]{padding:12px 0 12px calc(20px + env(safe-area-inset-left));justify-content:flex-start}#pan{width:min(41vw,400px);height:100%;margin:0;padding:0;background:none;gap:7px}#pan header{display:none}#onglets button{font-size:13px;padding:4px 8px;min-height:38px}#choix-v{touch-action:pan-y}.tuiles{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.tuiles button{font-size:12px}#pan footer .et{font-size:15px;padding:8px 13px}#tourner{width:58%;bottom:0}#etiq{display:none}
 .ecran{touch-action:pan-y}#pause,#fin,#reglages{padding:10px}.boite{padding:14px 20px}.boite h2{font-size:24px;margin:0 0 4px}.boite button{margin-top:7px;min-height:44px;font-size:16px}#reglages .boite{display:grid;grid-template-columns:1fr;gap:0}#reglages .boite>div:nth-of-type(1){display:grid;grid-template-columns:1fr 1fr;gap:2px 28px}#reglages .boite>div:nth-of-type(1) h3{display:none}#reglages .boite>div:nth-of-type(2){display:none}#reglages label{grid-template-columns:130px 1fr}
 #pause .boite{width:min(620px,100%)}}
+
+input{user-select:text;-webkit-user-select:text}
+@media(max-height:520px){#p-equipe{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#p-equipe p{grid-column:1/3}#p-equipe[hidden]{display:none}#p-equipe div{min-height:38px}#pause .boite{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#pause .boite>*{grid-column:1/3}#pause #b-reglages2{grid-column:1}#pause #b-menu{grid-column:2}}
