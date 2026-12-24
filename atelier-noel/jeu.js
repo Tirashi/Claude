@@ -66,8 +66,8 @@ function entrer(g) {
       const at = toile(6 * 160, 4 * 160), c = at.getContext('2d'); for (let k = 0; k < 24; k++) { const x = k % 6 * 160, y = (k / 6 | 0) * 160; c.fillStyle = '#fff2da'; c.beginPath(); c.roundRect ? c.roundRect(x + 5, y + 5, 150, 150, 26) : c.rect(x + 5, y + 5, 150, 150); c.fill(); c.drawImage(icones[i * 24 + k], x + 14, y + 14, 132, 132); }
       const mPh = affiche(tex(at), true); D.etageres.forEach((e, q) => { for (let k = 0; k < 6; k++) { const s = SORTES[i * 24 + q * 6 + k], cx = (k % 2 - .5) * (CW + EP), by = Y0 + (2 - (k / 2 | 0)) * (CH + EP) + (k > 3 ? EP / 2 : 0); m.casiers.push({ s, e, k: e.k, i: k, cx, by, n: 0, dus: 0, plein: 0 });
         const pg = new THREE.PlaneGeometry(.52, .52), uv = pg.attributes.uv; for (let v = 0; v < 4; v++) uv.setXY(v, (k + uv.getX(v)) / 6, 1 - (q + 1 - uv.getY(v)) / 4); e.pose(new THREE.Mesh(pg, mPh), cx, by + .3, .06); } }); }
-    // la pièce seule a son décor en plus, et le chat qui dort devant le feu
-    if (!g) { const D = m.S[0]; decorer(D); D.chat = faireChat(matMain); D.chat.g.scale.setScalar(1.25); D.scene.add(D.chat.g); D.anim.push((t, dt) => D.chat.maj(t, dt)); solide(.2, .14, .28, CHAT[0], .14, CHAT[1]); }
+    // la pièce seule a son décor en plus ; le chat dort devant le feu de l'atelier
+    const D0 = m.S[0]; if (!g) decorer(D0); D0.chat = faireChat(matMain); D0.chat.g.scale.setScalar(Chat.ECH); D0.scene.add(D0.chat.g);
     m.S.forEach(D => D.scene.updateMatrixWorld(true));
   }
   ({ monde, S, casiers, etageres, groupes } = m); S[0].scene.add(suit); ombres();
@@ -125,7 +125,7 @@ function repandre(k) {
   parId = file.slice();
   for (let i = file.length - 1; i > 0; i--) { const r = Math.random() * (i + 1) | 0;[file[i], file[r]] = [file[r], file[i]]; }
   file.forEach((j, i) => { j.t0 = i * 2.6 / file.length; jouets.push(j); }); total = jouets.length; base = regle.n * 24 * (grande ? 1.5 : 1); planTitre = 0; attente = total;
-  casiers.forEach(c => { c.n = c.plein = 0; c.dus = regle.n; }); S.forEach(D => { D.gel = false; D.vuT = 0; D.lampes.fill(.28); D.ampoules.forEach(a => a.material.color.set('#3a2a22')); D.vitesseTrain = .5; }); Sons.niveau(0); casiers.forEach(etiquette);
+  casiers.forEach(c => { c.n = c.plein = 0; c.dus = regle.n; }); S.forEach(D => { D.gel = false; D.vuT = 0; D.lampes.fill(.28); D.ampoules.forEach(a => a.material.color.set('#3a2a22')); D.vitesseTrain = .5; }); Sons.niveau(0); casiers.forEach(etiquette); Chat.nouveau();
 }
 let attente = 0;
 function deverser(dt) { if (!attente) return; planTitre += dt; for (const j of jouets) if (j.etat === 'attente' && planTitre > j.t0) { attente--; const D = S[j.dep], a = Math.random() * 6.3, r = Math.sqrt(Math.random()) * .95, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)); const b = corps(j, V(D.X0 + Math.sin(a) * r, 1.7 + Math.random() * 1, D.Z0 + .1 + Math.cos(a) * r), q); b.setLinvel({ x: Math.sin(a) * .8 * Math.random(), y: -2, z: Math.cos(a) * .8 * Math.random() }, true); } }
@@ -227,7 +227,7 @@ function viser() {
   if (Fin.en) return Fin.viser();
   cam.getWorldDirection(dirV); const o = cam.position; let b = null, bs = 1e9;
   for (const j of jouets) { if (j.etat !== 'sol') continue; const x = j.p.x - o.x, z = j.p.z - o.z; if (x > 3 || x < -3 || z > 3 || z < -3) continue; const y = j.p.y - o.y, al = x * dirV.x + y * dirV.y + z * dirV.z; if (al < 0 || al > (j.eveil ? regle.portee * .85 : regle.portee)) continue; const pe = Math.sqrt(Math.max(0, x * x + y * y + z * z - al * al)), r = SORTES[j.s].r3 * (j.eveil ? 1.5 : 1.02); if (pe > r) continue; const sc = al + pe * 1.4; if (sc < bs && (j.sa === ici || !mur(o, j.p))) { bs = sc; b = j; } }
-  const c = rayonCasier(o, dirV, regle.portee + .4), q = Quetes.viser(o, dirV, regle.portee, bs, c ? c.d : 1e9); if (q) return q; if (b && (!c || bs < c.d + .75)) return { j: b }; return c ? { c: c.c } : null;
+  const c = rayonCasier(o, dirV, regle.portee + .4), q = Quetes.viser(o, dirV, regle.portee, bs, c ? c.d : 1e9), k = Chat.viser(o, dirV, regle.portee + .3); if (k != null && k < bs + .1 && (!c || k < c.d + .5)) return { chat: 1 }; if (q) return q; if (b && (!c || bs < c.d + .75)) return { j: b }; return c ? { c: c.c } : null;
 }
 function vol(j, p, q, dur, fin, { arc = .3, delai = 0, main = false } = {}) { j.etat = 'anim'; j.a = { p0: j.p.clone(), q0: j.q.clone(), p1: p, q1: q, t: -delai, dur, fin, arc, main }; mouv.add(j); }
 function prendre(j, delai = 0) {
@@ -305,7 +305,7 @@ function image(dt) {
     if (cle === 'remontes' && Net.role !== 'invite') { reveilT -= dt; if (reveilT <= 0) { reveilT = 5 + Math.random() * 6; if (eveilles.size < (grande ? 60 : 26)) { if (Math.random() < .3) evasion(); else reveiller(); } } }
     progres(); recharge = recharge.map(r => Math.max(0, r - dt)); grelot = Math.max(0, grelot - dt); cible = recul ? null : viser(); agir(dt);
   } else if (etat === 'titre') Menus.image(dt); else if (etat === 'fin' && Fin.en) { Fin.maj(dt); Fin.camera(); }
-  Net.image(dt); if (!fige) Quetes.image(dt, jeu);
+  Net.image(dt); Chat.image(dt, jeu, fige); if (!fige) Quetes.image(dt, jeu);
   // jouets
   if (!fige) {
     const actifs = []; monde.forEachActiveRigidBody(b => { if (b.userData) actifs.push(b.userData); });   // seuls les jouets qui bougent coûtent quelque chose
@@ -334,7 +334,7 @@ function agir(dt) {
   else if (appui === 'reparer' && cible && cible.a) { tAppui = .16; if (!Quetes.apporter()) appui = null; }
   else if (appui === 'ranger' && cible && cible.c) { tAppui = .085; ranger(cible.c); }
 }
-function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.j) appui = 'prendre'; else if (cible.f) Fin.clic(cible); else if (!cible.c) Quetes.clic(cible); else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (sac.some(j => j.casse && j.s === cible.c.s.i)) refus('Il est cassé : les lutins de l’atelier vont le réparer'); else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
+function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.chat) Chat.caresser(); else if (cible.j) appui = 'prendre'; else if (cible.f) Fin.clic(cible); else if (!cible.c) Quetes.clic(cible); else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (sac.some(j => j.casse && j.s === cible.c.s.i)) refus('Il est cassé : les lutins de l’atelier vont le réparer'); else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
 let ressortMain = null;
 function reperes() {
   const j = cible && cible.j; surligne.visible = !!j; if (j) { surligne.geometry = SORTES[j.s].g; surligne.position.copy(j.p); surligne.quaternion.copy(j.q); surligne.scale.setScalar(1.08); } else if (cible && cible.f && !Fin.porte) { const m = cible.f.m; surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07 * m.scale.x); } else if (cible && cible.h != null) { const m = Quetes.mesh(cible.h); surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07); }
@@ -350,7 +350,7 @@ function etiquette(c) { const E = c.e, g = E.toile.getContext('2d'), y = c.i * 7
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
 let hCle = '', hSec = -1, hPouv = '';
 function hud(tout) {
-  const q = cible && (cible.f ? Fin.texte() : !cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
+  const q = cible && (cible.chat ? Chat.texte() : cible.f ? Fin.texte() : !cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
   if (Fin.en) { Fin.compte(); return; }
   const pv = POUV.map((p, i) => niv[i] + (niv[i] ? 'r' + Math.ceil(recharge[i]) : 'x' + poses)).join(); if (pv !== hPouv || tout) { hPouv = pv; $('pouv').innerHTML = POUV.map((p, i) => { const m = niv[i] ? 0 : seuil(p, 0) - poses, r = Math.ceil(recharge[i]); return `<div class="${m <= 0 && !r ? 'ok' : ''}"><kbd>${i + 1}</kbd>${p.n}${m > 0 ? '' : `<i>${p.a.map((_, k) => `<u class="${k < niv[i] ? 'on' : ''}"></u>`).join('')}</i>`}<span>${m > 0 ? `dans ${m} jouets` : r ? `${r} s` : p.d}</span></div>`; }).join(''); }
   if ((chrono | 0) !== hSec || hudSale || tout) { hSec = chrono | 0; $('total').innerHTML = `${poses}/${total}<small>${mmss(chrono)}</small>`; }

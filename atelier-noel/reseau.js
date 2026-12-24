@@ -12,7 +12,7 @@
 'use strict';
 const Net = (() => {
   const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-  const VERSION = 7, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
+  const VERSION = 8, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
   const GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
   const R = { role: null, moi: 0, nom: '', code: '', partie: 0, autres: new Map(), sansGarde: false };   // sansGarde : partie reprise à un autre, qui écraserait la mienne ; autres : numéro → joueur { n, lien, p, yaw… }
   let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0, reveil = 0, eu = false, veille = null;
@@ -149,7 +149,7 @@ const Net = (() => {
     if (m.t === 'moi') { const neuf = !A.look; vetir(A, unique(m.nom, A.n), m.look); if (neuf) { Sons.jouer('casier'); dire(`${A.nom} arrive !`, 2.5); } return equipe(); }
     if (!enPartie() || m.np !== R.partie) return;
     if (m.t === 'j') { const neuf = !A.but; if (neuf) A.but = V(); A.but.set(m.x, m.y, m.z); if (neuf) A.p = A.but.clone(); A.yaw = m.a; A.pitch = m.b; A.sel = m.s; A.vit = m.vi; A.vues = m.vu; A.ms = m.ms; A.ge = m.ge | 0; return; }
-    if (m.t === 'cad') return Fin.demande(A, m); if (m.t === 'trouve') return Quetes.trouver(m.k | 0, A.n); if (m.t === 'donne') { mimer(A, 'prend'); return Quetes.donner(A.n); }
+    if (m.t === 'cad') return Fin.demande(A, m); if (m.t === 'caresse') return Chat.deLaPart(A); if (m.t === 'trouve') return Quetes.trouver(m.k | 0, A.n); if (m.t === 'donne') { mimer(A, 'prend'); return Quetes.donner(A.n); }
     const j = parId[m.i]; if (!j) return; const sien = tenuPar(j, A.n);
     if (m.t === 'prendre') { if (j.etat !== 'sol') return A.lien.dire(etatDe(j)); saisir(j, A); tous({ t: 'pris', i: j.id, q: A.n }); }
     else if (!sien) A.lien.dire(etatDe(j));
@@ -202,7 +202,7 @@ const Net = (() => {
         if (j.etat === 'attend') { if (sac.length < places()) { j.etat = 'sac'; sac.push(j); } else { j.p.copy(J.p); tombe(j); } } if (j.etat === 'sac') { j.qui = 0; continue; }
         if (j.etat === 'autre') { const A = R.autres.get(j.qui); j.p.copy(A && A.p || J.p); j.p.x += Math.random() * .4 - .2; j.p.z += Math.random() * .4 - .2; tombe(j); } else if (j.etat === 'sol') tombe(j);
       }
-      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); Fin.relever(moi); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
+      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); Fin.relever(moi); Chat.relever(); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
     }
     for (const A of R.autres.values()) oter(A); R.autres.clear(); R.partie = (R.partie + 1) % 250; R.sansGarde = jeu && !!Sauve.partie(cle); eu = true; accueillir(R.code); dit('');
     if (jeu) { dire(`${nom} est parti : tu gardes la partie, les autres reviennent`, 4); Sauve.garder(); } else Menus.reseau();
@@ -220,7 +220,8 @@ const Net = (() => {
     if (m.t === 'fin') return Fin.suivre(m); if (m.t === 'cad') return m.np === R.partie ? Fin.recu(m) : undefined;
     if (m.t === 'hab') return Quetes.changer(m.k, m.e);
     if (m.t === 'pret') { charge = false; casiers.forEach(etiquette); Sons.niveau(poses / total); hudSale = true; commencer(); dit(''); return; }
-    if (m.t === 'js') { if (m.np !== R.partie) return; for (const [n, x, y, z, a, b, s, vi, ge] of m.l) { if (n === R.moi) continue; let A = R.autres.get(n); if (!A) R.autres.set(n, A = { n }), panneau(); const neuf = !A.but; if (neuf) A.but = V(); A.but.set(x, y, z); if (neuf) A.p = A.but.clone(); A.yaw = a; A.pitch = b; A.sel = s; A.vit = vi; A.ge = ge | 0; } return; }
+    if (m.t === 'chat') return Chat.recu(m);
+    if (m.t === 'js') { if (m.np !== R.partie) return; Chat.suivre(m.c); for (const [n, x, y, z, a, b, s, vi, ge] of m.l) { if (n === R.moi) continue; let A = R.autres.get(n); if (!A) R.autres.set(n, A = { n }), panneau(); const neuf = !A.but; if (neuf) A.but = V(); A.but.set(x, y, z); if (neuf) A.p = A.but.clone(); A.yaw = a; A.pitch = b; A.sel = s; A.vit = vi; A.ge = ge | 0; } return; }
     if (m.t === 'parti') { const A = R.autres.get(m.n); if (A) { oter(A); R.autres.delete(m.n); dire(`${nomDe(A)} est parti`, 2.5); panneau(); } return; }
     const j = parId[m.i]; if (!j) return;
     if (m.t === 'pris') { if (m.q === R.moi) return; perdu(j); libere(j); j.qui = m.q; glisse.delete(j); const A = R.autres.get(m.q); mimer(A, 'prend'); vol(j, A && A.but ? mainDe(A) : j.p.clone(), j.q.clone(), .18, () => { j.etat = 'autre'; retirer(j); }, { arc: .05 }); }
@@ -228,7 +229,7 @@ const Net = (() => {
     else if (m.t === 'etabli') { const A = R.autres.get(m.q); if (m.q >= 0) mimer(A, 'prend'); perdu(j); glisse.delete(j); Quetes.poser(j, m.k, m.q < 0 ? null : m.q === R.moi ? main() : A && A.but ? mainDe(A) : null); }
     else if (m.t === 'repare') { finirVol(j); Quetes.repare(j); }
     else if (m.t === 'lance') { if (m.q === R.moi && m.q) return; mimer(R.autres.get(m.q || 0), 'lance'); perdu(j); mouv.delete(j); auSol(j, V(...m.o), m.v); }
-    else if (m.t === 'evade') { finirVol(j); const c = j.c || casiers[j.s]; c.n--; c.plein--; poses--; j.c = null; mouv.delete(j); auSol(j, V(...m.o), null); Sons.jouer('reveil'); etiquette(c); hudSale = true; dire(`Un jouet s'échappe du casier des ${c.s.pl}`, 1.8); }
+    else if (m.t === 'evade') { finirVol(j); const c = j.c || casiers[j.s]; c.n--; c.plein--; poses--; j.c = null; mouv.delete(j); auSol(j, V(...m.o), m.w || null); if (m.w) return Chat.tombe(c); Sons.jouer('reveil'); etiquette(c); hudSale = true; dire(`Un jouet s'échappe du casier des ${c.s.pl}`, 1.8); }
     else if (m.t === 'etat') { perdu(j); if (m.sol) { mouv.delete(j); auSol(j, V(...m.p), null); } else if (j.etat === 'sac' || j.etat === 'attend' || (j.etat === 'anim' && j.a.main)) { mouv.delete(j); j.etat = 'autre'; retirer(j); } }
   }
   // un jouet qu'on croyait tenir : l'hôte l'avait donné à un autre
@@ -294,8 +295,8 @@ const Net = (() => {
     const l = [[0, r2(J.p.x), r2(J.p.y), r2(J.p.z), cap, r2(J.pitch), sel, r2(J.vit), ge]]; for (const A of pres) if (A.but) l.push([A.n, r2(A.but.x), r2(A.but.y), r2(A.but.z), A.yaw, A.pitch, A.sel, A.vit, A.ge | 0]);
     // les jouets qui ont bougé partent par le canal rapide ; un jouet qui s'arrête envoie sa place exacte par le canal sûr
     const vite = [], finis = []; for (const j of jouets) { if (j.etat !== 'sol') { j.enMouv = false; j.np = null; continue; } const e = j.eveil ? 1 + (j.eveil.fuite > 0 ? 1 : 0) + (j.eveil.souffle > 0 ? 2 : 0) : 0; if (!j.np) { j.np = V(1e6, 0, 0); j.nq = new THREE.Quaternion(); } if (e !== j.ne || j.p.distanceToSquared(j.np) > 9e-6 || Math.abs(j.q.dot(j.nq)) < .9998) { j.np.copy(j.p); j.nq.copy(j.q); j.ne = e; j.enMouv = true; vite.push(j); } else if (j.enMouv) { j.enMouv = false; finis.push(j); } }
-    const envois = []; for (let i = 0; i < vite.length; i += 80) envois.push(coder(vite.slice(i, i + 80), ++seq)); const fb = finis.length ? coder(finis, ++seq) : null; R.debit = envois.reduce((a, b) => a + b.byteLength, 0);
-    for (const A of pres) { A.lien.filer({ t: 'js', np: R.partie, l }); envois.forEach(A.lien.filer); if (fb) A.lien.dire(fb); }
+    const chat = Chat.etat(), envois = []; for (let i = 0; i < vite.length; i += 80) envois.push(coder(vite.slice(i, i + 80), ++seq)); const fb = finis.length ? coder(finis, ++seq) : null; R.debit = envois.reduce((a, b) => a + b.byteLength, 0);
+    for (const A of pres) { A.lien.filer({ t: 'js', np: R.partie, l, c: chat }); envois.forEach(A.lien.filer); if (fb) A.lien.dire(fb); }
   }
   // une fenêtre cachée ne dessine plus : un minuteur à part continue la partie, et guette les silences
   function veiller() {

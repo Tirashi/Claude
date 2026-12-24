@@ -56,6 +56,14 @@ Essai validé, puis passé dans le jeu : `index.html` les charge seulement si l'
 - **Essai de l'utilisateur le 24/12** (Pixel 9a) : 60 images par seconde en qualité Moyenne, « ça tourne très bien », « plutôt agréable à jouer », paysage obligatoire approuvé ; textes trop grands : textes, panneaux et boutons réduits le 24/12, à juger.
 - Test automatique : les deux pouces, dans `fumee.js` (qui imite un téléphone).
 
+## Session 6 (24/12, v237) : le chat vivant
+Fichier `atelier-noel/chat.js`. Dans la pièce seule **et dans la maison**, où il passe d'une pièce à l'autre.
+- **Ce qu'il fait** : dormir devant une cheminée, venir s'asseoir devant un lutin et miauler, bondir sur un jouet par terre (trois coups de patte), dormir en haut d'une étagère. Dans « Les jouets remontés », il essouffle un jouet réveillé, qui se laisse alors attraper.
+- **Bêtise** (toutes les 85 à 140 s, la première après 75 à 110 s) : il grimpe sur une étagère de la pièce d'un joueur et pousse le dernier jouet d'un casier **pas encore plein**. Jamais un casier complet, jamais au-delà de 97 % rangés.
+- **Caresse** (viser et cliquer, ou toucher) : ronron et cœurs ; plus de bêtise pendant 150 s ; avant qu'il pousse, elle annule la bêtise. Possible aussi pendant la fin (cadeaux et dehors) ; le bilan compte les caresses de toute l'équipe.
+- **Technique** : grille de la maison (cases de 30 cm) bâtie une fois avec les meubles, chemin le plus court qui contourne les tas ; il pousse les jouets par terre, les joueurs passent à travers lui. À plusieurs, l'hôte décide ; sa place part avec celle des joueurs (`js`, champ `c`), messages `chat` et `caresse`, version 8. Rien n'est gardé : à la reprise, il dort devant le feu.
+- Vérifié ici : 180 poursuites sur 180 dans les trois modes, 400 s de vie libre, essai au doigt, la fin, à deux avec départ de l'hôte (`outils/atelier-noel/chat-essai.js`). Pas vérifié : les sons à l'oreille, le rythme des bêtises en vraie partie.
+
 ## Session 5 (24/12, v236) : la fin complète
 Fichiers `atelier-noel/fin.js` et `dehors.js`, d'après la maquette de la fin. Différence avec elle : le père Noël est déjà dans l'atelier, donc il n'arrive plus par la cheminée, il **repart** par là.
 - **Déroulé** (tout rangé et père Noël habillé) : `noir` (lumières et feu baissent, guirlandes une à une, 6,6 s) → `danse` (jouets, train qui siffle, 10 s) → `toit` (grelots, pas, le feu s'éteint, « Mon traîneau est arrivé ! ») → `cadeaux` → `depart` (la hotte puis lui dans la cheminée, suie) → `dehors` (on marche sur la neige, le traîneau passe devant la lune) → `photo` (3, 2, 1) → bilan avec la photo, à garder en image (sauf dans l'artefact). Entrée ou « Passer » saute une étape.
@@ -63,7 +71,7 @@ Fichiers `atelier-noel/fin.js` et `dehors.js`, d'après la maquette de la fin. D
 - **À plusieurs** : l'hôte mène les étapes (seul à pouvoir passer) et tranche pour les cadeaux ; messages `fin` (étape, temps, cadeaux) et `cad` (un cadeau change d'état), version 7. Tout le monde est ramené dans l'atelier au début, même depuis une autre pièce. On peut revenir au milieu ; si l'hôte part, un invité mène la suite.
 - **Partie quittée pendant la fin** : gardée, elle reprend au début de la fin. Le chrono s'arrête quand la fin commence ; le meilleur temps est noté au bilan.
 - Vérifié ici : trois modes, pièce et maison, PC et doigt, trois joueurs (`outils/atelier-noel/fin-reseau.js`). Pas vérifié : les sons à l'oreille, la fluidité dehors sur un vrai téléphone.
-- **Pas fait, à décider** : le chat qui vit (caresses, bêtises), le jouet doré et sa vitrine.
+- **Pas fait, à décider** : le jouet doré et sa vitrine (le chat : session 6).
 
 ## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).

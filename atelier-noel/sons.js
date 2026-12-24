@@ -60,6 +60,10 @@ const Sons = (() => {
     envol: () => { const t = A.currentTime; souffle(t, 2.4, .4, 260, .8, 1500); for (let i = 0; i < 26; i++) souffle(t + i * .1, .08, .2, 6200 + Math.random() * 1800, 9); },
     pouf: () => { const t = A.currentTime; souffle(t, .16, .35, 700); ton(420, t, .12, .2, 'sine', 760); },
     neige: () => { const t = A.currentTime; souffle(t, .09, .16, 1700, .8, 900); souffle(t + .05, .06, .1, 2600, 1); },
+    /* le chat ; x : le volume, selon la distance */
+    ronron: (x = 1) => { const t = A.currentTime; for (let i = 0; i < 50; i++) souffle(t + i * .045, .04, .3 * x * (Math.sin(i / 8) * .3 + .7), 150, 2); },
+    miaou: (x = 1) => { const t = A.currentTime, o = A.createOscillator(), g = A.createGain(), b = A.createBiquadFilter(), h = .95 + Math.random() * .2; o.type = 'sawtooth'; o.frequency.setValueAtTime(470 * h, t); o.frequency.linearRampToValueAtTime(790 * h, t + .16); o.frequency.linearRampToValueAtTime(430 * h, t + .55); b.type = 'bandpass'; b.Q.value = 1.6; b.frequency.setValueAtTime(800, t); b.frequency.linearRampToValueAtTime(1900, t + .2); b.frequency.linearRampToValueAtTime(700, t + .55); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3 * x, t + .06); g.gain.setValueAtTime(.3 * x, t + .3); g.gain.exponentialRampToValueAtTime(.0008, t + .58); o.connect(b).connect(g).connect(sfx); o.start(t); o.stop(t + .6); },
+    patte: (x = 1) => { const t = A.currentTime; souffle(t, .05, .25 * x, 900, 1.5); ton(260, t + .03, .07, .2 * x, 'sine', 170); },
     choc: () => souffle(A.currentTime, .05, .13, 320, 2),
   };
   let vent = null; function souffler(on) { if (!A || (!on && !vent)) return; if (!vent) { const s = A.createBufferSource(), b = A.createBiquadFilter(); vent = A.createGain(); s.buffer = bruit; s.loop = true; b.type = 'lowpass'; b.frequency.value = 340; vent.gain.value = 0; s.connect(b).connect(vent).connect(sfx); s.start(); } vent.gain.setTargetAtTime(on ? .12 : 0, A.currentTime, .6); }

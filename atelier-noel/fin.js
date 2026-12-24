@@ -33,11 +33,11 @@ const Fin = (() => {
   /* ---------- d'une étape à l'autre ---------- */
   function commencer() { if (M.phase || invite()) return; Sauve.garder(); M.nb = 9 + 3 * Math.min(4, Net.joueurs().length); aller('noir'); }
   function aller(p, t = 0) {
-    if (!M.phase || !M.D) { preparer(); M.mes = 0; M.L = M.feu = 1; Quetes.presser(); if (sac.length) { sac = []; tenir(); } if (grande && salleDe(J.p)) { const [x, z] = place(); poser(x, z); } geste = 0; }
+    if (!M.phase || !M.D) { preparer(); M.mes = 0; M.L = M.feu = 1; Quetes.presser(); Chat.pourFin(); if (sac.length) { sac = []; tenir(); } if (grande && salleDe(J.p)) { const [x, z] = place(); poser(x, z); } geste = 0; }
     M.phase = p; M.t = t; M.fait = {}; M.saut = t > .5; document.body.dataset.fin = p; $('hud').classList.add('epure'); $('passer').hidden = invite() || p === 'photo'; const D = M.D, N = D.noel;
     if (Net.role === 'hote') Net.tous(etat_());
     const jour = L => { calmer(); allumer(9); M.Lbut = L; Sons.volumes(Sauve.reglages.son, Sauve.reglages.mus); Sons.niveau(1); M.S.forEach(P => { P.vitesseTrain = 1; }); };
-    if (p === 'noir') { Sons.volumes(Sauve.reglages.son, 0); M.Lbut = .015; M.feuBut = .3; M.S.forEach(P => { P.lampes.fill(0); P.ampoules.forEach(a => a.material.color.set('#3a2a22')); P.vitesseTrain = 0; }); if (D.chat) D.chat.pose = 'assis'; }
+    if (p === 'noir') { Sons.volumes(Sauve.reglages.son, 0); M.Lbut = .015; M.feuBut = .3; M.S.forEach(P => { P.lampes.fill(0); P.ampoules.forEach(a => a.material.color.set('#3a2a22')); P.vitesseTrain = 0; });}
     if (p === 'danse') { jour(.8); M.feuBut = 1; M.S.forEach(P => { P.vitesseTrain = 3.2; }); son('sifflet'); N.jouer('Cheering'); dis('Les jouets sont de retour chez eux !', 3); for (const j of jouets) if (j.etat === 'range') j.d0 = j.p.clone(); }
     if (p === 'toit') { jour(.55); N.jouer('Idle_A'); regarderVers(0, -4.5, 1.3, 1.5); }
     if (p === 'cadeaux') { jour(1); M.feuBut = 0; noelEn(NOEL); sacEn(); if (N.hotte) N.hotte.visible = false; N.jouer('Idle_A'); if (!M.cadeaux.length) preparerCadeaux(); dis(window.TACTILE ? 'Aide-le à remplir sa hotte : touche un cadeau, puis touche la hotte !' : 'Aide-le à remplir sa hotte : attrape un cadeau, vise la hotte, lance !', 5); }
@@ -192,15 +192,15 @@ const Fin = (() => {
     g.fillStyle = '#5a3520'; g.font = "700 34px 'Baloo 2',sans-serif"; g.textBaseline = 'middle'; g.fillText('L’atelier en pagaille', 26, c.height - 38); g.textAlign = 'right'; g.font = "600 26px 'Baloo 2',sans-serif"; g.fillText(new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), c.width - 26, c.height - 38); g.textAlign = 'left';
   }
   function bilan(mieux) {
-    const s = (n, u, p) => `${n} ${n > 1 ? p : u}`, L = [`${total} jouets rangés en ${mmss(chrono)}${mieux ? ', ton meilleur temps !' : ''}`]; if (stats.lancers) L.push(`${s(stats.lancers, 'lancer réussi', 'lancers réussis')}, le plus long à ${stats.loin.toFixed(1).replace('.', ',')} m`); if (stats.repares) L.push(`${s(stats.repares, 'jouet réparé', 'jouets réparés')} par les lutins`); if (cle === 'remontes' && stats.attrapes) L.push(`${s(stats.attrapes, 'jouet attrapé', 'jouets attrapés')} en pleine balade`); L.push('Les 8 affaires du père Noël retrouvées');
+    const s = (n, u, p) => `${n} ${n > 1 ? p : u}`, L = [`${total} jouets rangés en ${mmss(chrono)}${mieux ? ', ton meilleur temps !' : ''}`]; if (stats.lancers) L.push(`${s(stats.lancers, 'lancer réussi', 'lancers réussis')}, le plus long à ${stats.loin.toFixed(1).replace('.', ',')} m`); if (stats.repares) L.push(`${s(stats.repares, 'jouet réparé', 'jouets réparés')} par les lutins`); if (cle === 'remontes' && stats.attrapes) L.push(`${s(stats.attrapes, 'jouet attrapé', 'jouets attrapés')} en pleine balade`); L.push('Les 8 affaires du père Noël retrouvées'); if (stats.caresses) L.push(`${s(stats.caresses, 'caresse', 'caresses')} au chat`);
     const n = M.cadeaux.filter(c => c.etat === 'dedans' && c.q === Net.moi).length; if (n) L.push(`${s(n, 'cadeau lancé', 'cadeaux lancés')} dans la hotte${Net.role ? ' par toi' : ''}`); $('bilan').textContent = ''; for (const t of L) { const e = document.createElement('li'); e.textContent = t; $('bilan').append(e); }
   }
   $('b-photo').onclick = () => { const a = document.createElement('a'); a.download = 'atelier-en-pagaille.png'; a.href = $('photo').toDataURL('image/png'); a.click(); }; $('b-photo').hidden = !!window.ludoArtefact;
 
   /* ---------- viser et cliquer pendant la fin ---------- */
   function viser() {
-    if (M.phase !== 'cadeaux') return null; cam.getWorldDirection(dirV); dirVise.copy(dirV); if (porte) return { f: porte }; let b = null, bd = 1e9; const o = cam.position, max = Math.max(1.9, regle.portee) + .5;
-    for (const c of M.cadeaux) { if (c.etat !== 'sol') continue; const p = tv.copy(c.m.position).sub(o); p.y += .17; const al = p.dot(dirV), pe = Math.sqrt(Math.max(0, p.lengthSq() - al * al)); if (al < 0 || al > max || pe > .34) continue; if (al + pe < bd) { bd = al + pe; b = c; } } return b && { f: b };
+    if (M.phase !== 'cadeaux' && M.phase !== 'dehors') return null; cam.getWorldDirection(dirV); const minou = () => Chat.viser(cam.position, dirV, regle.portee + .3) != null ? { chat: 1 } : null; if (M.phase === 'dehors') return minou(); dirVise.copy(dirV); if (porte) return { f: porte }; let b = null, bd = 1e9; const o = cam.position, max = Math.max(1.9, regle.portee) + .5;
+    for (const c of M.cadeaux) { if (c.etat !== 'sol') continue; const p = tv.copy(c.m.position).sub(o); p.y += .17; const al = p.dot(dirV), pe = Math.sqrt(Math.max(0, p.lengthSq() - al * al)); if (al < 0 || al > max || pe > .34) continue; if (al + pe < bd) { bd = al + pe; b = c; } } return b ? { f: b } : minou();
   }
   const clic = c => { if (porte) lancer(); else if (c && c.f) prendreCadeau(c.f); }, texte = () => porte ? ['Un cadeau', window.TACTILE ? 'Touche la hotte pour le lancer' : 'Vise la hotte, clic pour lancer'] : ['Un cadeau', 'Clic : le prendre'];
   const compte = () => { const e = $('compte'), n = M.phase === 'cadeaux'; e.hidden = !n; if (n) e.textContent = `Dans la hotte : ${dans()} / ${M.nb}`; };

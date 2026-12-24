@@ -47,7 +47,7 @@ const Tactile = (() => {
     if (geste > 1) return seLever(); if (recul) return; const h = [...$('hotte').children].findIndex(e => { const r = e.getBoundingClientRect(); return x > r.left - 3 && x < r.right + 3 && y > r.top - 6 && y < r.bottom + 10; });
     if (h >= 0) { if (sac[h]) { tenir(sac[h]); hudSale = true; vibrer(6); } return; }
     cible = viserDoigt(x, y); rond(x, y, utile(cible));
-    if (Fin.en) { if (cible) { Fin.clic(cible); vibrer(8); } return; }
+    if (Fin.en) { if (cible) { if (cible.chat) Chat.caresser(); else Fin.clic(cible); vibrer(8); } return; }
     if (!cible) { const p = regle.portee; regle.portee = p * 2.4; const l = viserDoigt(x, y); regle.portee = p; if (utile(l)) dire('Trop loin : approche-toi', .9); return; }
     const n = sac.length; clic(); agir(0); appui = null; if (sac.length !== n) vibrer(8);
   }

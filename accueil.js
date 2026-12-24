@@ -83,6 +83,7 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-24", "maj", "atelier-noel", "Le chat de L'atelier en pagaille se réveille : il se promène, joue avec les jouets, réclame des caresses… et en pousse parfois un du haut d'une étagère. Caresse-le pour qu'il reste sage."],
   ["2026-12-24", "maj", "atelier-noel", "L'atelier en pagaille a sa fin : quand tout est rangé et le père Noël habillé, les jouets dansent, on lance les cadeaux dans sa hotte, puis tout le monde sort voir partir le traîneau. Une photo d'équipe à garder."],
   ["2026-12-24", "maj", "atelier-noel", "L'atelier en pagaille à plusieurs, sur n'importe quel appareil : crée ou rejoins une partie depuis un téléphone ou un ordinateur, envoie le code par un lien. Si celui qui a créé la partie s'en va, un autre lutin la garde."],
   ["2026-12-24", "maj", "atelier-noel", "L'atelier en pagaille se joue aussi sur téléphone, en paysage : pouce gauche pour marcher, pouce droit pour regarder, touche un jouet pour le prendre et son casier pour le ranger. Le père Noël est en pyjama : retrouve ses 8 affaires, et porte les jouets cassés aux lutins."],
