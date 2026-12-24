@@ -13,9 +13,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1a100c;color:var(--cr
 canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--or);outline-offset:3px}
-.ecran{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(16px,4vw,56px);background:linear-gradient(transparent 0,#140b08e0 62%)}
+.ecran{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;padding:clamp(16px,4vw,56px);background:linear-gradient(transparent 0,#140b08e0 62%)}
 [hidden]{display:none!important}
-h1{margin:0;font-size:clamp(38px,6vw,76px);font-weight:800;line-height:.95;text-shadow:0 4px 0 #0006;max-width:11ch}
+h1{margin:auto 0 0;padding-top:44px;font-size:clamp(38px,6vw,76px);font-weight:800;line-height:.95;text-shadow:0 4px 0 #0006;max-width:11ch}
 .ecran>p{margin:12px 0 22px;font-size:18px;max-width:58ch;text-shadow:0 1px 3px #000}
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .mode{display:flex;flex-direction:column;text-align:left;padding:18px 20px 16px;border-radius:14px;color:#2a1610;background:var(--creme)}
@@ -64,9 +64,10 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;bor
 .boite button:first-of-type{background:var(--or);color:#2a1610}
 .boite label{display:grid;grid-template-columns:190px 1fr;align-items:center;margin-top:10px}.boite input{width:100%;accent-color:var(--or);height:30px}.boite [type=checkbox]{width:24px}.boite select{font:inherit;padding:6px 10px;border:0;border-radius:9px;background:var(--creme);color:#2a1610}
 #p-equipe p{margin:4px 0}#p-equipe div{display:flex;gap:10px;align-items:center;min-height:40px}#p-equipe i{width:14px;height:14px;border-radius:50%}#p-equipe b{letter-spacing:.1em;color:var(--or)}#p-equipe span{flex:1}#p-equipe button{width:auto;min-height:34px;margin:0;padding:2px 14px;background:#ffffff1c;color:inherit;font-size:15px}
-#pause,#fin,#reglages{background:#140b08a0;justify-content:center}
+#pause,#fin,#reglages{background:#140b08a0}
 #charge{position:fixed;inset:0;display:grid;place-content:center;background:#1a100c;font-size:20px;text-align:center}
-@media(max-width:820px){.ecran{justify-content:flex-start;padding-top:24vh}.choix{grid-template-columns:1fr}#aide{display:none}}
+@media(max-height:760px){h1{font-size:44px;max-width:none}.ecran>p{margin:8px 0 12px}}
+@media(max-width:820px){.choix{grid-template-columns:1fr}#aide{display:none}}
 </style>
 </head>
 <body>

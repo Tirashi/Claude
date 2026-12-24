@@ -333,7 +333,7 @@ let echecs = 0;   // la souris refusée trois fois de suite : on n'insiste plus
 function capturer() { repli = false; const v = $('vue'); if (!v.requestPointerLock) { repli = true; return; } try { const p = v.requestPointerLock(); if (p && p.catch) p.catch(() => setTimeout(sansCapture, 250)); } catch (e) { sansCapture(); } }
 function sansCapture() { if (etat !== 'jeu' || document.pointerLockElement || repli) return; repli = true; if (++echecs === 1 || echecs === 3) dire('Approche la souris des bords pour tourner la tête', 4); }
 document.addEventListener('pointerlockerror', () => setTimeout(sansCapture, 250));
-document.addEventListener('pointerlockchange', () => { const c = document.pointerLockElement === $('vue'); if (capture && !c && etat === 'jeu') pause(); capture = c; if (c) { repli = false; echecs = 0; } });
+document.addEventListener('pointerlockchange', () => { const c = document.pointerLockElement === $('vue'); if (c && etat !== 'jeu') return document.exitPointerLock(); if (capture && !c && etat === 'jeu') pause(); capture = c; if (c) { repli = false; echecs = 0; } });
 function pause() { Sauve.garder(); appui = null; for (const t in touches) touches[t] = false; ecran('pause'); if (document.pointerLockElement) document.exitPointerLock(); }
 addEventListener('mousemove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; if (etat === 'jeu' && capture) { J.yaw -= e.movementX * .0022 * souris; J.pitch = borne(J.pitch - e.movementY * .0022 * souris, -1.5, 1.5); } });
 addEventListener('mousedown', e => { if (etat !== 'jeu') return; if (!capture && echecs < 3 && !window.ESSAI) capturer(); if (e.button === 0) clic(); else if (e.button === 2) lancer(); });
