@@ -375,13 +375,13 @@ const recetteHtml=Q=>Object.entries(Q.entrees).map(([t,n])=>n+' '+ico(t)).join('
 const CADRE=new THREE.Group();{const m=new THREE.MeshBasicMaterial({color:0xf6c445});for(let i=0;i<4;i++)CADRE.add(new THREE.Mesh(new THREE.BoxGeometry(1,.05,.08),m));S.add(CADRE);CADRE.visible=false;}
 function selection(o){videGroupe();montreSigne();ficheEl.style.display='none';if(o&&o.de)o=o.de;SEL=o;CADRE.visible=!!o;selEl.style.display=o?'block':'none';selEl.dataset.h='';if(o){const w=o.w||1,h=o.h||1;[[w,0,-h/2,0],[w,0,h/2,0],[h,-w/2,0,1],[h,w/2,0,1]].forEach(([l,x,z,r],i)=>{const m=CADRE.children[i];m.scale.x=l+.1;m.position.set(x,.1,z);m.rotation.y=r?Math.PI/2:0;});CADRE.position.set(o.x+w/2,0,o.z+h/2);majSel();}}
 function majSel(){const o=SEL;if(!o)return;let h='';const bt=(a,t,c)=>`<button data-a="${a}"${c?' class="'+c+'"':''}>${t}</button>`,barreQ=(t,a,b)=>`<div class="q">${ico(t)}<span>${nomItem(t)}</span><b>${nf(a)} / ${nf(b)}</b></div><div class="jauge"><div style="width:${Math.min(100,a/b*100)}%"></div></div>`;
-  if(o.type=='bat'){const T=TYPES[o.t];h=`<h3>${T.nom}</h3><div class="etat ${o.manque||!o.pret?'mal':'bien'}">${etatBat(o)}</div>`;if(T.tampon&&o.pret)h+=barreQ(o.sorte||'plaque',o.nb||0,200).replace(o.sorte?'~':nomItem('plaque'),o.sorte?'~':'Vide');
-    if(!o.pret&&T.choix){h+='<h4>Recette</h4>';for(const r of T.choix)h+=boutonRecette(r,o.rec==r);}
+  if(o.type=='bat'){const T=TYPES[o.t];h=`<h3>${T.nom}</h3>${ROLE[o.t]?`<div class="role">${ROLE[o.t]}</div>`:''}<div class="etat ${o.manque||!o.pret?'mal':'bien'}">${etatBat(o)}</div>`;if(T.tampon&&o.pret)h+=barreQ(o.sorte||'plaque',o.nb||0,200).replace(o.sorte?'~':nomItem('plaque'),o.sorte?'~':'Vide');
+    if(!o.pret&&T.choix){h+='<h4>Recette</h4>';for(const r of T.choix)h+=boutonRecette(r,o.rec==r);h+=pasIci(o.t);}
     if(!o.pret)h+=debitsBat(o)+'<h4>Chantier</h4>';
     if(!o.pret&&!o.attend){for(const m in o.cout)h+=barreQ(m,o.recu[m]||0,o.cout[m]);if(chantiers[0]!=o)h+=bt('premier','Passer en premier');}
     else if(o.pret){const Q=recDe(o);
       h+=debitsBat(o);
-      if(Q.entrees&&T.choix){h+='<h4>Recette, par minute</h4>';for(const r of T.choix)h+=boutonRecette(r,o.rec==r);}
+      if(Q.entrees&&T.choix){h+='<h4>Recette, par minute</h4>';for(const r of T.choix)h+=boutonRecette(r,o.rec==r);h+=pasIci(o.t);}
       if(Q.entrees)h+='<h4>Dans la machine</h4><div class="ligne">'+Object.keys(Q.entrees).map(t=>ico(t,' '+(o.stock[t]||0))).join(' ')+' · à sortir '+o.sortie.length+'</div>';
       if(T.labo){const r=recherche(P.rech.cours);h+=r?`<h4>${r.nom}</h4><div class="jauge"><div style="width:${faitRech(r)/totalRech(r)*100}%"></div></div>`:'';h+=`<div class="ligne">${Object.keys(PAQUETS).filter((t,i)=>i<palier()).map(t=>ico(t,' '+(o.stock[t]||0))).join(' ')} en réserve</div>`+bt('fen-rech','Choisir une recherche');}
       if(T.tour)h+=ficheTour(o,barreQ,bt);

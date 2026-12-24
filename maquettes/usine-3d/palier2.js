@@ -36,7 +36,7 @@ const ouvreRecette=(t,r)=>{const c=TYPES[t].choix;if(!c.includes(r))c.push(r);},
 RECH.push(
   {id:'cuivre',palier:2,nom:'Le cuivre',prix:20,don:'La fonderie coule le cuivre, l\'assembleuse I en tire du fil',img:'i_lcuivre',fait(){ouvreRecette('fonderie','lcuivre');ouvreRecette('asm1','fil');}},
   {id:'verre',palier:2,nom:'Le verre',prix:20,don:'La fonderie fait du verre avec le sable du rivage',img:'i_verre',fait(){ouvreRecette('fonderie','verre');ouvrePiece('verre');}},
-  {id:'asm2',palier:2,nom:'Assembleuse II',prix:30,apres:'cuivre',don:'Circuits, aimants et fioles de données II : des pièces à deux ingrédients',img:'asm2',fait(){ouvrePiece('circuit','aimant');}},
+  {id:'asm2',palier:2,nom:'Assembleuse II',prix:30,apres:'cuivre',don:'L\'assembleuse I part d\'une seule sorte de pièce. La II en réunit deux différentes : circuits, aimants, fioles II',img:'asm2',fait(){ouvrePiece('circuit','aimant');}},
   {id:'moteur',palier:2,nom:'Les moteurs',prix:20,prix2:30,apres:'asm2',don:'Assembleuse II : 2 engrenages et 1 aimant font un moteur',img:'i_moteur',fait(){ouvreRecette('asm2','moteur');ouvrePiece('moteur');}},
   {id:'vapeur',palier:2,nom:'Eau et vapeur',prix:40,prix2:50,apres:'asm2',don:'Pompe, conduites et centrale à vapeur : 60 kW avec du charbon et de l\'eau',img:'vapeur'},
   {id:'tapis2',palier:2,nom:'Tapis rapides',prix:20,prix2:40,apres:'asm2',don:'Tous les tapis avancent moitié plus vite : environ 300 pièces par minute',img:'tapis',fait(){VIT=2.25;TYP_OUTIL.tapis.rec[0]='Jusqu\'à 300 pièces / min. Se trace en glissant';}},
