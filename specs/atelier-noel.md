@@ -47,14 +47,14 @@ Demande de l'utilisateur (23/12) : jeu **PC**, 3D à la **première personne**, 
 - **Pas trouvé** : je n'ai pas cherché de remplaçant pour tous les jouets (animaux, bateaux, fruits) ; Kenney reste en place.
 - **Validée le 24/12** et passée dans le jeu (session 3). Mesuré sur cinq vues, jouets retombés : 164 000 à 863 000 triangles, contre 125 000 à 438 000 avant ; un seul maillage par personnage. Pas vérifié : fluidité sur un vrai PC.
 
-## Essai sur téléphone (24/12) : `maquettes/atelier-noel-mobile/` ([artefact](https://claude.ai/artifact/TWnCPEr4fW33pCXEuGWcYk)), à juger
-Le même jeu, avec `tactile.js` et `tactile.css` par-dessus (`python3 outils/atelier-noel/artefact.py <dossier> mobile`) ; le jeu PC n'est pas modifié. Solo, une pièce proposée d'abord (la maison reste possible, « lourd »).
+## Sur téléphone (24/12, v230) : `atelier-noel/tactile.js` et `tactile.css` ([premier essai](https://claude.ai/artifact/TWnCPEr4fW33pCXEuGWcYk))
+Essai validé, puis passé dans le jeu : `index.html` les charge seulement si l'écran se touche et qu'il n'y a pas de souris (`?tactile` pour forcer) ; rien ne change sur ordinateur. Paysage obligatoire (écran « Tourne ton téléphone », avec le retour à la Ludothèque). Solo, une pièce proposée d'abord (la maison reste possible, « lourd »).
 - **Commandes, en paysage** : pouce gauche pour marcher (croix flottante, plus loin = courir ; dans Les jouets remontés, doucement = sans bruit), pouce droit pour regarder ; toucher un jouet, un casier, le père Noël ou la caisse agit là où est le doigt, avec une marge autour ; doigt posé = en prendre ou en ranger plusieurs, et le promener ramasse en balayant ; case de la hotte = choisir ; boutons Lancer, Sauter, pouvoirs, pause.
 - **Image** : trois niveaux (Légère, Moyenne, Belle) et un choix automatique qui allège si l'on passe sous 42 images par seconde pendant 3 s. Relevé, La hotte, une pièce, triangles par image en moyenne : Belle 557 000, Moyenne 303 000, Légère 233 000.
-- **Mesures** : images par seconde toujours affichées, bilan complet dans la pause (à photographier).
+- **Mesures** : case « Images par seconde » dans les paramètres : compteur en jeu et bilan dans la pause. La qualité choisie au doigt est gardée à part (`tel` dans `atelier.reglages`).
 - À plusieurs (idée, pas programmé) : un téléphone rejoint avec le code, l'hôte reste un PC, car un téléphone en veille couperait la partie.
 - **Essai de l'utilisateur le 24/12** (Pixel 9a) : 60 images par seconde en qualité Moyenne, « ça tourne très bien », « plutôt agréable à jouer », paysage obligatoire approuvé ; textes trop grands : textes, panneaux et boutons réduits le 24/12, à juger.
-- Ensuite, si c'est validé : passer `tactile.js` dans `atelier-noel/`, chargé seulement sur un écran tactile.
+- Multijoueur caché sur téléphone pour l'instant. Test automatique : les deux pouces, dans `fumee.js` (qui imite un téléphone).
 
 ## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).

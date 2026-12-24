@@ -1,29 +1,30 @@
-/* L'atelier en pagaille, essai sur téléphone : commandes tactiles, écran étroit en paysage et image allégée.
-   Chargé après les scripts du jeu (atelier-noel/), dont il remplace quelques fonctions ; le jeu lui-même n'est pas modifié.
-   Page fabriquée par : python3 outils/atelier-noel/artefact.py <dossier> mobile */
+/* L'atelier en pagaille sur téléphone : commandes tactiles, écran étroit en paysage et image allégée.
+   Chargé en dernier par index.html, seulement sur un écran tactile (window.TACTILE) : il remplace quelques fonctions du jeu
+   (viser, bouger, agir, hud, placer, instances…). Rien de tout cela n'existe sur ordinateur. Styles : tactile.css. */
 'use strict';
 const Tactile = (() => {
   /* ---------- image : trois niveaux ---------- */
   // r : résolution ; pres : distance (m) où les jouets passent en version légère ; omb : taille des ombres (0 = aucune) ; pas : une mise à jour des ombres toutes les n images
   const NIV = { leger: { n: 'Légère', r: 1, pres: .9, omb: 0, pas: 0 }, moyen: { n: 'Moyenne', r: 1.35, pres: 1.7, omb: 1024, pas: 8 }, beau: { n: 'Belle', r: 1.75, pres: 5, omb: 2048, pas: 2 } };
-  const R = Sauve.reglages; if (!NIV[R.qual] && R.qual !== 'auto') R.qual = 'auto'; if (R.champ === 72) R.champ = 58;
+  const R = Sauve.reglages; if (!NIV[R.tel]) { if (!R.tel) R.champ = 58; R.tel = 'auto'; }   // R.tel : qualité choisie au doigt, à part de celle de l'ordinateur (R.qual)
   let auto = 'moyen', loin2 = 1, N = NIV.moyen;
-  $('v-qual').innerHTML = '<option value="auto">Automatique</option>' + Object.entries(NIV).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join(''); $('v-qual').value = R.qual; $('v-champ').min = 45; $('v-champ').value = R.champ;
+  { const v = $('v-qual'), n = v.cloneNode(false); v.replaceWith(n); n.onchange = () => { R.tel = n.value; auto = 'moyen'; Sauve.regler(); appliquer(); }; }
+  $('v-qual').innerHTML = '<option value="auto">Automatique</option>' + Object.entries(NIV).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join(''); $('v-qual').value = R.tel; $('v-champ').min = 45; $('v-champ').value = R.champ;
   ombres = () => { S.forEach(D => { const s = D.spot.shadow; D.spot.castShadow = N.omb > 0; if (N.omb && s.mapSize.x !== N.omb) { s.mapSize.set(N.omb, N.omb); if (s.map) { s.map.dispose(); s.map = null; } } s.needsUpdate = true; D.bouge = true; }); };
   const appliquer0 = appliquer;
-  appliquer = () => { N = NIV[R.qual] || NIV[auto]; loin2 = N.pres * N.pres; appliquer0(); rendu.shadowMap.type = N === NIV.beau ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; rendu.setPixelRatio(Math.min(devicePixelRatio, N.r)); taille(); lents = 0; };
+  appliquer = () => { N = NIV[R.tel] || NIV[auto]; loin2 = N.pres * N.pres; appliquer0(); rendu.shadowMap.type = N === NIV.beau ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; rendu.setPixelRatio(Math.min(devicePixelRatio, N.r)); taille(); lents = 0; };
   placer = (j, ex = 1, ey = ex) => { j.M.compose(j.p, j.q, eV.set(ex, ey, ex)); const sa = salleDe(j.p); if (sa !== j.sa) { retirer(j); j.sa = sa; groupe(sa, j.s).js.push(j); j.loin = j.p.distanceToSquared(cam.position) > loin2; } sales.add(groupe(sa, j.s)); S[sa].bouge = true; };
   instances = () => { for (let i = (tour + 1) % 10; i < jouets.length; i += 10) { const j = jouets[i]; if (j.sa < 0) continue; const d = j.p.distanceToSquared(cam.position), l = j.loin ? d > loin2 * .8 : d > loin2; if (l !== j.loin) { j.loin = l; sales.add(groupe(j.sa, j.s)); } }
     tour = (tour + 1) % 10; for (const g of sales) { let a = 0, b = 0; for (const j of g.js) if (j.loin && g.loin) g.loin.setMatrixAt(b++, j.M); else g.pres.setMatrixAt(a++, j.M); g.pres.count = a; g.pres.visible = a > 0; g.pres.instanceMatrix.needsUpdate = true; if (g.loin) { g.loin.count = b; g.loin.visible = b > 0; g.loin.instanceMatrix.needsUpdate = true; } } sales.clear(); };
   const dessiner0 = dessiner;
   dessiner = () => { if (etat !== 'titre' && N.pas) { const tour8 = (image0 + 1) % N.pas === 0; for (const D of S) if (!tour8) { D.garde = D.garde || D.bouge; D.bouge = false; } else if (D.garde) { D.bouge = true; D.garde = false; } } dessiner0(); };
 
-  /* mesures : toujours affichées dans cet essai ; en automatique, l'image s'allège si le téléphone peine */
+  /* en automatique, l'image s'allège si le téléphone peine ; les mesures s'affichent à la demande (Paramètres) */
   let mT = 0, mN = 0, mP = 0, long = 0; const bilan = { t: 0, n: 0, bas: 999, longues: 0 };
   mesurer = ms => {
     if (etat !== 'jeu' || document.hidden || chrono < 1) { mT = mN = mP = long = 0; return; } mT += ms; mN++; mP = Math.max(mP, ms); if (ms > 50) long++; if (mT < 1000) return;
     const ips = 1000 * mN / mT, pr = rendu.getPixelRatio(); bilan.t += mT; bilan.n += mN; bilan.bas = Math.min(bilan.bas, ips); bilan.longues += long;
-    lents = ips < 42 && R.qual === 'auto' ? lents + 1 : 0; if (lents >= 3) { lents = 0; if (auto === 'moyen') { auto = 'leger'; appliquer(); } else if (pr > .7) { rendu.setPixelRatio(Math.max(.7, pr * .85)); taille(); } }
+    lents = ips < 42 && R.tel === 'auto' ? lents + 1 : 0; if (lents >= 3) { lents = 0; if (auto === 'moyen') { auto = 'leger'; appliquer(); } else if (pr > .7) { rendu.setPixelRatio(Math.max(.7, pr * .85)); taille(); } }
     $('t-ips').textContent = `${ips.toFixed(0)} images/s · ${N.n.toLowerCase()} ×${rendu.getPixelRatio().toFixed(2)}`; mT = mN = mP = long = 0;
   };
   function releve() {
@@ -66,6 +67,9 @@ const Tactile = (() => {
     <div id="t-pouv">${POUV.map((p, i) => `<button data-i="${i}" hidden><svg viewBox="0 0 24 24"><path d="${['M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM9.500 18.500a2.500 2.500 0 0 0 5 0z', 'M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0zM5 5.500h5v2H5zM14 5.500h5v2h-5z', 'M4 13h4v4h8v-4h4v8H4zM10.500 3h3v6H17l-5 5.500L7 9h3.500z'][i]}"/></svg><span>${p.n}</span><b></b></button>`).join('')}</div>
     <button id="t-lancer"><svg viewBox="0 0 24 24"><path d="M3 20C4 11 9 6 15 6V2.500L22 8l-7 5.500V10C10 10 6 13 3 20z"/></svg><span>Lancer</span></button><button id="t-saut"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v8H9v-8H4z"/></svg><span>Sauter</span></button></div>
     <div id="t-tourne"><svg viewBox="0 0 24 24"><path d="M8 2h8a2 2 0 0 1 2 2v7h-2V5H8v14h4v3H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM14 14h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-6z"/></svg>Tourne ton téléphone</div>`);
+  { const a = document.querySelector('#titre .ludo-retour').cloneNode(true); $('t-tourne').append(a);
+    $('v-qual').closest('label').insertAdjacentHTML('afterend', '<label for="v-mes">Images par seconde<input id="v-mes" type="checkbox"></label>'); $('v-sou').closest('label').firstChild.textContent = 'Vitesse du regard';
+    const m = $('v-mes'), voir = () => { $('t-ips').hidden = $('t-releve').hidden = !R.mes; }; m.checked = !!R.mes; m.onchange = () => { R.mes = m.checked; Sauve.regler(); voir(); }; document.querySelector('#pause .boite').insertAdjacentHTML('beforeend', '<p id="t-releve"></p>'); voir(); }
   const T = $('tact'), doigts = new Map();
   function poserCroix(x, y, dx = 0, dy = 0, on = true) { const c = $('t-croix'), l = Math.hypot(dx, dy), k = Math.min(1, RAY / (l || 1)); c.style.left = x + 'px'; c.style.top = y + 'px'; c.className = (on ? 'on' : '') + (croix && touches.ShiftLeft && cle !== 'remontes' ? ' court' : ''); c.firstChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
   const reposCroix = () => poserCroix(84, innerHeight - 76, 0, 0, false);
@@ -110,7 +114,6 @@ const Tactile = (() => {
     ecran0(e); T.hidden = e !== 'jeu'; relacher(); if (e === 'pause') $('t-releve').textContent = releve();
     if (e === 'titre' && !vu) { vu = true; $('t-1').click(); $('t-4').textContent = 'La maison : 4 pièces (lourd)'; }
   };
-  document.querySelector('#pause .boite').insertAdjacentHTML('beforeend', '<p id="t-releve"></p>');
   capturer = () => { repli = false; };
   const lancer0 = lancerPartie;
   lancerPartie = (k, r) => { plein(); lancer0(k, r); $('t-aide').className = ''; $('t-aide').hidden = r; Object.assign(bilan, { t: 0, n: 0, bas: 999, longues: 0 }); };

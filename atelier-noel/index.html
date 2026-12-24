@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>L'atelier en pagaille</title>
-<meta name="claude:search" content="Jeu en 3D à la première personne, sur ordinateur : l'atelier du père Noël est sens dessus dessous et le joueur range des centaines de jouets dans les bons casiers. Trois modes de jeu : la hotte, les jouets remontés qui s'enfuient, et haut comme un jouet. Ambiance chaude de chalet la nuit. Jeu de rangement façon Librarian: Tidy Up the Arcane Library.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Jeu en 3D à la première personne, sur ordinateur et sur téléphone : l'atelier du père Noël est sens dessus dessous et le joueur range des centaines de jouets dans les bons casiers. Trois modes de jeu : la hotte, les jouets remontés qui s'enfuient, et haut comme un jouet. Ambiance chaude de chalet la nuit. Jeu de rangement façon Librarian: Tidy Up the Arcane Library.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:'Baloo 2';font-weight:400 800;font-display:swap;src:url(../polices/baloo2.woff2) format('woff2')}
 :root{color-scheme:dark;--sapin:#12352b;--creme:#fff2da;--rouge:#c93a2b;--or:#f6bd4b}
@@ -94,6 +94,11 @@ fieldset{border:0;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 a.et:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:3px}
 </style>
+<script>
+/* téléphone ou tablette (le doigt, sans souris) : commandes tactiles et image allégée ; ?tactile pour l'essayer sur ordinateur */
+window.TACTILE = matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]tactile\b/.test(location.search);
+if (window.TACTILE) document.write('<link rel="stylesheet" href="tactile.css">');
+</script>
 </head>
 <body>
 <canvas id="vue"></canvas>
@@ -191,6 +196,7 @@ a.et:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offs
 <script src="quetes.js"></script>
 <script src="menus.js"></script>
 <script src="reseau.js"></script>
+<script>if (window.TACTILE) document.write('<script src="tactile.js"></' + 'script>');</script>
 <script>
 /* Ludothèque : mode hors connexion. Le retour à la Ludothèque est dans les menus du jeu. */
 (function () {

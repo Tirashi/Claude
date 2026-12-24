@@ -134,7 +134,7 @@ const shots = process.argv[2];
       if (shots) await p.screenshot({ path: `${shots}/fumee-ciel-de-guerre.png` });
     }
     if (url === 'atelier-noel/index.html') {
-      // L'atelier en pagaille : le vestiaire habille le lutin et s'en souvient, une pièce, un geste, un jouet pris et rangé, un cassé réparé, le bonnet du père Noël, partie gardée puis reprise, le reste rangé = écran de fin
+      // L'atelier en pagaille : le vestiaire habille le lutin et s'en souvient, une pièce, un geste, un jouet pris et rangé, un cassé réparé, le bonnet du père Noël, les deux pouces, partie gardée puis reprise, le reste rangé = écran de fin
       await p.waitForFunction(() => window.Atelier && Atelier.e.etat === 'titre', null, { timeout: 60000 });
       const r = await p.evaluate(() => {
         window.ESSAI = 1; Menus.page('vestiaire', true); document.querySelector('[data-o=tenue]').click(); document.querySelector('[data-t=soldat]').click(); if (Sauve.lutin().look.tenue !== 'soldat' || Menus.p.page !== 'vestiaire') return 'la tenue n’est pas gardée'; Menus.page('accueil', true);
@@ -145,7 +145,12 @@ const shots = process.argv[2];
         Atelier.avancer(.5); Atelier.prendre(Atelier.e.jouets.find(o => o.etat === 'sol' && !o.casse)); Atelier.pas(30); const n = Atelier.e.poses, t = Atelier.e.sac[0].id;
         pause(); document.getElementById('b-menu').click(); if (!Sauve.partie('petit')) return 'la partie n’est pas gardée';
         if (!Sauve.reprendre('petit')) return 'la partie gardée ne se relit pas'; commencer(); if (Atelier.e.poses !== n || Atelier.e.sac.length !== 1 || Atelier.e.sac[0].id !== t) return `reprise : ${Atelier.e.poses} rangés au lieu de ${n}, hotte ${Atelier.e.sac.length}`; if (Quetes.hab[0].e !== 9) return 'reprise : le père Noël a perdu son bonnet';
-        Atelier.ranger(Atelier.e.casiers[Atelier.e.sac[0].s]); Atelier.pas(60); Atelier.avancer(1); Atelier.pas(400); return Atelier.e.poses === Atelier.e.total ? 'ok' : 'il reste des jouets';
+        Atelier.ranger(Atelier.e.casiers[Atelier.e.sac[0].s]); Atelier.pas(60);
+        if (!window.TACTILE || document.getElementById('tact').hidden) return 'les commandes tactiles manquent';
+        { const T = document.getElementById('tact'), J = Atelier.e.J, doigt = (type, x, y) => T.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: x, clientY: y, bubbles: true, cancelable: true })), x = J.p.x, z = J.p.z, yaw = J.yaw;
+          doigt('pointerdown', 60, 300); doigt('pointermove', 60, 340); Atelier.pas(30); doigt('pointerup', 60, 340); if (Math.hypot(J.p.x - x, J.p.z - z) < .3) return 'le pouce gauche ne fait pas marcher';
+          doigt('pointerdown', innerWidth * .8, 300); doigt('pointermove', innerWidth * .8 - 40, 300); doigt('pointerup', innerWidth * .8 - 40, 300); if (Math.abs(J.yaw - yaw) < .1) return 'le pouce droit ne tourne pas la tête'; }
+        Atelier.avancer(1); Atelier.pas(400); return Atelier.e.poses === Atelier.e.total ? 'ok' : 'il reste des jouets';
       });
       if (r !== 'ok') errs.push("L'atelier en pagaille : " + r);
       else await p.waitForFunction(() => Atelier.e.etat === 'fin' && !Sauve.partie('petit'), null, { timeout: 15000 }).catch(() => errs.push("L'atelier en pagaille : pas d'écran de fin"));
