@@ -12,7 +12,7 @@ Ludo.fiche({
     collecter(g){ const c = readKey("atelier.carnet", null); if (c && c.ranges) g.atelier = c; },
     decrire(g, out){ if (g.atelier) out.push(`L'atelier en pagaille : ${nf(g.atelier.ranges)} jouets rangés`); },
     fusionner(g, done){
-      if (!g.atelier || typeof g.atelier !== "object") return; const a = g.atelier, m = readKey("atelier.carnet", {}) || {}, v = x => Math.max(0, Number(x) || 0), n = {fins: {}, temps: {}};
+      if (!g.atelier || typeof g.atelier !== "object") return; const a = g.atelier, m = readKey("atelier.carnet", {}) || {}, v = x => Math.max(0, Number(x) || 0), n = {ranges: 0, panier: 0, attrapes: 0, fins: {}, temps: {}};   // même ordre que dans sauvegarde.js
       for (const k of ["ranges", "panier", "attrapes"]) n[k] = Math.max(v(a[k]), v(m[k]));
       for (const k of ["hotte", "remontes", "petit"]){ const f = Math.max(v((a.fins || {})[k]), v((m.fins || {})[k])); if (f) n.fins[k] = f;
         for (const t of [k + 1, k + 4]){ const l = [v((a.temps || {})[t]), v((m.temps || {})[t])].filter(Boolean); if (l.length) n.temps[t] = Math.min(...l); } }
