@@ -58,13 +58,12 @@ if(window.FUSEE){
     cond:'<path d="M3 9h11a3 3 0 0 1 3 3v9"/><path d="M3 15h7a1 1 0 0 1 1 1v5"/><path d="M6 7v10M14 7v4"/>'});
   Object.assign(LBL,{genb:'CENTRALE A BOIS',vapeur:'CENTRALE A VAPEUR',solaire:'CHAMP SOLAIRE',pompe:'POMPE',cond:'CONDUITE'});
   if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{genb:'centralebois',vapeur:'vapeur',pompe:'pompe'});
-  // 18/12 : l'ancienne centrale au charbon (sans eau) quitte le menu ; la centrale à bois la remplace dès le départ (touche G,
-  // étape 6 du tutoriel), la centrale à vapeur (charbon + eau) vient ensuite. Une centrale au charbon d'une vieille partie reste.
-  {const c=CATS.find(c=>c.id==='ene');if(c)c.ks=c.ks.filter(k=>k!=='gen');
-    const i=TOOLS.findIndex(t=>t.k==='gen');if(i>=0)TOOLS.splice(i,1);const t=TOOLS.find(t=>t.k==='genb');if(t)t.key='G';
-    delete K.genb.tech;K.genb.desc=K.genb.desc.replace('la centrale au charbon','la centrale à vapeur');
+  // 24/12 : les centrales qui brûlent quelque chose (charbon, bois, vapeur) ne se construisent plus (concept v3 : vent et soleil,
+  // géothermie, fission, fusion) ; celles d'une vieille partie restent et marchent encore. La touche G est libre.
+  {const HORS=['gen','genb','vapeur'],c=CATS.find(c=>c.id==='ene');if(c)c.ks=c.ks.filter(k=>!HORS.includes(k));
+    for(const k of HORS){const i=TOOLS.findIndex(t=>t.k===k);if(i>=0)TOOLS.splice(i,1)}
     if(typeof TECHS!=='undefined'){const j=TECHS.findIndex(t=>t.id==='bois');if(j>=0)TECHS.splice(j,1)}
-    pickTool=(f=>function(k){if(k==='gen'){toast('La centrale au charbon n\'est plus construite : centrale à bois (G), puis centrale à vapeur.','warn');sfx('non');return}return f(k)})(pickTool)}
+    pickTool=(f=>function(k){if(HORS.includes(k)){toast(K[k].nom+' : ne se construit plus. Le courant vient du vent et du soleil, puis de la géothermie.','warn');sfx('non');return}return f(k)})(pickTool)}
 
   // ---- la pompe se tourne vers l'eau ; rien de lourd sur une conduite ----
   const eauIci=(x,y)=>{const c=cell(x,y);return!!c&&c.t==='mer'};

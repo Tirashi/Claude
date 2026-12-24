@@ -799,7 +799,7 @@ Décidé avec l'utilisateur le 18/12, après l'arbre des recettes : la défense 
 
 Plus de charbon ni de bois pour le courant ; le **pétrole** ne sert qu'aux matériaux (plastique…), dans une **raffinerie** (nom retenu) dont le modèle montre une tour de distillation et qui sort deux produits à la fois.
 
-**Au tiroir** (gardé, pas effacé ; pourra revenir plus tard, par exemple en « sabotages du concurrent » optionnels) : canon, obus et munitions, radar, chasseurs et leur base, saboteurs, nids, frappes, la fusée et ses six lancements, la rampe solaire. Centrales à bois et à vapeur : modèles gardés, plus dans la chaîne d'énergie (à confirmer).
+**Au tiroir** (gardé, pas effacé ; pourra revenir plus tard, par exemple en « sabotages du concurrent » optionnels) : canon, obus et munitions, radar, chasseurs et leur base, saboteurs, nids, frappes, la fusée et ses six lancements, la rampe solaire. Centrales à bois et à vapeur : modèles gardés, plus dans la chaîne d'énergie (**confirmé le 24/12** : retirées du menu du jeu).
 
 **À reprendre** : l'arbre des recettes du 18/12 (matières et pièces gardées, paliers à recaler sur les phases de l'ascenseur, énergies et objectifs à changer) ; le tutoriel ; la recherche D2 (paquets par palier).
 
