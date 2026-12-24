@@ -3818,11 +3818,16 @@ const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
 function charge(id){if(CACHE[id])return CACHE[id];
   CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''));tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
     const rel=typeof MV!=='undefined'&&MV[id+'#r']?['-n','-r'].map(s=>{const t=texL.load('modeles/'+id+s+'.jpg?v='+MV[id]);t.flipY=false;t.anisotropy=4;return t}):null;
-    loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
+    const lire=essai=>loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
         if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1];m.userData.rel=rel;RELIEF.push(m)}mats.set(o.material,m)}o.material=m}});
-      ok(sc)},undefined,e=>{console.error(id,e);ko(e)})});return CACHE[id]}
+      ok(sc)},undefined,e=>{if(essai<3)return setTimeout(()=>lire(essai+1),600*essai);console.error(id,e);delete CACHE[id];ko(e)});lire(1)});
+  CACHE[id].then(sc=>{PRETS[id]=sc},()=>{});return CACHE[id]}
+// mémoire graphique : seuls les derniers modèles vus y restent ; three.js y remet les autres quand on y revient
+const PRETS={},VUS=[];
+function allege(ids){for(const i of ids){const k=VUS.indexOf(i);if(k>=0)VUS.splice(k,1);VUS.push(i)}const garde=new Set(VUS.slice(-Math.max(5,ids.length)).concat(ens?[]:['navire','cargo','solcoffret','solmat','solrobot']));
+  for(const i in PRETS)if(!garde.has(i))PRETS[i].traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();const m=o.material;for(const t of[m.map].concat(m.userData.rel||[]))if(t)t.dispose()})}
 
 // ---- caméra en orbite
 const O={yaw:.75,pitch:.42,dist:10,tx:0,ty:1,tz:0,cy:.75,cp:.42,cd:10,ctx:0,cty:1,ctz:0,auto:true,idle:0};
@@ -3876,6 +3881,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   $('desc').textContent=ens?'Toute la catégorie, à la même échelle.':it[3];
   $('charge').style.display='block';
   const ids=ens?c.l.map(x=>x[0]):[it[0]],res=await Promise.all(ids.map(i=>charge(i).catch(()=>null)));if(tok!==jeton)return;$('charge').style.display='none';
+  allege(ids);if(res.some(r=>!r))$('desc').textContent='Modèle non chargé ('+ids.filter((_,i)=>!res[i]).join(', ')+') : vérifie la connexion, puis touche de nouveau sa catégorie.';
   scene.remove(courant);courant=new T.Group();scene.add(courant);ANIM=[];finTir(true);TIR.cap=null;TIR.anneaux=[];
   const objs=[],boites=[];
   res.forEach((sc,i)=>{if(!sc)return;const o=sc.clone(true);courant.add(o);objs.push([o,ids[i]]);
@@ -3911,7 +3917,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       if(n.name==='Coulisseau'){// assembleuse I : un coup de presse et un pas de transfert toutes les 4 s ; les pièces reprennent les formes Forme_…
         const f=k=>o.getObjectByName(k),P={C:n,F:{},P:[0,1,2,3].map(i=>f('Poste'+i))};['Volant','Poulie','Fraiseuse','Broche','BarreA','BarreB'].forEach(k=>P[k]=f(k));if(f('Forme_lingot')){
           for(const k in P)if(P[k].position)P[k].userData.p0=P[k].position.clone();P.P.forEach(q=>{q.userData.p0=q.position.clone();while(q.children.length)q.remove(q.children[0])});
-          o.traverse(q=>{const m=/^Forme_(.*)/.exec(q.name);if(m){P.F[m[1]]=q;q.visible=false}});ANIM.push(['presse',n,P])}}
+          o.traverse(q=>{const m=/^Forme_(.*)/.exec(q.name);if(m){P.F[m[1]]=q;q.visible=false}});ANIM.push(['presseA1',n,P])}}
       if(n.name==='Moules'){// fonderie : la chaîne avance d'un pas toutes les 4 s, la benne fait un voyage toutes les 8 s
         const f=k=>o.getObjectByName(k),L=[0,1,2,3,4].map(i=>f('Lingot'+i)),be=f('Benne');L.forEach(l=>l&&l.traverse(q=>{if(q.isMesh){q.material=q.material.clone();l.userData.m=q.material}}));
         ANIM.push(['fonderie',n,{L,be,by:be.position.y,mi:f('MineraiBenne'),jet:f('Coulee'),x0:n.position.x}])}
@@ -4013,7 +4019,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
   if(O.auto&&O.idle>2.5)O.yaw+=dt*.18;
   const k=1-Math.exp(-dt*9);O.cy+=(O.yaw-O.cy)*k;O.cp+=(O.pitch-O.cp)*k;O.cd+=(O.dist-O.cd)*k;O.ctx+=(O.tx-O.ctx)*k;O.cty+=(O.ty-O.cty)*k;O.ctz+=(O.tz-O.ctz)*k;
   cam.position.set(O.ctx+Math.cos(O.cy)*Math.cos(O.cp)*O.cd,O.cty+Math.sin(O.cp)*O.cd,O.ctz+Math.sin(O.cy)*Math.cos(O.cp)*O.cd);cam.lookAt(O.ctx,O.cty,O.ctz);cam.near=Math.max(.05,O.cd*.04);decale();
-  for(const[a,n,v]of ANIM){if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;else if(a==='spinX')n.rotation.x+=dt*v;
+  for(const A_ of ANIM.slice()){const[a,n,v]=A_;try{if(a==='spinY')n.rotation.y+=dt*v;else if(a==='spinZ')n.rotation.z+=dt*v;else if(a==='spinX')n.rotation.x+=dt*v;
     else if(a==='sweep')n.rotation.y=Math.sin(tt*v)*.9;else if(a==='grue')n.rotation.y=Math.sin(tt*v)*.52;else if(a==='bras')n.rotation.y=Math.sin(tt*1.3+n.id)*.8;
     else if(a==='clignote')n.material.emissiveIntensity=v*(.25+.75*((tt*1.1+n.id*.13)%1.4<.25));
     else if(a==='manche'){n.rotation.y=-.6+.25*Math.sin(tt*.7);n.rotation.z=-.15+.05*Math.sin(tt*3.1)}
@@ -4075,7 +4081,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       piece('A',A,.02,.38,.6,0);piece('B',B,.29,.65,.72,hA);
       const h3=ht(R3[0]),des=(1.5-YP-h3-ht(R3[1]))*(ss(.05,.14)-ss(.42,.52)),fait=u>.34;V.M.position.y=V.M.userData.p0.y-des;V.M.rotation.y+=dt*(u>.13&&u<.42?9:.6);V.Eclair.visible=u>.14&&u<.4&&(tt*14%1)<.6;V.Eclair.position.y=V.Eclair.userData.p0.y-des;
       V.PieceB3.visible=!fait;V.PieceB3.position.y=YP+h3;V.PieceA3.position.x=V.PieceA3.userData.p0.x+pas}
-    else if(a==='presse'){const V=v,u=tt%4/4,n=Math.floor(tt/4),PAS=.7,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},av=ss(.44,.66),Y=(q,d)=>q.position.y=q.userData.p0.y-d;
+    else if(a==='presseA1'){const V=v,u=tt%4/4,n=Math.floor(tt/4),PAS=.7,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},av=ss(.44,.66),Y=(q,d)=>q.position.y=q.userData.p0.y-d;
       V.Volant.rotation.z-=dt*3.2;V.Poulie.rotation.z-=dt*15.5;V.Broche.rotation.y+=dt*(u<.36?22:5);Y(V.C,.45*(ss(.03,.13)-ss(.17,.32)));Y(V.Fraiseuse,.36*(ss(.02,.1)-ss(.28,.36)));
       const pi=ss(.36,.42)-ss(.68,.74),bx=PAS*(av-ss(.76,.98)),tr=u<.7,d=tr?PAS*av:0;for(const[k,s]of[['BarreA',1],['BarreB',-1]]){V[k].position.x=V[k].userData.p0.x+bx;V[k].position.z=V[k].userData.p0.z-s*.1*pi}
       // la pièce entrée au cycle c suit la recette c>>2 : quatre pièces de chaque, à la suite sur le banc
@@ -4120,7 +4126,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       else{n.visible=u>6.8&&u<13;n.position.x=v.x+.34*r(7,10);n.position.z=v.z-.6*r(10.4,12.8)}}
     else if(a==='lueur'){const q=1+.04*Math.sin(tt*7)+.03*Math.sin(tt*17.3);n.scale.set(1,q,1)}
     else if(a==='piston'){const u=(tt*.8)%1;n.position.y=v-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}
-    else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}
+    else if(a==='fumee'){n.userData.acc=(n.userData.acc||0)+dt*5;while(n.userData.acc>1){n.userData.acc--;n.getWorldPosition(tmp);puff(tmp,.5)}}}catch(e){console.error('animation '+a+' arrêtée',e);ANIM=ANIM.filter(q=>q!==A_)}}// une animation en erreur ne fige plus toute la vitrine (24/12)
   tir(dt);constellation(dt);
   for(const q of PUFFS){if(!q.s.visible)continue;q.a-=dt*.32;if(q.a<=0){q.s.visible=false;continue}q.s.position.addScaledVector(q.v,dt);q.s.scale.setScalar(q.t*(.6+(1-q.a)*2.2));q.s.material.opacity=q.a*.55}
   for(const e of ETQ){const b=new T.Box3().setFromObject(e.o);tmp.set((b.min.x+b.max.x)/2,b.max.y+.2,(b.min.z+b.max.z)/2).project(cam);e.el.style.left=((tmp.x+1)/2*innerWidth)+'px';e.el.style.top=((1-tmp.y)/2*innerHeight)+'px';e.el.style.display=tmp.z<1?'block':'none'}
