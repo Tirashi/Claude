@@ -3859,7 +3859,7 @@ def n_mineuranium():
     box(.14, .3, .1, tx, 1.82, z0 + .4, 'bleu', .02, 'vibreur')
     box(1.4, .12, .46, .42, .87, z0, N, .01, 'chassisTa'); box(1.4, .03, .4, .42, .99, z0, 'noir', 0, 'bandeTa'); [box(.09, .65, .36, x, B, z0, N, 0, 'piedTa') for x in (-.15, .8)]
     box(.96, .1, .04, .2, .97, z0 + .235, J, 0, 'joueTa'); box(1.4, .1, .04, .42, .97, z0 - .235, J, 0, 'joueTa'); cyl(.1, .24, -.12, .87, z0 + .2, F, 12, .01, 'moteurTa', 'z')
-    lot([roc(.1, -.2 + k * .35, 1.08, z0 + (.05 if k % 2 else -.05), 'uraP', seed=k + 11, sub=1, nom='minerai') for k in range(4)], vide('MineraiU', 0, 0, 0), 'mineraiP')
+    lot([roc(.1, .1, 1.08, z0, 'uraP', seed=11, sub=1, nom='minerai')], vide('MineraiU', .1, 1.08, z0), 'mineraiP')  # un seul morceau : le jeu en fait des copies qui suivent chacune leur trajet
     gx = .44
     for s in (-1, 1): box(.26, 1.74, .1, gx, B, z0 + s * .36, J, .02, 'portiqueM'); box(.3, .06, .16, gx, B, z0 + s * .36, N, 0, 'embaseM'); box(.16, .3, .02, gx, 1.2, z0 + s * .3, N, 0, 'capteurM')
     box(.32, .24, .86, gx, 1.92, z0, J, .03, 'portiqueM'); box(.02, .12, .4, gx + .165, 1.98, z0, N, 0, 'cadreM'); box(.02, .08, .34, gx + .172, 2.0, z0, 'cyan', 0, 'ecranM'); cyl(.05, .1, gx, 2.16, z0, 'lumVerte', 10, 0, 'feuM')
@@ -3917,11 +3917,10 @@ def n_extracteurterres():
     poutre(A, Z, .46, .1, N, 'chassisTa'); poutre((A[0], A[1] + .065, A[2]), (Z[0], Z[1] + .065, Z[2]), .38, .03, 'noir', 'bandeTa')
     for s in (-1, 1): poutre((A[0], A[1] + .07, A[2] + s * .22), (Z[0], Z[1] + .07, Z[2] + s * .22), .04, .1, V, 'joueTa')
     for p in (A, Z): cyl(.075, .4, p[0], p[1] + .005, p[2] - .2, 'acierC', 12, 0, 'rouleauT', 'z')
-    for x, y in ((-.8, 1.45), (.1, 1.86)): box(.1, y - B, .1, x, B, .2, N, 0, 'piedTa'); box(.1, y - B, .1, x, B, .44, N, 0, 'piedTa'); box(.06, .06, .2, x, B + .7, .32, N, 0, 'entretTa'); box(.2, .03, .4, x, B, .32, N, 0, 'platineTa')
+    for x, y in ((-.8, 1.45), (.1, 1.86)): [box(.08, y - B, .07, x, B, .32 + q * .2, N, 0, 'piedTa') for q in (-1, 1)]; box(.06, .06, .33, x, B + .32, .32, N, 0, 'entretTa'); box(.18, .03, .5, x, B, .32, N, 0, 'platineTa')
     cyl(.09, .2, .3, 2.02, .06 - .12, F, 12, .01, 'moteurTa', 'z')
-    L = []
-    for k in range(4): x = A[0] + .1 + k * .33; y = A[1] + (x - A[0]) * .4545 + .13; L.append(roc(.1, x, y, .32 + (.05 if k % 2 else -.05), 'terP' if k % 2 else 'solP', seed=k + 31, sub=1, nom='motteT')); L.append(roc(.06, x + .13, y + .05, .32 + (-.08 if k % 2 else .09), 'solP' if k % 2 else 'terP', seed=k + 81, sub=1, nom='motteT'))
-    lot(L, vide('MotteT', 0, 0, 0), 'motteP')
+    # un morceau de chaque sorte : le jeu en fait des copies qui suivent chacune leur trajet
+    lot([roc(.085, -.6, 1.742, .32, 'terP', seed=32, sub=1, nom='motteT')], vide('GrainT', -.6, 1.742, .32), 'grainP'); lot([roc(.085, -.2, 1.924, .32, 'solP', seed=31, sub=1, nom='motteT')], vide('MotteT', -.2, 1.924, .32), 'motteP')
     # ---- E. tambour magnétique
     dx, dy, dz = .64, 1.56, .4; d = vide('TambourM', dx, dy, dz)
     L = [cyl(.3, .7, dx, dy, dz - .35, 'acierC', 24, 0, 'fut', 'z')] + [cyl(.33, .05, dx, dy, dz + q, V, 24, 0, 'cercleTM', 'z') for q in (-.37, .32)] + [cyl(.306, .03, dx, dy, dz + q, N, 24, 0, 'poleTM', 'z') for q in (-.2, -.015, .17)]
@@ -3929,7 +3928,7 @@ def n_extracteurterres():
     lot(L, d, 'tambourM')
     for s in (-1, 1): box(.5, 1.46, .06, dx, B, dz + s * .44, C, .02, 'flasqueTM'); box(.56, .06, .12, dx, B, dz + s * .44, N, 0, 'plintheTM'); cyl(.11, .05, dx, dy, dz + s * .49 - .025, N, 14, .005, 'palierTM', 'z'); [rivet(dx + a, 1.42 + b, dz + s * .47, 'z', .02) for a in (-.19, .19) for b in (-.9, -.3, .16)]
     cyl(.16, .24, dx, dy, dz + .51, F, 14, .02, 'moteurTM', 'z'); cyl(.165, .04, dx, dy, dz + .75, N, 14, 0, 'capotTM', 'z')
-    poutre((.42, 1.2, dz), (-.22, .5, .72), .44, .05, 'orange', 'goulotteS'); poutre((.86, 1.34, dz), (1.1, 1.2, .5), .54, .05, V, 'goulotteG')
+    poutre((.42, 1.2, .32), (-.24, .48, .4), .24, .05, 'orange', 'goulotteS'); poutre((.86, 1.34, dz), (1.1, 1.2, .5), .54, .05, V, 'goulotteG')
     Ys = B + 1.35; box(.5, 1.35, 1.4, 1.25, B, .5, C, .04, 'sas'); box(.52, .1, 1.42, 1.25, B + 1.09, .5, V, 0, 'bandeSas'); box(.53, .12, 1.43, 1.25, B, .5, N, 0, 'plintheS'); box(.02, .34, .6, .99, 1.02, .45, 'noir', 0, 'entreeSas'); box(.05, .05, .7, .98, 1.36, .45, V, 0, 'linteauS'); bouche(2, .5, '+x', False, .5, None)
     for s in (-1, 1): box(.54, .09, .06, 1.25, Ys - .05, .5 + s * .69, N, 0, 'acrotere'); box(.06, .09, 1.34, 1.25 + s * .24, Ys - .05, .5, N, 0, 'acrotere'); box(.16, .14, .1, 1.25, Ys, rz + s * .36 if s < 0 else 1.1, N, 0, 'ancrageH')
     box(.1, .06, .3, 1.25, 1.66, 1.24, N, 0, 'ancrageH'); grille_toit(1.25, Ys, .12, .32, .46, 4, 'z'); box(.3, .7, .02, 1.25, B + .2, 1.205, F, .006, 'porteS'); box(.05, .05, .02, 1.35, B + .55, 1.22, N, 0, 'poigneeS')

@@ -175,19 +175,27 @@ if(window.FUSEE){
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;pose()}}})}}
 
   // mine d'uranium : une benne toutes les 6 s (10 / min) ; elle monte, bascule dans la trémie, redescend. h = hauteur au-dessus de la
-  // pose du fichier ; une fois par tour, le minerai pauvre est arrêté sous le portique et poussé dans le bac de rebut.
+  // pose du fichier ; une fois par tour, un minerai pauvre passe sous le portique et il est poussé dans le bac de rebut.
   // extracteur de terres rares : la roue, le tapis montant et le tambour magnétique ralentissent doucement à l'arrêt.
-  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),NOMS=/^(SkipU|EtrierU|ChargeU|CableU|MoletteU|TreuilU|MineraiU|PoussoirU|RebutU|RoueT|TambourM|MotteT)$/;
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),NOMS=/^(SkipU|EtrierU|ChargeU|CableU|MoletteU|TreuilU|MineraiU|PoussoirU|RebutU|RoueT|TambourM|MotteT|GrainT)$/;
     const ss=(u,p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)};
+    // trajets des minerais [secondes, x, y, z] : chaque morceau suit le sien du début à la fin, puis disparaît caché (caisson, bac, fosse)
+    const TRAJ=(o,P,t)=>{const n=P.length;o.visible=t>=0&&t<P[n-1][0];if(!o.visible)return;let i=1;while(t>P[i][0])i++;const a=P[i-1],b=P[i],f=(t-a[0])/(b[0]-a[0]);o.position.set(a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f)},
+      ARC=(t0,a0,a1,v,z)=>{const L=[],n=Math.ceil(Math.abs(a1-a0)/15);for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180;L.push([t0+Math.abs(a1-a0)*i/n*Math.PI/180/v,.64+.36*Math.cos(a),1.56+.36*Math.sin(a),z])}return L},
+      TU=[[0,-.08,1.46,.5],[.22,-.08,1.08,.5],[3.76,1.16,1.08,.5]],
+      TR=[[0,-.08,1.46,.5],[.22,-.08,1.08,.5],[2.79,.82,1.08,.5],[3.15,.82,1.08,.73],[3.3,.82,1.02,.8],[3.75,.82,.82,1.2],[4,.82,.68,1.4]],
+      TM=[[0,-.95,1.7,.76],[.35,-.95,1.6,.44],[.5,-.93,1.59,.32],[3.6,.32,2.16,.32]],
+      TG=[...TM,...ARC(3.85,105,-35,1.1,.38),[6.38,1.16,1.24,.45]],TS=[...TM,...ARC(3.85,125,185,2.1,.36),[4.6,.28,1.15,.34],[5.4,-.24,.58,.4],[5.6,-.42,.32,.54]],
+      COPIES=(o,n)=>{const L=[o];for(let i=1;i<n;i++){const c=o.clone(true);o.parent.add(c);c.userData.dyn=1;c.rotation.y=i*1.3;L.push(c)}return L};
     B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='minu'&&k!=='mint')return r;
       const V={};g.traverse(n=>{if(NOMS.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
       if(!(k==='minu'?V.SkipU:V.RoueT))return r;const a0=r.anim,p=(n,a)=>V[n].userData.p0[a];let tc=(b.x*7+b.y*13)%6,w=0;
+      const MU=V.MineraiU?COPIES(V.MineraiU,5):0,GT=V.GrainT?COPIES(V.GrainT,4):0,ST=V.MotteT?COPIES(V.MotteT,4):0;
       const pose=k==='minu'?()=>{const u=tc%6,h=-.95+3.2*(ss(u,0,2.2)-ss(u,3.4,5.4)),bas=ss(u,2.2,2.7)-ss(u,3,3.4);
           for(const n of['SkipU','EtrierU'])V[n].position.y=p(n,'y')+h;V.SkipU.rotation.z=-1.95*bas;V.ChargeU.visible=u<2.6||u>5.6;
-          V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MineraiU.position.x=p('MineraiU','x')+tc*.35%.35;
-          const R=V.RebutU,q=ss(u,1.6,2),c=Math.max(0,Math.min(1,(u-2)/.7));R.visible=u<2.7;R.position.x=p('RebutU','x')+.38*Math.min(1,u/1.4);R.position.z=p('RebutU','z')+.24*q+.5*c;R.position.y=p('RebutU','y')-.28*c;
-          V.PoussoirU.position.z=p('PoussoirU','z')+.3*(q-ss(u,2.2,2.8))}
-        :()=>{V.RoueT.rotation.z=tc*.7;V.TambourM.rotation.z=-tc*1.1;const d=tc*.4%.66;V.MotteT.position.x=p('MotteT','x')+d;V.MotteT.position.y=p('MotteT','y')+d*.4545};
+          V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;MU.forEach((o,i)=>TRAJ(o,TU,(tc+i+1)%6));
+          TRAJ(V.RebutU,TR,u);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(ss(u,2.79,3.15)-ss(u,3.25,3.8))}
+        :()=>{V.RoueT.rotation.z=tc*.7;V.TambourM.rotation.z=-tc*1.1;GT.forEach((o,i)=>TRAJ(o,TG,(tc+i*1.6)%6.4));ST.forEach((o,i)=>TRAJ(o,TS,(tc+i*1.6+.8)%6.4))};
       pose();
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;pose()}}})}}
 

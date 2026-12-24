@@ -172,6 +172,15 @@ cv.addEventListener('wheel',e=>{e.preventDefault();O.idle=0;O.dist=Math.min(O.ma
 
 // ---- état de la vitrine
 let cat=0,idx=0,ens=false,soir=false,courant=new T.Group(),ANIM=[];scene.add(courant);
+  // trajets des minerais des deux mines, les mêmes que dans le jeu (palier56.js)
+  const MINES=(()=>{const TRAJ=(o,P,t)=>{const n=P.length;o.visible=t>=0&&t<P[n-1][0];if(!o.visible)return;let i=1;while(t>P[i][0])i++;const a=P[i-1],b=P[i],f=(t-a[0])/(b[0]-a[0]);o.position.set(a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f)},
+      ARC=(t0,a0,a1,v,z)=>{const L=[],n=Math.ceil(Math.abs(a1-a0)/15);for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180;L.push([t0+Math.abs(a1-a0)*i/n*Math.PI/180/v,.64+.36*Math.cos(a),1.56+.36*Math.sin(a),z])}return L},
+      TU=[[0,-.08,1.46,.5],[.22,-.08,1.08,.5],[3.76,1.16,1.08,.5]],
+      TR=[[0,-.08,1.46,.5],[.22,-.08,1.08,.5],[2.79,.82,1.08,.5],[3.15,.82,1.08,.73],[3.3,.82,1.02,.8],[3.75,.82,.82,1.2],[4,.82,.68,1.4]],
+      TM=[[0,-.95,1.7,.76],[.35,-.95,1.6,.44],[.5,-.93,1.59,.32],[3.6,.32,2.16,.32]],
+      TG=[...TM,...ARC(3.85,105,-35,1.1,.38),[6.38,1.16,1.24,.45]],TS=[...TM,...ARC(3.85,125,185,2.1,.36),[4.6,.28,1.15,.34],[5.4,-.24,.58,.4],[5.6,-.42,.32,.54]],
+      COPIES=(o,n)=>{const L=[o];for(let i=1;i<n;i++){const c=o.clone(true);o.parent.add(c);c.userData.dyn=1;c.rotation.y=i*1.3;L.push(c)}return L};
+    return{TRAJ,TU,TR,TG,TS,COPIES}})();
 const $=i=>document.getElementById(i);
 $('cats').innerHTML=CATS.map((c,i)=>`<button data-i="${i}">${c.nom}</button>`).join('');
 $('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=+b.dataset.i;idx=0;montre()};
@@ -206,7 +215,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       for(let k=0;k<6;k++){const t=new T.Mesh(new T.TorusGeometry(6.45,.2,6,24,Math.PI/3-.14),new T.MeshBasicMaterial({color:new T.Color(0x35c4ff).convertSRGBToLinear()}));t.rotation.x=-Math.PI/2;t.rotation.z=k*Math.PI/3+Math.PI/12+.07;t.position.y=7.65;o.add(t)}
       ANIM.push(['orbital',n,{C,K}])}
       if(n.name==='RadarN')ANIM.push(['spinY',n,1.4]);
-      if(n.name==='SkipU'||n.name==='RoueT'){const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});ANIM.push([n.name==='SkipU'?'mineU':'roueT',n,P])}
+      if(n.name==='SkipU'||n.name==='RoueT'){const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});ANIM.push([n.name==='SkipU'?'mineU':'roueT',n,P]);if(P.MineraiU)P.MU=MINES.COPIES(P.MineraiU,5);if(P.GrainT){P.GT=MINES.COPIES(P.GrainT,4);P.ST=MINES.COPIES(P.MotteT,4)}}
       if(n.name==='PontQ'&&!ens){// port : le quai est posé 0,9 au-dessus de l'eau, le navire est chargé à côté
         const P={};o.traverse(q=>{if(q.name&&!P[q.name]){P[q.name]=q;q.userData.p0=q.position.clone()}});
         charge(ids[i].replace('port','navire')).then(ns=>{if(!ns||tok!==jeton)return;const k=ns.clone(true);k.position.set(0,-.9,15.9);o.add(k);P.nav=k;k.traverse(q=>{if(q.name==='FretQ')P.fret=[q];if(q.name==='AmarresN')P.am=q;if(q.name==='RadarN')ANIM.push(['spinY',q,1.4])});
@@ -342,9 +351,9 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
     else if(a==='mineU'){// mêmes mouvements que dans le jeu (palier56.js) : une benne toutes les 6 s
       const V=v,u=tt%6,ss=(p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)},h=-.95+3.2*(ss(0,2.2)-ss(3.4,5.4)),bas=ss(2.2,2.7)-ss(3,3.4),p=(n,c)=>V[n].userData.p0[c];
       for(const k of['SkipU','EtrierU'])V[k].position.y=p(k,'y')+h;V.SkipU.rotation.z=-1.95*bas;V.ChargeU.visible=u<2.6||u>5.6;
-      V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MineraiU.position.x=p('MineraiU','x')+tt*.35%.35;
-      if(V.RebutU){const R=V.RebutU,q=ss(1.6,2),c=Math.max(0,Math.min(1,(u-2)/.7));R.visible=u<2.7;R.position.set(p('RebutU','x')+.38*Math.min(1,u/1.4),p('RebutU','y')-.28*c,p('RebutU','z')+.24*q+.5*c);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(q-ss(2.2,2.8))}}
-    else if(a==='roueT'){const V=v;V.RoueT.rotation.z=tt*.7;V.TambourM.rotation.z=-tt*1.1;const d=tt*.4%.66;V.MotteT.position.x=V.MotteT.userData.p0.x+d;V.MotteT.position.y=V.MotteT.userData.p0.y+d*.4545}
+      V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MU.forEach((o,i)=>MINES.TRAJ(o,MINES.TU,(tt+i+1)%6));
+      MINES.TRAJ(V.RebutU,MINES.TR,u);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(ss(2.79,3.15)-ss(3.25,3.8))}
+    else if(a==='roueT'){const V=v;V.RoueT.rotation.z=tt*.7;V.TambourM.rotation.z=-tt*1.1;V.GT.forEach((o,i)=>MINES.TRAJ(o,MINES.TG,(tt+i*1.6)%6.4));V.ST.forEach((o,i)=>MINES.TRAJ(o,MINES.TS,(tt+i*1.6+.8)%6.4))}
     else if(a==='port'){// 9 s par conteneur ; au chargement douze sont à bord, puis le navire part plein et revient vide
       const V=v,C=9,N0=12,VOY=30,ss=(x,p,q)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)},T1=(18-N0)*C,T2=T1+VOY,cyc=T2+(18*C+VOY);let q=tt%cyc,i,u,mer=-1;
       if(q<T1){i=N0+Math.floor(q/C);u=q%C}else if(q<T2){mer=(q-T1)/VOY;i=18;u=0}else{q-=T2;if(q<18*C){i=Math.floor(q/C);u=q%C}else{mer=(q-18*C)/VOY;i=18;u=0}}
