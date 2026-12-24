@@ -1,7 +1,7 @@
 /* ======================================================================
    palier56.js (Orbital Corp, lot 5 du 19/12) : les paliers 5 (« Les grimpeurs ») et 6 (« La station »).
    Palier 5, ouvert par la phase 4 (le câble) :
-   - Uranium : deux gisements dans les cols des montagnes du nord ; la mine d'uranium (modèle de la foreuse) s'y pose
+   - Uranium : deux gisements dans les cols des montagnes du nord ; la mine d'uranium s'y pose
      (au moins la moitié de l'empreinte sur le gisement peint) et sort 10 uranium / min.
    - Enrichisseur (5 × 5) : 2 uranium + 4 eau (par une conduite qui le touche) → 1 combustible, 5 / min.
    - Centrale à fission (7 × 7) : 1 combustible toutes les 12 s et de l'eau (120 / min, une pompe) : 300 kW.
@@ -10,7 +10,7 @@
      + 1 câble tressé). Le fabricateur a maintenant une recette au choix dans sa fiche (RFAB).
    - Phase 5 : 50 grimpeurs, 800 câbles tressés, 300 batteries.
    Palier 6, ouvert par la phase 5 :
-   - Terres rares : seulement sur l'île au large ; l'extracteur (modèle de la foreuse) sort 10 terres rares / min.
+   - Terres rares : seulement sur l'île au large ; l'extracteur sort 10 terres rares / min.
    - Supraconducteur (assembleuse II : 1 terres rares + 2 lingots de cuivre), processeur (assembleuse II : 2 micros + 1
      supraconducteur), paquet VI (1 processeur + 1 supraconducteur), module de station (fabricateur : 6 poutres + 4 verres
      + 2 processeurs), cœur de fusion (fabricateur : 6 supraconducteurs + 4 processeurs + 8 aciers).
@@ -54,7 +54,7 @@ if(window.FUSEE){
     fission:'<path d="M3 21h18"/><path d="M5 21v-7a4 4 0 0 1 8 0v7"/><path d="M15 21c1-3 1-7 0-10h5c-1 3-1 7 0 10"/>',
     fusion:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'});
   Object.assign(LBL,{minu:'MINE D\'URANIUM',mint:'TERRES RARES',enrich:'ENRICHISSEUR',fission:'FISSION',fusion:'FUSION'});
-  if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{minu:'foreuse',mint:'foreuse',enrich:'enrichisseur',fission:'fission',fusion:'fusion'});
+  if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{minu:'mineuranium',mint:'extracteurterres',enrich:'enrichisseur',fission:'fission',fusion:'fusion'});
 
   // ---- recettes : assembleuse II et fabricateur ----
   Object.assign(RASM,{
@@ -161,11 +161,11 @@ if(window.FUSEE){
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?9:0)-w)*Math.min(1,dt*.8);tt+=dt*w/9;   // les rotors ralentissent doucement à l'arrêt
       TP.forEach((n,i)=>{n.rotation.y+=dt*w*(1+i%3*.07)});if(pi){const u=(tt*.8)%1;pi.position.y=P0-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}}})}}
 
-  // foreuse (et mine d'uranium, extracteur de terres rares) : la tête descend en 6 s et remonte en 2, les mottes glissent sur le tapis ;
+  // foreuse : la tête descend en 6 s et remonte en 2, les mottes glissent sur le tapis ;
   // le minerai (matière minFer des vides « Minerai… ») prend la couleur du gisement ; une matière par ressource, partagée entre les foreuses
-  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),TEINTE={fer:'#6c7f94',charbon:'#26292e',cuivre:'#c0703a',calcaire:'#d8d0bc',silice:'#e6d196',uranium:'#7fbf3a',terres:'#b07ad8'},MT={},CRAN=1.3/5,PENTE=.4/1.3;
-    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='drill'&&k!=='minu'&&k!=='mint')return r;
-      const V={},res=k==='minu'?'uranium':k==='mint'?'terres':b.res;
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),TEINTE={fer:'#6c7f94',charbon:'#26292e',cuivre:'#c0703a',calcaire:'#d8d0bc',silice:'#e6d196'},MT={},CRAN=1.3/5,PENTE=.4/1.3;
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='drill')return r;
+      const V={},res=b.res;
       g.traverse(n=>{if(/^(Forage|MineraiTapis|MineraiBac)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}
         if(/^Minerai/.test(n.name)&&TEINTE[res])n.traverse(q=>{if(q.isMesh){if(!MT[res]){MT[res]=q.material.clone();MT[res].name='minerai-'+res;MT[res].color.set(TEINTE[res]).convertSRGBToLinear();if(res!=='fer'&&res!=='cuivre')MT[res].metalness=0}q.material=MT[res]}})});
       if(!V.Forage)return r;const a0=r.anim;let tc=(b.x*7+b.y*13)%8;// chaque foreuse a son propre temps
@@ -173,6 +173,23 @@ if(window.FUSEE){
         const m=V.MineraiTapis;if(m){m.position.x=m.userData.p0.x+d;m.position.y=m.userData.p0.y-d*PENTE}if(V.MineraiBac)V.MineraiBac.rotation.y=tc*1.2};
       pose();
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;pose()}}})}}
+
+  // mine d'uranium : une benne toutes les 6 s (10 / min) ; elle monte, bascule dans la trémie, redescend. h = hauteur au-dessus de la
+  // pose du fichier ; une fois par tour, le minerai pauvre est arrêté sous le portique et poussé dans le bac de rebut.
+  // extracteur de terres rares : la roue, le tapis montant et le tambour magnétique ralentissent doucement à l'arrêt.
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),NOMS=/^(SkipU|EtrierU|ChargeU|CableU|MoletteU|TreuilU|MineraiU|PoussoirU|RebutU|RoueT|TambourM|MotteT)$/;
+    const ss=(u,p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='minu'&&k!=='mint')return r;
+      const V={};g.traverse(n=>{if(NOMS.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      if(!(k==='minu'?V.SkipU:V.RoueT))return r;const a0=r.anim,p=(n,a)=>V[n].userData.p0[a];let tc=(b.x*7+b.y*13)%6,w=0;
+      const pose=k==='minu'?()=>{const u=tc%6,h=-.95+3.2*(ss(u,0,2.2)-ss(u,3.4,5.4)),bas=ss(u,2.2,2.7)-ss(u,3,3.4);
+          for(const n of['SkipU','EtrierU'])V[n].position.y=p(n,'y')+h;V.SkipU.rotation.z=-1.95*bas;V.ChargeU.visible=u<2.6||u>5.6;
+          V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MineraiU.position.x=p('MineraiU','x')+tc*.35%.35;
+          const R=V.RebutU,q=ss(u,1.6,2),c=Math.max(0,Math.min(1,(u-2)/.7));R.visible=u<2.7;R.position.x=p('RebutU','x')+.38*Math.min(1,u/1.4);R.position.z=p('RebutU','z')+.24*q+.5*c;R.position.y=p('RebutU','y')-.28*c;
+          V.PoussoirU.position.z=p('PoussoirU','z')+.3*(q-ss(u,2.2,2.8))}
+        :()=>{V.RoueT.rotation.z=tc*.7;V.TambourM.rotation.z=-tc*1.1;const d=tc*.4%.66;V.MotteT.position.x=p('MotteT','x')+d;V.MotteT.position.y=p('MotteT','y')+d*.4545};
+      pose();
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;pose()}}})}}
 
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
