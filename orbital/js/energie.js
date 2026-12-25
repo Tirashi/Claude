@@ -159,6 +159,22 @@ if(window.FUSEE){
       const b3=(k,nom,code)=>{M[k]=(g,b)=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc[nom]&&!b.vueCode&&typeof B3DM!=='undefined'?B3DM.batiment(k,g,b,H):code(g,b)};
       b3('genb','centralebois',(g,b)=>{slab(g,5,5);box(3,1.3,3,.2,.16,0,coque,g);box(3.06,.12,3.06,.2,1.2,0,ora,g);box(1.2,.14,.06,.2,.7,1.52,fen,g);cyl(.3,2.6,.95,1.46,.7,coque,g,16);for(let k=0;k<3;k++)cyl(.1,1.4,-.5+k*.0,.28+k*.18,1.95-k*.1,mat('#8a5a30',{roughness:.9}),g,8);return{}});
       b3('pompe','pompe',(g,b)=>{slab(g,3,3);box(1.5,.9,1.3,.2,.16,0,coque,g);box(1.56,.1,1.36,.2,.85,0,blu,g);cyl(.2,1.6,-1.55,-1,0,mat('#a8b2b8',{roughness:.4,metalness:.6}),g,12);return{}});
+      // pompe faite dans Blender (24/12) : le tamis et les deux arbres tournent quand elle travaille ; le tuyau de prise part de la bride arrière,
+      // court à demi enterré (il passe sous les bâtiments et les tapis), suit la plage et finit dans l'eau par une crépine sous une bouée
+      const aci=mat('#a8b2b8',{roughness:.4,metalness:.5}),jau=mat('#e0a92c',{roughness:.5});
+      const priseMer=(g,b)=>{const T=THREE,X0=b.x+b.fw/2,Z0=b.y+b.fh/2,th=-b.d*Math.PI/2,co=Math.cos(th),si=Math.sin(th),sol=(x,z)=>hAt(X0+x*co+z*si,Z0-x*si+z*co);
+        // la rangée (milieu, sinon les voisines) où l'eau est assez profonde le plus tôt
+        let R=0,fin=6;{let best=99;for(const z of[0,-1,1])for(let t=2;t<16;t+=.25)if(sol(-t,z)<SEA-.4){if(t+Math.abs(z)*.6<best){best=t+Math.abs(z)*.6;R=z;fin=t+.8}break}}
+        const lat=t=>{const u=Math.max(0,Math.min(1,(t-2)/1.6));return R*u*u*(3-2*u)},P=[new T.Vector3(-1.44,.16,0)];
+        for(let t=1.8;t<fin+.01;t+=.4){const z=lat(t);P.push(new T.Vector3(-t,Math.max(sol(-t,z),SEA-.45)+.03,z))}
+        const c=new T.CatmullRomCurve3(P),add=(o,m)=>{const q=new T.Mesh(o,m);q.castShadow=q.receiveShadow=true;g.add(q);return q},z1=P[P.length-1];
+        add(new T.TubeGeometry(c,P.length*3,.13,10,false),aci);const L=c.getLength(),n=Math.max(1,Math.round(L/1.5));
+        for(let i=0;i<=n;i++){const u=(i+.25)/(n+.5),o=c.getPointAt(u),q=add(new T.CylinderGeometry(.17,.17,.09,12),blu);q.position.copy(o);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),c.getTangentAt(u))}
+        const cr=add(new T.CylinderGeometry(.24,.24,.36,14),gra);cr.position.set(z1.x-.1,z1.y,z1.z);
+        const bo=add(new T.SphereGeometry(.17,12,8),jau);bo.position.set(z1.x-.1,SEA+.05,z1.z);const ma=add(new T.CylinderGeometry(.02,.02,.4,6),gra);ma.position.set(z1.x-.1,SEA+.35,z1.z)};
+      M.pompe=(f=>function(g,b){const r=f(g,b),N={};g.traverse(n=>{if(/^(TamisP|ArbreP[01])$/.test(n.name)){N[n.name]=n;n.userData.dyn=1}});if(!N.TamisP)return r;
+        if(b.x!==undefined&&S.b.includes(b))priseMer(g,b);const a0=r&&r.anim;let v=0;
+        return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);v+=((b.work?1:0)-v)*Math.min(1,dt*1.5);N.TamisP.rotation.z+=dt*.7*v;N.ArbreP0.rotation.y+=dt*9*v;N.ArbreP1.rotation.y+=dt*9*v}})})(M.pompe);
       b3('vapeur','vapeur',(g,b)=>{slab(g,7,7);box(2.4,2.6,2.4,-1.6,.16,0,coque,g);box(2.46,.12,2.46,-1.6,2.3,0,ora,g);cyl(1.3,3.9,1.65,.16,1.75,mat('#b9b7b0',{roughness:.9}),g,24);box(3,1.4,1.9,1.6,.16,-1.85,coque,g);cyl(.35,6.2,-2.5,.4,-2.5,coque,g,16);return{}});
       // champ solaire (24/12, quatre pièces Blender) : le panneau 2 × 2 répété, un coffret et un robot de nettoyage par rangée, un mât au
       // coin arrière gauche ; sinon une table écrite en code, tournée comme eux vers le soleil du jeu (+z)

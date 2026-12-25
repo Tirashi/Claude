@@ -4407,8 +4407,74 @@ def n_pompe_bloc():
     for z in (PO_Z, -PO_Z): q = z + (.27 if z > 0 else -.27); tube([(.13, B + h + .1, q), (.1, B + h + .5, q), (px + .04, B + h + 1.0, q - (.02 if z > 0 else -.02))], .022, N, 'cableM')
 
 
+def n_pompe():
+    """station de prise d'eau (3 × 3) : mer (-x) -> tuyau de prise -> bassin -> tamis rotatif -> deux pompes verticales plongées dans l'eau propre
+       -> collecteur -> vanne -> bride de sortie (+x). Vides : TamisP (tourne autour de z), ArbreP0 et ArbreP1 (autour de y, même forme : un seul dessin).
+       Le tuyau jusqu'à la mer est tracé par le jeu (energie.js, priseMer) à partir de la bride arrière (x = -1.45, y = .16)"""
+    B = socleC(2.86, 2.86); C, F, N, A, J, M = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune', 'bleu'; lot = _lotM; pi = math.pi; PAL.update(eauP=('#3fb2d6', .12, 0), algue=('#4f7a35', .9, 0))
+    bx = lambda x, y, z, R, n, k=6, q=.018: [rivet(x, y + R * math.cos(a), z + R * math.sin(a), n, q) for a in [(i + .5) * 2 * pi / k for i in range(k)]]     # boulons d'une bride d'axe x
+    by = lambda x, y, z, R, k=6, q=.018: [rivet(x + R * math.cos(a), y, z + R * math.sin(a), 'y', q) for a in [(i + .5) * 2 * pi / k for i in range(k)]]
+    # A. bassin : quatre murs bas, l'eau presque au niveau du sol
+    x0, x1, zb, h, e = -1.38, .08, 1.02, .34, .1; xm = (x0 + x1) / 2; L = x1 - x0
+    for v in (-1, 1): box(L, h, e, xm, B, v * (zb - e / 2), F, .015, 'murB')
+    for x in (x0 + e / 2, x1 - e / 2): box(e, h - .004, 2 * zb - 2 * e, x, B, 0, F, .015, 'murB')
+    box(L - 2 * e, .17, 2 * zb - 2 * e, xm, B, 0, 'eauP', 0, 'eauB')
+    # margelle, joints des murs, règle de niveau peinte
+    for v in (-1, 1): box(L + .04, .04, .13, xm, B + h - .002, v * (zb - e / 2), N, .008, 'margelle')
+    box(.13, .038, 2 * zb - 2 * e, x1 - e / 2, B + h - .002, 0, N, .008, 'margelle')
+    for v in (-1, 1): [box(.012, h, .012, x, B, v * zb, N, 0, 'detJointM') for x in (-1.0, -.5, -.05)]
+    box(.012, h, .012, x1, B, 0, N, 0, 'detJointM'); box(.07, h - .06, .012, -.62, B + .03, zb + .002, 'blanc', 0, 'regle'); [box(.05 if k % 2 else .035, .012, .008, -.62, B + .06 + k * .045, zb + .01, N, 0, 'peintGrad') for k in range(6)]
+    # B. prise d'eau : la conduite de la mer arrive par la tranche du socle, sous le bassin
+    cyl(.14, .1, -1.445, .16, 0, N, 18, 0, 'prise', 'x'); cyl(.17, .05, -1.47, .16, 0, M, 18, 0, 'bridePrise', 'x'); bx(-1.47, .16, 0, .145, 'x', 8)
+    # C. tamis rotatif à demi plongé, ses paliers sur les murs, son motoréducteur
+    tx, ty, r = -.99, B + .38, .27; t = vide('TamisP', tx, ty, 0); zl = zb - e - .06
+    O = [cyl(r - .03, 2 * zl - .06, tx, ty, -zl + .03, N, 20, 0, 'tambourT', 'z')] + [cyl(r + .02, .05, tx, ty, z, M, 20, 0, 'jante', 'z') for z in (-zl, zl - .05)]
+    for k in range(10): a = k * pi / 5; O.append(poutre((tx + r * math.cos(a), ty + r * math.sin(a), -zl + .04), (tx + r * math.cos(a), ty + r * math.sin(a), zl - .04), .035, .035, A, 'barreT'))
+    lot(O, t, 'tamis')
+    for v in (-1, 1): box(.22, .16, .14, tx, B + h - .004, v * (zb - .05), N, .01, 'palierT')
+    cyl(.045, 2 * zb + .1, tx, ty, -zb + .02, A, 12, 0, 'axeT', 'z'); box(.26, .3, .2, tx, B + .2, zb + .16, C, .02, 'reducteur'); box(.2, .2, .16, tx, B, zb + .16, N, 0, 'piedRed'); cyl(.09, .26, tx + .13, ty, zb + .16, M, 14, 0, 'moteurT', 'x')
+    by(tx, B + h + .155, zb - .05, .07, 4, .014); by(tx, B + h + .155, -zb + .05, .07, 4, .014); box(.16, .012, .12, tx, B + .5, zb + .16, N, 0, 'couvRed'); [box(.24, .012, .012, tx + .26, ty + .085 * math.sin(a), zb + .16 + .085 * math.cos(a), N, 0, 'detAilRed') for a in (0, .5, 1, 1.6, 2.1, 2.6)]
+    # rampe de rinçage : un tuyau à buses au-dessus du tamis, nourri par le collecteur ; les algues tombent dans la goulotte, puis dans le panier
+    yr = ty + r + .13; tube(arrondi([(tx + .02, yr, zb - .05), (tx + .02, yr, -zb + .05), (.36, yr, -zb + .05), (.36, PO_YC, -zb + .05), (.6, PO_YC, -zb + .05), (.6, PO_YC, -PO_Z - .16)], .07), .026, A, 'rampeR')
+    for v in (-1, 1): box(.035, yr - B - h - .12, .035, tx + .02, B + h + .14, v * (zb - .07) if v < 0 else zb - .15 + .07, N, 0, 'potenceR')
+    for k in range(6): cyl(.018, .05, tx + .02, yr - .065, -.7 + k * .28, N, 6, 0, 'buse')
+    box(.13, .025, 2 * zb + .2, -1.325, B + h + .005, -.1, A, 0, 'goulotte'); [box(.016, .078, 2 * zb + .212, x, B + h - .003, -.1, A, 0, 'bordG') for x in (-1.39, -1.262)]
+    for z, q in ((-.1, .05), (.35, .035), (-.62, .045), (-.95, .05)): sphere(q, -1.325, B + h + .035, z, 'algue', 7, 4, 'algue', (1, .5, 1.5))
+    bz = -zb - .2; box(.24, .2, .22, -1.22, B, bz, N, .01, 'panier'); box(.19, .05, .17, -1.22, B + .175, bz, 'algue', .02, 'tasAlgue'); [box(.012, .14, .012, -1.31 + k * .045, B + .03, bz - .112, A, 0, 'detGrille') for k in range(5)]
+    # D. dalle au-dessus de l'eau propre, deux pompes verticales
+    px = -.16; box(.46, .07, 2 * zb - .06, px, B + h, 0, N, .01, 'dalleP')
+    for i, z in enumerate((-PO_Z, PO_Z)):
+        cyl(.12, h - .02, px, B + .03, z, A, 16, 0, 'colonne'); y = B + h + .07
+        cyl(.22, .06, px, y, z, N, 20, 0, 'semelle'); cyl(.17, .34, px, y + .06, z, M, 20, .015, 'corpsP'); cyl(.2, .05, px, y + .4, z, N, 20, 0, 'brideP')
+        for k in range(3): a = k * 2 * pi / 3 + pi / 3; box(.05, .22, .05, px + .15 * math.cos(a), y + .45, z + .15 * math.sin(a), N, 0, 'montantL')
+        v = vide('ArbreP%d' % i, px, y + .45, z); lot([cyl(.04, .22, px, y + .45, z, A, 12, 0, 'arbreP'), cyl(.09, .07, px, y + .52, z, J, 6, 0, 'accouplement')], v, 'arbreT')
+        by(px, y + .06, z, .197, 6, .016); by(px, y + .45, z, .18, 6, .014); box(.012, .1, .14, px - .172, y + .17, z, A, 0, 'plaqueP')
+        cyl(.2, .05, px, y + .67, z, N, 20, 0, 'platineM'); cyl(.19, .56, px, y + .72, z, C, 20, .02, 'moteurP'); cyl(.2, .09, px, y + 1.28, z, M, 20, .015, 'capotM'); cyl(.13, .012, px, y + 1.37, z, N, 18, 0, 'grilleM'); [tore(q, .006, px, y + 1.384, z, A, 16, 4, 'detCercleM') for q in (.045, .08, .115)]; [box(.24, .008, .01, px, y + 1.382, z, A, 0, 'detRayonM', ry=a) for a in (0, pi / 3, 2 * pi / 3)]
+        for q in (-1, 1): tore(.032, .01, px + q * .165, y + 1.395, z, N, 10, 4, 'anneauLev', 'z')
+        for k in range(8): a = (k + .5) * pi / 4; box(.03, .44, .03, px + .19 * math.cos(a), y + .78, z + .19 * math.sin(a), F, 0, 'ailetteM')
+        box(.06, .03, .012, px, y + 1.02, z + (.272 if i else -.272), 'cyan', 0, 'temoinM')
+        box(.14, .16, .1, px, y + .92, z + .22 * (1 if i else -1), N, .01, 'boiteB')
+        # refoulement : sort du corps, passe le clapet, descend au collecteur
+        yr = y + .23; tube(arrondi([(px + .12, yr, z), (.6, yr, z), (.6, PO_YC, z)], .12), .085, A, 'refoulement'); cyl(.13, .14, .2, yr, z, M, 16, 0, 'clapet', 'x'); [cyl(.155, .025, x, yr, z, N, 16, 0, 'brideCl', 'x') for x in (.175, .34)]; bx(.175, yr, z, .137, 'x', 6, .014); cyl(.05, .05, .27, yr + .11, z, N, 10, 0, 'bouchonCl')
+    # E. collecteur, vanne à volant, bride de sortie au bord
+    cyl(.12, 2 * PO_Z + .3, .6, PO_YC, -PO_Z - .15, A, 18, 0, 'collecteur', 'z'); [cyl(.15, .05, .6, PO_YC, z, M, 18, 0, 'brideC', 'z') for z in (-PO_Z - .19, PO_Z + .14)]; [rivet(.6 + .125 * math.cos(a), PO_YC + .125 * math.sin(a), PO_Z + .19, 'z', .014) for a in [k * pi / 3 for k in range(6)]]
+    cyl(.12, .76, .64, PO_YC, 0, A, 18, 0, 'sortie', 'x'); cyl(.15, .16, .9, PO_YC, 0, M, 18, .01, 'vanne', 'x'); [cyl(.175, .03, x, PO_YC, 0, N, 18, 0, 'brideV', 'x') for x in (.86, 1.07)]; bx(1.1, PO_YC, 0, .152, 'x', 8, .015); cyl(.07, .05, .98, PO_YC + .13, 0, N, 12, 0, 'chapeauV'); cyl(.025, .3, .98, PO_YC + .14, 0, N, 8, 0, 'tigeV'); tore(.13, .02, .98, PO_YC + .43, 0, 'orange', 18, 6, 'volantP'); box(.24, .025, .03, .98, PO_YC + .42, 0, 'orange', 0, 'rayonV'); box(.03, .021, .24, .98, PO_YC + .422, 0, 'orange', 0, 'rayonV')
+    cyl(.18, .05, 1.38, PO_YC, 0, M, 18, 0, 'brideS', 'x'); bx(1.43, PO_YC, 0, .15, 'x', 8, .015)
+    # manomètre, tourné vers la caméra
+    cyl(.02, .2, 1.24, PO_YC + .1, 0, N, 8, 0, 'piquageM'); cyl(.085, .05, 1.24, PO_YC + .36, -.025, N, 16, 0, 'boitierM', 'z'); cyl(.07, .01, 1.24, PO_YC + .36, .025, 'blanc', 16, 0, 'cadranM', 'z'); poutre((1.22, PO_YC + .34, .039), (1.27, PO_YC + .4, .039), .012, .006, 'rouge', 'aiguilleM')
+    for x, z in ((.6, -.3), (.6, .3), (1.2, 0)): box(.16, PO_YC - B - .1, .12, x, B, z, N, 0, 'support')
+    # F. coffret de commande et son chemin de câbles vers les moteurs
+    box(.44, .78, .26, .72, B, 1.08, C, .02, 'coffret'); box(.48, .05, .3, .72, B + .78, 1.08, N, .01, 'toitC'); box(.3, .2, .02, .72, B + .46, 1.215, 'cyan', 0, 'ecranC'); box(.4, .7, .012, .72, B + .04, 1.206, N, 0, 'detPorte'); box(.025, .12, .03, .9, B + .28, 1.22, N, 0, 'poignee')
+    for k, m in enumerate(('lumVerte', 'orange', 'rouge')): cyl(.024, .02, .6 + k * .08, B + .34, 1.208, m, 8, 0, 'bouton', 'z')
+    ouies(.945, B + .4, 1.08, 3, 'z', .16, N)
+    dalles(2.6, 2.6, B); hachures((1.33, .3), (1.33, 1.25), .1, B + .006); hachures((1.33, -1.25), (1.33, -.3), .1, B + .006); hachures((.25, -1.33), (1.25, -1.33), .1, B + .006)
+    box(.42, .05, .1, .3, B, 1.16, N, 0, 'cheminC'); poutre((.13, B, 1.16), (.13, B + h + .09, 1.16), .044, .08, N, 'cheminC'); box(.1, .05, 1.92, .13, B + h + .07, .25, N, 0, 'cheminC')
+    for z in (PO_Z, -PO_Z): q = z + (.27 if z > 0 else -.27); tube([(.13, B + h + .1, q), (.1, B + h + .5, q), (px + .04, B + h + 1.0, q - (.02 if z > 0 else -.02))], .022, N, 'cableM')
+
+
 MODELES = {
     'pompe-bloc': (n_pompe_bloc, dict(taille=1024)),
+    'pompe': (n_pompe, dict(taille=2048, relief=True)),
     'eolienne': (n_eolienne, dict(taille=2048, relief=True)),
     'eolienne-bloc': (n_eolienne_bloc, dict(taille=1024)),
     'vapeur-bloc': (n_vapeur_bloc, dict(taille=1024)), 'vapeur': (n_vapeur, dict(taille=2048, relief=True)),
