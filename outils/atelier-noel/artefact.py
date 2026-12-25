@@ -12,6 +12,6 @@ h = h.replace('</body>', """<script>{ const b = document.createElement('button')
 assert '../' not in h and 'SANS_RESEAU' in h
 open(os.path.join(S, 'index.html'), 'w').write(h)
 os.makedirs(os.path.join(S, 'lourd'), exist_ok=True)
-for n in ('charge.js', 'jouets.js', 'sons.js', 'coque.js', 'figurants.js', 'feu.js', 'meubles.js', 'decor.js', 'decor-plus.js', 'sauvegarde.js', 'lutin.js', 'coin.js', 'jeu.js', 'dehors.js', 'fin.js', 'quetes.js', 'chat.js', 'or.js', 'menus.js', 'reseau.js', 'tactile.js', 'tactile.css', 'lourd/rapier3d.js', 'lourd/modeles.js', 'lourd/modeles2.js', 'lourd/lutins.js', 'lourd/kaykit.js', 'lourd/kaykit-persos.js'): shutil.copy(os.path.join(M, n), os.path.join(S, n))
+for n in ('charge.js', 'jouets.js', 'sons.js', 'coque.js', 'figurants.js', 'feu.js', 'meubles.js', 'decor.js', 'decor-plus.js', 'sauvegarde.js', 'accessoires.js', 'lutin.js', 'coin.js', 'jeu.js', 'dehors.js', 'fin.js', 'quetes.js', 'chat.js', 'or.js', 'menus.js', 'reseau.js', 'tactile.js', 'tactile.css', 'lourd/rapier3d.js', 'lourd/modeles.js', 'lourd/modeles2.js', 'lourd/lutins.js', 'lourd/kaykit.js', 'lourd/kaykit-persos.js'): shutil.copy(os.path.join(M, n), os.path.join(S, n))
 for n in ('three.min.js',): shutil.copy(os.path.join(R, 'lib', n), S)
 print(sorted(os.listdir(S)))

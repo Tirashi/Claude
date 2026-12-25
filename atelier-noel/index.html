@@ -80,7 +80,7 @@ input[type=text],#code,#i-nom{width:100%;min-height:46px;padding:6px 14px;border
 .mode canvas{position:absolute;left:12px;top:12px;width:92px;height:92px}.mode i{font-size:15px}.mode u{height:9px;margin-top:4px;border-radius:5px;background:#2a161026;overflow:hidden}.mode u s{display:block;height:100%;background:#d08a1c}.mode div{margin-left:-94px}.mode .neuf{font-size:15px}
 #tourner{position:absolute;right:0;top:0;bottom:0;width:56%;cursor:grab;touch-action:none}#tourner:active{cursor:grabbing}#tourner:focus-visible{outline:3px solid var(--or);outline-offset:-6px}
 [data-page=vestiaire]{padding-right:0}#pan{position:relative;display:flex;flex-direction:column;width:min(500px,44vw);height:100%;gap:12px}#pan header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
-#onglets{display:flex;flex-wrap:wrap;gap:4px}#onglets button{border:0;border-radius:9px;padding:7px 11px;min-height:42px;background:#ffffff1f;font-weight:700}#onglets button:hover{background:#ffffff3a}#onglets [aria-selected=true]{background:var(--or)!important;color:#2a1610}
+#onglets{display:flex;flex-wrap:wrap;gap:3px}#onglets button{border:0;border-radius:9px;padding:7px 7px;min-height:42px;background:#ffffff1f;font-weight:700}#onglets button:hover{background:#ffffff3a}#onglets [aria-selected=true]{background:var(--or)!important;color:#2a1610}
 #choix-v{flex:1;overflow:auto;margin:0 -8px;padding:4px 8px;scrollbar-color:#fff2da66 transparent;scrollbar-width:thin}#choix-v p{margin:0 0 10px}
 .tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:9px;margin-bottom:14px}.tuiles button,.cache{display:grid;justify-items:center;align-content:start;border:0;border-radius:11px;padding:3px 6px 9px;background:#5f3c28;font-weight:700;font-size:15px;line-height:1.15;text-align:center}.tuiles canvas{width:100%;max-width:100px;aspect-ratio:1}.tuiles button:hover{background:#7b4f35}.tuiles [aria-pressed=true]{background:var(--creme)!important;color:#2a1610;box-shadow:0 0 0 3px var(--or)}.cache{background:none;box-shadow:inset 0 0 0 2px #fff2da40;opacity:.85}.cache b{display:grid;place-items:center;height:100px;font-size:58px;opacity:.5}
 fieldset{border:0;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{float:left;width:100%;font-weight:700;margin-bottom:2px;padding:0}.past{width:40px;height:40px;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px #0003}.past:hover{transform:scale(1.08)}.past[aria-pressed=true]{box-shadow:0 0 0 3px #2a1610,0 0 0 7px var(--or)}
@@ -194,6 +194,7 @@ if (window.TACTILE) document.write('<link rel="stylesheet" href="tactile.css">')
 <script src="decor.js"></script>
 <script src="decor-plus.js"></script>
 <script src="sauvegarde.js"></script>
+<script src="accessoires.js"></script>
 <script src="lutin.js"></script>
 <script src="coin.js"></script>
 <script src="jeu.js"></script>
