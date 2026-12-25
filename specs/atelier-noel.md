@@ -64,7 +64,13 @@ Demandes de l'utilisateur : séparer la tenue, le vrai bonnet du pack à la plac
 - **Refaits à la manière de KayKit** (`accessoires.js`) : oreilles de lutin, bois de renne, houx, cache-oreilles, étoile, nez, barbe, écharpe, tablier, grelots. Volumes épais, dégradé du clair au foncé ; écharpe, tablier et grelots prennent la forme du vêtement porté (rayon du torse mesuré) et suivent ses mouvements.
 - **Coin du vestiaire** : bonnets, vêtements du portant et couronne du miroir remplacés par ces modèles.
 - Réseau : version 10. Vérifié ici : tous les chapeaux et accessoires, 48 mélanges haut et bas, six gestes, à trois avec départ de l'hôte. Pas vérifié : la fluidité sur un vrai téléphone.
-- Pas touchés : les sept jouets faits maison (ours, ballon, cubes, tambour, canard, toupie, robot), le chat, le traîneau et la clairière.
+
+## Session 9 (25/12, v240) : jouets, chat et traîneau refaits
+- Demande de l'utilisateur : « ours, ballon, cubes, tambour, canard, toupie, robot, chat, traîneau. Tu peux les refaire aussi ». Aucun équivalent dans le bundle KayKit : tout est dessiné dans `modeles-maison.js` (`Maison`) avec les outils d'`accessoires.js` (biseaux, dégradé du clair en haut au foncé en bas).
+- **Jouets** : mêmes proportions qu'avant (rangement et physique calculés d'après la géométrie). Cubes à lettres en relief et étoile dessus, tambour à cordes tendues, robot à clé de remontage. Triangles, avant puis après : ours 4320 / 4324, ballon 1284 / 2004, cubes 756 / 1476, tambour 1096 / 2452, canard 2298 / 2044, toupie 736 / 2468, robot 1188 / 4056 ; de loin, version allégée de 270 à 680.
+- **Chat** : mêmes articulations et poses ; rayures et ventre clair découpés dans la fourrure (plus d'anneaux posés dessus), museau, moustaches, collier à grelot.
+- **Traîneau** : la luge Kenney agrandie laisse place à un vrai traîneau (coque courbe, dorures, patins en volute, banquette, lanternes) ; les rennes (Kenney) ont tapis de selle, sangle, collier à grelots et rênes. La luge à ranger reste celle de Kenney.
+- Pas touchée : la clairière.
 
 ## Session 7 (25/12, v238) : le jouet doré
 Fichier `atelier-noel/or.js`.

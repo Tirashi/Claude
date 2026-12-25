@@ -32,9 +32,9 @@ function construireDehors() {
 
   /* le traîneau : quatre rennes attelés deux par deux, avant vers +x */
   const T = new THREE.Group(); sc.add(T); const avant = (n, h) => { const g = modele(n).clone(); g.computeBoundingBox(); const b = g.boundingBox, k = h / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k); g.rotateY(Q); g.computeBoundingBox(); return g; };
-  const luge = new THREE.Mesh(avant('sled', 1.0), matMain); luge.scale.set(1.35, 1, 1.35); luge.castShadow = true; T.add(luge); T.luge = luge;
+  const luge = new THREE.Mesh(Maison.traineau(), matMain); luge.castShadow = true; T.add(luge); T.luge = luge;
   const rennes = [[3.0, -.48], [3.0, .48], [4.5, -.48], [4.5, .48]].map(([x, z], i) => { const m = new THREE.Mesh(i ? avant('reindeer', 1.35) : fusion([[avant('reindeer', 1.35), null]]), matMain); m.position.set(x, 0, z); m.castShadow = true; T.add(m); return m; });
-  { const p = []; for (const z of [-.3, .3]) p.push([cyl(.018, .018, 3.6, 5), '#6b2a1e', 2.6, .62, z, 0, 0, Q]); T.add(new THREE.Mesh(fusion(p), matMain)); }
+  { const h = Maison.harnais(rennes[0].geometry); for (const m of rennes) { const o = new THREE.Mesh(h, matMain); o.castShadow = true; m.add(o); } T.add(new THREE.Mesh(Maison.renes(), matMain)); }
   const nez = new THREE.PointLight('#ff4a30', 1.2, 4, 1.8); nez.position.set(5.3, 1.1, .48); T.add(nez); const bn = new THREE.Mesh(sph(.075), new THREE.MeshBasicMaterial({ color: '#ff3a22', toneMapped: false })); T.add(bn); T.nez = bn; T.rennes = rennes;
   sc.updateMatrixWorld(true); return { sc, anim, T, relief, vitres, porteZ: Z - P / 2 };
 }
