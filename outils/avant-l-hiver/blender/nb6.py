@@ -4730,7 +4730,47 @@ def n_hangar(niv=1):
     for a, b in (((-.7, q), (.7, q)), ((q, -.7), (q, .7)), ((-q, -.7), (-q, .7)), ((-.7, -q), (.7, -q))): hachures(a, b, .12, B + .006)
 
 
+# tour logistique : côté des vaisseaux (z), fond des puits, hauteur du toit, course de l'élévateur (le conteneur du cargo pend à 3,56), dessus du mât
+TL6 = dict(dz=1.5, yf=1.41, yt=1.72, course=2.15, P=4.72)
+def n_tourlog_bloc():
+    """tour logistique (5 × 5), ébauche. Trois trappes amènent la ressource -> le magasin du bas en remplit un conteneur dans un puits du toit -> les deux volets s'ouvrent -> l'élévateur
+       du mât le monte jusque sous le cargo accroché au bras. En demande, tout se fait à l'envers et la trappe avant (+x) sort la ressource. Un poste par côté (0 : -z, 1 : +z).
+       Vides : Elev0/1 (en y), ContT0/1 (conteneur), VoletT0..3 (en x : 0 et 1 côté -z, 2 et 3 côté +z, le pair vers -x), JaugeT (échelle en y : 0 à 200)"""
+    PAL.update(jaugeV=('#7de08f', .4, 0, '#4fd070', 1.4)); B = socleC(4.86, 4.86); C, F, N, A, J = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune'; lot = _lotM; dz, yf, yt, co, P = [TL6[k] for k in ('dz', 'yf', 'yt', 'course', 'P')]
+    X, Z, px, pz = 1.5, 1.9, .67, .28                                          # demi-largeurs du magasin et d'un puits
+    # A. magasin : bas plein, dessus en couronne autour des deux puits et de leur fente vers le mât
+    box(2 * X, yf - .03 - B, 2 * Z, 0, B, 0, C, .04, 'magasin'); e = yt - yf + .05; y0 = yf - .05
+    for s in (-1, 1):
+        box(X - px, e, 2 * Z, s * (X + px) / 2, y0, 0, C, 0, 'toitM'); box(2 * px, e, Z - dz - pz, 0, y0, s * (Z + dz + pz) / 2, C, 0, 'toitM')
+        for q in (-1, 1): box(px - .3, e, dz - pz - .5, q * (px + .3) / 2, y0, s * (dz - pz + .5) / 2, C, 0, 'toitM')
+        box(2 * px - .03, .02, Z - .53, 0, yf - .035, s * (Z + .5) / 2 - s * .06, 'noir', 0, 'fondPuits')
+        for q in (-1, 1): box(.05, .03, 2 * pz + .05, q * (px + .025), yt, s * (dz - .025), J, 0, 'cadreP')
+        box(2 * px + .1, .03, .05, 0, yt, s * (dz + pz + .025), J, 0, 'cadreP')
+    box(2 * px, e, 1., 0, y0, 0, C, 0, 'toitM'); [box(2 * X + .06, .1, .04, 0, yt - .18, s * (Z + .012), 'bleu', 0, 'bandeM') for s in (-1, 1)]; [box(.04, .1, 2 * Z - .02, s * (X + .012), yt - .18, 0, 'bleu', 0, 'bandeM') for s in (-1, 1)]
+    # B. mât : fût, anneaux lumineux, deux rails par côté ; jauge du contenu devant et derrière
+    cyl(.42, P - yt + .03, 0, yt, 0, C, 28, 0, 'fut'); cyl(.56, .1, 0, yt, 0, N, 28, .01, 'embase')
+    for h in (.75, 1.5, 2.25): tore(.43, .03, 0, yt + h, 0, 'lumBleu', 32, 5, 'anneauF')
+    for s in (-1, 1):
+        for q in (-.2, .2): box(.06, P - yf - .3, .1, q, yf, s * .46, N, 0, 'railE')
+        box(.05, 2.5, .2, s * .42, yt + .2, 0, N, .01, 'fondJ')
+    v = vide('JaugeT', 0, yt + .25, 0); lot([box(.03, 2.4, .1, s * .45, yt + .25, 0, 'jaugeV', 0, 'barreJ') for s in (-1, 1)], v, 'jauge')
+    # C. élévateurs : chariot sur les rails, deux bras de fourche ; conteneurs (même forme que celui du cargo)
+    for n, s in enumerate((-1, 1)):
+        v = vide('Elev%d' % n, 0, yf, s * dz); lot([box(.52, .3, .05, 0, yf - .01, s * .54, J, .01, 'chariotE'), *[box(.08, .035, 1.2, q, yf - .035 + .02, s * 1.14, J, 0, 'brasE') for q in (-.18, .18)]], v, 'elev')
+        v = vide('ContT%d' % n, 0, yf, s * dz); lot([box(1.07, .28, .42, -.035, yf + .012, s * dz, 'creme', .01, 'caisseT'), *[box(.03, .3, .44, q, yf + .006, s * dz, N, 0, 'nervureT') for q in (-.525, -.195, .125, .455)]], v, 'cont')
+        for q in (-1, 1): v = vide('VoletT%d' % (2 * n + (q > 0)), q * px / 2, yt, s * dz); lot([box(px - .005, .025, 2 * pz + .02, q * px / 2, yt + .002, s * dz, A, 0, 'volet'), box(.05, .012, 2 * pz, q * .06, yt + .027, s * dz, J, 0, 'bordV')], v, 'voletP')
+    # D. tête : petite plateforme, bras d'amarrage tenus par un hauban, poste de contrôle, antenne
+    cyl(.72, .1, 0, P, 0, N, 32, .01, 'plateforme'); cyl(.45, .24, 0, P - .24, 0, N, 28, 0, 'coupelle', r2=.68); tore(.71, .03, 0, P + .1, 0, 'lumBleu', 40, 5, 'bordP')
+    for s in (-1, 1):
+        box(.2, .16, 1.0, 0, P - .24, s * 1.1, N, .02, 'brasA'); box(.3, .1, .3, 0, P - .34, s * dz, 'orange', .02, 'teteA'); box(.12, .1, .12, 0, P - .44, s * dz, N, 0, 'pinceA'); [box(.04, .12, .2, q, P - .46, s * dz, N, 0, 'machoireA') for q in (-.11, .11)]
+        poutre((0, P + .84, s * .04), (0, P - .1, s * 1.45), .05, .05, N, 'hauban'); sphere(.04, 0, P - .06, s * 1.58, 'feu', 8, 6, 'feuA')
+    cyl(.46, .16, 0, P + .1, 0, C, 8, 0, 'posteB'); cyl(.43, .2, 0, P + .26, 0, 'vitre', 8, 0, 'vitreP'); cyl(.5, .07, 0, P + .46, 0, C, 8, 0, 'toitP'); cyl(.07, .38, 0, P + .53, 0, N, 10, 0, 'piedAnt'); cyl(.02, .5, 0, P + .9, 0, N, 6, 0, 'antenneT'); sphere(.045, 0, P + 1.42, 0, 'feu', 8, 6, 'baliseT')
+    # E. trappes
+    bouche(-2.5, 0, '-x', True, 2.5 - X, None); bouche(0, 2.5, '+z', True, 2.5 - Z, None); bouche(0, -2.5, '-z', True, 2.5 - Z, None); bouche(2.5, 0, '+x', False, 2.5 - X, None)
+
+
 MODELES = {
+    'tourlog-bloc': (n_tourlog_bloc, dict(taille=1024)),
     'hangar': (n_hangar, dict(taille=2048, relief=True)), 'hangar2': (lambda: n_hangar(2), dict(taille=2048, relief=True)),
     'hangar-bloc': (n_hangar_bloc, dict(taille=1024)), 'hangar2-bloc': (lambda: n_hangar_bloc(2), dict(taille=1024)),
     'forestiere': (n_forestiere, dict(taille=2048, relief=True)),
