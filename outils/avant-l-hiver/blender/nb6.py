@@ -4518,7 +4518,85 @@ def n_forestiere_bloc():
     for o in (-.05, .05): tube(arrondi([(.42, B + .3 + o, hz - .1), (-.1, B + .3 + o, hz - .1), (-.1, B + .3 + o, mz + o), (xc + .1, B + .3 + o, mz + o)], .1), .025, N, 'huileG')
 
 
+def n_forestiere():
+    """exploitation forestière (4 × 4) : tas de grumes (arrière) -> grue à pince -> ligne à rouleaux -> scie qui descend et coupe trois billots -> sas -> trappe (+x).
+       Vides : GrueF (tourne en y autour du mât), GrappinF (coulisse en y, contre-tourne), MachF0/MachF1 (mâchoires, en x), BrasS (bras de scie, en x), LameF (tourne en x),
+       Billot0..2 (la grume : trois billots bout à bout, 0 devant). Pose de base : la pince fermée sur une grume posée sur la ligne"""
+    B = socleC(3.86, 3.86); C, F, N, A, J = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune'; lot = _lotM; pi = math.pi
+    y, z, xc, mz, xs, r, zt, py, pz = [FO[k] for k in ('y', 'z', 'x', 'mz', 'xs', 'r', 'zt', 'py', 'pz')]; PAL.update(ecorceF=('#7d5233', .9, 0), coeurF=('#e2b87c', .8, 0))
+    by = lambda x, y, z, R, k=6, q=.018: [rivet(x + R * math.cos(a), y, z + R * math.sin(a), 'y', q) for a in [(i + .5) * 2 * pi / k for i in range(k)]]
+    # A. tas de grumes, tenu par quatre ranchers
+    for x in (xc - .4, xc + .4): box(.12, .08, .98, x, B, zt, N, 0, 'longrine'); [box(.07, .52, .07, x, B + .06, zt + s * .465, N, 0, 'rancher') for s in (-1, 1)]; [box(.09, .05, .09, x, B + .56, zt + s * .465, J, 0, 'capRancher') for s in (-1, 1)]
+    q = r + .005; dy = q * 3 ** .5; y0 = B + .08 + q
+    for n, L in enumerate(((-2, 0, 2), (-1, 1), (0,))):
+        for k in L: X = xc + (.03 if (k + n) % 3 else -.02) * (n < 2); cyl(q, 1.2, X - .6, y0 + n * dy, zt + k * q, 'ecorceF', 14, 0, 'grumeT', 'x'); cyl(q - .03, 1.206, X - .603, y0 + n * dy, zt + k * q, 'coeurF', 14, 0, 'coeurT', 'x')
+    [tore(.055, .006, xc + .604 + (.03 if (k + n) % 3 else -.02) * (n < 2), y0 + n * dy, zt + k * q, 'ecorceF', 12, 4, 'detCerne', 'x') for n, L in enumerate(((-2, 0, 2), (-1, 1), (0,))) for k in L]
+    # B. grue : mât fixe, flèche tournante, tige qui coulisse, pince à deux mâchoires
+    cyl(.27, .1, xc, B, mz, N, 20, .01, 'piedGrue'); cyl(.13, 2.1, xc, B + .1, mz, F, 18, 0, 'matGrue');
+    by(xc, B + .1, mz, .215, 8, .022); [poutre((xc + .12 * math.cos(b), B + .1, mz + .12 * math.sin(b)), (xc + .12 * math.cos(b), B + .3, mz + .12 * math.sin(b)), .025, .16 if k % 2 else .16, N, 'gousset') for k, b in enumerate((0, pi / 2, pi, 3 * pi / 2))]
+    cyl(.155, .06, xc, B + 1.1, mz, N, 18, 0, 'bagueMat'); cyl(.175, .08, xc, B + 2.13, mz, N, 18, .01, 'couronneMat')
+    for o in (-.04, .04): tube([(xc + .15, B + .38, mz + o), (xc + .15, B + 2.12, mz + o)], .018, N, 'huileMat')
+    [box(.06, .04, .14, xc + .15, B + v, mz, F, 0, 'collierH') for v in (.7, 1.5, 1.95)]
+    yb = B + 2.2
+    g = vide('GrueF', xc, yb, mz)
+    lot([cyl(.19, .3, xc, yb, mz, J, 18, .015, 'tourelle'), box(.2, .22, .97, xc, yb + .06, mz + .475, J, .02, 'fleche'), box(.24, .26, .34, xc, yb + .04, mz - .3, N, .02, 'contrepoids'), box(.28, .34, .28, xc, yb, z, N, .02, 'coulisseau'), cyl(.11, .06, xc, yb + .3, mz, N, 14, 0, 'capTour'), box(.12, .05, .5, xc, yb + .28, mz + .46, N, 0, 'cheminH'), cyl(.075, .16, xc + .13, yb + .17, z, F, 12, 0, 'moteurCoul', 'x'),
+         box(.215, .06, .06, xc, yb + .14, mz + .3, 'noir', 0, 'zebre'), box(.215, .06, .06, xc, yb + .14, mz + .5, 'noir', 0, 'zebre'), box(.215, .06, .06, xc, yb + .14, mz + .7, 'noir', 0, 'zebre'), cyl(.075, .05, xc, yb + .34, z, J, 12, 0, 'bagueCoul')], g, 'grueP')
+    h = vide('GrappinF', xc, y, z); lot([cyl(.05, 1.78, xc, y + .28, z, A, 12, 0, 'tige'), box(.3, .1, .24, xc, y + .2, z, N, .01, 'tetePince'), cyl(.085, .06, xc, y + .3, z, J, 12, 0, 'rotateur'), cyl(.03, .34, xc - .17, y + .22, z - .08, A, 8, 0, 'axePince', 'x'), cyl(.03, .34, xc - .17, y + .22, z + .08, A, 8, 0, 'axePince', 'x'), cyl(.075, .03, xc, y + 2.05, z, N, 12, 0, 'buteeTige')], h, 'grappinP')
+    for i, s in enumerate((-1, 1)):
+        m = vide('MachF%d' % i, xc, y + .22, z + s * .08)
+        lot([poutre((xc, y + .22, z + s * .08), (xc, y + .06, z + s * .21), .2, .05, J, 'macho'), poutre((xc, y + .08, z + s * .208), (xc, y - .07, z + s * .165), .2, .05, J, 'macho'), poutre((xc, y - .055, z + s * .17), (xc, y - .125, z + s * .09), .2, .045, J, 'macho')], m, 'machoireP'); enfant(m, h)
+    enfant(h, g)
+    # C. ligne à rouleaux jusqu'au sas
+    for s in (-1, 1): box(2.86, .1, .06, -.37, y - .28, z + s * .25, N, 0, 'railL')
+    for x in (-1.72, -1.45, -.75, -.48, -.21, .34, .62, .9): cyl(.05, .46, x, y - r - .05, z - .23, A, 10, 0, 'rouleauL', 'z')
+    for x in (-1.6, -.55, .75): box(.08, y - .28 - B, .56, x, B, z, N, 0, 'piedL')
+    box(.06, .3, .5, -1.8, y - .24, z, J, .01, 'butee'); box(.012, .12, .4, -1.764, y - .06, z, 'noir', 0, 'tampon')
+    box(2.7, .13, .07, -.37, y - .3, z + .315, F, .01, 'carterChaine'); [rivet(x, y - .235, z + .35, 'z', .018) for x in (-1.6, -1.1, -.6, -.1, .4, .85)]        # la chaîne qui entraîne les rouleaux
+    box(.2, .2, .16, -1.45, B + .06, z + .36, N, .01, 'reducteurL'); cyl(.075, .24, -1.35, B + .16, z + .36, 'bleu', 14, .01, 'moteurL', 'x'); box(.3, .06, .16, -1.38, B, z + .36, N, 0, 'socleL')
+    for s in (-1, 1): [poutre((x, y - .2, z + s * .27), (x, y + .02, z + s * .3), .05, .04, J, 'guideG') for x in (-1.6, -.62, .5)]
+    # D. scie : poteau, bras qui descend, lame et son carter, moteur au bout du bras ; bac à sciure dessous
+    for s in (-1, 1): box(.1, py - B + .08, .22, xs + s * .2, B, pz, C, .015, 'poteauS')
+    for s in (-1, 1): box(.18, .05, .32, xs + s * .2, B, pz, N, 0, 'semelleS'); [rivet(xs + s * .2 + q, B + .05, pz + v, 'y', .018) for q in (-.06, .06) for v in (-.13, .13)]; box(.06, .1, .3, xs + s * .2, B + .3, pz, N, 0, 'renfortS')
+    box(.3, .08, .1, xs, B + .3, pz, N, 0, 'entretoiseS')
+    cyl(.13, .16, xs - .42, py, pz, 'bleu', 18, .01, 'verinRotatif', 'x'); cyl(.145, .03, xs - .285, py, pz, N, 18, 0, 'brideVR', 'x')        # vérin rotatif : lève et baisse le bras
+    cyl(.05, .56, xs - .28, py, pz, N, 12, 0, 'axeS', 'x'); a = vide('BrasS', xs, py, pz); by_ = y + .6
+    P = [poutre((xs + .07, py, pz + .12), (xs + .07, by_, z), .1, .16, J, 'brasS'), cyl(.1, .24, xs + .06, by_, z, N, 16, .01, 'moteurS', 'x'), cyl(.09, .24, xs - .12, py, pz, J, 14, 0, 'moyeuB', 'x'), box(.12, .22, .22, xs + .06, py - .2, pz + .24, N, .01, 'contrepoidsS'), poutre((xs + .06, py - .02, pz + .08), (xs + .06, py - .1, pz + .26), .08, .1, J, 'queueS')]
+    P += [cyl(.108, .02, xs + q, by_, z, F, 16, 0, 'ailetteMS', 'x') for q in (.13, .18, .23)] + [box(.09, .1, .1, xs + .19, by_ + .07, z, F, 0, 'bornesMS')]
+    P += [poutre((xs, by_ + .47 * math.sin(b), z + .47 * math.cos(b)), (xs, by_ + .47 * math.sin(b + pi / 6), z + .47 * math.cos(b + pi / 6)), .14, .05, 'orange', 'carterS') for b in [pi * k / 6 for k in range(6)]]
+    lot(P, a, 'brasP'); l = vide('LameF', xs, by_, z)
+    lot([cyl(.39, .025, xs - .0125, by_, z, 'lame', 30, 0, 'disqueS', 'x'), cyl(.09, .06, xs - .04, by_, z, N, 12, 0, 'flasqueL', 'x')] + [poutre((xs, by_ + .37 * math.sin(k * pi / 8), z + .37 * math.cos(k * pi / 8)), (xs, by_ + .42 * math.sin(k * pi / 8 + .1), z + .42 * math.cos(k * pi / 8 + .1)), .03, .05, N, 'dentL') for k in range(16)], l, 'lameP'); enfant(l, a)
+    box(.34, .2, .44, xs, B, z, N, .01, 'bacS'); box(.28, .04, .38, xs, B + .18, z, 'sable', 0, 'sciureB'); [box(.05, .1, .46, xs + q * .19, B + .16, z, F, 0, 'bavetteS') for q in (-1, 1)]
+    # E. la grume : trois billots bout à bout (0 devant)
+    for i in range(3): x = xc + .4 * (1 - i); v = vide('Billot%d' % i, x, y, z); lot([cyl(r, .398, x - .199, y, z, 'ecorceF', 14, 0, 'billot', 'x'), cyl(r - .03, .404, x - .202, y, z, 'coeurF', 14, 0, 'coeurB', 'x')], v, 'billotP')
+    # F. sas de sortie et trappe
+    box(.44, .16, 1.36, 1.28, B, z, C, .02, 'basSas'); box(.44, .22, 1.36, 1.28, y + .46, z, C, .03, 'hautSas'); [box(.44, y + .48 - B - .12, .4, 1.28, B + .14, z + s * .48, C, .02, 'joueSas') for s in (-1, 1)]
+    for k in range(5): box(.02, y + .47 - B - .32, .108, 1.068 + .004 * (k % 2), B + .32, z - .224 + k * .112, 'noir', 0, 'laniere')     # rideau : les billots disparaissent derrière
+    box(.02, y + .36 - B, .56, 1.482, B + .15, z, 'noir', 0, 'fondSas'); box(.46, .07, 1.38, 1.28, y + .55, z, 'orange', 0, 'bandeSas'); bouche(2, .5, '+x', False, .5, None)
+    [box(.45, .012, .012, 1.28, B + v, z + .682, N, 0, 'detJointSas') for v in (.4, .75)]; [rivet(1.28 + q, B + v, z + .682, 'z', .02) for q in (-.17, .17) for v in (.24, .56, .92)]; box(.05, .06, .62, 1.05, y + .4, z, N, 0, 'tringleR')
+    # G. chaudière à sciure : l'aspiration de la scie la nourrit, elle fait la pression d'huile de la grue et de la scie (pas de courant)
+    hx, hz = 1.02, -1.05; box(1.3, 1.0, 1.3, hx, B, hz, C, .05, 'salle'); box(1.32, .1, 1.32, hx, B + .72, hz, 'orange', 0, 'bandeSalle'); box(1.38, .07, 1.38, hx, B + 1.0, hz, N, .02, 'toitSalle')
+    cyl(.17, 1.3, 1.36, B + 1.07, -1.42, F, 16, 0, 'cheminee'); cyl(.2, .08, 1.36, B + 2.3, -1.42, N, 16, 0, 'chapeau'); vide('Fumee1', 1.36, B + 2.45, -1.42)
+    cyl(.23, .06, 1.36, B + 1.06, -1.42, N, 16, 0, 'solin'); [cyl(.182, .035, 1.36, B + v, -1.42, N, 16, 0, 'cerclage') for v in (1.5, 1.95)]
+    [poutre((1.36 - .17, B + 1.95, -1.42), (.62, B + 1.07, -1.42), .02, .02, N, 'hauban'), poutre((1.36, B + 1.95, -1.42 + .17), (1.36, B + 1.07, -.62), .02, .02, N, 'hauban')]
+    box(.52, .07, .42, .78, B + 1.07, -.82, F, .01, 'trappeToit'); box(.2, .03, .04, .78, B + 1.14, -.68, J, 0, 'poigneeToit')
+    for v in (-.5, .5): box(.012, .7, .012, hx + .652, B, hz + v, N, 0, 'detJointCh')
+    ouies(hx + .66, B + .42, hz + .2, 4, 'z', .5, N)
+    box(.5, .4, .03, .8, B + .16, hz + .66, N, 0, 'porteFoyer'); box(.3, .1, .02, .8, B + .3, hz + .68, 'chaud', 0, 'lueurFoyer'); [box(.32, .016, .02, .8, B + v, hz + .69, N, 0, 'barreauF') for v in (.325, .36)]; box(.03, .18, .04, 1.0, B + .27, hz + .69, J, 0, 'poigneeF'); [cyl(.025, .07, .56, B + v, hz + .68, N, 8, 0, 'gond') for v in (.2, .46)]
+    cyl(.085, .05, 1.36, B + .56, hz + .65, N, 16, 0, 'boitierM', 'z'); cyl(.07, .01, 1.36, B + .56, hz + .7, 'blanc', 16, 0, 'cadranM', 'z'); poutre((1.34, B + .54, hz + .714), (1.39, B + .6, hz + .714), .012, .006, 'rouge', 'aiguilleM')
+    tube(arrondi([(xs, B + .1, z - .2), (xs, B + .1, -.12), (.62, B + .1, -.12), (.62, B + .5, -.12), (.62, B + .5, hz + .62)], .1), .07, A, 'aspiration'); cyl(.095, .04, .62, B + .5, hz + .67, N, 14, 0, 'brideAsp', 'z'); cyl(.095, .04, xs, B + .1, z - .26, N, 14, 0, 'brideAsp', 'z'); cyl(.09, .05, .62, B + .28, -.12, N, 14, 0, 'brideAsp')
+    for o in (-.05, .05): tube(arrondi([(.42, B + .3 + o, hz - .1), (-.1, B + .3 + o, hz - .1), (-.1, B + .3 + o, mz + o), (xc + .1, B + .3 + o, mz + o)], .1), .025, N, 'huileG')
+    # groupe hydraulique contre la chaudière : cuve, accumulateur ; les deux tuyaux partent vers la grue
+    box(.2, .42, .5, .28, B, hz - .1, 'coqueF', .02, 'cuveH'); box(.22, .04, .52, .28, B + .42, hz - .1, N, .005, 'couvH'); cyl(.06, .3, .28, B + .46, hz + .02, 'bleu', 12, .02, 'accuH'); cyl(.03, .05, .28, B + .46, hz - .2, J, 10, 0, 'bouchonH')
+    # huile de la scie : sous la ligne, jusqu'au vérin rotatif
+    tube(arrondi([(.28, B + .06, hz + .14), (.28, B + .06, -.3), (-.36, B + .06, -.3), (-.36, B + .06, pz), (-.36, py - .1, pz)], .1), .025, N, 'huileS')
+    # pupitre et sol
+    box(.4, .637, .24, -.95, B, 1.5, C, .02, 'pupitre'); poutre((-1.17, B + .66, 1.5), (-.73, B + .66, 1.5), .3, .05, N, 'plateauP'); box(.24, .012, .13, -1.0, B + .684, 1.5, 'cyan', 0, 'ecranP'); cyl(.035, .03, -.81, B + .684, 1.5, 'rouge', 10, 0, 'arretU')
+    box(.36, .5, .012, -.95, B + .06, 1.626, N, 0, 'detPorteP')
+    dalles(3.6, 3.6, B); hachures((1.72, -1.7), (1.72, -.35), .1, B + .006); hachures((-1.72, 1.74), (1.72, 1.74), .1, B + .006)
+
+
 MODELES = {
+    'forestiere': (n_forestiere, dict(taille=2048, relief=True)),
     'forestiere-bloc': (n_forestiere_bloc, dict(taille=1024)),
     'pompe-bloc': (n_pompe_bloc, dict(taille=1024)),
     'pompe': (n_pompe, dict(taille=2048, relief=True)),

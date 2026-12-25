@@ -219,6 +219,20 @@ if(window.FUSEE){
       pose();
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;pose()}}})}}
 
+  // exploitation forestière (25/12) : un tour de 9,6 s, même mouvement que dans la vitrine (FORET). La grue prend une grume sur le tas et la
+  // pose sur les rouleaux ; la scie la coupe en trois billots, qui passent le rideau du sas. Tout ralentit doucement à l'arrêt.
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);
+    const poseF=(V,t)=>{const u=((t%9.6)+9.6)%9.6,s=(a,b)=>{const x=Math.max(0,Math.min(1,(u-a)/(b-a)));return x*x*(3-2*x)},R=.95,
+        f=Math.PI*(s(1,3.2)-s(5.6,8)),h=1.25*(s(.3,1)-s(3.2,4.1)+s(4.5,5.5)-s(8,9.3))+.085*(s(3.2,4.1)-s(4.5,5.5)),o=.6*(s(0,.3)-s(4.1,4.4));
+      V.GrueF.rotation.y=f;V.GrappinF.rotation.y=-f;V.GrappinF.position.y=V.GrappinF.userData.p0.y+h;V.MachF0.rotation.x=o;V.MachF1.rotation.x=-o;
+      V.BrasS.rotation.x=-.373*(s(1.2,1.55)-s(1.6,1.9)+s(2.4,2.75)-s(2.8,3.1));
+      const a=.95*s(.5,1.15),b=.4*s(2,2.4),D=[a+1.025*s(1.9,2.7),a+b+1.025*s(3.1,3.9),a+b+.4*s(3.3,3.7)+1.025*s(3.6,4.35)];
+      for(let i=0;i<3;i++){const q=V['Billot'+i],p=q.userData.p0;if(u<4.4)q.position.set(p.x+D[i],p.y,p.z);else q.position.set(p.x+R*Math.sin(f),p.y+h,p.z-R+R*Math.cos(f))}};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='saw')return r;const V={};
+      g.traverse(n=>{if(/^(GrueF|GrappinF|MachF[01]|BrasS|LameF|Billot[012])$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      if(!V.GrueF||!V.Billot2)return r;const a0=r.anim;let tc=((b.x||0)*7+(b.y||0)*13)%9.6,w=0;poseF(V,tc);
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;poseF(V,tc);V.LameF.rotation.x-=dt*14*w}}})}}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}
