@@ -5,6 +5,7 @@
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.
 - v236 : **la fin complète** (`fin.js`, `dehors.js`, messages version 7) : noir, danse des jouets, cadeaux à lancer, départ par la cheminée, traîneau devant la lune, photo et bilan ; une partie quittée pendant la fin est maintenant gardée. Essai à trois : `outils/atelier-noel/fin-reseau.js`.
 - v237 : **le chat vivant** (`chat.js`, messages version 8), dans la pièce seule et la maison : il dort, se promène, réclame, joue, pousse un jouet d'un casier pas plein ; une caresse le rend sage. Essai à deux : `outils/atelier-noel/chat-essai.js`.
+- v238 (25/12) : **le jouet doré** (`or.js`, messages version 9) : un par partie, enfoui dans un tas, douze à réunir dans la vitrine près de la cheminée (`atelier.carnet`, `ors`, transféré). Essai à trois : `outils/atelier-noel/or-essai.js`.
 
 ## 24/12 : L'atelier en pagaille, relais (v233)
 - Essai de l'utilisateur entre deux téléphones : partie trouvée, puis « connexion directe impossible ». Relais chiffré par Supabase quand le direct échoue ([cdc](atelier-noel.md), « Le relais »). À réessayer avec les deux mêmes téléphones.

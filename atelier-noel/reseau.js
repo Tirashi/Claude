@@ -12,7 +12,7 @@
 'use strict';
 const Net = (() => {
   const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-  const VERSION = 8, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
+  const VERSION = 9, MAX = 3, SILENCE = 10000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PAS = 1 / 20;
   const GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
   const R = { role: null, moi: 0, nom: '', code: '', partie: 0, autres: new Map(), sansGarde: false };   // sansGarde : partie reprise à un autre, qui écraserait la mienne ; autres : numéro → joueur { n, lien, p, yaw… }
   let salon = null, tEnvoi = 0, seq = 0, horloge = null, essai = null, dernier = 0, reveil = 0, eu = false, veille = null;
@@ -137,7 +137,7 @@ const Net = (() => {
   // le téléphone d'un invité met parfois longtemps à bâtir la maison : on ne le croit pas parti
   function envoyerPartie(A) {
     A.patience = performance.now() + 45000;
-    A.partie = R.partie; A.lien.dire({ t: 'partie', r: 1, np: R.partie, k: cle, g: grande, ch: chrono, niv, hab: Quetes.hab.map(h => [...h.l, h.e]) }); for (let i = 0; i < jouets.length; i += 800) A.lien.dire(coder(jouets.slice(i, i + 800), ++seq)); A.lien.dire({ t: 'pret' }); if (Fin.en) A.lien.dire(Fin.etat());
+    A.partie = R.partie; A.lien.dire({ t: 'partie', r: 1, np: R.partie, k: cle, g: grande, ch: chrono, niv, hab: Quetes.hab.map(h => [...h.l, h.e]), or: Or.sauver() }); for (let i = 0; i < jouets.length; i += 800) A.lien.dire(coder(jouets.slice(i, i + 800), ++seq)); A.lien.dire({ t: 'pret' }); if (Fin.en) A.lien.dire(Fin.etat());
   }
   // après « jouer » ou « ranger 90 % à ma place » : tout le monde repart de l'état de l'hôte
   function nouvellePartie() { R.sansGarde = false; if (R.role !== 'hote') return; R.partie = (R.partie + 1) % 250; for (const A of R.autres.values()) { A.b = null; A.but = null; oter(A); if (A.pret) envoyerPartie(A); } panneau(); }
@@ -149,7 +149,7 @@ const Net = (() => {
     if (m.t === 'moi') { const neuf = !A.look; vetir(A, unique(m.nom, A.n), m.look); if (neuf) { Sons.jouer('casier'); dire(`${A.nom} arrive !`, 2.5); } return equipe(); }
     if (!enPartie() || m.np !== R.partie) return;
     if (m.t === 'j') { const neuf = !A.but; if (neuf) A.but = V(); A.but.set(m.x, m.y, m.z); if (neuf) A.p = A.but.clone(); A.yaw = m.a; A.pitch = m.b; A.sel = m.s; A.vit = m.vi; A.vues = m.vu; A.ms = m.ms; A.ge = m.ge | 0; return; }
-    if (m.t === 'cad') return Fin.demande(A, m); if (m.t === 'caresse') return Chat.deLaPart(A); if (m.t === 'trouve') return Quetes.trouver(m.k | 0, A.n); if (m.t === 'donne') { mimer(A, 'prend'); return Quetes.donner(A.n); }
+    if (m.t === 'cad') return Fin.demande(A, m); if (m.t === 'caresse') return Chat.deLaPart(A); if (m.t === 'orpris') return Or.trouver(A.n); if (m.t === 'trouve') return Quetes.trouver(m.k | 0, A.n); if (m.t === 'donne') { mimer(A, 'prend'); return Quetes.donner(A.n); }
     const j = parId[m.i]; if (!j) return; const sien = tenuPar(j, A.n);
     if (m.t === 'prendre') { if (j.etat !== 'sol') return A.lien.dire(etatDe(j)); saisir(j, A); tous({ t: 'pris', i: j.id, q: A.n }); }
     else if (!sien) A.lien.dire(etatDe(j));
@@ -202,7 +202,7 @@ const Net = (() => {
         if (j.etat === 'attend') { if (sac.length < places()) { j.etat = 'sac'; sac.push(j); } else { j.p.copy(J.p); tombe(j); } } if (j.etat === 'sac') { j.qui = 0; continue; }
         if (j.etat === 'autre') { const A = R.autres.get(j.qui); j.p.copy(A && A.p || J.p); j.p.x += Math.random() * .4 - .2; j.p.z += Math.random() * .4 - .2; tombe(j); } else if (j.etat === 'sol') tombe(j);
       }
-      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); Fin.relever(moi); Chat.relever(); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
+      if (sac.length && !sac.includes(tenu)) tenir(sac[sac.length - 1]); Quetes.relever(moi); Fin.relever(moi); Chat.relever(); Or.relever(); S.forEach(D => { D.gel = false; D.vuT = 0; }); hudSale = true;
     }
     for (const A of R.autres.values()) oter(A); R.autres.clear(); R.partie = (R.partie + 1) % 250; R.sansGarde = jeu && !!Sauve.partie(cle); eu = true; accueillir(R.code); dit('');
     if (jeu) { dire(`${nom} est parti : tu gardes la partie, les autres reviennent`, 4); Sauve.garder(); } else Menus.reseau();
@@ -216,11 +216,11 @@ const Net = (() => {
     if (m.t === 'toi') { R.moi = m.n; return; }
     if (m.t === 'equipe') { for (const [n, nom, look] of m.l) { if (n === R.moi) { R.nom = Lutin.nom(nom); continue; } let A = R.autres.get(n); const neuf = !A || !A.look; if (!A) R.autres.set(n, A = { n }); vetir(A, nom, look); if (neuf && enPartie() && n) dire(`${A.nom} arrive !`, 2.5); } return panneau(); }
     if (m.t === 'attente') { patience = 0; if (etat !== 'titre') { if (document.pointerLockElement) document.exitPointerLock(); retourTitre(); } return dit(''); }
-    if (m.t === 'partie') { const ici = m.r && enPartie() && cle === m.k && grande === m.g && J && { p: J.p.clone(), yaw: J.yaw, pitch: J.pitch }; R.partie = m.np; charge = true; patience = 0; for (const A of R.autres.values()) oter(A); ouvrirPartie(m.k, m.g); if (ici) { J.p.copy(ici.p); J.b.setTranslation(J.p, true); J.yaw = ici.yaw; J.pitch = ici.pitch; cam.position.copy(J.p); } chrono = m.ch; niv = m.niv.slice(); Quetes.lire(m.hab, true); return; }
+    if (m.t === 'partie') { const ici = m.r && enPartie() && cle === m.k && grande === m.g && J && { p: J.p.clone(), yaw: J.yaw, pitch: J.pitch }; const orAvant = Or.cache ? Or.o.i : -1; R.partie = m.np; charge = true; patience = 0; for (const A of R.autres.values()) oter(A); ouvrirPartie(m.k, m.g); if (ici) { J.p.copy(ici.p); J.b.setTranslation(J.p, true); J.yaw = ici.yaw; J.pitch = ici.pitch; cam.position.copy(J.p); } chrono = m.ch; niv = m.niv.slice(); Quetes.lire(m.hab, true); Or.lire(m.or, ici ? orAvant : -1); return; }
     if (m.t === 'fin') return Fin.suivre(m); if (m.t === 'cad') return m.np === R.partie ? Fin.recu(m) : undefined;
     if (m.t === 'hab') return Quetes.changer(m.k, m.e);
     if (m.t === 'pret') { charge = false; casiers.forEach(etiquette); Sons.niveau(poses / total); hudSale = true; commencer(); dit(''); return; }
-    if (m.t === 'chat') return Chat.recu(m);
+    if (m.t === 'chat') return Chat.recu(m); if (m.t === 'or') return Or.recu(m);
     if (m.t === 'js') { if (m.np !== R.partie) return; Chat.suivre(m.c); for (const [n, x, y, z, a, b, s, vi, ge] of m.l) { if (n === R.moi) continue; let A = R.autres.get(n); if (!A) R.autres.set(n, A = { n }), panneau(); const neuf = !A.but; if (neuf) A.but = V(); A.but.set(x, y, z); if (neuf) A.p = A.but.clone(); A.yaw = a; A.pitch = b; A.sel = s; A.vit = vi; A.ge = ge | 0; } return; }
     if (m.t === 'parti') { const A = R.autres.get(m.n); if (A) { oter(A); R.autres.delete(m.n); dire(`${nomDe(A)} est parti`, 2.5); panneau(); } return; }
     const j = parId[m.i]; if (!j) return;

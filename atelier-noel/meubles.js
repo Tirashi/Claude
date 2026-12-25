@@ -24,7 +24,7 @@ function meubler(D, i, { grande, boite, solide, scene, pousser }) {
     // deux fauteuils devant le feu
     M('chair_large_red', -2.0, 0, -3.72, .64, .55, true); M('chair_large_green', 2.0, 0, -3.72, .64, -.55, true); M('footstool_red', -1.62, 0, -3.05, .62, .55, true);
     if (grande) { M('stool', 1.62, 0, -2.98, .6, 0, true); M('plate_decorated_A', 1.62, .42, -2.98, .42, .6); }   // la pièce seule garde la place : les lutins des menus y posent
-    M('bookcase_single_decoratedA', -1.98, 0, -F + .2, [.6, .76, .7], 0, true); M('bookcase_single_decoratedB', 1.98, 0, -F + .2, [.6, .76, .7], 0, true);
+    M('bookcase_single_decoratedA', -1.98, 0, -F + .2, [.6, .76, .7], 0, true); Or.vitrine(D, { boite, solide, scene });
     D.noel = perso('PereNoel', 'Sit_Chair_Idle', -1.95, -3.66, .55, .8); D.noel.g.scale.set(.88, .8, .88); D.noel.mur = solide(.2, .8, .2, -2.55, .8, -2.9); D.noel.mur.setEnabled(false);   // quetes.js l'habille ; tout habillé, il se tient debout à côté
     // coin gauche : commode et cadres
     M('cabinet_medium_decorated', -LX + .33, 0, -3.42, .62, Q, true); cadre2('pictureframe_large_A', -LX, 1.85, -3.66, .6, Q, '#cfe3ee', sapin); cadre2('pictureframe_small_A', -LX, 1.95, -3.05, .7, Q, '#c93a2b', neige);

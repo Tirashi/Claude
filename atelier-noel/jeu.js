@@ -119,7 +119,7 @@ let parId = [];   // les jouets par numéro, le même chez tous les joueurs
 const eveilles = new Set(), mouv = new Set();   // jouets remontés ; jouets en train de voler ou de rebondir
 function repandre(k) {
   Fin.nettoyer();
-  cle = k; regle = REGLES[k]; jouets.forEach(j => { libere(j); retirer(j); }); jouets = []; mouv.clear(); sac = []; sel = -1; cible = null; poses = 0; chrono = 0; suite = 0; recharge = [0, 0, 0]; niv = [0, 0, 0, 0]; tenu = null; grelot = 0; reveilT = 6; etoiles.count = 0; cles.count = 0; stats = { lancers: 0, loin: 0, attrapes: 0, enfuis: 0, repares: 0 }; Quetes.vider();
+  cle = k; regle = REGLES[k]; jouets.forEach(j => { libere(j); retirer(j); }); jouets = []; mouv.clear(); sac = []; sel = -1; cible = null; poses = 0; chrono = 0; suite = 0; recharge = [0, 0, 0]; niv = [0, 0, 0, 0]; tenu = null; grelot = 0; reveilT = 6; etoiles.count = 0; cles.count = 0; stats = { lancers: 0, loin: 0, attrapes: 0, enfuis: 0, repares: 0 }; Quetes.vider(); Or.vider();
   // un jouet sur cinq est tombé dans une autre pièce que la sienne (toujours la même pour une sorte)
   const file = []; for (let i = 0; i < NS; i++) for (let n = 0; n < regle.n; n++) file.push({ s: i, n, id: i * regle.n + n, p: V(), q: new THREE.Quaternion(), M: new THREE.Matrix4(), sa: -1, loin: false, etat: 'attente', dep: grande ? (SORTES[i].salle + (n % 5 === 4 ? 1 + i % 3 : 0)) % 4 : 0 });
   parId = file.slice();
@@ -143,8 +143,8 @@ function geler(dt) {
 }
 function suivre(j) { j.p.copy(j.b.translation()); j.q.copy(j.b.rotation()); placer(j); if (S[j.sa].gel) j.b.setEnabled(false); }
 function jouer(k, g = grande) {
-  if (g !== grande) entrer(g); repandre(k); while (attente) deverser(1 / 60), monde.step(); for (let i = 0; i < 90; i++) monde.step();   // la montagne se pose avant qu'on entre
-  installer(k, S[0].X0); jouets.forEach(suivre); Quetes.melanger();
+  if (g !== grande) entrer(g); repandre(k); while (attente) { deverser(1 / 60); if (attente < total * .55) Or.cacher(); monde.step(); } for (let i = 0; i < 90; i++) monde.step();   // la montagne se pose avant qu'on entre
+  installer(k, S[0].X0); jouets.forEach(suivre); Or.suivre(); Quetes.melanger();
   { const z = { x: 0, y: 0, z: 0 }; jouets.forEach(j => { j.b.setLinvel(z, false); j.b.setAngvel(z, false); }); monde.step(); jouets.forEach(suivre); }
   S.forEach(D => { D.vuT = 1.4; });
   if (k === 'remontes') for (let i = 0; i < S.length * (grande ? 12 : 26); i++) reveiller(false, i % S.length);
@@ -227,7 +227,7 @@ function viser() {
   if (Fin.en) return Fin.viser();
   cam.getWorldDirection(dirV); const o = cam.position; let b = null, bs = 1e9;
   for (const j of jouets) { if (j.etat !== 'sol') continue; const x = j.p.x - o.x, z = j.p.z - o.z; if (x > 3 || x < -3 || z > 3 || z < -3) continue; const y = j.p.y - o.y, al = x * dirV.x + y * dirV.y + z * dirV.z; if (al < 0 || al > (j.eveil ? regle.portee * .85 : regle.portee)) continue; const pe = Math.sqrt(Math.max(0, x * x + y * y + z * z - al * al)), r = SORTES[j.s].r3 * (j.eveil ? 1.5 : 1.02); if (pe > r) continue; const sc = al + pe * 1.4; if (sc < bs && (j.sa === ici || !mur(o, j.p))) { bs = sc; b = j; } }
-  const c = rayonCasier(o, dirV, regle.portee + .4), q = Quetes.viser(o, dirV, regle.portee, bs, c ? c.d : 1e9), k = Chat.viser(o, dirV, regle.portee + .3); if (k != null && k < bs + .1 && (!c || k < c.d + .5)) return { chat: 1 }; if (q) return q; if (b && (!c || bs < c.d + .75)) return { j: b }; return c ? { c: c.c } : null;
+  const c = rayonCasier(o, dirV, regle.portee + .4), q = Quetes.viser(o, dirV, regle.portee, bs, c ? c.d : 1e9), k = Chat.viser(o, dirV, regle.portee + .3); if (k != null && k < bs + .1 && (!c || k < c.d + .5)) return { chat: 1 }; if (q) return q; const or = Or.viser(o, dirV, regle.portee, bs, c ? c.d : 1e9); if (or) return or; if (b && (!c || bs < c.d + .75)) return { j: b }; return c ? { c: c.c } : null;
 }
 function vol(j, p, q, dur, fin, { arc = .3, delai = 0, main = false } = {}) { j.etat = 'anim'; j.a = { p0: j.p.clone(), q0: j.q.clone(), p1: p, q1: q, t: -delai, dur, fin, arc, main }; mouv.add(j); }
 function prendre(j, delai = 0) {
@@ -305,7 +305,7 @@ function image(dt) {
     if (cle === 'remontes' && Net.role !== 'invite') { reveilT -= dt; if (reveilT <= 0) { reveilT = 5 + Math.random() * 6; if (eveilles.size < (grande ? 60 : 26)) { if (Math.random() < .3) evasion(); else reveiller(); } } }
     progres(); recharge = recharge.map(r => Math.max(0, r - dt)); grelot = Math.max(0, grelot - dt); cible = recul ? null : viser(); agir(dt);
   } else if (etat === 'titre') Menus.image(dt); else if (etat === 'fin' && Fin.en) { Fin.maj(dt); Fin.camera(); }
-  Net.image(dt); Chat.image(dt, jeu, fige); if (!fige) Quetes.image(dt, jeu);
+  Net.image(dt); Chat.image(dt, jeu, fige); if (!fige) Quetes.image(dt, jeu); Or.image(dt, jeu, fige);
   // jouets
   if (!fige) {
     const actifs = []; monde.forEachActiveRigidBody(b => { if (b.userData) actifs.push(b.userData); });   // seuls les jouets qui bougent coûtent quelque chose
@@ -334,10 +334,10 @@ function agir(dt) {
   else if (appui === 'reparer' && cible && cible.a) { tAppui = .16; if (!Quetes.apporter()) appui = null; }
   else if (appui === 'ranger' && cible && cible.c) { tAppui = .085; ranger(cible.c); }
 }
-function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.chat) Chat.caresser(); else if (cible.j) appui = 'prendre'; else if (cible.f) Fin.clic(cible); else if (!cible.c) Quetes.clic(cible); else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (sac.some(j => j.casse && j.s === cible.c.s.i)) refus('Il est cassé : les lutins de l’atelier vont le réparer'); else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
+function clic() { Sons.demarrer(); tAppui = 0; if (!cible || recul) return; if (cible.chat) Chat.caresser(); else if (cible.j) appui = 'prendre'; else if (cible.f) Fin.clic(cible); else if (cible.o || cible.v) Or.clic(cible); else if (!cible.c) Quetes.clic(cible); else if (enSac(cible.c.s.i)) appui = 'ranger'; else if (sac.some(j => j.casse && j.s === cible.c.s.i)) refus('Il est cassé : les lutins de l’atelier vont le réparer'); else if (cible.c.n >= cible.c.dus) refus('Ce casier est plein'); else refus(`Ici, on range les ${cible.c.s.pl}`); }
 let ressortMain = null;
 function reperes() {
-  const j = cible && cible.j; surligne.visible = !!j; if (j) { surligne.geometry = SORTES[j.s].g; surligne.position.copy(j.p); surligne.quaternion.copy(j.q); surligne.scale.setScalar(1.08); } else if (cible && cible.f && !Fin.porte) { const m = cible.f.m; surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07 * m.scale.x); } else if (cible && cible.h != null) { const m = Quetes.mesh(cible.h); surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07); }
+  const j = cible && cible.j; surligne.visible = !!j; if (j) { surligne.geometry = SORTES[j.s].g; surligne.position.copy(j.p); surligne.quaternion.copy(j.q); surligne.scale.setScalar(1.08); } else if (cible && cible.f && !Fin.porte) { const m = cible.f.m; surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07 * m.scale.x); } else if (cible && cible.h != null) { const m = Quetes.mesh(cible.h); surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.07); } else if (cible && cible.o) { const m = Or.o.m; surligne.visible = true; surligne.geometry = m.geometry; surligne.position.copy(m.position); surligne.quaternion.copy(m.quaternion); surligne.scale.setScalar(1.08); }
   const c = cible && cible.c; cadre.visible = !!c; if (c) { cadre.position.set(c.cx, c.by + CH / 2, CD + .01).applyMatrix4(c.e.M); cadre.rotation.y = c.e.ry; cadre.material.color.set(enSac(c.s.i) ? '#ffd76a' : '#8d7a6a'); }
   let n = 0; if (grelot > 0) { for (const o of jouets) if (o.s === grelotG && o.etat === 'sol' && n < 20) { o3.position.copy(o.p).y += .32 + Math.sin(temps * 5 + n) * .04; o3.quaternion.copy(cam.quaternion); o3.scale.setScalar(1.1); o3.updateMatrix(); etoiles.setMatrixAt(n++, o3.matrix); } }
   for (const p of Quetes.reperes()) if (n < 20) { o3.position.copy(p).y += .45 + Math.sin(temps * 5 + n) * .06; o3.quaternion.copy(cam.quaternion); o3.scale.setScalar(1.6); o3.updateMatrix(); etoiles.setMatrixAt(n++, o3.matrix); }
@@ -350,13 +350,13 @@ function etiquette(c) { const E = c.e, g = E.toile.getContext('2d'), y = c.i * 7
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
 let hCle = '', hSec = -1, hPouv = '';
 function hud(tout) {
-  const q = cible && (cible.chat ? Chat.texte() : cible.f ? Fin.texte() : !cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
+  const q = cible && (cible.chat ? Chat.texte() : cible.f ? Fin.texte() : cible.o || cible.v ? Or.texte(cible) : !cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
   if (Fin.en) { Fin.compte(); return; }
   const pv = POUV.map((p, i) => niv[i] + (niv[i] ? 'r' + Math.ceil(recharge[i]) : 'x' + poses)).join(); if (pv !== hPouv || tout) { hPouv = pv; $('pouv').innerHTML = POUV.map((p, i) => { const m = niv[i] ? 0 : seuil(p, 0) - poses, r = Math.ceil(recharge[i]); return `<div class="${m <= 0 && !r ? 'ok' : ''}"><kbd>${i + 1}</kbd>${p.n}${m > 0 ? '' : `<i>${p.a.map((_, k) => `<u class="${k < niv[i] ? 'on' : ''}"></u>`).join('')}</i>`}<span>${m > 0 ? `dans ${m} jouets` : r ? `${r} s` : p.d}</span></div>`; }).join(''); }
   if ((chrono | 0) !== hSec || hudSale || tout) { hSec = chrono | 0; $('total').innerHTML = `${poses}/${total}<small>${mmss(chrono)}</small>`; }
   $('aide').style.opacity = chrono > 45 ? 0 : 1; if (!hudSale && !tout) return; hudSale = false;
   const ligne = (n, a, t, cl = '') => `<div class="${cl}"><span>${n}</span><span>${a}/${t}</span><u><i style="width:${a / t * 100}%"></i></u></div>`, som = (a, b) => { let n = 0; for (let i = a; i < b; i++) n += casiers[i].plein; return n; };
-  $('rayons').innerHTML = [0, 1, 2, 3].map(q => ligne(RAYONS[ici * 4 + q].n, som((ici * 4 + q) * 6, (ici * 4 + q + 1) * 6), regle.n * 6)).join('') + (grande ? S.map((D, i) => i === ici ? '' : ligne(SALLES[i].n, som(i * 24, i * 24 + 24), regle.n * 24, 'autre')).join('') : '') + Quetes.lignes();
+  $('rayons').innerHTML = [0, 1, 2, 3].map(q => ligne(RAYONS[ici * 4 + q].n, som((ici * 4 + q) * 6, (ici * 4 + q + 1) * 6), regle.n * 6)).join('') + (grande ? S.map((D, i) => i === ici ? '' : ligne(SALLES[i].n, som(i * 24, i * 24 + 24), regle.n * 24, 'autre')).join('') : '') + Quetes.lignes() + Or.ligne();
   // une case par place, vide ou non : deux jouets identiques prennent deux cases
   const np = places(), h = $('hotte'); h.innerHTML = Array.from({ length: np }, (_, i) => `<div class="${!sac[i] ? 'vide' : sac[i] === tenu ? 'sel' : ''}${sac[i] && sac[i].casse ? ' casse' : ''}"></div>`).join(''); h.className = np > 9 ? 'serre' : ''; $('place').className = np > 9 ? 'haut' : ''; sac.forEach((j, i) => { const c = toile(160, 160); c.getContext('2d').drawImage(icones[j.s], 0, 0); h.children[i].append(c); });
   $('place').textContent = `Hotte ${sac.length}/${np}` + (niv[3] < HOTTE.a.length ? ` · ${regle.hotte[niv[3] + 1]} places dans ${Math.max(1, seuil(HOTTE, niv[3]) - poses)} jouets` : '');
@@ -396,7 +396,7 @@ function appliquer() {
   for (const i in C) { const e = $(i), k = C[i], b = e.type === 'checkbox'; if (b) e.checked = R[k]; else e.value = R[k]; e.addEventListener('input', () => { R[k] = b ? e.checked : e.type === 'range' ? +e.value : e.value; Sauve.regler(); appliquer(); if (k === 'son') { Sons.demarrer(); Sons.jouer('ranger', 4); } }); }
   $('b-param').onclick = $('b-reglages2').onclick = () => { $('reglages').hidden = false; $('v-son').focus(); }; $('b-ok').onclick = () => { $('reglages').hidden = true; };
   $('b-plein').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }; }
-function avancer(part) { if (part >= 1) Quetes.tout(); for (const j of jouets) { if (poses >= total * part) break; if (j.etat !== 'sol' || (j.casse && part < 1)) continue; j.casse = false; const c = casiers[j.s]; if (c.n >= c.dus) continue; const n = c.n++; libere(j); j.p.copy(creneau(c, n)); j.q.setFromAxisAngle(HAUT, c.e.ry); placer(j); pose(j, c, false, true); } casiers.forEach(etiquette); Sons.niveau(poses / total); }
+function avancer(part) { if (part >= 1) { Quetes.tout(); Or.oublier(); } for (const j of jouets) { if (poses >= total * part) break; if (j.etat !== 'sol' || (j.casse && part < 1)) continue; j.casse = false; const c = casiers[j.s]; if (c.n >= c.dus) continue; const n = c.n++; libere(j); j.p.copy(creneau(c, n)); j.q.setFromAxisAngle(HAUT, c.e.ry); placer(j); pose(j, c, false, true); } casiers.forEach(etiquette); Sons.niveau(poses / total); }
 /* F : mesures ; résolution baissée toute seule si l'ordinateur ne suit pas */
 let mesT = 0, mesN = 0, mesP = 0, lents = 0, voirMes = false;
 function mesurer(ms, cout) { if (etat !== 'jeu' || document.hidden) { mesT = mesN = mesP = 0; return; } mesT += ms; mesN++; mesP = Math.max(mesP, cout); if (mesT < 1000) return; const ips = 1000 * mesN / mesT, I = rendu.info.render; lents = ips < 48 && Sauve.reglages.qual === 'auto' ? lents + 1 : 0; const pr = rendu.getPixelRatio(); if (lents >= 3 && pr > .75) { lents = 0; rendu.setPixelRatio(Math.max(.75, pr * .85)); taille(); }

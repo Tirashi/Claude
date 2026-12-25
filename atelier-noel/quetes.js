@@ -134,7 +134,7 @@ const Quetes = (() => {
       if (jeu && tape && (tMarteau -= dt) < 0) { tMarteau = .55; if (cam.position.distanceTo(tv.copy(local(D, X(), .8, 3.3))) < 6 && ici === 0) Sons.jouer('marteau'); } }
     ressort(); feter(dt); if (!jeu) return; if (!invite()) reparer(dt);
     if (!bonjour && poses < total && chrono > 6 && chrono < 60 && msgT <= 0 && !portes()) { bonjour = true; dire('Le père Noël est en pyjama ! Ses 8 affaires sont cachées par ici…', 5); }
-    if (poses < total || finLance || fetes.length) return; if (masque === TOUT_HAB && !snap) { if (!invite() && (tFin += dt) > 1.6) { finLance = true; Fin.commencer(); } }
+    if (poses < total || finLance || fetes.length) return; if (masque === TOUT_HAB && !snap) { if (Or.attendre()) chrono -= dt; if (!invite() && (tFin += dt) > (Or.cache ? 30 : 1.6)) { finLance = true; Fin.commencer(); } }
     else if (!rappel && msgT <= 0) { rappel = true; dire('Tout est rangé ! Suis les étoiles : il manque les affaires du père Noël.', 5); }
   }
   /* habillé, il se lève de son fauteuil et salue */
@@ -146,7 +146,7 @@ const Quetes = (() => {
     if (parId.length) for (const j of cassesVus()) { if (n >= 40) break; o3.position.copy(j.p).y += SORTES[j.s].d.y * .32; o3.rotation.set(Math.sin(temps * 3 + j.id) * .22, j.id, Math.cos(temps * 2.6 + j.id) * .3); o3.scale.setScalar(1); o3.updateMatrix(); ressorts.setMatrixAt(n++, o3.matrix); } ressorts.count = n; ressorts.instanceMatrix.needsUpdate = true; }
   let lc = [], lcT = 0; const cassesVus = () => { if (lc.js !== jouets || temps > lcT) { lc = jouets.filter(j => j.casse); lc.js = jouets; lcT = temps + .5; } return lc.filter(j => j.casse && (j.etat === 'sol' || j.etat === 'etabli' || (j.etat === 'anim' && !j.a.main))); };
   /* quand il ne reste que ça, des étoiles montrent où chercher */
-  const reperes = () => { const l = poses >= total ? hab.map((h, k) => h.e === CACHE && meshes[k] ? meshes[k].position : null).filter(Boolean) : poses + lc.length >= total && lc.length ? cassesVus().filter(j => j.etat === 'sol').map(j => j.p) : []; if (poses >= total && poches(Net.moi).length) l.push(tv2.copy(A0().noel.g.position).add(tv.set(A0().X0, 1.6, A0().Z0)).clone()); return l; };
+  const reperes = () => { const l = poses >= total ? hab.map((h, k) => h.e === CACHE && meshes[k] ? meshes[k].position : null).filter(Boolean) : poses + lc.length >= total && lc.length ? cassesVus().filter(j => j.etat === 'sol').map(j => j.p) : []; if (poses >= total && poches(Net.moi).length) l.push(tv2.copy(A0().noel.g.position).add(tv.set(A0().X0, 1.6, A0().Z0)).clone()); if (poses >= total && Or.cache) l.push(Or.o.p); return l; };
   const hotte = () => { const m = new THREE.Mesh(fusion(grosSac(.95)), matMain); m.castShadow = true; m.position.set(-.78, 0, .1); return m; };
   return { hotte, presser: () => { snap = true; image(0, false); }, vider, melanger, sauver, lire, changer, trouver, donner, parti, relever, poser, deposer, apporter, repare, presCaisse, viser, texte, clic, lignes, image, etagere, reperes, place, devant, geoRessort, fini: () => poses >= total && masqueVoulu() === TOUT_HAB, mesh: k => meshes[k], enlever: j => { const i = file.indexOf(j); if (i >= 0) file.splice(i, 1); }, tout: () => hab.forEach((h, k) => annoncer(k, PORTE)), remettre: j => { j.k = file.length ? Math.max(1, ...file.map(o => o.k)) + 1 : 2; file.push(j); }, get hab() { return hab; }, get file() { return file; }, CACHETTES, AFFAIRES };
 })();

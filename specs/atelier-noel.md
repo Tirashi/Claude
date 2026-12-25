@@ -56,6 +56,15 @@ Essai validé, puis passé dans le jeu : `index.html` les charge seulement si l'
 - **Essai de l'utilisateur le 24/12** (Pixel 9a) : 60 images par seconde en qualité Moyenne, « ça tourne très bien », « plutôt agréable à jouer », paysage obligatoire approuvé ; textes trop grands : textes, panneaux et boutons réduits le 24/12, à juger.
 - Test automatique : les deux pouces, dans `fumee.js` (qui imite un téléphone).
 
+## Session 7 (25/12, v238) : le jouet doré
+Fichier `atelier-noel/or.js`.
+- **Un par partie**, dans les trois modes : il tombe pendant que les jouets se déversent, donc les suivants l'enfouissent. Dans la maison, la pièce est tirée au sort. On tire d'abord parmi ceux qui manquent à la vitrine. De près (moins de 5 m), des éclats montent du tas au-dessus de lui.
+- **Douze à réunir** : casse-noisette, renne, ours, chat, toupie, robot, canard, tambour, voiture de course, lapin, pain d'épice, ballon. Il ne prend pas de place dans la hotte et n'entre pas dans le compte des jouets.
+- **Vitrine** à droite de la cheminée de l'atelier (elle remplace une petite bibliothèque ; ses rayons passent au-dessus du fauteuil vert) : en or les trouvés, en ombre les autres. Elle se voit aussi sur l'écran titre. Gardée dans `atelier.carnet` (`ors`), transférée par `LUDO1-` (les deux collections s'ajoutent), notée dans le volet de l'accueil.
+- **À la fin** : si tout est rangé et qu'il est encore là, le jeu le dit, met une étoile dessus et attend 30 s, sans compter ce temps. Le bilan en parle.
+- **À plusieurs** : l'hôte le cache (selon sa vitrine à lui) et le simule ; celui qui le trouve le fait gagner à tous les présents, même à un joueur dont la liaison venait de couper. Messages `or` et `orpris`, version 9.
+- Vérifié ici : enfoui à chaque tirage dans les trois modes et les deux tailles, reprise d'une partie (avec et sans jouet doré), essai au doigt, essai à trois avec départ de l'hôte (`outils/atelier-noel/or-essai.js`). Pas vérifié : la difficulté à le trouver en vraie partie. Pas de récompense particulière à 12 sur 12.
+
 ## Session 6 (24/12, v237) : le chat vivant
 Fichier `atelier-noel/chat.js`. Dans la pièce seule **et dans la maison**, où il passe d'une pièce à l'autre.
 - **Ce qu'il fait** : dormir devant une cheminée, venir s'asseoir devant un lutin et miauler, bondir sur un jouet par terre (trois coups de patte), dormir en haut d'une étagère. Dans « Les jouets remontés », il essouffle un jouet réveillé, qui se laisse alors attraper.
@@ -71,7 +80,7 @@ Fichiers `atelier-noel/fin.js` et `dehors.js`, d'après la maquette de la fin. D
 - **À plusieurs** : l'hôte mène les étapes (seul à pouvoir passer) et tranche pour les cadeaux ; messages `fin` (étape, temps, cadeaux) et `cad` (un cadeau change d'état), version 7. Tout le monde est ramené dans l'atelier au début, même depuis une autre pièce. On peut revenir au milieu ; si l'hôte part, un invité mène la suite.
 - **Partie quittée pendant la fin** : gardée, elle reprend au début de la fin. Le chrono s'arrête quand la fin commence ; le meilleur temps est noté au bilan.
 - Vérifié ici : trois modes, pièce et maison, PC et doigt, trois joueurs (`outils/atelier-noel/fin-reseau.js`). Pas vérifié : les sons à l'oreille, la fluidité dehors sur un vrai téléphone.
-- **Pas fait, à décider** : le jouet doré et sa vitrine (le chat : session 6).
+- Faits depuis : le chat (session 6), le jouet doré et sa vitrine (session 7).
 
 ## Session 4 (24/12) : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
 Demandes de l'utilisateur, programmées dans le jeu (`quetes.js`, `figurants.js`, `lutin.js`, `sons.js` ; messages réseau version 4).
