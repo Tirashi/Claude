@@ -4411,7 +4411,7 @@ def n_pompe():
     """station de prise d'eau (3 × 3) : mer (-x) -> tuyau de prise -> bassin -> tamis rotatif -> deux pompes verticales plongées dans l'eau propre
        -> collecteur -> vanne -> bride de sortie (+x). Vides : TamisP (tourne autour de z), ArbreP0 et ArbreP1 (autour de y, même forme : un seul dessin).
        Le tuyau jusqu'à la mer est tracé par le jeu (energie.js, priseMer) à partir de la bride arrière (x = -1.45, y = .16)"""
-    B = socleC(2.86, 2.86); C, F, N, A, J, M = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune', 'bleu'; lot = _lotM; pi = math.pi; PAL.update(eauP=('#3fb2d6', .12, 0), algue=('#4f7a35', .9, 0))
+    B = socleC(2.86, 2.86); C, F, N, A, J, M = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune', 'bleu'; lot = _lotM; pi = math.pi; PAL.update(eauP=('#3fb2d6', .12, 0))
     bx = lambda x, y, z, R, n, k=6, q=.018: [rivet(x, y + R * math.cos(a), z + R * math.sin(a), n, q) for a in [(i + .5) * 2 * pi / k for i in range(k)]]     # boulons d'une bride d'axe x
     by = lambda x, y, z, R, k=6, q=.018: [rivet(x + R * math.cos(a), y, z + R * math.sin(a), 'y', q) for a in [(i + .5) * 2 * pi / k for i in range(k)]]
     # A. bassin : quatre murs bas, l'eau presque au niveau du sol
@@ -4421,7 +4421,7 @@ def n_pompe():
     box(L - 2 * e, .17, 2 * zb - 2 * e, xm, B, 0, 'eauP', 0, 'eauB')
     # margelle, joints des murs, règle de niveau peinte
     for v in (-1, 1): box(L + .04, .04, .13, xm, B + h - .002, v * (zb - e / 2), N, .008, 'margelle')
-    box(.13, .038, 2 * zb - 2 * e, x1 - e / 2, B + h - .002, 0, N, .008, 'margelle')
+    for x in (x0 + e / 2, x1 - e / 2): box(.13, .038, 2 * zb - 2 * e, x, B + h - .002, 0, N, .008, 'margelle')
     for v in (-1, 1): [box(.012, h, .012, x, B, v * zb, N, 0, 'detJointM') for x in (-1.0, -.5, -.05)]
     box(.012, h, .012, x1, B, 0, N, 0, 'detJointM'); box(.07, h - .06, .012, -.62, B + .03, zb + .002, 'blanc', 0, 'regle'); [box(.05 if k % 2 else .035, .012, .008, -.62, B + .06 + k * .045, zb + .01, N, 0, 'peintGrad') for k in range(6)]
     # B. prise d'eau : la conduite de la mer arrive par la tranche du socle, sous le bassin
@@ -4434,13 +4434,10 @@ def n_pompe():
     for v in (-1, 1): box(.22, .16, .14, tx, B + h - .004, v * (zb - .05), N, .01, 'palierT')
     cyl(.045, 2 * zb + .1, tx, ty, -zb + .02, A, 12, 0, 'axeT', 'z'); box(.26, .3, .2, tx, B + .2, zb + .16, C, .02, 'reducteur'); box(.2, .2, .16, tx, B, zb + .16, N, 0, 'piedRed'); cyl(.09, .26, tx + .13, ty, zb + .16, M, 14, 0, 'moteurT', 'x')
     by(tx, B + h + .155, zb - .05, .07, 4, .014); by(tx, B + h + .155, -zb + .05, .07, 4, .014); box(.16, .012, .12, tx, B + .5, zb + .16, N, 0, 'couvRed'); [box(.24, .012, .012, tx + .26, ty + .085 * math.sin(a), zb + .16 + .085 * math.cos(a), N, 0, 'detAilRed') for a in (0, .5, 1, 1.6, 2.1, 2.6)]
-    # rampe de rinçage : un tuyau à buses au-dessus du tamis, nourri par le collecteur ; les algues tombent dans la goulotte, puis dans le panier
+    # rampe de rinçage : un tuyau à buses au-dessus du tamis, nourri par le collecteur
     yr = ty + r + .13; tube(arrondi([(tx + .02, yr, zb - .05), (tx + .02, yr, -zb + .05), (.36, yr, -zb + .05), (.36, PO_YC, -zb + .05), (.6, PO_YC, -zb + .05), (.6, PO_YC, -PO_Z - .16)], .07), .026, A, 'rampeR')
     for v in (-1, 1): box(.035, yr - B - h - .12, .035, tx + .02, B + h + .14, v * (zb - .07) if v < 0 else zb - .15 + .07, N, 0, 'potenceR')
     for k in range(6): cyl(.018, .05, tx + .02, yr - .065, -.7 + k * .28, N, 6, 0, 'buse')
-    box(.13, .025, 2 * zb + .2, -1.325, B + h + .005, -.1, A, 0, 'goulotte'); [box(.016, .078, 2 * zb + .212, x, B + h - .003, -.1, A, 0, 'bordG') for x in (-1.39, -1.262)]
-    for z, q in ((-.1, .05), (.35, .035), (-.62, .045), (-.95, .05)): sphere(q, -1.325, B + h + .035, z, 'algue', 7, 4, 'algue', (1, .5, 1.5))
-    bz = -zb - .2; box(.24, .2, .22, -1.22, B, bz, N, .01, 'panier'); box(.19, .05, .17, -1.22, B + .175, bz, 'algue', .02, 'tasAlgue'); [box(.012, .14, .012, -1.31 + k * .045, B + .03, bz - .112, A, 0, 'detGrille') for k in range(5)]
     # D. dalle au-dessus de l'eau propre, deux pompes verticales
     px = -.16; box(.46, .07, 2 * zb - .06, px, B + h, 0, N, .01, 'dalleP')
     for i, z in enumerate((-PO_Z, PO_Z)):
@@ -4449,7 +4446,7 @@ def n_pompe():
         for k in range(3): a = k * 2 * pi / 3 + pi / 3; box(.05, .22, .05, px + .15 * math.cos(a), y + .45, z + .15 * math.sin(a), N, 0, 'montantL')
         v = vide('ArbreP%d' % i, px, y + .45, z); lot([cyl(.04, .22, px, y + .45, z, A, 12, 0, 'arbreP'), cyl(.09, .07, px, y + .52, z, J, 6, 0, 'accouplement')], v, 'arbreT')
         by(px, y + .06, z, .197, 6, .016); by(px, y + .45, z, .18, 6, .014); box(.012, .1, .14, px - .172, y + .17, z, A, 0, 'plaqueP')
-        cyl(.2, .05, px, y + .67, z, N, 20, 0, 'platineM'); cyl(.19, .56, px, y + .72, z, C, 20, .02, 'moteurP'); cyl(.2, .09, px, y + 1.28, z, M, 20, .015, 'capotM'); cyl(.13, .012, px, y + 1.37, z, N, 18, 0, 'grilleM'); [tore(q, .006, px, y + 1.384, z, A, 16, 4, 'detCercleM') for q in (.045, .08, .115)]; [box(.24, .008, .01, px, y + 1.382, z, A, 0, 'detRayonM', ry=a) for a in (0, pi / 3, 2 * pi / 3)]
+        cyl(.2, .05, px, y + .67, z, N, 20, 0, 'platineM'); cyl(.19, .56, px, y + .72, z, C, 20, .02, 'moteurP'); cyl(.2, .09, px, y + 1.28, z, M, 20, .015, 'capotM'); cyl(.13, .012, px, y + 1.37, z, N, 18, 0, 'grilleM'); [tore(q, .008, px, y + 1.386, z, A, 16, 4, 'cercleM') for q in (.055, .105)]; [box(.23, .009 + k * .001, .012, px, y + 1.38, z, A, 0, 'rayonM', ry=k * pi / 3) for k in range(3)]
         for q in (-1, 1): tore(.032, .01, px + q * .165, y + 1.395, z, N, 10, 4, 'anneauLev', 'z')
         for k in range(8): a = (k + .5) * pi / 4; box(.03, .44, .03, px + .19 * math.cos(a), y + .78, z + .19 * math.sin(a), F, 0, 'ailetteM')
         box(.06, .03, .012, px, y + 1.02, z + (.272 if i else -.272), 'cyan', 0, 'temoinM')
