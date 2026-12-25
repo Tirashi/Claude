@@ -3,7 +3,7 @@
    1. Drones au repos : un drone de construction resté posé quelques secondes décolle et tourne au-dessus de son hangar
       (feux, traînée, bourdonnement), puis revient se poser ; dès qu'un plan l'attend, il part de là où il est.
    2. Hangar II : amélioration sur place d'un hangar (recherche « Hangar II »), même empreinte et mêmes trappes, plus haut,
-      6 drones (quatre aires sur le toit, deux balcons dans les baies des flancs). Modèle Blender `hangar2`.
+      6 drones (trois aires sur la terrasse, trois sur le toit arrière). Modèle Blender `hangar2`.
    3. Tours logistiques (recherche « Tours logistiques », 5 × 5) : chaque tour traite UNE ressource, en offre (elle reçoit
       par ses trois entrées et garde jusqu'à 200) ou en demande (elle ressort par sa trappe avant). Les tours en demande
       envoient leurs 2 vaisseaux chercher la ressource dans les tours en offre, n'importe où sur l'île, 20 par voyage.
@@ -73,7 +73,7 @@ if(window.FUSEE){
       if(v.st==='retour')amarrer(h,()=>{if(v.load){if(h.res===v.r&&h.mode==='demande'){h.n+=v.load;S.ev.push({r:v.r,id:h.id})}else S.st[v.r]=(S.st[v.r]||0)+v.load}v.load=0;v.st='dock'})}}
 
   // ---- les drones de construction au repos, et ceux du hangar II ----
-  const PADS2=[[-1.35,-1.35,4.17],[1.35,-1.35,4.17],[-1.35,1.35,4.17],[1.35,1.35,4.17],[0,3.35,2.35],[0,-3.35,2.35]];
+  const PADS2=[[-1.85,1.8,1.78],[0,1.8,1.78],[1.85,1.8,1.78],[-1.85,-1.86,4.34],[0,-1.86,4.34],[1.85,-1.86,4.34]];
   padPos=(f=>function(h,i){if((h.niv||1)<2)return f(h,i);
     if(!(window.B3D&&B3D.ok&&B3D.on)){const p=f(h,i%3);if(i>=3)p.y+=.7;return p}
     const c=ctr(h),q=PADS2[i]||PADS2[0],[lx,lz]=toWorld(h.d,q[0],q[1]);return{x:c.x+lx,y:q[2]+.24,z:c.y+lz}})(padPos);
@@ -84,9 +84,9 @@ if(window.FUSEE){
       if(d.st==='dock'){d.idle=(d.idle||0)+dt;if(!d.iw)d.iw=alea(RONDE.att);
         if(d.idle>d.iw&&!S.atk){d.st='ronde';d.rt=alea(RONDE.duree);d.rr=alea(RONDE.r);d.alt=alea(RONDE.alt);d.sens=Math.random()<.5?-1:1;d.ra=Math.atan2(d.z-hc.y,d.x-hc.x);d.iw=0;d.idle=0}continue}
       d.idle=0;if(d.st!=='ronde')continue;
-      const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go';continue}
+      const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go';h.mv=(h.mv||0)+1;continue}
       d.rt-=dt;if(d.rt<=0||S.atk&&S.atk.ph!=='fini'){d.st='back';d.task=[];continue}
-      d.ra+=dt*RONDE.v/d.rr*d.sens;const tx=hc.x+Math.cos(d.ra)*d.rr,tz=hc.y+Math.sin(d.ra)*d.rr,ty=d.alt+Math.sin(d.ra*2+d.id)*.5,k=Math.min(1,dt*1.4);
+      d.ra+=dt*RONDE.v/d.rr*d.sens;const tx=hc.x+Math.cos(d.ra)*d.rr,tz=hc.y+Math.sin(d.ra)*d.rr,ty=d.alt+Math.sin(d.ra*2+d.id)*.5,k=auDessus(d,h,hc)?Math.min(1,dt*1.4):0;
       d.x+=(tx-d.x)*k;d.z+=(tz-d.z)*k;d.y+=(ty-d.y)*Math.min(1,dt*.9);d.yaw=Math.atan2(Math.cos(d.ra)*d.sens,-Math.sin(d.ra)*d.sens)}
     f(dt)})(cdStep);
   step=(f=>function(dt){f(dt);if(!S.paused&&!S.over&&S.gh)tourStep(dt)})(step);
@@ -97,7 +97,7 @@ if(window.FUSEE){
     for(const[r,n]of Object.entries(H2.cost))S.st[r]-=n;b.niv=2;S.ver++;sfx('pose');
     for(const d of S.cd)if(d.h===b.id&&d.st==='dock'){const p=padPos(b,d.pad);d.x=p.x;d.y=p.y;d.z=p.z}
     const c=ctr(b);if(FZHOOK.T)for(let k=0;k<18;k++)FZHOOK.spawn(true,c.x+(Math.random()-.5)*6,1+Math.random()*4,c.y+(Math.random()-.5)*6,{vy:1.4,life:.8,s0:.6,s1:.1,op:.9,col:0x9ae6ff});
-    toast('Hangar II : le hangar monte d\'un étage, 3 drones de plus sortent des baies.','ok')}
+    toast('Hangar II : trois rangées de casiers et trois aires de plus, 3 drones en renfort.','ok')}
   {const r0=RINSP.depot;RINSP.depot=(b,L)=>{let h=r0?r0(b,L):'';h=L('Niveau',(b.niv||1)>=2?'Hangar II':'Hangar I')+h;
     if((b.niv||1)<2){if(S.tech.hangar2)h+=`<div class="acts" style="margin-top:8px"><button id="h2B" class="on">Améliorer en hangar II · ${Object.entries(H2.cost).map(([r,n])=>icoHTML(r)+' '+n).join(' ')}</button></div>`;
       else h+='<div class="tip">La recherche <b>Hangar II</b> permet de l\'améliorer sur place : 6 drones.</div>'}return h}}

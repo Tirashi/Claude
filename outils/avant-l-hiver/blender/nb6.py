@@ -4645,7 +4645,93 @@ def n_hangar_bloc(niv=1):
         for a in ((4, q, '+x'), (-4, q, '-x'), (q, 4, '+z'), (q, -4, '-z')): bouche(a[0], a[1], a[2], True, 1.2, None)
 
 
+def n_hangar(niv=1):
+    """hangar à drones (8 × 8), détaillé. Les huit trappes amènent les pièces -> elles arrivent en caisses par le sas d'entrée (+x) -> le transtockeur les range dans les casiers
+       -> il en ressort une et la pousse dans le monte-charge (-x) -> les drones la prennent sur les aires. Niveau I : trois aires sur la terrasse avant ; niveau II : trois niveaux
+       de casiers de plus et trois aires de plus sur le toit arrière. Vides : TranslH (glisse en x), NacelleH (en y), FourcheH (en z), CaisseM0..2, StockH1..4 (remplissage)"""
+    PAL.update(caiO=('#e08a3a', .7, 0), caiB=('#4f8fc4', .7, 0), caiJ=('#e3bb48', .7, 0), caiV=('#6fa36a', .7, 0), caiS=('#e9e4d6', .8, 0), lampeH=('#fff3d6', .4, 0, '#ffe2a8', 1.6)); B = socleC(7.86, 7.86); C, F, N, A, J, M = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune', 'bleu'; lot = _lotM; pi = math.pi
+    px, x0, y0, py, zr, z, ya, xi, xo = [HG[k] for k in ('px', 'x0', 'y0', 'py', 'zr', 'z', 'ya', 'xi', 'xo')]; nl = 4 if niv == 1 else 7; X = lambda i: x0 + i * px; Y = lambda k: y0 + k * py
+    za, zb, W = .75, -.82, 2.8; h1 = 1.66; h2 = y0 + nl * py + .22           # bords de l'allée, demi-largeur ; hauteur de la terrasse, du corps arrière
+    # A. terrasse avant, corps arrière (creusé pour les casiers), murets aux deux bouts de l'allée
+    box(2 * W, h1 - B, W - za, 0, B, (W + za) / 2, C, .05, 'terrasse'); box(2 * W + .06, .1, W - za + .06, 0, h1 - .15, (W + za) / 2, M, 0, 'bandeT'); box(2 * W - .3, .04, W - za - .3, 0, h1 - .01, (W + za) / 2, N, .01, 'solT')
+    zf = zr - .24; box(2 * W, h2 - B, W + zf, 0, B, (zf - W) / 2, C, .05, 'corpsA'); xr = X(8) - px / 2 + .03
+    for a, b in ((-W + .025, x0 - px / 2 - .03), (xr, W - .025)): box(b - a, h2 - B - .21, zb - zf + .1, (a + b) / 2, B, (zf + zb) / 2 - .05, C, .03, 'montantC')
+    box(2 * W, .22, zb - zf + .1, 0, h2 - .22, (zf + zb) / 2 - .05, C, .03, 'linteau'); box(2 * W + .06, .1, W + zb + .06, 0, h2 - .34, (zb - W) / 2, M, 0, 'bandeA'); box(2 * W - .3, .04, W + zb - .3, 0, h2 - .01, (zb - W) / 2, N, .01, 'solA')
+    if niv > 1: box(2 * W + .06, .1, W + zf + .03, 0, 2.38, (zf - W) / 2 - .03, M, 0, 'bandeA2')
+    # B. casiers : fond sombre, montants, tablettes ; les caisses en quatre groupes, montrés selon le stock
+    box(8 * px, h2 - B - .22, .03, X(3.5), B, zf + .02, 'noir', 0, 'fondC')
+    for i in range(9): box(.04, nl * py + .12, .4, X(i) - px / 2, y0 - .12, zr + .02, A, 0, 'montantR')
+    for i in range(9):                                                         # une cornière par montant et par niveau : la fourche passe entre deux
+        for k in range(nl): box(.15 if 0 < i < 8 else .11, .035, .38, X(i) - px / 2 + (.03 if i == 0 else -.03 if i == 8 else 0), Y(k) - .045, zr + .02, A, 0, 'corniere')
+    box(8 * px, y0 - .14 - B, .4, X(3.5), B, zr + .02, N, 0, 'socleR')
+    cai = lambda x, yb, zc, m, nom: [box(.35, .26, .31, x, yb, zc, m, 0, nom), box(.37, .045, .33, x, yb + .255, zc, m, 0, nom), box(.13, .09, .012, x + .07, yb + .1, zc + .157, 'caiS', 0, nom)]
+    R = random.Random(5); G4 = [[], [], [], []]; cs = [(i, k) for k in range(nl) for i in range(8) if (i, k) not in HG['vides'][niv]]; R.shuffle(cs)
+    for n, (i, k) in enumerate(cs[:int(len(cs) * .86)]): G4[n % 4].extend(cai(X(i), Y(k) - .01, zr + .02, ('caiO', 'caiB', 'caiJ', 'caiV')[R.randrange(4)], 'caisseR'))
+    for n, L in enumerate(G4): lot(L, vide('StockH%d' % (n + 1), 0, 0, 0), 'stock')
+    # C. allée : sol, rails
+    box(2 * W - .06, .06, za - zb + .02, 0, B - .01, (za + zb) / 2, N, 0, 'solAllee'); [box(3.9, .06, .06, .05, B + .04, z + v, A, 0, 'railT') for v in (.18, .48)]
+    # D. transtockeur : chariot et mât, nacelle, fourche (pose de base : devant le sas d'entrée)
+    hm = h2 - .1; t = vide('TranslH', xi, B, z); lot([box(.62, .14, .5, xi, B + .11, z + .33, J, .02, 'chariotT'), box(.08, hm - B - .2, .1, xi - .16, B + .2, z + .42, J, .01, 'matT'), box(.08, hm - B - .2, .1, xi + .16, B + .2, z + .42, J, .01, 'matT'), box(.5, .14, .2, xi, hm - .05, z + .42, N, .02, 'teteT'), box(.18, .24, .2, xi, B + .25, z + .46, N, .01, 'treuilT'), cyl(.07, .2, xi - .1, B + .56, z + .46, 'bleu', 12, 0, 'moteurT', 'x'), box(.014, hm - B - .7, .014, xi - .04, B + .6, z + .4, 'noir', 0, 'cableT'), box(.014, hm - B - .7, .014, xi + .04, B + .6, z + .4, 'noir', 0, 'cableT'),
+         *[cyl(.055, .05, xi + q, B + .115, z + v - .025, N, 12, 0, 'galetT', 'z') for q in (-.22, .22) for v in (.18, .48)], *[box(.26, .04, .06, xi, B + .95 + k * .62, z + .43, J, 0, 'entretoiseT') for k in range(int((hm - B - 1.) / .62) + 1)], box(.04, .06, .14, xi, B + .3, z + .61, 'orange', 0, 'frotteurT')], t, 'transl')
+    n = vide('NacelleH', xi, ya, z); lot([box(.5, .06, .46, xi, ya - .12, z + .04, N, .01, 'plateauN'), box(.5, .34, .06, xi, ya - .12, z + .31, 'orange', .01, 'dosN'), *[box(.05, .4, .07, xi + q, ya - .15, z + .355, N, 0, 'patinN') for q in (-.16, .16)], *[box(.03, .05, .36, xi + q, ya - .06, z - .0, N, 0, 'glissiereN') for q in (-.19, .19)]], n, 'nacelle'); enfant(n, t)
+    f = vide('FourcheH', xi, ya, z); lot([box(.26, .03, .42, xi, ya - .058, z - .02, A, 0, 'fourche')], f, 'fourcheP'); enfant(f, n)
+    for i, m in enumerate(('caiO', 'caiB', 'caiJ')): a, k = HG['vides'][niv][i]; v = vide('CaisseM%d' % i, X(a), Y(k) + .015, zr + .02); lot(cai(X(a), Y(k) - .01, zr + .02, m, 'caisseM'), v, 'caisseMo')
+    # E. sas d'entrée (+x) et monte-charge (-x), rideaux noirs, tables à rouleaux
+    for s, x, w, hh in ((1, 2.45, .7, 1.78), (-1, -2.4, .8, h2 + .35)):
+        xf = x - s * w / 2; zz = z; box(w, hh - 1.42, 1.1, x, 1.42, z + .12, C, .03, 'hautS'); box(w, ya - .2 - B, 1.1, x, B, z + .12, C, .02, 'basS'); [box(w, 1.5 - ya + .2, d, x, ya - .22, v, C, .02, 'joueS') for v, d in ((z - .345, .17), (z + .455, .43))]
+        box(.1, 1.54 - ya, .4, x + s * (w / 2 - .06), ya - .21, z - .02, C, 0, 'fondS')
+        for k in range(4): box(.02, .66, .108, xf + s * (.02 + .004 * (k % 2)), ya - .2, z - .17 + k * .113, 'noir', 0, 'rideauS')
+        box(w + .04, .09, 1.14, x, hh - .22, z + .12, 'orange' if s < 0 else 'vert', 0, 'bandeS'); box(.1, .07, .44, xf - s * .05, ya - .16, z, A, 0, 'seuilS')
+    # F. monte-charge : porte vers la terrasse (et vers le toit arrière au niveau II), vigie, antenne
+    box(.6, .56, .03, -2.4, h1 + .03, z + .68, N, 0, 'cadreM'); box(.5, .06, .3, -2.4, h1 + .02, z + .82, J, 0, 'seuilM')
+    if niv > 1: box(.56, .32, .03, -2.4, h2 + .02, z - .44, N, 0, 'cadreM')
+    yt = h2 + .35; box(.66, .34, .8, -2.4, yt, z + .12, N, .03, 'vigie'); box(.68, .16, .82, -2.4, yt + .1, z + .12, 'cyan', 0, 'vitreV'); box(.8, .06, .94, -2.4, yt + .34, z + .12, C, .02, 'toitV'); cyl(.02, .7, -2.55, yt + .4, z - .1, N, 8, 0, 'antenne'); sphere(.05, -2.55, yt + 1.12, z - .1, 'rouge', 8, 6, 'feuA')
+    # G. aires des drones : disque, cercle lumineux, borne de recharge
+    P = [(x, h1 + .03, 1.8) for x in (-1.85, 0, 1.85)] + ([(x, h2 + .03, -1.86) for x in (-1.85, 0, 1.85)] if niv > 1 else [])
+    for x, y, v in P: cyl(.8, .05, x, y, v, F, 32, 0, 'aire'); tore(.7, .025, x, y + .05, v, 'cyan', 32, 5, 'cercleA'); [box(.07, .012, .42, x + q, y + .045, v, M, 0, 'lettreH') for q in (-.13, .13)]; box(.2, .012, .07, x, y + .045, v, M, 0, 'lettreH')
+    # H. les huit trappes
+    for q in (-1.5, 1.5):
+        for a in ((4, q, '+x'), (-4, q, '-x'), (q, 4, '+z'), (q, -4, '-z')): bouche(a[0], a[1], a[2], True, 1.2, None)
+    # I. détails. Casiers : sabots orange au pied des montants, lampes sous le linteau
+    [box(.07, .16, .05, X(i) - px / 2, B + .02, zr + .245, 'orange', 0, 'sabotR') for i in range(9)]
+    for q in (-1.2, 0, 1.2): box(.7, .03, .08, q, h2 - .245, zb - .02, 'lampeH', 0, 'lampeR')
+    # allée du robot : butoirs en bout de rails, rail d'alimentation, barrières aux deux bouts (personne n'entre quand il roule)
+    for q, v in ((1.99, 1), (-1.93, -1)): box(.08, .16, .42, q, B + .05, z + .33, J, 0, 'butoirT')
+    box(3.8, .05, .03, .05, B + .31, za - .03, 'orange', 0, 'railCourant'); [box(.05, .1, .05, q, B + .285, za - .012, N, 0, 'isolateur') for q in (-1.7, -.55, .6, 1.75)]
+    for q in (-2.72, 2.72): [box(.045, .5, .045, q, B, v, J, 0, 'poteauB') for v in (-.78, -.5)]; [box(.03, .035, .3, q, B + v, -.64, J, 0, 'lisseB') for v in (.22, .44)]
+    # sas d'entrée : porte de visite et sa poignée ; monte-charge : deux battants, feu vert, joints de panneaux
+    box(.03, .5, .4, 2.805, B + .16, z + .2, F, .01, 'porteVisite'); box(.03, .1, .03, 2.83, B + .4, z + .33, N, 0, 'poigneeV'); [box(.03, .05, .06, 2.815, B + v, z + .02, N, 0, 'gondV') for v in (.24, .52)]
+    [box(.25, .48, .03, -2.4 + q, h1 + .05, z + .69, A, 0, 'battantM') for q in (-.13, .13)]; box(.12, .05, .04, -2.4, h1 + .62, z + .685, 'vert', 0, 'feuM')
+    if niv > 1: [box(.25, .26, .03, -2.4 + q, h2 + .04, z - .45, A, 0, 'battantM') for q in (-.13, .13)]
+    for v in [.9 + .62 * k for k in range(1, int((h2 - .9) / .62) + 1)]: box(.012, .014, 1.08, -2.802, v, z + .12, N, 0, 'detJointM')
+    cai(-2.4, h1 + .08, z + .87, 'caiB', 'caisseP')                              # la caisse qui vient de monter, prête pour un drone
+    # vigie des drones : montants, projecteur
+    for q in (-.33, .33): [box(.05, .2, .05, -2.4 + q, yt + .08, z + v, N, 0, 'montantV') for v in (-.28, .12, .52)]
+    [box(.05, .2, .05, -2.4, yt + .08, z + v, N, 0, 'montantV') for v in (-.28, .52)]; cyl(.045, .05, -2.55, yt + .4, z - .1, N, 10, 0, 'piedA')
+    # J. aires : bornes de recharge entre deux aires, câble vers chacune, balises
+    for x, y, v in P: [cyl(.03, .05, x + .74 * math.cos(a), y + .03, v + .74 * math.sin(a), 'orange', 8, 0, 'balise') for a in (pi / 4, 3 * pi / 4, 5 * pi / 4, 7 * pi / 4)]
+    for yq, v, s in [(h1 + .03, 2.42, 1)] + ([(h2 + .03, -2.48, -1)] if niv > 1 else []):
+        for q in (-.925, .925):
+            box(.2, .34, .14, q, yq - .005, v, F, .015, 'borneR'); box(.12, .1, .02, q, yq + .19, v - s * .075, 'vert', 0, 'ecranR'); box(.22, .03, .16, q, yq + .335, v, N, 0, 'capR')
+            for d in (-1, 1): tube(arrondi([(q + d * .08, yq + .06, v), (q + d * .22, yq + .06, v), (q + d * .3, yq + .03, v - s * .16)], .06), .018, 'noir', 'cableR')
+    # K. rambarde de la terrasse (trois côtés), échelle et trappe du toit arrière, grilles d'aération
+    garde_corps([(-2.7, .86), (-2.7, 2.7), (2.7, 2.7), (2.7, .86)], h1 - .015, .28, N, .014)
+    echelleN(0, -2.8, B, h2, '-z')
+    if niv == 1:
+        box(.6, .09, .55, 0, h2 + .02, -2.3, F, .015, 'trappeT'); box(.2, .035, .05, 0, h2 + .11, -2.12, J, 0, 'poigneeT')
+        for q in (-1.6, 1.6): grille_toit(q, h2 + .02, -1.85, 1.1, .8, 6)
+    # L. murs : joints, porte du personnel, boulons des socles ; sol : dalles, bandes de danger devant les trappes
+    for q in (-2.45, -.55, .55, 2.45): box(.014, h1 - B - .3, .012, q, B + .06, 2.802, N, 0, 'detJoint'); box(.014, h2 - B - .5, .012, q, B + .06, -2.802, N, 0, 'detJoint')
+    for q in (-1, 1):
+        box(.012, h1 - B - .3, .014, q * 2.802, B + .06, 2.4, N, 0, 'detJoint')
+    if niv > 1: [box(4.8, .014, .012, 0, v, -2.802, N, 0, 'detJoint') for v in (1.9, 3.2)]
+    box(.5, .82, .04, 0, B, 2.81, N, .01, 'cadrePorte'); box(.4, .74, .04, 0, B + .02, 2.825, F, .01, 'portePers'); box(.03, .1, .03, .13, B + .36, 2.855, J, 0, 'poigneeP'); box(.62, .04, .22, 0, B + .9, 2.9, N, .005, 'auventP'); box(.3, .02, .06, 0, B + .885, 2.9, 'lampeH', 0, 'lampeP')
+    dalles(7.4, 7.4, B); q = 3.6
+    for a, b in (((-.7, q), (.7, q)), ((q, -.7), (q, .7)), ((-q, -.7), (-q, .7)), ((-.7, -q), (.7, -q))): hachures(a, b, .12, B + .006)
+
+
 MODELES = {
+    'hangar': (n_hangar, dict(taille=2048, relief=True)), 'hangar2': (lambda: n_hangar(2), dict(taille=2048, relief=True)),
     'hangar-bloc': (n_hangar_bloc, dict(taille=1024)), 'hangar2-bloc': (lambda: n_hangar_bloc(2), dict(taille=1024)),
     'forestiere': (n_forestiere, dict(taille=2048, relief=True)),
     'forestiere-bloc': (n_forestiere_bloc, dict(taille=1024)),

@@ -351,7 +351,7 @@ function accept(t,it,m){
     // le fusionneur prend chaque entrée à son tour : une ligne pleine n'affame plus les autres
     if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
     t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
-  if(t.k==='depot'){S.st[it]+=1;cnt(S.recu||(S.recu={}),it);fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
+  if(t.k==='depot'){S.st[it]+=1;t.mv=(t.mv||0)+1;/* fait bouger le transtockeur du hangar */cnt(S.recu||(S.recu={}),it);fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
   if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : la munition continue vers la sortie
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);

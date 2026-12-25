@@ -233,6 +233,23 @@ if(window.FUSEE){
       if(!V.GrueF||!V.Billot2)return r;const a0=r.anim;let tc=((b.x||0)*7+(b.y||0)*13)%9.6,w=0;poseF(V,tc);
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;poseF(V,tc);V.LameF.rotation.x-=dt*14*w}}})}}
 
+  // hangars (25/12) : les casiers se remplissent selon le stock commun, partagé entre les hangars ; le transtockeur fait un tour (9 s, même mouvement
+  // que HANGAR dans la vitrine) quand une pièce entre ou quand un drone part (b.mv, compté dans sim.js, fusee.js et drones.js), puis revient au sas
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),SEUIL=[40,300,800,2000];
+    const poseH=(V,t)=>{const N=((Math.floor(t/9)%3)+3)%3,u=((t%9)+9)%9,s=(a,b)=>{const x=Math.max(0,Math.min(1,(u-a)/(b-a)));return x*x*(3-2*x)},C=[0,1,2].map(i=>V['CaisseM'+i]),A=C[N].userData.p0,B=C[(N+1)%3].userData.p0,xi=1.75,xo=-1.65,ya=.95,z=.02;
+      const x=xi+(A.x-xi)*s(.7,2.1)+(B.x-A.x)*s(3.5,4.6)+(xo-B.x)*s(5.8,7)+(xi-xo)*s(7.6,8.9),y=ya+(A.y-ya)*s(.7,2.1)+(B.y-A.y)*s(3.5,4.6)+(ya-B.y)*s(5.8,7)+.03*s(.7,2.1)-.06*s(2.8,3)+.06*s(5.1,5.3)-.03*s(5.8,7),f=(A.z-z)*(s(2.2,2.8)-s(3,3.5)+s(4.6,5.1)-s(5.3,5.8));
+      V.TranslH.position.x=V.TranslH.userData.p0.x+x-xi;V.NacelleH.position.y=V.NacelleH.userData.p0.y+y-ya;V.FourcheH.position.z=V.FourcheH.userData.p0.z+f;for(const c of C)c.position.copy(c.userData.p0);
+      if(u<3)C[N].position.set(x+.7*(1-s(0,.7)),u>2.2?Math.max(y,A.y):y,z+f);const c=C[(N+1)%3];if(u>7.55)c.position.set(xo-.75,ya,z);else if(u>5.1)c.position.set(x-.75*s(7,7.5),u<5.8?Math.max(y,B.y):y,z+f)};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='depot')return r;const V={};
+      g.traverse(n=>{if(/^(TranslH|NacelleH|FourcheH|CaisseM[012]|StockH[1-4])$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      if(!V.TranslH||!V.CaisseM2)return r;const a0=r.anim;let tc=0,on=false,vu=b.mv||0,ts=0,nv=-1;
+      const range=()=>{let s=0,h=0;for(const q in S.st)s+=S.st[q]||0;for(const q of S.b)if(q.k==='depot')h++;s/=h||1;
+        let n=SEUIL.filter(q=>s>=q).length;if(nv>n&&s>SEUIL[nv-1]*.9)n=nv;/* pas de va-et-vient autour d'un seuil */if(n===nv)return;nv=n;for(let i=1;i<5;i++)if(V['StockH'+i])V['StockH'+i].visible=i<=n};
+      poseH(V,0);range();
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if((ts+=dt)>.5){ts=0;range()}if(!dt)return;
+        if(!on){if((b.mv||0)===vu)return;on=true;vu=b.mv}
+        const n=Math.floor(tc/9);tc+=dt;if(Math.floor(tc/9)>n){if((b.mv||0)===vu){on=false;tc=(n+1)*9%27}else vu=b.mv}poseH(V,tc)}})}}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}

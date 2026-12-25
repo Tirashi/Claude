@@ -114,19 +114,21 @@ function nextTask(d,hc){let best=null,bd=1e9;
 function taskPt(g){if(g.ab)return{x:g.x+.5,z:g.y+.5,y:5.4};if(g.rep){const c=ctr(g.b);return{x:c.x,z:c.y,y:(g.b.k==='wind'?7.6:g.b.k==='gen'?7:5)+.8}}
   return{x:g.x+g.fw/2,z:g.y+g.fh/2,y:fzPetit(g.k)?(PW[g.k]?PW[g.k].top+1.3:1.9):(GH_H[g.k]||4)+1.7}}
 const buildT=g=>fzPetit(g.k)?DRN.belt:clamp(.5+.04*g.fw*g.fh,.6,2.6);
+// un drone qui part d'une aire monte au-dessus des casiers et de la tour avant d'avancer (25/12)
+const auDessus=(d,h,hc)=>Math.max(Math.abs(d.x-hc.x),Math.abs(d.z-hc.y))>3.4||d.y>((h.niv||1)>=2?5.2:3.7);
 function cdStep(dt){
   for(const d of S.cd){if(d.st==='ronde')continue;// au repos, en l'air (drones.js)
     const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
     const suite=()=>{d.ti++;if(d.ti<d.task.length){d.st='go';return}if(d.load){d.task=[];d.st='back';return}const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}else{d.task=[];d.st='back'}};
-    if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}continue}
+    if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go';h.mv=(h.mv||0)+1}continue}
     if(d.st==='back'){const p=padPos(h,d.pad),dx=p.x-d.x,dz=p.z-d.z,L=Math.hypot(dx,dz),v=DRN.v*dt;d.y+=((L<2.5?p.y:DRN.alt)-d.y)*Math.min(1,dt*3);
-      if(L<=v){d.x=p.x;d.z=p.z;if(Math.abs(d.y-p.y)<.12){d.y=p.y;d.st='dock';if(d.load){S.st.bois+=d.load;S.ev.push({r:'bois',id:h.id});d.load=0}}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}
+      if(L<=v){d.x=p.x;d.z=p.z;if(Math.abs(d.y-p.y)<.12){d.y=p.y;d.st='dock';if(d.load){S.st.bois+=d.load;h.mv=(h.mv||0)+1;S.ev.push({r:'bois',id:h.id});d.load=0}}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}
       if(L>3&&!d.load){const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}}continue}
     const g=d.task[d.ti];
     if(!g||g.gone||(g.ab&&!g.c.cut)||(g.rep&&(!S.b.includes(g.b)||g.b.hp>=hpMax(g.b)))){if(g&&g.rep&&g.b)g.b.rep=null;suite();continue}
     if(g.rep&&fzDanger(d.x,d.z)){g.b.rep=null;d.task=[];d.st='back';continue}
     const tp=taskPt(g),dx=tp.x-d.x,dz=tp.z-d.z,L=Math.hypot(dx,dz);
-    if(d.st==='go'){const v=DRN.v*dt;d.y+=((L<4?tp.y:Math.max(DRN.alt,tp.y))-d.y)*Math.min(1,dt*3.5);
+    if(d.st==='go'){const mt=L>1&&!auDessus(d,h,hc),v=mt?0:DRN.v*dt;d.y+=((L<4&&!mt?tp.y:Math.max(DRN.alt,tp.y))-d.y)*Math.min(1,dt*3.5);
       if(L<=v){d.x=tp.x;d.z=tp.z;if(Math.abs(d.y-tp.y)<.5){d.st='work';d.t=0;if(g.gh)g.st='bat'}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}continue}
     // au travail
     d.wk=true;d.y+=(tp.y-d.y)*Math.min(1,dt*4);

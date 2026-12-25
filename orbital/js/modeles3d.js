@@ -4,8 +4,8 @@
    Repère des modèles : +x devant, y en haut, 1 case = 1 unité, origine au centre de l'emprise (le même que le jeu). */
 const B3D_K={drill:'foreuse',saw:'forestiere',smelter:'fonderie',cim:'cimenterie',asm1:'assembleuse1',asm:'assembleuse',wind:'eolienne',gen:'centrale',
   pole:'poteau',hv:'pylone',depot:'hangar',stock:'stockage',canon:'canon',nid:'basechasseurs',port:'port',site:'site',merge:'fusionneur',split:'separateur',cross:'passage'};
-// les aires des drones sur le toit du hangar Blender (semifutur.hangar : aires à ±1,3, toit à 2,82, aire épaisse de 5 cm)
-if(window.B3D&&B3D.ok){PADS.splice(0,3,[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3]);ROOFY=2.87}
+// les aires des drones sur le toit du hangar Blender (nb6.n_hangar : trois aires sur la terrasse avant)
+if(window.B3D&&B3D.ok){PADS.splice(0,3,[-1.85,1.8],[0,1.8],[1.85,1.8]);ROOFY=1.78}
 const B3DM={
   enCours:null,
   // copie d'un modèle ; matériaux propres pour ce qui clignote ou change de lueur
