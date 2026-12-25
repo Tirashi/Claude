@@ -17,7 +17,7 @@ Ludo.fiche({
       for (const k of ["ranges", "panier", "attrapes"]) n[k] = Math.max(v(a[k]), v(m[k]));
       for (const k of ["hotte", "remontes", "petit"]){ const f = Math.max(v((a.fins || {})[k]), v((m.fins || {})[k])); if (f) n.fins[k] = f;
         for (const t of [k + 1, k + 4]){ const l = [v((a.temps || {})[t]), v((m.temps || {})[t])].filter(Boolean); if (l.length) n.temps[t] = Math.min(...l); } }
-      n.ors = [...new Set([m.ors, a.ors].flatMap(l => Array.isArray(l) ? l : []).filter(x => typeof x === "string" && /^[a-z]{3,8}$/.test(x)))].slice(0, 12);
+      const ors = [...new Set([m.ors, a.ors].flatMap(l => Array.isArray(l) ? l : []).filter(x => typeof x === "string" && /^[a-z]{3,8}$/.test(x)))].slice(0, 12); if (ors.length) n.ors = ors;
       const plat = o => ["ranges", "panier", "attrapes"].map(k => v(o[k])).concat(sum(o.fins), sum(o.temps), (o.ors || []).length).join();
       if (plat(n) !== plat(m)){ writeKey("atelier.carnet", n); done.push("L'atelier en pagaille : carnet"); }
     }}
