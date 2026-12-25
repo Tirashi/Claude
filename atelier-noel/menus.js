@@ -49,7 +49,7 @@ function ecranMenus(e) {
 }
 /* la dernière partie gardée, proposée dès l'accueil */
 function reprise() { const k = Sauve.derniere(), b = $('b-reprise'); b.hidden = !k; if (!k) return; const p = Sauve.partie(k); b.innerHTML = `<b>Reprendre</b><small>${REGLES[k].t}, ${p.poses} jouets sur ${p.total}</small>`; b.onclick = () => lancerPartie(k, true); }
-addEventListener('keydown', e => { if (etat !== 'titre' || e.defaultPrevented) return; if (e.code === 'Escape') { reculer(); return; } const d = { ArrowDown: 1, ArrowUp: -1 }[e.code]; if (!d || /INPUT|SELECT/.test(document.activeElement.tagName)) return; const l = [...document.querySelectorAll($('reglages').hidden ? '.page:not([hidden]) button:not([hidden]), .page:not([hidden]) a' : '#reglages button')].filter(b => b.offsetParent), i = l.indexOf(document.activeElement); if (l.length) { e.preventDefault(); l[(i + d + l.length) % l.length].focus(); } });
+addEventListener('keydown', e => { if (etat !== 'titre' || e.defaultPrevented) return; if (e.code === 'Escape') { reculer(); return; } const d = { ArrowDown: 1, ArrowUp: -1 }[e.code]; if (!d || /INPUT|SELECT/.test(document.activeElement.tagName)) return; const l = [...document.querySelectorAll(!$('commandes').hidden ? '#commandes button' : $('reglages').hidden ? '.page:not([hidden]) button:not([hidden]), .page:not([hidden]) a' : '#reglages button')].filter(b => b.offsetParent), i = l.indexOf(document.activeElement); if (l.length) { e.preventDefault(); l[(i + d + l.length) % l.length].focus(); } });
 
 /* ---------- jouer à plusieurs : la page et le salon suivent Net ---------- */
 let presents = new Set();

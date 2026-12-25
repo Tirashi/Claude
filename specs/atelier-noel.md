@@ -72,6 +72,11 @@ Demandes de l'utilisateur : séparer la tenue, le vrai bonnet du pack à la plac
 - **Traîneau** : la luge Kenney agrandie laisse place à un vrai traîneau (coque courbe, dorures, patins en volute, banquette, lanternes) ; les rennes (Kenney) ont tapis de selle, sangle, collier à grelots et rênes. La luge à ranger reste celle de Kenney.
 - Pas touchée : la clairière.
 
+## Session 10 (25/12, v241) : commandes dans les paramètres, tutoriel
+- Demande de l'utilisateur : retirer la liste des commandes en bas à droite et la mettre dans un menu des paramètres ; petit tutoriel rapide (se déplacer, tourner la caméra, ramasser, lancer, ranger), à faire une seule fois mais accessible depuis l'accueil.
+- **Commandes** : fenêtre ouverte par le bouton « Commandes » des Paramètres (accueil et pause), liste du clavier et de la souris ou liste des gestes au doigt selon l'appareil. Plus aucune aide permanente à l'écran, ni sur PC ni sur téléphone.
+- **Tutoriel** (`tuto.js`, `Tuto`) : une pièce presque vide, trois jouets, cinq étapes à faire vraiment, étoiles sur ce qu'il faut toucher, « Passer » (Entrée). Il s'ouvre avant la toute première partie solo puis la partie demandée commence ; il ne s'impose pas à qui a déjà rangé des jouets, ni à plusieurs (une ligne indique alors où sont les commandes). Fait ou passé : `atelier.tuto`. Rien de ce qu'on y fait n'est gardé (compteurs remis, partie en cours intacte).
+
 ## Session 7 (25/12, v238) : le jouet doré
 Fichier `atelier-noel/or.js`.
 - **Un par partie**, dans les trois modes : il tombe pendant que les jouets se déversent, donc les suivants l'enfouissent. Dans la maison, la pièce est tirée au sort. On tire d'abord parmi ceux qui manquent à la vitrine. De près (moins de 5 m), des éclats montent du tas au-dessus de lui.

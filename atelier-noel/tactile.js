@@ -63,7 +63,6 @@ const Tactile = (() => {
 
   /* ---------- les doigts ---------- */
   document.body.insertAdjacentHTML('beforeend', `<div id="tact" hidden><div id="t-croix"><i></i></div><div id="t-rond"></div><div id="t-ips">Mesure…</div>
-    <div id="t-aide"><p><b>Pouce gauche</b>Fais-le glisser pour marcher, plus loin pour courir</p><p><b>Pouce droit</b>Fais-le glisser pour regarder<br>Touche un jouet : le prendre<br>Touche son casier : le ranger<br>Garde le doigt posé : en prendre plusieurs</p></div>
     <button id="t-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button>
     <div id="t-pouv">${POUV.map((p, i) => `<button data-i="${i}" hidden><svg viewBox="0 0 24 24"><path d="${['M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM9.500 18.500a2.500 2.500 0 0 0 5 0z', 'M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0zM5 5.500h5v2H5zM14 5.500h5v2h-5z', 'M4 13h4v4h8v-4h4v8H4zM10.500 3h3v6H17l-5 5.500L7 9h3.500z'][i]}"/></svg><span>${p.n}</span><b></b></button>`).join('')}</div>
     <button id="t-lancer"><svg viewBox="0 0 24 24"><path d="M3 20C4 11 9 6 15 6V2.500L22 8l-7 5.500V10C10 10 6 13 3 20z"/></svg><span>Lancer</span></button><button id="t-saut"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v8H9v-8H4z"/></svg><span>Sauter</span></button></div>
@@ -81,7 +80,7 @@ const Tactile = (() => {
     const gauche = e.clientX < innerWidth * .42 && !croix; const d = { gauche, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), bouge: false }; doigts.set(e.pointerId, d); if (gauche) croix = { d, a: 0, m: 0 };
   });
   T.addEventListener('pointermove', e => {
-    const d = doigts.get(e.pointerId); if (!d || d.saut || etat !== 'jeu') return; const mx = e.clientX - d.x, my = e.clientY - d.y, dx = e.clientX - d.x0, dy = e.clientY - d.y0; d.x = e.clientX; d.y = e.clientY; if (!d.bouge && Math.hypot(dx, dy) > 9) { d.bouge = true; $('t-aide').classList.add(d.gauche ? 'g' : 'd'); }
+    const d = doigts.get(e.pointerId); if (!d || d.saut || etat !== 'jeu') return; const mx = e.clientX - d.x, my = e.clientY - d.y, dx = e.clientX - d.x0, dy = e.clientY - d.y0; d.x = e.clientX; d.y = e.clientY; if (!d.bouge && Math.hypot(dx, dy) > 9) { d.bouge = true; }
     if (d.prend) { doigt = { x: d.x, y: d.y }; return; }   // doigt posé puis promené : on ramasse en balayant
     if (d.gauche) { const l = Math.hypot(dx, dy); if (d.bouge) { croix.a = Math.atan2(-dx, -dy); croix.m = l < 7 ? 0 : Math.min(2, l / RAY); poserCroix(d.x0, d.y0, dx, dy); if (l > RAY * 2.2) { const k = 1 - RAY * 2.2 / l; d.x0 += dx * k; d.y0 += dy * k; } } }
     else if (d.bouge) { const k = .0056 * souris; J.yaw -= mx * k; J.pitch = borne(J.pitch - my * k, -1.5, 1.5); }
@@ -117,7 +116,8 @@ const Tactile = (() => {
   };
   capturer = () => { repli = false; };
   const lancer0 = lancerPartie;
-  lancerPartie = (k, r) => { plein(); lancer0(k, r); $('t-aide').className = ''; $('t-aide').hidden = r; Object.assign(bilan, { t: 0, n: 0, bas: 999, longues: 0 }); };
+  lancerPartie = (k, r) => { plein(); lancer0(k, r); Object.assign(bilan, { t: 0, n: 0, bas: 999, longues: 0 }); };
+  const tuto0 = Tuto.lancer; Tuto.lancer = f => { plein(); tuto0(f); };
   function plein() { const d = document.documentElement; if (window.ESSAI || document.fullscreenElement || !d.requestFullscreen) return; try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); }).catch(() => {}); } catch (e) { /* refusé ici */ } }
   for (const [i, e] of [['b-heberger', 'click'], ['f-code', 'submit']]) $(i).addEventListener(e, plein);   // un invité ne passe pas par lancerPartie
   let debout = 0; addEventListener('resize', () => { clearTimeout(debout); if (innerHeight > innerWidth) debout = setTimeout(() => { if (etat === 'jeu' && innerHeight > innerWidth) pause(); }, 900); else reposCroix(); });   // le passage en plein écran précède la rotation : on lui laisse le temps
