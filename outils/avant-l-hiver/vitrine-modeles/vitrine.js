@@ -207,6 +207,10 @@ $('bEns').onclick=()=>{ens=!ens;montre()};$('bTour').onclick=()=>{O.auto=!O.auto
 $('bJour').onclick=()=>{soir=!soir;$('bJour').textContent=soir?'Soir':'Jour';lumiere()};
 $('bRelief').onclick=()=>{reliefOn=!reliefOn;majRelief()};
 addEventListener('keydown',e=>{if(e.key==='Escape')liste(false);if(e.target.id==='cherche')return;if(e.key==='ArrowRight')$('suiv').click();if(e.key==='ArrowLeft')$('prec').click()});
+// la zone d'ombre du soleil entoure tout ce qui est montré : ce qui en dépasse a une ombre coupée (retour du 26/12)
+function ombres(bb){
+  const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=r*.0025;
+  const cc=bb.getCenter(new T.Vector3());sun.position.set(cc.x+r*1.2,r*2,cc.z+r*.9);sun.target.position.copy(cc);}
 function lumiere(){if(soir){hemi.color.set(0x8fa6d8);hemi.groundColor.set(0x3a3040);hemi.intensity=.55;sun.color.set(0xffa860);sun.intensity=1.5;ren.toneMappingExposure=.9}
   else{hemi.color.set(0xd4e6ff);hemi.groundColor.set(0x6a5a40);hemi.intensity=.95;sun.color.set(0xfff1dc);sun.intensity=2.6;ren.toneMappingExposure=1}
   courant.traverse(o=>{if(o.isMesh&&o.material.emissive&&o.material.emissiveIntensity>0){o.material.userData.e0=o.material.userData.e0||o.material.emissiveIntensity;o.material.emissiveIntensity=o.material.userData.e0*(soir?1.6:1)}})}
@@ -235,7 +239,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     if(/^(poteau|pylone)(-bloc)?$/.test(ids[i])&&!ens)Promise.resolve().then(()=>{if(tok!==jeton)return;// une ligne de trois, câbles tendus entre les isolateurs (nb6.PO6)
       const hv=ids[i][1]==='y',D=hv?13:8,y=hv?6.42:4.12,z=hv?1.05:.42,sag=hv?1.1:.7,P=[],k=[-1,1].map(q=>{const c=o.clone(true);c.position.set(q*D,0,0);return c});k.forEach(c=>o.add(c));
       for(const q of[-1,1])for(const r of[-1,1])for(let n=0;n<14;n++)for(const f of[n/14,(n+1)/14])P.push(q*D*f,y-Math.sin(f*Math.PI)*sag,r*z);
-      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));o.add(new T.LineSegments(g,new T.LineBasicMaterial({color:0x22262b})))});
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));o.add(new T.LineSegments(g,new T.LineBasicMaterial({color:0x22262b})));courant.updateMatrixWorld(true);ombres(new T.Box3().setFromObject(courant))});
     let VT=null;if(ids[i]==='tourlog')Promise.all([charge('cargo'),charge('cargo')]).then(cs=>{if(!cs[0]||!cs[1]||tok!==jeton)return;if(!VT)VT=TOUR.prep(o);[0,1].forEach(n=>{const k=cs[n].clone(true),K=VT['cargo'+n]={o:k,c:null};k.position.set(-30,3.55,0);k.traverse(q=>{if(q.name==='Conteneur')K.c=q});
       for(const g of[k,VT['ContT'+n]])g.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set('#c4743e').convertSRGBToLinear()}});o.add(k)})}).catch(()=>{});
     boites.push(new T.Box3().setFromObject(o));
@@ -298,8 +302,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
   if(ens){objs.forEach(([o,id])=>{const it=c.l.find(q=>q[0]===id),el=document.createElement('div');el.className='etq';el.textContent=it[1];document.body.appendChild(el);ETQ.push({el,o})})}
   courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);
   const w=ens?0:+((it[2].match(/^(\d+)/)||[])[1]||0),h=ens?0:+((it[2].match(/× (\d+)/)||[])[1]||0);poseGrille(w,h);
-  const r=Math.max(8,bb.getSize(new T.Vector3()).length());sun.shadow.camera.left=sun.shadow.camera.bottom=-r;sun.shadow.camera.right=sun.shadow.camera.top=r;sun.shadow.camera.far=r*6;sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=r*.0025;
-  const cc=bb.getCenter(new T.Vector3());sun.position.set(cc.x+r*1.2,r*2,cc.z+r*.9);sun.target.position.copy(cc);
+  ombres(bb);
   $('bLancer').style.display=TIR.cap&&!ens?'':'none';
   lumiere()}
 
