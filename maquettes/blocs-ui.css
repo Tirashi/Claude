@@ -90,6 +90,9 @@
 .touches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;margin-bottom:10px;font-size:16px;font-weight:600}.touches .t{min-width:36px}
 #menu>div{background:#fff8e4;color:#6d3a2d;border:4px solid #8a4a3a;border-radius:26px;box-shadow:inset 0 -7px 0 #f1cfae,0 8px 0 #0003}
 
+/* l'invite : la touche au-dessus de ce avec quoi on peut agir ; au doigt, on peut la toucher */
+#invite{position:fixed;left:0;top:0;z-index:2;display:flex;align-items:center;gap:6px;min-height:44px;padding:3px 13px 3px 6px;background:#ffc53a;color:#5a2d22;border:3px solid #8a4a3a;border-radius:16px;box-shadow:0 3px 0 #0003;font-size:17px;line-height:1;white-space:nowrap;will-change:transform}#invite[hidden]{display:none}
+#invite b{font-weight:800}#invite svg{width:34px;height:34px;fill:#5a2d22;flex:none}#invite .accent{fill:#c8372d}.pc #invite{pointer-events:none}
 /* les habitants : leur bulle, qu'on peut toucher pour lui parler */
 .bulle{position:fixed;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;min-height:44px;justify-content:center;padding:5px 12px;background:#fff8e4;color:#6d3a2d;border:3px solid #8a4a3a;border-radius:18px;font-weight:800;font-size:17px;line-height:1.2;will-change:transform}.bulle[hidden]{display:none}
 .bulle::after{content:"";position:absolute;left:50%;bottom:-11px;width:15px;height:15px;margin-left:-8px;background:#fff8e4;border:solid #8a4a3a;border-width:0 3px 3px 0;transform:rotate(45deg)}

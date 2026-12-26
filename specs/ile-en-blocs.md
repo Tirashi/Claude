@@ -98,13 +98,18 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Pas encore : ils ne se parlent pas, se traversent s'ils se croisent, et Gaspard ne mange pas la cuisine de Basile.
 
 ### Fabriquer à l'établi (26/12, même lien, à essayer)
-- **Établi** de KayKit (Prototype Bits), deux cases de large, dans le sac de départ ; bouton jaune « Créer », F ou clic. Il ne se casse pas, il se ramasse depuis son panneau. `maquettes/blocs-etabli.js` : `RECETTES` et `PIOCHES`.
+- **Établi** de menuisier de KayKit (Mystery Monthly, Helpers ; celui de Prototype Bits portait des pistolets en jouet, retiré), deux cases de large, dans le sac de départ ; bouton jaune « Créer », F ou clic. Il ne se casse pas, il se ramasse depuis son panneau. `maquettes/blocs-etabli.js` : `RECETTES` et `PIOCHES`.
 - **Quatre onglets** : outils, blocs, meubles, lumières (23 recettes, quantités à équilibrer). Un toucher = une fabrication ; chaque carte montre ce qu'on a et ce qu'il faut.
 - **Il se sert dans le sac, puis dans les coffres à moins de dix pas** : le minerai rapporté par Gaspard sert donc directement.
 - **Pioches** de cuivre (×1,5), d'argent (×2) et d'or (tout en un coup) ; la meilleure remplace l'autre, en main et dans la barre. Les plats et la pioche du joueur n'accélèrent pas Gaspard.
 - **Atelier** : dixième pièce reconnue (établi et un rangement).
 - Le sac gagne une rangée de 9 quand il est plein (avant, au-delà de 44 sortes, un objet devenait invisible).
 - Pas encore : recettes à débloquer, réduction du sac de départ (il reste bien garni pour les essais).
+
+### La touche au-dessus de l'objet (26/12, même lien, à essayer)
+- Devant un habitant, un établi, une marmite, un coffre ou un lit la nuit, une **étiquette jaune** montre la touche et l'action (Parler, Créer, Cuisiner, Prendre, Ouvrir, Dormir). `maquettes/blocs-invite.js`.
+- Elle suit la même cible que le bouton jaune et la touche F : si elle se montre, l'action marche. Sur PC elle montre **F** devant soi, ou le **clic droit** sur ce que désigne la souris ; au téléphone, un doigt, et on peut toucher l'étiquette elle-même.
+- **F** interagit maintenant aussi en première personne. Quand un habitant a une bulle, l'étiquette se place au-dessus ; elle disparaît pendant qu'il parle et en mode construction.
 
 ### Le jour et la nuit (26/12, même lien, à essayer)
 - `maquettes/blocs-jour.js` : `heure` de 0 (lever) à 1, nuit de 0,62 à 0,97 ; journée de 8 min dont près de 3 de nuit (temps d'essai ; menu Pause : 4, 8, 20 min ou arrêtée ; « Passer à la nuit / au matin » avance l'heure en accéléré).
