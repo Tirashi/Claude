@@ -132,8 +132,9 @@ const FE = .07, FP = new Float32Array(26), FK = new Uint8Array(13);
 function fond(f, x, y, z, lx, lz, masque, c) {
   const d = DIR[f], ax = f >> 1, a = (ax + 1) % 3, b = (ax + 2) % 3; let n = 0, trou = false; const pt = (u, v, k) => { FP[n * 2] = u; FP[n * 2 + 1] = v; FK[n++] = k; };
   for (const k of [0, 1, 3, 2]) {
-    const p = k & 1, q = k >> 1, ba = masque >> (a * 2 + 1 - p) & 1, bb = masque >> (b * 2 + 1 - q) & 1, v = [x, y, z], sp = p ? FE : -FE, sq = q ? FE : -FE; v[a] += p ? 1 : -1; v[b] += q ? 1 : -1;
-    if (ba || bb || plein(v[0], v[1], v[2])) pt(p + (ba ? -sp : sp), q + (bb ? -sq : sq), k);
+    const p = k & 1, q = k >> 1, v = [x, y, z], va = [x + d[0], y + d[1], z + d[2]], vb = va.slice(), sp = p ? FE : -FE, sq = q ? FE : -FE; v[a] += p ? 1 : -1; v[b] += q ? 1 : -1; va[a] += p ? 1 : -1; vb[b] += q ? 1 : -1;
+    const ba = masque >> (a * 2 + 1 - p) & 1 && !plein(va[0], va[1], va[2]), bb = masque >> (b * 2 + 1 - q) & 1 && !plein(vb[0], vb[1], vb[2]);   // deux blocs qui ne se touchent que par une arête : la plaque la dépasse aussi
+    if (ba || bb || plein(v[0], v[1], v[2]) || plein(v[0] + d[0], v[1] + d[1], v[2] + d[2])) pt(p + (ba ? -sp : sp), q + (bb ? -sq : sq), k);
     else { trou = true; const l = [[p - sp, q + sq], [p - sp, q - sq], [p + sp, q - sq]]; if (k === 0 || k === 3) l.reverse(); for (const [u, w] of l) pt(u, w, k); }
   }
   const d0 = nv, o = f * 4, pose = (u, v, s, w) => { const p = [0, 0, 0]; p[ax] = f & 1 ? FE : 1 - FE; p[a] = u; p[b] = v; sommet(lx + p[0], y + p[1], lz + p[2], d[0] * 127, d[1] * 127, d[2] * 127, c[0] * .62, c[1] * .62, c[2] * .62, s, w * .6); };
@@ -153,7 +154,8 @@ function fabriquer(m, detail) {
       if (!masque) continue; }
     for (let f = 0; f < 6; f++) if (masque >> f & 1) coins(x, y, z, f);
     teinter(t, x, y, z); let fin = detail === 2 || b.p; if (detail === 1 && !fin) { let c = 0; for (let f = 0; f < 6; f++) if (masque >> f & 1) { const d = DIR[f]; c = Math.max(c, lumS(x + d[0], y + d[1], z + d[2])); } fin = c > 6; }   // les grottes ne sont détaillées que si l'on est dessous
-    if (fin && !b.p) for (let f = 0; f < 6; f++) if (masque >> f & 1) fond(f, x, y, z, lx, lz, tranche ? masque | 4 : masque, f === 2 ? b.l4[0] : b.l4[3]);
+    /* la plaque continue sous les blocs simplifiés qui touchent des blocs détaillés (paroi de grotte, bord de morceau) : sinon un jour s'ouvre à la limite */
+    if (!b.p && (fin || detail || lx === 0 || lz === 0 || lx === C - 1 || lz === C - 1)) for (let f = 0; f < 6; f++) if (masque >> f & 1) fond(f, x, y, z, lx, lz, tranche ? masque | 4 : masque, f === 2 ? b.l4[0] : b.l4[3]);
     if (fin) {
       const G = gabarit(b, b.t ? Math.floor(h3(x, y, z) * 4) : 0, b.p ? 63 : masque), d0 = nv; if (nv + G.nb > MAXV || ni + G.i.length > bi.length) break;
       let fs = 0, ff = 0, nf = 0; if (b.p && masque !== 63) { for (let f = 0; f < 6; f++) if (masque >> f & 1) { fs += coinS[f * 4]; ff += coinF[f * 4]; nf++; } fs /= nf; ff /= nf; }

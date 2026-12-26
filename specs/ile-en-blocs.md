@@ -65,6 +65,7 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 
 ### Joints entre les blocs et touches dessinées (26/12, même lien)
 - « Il y a un jour entre certains blocs » : les faces cachées ne sont pas dessinées, et une plaque sombre en retrait ferme les joints. Elle dépassait sur les arêtes, le rebord de la terre labourée laissait passer la vue, et le haut des murs coupés (sous un toit, en grotte) était ouvert. Refait dans `fond()` et la « tranche » de `fabriquer`.
+- Suite (capture à l'entrée de la grotte) : le jour s'ouvrait à la limite entre blocs détaillés et parois simplifiées du fond ; la plaque continue maintenant sous les blocs simplifiés des morceaux proches et sur le bord de tous les morceaux, et ferme aussi les blocs qui ne se touchent que par une arête. Mesure : comparer, rayon par rayon, l'image à la grille des blocs (53 000 pixels fautifs → 9 000 sur 112 vues de grottes, il reste des liserés d'un pixel). Fabriquer tous les morceaux prend environ 10 % de plus.
 - Mesure : rendre les blocs avec leurs faces arrière en magenta ; tout pixel magenta est un trou. Sur 24 vues d'un chantier d'essai, environ dix fois moins ; restent surtout des liserés d'un pixel.
 - **Touches de Kenney** (Input Prompts, CC0) : légende PC et menu Pause (gestes sur téléphone), la légende change avec le panneau ouvert. `maquettes/blocs-touches.js`, fabriqué par `outils/blocs-maquette/touches.py`.
 
