@@ -210,6 +210,8 @@ Un palier s'ouvre quand la phase précédente de l'ascenseur est livrée. La sta
 - une pièce transparente ou à `renderOrder` non nul est dessinée seule, comme avant ; `groupeDessins(false)` dans la console revient à l'ancien dessin, pour comparer ;
 - `R.shadowMap.render` est emballé : les ombres prennent toutes les pièces, l'image seulement les visibles.
 
+**Sons (26/12, à choisir)** : [banc d'écoute](https://claude.ai/artifact/VUQRPnrPNBH6h6hAPrnsWV) (`maquettes/usine-3d-sons.html`, fait par `outils/usine-sons/fabriquer.py`) : 16 usages, quelques candidats chacun (packs CC0 et sons fabriqués par le navigateur), une démonstration de 40 s avec les choix, un récapitulatif à renvoyer. Rien dans le jeu avant les choix de l'utilisateur. Prévu : le bruit de l'usine suit le zoom, l'alerte et la mise en route ne se répètent pas, trois volumes à part (bruitages, usine et île, musique).
+
 **Three.js r188 (étudié le 26/12, écarté pour l'instant)** : modules seulement, plus de version réduite fournie, couleurs et lumières à re-régler, aucun gain de vitesse d'office ; WebGPU signalé plus lent avec beaucoup d'objets. À reconsidérer pour l'orbite si un effet le demande.
 
 **Parties d'essai (23/12, demande de l'utilisateur : pouvoir tester un palier sans tout refaire)** : menu Échap, onglet **Essais** (`essais11.js`). Une partie d'essai a **sa propre sauvegarde** (`usine11.essai`, mode gardé dans `sessionStorage` `usine11.mode`) : la vraie partie (`usine11.partie`) n'est jamais écrite pendant ce temps ; un bandeau « Partie d'essai » reste affiché avec le retour.

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Rallumer le ciel : les sons</title>
+<meta name="claude:search" content="Banc d'écoute des sons du jeu d'usine « Rallumer le ciel ». On écoute plusieurs sons par action du jeu, on en choisit un, puis une démonstration joue tous les choix ensemble sur une vue de l'usine. Un récapitulatif se copie.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e0bd,#171b26);--ink:light-dark(#1b2030,#eef0f6);--doux:light-dark(#55543f,#a9b0c4);--pan:light-dark(#fbf7e6,#222838);--bord:light-dark(#cfc394,#39415a);--or:light-dark(#8a5a00,#f6c445);--choix:#f6c445}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+header{position:relative;background:#161a24;color:#fff}
+header img{display:block;width:100%;height:min(56vh,560px);object-fit:cover;object-position:50% 45%}
+.titre{padding:22px max(20px,calc(50vw - 600px));display:grid;gap:14px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px}
+.titre p{margin:0;color:#c3c9da;max-width:64ch}
+#dit{position:absolute;left:50%;top:min(44vh,440px);transform:translateX(-50%);background:#161a24f0;color:#fff;font-size:22px;font-weight:600;padding:10px 22px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .2s}
+#dit.la{opacity:1}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #4aa3ff;outline-offset:2px}
+.gros{background:var(--choix);color:#1b1608;border:0;border-radius:10px;font-weight:700;font-size:19px;padding:14px 24px;min-height:52px}
+main{max-width:1240px;margin:0 auto;padding:26px 20px;display:grid;gap:30px}
+h2{font-size:26px;line-height:1.1;margin:0 0 12px}
+.vol{display:flex;flex-wrap:wrap;gap:10px 28px}.vol label{display:flex;align-items:center;gap:10px;min-height:44px}.vol input{accent-color:#d99a12;width:150px}
+.act{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:8px 24px;padding:14px 0;border-top:1px solid var(--bord)}
+.act b{display:block;font-size:19px;line-height:1.25}.act span{color:var(--doux);font-size:15px}
+.liste{display:flex;flex-wrap:wrap;gap:8px;align-content:start}
+.son{background:var(--pan);border:2px solid var(--bord);border-radius:9px;padding:8px 14px;min-height:46px;font-weight:600}
+.son[aria-pressed=true]{background:var(--choix);border-color:var(--choix);color:#1b1608}
+.son i{font-style:normal;font-weight:400;font-size:14px;opacity:.75}
+pre{background:var(--pan);border-radius:9px;padding:16px;white-space:pre-wrap;font:16px/1.6 inherit;font-family:inherit;margin:0 0 12px}
+@media(max-width:700px){.titre,.act{grid-template-columns:minmax(0,1fr)}#dit{font-size:17px;padding:8px 14px}}
+@media(prefers-reduced-motion:reduce){#dit{transition:none}}
+</style></head><body>
+<header><img src="vue.jpg" alt="L'usine du jeu vue de haut"><div id="dit" aria-live="polite"></div>
+<div class="titre"><div><h1>Les sons de Rallumer le ciel</h1><p>Un clic joue un son et le choisit. Mes propositions sont déjà choisies : écoute d'abord la démonstration, puis change ce qui ne te plaît pas.</p></div><button class="gros" id="demo">Écouter la démonstration</button></div></header>
+<main><div class="vol" id="vol"></div><div id="tout"></div>
+<section><h2>Tes choix</h2><pre id="recap"></pre><button class="gros" id="copier">Copier mes choix</button></section></main>
+<script>
+{
+const D=/*SONS*/{};
+const el=i=>document.getElementById(i);
+// ------------------------------------------------ la table de mélange
+let ac=null,sortie,bus={},salle;const VOL={bruit:80,fond:55,musique:45};
+function audio(){if(ac)return ac;ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.connect(ac.destination);sortie=c;
+ const n=ac.sampleRate*1.8|0,b=ac.createBuffer(2,n,ac.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let p=0;for(let i=0;i<n;i++){p=p*.6+(Math.random()*2-1)*(1-i/n)**3*.4;d[i]=p;}}
+ salle=ac.createConvolver();salle.buffer=b;salle.connect(c);for(const k in VOL){bus[k]=ac.createGain();bus[k].gain.value=(VOL[k]/100)**1.5*1.4;bus[k].connect(c);const e=ac.createGain();e.gain.value=k=='fond'?0:.25;bus[k].connect(e);e.connect(salle);}return ac;}
+const tampons={};
+function lit(n){return tampons[n]||(tampons[n]=audio().decodeAudioData(Uint8Array.from(atob(D[n]),c=>c.charCodeAt(0)).buffer).then(b=>{if(!n.startsWith('b_'))return b;
+  // une boucle : sa fin est fondue dans son début, pour qu'on n'entende pas la couture
+  const f=Math.min(.35,b.duration/4)*b.sampleRate|0,L=b.length-f,q=ac.createBuffer(1,L,b.sampleRate),x=b.getChannelData(0),y=q.getChannelData(0);for(let i=0;i<L;i++)y[i]=i<f?x[i]*Math.sqrt(i/f)+x[L+i]*Math.sqrt(1-i/f):x[i];return q;}));}
+function fichier(n,o,t,v,haut){lit(n).then(b=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=haut||1;g.gain.value=v==null?1:v;s.connect(g);g.connect(o);s.start(Math.max(ac.currentTime,t));});}
+// ------------------------------------------------ les sons fabriqués
+function note(o,t,f,d,v,p){p=p||{};const s=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();s.type=p.type||'sine';s.frequency.setValueAtTime(f,t);if(p.vers)s.frequency.exponentialRampToValueAtTime(p.vers,t+d);l.type='lowpass';l.frequency.value=p.filtre||6000;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(p.a||.01));if(p.tient)g.gain.setValueAtTime(v,t+d*p.tient);g.gain.exponentialRampToValueAtTime(.0004,t+d);s.connect(l);l.connect(g);g.connect(o);s.start(t);s.stop(t+d+.05);return s;}
+let BR;const bruitBlanc=()=>{if(!BR){const n=ac.sampleRate*4;BR=ac.createBuffer(1,n,ac.sampleRate);const d=BR.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}const s=ac.createBufferSource();s.buffer=BR;s.loop=true;return s;};
+function souffle(o,t,d,v,f0,f1,type,a){const s=bruitBlanc(),l=ac.createBiquadFilter(),g=ac.createGain();l.type=type||'lowpass';l.frequency.setValueAtTime(f0,t);l.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(a||.02));g.gain.exponentialRampToValueAtTime(.0004,t+d);s.connect(l);l.connect(g);g.connect(o);s.start(t);s.stop(t+d+.05);}
+const accord=(o,t,F,d,v,e,p)=>F.forEach((f,i)=>note(o,t+i*e,f,d,v,p));
+const SYN={
+ lance:(o,t)=>{note(o,t,55,1.3,.3,{type:'sawtooth',vers:165,filtre:500,a:.25,tient:.6});souffle(o,t+.1,1.2,.12,300,1500,'bandpass',.4);},
+ trois:(o,t)=>accord(o,t,[392,493.9,587.3],.9,.13,.11,{type:'triangle',filtre:2600}),
+ corne:(o,t)=>{for(const [f,v] of [[98,.2],[147,.13],[196.7,.08]])note(o,t,f,1.9,v,{type:'sawtooth',filtre:620,a:.16,tient:.75});},
+ corne2:(o,t)=>{for(const q of [0,.75])for(const [f,v] of [[131,.18],[165,.12]])note(o,t+q,f,q?1.2:.55,v,{type:'sawtooth',filtre:700,a:.08,tient:.8});},
+ phaseA:(o,t)=>{note(o,t,49,2.6,.4,{a:.02});accord(o,t+.05,[196,293.7,392,493.9,587.3],2.8,.1,.14,{type:'triangle',filtre:2400,a:.05});},
+ phaseB:(o,t)=>{souffle(o,t,1,.12,200,3500,'bandpass',.8);accord(o,t+.85,[130.8,196,261.6,329.6,392],2.6,.13,0,{type:'triangle',filtre:1800,a:.03});note(o,t+.85,65.4,2.2,.35);},
+ panne:(o,t)=>{note(o,t,190,.9,.22,{type:'sawtooth',vers:42,filtre:700,tient:.5});},
+ sonde:(o,t)=>{note(o,t,659.3,.22,.14,{type:'triangle'});note(o,t+.24,523.3,.42,.14,{type:'triangle'});},
+ decolle:(o,t)=>{note(o,t,46,4.5,.4,{vers:30,a:.3,tient:.5});souffle(o,t,5,.55,250,900,'lowpass',.5);souffle(o,t+.3,4.5,.12,1500,700,'bandpass',.9);}};
+// une ambiance qui dure : rend de quoi l'arrêter
+function continu(n,o){const a=audio(),g=a.createGain(),L=[];let vif=true,min=0;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(1,a.currentTime+1.2);g.connect(o);
+ const vent=(f,v,per)=>{const s=bruitBlanc(),l=a.createBiquadFilter(),q=a.createGain(),m=a.createOscillator(),p=a.createGain();l.type='lowpass';l.frequency.value=f;q.gain.value=v;m.frequency.value=1/per;p.gain.value=v*.75;m.connect(p);p.connect(q.gain);s.connect(l);l.connect(q);q.connect(g);s.start(0,Math.random()*3);m.start();L.push(s,m);};
+ if(D[n])lit(n).then(b=>{if(!vif)return;const s=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);s.start();L.push(s);});
+ else if(n=='ronron'){for(const [f,v] of [[50,.2],[100.4,.09],[150.8,.035]]){const s=a.createOscillator(),q=a.createGain();s.frequency.value=f;q.gain.value=v;s.connect(q);q.connect(g);s.start();L.push(s);}vent(420,.09,5);}
+ else if(n=='mer'){vent(520,.16,8);vent(1500,.028,11);}
+ else if(n=='vent'){vent(300,.2,13);vent(700,.05,7);}
+ else if(n=='nappe'||n=='piano'){const A=n=='nappe'?[[110,164.8,220,261.6,329.6],[87.3,130.8,220,261.6,349.2],[130.8,196,246.9,293.7,392],[98,146.8,196,246.9,293.7]]:[[146.8,220,293.7,370],[123.5,185,246.9,293.7],[98,196,246.9,293.7],[110,220,277.2,329.6]];let i=0,t=a.currentTime+.1;const d=n=='nappe'?9:6.4;
+  const suite=()=>{while(vif&&t<a.currentTime+3){const F=A[i++%4];if(n=='nappe')F.forEach((f,j)=>{note(g,t+j*.3,f,d+3,.055,{type:'triangle',filtre:900,a:3,tient:.6});note(g,t+j*.3,f*1.004,d+3,.035,{a:3,tient:.6});});
+    else{note(g,t,F[0]/2,d,.16,{a:.02});for(let k=0;k<8;k++)if(k<4||Math.random()<.65){const f=F[(k*3+i)%4]*(k%3==1?2:1);note(g,t+k*d/8+Math.random()*.03,f,2.6,.1*(.7+Math.random()*.3),{type:'triangle',filtre:1300});}}t+=d;}};suite();min=setInterval(suite,500);}
+ return ()=>{vif=false;clearInterval(min);const t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.6);setTimeout(()=>{for(const s of L)try{s.stop();}catch(e){}g.disconnect();},800);};}
+const AUSSI={fusee_1:(o,t)=>note(o,t,42,3.5,.35,{vers:30,a:.1,tient:.4}),fusee_2:(o,t)=>note(o,t,42,3.5,.35,{vers:30,a:.1,tient:.4})};
+function joue(n,t,v,h){if(!n||n=='rien')return;const a=audio();t=Math.max(a.currentTime+.01,t||0);if(D[n]){fichier(n,bus.bruit,t,v,h);if(AUSSI[n])AUSSI[n](bus.bruit,t);}else SYN[n](bus.bruit,t);}
+// ------------------------------------------------ les actions du jeu : [clé, nom, quand, [[son, description]…], proposé, genre]
+const G=[['Construire',[
+ ['clic','Clic dans un menu','Boutons, onglets, choix d\'un bâtiment',[['select_001','Net et court'],['click_002','Petit clic'],['tick_004','Tic'],['switch_006','Interrupteur'],['back_002','Sourd']]],
+ ['pose','Poser un plan','Un bâtiment ou un bras',[['drop_004','Goutte grave'],['drop_002','Goutte'],['wood_hit_05','Bois plein'],['switch_007','Verrou'],['wood_close_02','Boîte fermée']]],
+ ['tapis','Tracer un tapis','À chaque case, donc très discret',[['drop_001','Goutte courte'],['tick_002','Grain'],['click_004','Clic sec'],['wood_hit_07','Bois léger']]],
+ ['bati','Bâtiment terminé','Le drone pose la dernière pièce',[['metal_sheet_05','Tôle courte'],['hammer_01','Marteau'],['impactMetal_004','Métal étouffé'],['metal_close_01','Porte de métal'],['metal_hit_03','Métal frappé']]],
+ ['demolir','Démolir','',[['metal_sheet_03','Tôle pliée'],['metal_falling_02','Métal qui tombe'],['wood_falling_04','Planches'],['impactMetal_000','Choc sourd'],['minimize_006','Note qui descend']]],
+ ['refus','Impossible ici','Place prise, matériel manquant',[['error_006','Buzz grave'],['error_004','Bref'],['error_005','Double sourd'],['error_008','Râpeux'],['minimize_008','Note douce']]]]],
+['Faire tourner l\'usine',[
+ ['demarre','Première mise en route','Une machine produit sa première pièce',[['vapeur_2','Jet de vapeur'],['vapeur_4','Autre jet'],['lance','Moteur qui se lance'],['maximize_006','Note qui monte'],['forceField_002','Champ électrique']]],
+ ['alerte','Le courant manque','Une fois, pas en boucle',[['panne','Moteur qui cale'],['sonde','Deux notes'],['alarm_02','Alarme'],['error_005','Double sourd']]],
+ ['navire','Le navire accoste','Le port, contrats',[['corne','Corne grave'],['corne2','Deux coups de corne'],['sifflet_1','Sifflet à vapeur'],['sifflet_2','Autre sifflet']]]]],
+['Avancer',[
+ ['recherche','Recherche terminée','',[['question_003','Deux notes claires'],['confirmation_004','Carillon'],['question_001','Trois notes'],['maximize_009','Une note']]],
+ ['objectif','Objectif atteint','',[['trois','Accord doux'],['confirmation_002','Confirmation claire'],['confirmation_001','Confirmation grave']]],
+ ['fusee','Décollage','La sonde et les satellites',[['fusee_1','Réacteur grondant'],['fusee_2','Réacteur plus clair'],['fusee_3','Moteur lourd'],['decolle','Grondement de fond']]],
+ ['phase','Phase livrée','Le grand moment, rare',[['phaseA','Accord qui se déploie'],['phaseB','Montée puis accord']]]]],
+['Ce qu\'on entend tout le temps',[
+ ['usine','Bruit de l\'usine','Monte quand on s\'approche, s\'éteint de loin',[['b_generateur','Générateur'],['b_machine8','Machines A'],['b_machine11','Machines B'],['b_vapeur','Moteur à vapeur'],['b_grave','Grave et lointain'],['ronron','Ronronnement'],['rien','Aucun']],'','fond'],
+ ['nature','Bruit de l\'île','S\'entend surtout de loin',[['mer','Mer et vent'],['vent','Vent seul'],['rien','Aucun']],'','fond'],
+ ['musique','Musique','Réglable à part, coupable',[['nappe','Nappe lente'],['piano','Notes feutrées'],['rien','Aucune']],'','musique']]]];
+const ACT=G.flatMap(g=>g[1]),CLE='usine3d.sons.banc';let choix={};for(const a of ACT)choix[a[0]]=a[3][0][0];
+try{const c=JSON.parse(localStorage.getItem(CLE)||'{}');for(const a of ACT)if(a[3].some(s=>s[0]==c[a[0]]))choix[a[0]]=c[a[0]];}catch(e){}
+el('tout').innerHTML=G.map(([t,L])=>`<section><h2>${t}</h2>${L.map(a=>`<div class="act"><div><b>${a[1]}</b><span>${a[2]}</span></div><div class="liste">${a[3].map((s,i)=>`<button class="son" id="s-${a[0]}-${i}" data-a="${a[0]}" data-s="${s[0]}">${s[1]}${i?'':' <i>proposé</i>'}</button>`).join('')}</div></div>`).join('')}<br></section>`).join('');
+const nomDe=(a,s)=>a[3].find(q=>q[0]==s)[1];
+function maj(){for(const b of document.querySelectorAll('.son'))b.setAttribute('aria-pressed',choix[b.dataset.a]==b.dataset.s);el('recap').textContent=ACT.map(a=>`${a[1]} : ${nomDe(a,choix[a[0]])} (${choix[a[0]]})`).join('\n');try{localStorage.setItem(CLE,JSON.stringify(choix));}catch(e){}}
+let essai=null,finEssai=0;function tais(){if(essai){essai();essai=null;}clearTimeout(finEssai);}
+el('tout').addEventListener('click',e=>{const b=e.target.closest('.son');if(!b)return;audio().resume();const a=ACT.find(q=>q[0]==b.dataset.a);choix[a[0]]=b.dataset.s;maj();tais();
+ if(a[5]){if(enDemo){fondDemo(a[0]);return;}if(b.dataset.s!='rien'){essai=continu(b.dataset.s,bus[a[5]]);finEssai=setTimeout(tais,a[5]=='musique'?20000:9000);}}
+ else if(a[0]=='tapis')for(let i=0;i<6;i++)joue(b.dataset.s,ac.currentTime+.02+i*.09,.6,.96+Math.random()*.08);else joue(b.dataset.s);});
+el('vol').innerHTML=[['bruit','Bruitages'],['fond','Usine et île'],['musique','Musique']].map(([k,n])=>`<label>${n}<input type="range" id="v-${k}" min="0" max="100" value="${VOL[k]}"></label>`).join('');
+for(const k in VOL)el('v-'+k).oninput=e=>{VOL[k]=+e.target.value;if(ac)bus[k].gain.setTargetAtTime((VOL[k]/100)**1.5*1.4,ac.currentTime,.05);};
+// ------------------------------------------------ la démonstration : une petite histoire de 40 secondes
+let enDemo=false,minuteries=[],fonds={};
+function fondDemo(k){if(fonds[k])fonds[k]();fonds[k]=null;const a=ACT.find(q=>q[0]==k);if(choix[k]!='rien')fonds[k]=continu(choix[k],bus[a[5]]);}
+function arrete(){enDemo=false;minuteries.forEach(clearTimeout);minuteries=[];for(const k in fonds)if(fonds[k])fonds[k]();fonds={};el('demo').textContent='Écouter la démonstration';el('dit').className='';}
+const HIST=[[1,'','L\'île, la mer, l\'usine qui tourne'],[4,'clic','On ouvre un menu'],[4.6,'clic',''],[5.6,'pose','On pose une fonderie'],[7.2,'tapis','On trace un tapis'],[9.6,'refus','La place est prise'],[11.4,'bati','Le drone termine la fonderie'],[12.6,'demarre','Première pièce'],[15,'recherche','Recherche terminée'],[17.4,'demolir','On démolit un vieux tapis'],[19.4,'navire','Le navire accoste'],[22.4,'alerte','Le courant manque'],[24.6,'objectif','Objectif atteint'],[27,'fusee','Décollage de la sonde'],[33,'phase','Phase livrée']];
+el('demo').onclick=()=>{audio().resume();if(enDemo)return arrete();tais();enDemo=true;el('demo').textContent='Arrêter';window.scrollTo({top:0,behavior:'smooth'});
+ for(const k of ['usine','nature','musique'])fondDemo(k);
+ for(const [t,k,m] of HIST)minuteries.push(setTimeout(()=>{if(m){el('dit').textContent=m;el('dit').className='la';}if(k=='tapis')for(let i=0;i<14;i++)joue(choix.tapis,ac.currentTime+.02+i*.1,.6,.96+Math.random()*.08);else if(k)joue(choix[k]);},t*1000));
+ minuteries.push(setTimeout(arrete,40000));};
+el('copier').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(el('recap').textContent);}catch(e){ok=false;const s=getSelection();s.selectAllChildren(el('recap'));}el('copier').textContent=ok?'Copié, colle-le dans la conversation':'Sélectionné : fais Ctrl + C';setTimeout(()=>el('copier').textContent='Copier mes choix',4000);};
+maj();window.__banc={ACT,D,SYN,lit,audio,continu};
+}
+</script></body></html>
