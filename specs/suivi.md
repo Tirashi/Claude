@@ -547,3 +547,7 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 
 ## 19/11 — Archipel (branche rapatriée sur main le 23/12)
 - **19/11 — Archipel, maquettes 1 à 3** : jeu de colons en hexagones ; maquette 1 (bois, pixel 16 bits, encre), maquette 2 (diorama KayKit, carte vivante) refusée, maquette 3 en pixel de Terres franches, **direction A (hexagones nets) validée** ; décisions et règles de la version 1 ([cdc](archipel.md)).
+
+## 26/12 — Essai : un personnage 3D fait par script
+- Point de départ : un post qui conseille 8 dépôts pour faire des personnages avec Claude. Retenu : **Blender 5.3** (`python3.13 -m venv` puis `pip install bpy==5.3.1`, sans écran) et la méthode des Blender Skills (EL4CTEO, MIT ; lus, rien de copié). Écartés : three.quarks (demande Three.js r182, on est en r128), Camera Shakify (vidéo seulement).
+- `outils/essai-personnage/allumeur.py <dossier> trois,dos,tete 1080 32` : pièces en anneaux, un seul maillage de 10 000 triangles pesé sur 25 os, pose par cinématique inverse, rendu Cycles. À juger ; reste : couleurs à cuire dans une texture, animation, export glTF et essai sur le téléphone.
