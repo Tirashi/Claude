@@ -3,6 +3,7 @@
 ## 26/12 : vérification locale allégée
 - `outils/verifications.js` lançait 20 simulateurs l'un après l'autre (près de 3 minutes de calcul). Demande de l'utilisateur : en local, seulement ceux des jeux modifiés depuis le dernier push (~5 s sans jeu modifié) ; tout, quatre à la fois (~1 min), dans la CI, avec `--tout` ou si un fichier partagé change.
 
+- 26/12 : meubles, portes et neuf pièces reconnues (carnet, bannière) ; argent qui clignotait corrigé ; à essayer sur le téléphone.
 ## 25/12 : Île en blocs, maquette 1
 - 26/12 : poser en marchant (bouton tenu), murs d'un ou deux blocs de haut ; à essayer sur le téléphone.
 - Petit Minecraft avec KayKit Block Bits : [maquette jouable](https://claude.ai/artifact/7h6aWhn63PBuqw4dowP63Z), première personne ou diorama au choix ([cdc](ile-en-blocs.md)).
