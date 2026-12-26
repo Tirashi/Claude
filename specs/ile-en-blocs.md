@@ -78,6 +78,8 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Menu Pause : « Bâtir une maison vide (essai) », pour tester les meubles sans monter les murs. Le sac de départ contient des meubles (provisoire : plus tard, à fabriquer).
 - Code : `maquettes/blocs-pieces.js` (`TYPES`, `explorer`, `verifierPieces`, `tourDe`). Un meuble de deux cases = sa case plus une « suite » (`suites`) ; `mettre` retire les deux.
 - **Clignotement autour de l'argent** (retour du 26/12) : les plaques de joint de deux blocs voisins de couleurs différentes se recouvraient au même niveau ; elles s'arrêtent maintenant bord à bord (`oa`, `ob` dans `fond`).
+- **Écarts au pied des marches et dans les angles** (retour du 26/12, capture) : les arêtes arrondies laissaient voir la plaque sombre ; une bande de la couleur du bloc comble maintenant les creux (`combler`), et la plaque est moins sombre.
+- Les meubles sont tous de KayKit (question de l'utilisateur, 26/12), mis à la taille des cases ; seul le cadre de la porte est fait ici.
 - Pas encore : une pièce ne donne rien de plus que son nom (les habitants s'en serviront).
 
 ### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)

@@ -141,9 +141,21 @@ function fond(f, x, y, z, lx, lz, masque, c) {
     if (ba || bb || plein(v[0], v[1], v[2]) || plein(v[0] + d[0], v[1] + d[1], v[2] + d[2])) pt(p + oa, q + ob, k);
     else { trou = true; const l = [[p - sp, q + ob], [p - sp, q - sq], [p + oa, q - sq]]; if (k === 0 || k === 3) l.reverse(); for (const [u, w] of l) pt(u, w, k); }
   }
-  const d0 = nv, o = f * 4, pose = (u, v, s, w) => { const p = [0, 0, 0]; p[ax] = f & 1 ? FE : 1 - FE; p[a] = u; p[b] = v; sommet(lx + p[0], y + p[1], lz + p[2], d[0] * 127, d[1] * 127, d[2] * 127, c[0] * .62, c[1] * .62, c[2] * .62, s, w * .6); };
+  const T = f === 2 ? .92 : .78, d0 = nv, o = f * 4, pose = (u, v, s, w) => { const p = [0, 0, 0]; p[ax] = f & 1 ? FE : 1 - FE; p[a] = u; p[b] = v; sommet(lx + p[0], y + p[1], lz + p[2], d[0] * 127, d[1] * 127, d[2] * 127, c[0] * T, c[1] * T, c[2] * T, s, w * .6); };
   for (let k = 0; k < n; k++) pose(FP[k * 2], FP[k * 2 + 1], coinS[o + FK[k]], coinF[o + FK[k]]); if (trou) pose(.5, .5, (coinS[o] + coinS[o + 1] + coinS[o + 2] + coinS[o + 3]) / 4, (coinF[o] + coinF[o + 1] + coinF[o + 2] + coinF[o + 3]) / 4);
   for (let k = trou ? 0 : 1; k < (trou ? n : n - 1); k++) { const A = d0 + (trou ? n : 0), P = d0 + k, Q = d0 + (k + 1) % n; bi[ni++] = A; bi[ni++] = f & 1 ? Q : P; bi[ni++] = f & 1 ? P : Q; }
+}
+/* dans un creux (pied d'une marche, angle de deux murs), les arêtes arrondies des deux blocs laissent un écart : une bande de la couleur du bloc, au ras de la face, va jusqu'au coin */
+function combler(f, x, y, z, lx, lz, masque, b) {
+  const d = DIR[f], ax = f >> 1, A = [(ax + 1) % 3, (ax + 2) % 3], o = f * 4, R = f === 2 && (b.cle === 'labour' || b.cle === 'mouille') ? .065 : .012, diag = (a, s) => { const v = [x + d[0], y + d[1], z + d[2]]; v[a] += s; return plein(v[0], v[1], v[2]); };
+  for (let e = 0; e < 2; e++) for (let p = 0; p < 2; p++) {
+    if (!diag(A[e], p ? 1 : -1)) continue; const g = A[1 - e], bout = q => masque >> (g * 2 + 1 - q) & 1 && !diag(g, q ? 1 : -1) ? .035 : 0, B0 = bout(0), B1 = 1 - bout(1), U = p ? [.9, 1 + R] : [-R, .1], haut = f !== 2 && f !== 3 ? [[0, .8, b.l4[3]], [.8, 1, b.l4[2]]] : [[0, 1, f === 2 ? b.l4[0] : b.l4[1] || b.l4[3]]];
+    for (const [y0, y1, c] of haut) {
+      const u = U.slice(), v = [B0, B1], t = A[e] === 1 ? u : g === 1 ? v : null; if (haut.length > 1) { if (t[0] >= y1 || t[1] <= y0) continue; if (y0) t[0] = Math.max(t[0], y0); if (y1 < 1) t[1] = Math.min(t[1], y1); }
+      const d0 = nv; for (let k = 0; k < 4; k++) { const i = e ? k >> 1 : k & 1, j = e ? k & 1 : k >> 1, q = [0, 0, 0]; q[ax] = f & 1 ? R : 1 - R; q[A[e]] = u[i]; q[g] = v[j]; const s = borne(q[A[0]], 0, 1), w = borne(q[A[1]], 0, 1), mix = T => (T[o] * (1 - s) + T[o + 1] * s) * (1 - w) + (T[o + 2] * (1 - s) + T[o + 3] * s) * w; sommet(lx + q[0], y + q[1], lz + q[2], d[0] * 127, d[1] * 127, d[2] * 127, c[0], c[1], c[2], mix(coinS), b.l ? 1 : mix(coinF)); }
+      for (const k of f & 1 ? [0, 3, 1, 0, 2, 3] : [0, 1, 3, 0, 3, 2]) bi[ni++] = d0 + k;
+    }
+  }
 }
 function fabriquer(m, detail) {
   nv = ni = 0; const X = m.x * C, Z = m.z * C, eau = [], verre = []; let haut = 0;
@@ -159,7 +171,7 @@ function fabriquer(m, detail) {
     for (let f = 0; f < 6; f++) if (masque >> f & 1) coins(x, y, z, f);
     teinter(t, x, y, z); let fin = detail === 2 || b.p; if (detail === 1 && !fin) { let c = 0; for (let f = 0; f < 6; f++) if (masque >> f & 1) { const d = DIR[f]; c = Math.max(c, lumS(x + d[0], y + d[1], z + d[2])); } fin = c > 6; }   // les grottes ne sont détaillées que si l'on est dessous
     /* la plaque continue sous les blocs simplifiés qui touchent des blocs détaillés (paroi de grotte, bord de morceau) : sinon un jour s'ouvre à la limite */
-    if (!b.p && (fin || detail || lx === 0 || lz === 0 || lx === C - 1 || lz === C - 1)) for (let f = 0; f < 6; f++) if (masque >> f & 1) fond(f, x, y, z, lx, lz, tranche ? masque | 4 : masque, f === 2 ? b.l4[0] : b.l4[3]);
+    if (!b.p && (fin || detail || lx === 0 || lz === 0 || lx === C - 1 || lz === C - 1)) for (let f = 0; f < 6; f++) if (masque >> f & 1) { fond(f, x, y, z, lx, lz, tranche ? masque | 4 : masque, f === 2 ? b.l4[0] : b.l4[3]); if (fin && t !== ID.lave) combler(f, x, y, z, lx, lz, masque, b); }
     if (fin) {
       const G = gabarit(b, b.t ? Math.floor(h3(x, y, z) * 4) : b.f ? tours.get(idx(x, y, z)) || 0 : 0, b.p ? 63 : masque), d0 = nv; if (nv + G.nb > MAXV || ni + G.i.length > bi.length) break;
       let fs = 0, ff = 0, nf = 0; if (b.p && masque !== 63) { for (let f = 0; f < 6; f++) if (masque >> f & 1) { fs += coinS[f * 4]; ff += coinF[f * 4]; nf++; } fs /= nf; ff /= nf; }
