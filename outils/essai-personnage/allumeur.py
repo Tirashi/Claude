@@ -95,6 +95,7 @@ for c, s in (('G', 1), ('D', -1)):
                f'avant.{c}': ((s * .36, .01, 1.06), (s * .53, -.03, .86), f'bras.{c}'), f'main.{c}': ((s * .53, -.03, .86), (s * .6, -.05, .775), f'avant.{c}')})
 CROCHET = V((-.665, -.29, 1.955))
 OS['lanterne'] = (tuple(CROCHET), tuple(CROCHET - V((0, 0, .2))), 'perche')
+OS['flamme'] = (tuple(CROCHET - V((-.016, -.007, .3))), tuple(CROCHET - V((-.016, -.007, .2))), 'lanterne')
 arm = bpy.data.armatures.new('squelette'); rig = bpy.data.objects.new('Squelette', arm); sc.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
 for n, (a, b, p) in OS.items():
@@ -356,7 +357,7 @@ tour('toit', [(.012, Z + .33), (.02, Z + .32), (.02, Z + .3), (.04, Z + .285), (
 tour('socle', [(.05, Z), (.085, Z + .006), (.09, Z + .03), (.075, Z + .042), (.06, Z + .044)], 'laiton', 'lanterne', (lx, ly), 6, (True, True), angle=35)
 for k in range(6):
     a = 2 * pi * k / 6; tube('montant', [(lx + cos(a) * .07, ly + sin(a) * .07, Z + .035), (lx + cos(a) * .082, ly + sin(a) * .082, Z + .215)], [.0075, .0075], 'laiton', 'lanterne', seg=4)
-boule('flamme', (lx, ly, Z + .115), (.03, .03, .055), 'flamme', 'lanterne', seg=8, an=7, defo=lambda p, u: V((p.x * (1 if u.z < 0 else (1 - u.z) ** .7 + .02), p.y * (1 if u.z < 0 else (1 - u.z) ** .7 + .02), p.z * (1.35 if u.z > 0 else .8))))
+boule('flamme', (lx, ly, Z + .115), (.03, .03, .055), 'flamme', 'flamme', seg=8, an=7, defo=lambda p, u: V((p.x * (1 if u.z < 0 else (1 - u.z) ** .7 + .02), p.y * (1 if u.z < 0 else (1 - u.z) ** .7 + .02), p.z * (1.35 if u.z > 0 else .8))))
 tour('bougie', [(.022, Z + .04), (.022, Z + .072), (.008, Z + .078)], 'allumette', 'lanterne', (lx, ly), 8, (False, True))
 
 # ---------- un seul maillage pesé ----------
@@ -408,6 +409,7 @@ def pose_salut():
     saisir(1.14)
     ik2('G', (.3, -.27, .98), (.9, .5, -.3)); main('G', (-.72, -.6, .02), (0, -.35, 1))
     tourne('echarpe1', 'Y', -14); tourne('echarpe2', 'Y', -12); tourne('echarpe2', 'X', 10)
+# ---------- fin du modèle (animer.py reprend le script jusqu'ici) ----------
 pose_salut(); bpy.context.view_layer.update()
 
 # ---------- décor et lumière ----------
