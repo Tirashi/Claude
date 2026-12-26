@@ -69,22 +69,12 @@ for cle, f, taille, z in (('lit', F + 'bed_single_A', (.96, .72, 1.94), -.5), ('
     P, N, C, I = modele(trouve(f + '.gltf'))
     if cle == 'tapis': P, N = P[:, [2, 1, 0]] * [1, 1, -1], N[:, [2, 1, 0]] * [1, 1, -1]
     D['blocs'][cle] = meuble(ajuste(P, taille, z), N, C, I)
-# la porte : cadre en bois fait ici, puis battant du Dungeon Pack (à partir de l'indice « nc ») avec sa charnière en x = -« ch »
-def boite(a, b, c):
-    P, N, C, I = [], [], [], []
-    for ax in range(3):
-        for s in (0, 1):
-            u, v = (ax + 1) % 3, (ax + 2) % 3; o = len(P); n = [0, 0, 0]; n[ax] = 2 * s - 1
-            for q, r in ((0, 0), (1, 0), (1, 1), (0, 1)): p = [0, 0, 0]; p[ax] = (a, b)[s][ax]; p[u] = (a, b)[q][u]; p[v] = (a, b)[r][v]; P.append(p); N.append(n); C.append(c)
-            I += [o, o + 1, o + 2, o, o + 2, o + 3] if s else [o, o + 2, o + 1, o, o + 3, o + 2]
-    return np.array(P, float), np.array(N, float), np.array(C), np.array(I)
-Q, base = [[], [], [], []], 0
-j = json.load(open(trouve(G + 'wall_doorway.gltf'))); j['meshes'] = [j['meshes'][next(o['mesh'] for o in j['nodes'] if o['name'].endswith('_door'))]]; P, N, C, I = modele(trouve(G + 'wall_doorway.gltf'), j); P = P * [.82 / 1.64, 1.87 / 2.75, .3]; P += [-.41, -.5, 0]
-bois = np.array([112, 74, 56]); cadre = [boite((-.5, -.5, -.17), (-.4, 1.5, .17), bois), boite((.4, -.5, -.17), (.5, 1.5, .17), bois), boite((-.4, 1.37, -.17), (.4, 1.5, .17), bois * .92)]
-for p in cadre + [(P, N, C, I)]:
-    for q, v in zip(Q, (*p[:3], p[3] + base)): q.append(v)
-    base += len(p[0])
-D['blocs']['porte'] = meuble(*map(np.concatenate, Q), nc=sum(len(p[3]) for p in cadre), ch=.41)
+# la porte de Prototype Bits remplit toute l'ouverture : pas de cadre (« nc » : indices fixes) ; charnière en x = -« ch »
+P, N, C, I = modele(trouve('KayKit Prototype Bits 1.1/Assets/gltf/Door_A.gltf')); D['blocs']['porte'] = meuble(ajuste(P, (.98, 1.98, .2)), N, C, I, nc=0, ch=.49)
+# la torche murale (le mur est derrière, en z = -.5) n'a pas de flamme : on prend celle de la torche allumée, un peu agrandie
+P, N, C, I = modele(trouve(G + 'torch_mounted.gltf')); p, n, c, i = modele(trouve(G + 'torch_lit.gltf')); f = (c[:, 0] > 200) & (c[:, 0] - c[:, 2] > 60); t = i.reshape(-1, 3); t = t[f[t].all(1)]
+p = (p - [0, .31, 0]) * [1.3, 1.5, 1.3] + [0, .3, .32]; P = np.concatenate([P, p]) * .78 + [0, -.08, -.5]; D['blocs']['torche'] = meuble(P, np.concatenate([N, n]), np.concatenate([C, c]), np.concatenate([I, t.ravel() + len(N)]))
+P, N, C, I = modele(trouve('KayKit Halloween Bits 1.0/Assets/gltf/lantern_standing.gltf')); D['blocs']['lanterne'] = meuble(ajuste(P, (.5, .72, .5)), N, C, I)
 P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/pickaxe.gltf')); print('pioche', P.min(0), P.max(0)); m = np.abs(P).max() / .7
 D['pioche'] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
@@ -102,5 +92,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, porte et bibliothèque du Dungeon Pack, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille de Halloween Bits, marmite et feu de camp de Mystery Monthly, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, marmite et feu de camp de Mystery Monthly, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})

@@ -31,11 +31,14 @@ function tourDe(t, { x, y, z }) {
   if (t === ID.porte) { const n = mur(x + 1, y, z) + mur(x - 1, y, z), m = mur(x, y, z + 1) + mur(x, y, z - 1); if (n !== m && r % 2 !== (n > m ? 0 : 1)) r = n > m ? 0 : 1; }
   else if (t === ID.chaise) { const q = tous.find(q => lire(...face(q, 1)) === ID.table); if (q !== undefined) r = q; }
   else if (['commode', 'biblio', 'fauteuil'].includes(B[t].cle) && !mur(...face(r, -1))) { const q = tous.find(q => mur(...face(q, -1)) && !mur(...face(q, 1))); if (q !== undefined) r = q; }
+  else if (B[t].mural) { const tient = q => porteur(...face(q, -1)), q = tient(r) ? r : tous.find(tient); return q === undefined ? -1 : q; }
   for (const q of B[t].ext === 2 ? [r, (r + 1) % 4, (r + 3) % 4, (r + 2) % 4] : [r]) { const s = suiteDe(t, q, x, y, z); if (!s || vide(...s) && !surMoi(...s) && !cultures.has(idx(s[0], s[1] - 1, s[2])) && (B[t].ext === 1 || porteur(s[0], y - 1, s[2]))) return q; } return -1;
 }
 const porteur = (x, y, z) => { const t = lire(x, y, z); return !!opaque[t] || t === ID.verre; };
-const refusMeuble = (t, p) => !porteur(p.x, p.y - 1, p.z) ? 'Il faut le poser par terre' : p.sous ? 'Place-le devant toi' : tourDe(t, p) < 0 ? B[t].ext === 1 ? 'Il faut deux cases de haut' : 'Il faut deux cases libres' : '';
+const refusMeuble = (t, p) => B[t].mural ? tourDe(t, p) < 0 ? 'Il faut un mur à côté' : '' : !porteur(p.x, p.y - 1, p.z) ? 'Il faut le poser par terre' : p.sous ? 'Place-le devant toi' : tourDe(t, p) < 0 ? B[t].ext === 1 ? 'Il faut deux cases de haut' : 'Il faut deux cases libres' : '';
 function installerMeuble(x, y, z, t, r) { const i = idx(x, y, z), s = suiteDe(t, r, x, y, z); tours.set(i, r); if (s) { const j = idx(...s); M[j] = B[t].passe ? ID.suiteP : ID.suite; suites.set(j, i); salir(s[0], s[2]); } if (t === ID.porte) mettrePorte(x, y, z, r); }
+/* le mur d'une torche disparaît : elle revient dans le sac */
+function decrocher(x, y, z) { for (let r = 0; r < 4; r++) { const [a, c] = recul(r), u = x - a, w = z - c; if (B[lire(u, y, w)]?.mural && tours.get(idx(u, y, w)) === r) { ajouter(lire(u, y, w)); mettre(u, y, w, 0, false); } } }
 /* appelé par « mettre » avant tout changement de case */
 function quitter(x, y, z) { const i = idx(x, y, z), t = M[i]; if (!meuble(t) || !tours.has(i)) return; const s = suiteDe(t, tours.get(i), x, y, z); tours.delete(i); if (s) { const j = idx(...s); M[j] = 0; suites.delete(j); salir(s[0], s[2]); } const p = portes.get(i); if (p) { scene.remove(p.g); p.m.material.dispose(); portes.delete(i); } }
 function viderMeubles() { for (const p of portes.values()) { scene.remove(p.g); p.m.material.dispose(); } for (const m of [tours, suites, portes, pieces]) m.clear(); aVoir.length = 0; ici = null; }
@@ -44,7 +47,7 @@ function orienterFantome(p) { const f = meuble(choix), r = f && p ? tourDe(choix
 /* ---------- les portes : elles s'ouvrent toutes seules devant le héros, et se referment ---------- */
 let geoPorte = null;
 function mettrePorte(x, y, z, r) {
-  const k = B[ID.porte].m; if (!geoPorte) { const g = geoKit(k, k.k); g.setIndex(Array.from(g.index.array.slice(k.nc))); g.translate(k.ch, 0, 0); geoPorte = g; }
+  const k = B[ID.porte].m; if (!geoPorte) { const g = geoKit(k, k.k); g.setIndex(Array.from(g.index.array.slice(k.nc))); const q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setX(i, q.getX(i) + k.ch); geoPorte = g;   /* pas « translate » : il abîme les normales en octets (faces noires) */ }
   const g = new THREE.Group(), m = new THREE.Mesh(geoPorte, matP.clone()); m.position.x = -k.ch; g.add(m); g.position.set(x + .5, y + .5, z + .5); g.rotation.y = r * QUART; scene.add(g); portes.set(idx(x, y, z), { x, y, z, r, g, m, a: 0, sens: 1, ouverte: false });
 }
 function majPortes(dt) {

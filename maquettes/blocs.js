@@ -18,7 +18,8 @@ for (const [cle, nom, m, s, o] of [
   ['dynamite', 'Dynamite', 'dynamite', .2, { p: 1 }], ['lampe', 'Lampe', 'decorative_block_yellow', .3, { l: 14 }], ['pasteque', 'Pastèque', 'melon', .3, { p: 1 }], ['foin', 'Foin', 'hay_bale', .3, { p: 1 }], ['labour', 'Terre retournée', 'labour', .35], ['mouille', 'Terre humide', 'labour_mouille', .35], ['marmite', 'Marmite', 'marmite', 0, { p: 1, l: 11 }],
   /* meubles (f : on les oriente ; ext : seconde case, 1 au-dessus, 2 derrière ; passe : on marche à travers) */
   ['porte', 'Porte', 'porte', .2, { p: 1, f: 1, ext: 1, passe: 1 }], ['lit', 'Lit', 'lit', .2, { p: 1, f: 1, ext: 2 }], ['table', 'Table', 'table', .2, { p: 1, f: 1 }], ['chaise', 'Chaise', 'chaise', .2, { p: 1, f: 1 }], ['commode', 'Commode', 'commode', .2, { p: 1, f: 1 }],
-  ['biblio', 'Étagère à livres', 'biblio', .2, { p: 1, f: 1, ext: 1 }], ['fauteuil', 'Fauteuil', 'fauteuil', .2, { p: 1, f: 1 }], ['tapis', 'Tapis', 'tapis', .2, { p: 1, f: 1, ext: 2, passe: 1 }], ['lampadaire', 'Lampadaire', 'lampadaire', .2, { p: 1, f: 1, l: 14 }]]) { ID[cle] = B.length; B.push(Object.assign({ cle, nom, m: KIT.blocs[m], s }, o)); }
+  ['biblio', 'Étagère à livres', 'biblio', .2, { p: 1, f: 1, ext: 1 }], ['fauteuil', 'Fauteuil', 'fauteuil', .2, { p: 1, f: 1 }], ['tapis', 'Tapis', 'tapis', .2, { p: 1, f: 1, ext: 2, passe: 1 }], ['lampadaire', 'Lampadaire', 'lampadaire', .2, { p: 1, f: 1, l: 14 }],
+  ['torche', 'Torche', 'torche', .2, { p: 1, f: 1, l: 13, passe: 1, mural: 1 }], ['lanterne', 'Lanterne', 'lanterne', .2, { p: 1, f: 1, l: 13 }]]) { ID[cle] = B.length; B.push(Object.assign({ cle, nom, m: KIT.blocs[m], s }, o)); }
 for (const [cle, nom] of [['houe', 'Houe'], ['graines', 'Graines']]) { ID[cle] = B.length; B.push({ cle, nom, p: 1, outil: 1 }); }   // des outils, jamais posés dans le monde
 for (const [cle, passe] of [['suite', 0], ['suiteP', 1]]) { ID[cle] = B.length; B.push({ cle, nom: 'Meuble', p: 1, outil: 1, passe }); }   // seconde case d'un meuble, sans dessin
 declarerObjets();
@@ -108,7 +109,7 @@ for (const b of B) if (b && b.m) {
   const m = b.m, K = m.k || 1, p = new Int16Array(octets(m.p)), n = new Int8Array(octets(m.n)), c = new Uint8Array(octets(m.c)), i = new Uint16Array(octets(m.i)); b.rot = []; if (b.cle === 'labour' || b.cle === 'mouille') for (let k = 1; k < p.length; k += 3) if (p[k] > 22900) p[k] = 20600;   // le rebord des sillons passe sous l'arrondi du bloc voisin (.5 → .44), sinon on voyait au travers
  
   for (let r = 0; r < (b.t || b.f ? 4 : 1); r++) { const P = new Float32Array(p.length), N = new Int8Array(n.length); for (let k = 0; k < p.length; k += 3) { let x = p[k] / 32767 * .7 * K, z = p[k + 2] / 32767 * .7 * K, u = n[k], w = n[k + 2]; for (let q = 0; q < r; q++) { [x, z] = [z, -x]; [u, w] = [w, -u]; } P[k] = x; P[k + 1] = p[k + 1] / 32767 * .7 * K; P[k + 2] = z; N[k] = u; N[k + 1] = n[k + 1]; N[k + 2] = w; } b.rot.push({ P, N, masques: [] }); }
-  b.c = c; b.i = m.nc ? i.subarray(0, m.nc) : i; b.l4 = m.l;   // d'une porte, seul le cadre est fixe
+  b.c = c; b.i = m.nc === undefined ? i : i.subarray(0, m.nc); b.l4 = m.l;   // une porte n'a rien de fixe : son battant est dessiné à part
 }
 function gabarit(b, r, masque) {
   const R = b.rot[r]; if (R.masques[masque]) return R.masques[masque]; const { P, N } = R, T = b.i, vus = new Map(), ind = [], sur = (v, f) => { const [a, y, c] = DIR[f]; return P[v * 3] * a + P[v * 3 + 1] * y + P[v * 3 + 2] * c; };
@@ -263,7 +264,7 @@ function tenir() { const petit = meuble(choix) ? 1 / Math.max(1, B[choix].m.k * 
 
 /* ---------- sac et barre ---------- */
 let choix = 0; const sac = new Map(), icones = [];
-function remplirSac() { sac.clear(); rang.fill(null); poche.fill(null); rang[0] = 0; for (const b in bonus) bonus[b] = 0; for (const [k, n] of [['houe', 1], ['graines', 1], ['briques', 60], ['taille', 60], ['verre', 12], ['lampe', 10], ['caisse', 6], ['porte', 3], ['lit', 3], ['table', 3], ['chaise', 6], ['commode', 2], ['biblio', 3], ['fauteuil', 2], ['tapis', 2], ['lampadaire', 3], ['marmite', 1]]) ajouter(ID[k], n); choix = 0; tenir(); barre(); }
+function remplirSac() { sac.clear(); rang.fill(null); poche.fill(null); rang[0] = 0; for (const b in bonus) bonus[b] = 0; for (const [k, n] of [['houe', 1], ['graines', 1], ['briques', 60], ['taille', 60], ['verre', 12], ['lampe', 10], ['caisse', 6], ['porte', 3], ['lit', 3], ['table', 3], ['chaise', 6], ['commode', 2], ['biblio', 3], ['fauteuil', 2], ['tapis', 2], ['lampadaire', 3], ['torche', 8], ['lanterne', 3], ['marmite', 1]]) ajouter(ID[k], n); choix = 0; tenir(); barre(); }
 function photos() {   // les icônes sont des photos des modèles
   rendu.setPixelRatio(1); rendu.setSize(112, 112, false); const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, .1, 20); c.position.set(2.3, 2, 2.9); c.lookAt(0, 0, 0); s.add(new THREE.HemisphereLight(0xffffff, 0x99a0a8, .75)); const d = new THREE.DirectionalLight(0xffffff, .65); d.position.set(1, 3, 2.5); s.add(d); rendu.setClearColor(0, 0);
   photosPotager(m => { s.add(m); rendu.clear(); rendu.render(s, c); s.remove(m); return $('vue').toDataURL(); });
@@ -284,7 +285,7 @@ const timbre = t => ['pierre', 'noire', 'cuivre', 'argent', 'or', 'briques', 'ta
 
 /* ---------- changer un bloc, eau qui coule, dynamite ---------- */
 const coule = new Set(), meches = [];
-function mettre(x, y, z, t, lum = true) { const i = idx(x, y, z); if (M[i] !== t) quitter(x, y, z); caseChangee(x, y, z); M[i] = t; eauN[i] = 0; salir(x, z); terreChangee(x, y, z); for (const [a, b, c] of DIR) if (dedans(x + a, y + b, z + c) && M[idx(x + a, y + b, z + c)] === 1) coule.add(idx(x + a, y + b, z + c)); if (lum) { eclairer(); refaire(x, z); } }
+function mettre(x, y, z, t, lum = true) { const i = idx(x, y, z); if (M[i] !== t) quitter(x, y, z); caseChangee(x, y, z); M[i] = t; eauN[i] = 0; salir(x, z); if (!porteur(x, y, z)) decrocher(x, y, z); terreChangee(x, y, z); for (const [a, b, c] of DIR) if (dedans(x + a, y + b, z + c) && M[idx(x + a, y + b, z + c)] === 1) coule.add(idx(x + a, y + b, z + c)); if (lum) { eclairer(); refaire(x, z); } }
 function refaire(x, z) { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = morceau(x + a, z + b); if (m && m.sale) fabriquer(m, proche(m)); } }   // tout de suite ici ; le reste suit image par image
 let couleT = 0; function couler(dt) {
   couleT += dt; if (!coule.size || couleT < .22) return; couleT = 0; const l = [...coule]; coule.clear(); let n = 0;
