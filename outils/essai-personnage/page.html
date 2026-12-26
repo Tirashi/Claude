@@ -27,7 +27,7 @@ button:focus-visible{outline:3px solid #ffb347;outline-offset:2px}
 <script>const GLB="/*__GLB__*/";</script>
 <script>{
 window.createImageBitmap=undefined;   // GLTFLoader r128 passerait par fetch, interdit dans un artefact
-const $=i=>document.getElementById(i),T=THREE,cv=$('c'),VITESSE=/*__VITESSE__*/;
+const $=i=>document.getElementById(i),T=THREE,cv=$('c'),VITESSE=.679;
 const calme=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rd=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.outputEncoding=T.sRGBEncoding;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.25;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
