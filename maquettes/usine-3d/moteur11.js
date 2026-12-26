@@ -61,7 +61,7 @@ function sommet(o,zone){o.updateMatrixWorld(true);let best=null;const v=new THRE
 // instances : un InstancedMesh par maillage du modèle
 function instancier(k,mats){const m=MOD[k],R_=[];if(!m||!mats.length)return R_;m.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert();
   m.traverse(o=>{if(!o.isMesh)return;const loc=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);const im=new THREE.InstancedMesh(o.geometry,o.material,mats.length);
-    const t=new THREE.Matrix4();mats.forEach((M,i)=>{t.multiplyMatrices(M,loc);im.setMatrixAt(i,t);});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;S.add(im);R_.push(im);});return R_;}
+    const t=new THREE.Matrix4();mats.forEach((M,i)=>{t.multiplyMatrices(M,loc);im.setMatrixAt(i,t);});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;im.userData.bloc=true;S.add(im);R_.push(im);});return R_;}
 function matrice(x,y,z,ry,s,sy){const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry||0);return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(s,sy||s,s));}
 
 // ---------------------------------------------------------------- l'île : terre, mer, gisements
