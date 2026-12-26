@@ -47,7 +47,7 @@ const TRESOR = [['or', 10], ['dynamite', 5], ['lampe', 8]];
 function viderCases() { coffres.clear(); for (const i of [...marmites.keys()]) oterMarmite(i); }
 const garnir = l => Array.from({ length: COFFRE }, (_, i) => l[i] || null);
 function garnirCoffres() { for (let i = 0; i < M.length; i++) if (M[i] === ID.coffre) coffres.set(i, garnir(TRESOR.map(([k, n]) => ({ t: ID[k], n })))); }
-function installer(x, y, z, t) { const i = idx(x, y, z); if (t === ID.coffre) coffres.set(i, garnir([])); else if (t === ID.marmite) mettreMarmite(x, y, z); }
+function installer(x, y, z, t) { const i = idx(x, y, z); if (t === ID.coffre) coffres.set(i, garnir([])); else if (t === ID.marmite) mettreMarmite(x, y, z); else if (t === ID.pousse) planterPousse(x, y, z); }
 /* un coffre ou une marmite s'en va : ce qu'il contient revient dans le sac */
 function desinstaller(x, y, z, t) { const i = idx(x, y, z); if (t === ID.coffre) { for (const c of coffres.get(i) || []) if (c) ajouter(c.t, c.n); coffres.delete(i); } else if (t === ID.marmite) { const m = marmites.get(i); if (m && m.r) ajouter(m.r.id); oterMarmite(i); } }
 const matFeu = new THREE.MeshBasicMaterial({ color: 0xffa12e, fog: false }), matCoeur = new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false }), matVapeur = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }), geoFeu = new THREE.ConeGeometry(.09, .3, 6).translate(0, .15, 0), geoBulle = new THREE.IcosahedronGeometry(.1, 1), geoSoupe = new THREE.CylinderGeometry(.27, .27, .03, 14);
@@ -95,7 +95,7 @@ function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); 
 function montrer(t) { if (t === sousMain) return; sousMain = t; dessinerAide(); }
 /* une case : z et i disent sa place ; vide, elle reste une cible */
 function place(z, i) {
-  if (z === 'rang' && !i) return `<div class="case fixe"><img src="${icones[0]}" alt="${PIOCHES[pioche].nom}"></div>`; const c = contenu({ z, i }), choisi = pris && pris.z === z && pris.i === i;
+  if (z === 'rang' && !i) return `<div class="case fixe"><img src="${icones[0]}" alt="${nomOutil()}"></div>`; const c = contenu({ z, i }), choisi = pris && pris.z === z && pris.i === i;
   return `<button class="case${c ? ' plein' : ''}${choisi ? ' choisi' : ''}" data-z="${z}" data-i="${i}" aria-label="${c ? B[c.t].nom + (unique(c.t) ? '' : ', ' + c.n) : 'Case vide'}">${c ? `<img src="${icones[c.t]}" alt="" draggable="false">${unique(c.t) ? '' : `<b>${c.n}</b>`}` : ''}${z === 'rang' && !TACTILE ? `<i>${i + 1}</i>` : ''}</button>`;
 }
 const grilleDe = (z, n) => `<div class="cases ${z}">${Array.from({ length: n }, (_, i) => place(z, i)).join('')}</div>`;

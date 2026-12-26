@@ -19,14 +19,14 @@ for (const [cle, nom, m, s, o] of [
   /* meubles (f : on les oriente ; ext : seconde case, 1 au-dessus, 2 derrière, 3 à côté ; passe : on marche à travers) */
   ['porte', 'Porte', 'porte', .2, { p: 1, f: 1, ext: 1, passe: 1 }], ['lit', 'Lit', 'lit', .2, { p: 1, f: 1, ext: 2 }], ['table', 'Table', 'table', .2, { p: 1, f: 1 }], ['chaise', 'Chaise', 'chaise', .2, { p: 1, f: 1 }], ['commode', 'Commode', 'commode', .2, { p: 1, f: 1 }],
   ['biblio', 'Étagère à livres', 'biblio', .2, { p: 1, f: 1, ext: 1 }], ['fauteuil', 'Fauteuil', 'fauteuil', .2, { p: 1, f: 1 }], ['tapis', 'Tapis', 'tapis', .2, { p: 1, f: 1, ext: 2, passe: 1 }], ['lampadaire', 'Lampadaire', 'lampadaire', .2, { p: 1, f: 1, l: 14 }],
-  ['torche', 'Torche', 'torche', .2, { p: 1, f: 1, l: 13, passe: 1, mural: 1 }], ['lanterne', 'Lanterne', 'lanterne', .2, { p: 1, f: 1, l: 13 }], ['etabli', 'Établi', 'etabli', 0, { p: 1, f: 1, ext: 3 }]]) { ID[cle] = B.length; B.push(Object.assign({ cle, nom, m: KIT.blocs[m], s }, o)); }
+  ['torche', 'Torche', 'torche', .2, { p: 1, f: 1, l: 13, passe: 1, mural: 1 }], ['lanterne', 'Lanterne', 'lanterne', .2, { p: 1, f: 1, l: 13 }], ['etabli', 'Établi', 'etabli', 0, { p: 1, f: 1, ext: 3 }], ['pousse', 'Pousse d’arbre', 'pousse', .2, { p: 1, passe: 1 }]]) { ID[cle] = B.length; B.push(Object.assign({ cle, nom, m: KIT.blocs[m], s }, o)); }
 for (const [cle, nom] of [['houe', 'Houe'], ['graines', 'Graines']]) { ID[cle] = B.length; B.push({ cle, nom, p: 1, outil: 1 }); }   // des outils, jamais posés dans le monde
 for (const [cle, passe] of [['suite', 0], ['suiteP', 1]]) { ID[cle] = B.length; B.push({ cle, nom: 'Meuble', p: 1, outil: 1, passe }); }   // seconde case d'un meuble, sans dessin
 declarerObjets();
 const opaque = Uint8Array.from(B, (b, i) => i > 1 && !b.p ? 1 : 0), passe = Uint8Array.from(B, b => b && b.passe ? 1 : 0), feuille = t => t === ID.feuilles || t === ID.givre || t === ID.tronc;
 
 /* ---------- le monde ---------- */
-const L = 64, CX = L / 2, H = 32, C = 8, NC = L / C, MER = 9, COL = L * L, idx = (x, y, z) => x + z * L + y * COL;
+const L = 88, CX = L / 2, H = 32, C = 8, NC = L / C, MER = 9, COL = L * L, idx = (x, y, z) => x + z * L + y * COL;
 const M = new Uint8Array(COL * H), eauN = new Uint8Array(COL * H), ciel = new Uint8Array(COL * H), feu = new Uint8Array(COL * H);
 const dedans = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < L && z < L && y < H, lire = (x, y, z) => dedans(x, y, z) ? M[idx(x, y, z)] : 0;
 let coupe = H, graineIle = 7; const depart = V();   // coupe : hauteur au-dessus de laquelle le diorama ne dessine plus rien
@@ -34,11 +34,11 @@ const hasard = n => { let s = n >>> 0; return () => { s = s + 0x6D2B79F5 >>> 0; 
 const h3 = (x, y, z) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647 - 58) + Math.imul(graineIle, 1274126177) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 function bruit(x, y, z) { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), a = f(x - X), b = f(y - Y), c = f(z - Z), l = (p, q, t) => p + (q - p) * t, g = (i, j) => l(h3(X, Y + i, Z + j), h3(X + 1, Y + i, Z + j), a); return l(l(g(0, 0), g(1, 0), b), l(g(0, 1), g(1, 1), b), c); }
 function creer(g, essai = 0) {
-  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); debutJour(); const R = hasard(g), h = new Int8Array(COL); M.fill(0); eauN.fill(0); coupe = H;
-  const a0 = R() * 6.28, mx = CX + Math.cos(a0) * 12, mz = CX + Math.sin(a0) * 12, px = Math.round(CX - Math.cos(a0) * 13), pz = Math.round(CX - Math.sin(a0) * 13), PLAINE = MER + 2, creux = (x, y, z) => { if (dedans(x, y, z) && y > 0 && M[idx(x, y, z)] > 1) M[idx(x, y, z)] = 0; };
+  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); viderArbres(); debutJour(); const R = hasard(g), h = new Int8Array(COL); M.fill(0); eauN.fill(0); coupe = H;
+  const a0 = R() * 6.28, mx = CX + Math.cos(a0) * 18, mz = CX + Math.sin(a0) * 18, px = Math.round(CX - Math.cos(a0) * 17), pz = Math.round(CX - Math.sin(a0) * 17), PLAINE = MER + 2, creux = (x, y, z) => { if (dedans(x, y, z) && y > 0 && M[idx(x, y, z)] > 1) M[idx(x, y, z)] = 0; };
   for (let z = 0; z < L; z++) for (let x = 0; x < L; x++) {
-    const d = Math.hypot(x - CX + .5, z - CX + .5) / 31 + (bruit(x / 7, 3, z / 7) - .5) * .4, terre = borne((1 - d) * 3.2, 0, 1), dm = Math.hypot(x - mx, z - mz) / 11, m = Math.max(0, 1 - dm * dm);
-    h[x + z * L] = borne(Math.round(5 + terre * (5.6 + bruit(x / 9, 9, z / 9) * 2.6) + m * terre * (9 + bruit(x / 4, 21, z / 4) * 6)), 4, 25); const q = borne((14 - Math.hypot(x - px, z - pz)) / 5, 0, 1); if (q) h[x + z * L] = Math.round(h[x + z * L] + (PLAINE - h[x + z * L]) * q);   // la plaine, à l'opposé de la montagne
+    const d = Math.hypot(x - CX + .5, z - CX + .5) / 43 + (bruit(x / 7, 3, z / 7) - .5) * .4, terre = borne((1 - d) * 3.2, 0, 1), dm = Math.hypot(x - mx, z - mz) / 13, m = Math.max(0, 1 - dm * dm);
+    h[x + z * L] = borne(Math.round(5 + terre * (5.6 + bruit(x / 9, 9, z / 9) * 2.6) + m * terre * (9 + bruit(x / 4, 21, z / 4) * 6)), 4, 25); const q = borne((21 - Math.hypot(x - px, z - pz)) / 5, 0, 1); if (q) h[x + z * L] = Math.round(h[x + z * L] + (PLAINE - h[x + z * L]) * q);   // la plaine, à l'opposé de la montagne
   }
   for (let z = 0; z < L; z++) for (let x = 0; x < L; x++) {
     const s = h[x + z * L], plage = s <= MER;
@@ -55,7 +55,7 @@ function creer(g, essai = 0) {
     }
   }
   /* la grotte : elle s'ouvre au pied de la montagne, du côté du centre, et descend jusqu'à une salle de lave */
-  let dx = CX - mx, dz = CX - mz, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let r = 6; while (r < 13 && h[Math.round(mx + dx * r) + Math.round(mz + dz * r) * L] > 12) r++;
+  let dx = CX - mx, dz = CX - mz, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let r = 6; while (r < 15 && h[Math.round(mx + dx * r) + Math.round(mz + dz * r) * L] > 12) r++;
   let x = mx + dx * r, z = mz + dz * r, y = h[Math.round(x) + Math.round(z) * L] + 1.6, tour = 0; const bas = 5; const y0 = Math.round(y - 1.6);
   const boule = (x, y, z, q, ky = 1) => { for (let i = Math.floor(x - q); i <= x + q; i++) for (let k = Math.floor(z - q); k <= z + q; k++) for (let j = Math.floor(y - q); j <= y + q; j++) if (Math.hypot(i - x, (j - y) * ky, k - z) < q) creux(i, j, k); };
   for (let n = 0; n < 60 && y > bas + .5; n++) { boule(x, y, z, 1.75); if (n > 5 && n % 6 === 0) { const i = Math.round(x), k = Math.round(z), j = Math.floor(y - 1.7); if (dedans(i, j, k) && opaque[M[idx(i, j, k)]]) M[idx(i, j, k)] = ID.lampe; } const u = Math.cos(tour), w = Math.sin(tour); x -= (dx * u - dz * w) * .8; z -= (dz * u + dx * w) * .8; if (n > 3) y -= .36; tour += n > 6 ? .085 : 0; }
@@ -67,8 +67,8 @@ function creer(g, essai = 0) {
   for (let q = 1; q < 6; q++) for (let s = -1; s < 2; s++) { const i = Math.round(e.x + dx * q - dz * s), k = Math.round(e.z + dz * q + dx * s); for (let j = Math.max(y0, h[i + k * L]) + 1; j < y0 + 5; j++) creux(i, j, k); }
   /* arbres, puis quelques objets posés dans l'herbe */
   const pris = [[D[0], D[2]], [e.x, e.z], [e.x + dx * 4, e.z + dz * 4]];
-  for (let n = 0; n < 900 && pris.length < 42; n++) {
-    const i = 3 + Math.floor(R() * (L - 6)), k = 3 + Math.floor(R() * (L - 6)), s = h[i + k * L], sol = lire(i, s, k); if (sol !== ID.herbe && sol !== ID.neige || Math.hypot(i - px, k - pz) < 9.5 || Math.hypot(i - D[0], k - D[2]) < 13 || pris.some(p => Math.hypot(p[0] - i, p[1] - k) < 3.6)) continue; pris.push([i, k]);
+  for (let n = 0; n < 1600 && pris.length < 68; n++) {
+    const i = 3 + Math.floor(R() * (L - 6)), k = 3 + Math.floor(R() * (L - 6)), s = h[i + k * L], sol = lire(i, s, k); if (sol !== ID.herbe && sol !== ID.neige || Math.hypot(i - px, k - pz) < 15 || Math.hypot(i - D[0], k - D[2]) < 13 || pris.some(p => Math.hypot(p[0] - i, p[1] - k) < 3.6)) continue; pris.push([i, k]);
     if (R() < .13 && s < 15) { M[idx(i, s + 1, k)] = R() < .5 ? ID.pasteque : ID.foin; continue; }
     const f = s > 16 ? ID.givre : ID.feuilles, t = 3 + Math.floor(R() * 2), met = (a, b, c) => { if (dedans(a, b, c) && !M[idx(a, b, c)]) M[idx(a, b, c)] = f; }; for (let j = 1; j <= t; j++) M[idx(i, s + j, k)] = ID.tronc;
     for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let j = 0; j < 2; j++) if (!(a && c && (j || R() < .3))) met(i + a, s + t + j, k + c); met(i, s + t + 2, k);
@@ -93,7 +93,18 @@ function repandre(T, fin) {
       const t = M[j]; if (opaque[t]) continue; const q = t === 1 ? l - 1 : l; if (q > T[j]) { T[j] = q; if (fin < file.length) file[fin++] = j; } }
   }
 }
-function eclairer() {
+/* un changement en (x, z) n'éclaire pas au-delà de 15 cases : on ne refait que ce carré, en repartant de la lumière qui entre par ses bords ; e : étendue du changement */
+function eclairer(x, z, e = 0) { if (x === undefined) return toutEclairer(); eclairerZone(Math.max(0, x - 16 - e), Math.max(0, z - 16 - e), Math.min(L, x + 17 + e), Math.min(L, z + 17 + e)); }
+function eclairerZone(x0, z0, x1, z1) {
+  const w = x1 - x0; let n = 0;
+  for (let y = 0; y < H; y++) for (let z = z0; z < z1; z++) { const i = x0 + z * L + y * COL; ciel0.set(ciel.subarray(i, i + w), i); feu0.set(feu.subarray(i, i + w), i); ciel.fill(0, i, i + w); feu.fill(0, i, i + w); }
+  const bords = T => { for (let y = 0; y < H; y++) { const b = y * COL; for (let x = x0; x < x1; x++) { if (z0 && T[b + x + (z0 - 1) * L] > 1) file[n++] = b + x + (z0 - 1) * L; if (z1 < L && T[b + x + z1 * L] > 1) file[n++] = b + x + z1 * L; } for (let z = z0; z < z1; z++) { if (x0 && T[b + x0 - 1 + z * L] > 1) file[n++] = b + x0 - 1 + z * L; if (x1 < L && T[b + x1 + z * L] > 1) file[n++] = b + x1 + z * L; } } };
+  for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { let l = 15; for (let y = H - 1; y >= 0 && l > 0; y--) { const i = x + z * L + y * COL; if (opaque[M[i]]) break; if (M[i] === 1) l -= 1; ciel[i] = l; } }
+  for (let y = 0; y < H; y++) for (let z = z0; z < z1; z++) for (let x = x0, i = x0 + z * L + y * COL; x < x1; x++, i++) if (ciel[i] > 1) { const l = ciel[i] - 1; if (x < L - 1 && ciel[i + 1] < l || x && ciel[i - 1] < l || z < L - 1 && ciel[i + L] < l || z && ciel[i - L] < l) file[n++] = i; }
+  bords(ciel); repandre(ciel, n); n = 0; for (let y = 0; y < H; y++) for (let z = z0; z < z1; z++) for (let x = x0, i = x0 + z * L + y * COL; x < x1; x++, i++) { const b = B[M[i]]; if (b && b.l) { feu[i] = b.l; file[n++] = i; } }
+  bords(feu); repandre(feu, n); for (let y = 0; y < H; y++) for (let z = z0; z < z1; z++) for (let x = x0, i = x0 + z * L + y * COL; x < x1; x++, i++) if (ciel[i] !== ciel0[i] || feu[i] !== feu0[i]) salir(x, z);
+}
+function toutEclairer() {
   ciel0.set(ciel); feu0.set(feu); ciel.fill(0); feu.fill(0); let n = 0;
   for (let c = 0; c < COL; c++) { let l = 15; for (let y = H - 1; y >= 0 && l > 0; y--) { const i = c + y * COL; if (opaque[M[i]]) break; if (M[i] === 1) l -= 1; ciel[i] = l; } }
   for (let i = 0; i < COL * H; i++) if (ciel[i] > 1) { const x = i % L, z = Math.floor(i / L) % L, l = ciel[i] - 1; if (x < L - 1 && ciel[i + 1] < l || x && ciel[i - 1] < l || z < L - 1 && ciel[i + L] < l || z && ciel[i - L] < l) file[n++] = i; }
@@ -265,21 +276,21 @@ function corps(pieces, mats) {   // un personnage KayKit : ses os, ses morceaux 
 function jouer(n) { if (geste === n) return; const a = gestes[geste], b = gestes[n]; geste = n; b.reset().play(); if (a) { a.crossFadeTo(b, n === 'Frappe' ? .06 : .15); } }
 const sceneM = new THREE.Scene(), camM = new THREE.PerspectiveCamera(50, 1, .01, 10), main = new THREE.Group(), lumM = new THREE.DirectionalLight(0xfff0d2, .9), voutM = new THREE.HemisphereLight(0xdcefff, 0xa89a80, .8); lumM.position.set(-1, 2, 2); sceneM.add(main, lumM, voutM);
 const geos = {}, geoBloc = t => geos[t] || (geos[t] = geoKit(B[t].m, B[t].m.k || 1)); const geosPioche = [KIT.pioche, KIT.pioches.cuivre, KIT.pioches.argent, KIT.pioches.or].map(m => geoKit(m, m.k)), geoPioche = geosPioche[0]; geosPioche.forEach(g => g.computeBoundingBox());
-function tenir() { const petit = meuble(choix) ? 1 / Math.max(1, B[choix].m.k * .75) : 1; for (const [g, k] of [[main, 1], [tenueH, 0]]) { g.clear(); const o = choix ? new THREE.Mesh(geoBloc(choix), matP) : new THREE.Mesh(geosPioche[pioche], matP); if (k) { if (choix && choix !== ID.houe) { o.scale.setScalar(.34 * petit); o.rotation.set(.1, .6, 0); } else { o.scale.setScalar(.42); o.rotation.set(-.25, 1.75, .25); o.position.set(0, -.1, 0); } } else if (choix && choix !== ID.houe) { o.scale.setScalar(.45 * petit); o.position.y = .2; } g.add(o); } }
+function tenir() { const petit = meuble(choix) ? 1 / Math.max(1, B[choix].m.k * .75) : 1; for (const [g, k] of [[main, 1], [tenueH, 0]]) { g.clear(); const o = new THREE.Mesh(choix ? geoBloc(choix) : geoOutil(), matP); if (k) { if (choix && choix !== ID.houe) { o.scale.setScalar(.34 * petit); o.rotation.set(.1, .6, 0); } else { o.scale.setScalar(.42); o.rotation.set(-.25, 1.75, .25); o.position.set(0, -.1, 0); } } else if (choix && choix !== ID.houe) { o.scale.setScalar(.45 * petit); o.position.y = .2; } g.add(o); } }
 
 /* ---------- sac et barre ---------- */
 let choix = 0; const sac = new Map(), icones = [];
-function remplirSac() { sac.clear(); rang.fill(null); poche.length = 36; poche.fill(null); rang[0] = 0; for (const b in bonus) bonus[b] = 0; prendrePioche(0); for (const [k, n] of [['houe', 1], ['graines', 1], ['briques', 60], ['taille', 60], ['verre', 12], ['lampe', 10], ['caisse', 6], ['porte', 3], ['lit', 3], ['table', 3], ['chaise', 6], ['commode', 2], ['biblio', 3], ['fauteuil', 2], ['tapis', 2], ['lampadaire', 3], ['torche', 8], ['lanterne', 3], ['marmite', 1], ['coffre', 1], ['etabli', 1]]) ajouter(ID[k], n); choix = 0; tenir(); barre(); }
+function remplirSac() { sac.clear(); rang.fill(null); poche.length = 36; poche.fill(null); rang[0] = 0; for (const b in bonus) bonus[b] = 0; hache = 0; prendrePioche(0); for (const [k, n] of [['houe', 1], ['graines', 1], ['briques', 60], ['taille', 60], ['verre', 12], ['lampe', 10], ['pousse', 3], ['porte', 3], ['caisse', 6], ['lit', 3], ['table', 3], ['chaise', 6], ['commode', 2], ['biblio', 3], ['fauteuil', 2], ['tapis', 2], ['lampadaire', 3], ['torche', 8], ['lanterne', 3], ['marmite', 1], ['coffre', 1], ['etabli', 1]]) ajouter(ID[k], n); choix = 0; tenir(); barre(); }
 function photos() {   // les icônes sont des photos des modèles
   rendu.setPixelRatio(1); rendu.setSize(112, 112, false); const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, .1, 20); c.position.set(2.3, 2, 2.9); c.lookAt(0, 0, 0); s.add(new THREE.HemisphereLight(0xffffff, 0x99a0a8, .75)); const d = new THREE.DirectionalLight(0xffffff, .65); d.position.set(1, 3, 2.5); s.add(d); rendu.setClearColor(0, 0);
   photosPotager(m => { s.add(m); rendu.clear(); rendu.render(s, c); s.remove(m); return $('vue').toDataURL(); });
   photosCuisine(m => { s.add(m); rendu.clear(); rendu.render(s, c); s.remove(m); return $('vue').toDataURL(); });
-  geosPioche.forEach((geo, n) => { const m = new THREE.Mesh(geo, matP), b = geo.boundingBox, q = b.getSize(V()), k = 1.3 / Math.max(q.x, q.y, q.z), g = new THREE.Group(); m.scale.setScalar(k); b.getCenter(m.position).multiplyScalar(-k); g.add(m); g.rotation.set(0, .7, -.7); s.add(g); rendu.clear(); rendu.render(s, c); iconesPioche[n] = $('vue').toDataURL(); s.remove(g); }); icones[0] = iconesPioche[0];
-  for (let t = 2; t < B.length; t++) { if (outil(t)) continue; const m = new THREE.Mesh(geoBloc(t), B[t].v ? new THREE.MeshLambertMaterial({ color: 0xd6f1ff, transparent: true, opacity: .6 }) : matP); { if (meuble(t)) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, q = b.getSize(V()), k = 1.25 / Math.max(q.x, q.y, q.z); m.scale.setScalar(k); b.getCenter(m.position).multiplyScalar(-k); if (t === ID.lit || t === ID.tapis) m.position.applyAxisAngle(V(0, 1, 0), m.rotation.y = .35); } s.add(m); } rendu.clear(); rendu.render(s, c); icones[t] = $('vue').toDataURL(); s.remove(m); }
+  geosPioche.forEach((geo, n) => { const m = new THREE.Mesh(geo, matP), b = geo.boundingBox, q = b.getSize(V()), k = 1.3 / Math.max(q.x, q.y, q.z), g = new THREE.Group(); m.scale.setScalar(k); b.getCenter(m.position).multiplyScalar(-k); g.add(m); g.rotation.set(0, .7, -.7); s.add(g); rendu.clear(); rendu.render(s, c); iconesPioche[n] = $('vue').toDataURL(); s.remove(g); }); icones[0] = iconesPioche[0]; photosHaches(m => { s.add(m); rendu.clear(); rendu.render(s, c); s.remove(m); return $('vue').toDataURL(); });
+  for (let t = 2; t < B.length; t++) { if (outil(t)) continue; const m = new THREE.Mesh(geoBloc(t), B[t].v ? new THREE.MeshLambertMaterial({ color: 0xd6f1ff, transparent: true, opacity: .6 }) : matP); { if (meuble(t) || t === ID.pousse) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, q = b.getSize(V()), k = 1.25 / Math.max(q.x, q.y, q.z); m.scale.setScalar(k); b.getCenter(m.position).multiplyScalar(-k); if (t === ID.lit || t === ID.tapis) m.position.applyAxisAngle(V(0, 1, 0), m.rotation.y = .35); } s.add(m); } rendu.clear(); rendu.render(s, c); icones[t] = $('vue').toDataURL(); s.remove(m); }
   photoGens(m => { s.add(m); rendu.clear(); rendu.render(s, c); s.remove(m); return $('vue').toDataURL(); }); photosHeros();
 }
-function barre() { if (choix && !rang.includes(choix)) { choix = 0; tenir(); } const e = $('barre'); e.innerHTML = rang.map((t, i) => t === null ? `<span class="vide">${TACTILE ? '' : `<i>${i + 1}</i>`}</span>` : `<button data-t="${t}" aria-pressed="${t === choix}" aria-label="${t ? B[t].nom : PIOCHES[pioche].nom}"><img src="${icones[t]}" alt=""><b>${t && !unique(t) ? sac.get(t) : ''}</b>${!TACTILE ? `<i>${i + 1}</i>` : ''}</button>`).join(''); dessinerSemis(); boutons(); }
-function choisir(t) { choix = t; tenir(); barre(); dire(t ? B[t].nom : PIOCHES[pioche].nom, 1); const b = $('barre').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+function barre() { if (choix && !rang.includes(choix)) { choix = 0; tenir(); } const e = $('barre'); e.innerHTML = rang.map((t, i) => t === null ? `<span class="vide">${TACTILE ? '' : `<i>${i + 1}</i>`}</span>` : `<button data-t="${t}" aria-pressed="${t === choix}" aria-label="${t ? B[t].nom : nomOutil()}"><img src="${icones[t]}" alt=""><b>${t && !unique(t) ? sac.get(t) : ''}</b>${!TACTILE ? `<i>${i + 1}</i>` : ''}</button>`).join(''); dessinerSemis(); boutons(); }
+function choisir(t) { choix = t; tenir(); barre(); dire(t ? B[t].nom : nomOutil(), 1); const b = $('barre').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
 $('semis').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choisirGraine(+b.dataset.k); });
 $('barre').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choisir(+b.dataset.t); });
 let direT = 0; function dire(t, s = 2.5) { if (fiche) return noter(t, s); $('dire').textContent = t; $('dire').classList.add('on'); clearTimeout(direT); direT = setTimeout(() => $('dire').classList.remove('on'), s * 1000); }
@@ -291,16 +302,16 @@ const timbre = t => ['pierre', 'noire', 'cuivre', 'argent', 'or', 'briques', 'ta
 
 /* ---------- changer un bloc, eau qui coule, dynamite ---------- */
 const coule = new Set(), meches = [];
-function mettre(x, y, z, t, lum = true) { const i = idx(x, y, z); if (M[i] !== t) quitter(x, y, z); caseChangee(x, y, z); if (t > 1) bati.add(i); else bati.delete(i); M[i] = t; eauN[i] = 0; salir(x, z); if (!porteur(x, y, z)) decrocher(x, y, z); terreChangee(x, y, z); for (const [a, b, c] of DIR) if (dedans(x + a, y + b, z + c) && M[idx(x + a, y + b, z + c)] === 1) coule.add(idx(x + a, y + b, z + c)); if (lum) { eclairer(); refaire(x, z); } }
+function mettre(x, y, z, t, lum = true) { const i = idx(x, y, z); if (M[i] !== t) quitter(x, y, z); caseChangee(x, y, z); if (t > 1) bati.add(i); else bati.delete(i); M[i] = t; eauN[i] = 0; salir(x, z); arbreChange(x, y, z, t); if (!porteur(x, y, z)) decrocher(x, y, z); terreChangee(x, y, z); for (const [a, b, c] of DIR) if (dedans(x + a, y + b, z + c) && M[idx(x + a, y + b, z + c)] === 1) coule.add(idx(x + a, y + b, z + c)); if (lum) { eclairer(x, z); refaire(x, z); } }
 function refaire(x, z) { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = morceau(x + a, z + b); if (m && m.sale) fabriquer(m, proche(m)); } }   // tout de suite ici ; le reste suit image par image
 let couleT = 0; function couler(dt) {
-  couleT += dt; if (!coule.size || couleT < .22) return; couleT = 0; const l = [...coule]; coule.clear(); let n = 0;
-  for (const i of l) { if (M[i] !== 1) continue; const x = i % L, z = Math.floor(i / L) % L, y = Math.floor(i / COL), v = eauN[i]; const verse = (a, b, c, q) => { if (!dedans(a, b, c) || q < 1) return; const j = idx(a, b, c); if (M[j] === 0 || M[j] === 1 && eauN[j] < q) { M[j] = 1; eauN[j] = q; coule.add(j); salir(a, c); n++; } }; const dessous = y > 0 ? M[i - COL] : 2; verse(x, y - 1, z, Math.max(v - 1, 5)); if (dessous > 1) for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) verse(x + a, y, z + c, v - 2); }
-  if (n) { eclairer(); bruitage(700, .2, .05); }
+  couleT += dt; if (!coule.size || couleT < .22) return; couleT = 0; const l = [...coule]; coule.clear(); let n = 0, zx = L, zz = L, ux = 0, uz = 0;
+  for (const i of l) { if (M[i] !== 1) continue; const x = i % L, z = Math.floor(i / L) % L, y = Math.floor(i / COL), v = eauN[i]; const verse = (a, b, c, q) => { if (!dedans(a, b, c) || q < 1) return; const j = idx(a, b, c); if (M[j] === 0 || M[j] === 1 && eauN[j] < q) { M[j] = 1; eauN[j] = q; coule.add(j); salir(a, c); n++; zx = Math.min(zx, a); ux = Math.max(ux, a); zz = Math.min(zz, c); uz = Math.max(uz, c); } }; const dessous = y > 0 ? M[i - COL] : 2; verse(x, y - 1, z, Math.max(v - 1, 5)); if (dessous > 1) for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) verse(x + a, y, z + c, v - 2); }
+  if (n) { eclairerZone(Math.max(0, zx - 16), Math.max(0, zz - 16), Math.min(L, ux + 17), Math.min(L, uz + 17)); bruitage(700, .2, .05); }
 }
 function sauter(x, y, z) {
   const R = 2.7; bruitage(90, .9, 1.6, .5); bruitage(400, .4, .5); vibrer(60); secousse = .5; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++) { const a = x + i, b = y + j, c = z + k; if (Math.hypot(i, j, k) > R || !dedans(a, b, c) || b < 1) continue; const t = M[idx(a, b, c)]; if (t < 2 || t === ID.lave || aPanneau(t) || suites.has(idx(a, b, c))) continue; if (t === ID.dynamite) { mettre(a, b, c, 0, false); if (i || j || k) meches.push({ x: a, y: b, z: c, t: .15 }); continue; } if (Math.random() < .3) { eclats(a, b, c, t, 3, 1.8); ajouter(butin(t)); } mettre(a, b, c, 0, false); }
-  eclairer(); barre();
+  eclairer(x, z, 4); barre();
 }
 
 /* ---------- le joueur ---------- */
@@ -333,7 +344,7 @@ function viser(px, py) {
 }
 let mine = null, frappe = 0;   // mine : { x, y, z, t, vu } bloc entamé (t : de 0 à 1) ; frappe : temps du dernier bloc posé
 let coup = -1, veut = false, but = null;   // coup : temps écoulé dans le coup de pioche, -1 au repos ; veut : on garde appuyé ; but : le bloc visé
-const coups = b => Math.ceil(b.s / .28 / PIOCHES[pioche].force / (bonus.pioche ? 2 : 1));   // 1 à 4 coups selon la dureté et la pioche
+const coups = b => Math.ceil(b.s / .28 / (estBois(ID[b.cle]) ? HACHES[hache] : PIOCHES[pioche]).force / (bonus.pioche ? 2 : 1));   // 1 à 4 coups selon la dureté et la pioche
 function creuser(c, px, py) {
   if (!c || c.loin) { if (c && c.loin && !mine) dire('Trop loin : approche-toi', 1); return finMine(); } if (piocherPlante(c)) return finMine(); c = principal(c); const b = B[c.t]; if (aPanneau(c.t)) { finMine(); return ouvrir(c); } if (!b.s || c.y === 0) { finMine(); dire(c.y === 0 ? 'Le fond de l’île ne se casse pas' : 'La lave est trop chaude', 1.2); return; }
   veut = true; but = { x: c.x, y: c.y, z: c.z, t: c.t }; if (coup < 0) coup = 0; tourner(c); if (mine && (mine.x !== c.x || mine.y !== c.y || mine.z !== c.z)) oublier();
@@ -344,7 +355,8 @@ function frapper(dt) {
   if (mine && (mine.vu -= dt) < 0) oublier(); if (coup < 0) return; const a = coup; coup += dt; if (a < IMPACT && coup >= IMPACT && but) impact(but); if (coup >= CYCLE) { if (veut) coup = Math.min(coup - CYCLE, IMPACT / 2); else { coup = -1; but = null; } }
 }
 function impact(c) {
-  if (lire(c.x, c.y, c.z) !== c.t) return; const b = B[c.t]; if (!mine || mine.x !== c.x || mine.y !== c.y || mine.z !== c.z) mine = { x: c.x, y: c.y, z: c.z, t: 0 }; mine.t += 1 / coups(b); mine.vu = 2; bruitage(timbre(c.t), .09, .45); eclats(c.x, c.y, c.z, c.t, 5, .8);
+  if (lire(c.x, c.y, c.z) !== c.t) return; const b = B[c.t], arbre = c.t === ID.tronc && arbreDe(c); if (!mine || mine.x !== c.x || mine.y !== c.y || mine.z !== c.z) mine = { x: c.x, y: c.y, z: c.z, t: 0 }; mine.t += 1 / (arbre ? coupsArbre() : coups(b)); mine.vu = 2; bruitage(timbre(c.t), .09, .45); eclats(c.x, c.y, c.z, c.t, 5, .8); if (arbre && arbre.f.length) for (let k = 0; k < 3; k++) { const f = arbre.f[Math.floor(Math.random() * arbre.f.length)]; eclats(f[0], f[1] - .6, f[2], f[3], 2, .4); }
+  if (arbre && mine.t > .99) { oublier(); but = null; return abattre(arbre); }
   if (mine.t > .99) { oublier(); eclats(c.x, c.y, c.z, c.t, 14); bruitage(timbre(c.t) * .7, .18, .6); vibrer(12); const g = butin(c.t), neuf = !sac.get(g); ajouter(g); mettre(c.x, c.y, c.z, 0); barre(); stats.casses++; but = null; if (neuf) dire('+ ' + B[g].nom + (rang.includes(g) ? '' : ' (dans le sac)'), 1.2); return; }
   vibrer(5); fente.visible = true; fente.position.set(c.x + .5, c.y + .5, c.z + .5); fente.scale.setScalar(/^(herbe|dune|neige|feuilles|givre)$/.test(b.cle) ? 1.09 : /^(terre|sable|gravier|noire)$/.test(b.cle) ? 1.05 : 1.025); fente.material.map = fissures[Math.min(4, Math.round(mine.t * 5))];
   const k = b.l4[3], q = (timbre(c.t) === 1500 ? .8 : 1.15) / 255 * Math.min(1, matH.color.r); fente.material.color.setRGB(k[0] * q, k[1] * q, k[2] * q).convertSRGBToLinear();
@@ -359,7 +371,7 @@ const tourner = c => { const a = c.x + .5 - J.p.x, b = c.z + .5 - J.p.z; if (Mat
 const surMoi = (x, y, z) => x + 1 > J.p.x - LARG && x < J.p.x + LARG && z + 1 > J.p.z - LARG && z < J.p.z + LARG && y + 1 > J.p.y + .01 && y < J.p.y + HAUT;
 function poserEn(p, muet) {
   if (!p) return false; const { x, y, z } = p, non = t => { if (!muet) dire(t, 1.2); return false; }; if (!choix || !vide(x, y, z)) return non('La case est prise'); if (cultures.has(idx(x, y - 1, z))) return non('Une plante pousse ici'); if (!DIR.some(d => plein2(x + d[0], y + d[1], z + d[2]))) return non('Il faut s’appuyer sur un autre bloc');
-  const f = meuble(choix), nf = f && refusMeuble(choix, p); if (nf) return non(nf);
+  const f = meuble(choix), nf = f ? refusMeuble(choix, p) : choix === ID.pousse ? refusPousse(p) : ''; if (nf) return non(nf);
   if (p.sous) { if (!J.sol || heurte(J.p.x, y + 1.001, J.p.z)) return non('Pas la place de monter'); J.p.y = y + 1.001; J.v.y = 0; } else if (surMoi(x, y, z)) return non('Le héros est sur cette case'); const h = !passe[choix] && surGens(x, y, z); if (h) return non(`${h.nom} est sur cette case`);
   const t = choix; if (f) installerMeuble(x, y, z, t, tourDe(t, p)); mettre(x, y, z, t); installer(x, y, z, t); bruitage(timbre(t) * .6, .12, .5); vibrer(8); frappe = .5; tourner(p); stats.poses++; if (t === ID.dynamite) { meches.push({ x, y, z, t: 2.2 }); dire('Recule !', 1.5); } else { poses.push({ x, y, z, t, g: p.g }); if (poses.length > 200) poses.shift(); } retirer(t); barre(); return true;
 }
@@ -383,7 +395,7 @@ function cibleSol() { if (plan) return solDe(plan.x, plan.y, plan.z); if (verrou
    dx, dz : écart entre la case à poser et celle du héros (0, 0 s'il marchait déjà : le mur se monte derrière lui) ; h : 1 ou 2 blocs de haut ;
    face : regard bloqué ; axe : direction de marche, au quart de tour ; file : cases encore occupées par le héros */
 let ligne = null, etages = 1, groupe = 0;
-const enLigne = t => t && !outil(t) && !plat(t) && !aPanneau(t) && !meuble(t) && t !== ID.dynamite;
+const enLigne = t => t && !outil(t) && !plat(t) && !aPanneau(t) && !meuble(t) && t !== ID.dynamite && t !== ID.pousse;
 function colonne(p, h, muet) { const g = h > 1 ? ++groupe : 0; let ok = poserEn({ ...p, g }, muet); if (h > 1 && choix === p.t && vide(p.x, p.y + 1, p.z)) ok = poserEn({ x: p.x, y: p.y + 1, z: p.z, g }, true) || ok; return ok; }
 function debutLigne() {
   const p = ciblePose(), y = pieds(), x = Math.floor(J.p.x), z = Math.floor(J.p.z); if (!p || p.sous) return; const suit = Math.hypot(marche.x, marche.z) > .35 && p.y >= y && !vise, dx = p.x - x, dz = p.z - z;
@@ -454,11 +466,13 @@ function cache(pitch) { const o = camB.cible, h = Math.cos(pitch), x = -Math.sin
 /* l'inclinaison choisie par le joueur, relevée juste ce qu'il faut pour voir le héros ; elle ne redescend qu'après un moment sans obstacle */
 function pencher(dt) { let p = Math.max(camB.pitch, coupe < H && sous ? 1.05 : 0); while (p < 1.4 && cache(p)) p += .07; p = Math.min(p, Math.max(1.4, camB.pitch)); bouche = p >= 1.4 && cache(p); libreT = p < penche - .02 ? libreT + dt : 0; if (p > penche || libreT > .45) penche += (p - penche) * (1 - Math.exp(-dt * (p > penche ? 11 : 5))); }
 function placerCam(dt) {
-  if (etat === 'titre') { const a = performance.now() / 9000; cam.fov = 38; cam.position.set(CX + Math.sin(a) * 74, 46, CX + Math.cos(a) * 74); cam.lookAt(CX, innerWidth > innerHeight ? 9 : 11, CX); return; }
+  if (etat === 'titre') { const a = performance.now() / 9000; cam.fov = 38; cam.position.set(CX + Math.sin(a) * 98, 60, CX + Math.cos(a) * 98); cam.lookAt(CX, innerWidth > innerHeight ? 9 : 11, CX); return; }
   if (vue === 'A') { cam.fov = innerWidth > innerHeight ? 68 : 82; cam.position.set(J.p.x, J.p.y + OEIL, J.p.z); cam.rotation.set(J.pitch, J.yaw + Math.PI, 0, 'YXZ'); if (secousse > 0) cam.position.y += Math.sin(performance.now() / 18) * secousse * .15; }
   else { cam.fov = 34; camB.cible.lerp(plan && TACTILE ? V(plan.x + .5, plan.y + .5, plan.z + .5) : V(J.p.x, J.p.y + .8, J.p.z), 1 - Math.exp(-dt * 8)); pencher(dt); camB.d += (ZOOMS[camB.zoom] * camB.k * (1 - .25 * ombre) * (innerWidth > innerHeight ? 1 : 1.3) - camB.d) * (1 - Math.exp(-dt * 8)); const c = Math.cos(penche) * camB.d; cam.position.set(camB.cible.x - Math.sin(camB.yaw) * c, camB.cible.y + Math.sin(penche) * camB.d + (secousse > 0 ? Math.sin(performance.now() / 18) * secousse * .3 : 0), camB.cible.z - Math.cos(camB.yaw) * c); cam.lookAt(camB.cible); }
 }
 /* en diorama, sous un toit ou dans une grotte, on retire tout ce qui dépasse la tête du héros */
+/* les ombres portent à 44 cases : elles suivent le héros, par grands pas pour ne pas scintiller */
+function suivreSoleil() { const t = etat === 'titre', x = t ? CX : Math.round(J.p.x / 8) * 8, z = t ? CX : Math.round(J.p.z / 8) * 8, o = soleil.target.position; if (o.x === x && o.z === z) return; o.set(x, 8, z); soleil.position.set(x - 28, 56, z + 18); ombreSale = true; }
 function couper(dt) {
   ombre += ((vue === 'B' && coupe < H && sous ? 1 : 0) - ombre) * (1 - Math.exp(-dt * 5)); uG.value.set(camB.cible.x, camB.cible.z, ombre, coupe < H ? coupe : 99);
   let v = H; if (vue === 'B' && etat !== 'titre') { const plan0 = TACTILE && plan, x = plan0 ? plan0.x : Math.floor(J.p.x), z = plan0 ? plan0.z : Math.floor(J.p.z), y = plan0 ? plan0.y - 1 : Math.floor(J.p.y + .3); let toit = false; for (let j = y + 2; j < H; j++) { const t = lire(x, j, z); if (t > 1 && !feuille(t)) { toit = true; break; } } if (bouche && !plan0) toit = true; if (toit) v = coupe - y === 3 && !cache(penche) ? coupe : y + 2; }   // une marche d'écart tolérée tant qu'on voit le héros : la coupe ne clignote pas
@@ -482,7 +496,7 @@ function releve() { const l = (n, b) => b.n ? `${n} : ${(1000 * b.n / b.t).toFix
 let etat = 'titre';
 function changerVue(v) { vue = v; finMine(); oublier(); coup = -1; but = null; document.body.classList.toggle('pc', !TACTILE); plan = verrou = ligne = null; vise = ouvrable = 0; lacher(); fantome.visible = grille.visible = false; contour.material.depthTest = true; chauffe = mT = mN = 0; if (v === 'B') { camB.yaw = J.yaw; camB.cible.copy(J.p); libre(); } else J.yaw = camB.yaw; heros.visible = v === 'B'; $('v-a').setAttribute('aria-pressed', v === 'A'); $('v-b').setAttribute('aria-pressed', v === 'B'); boutons(); $('mire').hidden = v === 'B' || TACTILE; contour.visible = false; ecrireAide(); }
 /* menu Pause : les mêmes touches, plus celles qui ne tiennent pas dans la légende */
-function ecrireAide() { $('aide').innerHTML = `<span class="touches">${lignes([...(TACTILE ? [] : [['z q s d', 'marcher']]), ...aidesTouches(), ...(TACTILE || vue === 'A' ? [] : [['f', 'taper devant soi'], ['shift souris_scroll_vertical', 'choisir un bloc'], ['ctrl z', 'annuler']])])}</span>${AIDE_POTAGER}${AIDE_SAC}${AIDE_PIECES}${AIDE_JOUR + AIDE_ETABLI}`; }
+function ecrireAide() { $('aide').innerHTML = `<span class="touches">${lignes([...(TACTILE ? [] : [['z q s d', 'marcher']]), ...aidesTouches(), ...(TACTILE || vue === 'A' ? [] : [['f', 'taper devant soi'], ['shift souris_scroll_vertical', 'choisir un bloc'], ['ctrl z', 'annuler']])])}</span>${AIDE_POTAGER}${AIDE_SAC}${AIDE_PIECES}${AIDE_JOUR + AIDE_ETABLI + AIDE_ARBRES}`; }
 function plein0() { const d = document.documentElement; if (!TACTILE || document.fullscreenElement || !d.requestFullscreen) return; try { const p = d.requestFullscreen({ navigationUI: 'hide' }); if (p) p.catch(() => {}); } catch (e) { /* refusé ici */ } }
 function commencer(v) { sonner(); plein0(); etat = 'jeu'; $('titre').hidden = true; $('jeu').hidden = false; $('croix').hidden = !TACTILE; changerVue(v); regler(); if (v === 'A') capturer(); dire('Le potager est devant toi. Houe, puis graines ; la marmite, à côté, cuit tes légumes. Tes meubles sont dans le sac', 6); }
 function pause(oui) { if (etat === 'titre' || dodo) return; etat = oui ? 'pause' : 'jeu'; $('menu').hidden = !oui; $('menu').firstChild.scrollTop = 0; relacher(); if (oui) { libre(); $('releve').textContent = releve(); ecrireAide(); } else if (vue === 'A') capturer(); }
@@ -541,7 +555,7 @@ function image(t) {
     else { const k = coup < 0 ? Math.sin(frappe * Math.PI) : coup < .11 ? -.5 * coup / .11 : coup < IMPACT ? -.5 + 1.6 * (coup - .11) / (IMPACT - .11) : 1.1 * (1 - (coup - IMPACT) / (CYCLE - IMPACT)), h = innerWidth > innerHeight; main.position.set((h ? .62 : .27) - k * .12, (h ? -.38 : -.42) + Math.sin(tMain * 9) * .012 * Math.min(1, b) + k * .06, -1.15 - k * .12); main.rotation.set(-k * .8, 0, k * .15); main.scale.setScalar(h ? 1 : .6); }
     if (dedans(...c)) { const l = ciel[idx(...c)]; if (l < 9) sous = true; else if (l > 12) sous = false; } couper(dt); $('eau').hidden = !(vue === 'A' && lire(Math.floor(J.p.x), Math.floor(J.p.y + OEIL - .1), Math.floor(J.p.z)) === 1);
   }
-  placerCam(dt); cam.updateProjectionMatrix(); dome.position.copy(cam.position); majMorceaux(7); majMiettes(dt); { const d = etat === 'titre' ? 0 : dt; majPotager(d); majCuisine(d); majPieces(d); majGens(d); majInvite(); if (etat === 'jeu') majBonus(dt); } majContour(); if (ombreSale) { rendu.shadowMap.needsUpdate = true; ombreSale = false; }
+  placerCam(dt); cam.updateProjectionMatrix(); dome.position.copy(cam.position); majMorceaux(7); suivreSoleil(); majMiettes(dt); { const d = etat === 'titre' ? 0 : dt; majPotager(d); majCuisine(d); majArbres(d); majPieces(d); majGens(d); majInvite(); if (etat === 'jeu') majBonus(dt); } majContour(); if (ombreSale) { rendu.shadowMap.needsUpdate = true; ombreSale = false; }
   rendu.clear(); rendu.render(scene, cam); if (etat === 'jeu' && vue === 'A') { rendu.clearDepth(); rendu.render(sceneM, camM); }
 }
-setTimeout(() => { modelesPotager(); modelesCuisine(); photos(); creer(10); renaitre(); remplirSac(); regler(); majMorceaux(1e4); $('etat').textContent = 'Creuse, bâtis, explore la grotte. Choisis ta vue : tu peux en changer à tout moment.'; $('choix').hidden = false; requestAnimationFrame(image); }, 30);
+setTimeout(() => { modelesPotager(); modelesCuisine(); modelesArbres(); photos(); creer(10); renaitre(); remplirSac(); regler(); majMorceaux(1e4); $('etat').textContent = 'Creuse, bâtis, explore la grotte. Choisis ta vue : tu peux en changer à tout moment.'; $('choix').hidden = false; requestAnimationFrame(image); }, 30);

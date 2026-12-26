@@ -106,6 +106,14 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Le sac gagne une rangée de 9 quand il est plein (avant, au-delà de 44 sortes, un objet devenait invisible).
 - Pas encore : recettes à débloquer, réduction du sac de départ (il reste bien garni pour les essais).
 
+### La hache, les arbres et l'île agrandie (26/12, même lien, à essayer)
+- **Hache** de KayKit (RPG Tools Bits), sans case de plus : la première case de la barre devient la hache devant un tronc, du feuillage ou une caisse, et la pioche devant le reste. Trois haches à l'établi (cuivre, argent, or), recolorées comme les pioches : un arbre en 4, 3, 2 ou 1 coup.
+- **L'arbre tombe d'un bloc**, à l'opposé du héros (ou du côté le plus dégagé), et donne tout son bois, un tiers de son feuillage et une ou deux pousses. Le bois posé par le joueur se casse toujours bloc par bloc (`bati` les distingue). `maquettes/blocs-arbres.js`.
+- **Pousse d'arbre** (petit arbre fait des blocs du pack), trois au départ : dans l'herbe, la terre ou la neige, à trois cases d'un autre arbre, sous le ciel. Elle devient un vrai arbre en 150 s (temps d'essai ; une nuit de sommeil la fait avancer) et attend si quelqu'un est dessus. Elle se reprend en la cassant.
+- **Île de 88 × 88** (64 avant) : près de deux fois plus de terre, plaine de rayon 21 au lieu de 14, 55 arbres environ, montagne plus loin.
+- Fluidité : la lumière n'est recalculée que dans un carré de 33 cases autour du changement (1,2 ms au lieu de 3,5 ; résultat identique sur 68 changements au hasard) ; les ombres suivent le héros, sur 44 cases. Triangles à l'écran comparables à avant.
+- Pas encore : Gaspard et Basile ne coupent ni ne plantent d'arbres.
+
 ### La touche au-dessus de l'objet (26/12, même lien, à essayer)
 - Devant un habitant, un établi, une marmite, un coffre ou un lit la nuit, une **étiquette jaune** montre la touche et l'action (Parler, Créer, Cuisiner, Prendre, Ouvrir, Dormir). `maquettes/blocs-invite.js`.
 - Elle suit la même cible que le bouton jaune et la touche F : si elle se montre, l'action marche. Sur PC elle montre **F** devant soi, ou le **clic droit** sur ce que désigne la souris ; au téléphone, un doigt, et on peut toucher l'étiquette elle-même.

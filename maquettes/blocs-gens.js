@@ -4,7 +4,7 @@
    s'occupe du potager, cuisine avec les légumes des coffres, et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau.
    Gaspard vient quand on a parlé à Basile et qu'il reste un lit libre ; il creuse le minerai à découvert et le rapporte au coffre. */
 let gens = null, gensT = 1, litJoueur = -1; const habitants = [], bati = new Set();   // litJoueur : le lit où le joueur a dormi ; bati : les cases posées par le joueur, auxquelles Gaspard ne touche pas
-const MARCHE = 1.9, prevG = new Int32Array(64 * 64 * 32);   // autant que de cases dans le monde
+const MARCHE = 1.9, prevG = new Int32Array(88 * 88 * 32);   // autant que de cases dans le monde
 /* ce qu'il souhaite, dans l'ordre : la pièce, ce qu'il dit, son cadeau */
 const SOUHAITS = [
   ['cuisine', 'J’ai une faim de loup ! Si seulement il y avait une cuisine…', 'torche', 4], ['manger', 'Manger debout, ce n’est pas une vie. Une salle à manger, ce serait bien.', 'verre', 8],

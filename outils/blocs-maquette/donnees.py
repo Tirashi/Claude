@@ -61,6 +61,7 @@ for cle, f in {'ragout': 'food_stew', 'bol': 'bowl', 'assiette': 'plate', 'poele
     D['cuisine'][cle] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 # les meubles : l'avant regarde +z ; un meuble de deux cases a sa deuxième case derrière (lit, tapis) ou au-dessus (porte, bibliothèque). « k » : échelle, car ils dépassent d'un bloc
 def meuble(P, N, C, I, **o): m = np.abs(P).max() / .7; return {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'l': loin(P, C, I), 'k': float(m), **o}
+def ajusteHache(P): h = P[:, 1].max() - P[:, 1].min(); P = P * (1.5 / h); return (P - [0, P[:, 1].min() + .68, 0]) * [-1, 1, -1]
 def ajuste(P, taille, z=0):   # aux dimensions voulues, posé par terre, centré ; z : décalage du milieu
     P = P * (np.array(taille) / (P.max(0) - P.min(0))); c = (P.max(0) + P.min(0)) / 2; return P - [c[0], P[:, 1].min() + .5, c[2] - z]
 F, G = 'KayKit Furniture Bits 1.0/Assets/gltf/', 'KayKit Dungeon Pack 1.1/Assets/gltf/'
@@ -85,6 +86,12 @@ for cle, f, t in (('cuivre', 'pickaxe', (1.75, .84, .5)), ('argent', 'pickaxe', 
     P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/' + f + '.gltf')); C = C.astype(float); q = C[:, 2] >= C[:, 0]
     if t: C[q] = (C[q] * t).clip(0, 250)
     D['pioches'][cle] = meuble(P, N, C.round(), I)
+# les haches (RPG Tools Bits), à l'échelle et dans le sens de la pioche : manche debout, tranchant vers l'avant ; cuivre, argent et or = le fer recoloré
+P0, N0, C0, I0 = modele(trouve('KayKit RPG Tools Bits 1.0/Assets/gltf/axe.gltf')); D['haches'] = {}
+for cle, t in (('pierre', None), ('cuivre', (1.75, .84, .5)), ('argent', (1.62, 1.66, 1.72)), ('or', (1.95, 1.5, .55))):
+    C = C0.astype(float); q = C[:, 2] >= C[:, 0]
+    if t: C[q] = (C[q] * t).clip(0, 250)
+    D['haches'][cle] = meuble(ajusteHache(P0), N0 * [-1, 1, -1], C.round(), I0)
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
 s = open(os.path.join(R, 'atelier-noel/lourd/kaykit-persos.js')).read(); a = s.index('PERSOS.kay.pieces,') + 18; persos = json.JSONDecoder().raw_decode(s[a:])[0]; D['pieces'] = {k: v for k, v in persos.items() if k.startswith('Hiker/')}; D['gens'] = {k: v for k, v in persos.items() if k.startswith('Farmer_A/')}; D['mineur'] = {k: v for k, v in persos.items() if k.startswith('Engineer/') and 'Goggles' not in k or k.startswith('mining_helmet/')}
 propre = lambda n: re.sub(r'[\[\].:/]', '', n.replace(' ', '_')); D['clips'] = []
@@ -100,5 +107,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seau du Medieval Hexagon Pack, marmite, feu de camp et établi de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, hache de RPG Tools Bits, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seau du Medieval Hexagon Pack, marmite, feu de camp et établi de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})
