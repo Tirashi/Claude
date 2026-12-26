@@ -86,7 +86,13 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Lui parler** : bouton jaune « Parler » (F sur PC), toucher ou clic droit sur lui, ou toucher sa bulle.
 - **Souhaits**, dans l'ordre : cuisine, salle à manger, bibliothèque, salon, réserve. Souhait exaucé = un cœur et un cadeau (torches, verre, lanternes, lampes, dynamite). Le carnet des pièces rappelle le souhait en cours.
 - **Il aide au potager** (26/12) : il récolte ce qui est mûr depuis 12 s (le joueur garde la priorité), ressème la même plante, arrose au seau la terre sèche (humide 60 s) et range dans le coffre le plus proche qui a de la place. Six tâches, puis 25 s de repos. Sans coffre, il garde sa récolte et la donne quand on lui parle. Il attend si le coffre est ouvert par le joueur. Un coffre dans le sac de départ.
-- Pas encore : il ne cuisine pas pour de vrai et ne sème pas les terres vides ; un seul habitant ; les cœurs ne servent à rien ; pas de cycle jour / nuit automatique (menu Pause).
+- Pas encore : il ne cuisine pas pour de vrai et ne sème pas les terres vides ; un seul habitant ; les cœurs ne servent à rien.
+
+### Le jour et la nuit (26/12, même lien, à essayer)
+- `maquettes/blocs-jour.js` : `heure` de 0 (lever) à 1, nuit de 0,62 à 0,97 ; journée de 8 min dont près de 3 de nuit (temps d'essai ; menu Pause : 4, 8, 20 min ou arrêtée ; « Passer à la nuit / au matin » avance l'heure en accéléré).
+- Ciel du soir et de l'aube, soleil, lune et étoiles, lumière plus chaude le soir ; pastille « Jour N » avec l'astre sur son arc. **Les ombres ne tournent pas** (les recalculer sans cesse coûterait trop au téléphone, et leurs bords bougeraient).
+- **Dormir** : la nuit, le bouton jaune devant un lit devient « Dormir » (F ou clic droit sur PC) ; écran noir, matin suivant, le potager et la marmite avancent du temps passé. Impossible dans le lit où dort Basile. Le jour, un lit se casse comme avant ; la nuit, seulement au clic gauche ou au doigt posé.
+- Basile laisse ce qu'il faisait à la tombée de la nuit et rentre en courant.
 
 ### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)
 D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à vérifier en jouant.

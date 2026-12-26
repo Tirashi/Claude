@@ -88,3 +88,8 @@
 #bulle{position:fixed;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;min-height:44px;justify-content:center;padding:5px 12px;background:#fff8e4;color:#6d3a2d;border:3px solid #8a4a3a;border-radius:18px;font-weight:800;font-size:17px;line-height:1.2;will-change:transform}#bulle[hidden]{display:none}
 #bulle::after{content:"";position:absolute;left:50%;bottom:-11px;width:15px;height:15px;margin-left:-8px;background:#fff8e4;border:solid #8a4a3a;border-width:0 3px 3px 0;transform:rotate(45deg)}
 #bulle.dit{width:max-content;max-width:min(300px,86vw);padding:9px 15px 11px;font-weight:700;text-align:center}#bulle img{width:36px;height:36px}#bulle .veut{display:flex;gap:12px}#bulle .veut i{font-style:normal;font-weight:800;display:flex;align-items:center;gap:3px}
+/* la journée : pastille en haut à droite, écran noir du sommeil */
+#jour{position:fixed;top:calc(70px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;align-items:center;gap:7px;padding:4px 12px 4px 8px;border:3px solid #8a4a3a;border-radius:15px;background:#fff8e4;color:#6d3a2d;font-size:16px;font-weight:700;pointer-events:none;font-variant-numeric:tabular-nums}
+#jour svg{width:44px;height:26px;fill:none;stroke:#d9a987;stroke-width:2;stroke-linecap:round}#jour .astre{fill:#ffb52e;stroke:#c9761c;stroke-width:1.5}
+#jour.nuit{background:#27355f;color:#fff}#jour.nuit svg{stroke:#6d7fb5}#jour.nuit .astre{fill:#f3f0d8;stroke:#aeb7dd}
+#noir{position:fixed;inset:0;background:#070b1a;opacity:0;pointer-events:none;transition:opacity .8s;z-index:20}#noir.on{opacity:1;pointer-events:auto}

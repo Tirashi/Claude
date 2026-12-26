@@ -67,7 +67,7 @@ function marcherG(dt) {
   const w = gens.chemin[0]; if (!w) { const f = gens.fin; gens.fin = null; attendre(.5); if (f) f(); return; }
   if (gens.k === 0) { if (!debout(...w)) { if (!allerA(gens.but, gens.fin)) attendre(1); return; } gens.de = gens.p.clone(); }
   const dx = J.p.x - gens.p.x, dz = J.p.z - gens.p.z; if (Math.hypot(dx, dz) < .75 && Math.abs(J.p.y - gens.p.y) < 1.5 && dx * (w[0] + .5 - gens.p.x) + dz * (w[2] + .5 - gens.p.z) > 0 && (gens.bloque = (gens.bloque || 0) + dt) < 1.5) return gesteG('Idle_A'); else if (Math.hypot(dx, dz) > 1) gens.bloque = 0;   // il attend un instant que le héros se pousse
-  gesteG('Walking_A'); const d = gens.de, n = Math.hypot(w[0] + .5 - d.x, w[2] + .5 - d.z) || 1; gens.k = Math.min(1, gens.k + dt * MARCHE / n); const k = gens.k, h = w[1] - d.y, q = h > 0 ? borne(k / .55, 0, 1) : borne((k - .45) / .4, 0, 1);
+  gesteG(nuitVoulue ? 'Running_A' : 'Walking_A'); const d = gens.de, n = Math.hypot(w[0] + .5 - d.x, w[2] + .5 - d.z) || 1; gens.k = Math.min(1, gens.k + dt * MARCHE * (nuitVoulue ? 1.8 : 1) / n); const k = gens.k, h = w[1] - d.y, q = h > 0 ? borne(k / .55, 0, 1) : borne((k - .45) / .4, 0, 1);
   gens.p.set(d.x + (w[0] + .5 - d.x) * k, d.y + h * q * (2 - q) + (h > .5 ? Math.sin(q * Math.PI) * .12 : 0), d.z + (w[2] + .5 - d.z) * k); versG(w[0], w[2]); if (k >= 1) { gens.chemin.shift(); gens.k = 0; }
 }
 
@@ -140,7 +140,8 @@ function majGens(dt) {
     if (G.etat !== 'marche' && !debout(...ouG()) && !replacer()) return;
     if (!nuitVoulue && d < 3 && !G.salut && G.etat !== 'marche' | G.k === 0) { G.salut = 45; G.arret = 1.9; G.coucou = true; }
     if (G.arret > 0 && !(G.etat === 'marche' && G.k > 0)) { G.face = Math.atan2(J.p.x - G.p.x, J.p.z - G.p.z); gesteG(G.fete ? 'Cheering' : G.coucou ? 'Waving' : 'Idle_A'); if (G.etat === 'attend') G.reprise = true; }
-    else { G.coucou = false; if (G.reprise) { G.reprise = false; G.t = Math.min(G.t, 1); gesteG('Idle_A'); } if (G.etat === 'marche') marcherG(dt); else if ((G.t -= dt) <= 0) { const f = G.suite; G.suite = null; if (f) f(); else sOccuper(); } }
+    else { G.coucou = false; if (G.reprise) { G.reprise = false; G.t = Math.min(G.t, 1); gesteG('Idle_A'); } if (!nuitVoulue) G.rentre = false; else if (!G.rentre && G.etat === 'marche' && !G.k) { G.rentre = true; sOccuper(); }   // la nuit tombe : il laisse ce qu'il faisait et rentre en courant
+      if (G.etat === 'marche') marcherG(dt); else if ((G.t -= dt) <= 0) { const f = G.suite; G.suite = null; if (f) f(); else sOccuper(); } }
     if (!gens) return;
   }
   G.g.position.copy(G.p); G.g.rotation.y += Math.atan2(Math.sin(G.face - G.g.rotation.y), Math.cos(G.face - G.g.rotation.y)) * (1 - Math.exp(-dt * 10)); G.mixer.update(dt); G.ombre.visible = !G.pose; G.chapeau.visible = G.etat !== 'dort'; G.g.visible = etat !== 'titre' && G.p.y < coupe;

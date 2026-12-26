@@ -78,6 +78,7 @@ function majBonus(dt) { let s = ''; for (const b in bonus) if (bonus[b] > 0) { b
 
 /* ---------- le panneau ---------- */
 function ouvrir(c) {
+  if (c.t === ID.lit) return dormir(c);
   if (c.t === ID.marmite) { const m = marmites.get(idx(c.x, c.y, c.z)); if (m && m.r && m.t >= CUISSON) { relacher(); tourner(c); bruitage(1500, .1, .3); vibrer(14); return prendrePlat(m); } }
   ouvrirFiche(c.t === ID.coffre ? 'coffre' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); }
 }
