@@ -34,5 +34,5 @@ PQ.forEach((q,i)=>fs.writeFileSync(path.join(path.dirname(dst),'paquet'+i+'.json
 const rem=(a,b)=>{if(!p.includes(a))throw new Error('charge.js a changé : '+a);p=p.replace(a,()=>b)};
 const t2=PQ.reduce((n,q,i)=>n+fs.statSync(path.join(path.dirname(dst),'paquet'+i+'.json')).size,0);
 rem('ld=new THREE.GLTFLoader();','ld={load:(f,ok,_,ko)=>new THREE.GLTFLoader().parse(PK[f],"",ok,ko)},PK={},PRET=Promise.all(['+PQ.map(()=>0)+'].map((_,i)=>fetch("paquet"+i+".json").then(async r=>{if(!r.ok)throw new Error("paquet "+i+" : "+r.status);const L=r.body.getReader(),M=[];for(;;){const{done,value}=await L.read();if(done)break;M.push(value);RECU+=value.length;el.textContent="Téléchargement… "+Math.round(RECU/1e6)+" / '+Math.round(t2/1e6)+' Mo"}return JSON.parse(await new Blob(M).text())}).then(q=>Object.assign(PK,q))));');
-rem('let n=0;const maj','let n=0,RECU=0;const maj');rem('tl.load(f)','tl.load(PK[f])');rem('Promise.all(MODELES.map(unModele))','PRET.then(()=>Promise.all(MODELES.map(unModele)))');
+rem('let n=0;const maj','let n=0,RECU=0;const maj');rem('tl.load(f,','tl.load(PK[f],');rem('Promise.all(MODELES.map(unModele))','PRET.then(()=>Promise.all(MODELES.map(unModele)))');
 fs.writeFileSync(dst,p);fs.rmSync(tmp,{recursive:true});console.log(dst,(p.length/1024|0)+' Ko');

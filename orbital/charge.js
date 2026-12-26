@@ -17,13 +17,13 @@
   const st=document.createElement('style');st.textContent='#b3dCharge{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#c9d8e4;font:600 15px Outfit,Inter,sans-serif;color:#24303a}';document.head.appendChild(st);
   let n=0;const maj=()=>{el.textContent='Chargement des modèles 3D… '+n+' / '+MODELES.length};maj();
   const tl=new THREE.TextureLoader(),ld=new THREE.GLTFLoader();
-  const tex=(f,coul)=>{const t=tl.load(f);t.flipY=false;if(coul){t.encoding=THREE.sRGBEncoding;t.anisotropy=8}else t.anisotropy=4;return t};
+  const tex=(f,coul,fin)=>{const t=tl.load(f,fin,undefined,fin);t.flipY=false;if(coul){t.encoding=THREE.sRGBEncoding;t.anisotropy=8}else t.anisotropy=4;return t};
   const unModele=nom=>new Promise(ok=>{
-    ld.load('modeles/'+nom+'.glb',g=>{const sc=g.scene,mats=new Map(),tx=tex('modeles/'+nom+'.jpg',true),rel=RELIEF.has(nom)?[tex('modeles/'+nom+'-n.jpg'),tex('modeles/'+nom+'-r.jpg')]:null;
+    ld.load('modeles/'+nom+'.glb',g=>{const sc=g.scene,mats=new Map(),res=/^[ri]-/.test(nom),tx=tex('modeles/'+nom+'.jpg',true,res?ok:undefined),rel=RELIEF.has(nom)?[tex('modeles/'+nom+'-n.jpg'),tex('modeles/'+nom+'-r.jpg')]:null;
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps')corps=true;
         if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1]}mats.set(o.material,m)}o.material=m}});
-      B3D.sc[nom]=sc;n++;maj();ok()},undefined,e=>{console.error('modèle',nom,e);n++;maj();ok()})});
+      B3D.sc[nom]=sc;n++;maj();if(!res)ok()/* ressources : on attend leur texture, sinon leur photo (icône) sort noire (26/12) */},undefined,e=>{console.error('modèle',nom,e);n++;maj();ok()})});
   const lireJs=f=>fetch('js/'+f+'.js').then(r=>{if(!r.ok)throw new Error('js/'+f+'.js : '+r.status);return r.text()});
   Promise.all([Promise.all(MODELES.map(unModele)),Promise.all(SCRIPTS.map(lireJs))]).then(([,js])=>{
     const nb=Object.keys(B3D.sc).length;B3D.ok=nb>0;el.remove();
