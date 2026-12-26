@@ -16,7 +16,7 @@ const TYPES = [
   { cle: 'dortoir', nom: 'Dortoir', un: 'un dortoir', img: 'lit', faut: [[['lit'], 3]] },
   { cle: 'taverne', nom: 'Taverne', un: 'une taverne', img: 'marmite', faut: [[['marmite'], 1], [['table'], 2], [['chaise'], 4]] },
   { cle: 'maison', nom: 'Maisonnette', un: 'une maisonnette', img: 'porte', faut: [[['lit'], 1], [['marmite'], 1], [['table'], 1], [['chaise'], 1]] }];
-const AIDE_PIECES = ' Pièces : ferme un sol avec des murs de deux blocs, une porte et une lumière, puis meuble-le ; le bouton maison montre ce qui fait une cuisine, un salon… Un lit fait venir un habitant : parle-lui pour savoir ce qu’il aimerait. Il s’occupe aussi du potager, et range la récolte si tu poses un coffre.';
+const AIDE_PIECES = ' Pièces : ferme un sol avec des murs de deux blocs, une porte et une lumière, puis meuble-le ; le bouton maison montre ce qui fait une cuisine, un salon… Un lit fait venir un habitant : parle-lui pour savoir ce qu’il aimerait. Il s’occupe aussi du potager, et range la récolte si tu poses un coffre. S’il y a une marmite, il cuisine avec les légumes des coffres : un plat pour lui, un pour toi.';
 const meuble = t => !!(t && B[t].f), QUART = Math.PI / 2, recul = r => [-Math.round(Math.sin(r * QUART)), -Math.round(Math.cos(r * QUART))];
 
 /* ---------- poser et retirer un meuble ---------- */

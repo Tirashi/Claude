@@ -51,7 +51,7 @@ function dormir(c) {
 }
 function dormirEncore(dt) {
   const avantN = dodo < SOMMEIL * .5; dodo += dt;
-  if (avantN && dodo >= SOMMEIL * .5) { const s = (1 - heure) * (rythme || 480); avancer((MATIN - heure + 1) % 1); for (const [i, p] of cultures) p.t = Math.min(1, p.t + s / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); for (const m of marmites.values()) if (m.r) m.t += s; $('noir').className = ''; }
+  if (avantN && dodo >= SOMMEIL * .5) { const s = (1 - heure) * (rythme || 480); avancer((MATIN - heure + 1) % 1); for (const [i, p] of cultures) p.t = Math.min(1, p.t + s / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); for (const m of marmites.values()) if (m.r) m.t += s; if (gens) gens.faim = 1; $('noir').className = ''; }
   if (dodo >= SOMMEIL) { dodo = 0; if (etat === 'dodo') etat = 'jeu'; dire(`Jour ${jour} : bien dormi !`, 3); tinter(520, 0, .12); tinter(780, .14, .2); }
 }
 const AIDE_JOUR = ' Le jour et la nuit s’enchaînent. La nuit, tape sur un lit pour dormir jusqu’au matin : le potager pousse pendant ce temps.';

@@ -58,12 +58,14 @@ function mettreMarmite(x, y, z) {
   m.plat = new THREE.Mesh(geos[PLATS[0].id], matP); m.plat.visible = false; g.add(m.plat); scene.add(g); marmites.set(idx(x, y, z), m);
 }
 function oterMarmite(i) { const m = marmites.get(i); if (!m) return; scene.remove(m.g); m.soupe.material.dispose(); marmites.delete(i); }
+/* un plat part sur le feu ; « gensQui » : c'est l'habitant qui cuisine, on ne prévient pas le joueur */
+function allumer(m, r, gensQui = false) { m.r = r; m.t = 0; m.gens = gensQui; m.soupe.material.color.copy(lin(r.teinte)); m.plat.geometry = geos[r.id]; }
 function majCuisine(dt) {
   const T = uT.value; for (const [i, m] of marmites) {
     m.g.visible = m.y < coupe; const cuit = m.r && m.t < CUISSON, k = cuit ? 1.35 : 1; m.feu.forEach((f, n) => f.scale.set(1, k * (.8 + .3 * Math.sin(T * 11 + n * 2.1) + .15 * Math.sin(T * 17 + n)), 1));
     m.soupe.visible = !!cuit; m.vapeur.forEach((v, n) => { v.visible = !!cuit; if (!cuit) return; const a = (T * .55 + n * .25) % 1; v.position.set(Math.sin(n * 2 + T) * .12, .7 + a * .9, Math.cos(n * 3 + T * .8) * .12); v.scale.setScalar(.5 + a * 1.1 - a * a * 1.4); });
     m.plat.visible = !!m.r && !cuit; if (m.plat.visible) { m.plat.position.y = 1.2 + Math.sin(T * 2.4) * .06; m.plat.rotation.y = T * .9; m.plat.scale.setScalar(.62); }
-    if (cuit && (m.t += dt) >= CUISSON) { bruitage(1900, .35, .35); vibrer(20); if (fiche && fiche.i === i) prendrePlat(m); else dire(`${m.r.nom} : c’est prêt !`, 2.5); if (fiche) dessinerFiche(); }
+    if (cuit && (m.t += dt) >= CUISSON && !m.gens) { bruitage(1900, .35, .35); vibrer(20); if (fiche && fiche.i === i) prendrePlat(m); else dire(`${m.r.nom} : c’est prêt !`, 2.5); if (fiche) dessinerFiche(); }
   }
   if (fiche && fiche.type === 'cuisine') { const m = marmites.get(fiche.i), j = $('fiche').querySelector('.jauge i'); if (j && m && m.r) j.style.width = Math.min(100, m.t / CUISSON * 100) + '%'; }
 }
@@ -71,7 +73,7 @@ function prendrePlat(m) { ajouter(m.r.id); dire(`+ ${m.r.nom}`, 1.8); m.r = null
 function cuisiner(r) {
   const m = marmites.get(fiche.i); if (!m) return; if (m.r) return dire('La marmite est déjà sur le feu', 1.5); const manque = Object.entries(r.faut).filter(([k, n]) => nombre(ID[k]) < n);
   if (manque.length) return dire('Il manque : ' + manque.map(([k, n]) => { const l = B[ID[k]].legume, q = n - nombre(ID[k]); return `${q} ${q > 1 ? l.pl : l.nom}`; }).join(', '), 2);
-  for (const [k, n] of Object.entries(r.faut)) retirer(ID[k], n); m.r = r; m.t = 0; m.soupe.material.color.copy(lin(r.teinte)); m.plat.geometry = geos[r.id]; bruitage(420, .3, .5); vibrer(12); barre(); dessinerFiche();
+  for (const [k, n] of Object.entries(r.faut)) retirer(ID[k], n); allumer(m, r); bruitage(420, .3, .5); vibrer(12); barre(); dessinerFiche();
 }
 function manger(t) { const p = plat(t); if (!p || !nombre(t)) return; for (const b of p.bonus) bonus[b] = DUREE; retirer(t); if (frappe <= 0) frappe = .5; bruitage(900, .12, .5); setTimeout(() => bruitage(700, .12, .5), 130); vibrer(14); barre(); dire(`Miam ! ${maj(p.bonus.map(b => EFFETS[b]).join(' et '))} pendant ${DUREE} s`, 3); }
 function majBonus(dt) { let s = ''; for (const b in bonus) if (bonus[b] > 0) { bonus[b] = Math.max(0, bonus[b] - dt); if (bonus[b]) s += `<span>${{ pioche: 'Pioche', course: 'Course', saut: 'Saut' }[b]} <b>${Math.ceil(bonus[b])}</b></span>`; } if (s !== dernierBonus) { $('bonus').innerHTML = dernierBonus = s; } }

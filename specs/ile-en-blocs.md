@@ -86,7 +86,8 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Lui parler** : bouton jaune « Parler » (F sur PC), toucher ou clic droit sur lui, ou toucher sa bulle.
 - **Souhaits**, dans l'ordre : cuisine, salle à manger, bibliothèque, salon, réserve. Souhait exaucé = un cœur et un cadeau (torches, verre, lanternes, lampes, dynamite). Le carnet des pièces rappelle le souhait en cours.
 - **Il aide au potager** (26/12) : il récolte ce qui est mûr depuis 12 s (le joueur garde la priorité), ressème la même plante, arrose au seau la terre sèche (humide 60 s) et range dans le coffre le plus proche qui a de la place. Six tâches, puis 25 s de repos. Sans coffre, il garde sa récolte et la donne quand on lui parle. Il attend si le coffre est ouvert par le joueur. Un coffre dans le sac de départ.
-- Pas encore : il ne cuisine pas pour de vrai et ne sème pas les terres vides ; un seul habitant ; les cœurs ne servent à rien.
+- **Il cuisine** (26/12) : deux ou trois plats par journée, avec les légumes pris dans un coffre (jamais dans le sac du joueur), sur la marmite d'une pièce de préférence, sinon la première libre. Un plat sur deux est pour lui : mangé assis, l'assiette sur la table s'il y en a une. L'autre va au coffre, ou se donne en lui parlant. Il évite de refaire le même plat deux fois de suite, laisse la marmite si le joueur s'en sert et attend si le coffre est ouvert.
+- Pas encore : il ne sème pas les terres vides ; un seul habitant ; les cœurs ne servent à rien.
 
 ### Le jour et la nuit (26/12, même lien, à essayer)
 - `maquettes/blocs-jour.js` : `heure` de 0 (lever) à 1, nuit de 0,62 à 0,97 ; journée de 8 min dont près de 3 de nuit (temps d'essai ; menu Pause : 4, 8, 20 min ou arrêtée ; « Passer à la nuit / au matin » avance l'heure en accéléré).
