@@ -5047,7 +5047,45 @@ def n_stockage():
         for k in range(5): box(.022, .012, .05, -L / 2 + L * k / 4, ye - .06, z * (zj + .135), N, 0, 'graduation')
 
 
+# poteau et pylône : posés en très grand nombre, donc peu de pièces. Points d'accroche des câbles (repère du modèle, x = sens de la ligne) : poteau (0, ya, ±za), pylône (0, Ya, ±Za)
+PO6 = dict(ya=4.12, za=.42, Ya=6.42, Za=1.05)
+def _emetteur(y, r, h):
+    """transformateur en tambour autour du mât, anneau bleu : c'est lui qui alimente les machines alentour"""
+    PAL.update(bleuVif=('#1f8fff', .4, 0, '#0a63d8', .8))
+    cyl(r, h, 0, y, 0, 'graphite', 12, .015, 'tambour'); cyl(r + .012, h * .34, 0, y + h * .33, 0, 'bleuVif', 12, 0, 'anneauB')
+def n_poteau_bloc():
+    """poteau électrique (1 × 1), ébauche : mât effilé, une traverse, deux isolateurs (un par câble) reliés au transformateur à anneau bleu"""
+    C, N = 'coque', 'graphite'; ya, za = PO6['ya'], PO6['za']
+    cyl(.3, .07, 0, 0, 0, 'betonC', 8, .015, 'dalle', lisse=False); cyl(.17, .3, 0, .06, 0, N, 8, 0, 'pied', r2=.1, lisse=False)
+    cyl(.088, 3.62, 0, .3, 0, C, 8, 0, 'mat', r2=.055, lisse=False)
+    _emetteur(3.1, .15, .36)
+    enveloppe([(sx * .05, y, z) for sx in (-1, 1) for (y, z) in ((3.99, -.56), (3.99, .56), (3.93, -.56), (3.93, .56), (3.78, -.09), (3.78, .09))], N, 'traverse', .008)
+    for s in (-1, 1):
+        cyl(.05, .1, 0, 3.98, s * za, 'blanc', 8, 0, 'isolateur', r2=.036); cyl(.022, .06, 0, ya - .05, s * za, N, 6, 0, 'pince')
+        tube([(0, ya - .02, s * (za - .02)), (.09, 3.86, s * .3), (.08, 3.56, s * .13), (.05, 3.44, s * .06)], .011, 'noir', 'cableD', 1)
+def n_pylone_bloc():
+    """pylône haute tension (1 × 1), ébauche : deux jambes qui se rejoignent, un cou, une grande console et deux chaînes d'isolateurs (une par câble) reliées au transformateur"""
+    C, N = 'coque', 'graphite'; Ya, Za = PO6['Ya'], PO6['Za']; J = 4.7; z0 = .36
+    box(.62, .08, 1.0, 0, 0, 0, 'betonC', .02, 'semelle')
+    zj = lambda y: z0 + (.07 - z0) * (y - .08) / (J - .08)
+    for s in (-1, 1):
+        box(.34, .16, .26, 0, .07, s * z0, N, .02, 'sabot')
+        enveloppe([(sx * .11, .2, s * z0 + q * .075) for sx in (-1, 1) for q in (-1, 1)] + [(sx * .08, J + .1, s * .07 + q * .055) for sx in (-1, 1) for q in (-1, 1)], C, 'jambe', .015)
+    for y in (1.3, 2.6): box(.1, .1, 2 * zj(y), 0, y, 0, N, .01, 'entretoise')
+    poutre((0, 1.4, -zj(1.4) + .03), (0, 2.62, zj(2.62) - .03), .045, .045, N, 'croisillon'); poutre((0, 1.4, zj(1.4) - .03), (0, 2.62, -zj(2.62) + .03), .045, .045, N, 'croisillon')
+    cyl(.125, 2.6, 0, J - .1, 0, C, 8, 0, 'cou', r2=.075, lisse=False)
+    _emetteur(J - .02, .25, .52)
+    enveloppe([(sx * .065, y, z) for sx in (-1, 1) for (y, z) in ((7.02, -Za - .1), (7.02, Za + .1), (6.94, -Za - .1), (6.94, Za + .1), (6.62, -.12), (6.62, .12))], N, 'console', .01)
+    for s in (-1, 1):
+        cyl(.018, .52, 0, Ya, s * Za, 'acierC', 6, 0, 'tige')
+        for k in range(4): cyl(.065, .035, 0, Ya + .14 + k * .09, s * Za, 'blanc', 8, 0, 'disque', r2=.045)
+        cyl(.034, .08, 0, Ya - .04, s * Za, N, 6, 0, 'pince')
+        tube([(0, Ya, s * (Za - .02)), (.1, 6.0, s * .72), (.1, 5.6, s * .36), (.06, 5.3, s * .16), (.05, 5.14, s * .12)], .016, 'noir', 'cableD', 1)
+    cyl(.03, .3, 0, 7.18, 0, N, 6, 0, 'pointe'); sphere(.07, 0, 7.52, 0, 'feu', 8, 6, 'balise')
+
+
 MODELES = {
+    'poteau-bloc': (n_poteau_bloc, dict(taille=512)), 'pylone-bloc': (n_pylone_bloc, dict(taille=512)),
     'stockage': (n_stockage, dict(taille=2048, relief=True)),
     'stockage-bloc': (n_stockage_bloc, dict(taille=1024)),
     'tourlog': (n_tourlog, dict(taille=2048, relief=True)), 'cargo': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
