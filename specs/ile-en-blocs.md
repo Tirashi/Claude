@@ -93,9 +93,18 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Il arrive de jour quand on a parlé à Basile et qu'il reste **un lit libre** dans une pièce complète. Personnage Engineer de KayKit avec le casque de mineur.
 - **Chacun son lit** : on ne peut plus dormir dans celui d'un habitant, et le lit où le joueur a dormi reste à lui. Deux habitants ne prennent jamais le même siège.
 - **Il mine** : cuivre, argent ou or à découvert, à hauteur de tête ou de pieds, le plus proche qu'il atteint à pied (grotte, versant, galeries du joueur). Il creuse en suivant la veine, sans jamais toucher à un bloc posé par le joueur (`bati`), ni à un minerai qui retient l'eau ou la lave. Sac de 8 blocs, puis coffre et 25 s de repos ; environ 15 blocs par journée de 4 min à l'essai. Le soir il garde son sac et le vide au matin. Sans filon visible, il demande une galerie.
-- **Souhaits** : réserve, taverne, dortoir (cadeaux : dynamite, argent, or).
+- **Souhaits** : atelier, taverne, dortoir (cadeaux : dynamite, argent, or).
 - Code : `habitants` (tous) et `gens` (celui dont on s'occupe, changé à chaque tour de `majGens`) ; un nouvel habitant = une entrée de `PROFILS` (modèle, souhaits, `travail`), une bulle et un portrait se font tout seuls.
 - Pas encore : ils ne se parlent pas, se traversent s'ils se croisent, et Gaspard ne mange pas la cuisine de Basile.
+
+### Fabriquer à l'établi (26/12, même lien, à essayer)
+- **Établi** de KayKit (Prototype Bits), deux cases de large, dans le sac de départ ; bouton jaune « Créer », F ou clic. Il ne se casse pas, il se ramasse depuis son panneau. `maquettes/blocs-etabli.js` : `RECETTES` et `PIOCHES`.
+- **Quatre onglets** : outils, blocs, meubles, lumières (23 recettes, quantités à équilibrer). Un toucher = une fabrication ; chaque carte montre ce qu'on a et ce qu'il faut.
+- **Il se sert dans le sac, puis dans les coffres à moins de dix pas** : le minerai rapporté par Gaspard sert donc directement.
+- **Pioches** de cuivre (×1,5), d'argent (×2) et d'or (tout en un coup) ; la meilleure remplace l'autre, en main et dans la barre. Les plats et la pioche du joueur n'accélèrent pas Gaspard.
+- **Atelier** : dixième pièce reconnue (établi et un rangement).
+- Le sac gagne une rangée de 9 quand il est plein (avant, au-delà de 44 sortes, un objet devenait invisible).
+- Pas encore : recettes à débloquer, réduction du sac de départ (il reste bien garni pour les essais).
 
 ### Le jour et la nuit (26/12, même lien, à essayer)
 - `maquettes/blocs-jour.js` : `heure` de 0 (lever) à 1, nuit de 0,62 à 0,97 ; journée de 8 min dont près de 3 de nuit (temps d'essai ; menu Pause : 4, 8, 20 min ou arrêtée ; « Passer à la nuit / au matin » avance l'heure en accéléré).

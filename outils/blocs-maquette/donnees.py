@@ -78,6 +78,13 @@ P, N, C, I = modele(trouve('KayKit Halloween Bits 1.0/Assets/gltf/lantern_standi
 P, N, C, I = modele(trouve('props/bucket_water.gltf')); print('seau', P.min(0), P.max(0)); m = np.abs(P).max(); D['seau'] = meuble(P / m * .5, N, C, I)   # le seau de l'habitant, un demi-bloc
 P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/pickaxe.gltf')); print('pioche', P.min(0), P.max(0)); m = np.abs(P).max() / .7
 D['pioche'] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
+# l'établi : deux cases de large (la seconde à droite), le tableau à outils au fond ; les pioches de l'établi : cuivre et argent = la tête de la pioche recolorée, or = celle du pack
+P, N, C, I = modele(trouve('KayKit Prototype Bits 1.1/Assets/gltf/Workbench_Decorated.gltf')); D['blocs']['etabli'] = meuble(ajuste(P, (1.94, 1.68, .94)) + [.5, 0, 0], N, C, I)
+D['pioches'] = {}
+for cle, f, t in (('cuivre', 'pickaxe', (1.75, .84, .5)), ('argent', 'pickaxe', (1.62, 1.66, 1.72)), ('or', 'pickaxe_gold', None)):
+    P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/' + f + '.gltf')); C = C.astype(float); q = C[:, 2] >= C[:, 0]
+    if t: C[q] = (C[q] * t).clip(0, 250)
+    D['pioches'][cle] = meuble(P, N, C.round(), I)
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
 s = open(os.path.join(R, 'atelier-noel/lourd/kaykit-persos.js')).read(); a = s.index('PERSOS.kay.pieces,') + 18; persos = json.JSONDecoder().raw_decode(s[a:])[0]; D['pieces'] = {k: v for k, v in persos.items() if k.startswith('Hiker/')}; D['gens'] = {k: v for k, v in persos.items() if k.startswith('Farmer_A/')}; D['mineur'] = {k: v for k, v in persos.items() if k.startswith('Engineer/') and 'Goggles' not in k or k.startswith('mining_helmet/')}
 propre = lambda n: re.sub(r'[\[\].:/]', '', n.replace(' ', '_')); D['clips'] = []
@@ -93,5 +100,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seau du Medieval Hexagon Pack, marmite et feu de camp de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, porte et établi de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seau du Medieval Hexagon Pack, marmite et feu de camp de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})

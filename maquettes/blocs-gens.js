@@ -10,7 +10,7 @@ const SOUHAITS = [
   ['cuisine', 'J’ai une faim de loup ! Si seulement il y avait une cuisine…', 'torche', 4], ['manger', 'Manger debout, ce n’est pas une vie. Une salle à manger, ce serait bien.', 'verre', 8],
   ['lecture', 'J’aimerais lire le soir. Tu me ferais une bibliothèque ?', 'lanterne', 2], ['salon', 'Et un salon, pour se reposer dans un bon fauteuil ?', 'lampe', 4], ['reserve', 'Il faudrait une réserve pour ranger tout ça.', 'dynamite', 3]];
 const SOUHAITS_MINEUR = [
-  ['reserve', 'Tout ce minerai mérite une vraie réserve, tu ne trouves pas ?', 'dynamite', 3], ['taverne', 'Après la mine, rien ne vaut une taverne. Tu nous en ferais une ?', 'argent', 6], ['dortoir', 'Un grand dortoir pour toute l’équipe, ce serait chouette !', 'or', 4]];
+  ['atelier', 'Je rapporte du minerai, mais il nous faudrait un atelier pour en faire quelque chose !', 'dynamite', 4], ['taverne', 'Après la mine, rien ne vaut une taverne. Tu nous en ferais une ?', 'argent', 6], ['dortoir', 'Un grand dortoir pour toute l’équipe, ce serait chouette !', 'or', 4]];
 const MERCI = ['Merci ! C’est exactement ce que je voulais.', 'Oh, c’est magnifique ! Merci !', 'Tu bâtis drôlement bien. Merci !'];
 const complete = p => !p.manque.length && [...p.cases].length >= MINI, exauce = cle => { const t = TYPES.find(t => t.cle === cle); return [...pieces.values()].some(p => complete(p) && t.faut.every(([l, n]) => compte(p.n, l) >= n)); };
 /* qui vient, dans l'ordre d'arrivée ; travail : ce qu'il fait le jour, avant de se reposer */
@@ -139,7 +139,7 @@ function miner() {
   if (!allerA((...q) => !!filonA(...q), piocher, DEHORS)) { gens.sansFilon = true; gens.repos = REPOS; return false; } gens.sansFilon = false; tenirG('pioche'); return true;
 }
 function piocher() {
-  const q = filonA(...ouG()); if (!q) return attendre(.5); const t = lire(...q), [x, y, z] = q; tenirG('pioche'); versG(x, z); let n = coups(B[t]) + 1;
+  const q = filonA(...ouG()); if (!q) return attendre(.5); const t = lire(...q), [x, y, z] = q; tenirG('pioche'); versG(x, z); let n = Math.ceil(B[t].s / .28) + 1;
   const coupG = () => {
     if (lire(x, y, z) !== t) return attendre(.4); const fort = Math.max(0, 1 - loinG() / 16), pres = loinG() < 24; if (fort) bruitage(timbre(t), .09, .35 * fort); if (--n > 0) { if (pres) eclats(x, y, z, t, 4, .8); return attendre(PIOCHE, 'Frappe', coupG); }
     if (pres) eclats(x, y, z, t, 12); if (fort) bruitage(timbre(t) * .7, .18, .45 * fort); mettre(x, y, z, 0); gens.panier.set(t, (gens.panier.get(t) || 0) + 1); gens.mines = (gens.mines || 0) + 1; attendre(.35);

@@ -8,6 +8,7 @@ const PLACE = 100, MINI = 4, RANGER = ['caisse', 'coffre', 'commode'];   // tail
 /* de la plus simple à la plus complète : la dernière qui convient donne le nom */
 const TYPES = [
   { cle: 'reserve', nom: 'Réserve', un: 'une réserve', img: 'caisse', faut: [[['caisse', 'coffre'], 4]] },
+  { cle: 'atelier', nom: 'Atelier', un: 'un atelier', img: 'etabli', faut: [[['etabli'], 1], [RANGER, 1]] },
   { cle: 'chambre', nom: 'Chambre', un: 'une chambre', img: 'lit', faut: [[['lit'], 1]] },
   { cle: 'cuisine', nom: 'Cuisine', un: 'une cuisine', img: 'marmite', faut: [[['marmite'], 1], [RANGER, 1]] },
   { cle: 'manger', nom: 'Salle à manger', un: 'une salle à manger', img: 'table', faut: [[['table'], 1], [['chaise'], 2]] },
@@ -20,7 +21,7 @@ const AIDE_PIECES = ' Pièces : ferme un sol avec des murs de deux blocs, une po
 const meuble = t => !!(t && B[t].f), QUART = Math.PI / 2, recul = r => [-Math.round(Math.sin(r * QUART)), -Math.round(Math.cos(r * QUART))];
 
 /* ---------- poser et retirer un meuble ---------- */
-const suiteDe = (t, r, x, y, z) => { const e = B[t].ext; if (!e) return null; if (e === 1) return [x, y + 1, z]; const [a, c] = recul(r); return [x + a, y, z + c]; };
+const suiteDe = (t, r, x, y, z) => { const e = B[t].ext; if (!e) return null; if (e === 1) return [x, y + 1, z]; const [a, c] = recul(r); return e === 3 ? [x - c, y, z + a] : [x + a, y, z + c]; };
 /* un clic sur la seconde case vaut pour le meuble entier */
 function principal(c) { const i = c && suites.get(idx(c.x, c.y, c.z)); return i === undefined || i === null ? c : { ...c, x: i % L, y: Math.floor(i / COL), z: Math.floor(i / L) % L, t: M[i] }; }
 const portier = (x, y, z) => { if (!dedans(x, y, z)) return false; const i = idx(x, y, z), s = suites.get(i); return M[s === undefined ? i : s] === ID.porte; };
@@ -30,9 +31,9 @@ function tourDe(t, { x, y, z }) {
   const a = J.p.x - x - .5, c = J.p.z - z - .5; let r = Math.round((Math.hypot(a, c) < .5 ? J.face + Math.PI : Math.atan2(a, c)) / QUART) & 3; const tous = [0, 1, 2, 3], face = (q, s) => { const [u, v] = recul(q); return [x - u * s, y, z - v * s]; };
   if (t === ID.porte) { const n = mur(x + 1, y, z) + mur(x - 1, y, z), m = mur(x, y, z + 1) + mur(x, y, z - 1); if (n !== m && r % 2 !== (n > m ? 0 : 1)) r = n > m ? 0 : 1; }
   else if (t === ID.chaise) { const q = tous.find(q => lire(...face(q, 1)) === ID.table); if (q !== undefined) r = q; }
-  else if (['commode', 'biblio', 'fauteuil'].includes(B[t].cle) && !mur(...face(r, -1))) { const q = tous.find(q => mur(...face(q, -1)) && !mur(...face(q, 1))); if (q !== undefined) r = q; }
+  else if (['commode', 'biblio', 'fauteuil', 'etabli'].includes(B[t].cle) && !mur(...face(r, -1))) { const q = tous.find(q => mur(...face(q, -1)) && !mur(...face(q, 1))); if (q !== undefined) r = q; }
   else if (B[t].mural) { const tient = q => porteur(...face(q, -1)), q = tient(r) ? r : tous.find(tient); return q === undefined ? -1 : q; }
-  for (const q of B[t].ext === 2 ? [r, (r + 1) % 4, (r + 3) % 4, (r + 2) % 4] : [r]) { const s = suiteDe(t, q, x, y, z); if (!s || vide(...s) && !surMoi(...s) && !cultures.has(idx(s[0], s[1] - 1, s[2])) && (B[t].ext === 1 || porteur(s[0], y - 1, s[2]))) return q; } return -1;
+  for (const q of B[t].ext > 1 ? [r, (r + 1) % 4, (r + 3) % 4, (r + 2) % 4] : [r]) { const s = suiteDe(t, q, x, y, z); if (!s || vide(...s) && !surMoi(...s) && !cultures.has(idx(s[0], s[1] - 1, s[2])) && (B[t].ext === 1 || porteur(s[0], y - 1, s[2]))) return q; } return -1;
 }
 const porteur = (x, y, z) => { const t = lire(x, y, z); return !!opaque[t] || t === ID.verre; };
 const refusMeuble = (t, p) => B[t].mural ? tourDe(t, p) < 0 ? 'Il faut un mur à côté' : '' : !porteur(p.x, p.y - 1, p.z) ? 'Il faut le poser par terre' : p.sous ? 'Place-le devant toi' : tourDe(t, p) < 0 ? B[t].ext === 1 ? 'Il faut deux cases de haut' : 'Il faut deux cases libres' : '';

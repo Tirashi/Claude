@@ -15,14 +15,14 @@ const AIDE_SAC = ' Le sac garde tout ce que tu ramasses et remplit la barre du b
 let fiche = null, pris = null, tire = null, tireT = 0, sousMain = 0, dernierBonus = '', portrait = '';   // fiche : panneau ouvert { type, i, x, y, z } ; pris : place choisie d'un toucher ; tire : objet qu'on fait glisser ; sousMain : dernière sorte montrée
 
 /* ---------- les objets ---------- */
-const plat = t => t ? B[t].plat : null, legume = t => t ? B[t].legume : null, unique = t => t === ID.houe || t === ID.graines, aPanneau = t => t === ID.coffre || t === ID.marmite;
+const plat = t => t ? B[t].plat : null, legume = t => t ? B[t].legume : null, unique = t => t === ID.houe || t === ID.graines, aPanneau = t => t === ID.coffre || t === ID.marmite || t === ID.etabli;
 for (const [l, k] of [[LEGUMES, 'legume'], [PLATS, 'plat']]) l.k = k;
 function declarerObjets() { for (const l of [LEGUMES, PLATS]) for (const o of l) { o.id = ID[o.cle] = B.length; B.push({ cle: o.cle, nom: o.nom[0].toUpperCase() + o.nom.slice(1), p: 1, outil: 1, [l.k]: o }); } }   // ni les légumes ni les plats ne se posent dans le monde
 /* chaque sorte n'a qu'une place : dans la barre (rang, la première est à la pioche) ou dans le sac (poche) */
 const zones = { rang, poche }, ou = t => { let i = rang.indexOf(t); if (i > 0) return { z: 'rang', i }; i = poche.indexOf(t); return i < 0 ? null : { z: 'poche', i }; }, nombre = t => sac.get(t) || 0;
 function ajouter(t, n = 1, place) {
   sac.set(t, nombre(t) + n); if (ou(t)) return; if (place && zones[place.z][place.i] === null && !(place.z === 'rang' && legume(t))) { zones[place.z][place.i] = t; return; }
-  const i = legume(t) ? -1 : rang.indexOf(null); if (i > 0) rang[i] = t; else poche[poche.indexOf(null)] = t;
+  const i = legume(t) ? -1 : rang.indexOf(null); if (i > 0) return void (rang[i] = t); if (!poche.includes(null)) poche.push(...Array(9).fill(null)); poche[poche.indexOf(null)] = t;   // plein : une rangée de plus
 }
 function retirer(t, n = 1) { const r = nombre(t) - n; if (r > 0) return void sac.set(t, r); const p = ou(t); sac.delete(t); if (p) zones[p.z][p.i] = null; }
 function modelesCuisine() {
@@ -82,7 +82,7 @@ function majBonus(dt) { let s = ''; for (const b in bonus) if (bonus[b] > 0) { b
 function ouvrir(c) {
   if (c.t === ID.lit) return dormir(c);
   if (c.t === ID.marmite) { const m = marmites.get(idx(c.x, c.y, c.z)); if (m && m.r && m.t >= CUISSON) { relacher(); tourner(c); bruitage(1500, .1, .3); vibrer(14); return prendrePlat(m); } }
-  ouvrirFiche(c.t === ID.coffre ? 'coffre' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); }
+  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); }
 }
 function ouvrirFiche(type, c) { if (etat !== 'jeu') return; oublier(); relacher(); coup = -1; but = null; if (c) tourner(c); etat = 'fiche'; pris = null; sousMain = 0; fiche = { type, ...(c ? { x: c.x, y: c.y, z: c.z, i: idx(c.x, c.y, c.z) } : {}) }; libre(); $('dire').classList.remove('on'); $('fiche').hidden = false; document.body.classList.add('panneau'); dessinerFiche(); legende(); }
 function fermerFiche() { if (!fiche) return; finTirer(); fiche = pris = null; note = ''; clearTimeout(noteT); $('fiche').hidden = true; document.body.classList.remove('panneau'); etat = 'jeu'; relacher(); barre(); if (vue === 'A') capturer(); }
@@ -91,11 +91,11 @@ const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche u
 /* panneau ouvert, les messages s'écrivent dans sa ligne d'aide */
 let note = '', noteT = 0;
 function noter(t, s) { const e = $('fiche').querySelector('.quoi'); note = t; if (e) { e.textContent = t; e.classList.add('note'); } clearTimeout(noteT); noteT = setTimeout(() => { note = ''; dessinerAide(); }, s * 1000); }
-function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
+function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'etabli' ? aideEtabli() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
 function montrer(t) { if (t === sousMain) return; sousMain = t; dessinerAide(); }
 /* une case : z et i disent sa place ; vide, elle reste une cible */
 function place(z, i) {
-  if (z === 'rang' && !i) return `<div class="case fixe"><img src="${icones[0]}" alt="Pioche"></div>`; const c = contenu({ z, i }), choisi = pris && pris.z === z && pris.i === i;
+  if (z === 'rang' && !i) return `<div class="case fixe"><img src="${icones[0]}" alt="${PIOCHES[pioche].nom}"></div>`; const c = contenu({ z, i }), choisi = pris && pris.z === z && pris.i === i;
   return `<button class="case${c ? ' plein' : ''}${choisi ? ' choisi' : ''}" data-z="${z}" data-i="${i}" aria-label="${c ? B[c.t].nom + (unique(c.t) ? '' : ', ' + c.n) : 'Case vide'}">${c ? `<img src="${icones[c.t]}" alt="" draggable="false">${unique(c.t) ? '' : `<b>${c.n}</b>`}` : ''}${z === 'rang' && !TACTILE ? `<i>${i + 1}</i>` : ''}</button>`;
 }
 const grilleDe = (z, n) => `<div class="cases ${z}">${Array.from({ length: n }, (_, i) => place(z, i)).join('')}</div>`;
@@ -103,13 +103,14 @@ function dessinerFiche() {
   if (!fiche) return; const e = $('fiche').firstElementChild, y = (e.querySelector('.defile') || {}).scrollTop || 0; let titre, corps;
   if (fiche.type === 'sac') { titre = 'Sac'; corps = `<div class="corps"><button class="heros" data-z="bouche" data-i="0" aria-label="Manger"><img src="${portrait}" alt="" draggable="false"><span>Dépose un plat ici pour le manger</span></button><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
   else if (fiche.type === 'pieces') { titre = 'Pièces'; corps = carnet(); }
+  else if (fiche.type === 'etabli') { titre = 'Établi'; corps = ficheEtabli(); }
   else if (fiche.type === 'coffre') { const plein = (coffres.get(fiche.i) || []).some(Boolean); titre = 'Coffre'; corps = `<div class="corps"><div class="gauche">${grilleDe('coffre', COFFRE)}${plein ? '<button class="bouton" data-fait="tout">Tout prendre</button>' : '<button class="bouton doux" data-fait="ramasser">Ramasser le coffre</button>'}</div><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
   else {
     const m = marmites.get(fiche.i); titre = 'Marmite';
     corps = `<div class="defile recettes">${PLATS.map((r, k) => { const ok = Object.entries(r.faut).every(([q, n]) => nombre(ID[q]) >= n); return `<button class="recette${ok ? '' : ' manque'}" data-recette="${k}"><img src="${icones[r.id]}" alt=""><span><strong>${r.nom}</strong><small>${maj(r.bonus.map(b => EFFETS[b]).join(' et '))}</small><span class="faut">${Object.entries(r.faut).map(([q, n]) => `<span class="${nombre(ID[q]) >= n ? 'bon' : 'non'}"><img src="${icones[ID[q]]}" alt="${B[ID[q]].nom}">${nombre(ID[q])} / ${n}</span>`).join('')}</span></span></button>`; }).join('')}
       <div class="feu">${m && m.r ? '<div class="jauge"><i></i></div>' : '<button class="bouton doux" data-fait="ramasser">Ramasser la marmite</button>'}</div></div>`;
   }
-  e.className = 't-' + fiche.type; e.innerHTML = `<header><h2>${titre}</h2><p class="quoi"></p><button class="fermer" data-fait="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></header>${corps}`; dessinerAide(); const d = e.querySelector('.defile'); if (d) d.scrollTop = y;
+  e.style.setProperty('--plus', (poche.length - 36) / 9); e.className = 't-' + fiche.type; e.innerHTML = `<header><h2>${titre}</h2><p class="quoi"></p><button class="fermer" data-fait="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></header>${corps}`; dessinerAide(); const d = e.querySelector('.defile'); if (d) d.scrollTop = y;
 }
 
 /* ---------- déplacer un objet d'une place à une autre ---------- */
@@ -146,6 +147,7 @@ function toucherCase(p) { if (pris) { const de = pris; return apres(deposer(de, 
 function clicFiche(e) {
   if (!fiche) return; if (e.target === $('fiche')) return performance.now() - tireT < 60 ? undefined : fermerFiche(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.recette) return cuisiner(PLATS[+d.recette]);
+  if (d.fabrique) return fabriquerObjet(+d.fabrique); if (d.onglet) { onglet = +d.onglet; $('fiche').querySelector('.defile').scrollTop = 0; vibrer(6); return dessinerFiche(); }
   if (d.z) return e.detail ? undefined : toucherCase(placeDe(b));   // au clavier ; doigt et souris passent par lacherObjet (Chrome avale le clic qui suit un glissement)
   if (d.fait === 'fermer') fermerFiche();
   else if (d.fait === 'tout') { coffres.get(fiche.i).forEach((c, i) => { if (c) deposer({ z: 'coffre', i }, { z: 'poche', i: poche.indexOf(null) }); }); bruitage(900, .3, .4); vibrer(20); barre(); dessinerFiche(); }
