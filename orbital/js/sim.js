@@ -143,14 +143,26 @@ const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[
 // passages à la suite dans le même sens (16/12) : un seul pont ; 'd' rampe d'entrée, 'm' palier, 'f' rampe de sortie, '' passage seul
 function crossSeg(b){const d=b.d,p=bAt(b.x-D[d][0],b.y-D[d][1]),n=bAt(b.x+D[d][0],b.y+D[d][1]),P=!!(p&&p.k==='cross'&&p.d===d),N=!!(n&&n.k==='cross'&&n.d===d);return P&&N?'m':P?'f':N?'d':''}
 const smP=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-function beltItemPos(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
+// vitesse dans un fusionneur ou un séparateur : 1,4 fois celle du tapis de sortie (fusionneur) ou d'arrivée (séparateur), pour ne pas rattraper la marchandise de devant ni freiner
+function noeudV(b){const s=b.k==='merge'?1:-1,t=bAt(b.x+s*D[b.d][0],b.y+s*D[b.d][1]);return 1.4*BELTV[t&&t.k==='belt'?t.mk||1:S.bmkMax||1]}
+// sortie que prendra la marchandise d'un séparateur (dessin seulement) : la première à son tour qui prend et sera vide à temps, sinon celle dont c'est le tour ; -1 : aucune ouverte, elle attend au centre du plateau
+const SPO=new WeakMap();
+function splitOut(b){const m=SPO.get(b);if(m&&m.it===b.item&&m.p<=b.p+.3){const t=m.o<0?null:bAt(b.x+D[m.o][0],b.y+D[m.o][1]);if(m.o<0||t&&canTake(t,b.x,b.y,m.o)){m.p=b.p;return m.o}}
+  const ds=splitDirs(b);let o=-1,o2=-1;for(let k=0;k<3;k++){const d=ds[((b.rr||0)+k)%3],t=bAt(b.x+D[d][0],b.y+D[d][1]);if(!t||t===b||!canTake(t,b.x,b.y,d))continue;if(o2<0)o2=d;if(isNode(t)?!t.item||t.p<1&&(1-t.p)/BELTV[t.k==='belt'?t.mk||1:S.bmkMax||1]<=(1-b.p)/noeudV(b)+.01:!(b.bl&1<<ds.indexOf(d))){o=d;break}}
+  if(o<0)o=o2;SPO.set(b,{it:b.item,p:b.p,o});return o}
+// place d'une marchandise ; si elle n'était pas dessinée au bord d'où elle repart (séparateur débouché, caissette retenue en amont), l'écart se rattrape en douceur
+const VD=new WeakMap();let RECU=null;
+function beltItemPos(b){const r=beltItemPos0(b),v=VD.get(b);if(v&&b.p<.6){const k=1-smP(b.p/.6);r.x+=v[0]*k;r.y+=v[1]*k}return r}
+function beltItemPos0(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
     // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 (ou la rampe, le palier d'un pont) et la voie du dessous reste à plat
     const sg=b.over&&b.cross?crossSeg(b.cross):'';
     const h=typeof B3D!=='undefined'&&B3D.on?(b.over?(sg==='m'?.5:sg==='d'?.5*smP(b.p):sg==='f'?.5*smP(1-b.p):.5*Math.pow(Math.max(0,1-4*q*q),.6)):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
     return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h}}
-  if(b.k!=='belt'){const m=b.from,q=b.p-.5;return{x:b.x+.5+D[m][0]*Math.min(0,q)*.8,y:b.y+.5+D[m][1]*Math.min(0,q)*.8,a:-m*Math.PI/2}}
-  // 16/12 : devant un séparateur ou un fusionneur occupé, la caissette qui attend s'arrête avant la boîte au lieu d'y entrer à moitié
-  let pp=b.p;if(pp>.6){const n=bAt(b.x+D[b.d][0],b.y+D[b.d][1]);if(n&&n.item&&(n.k==='split'||n.k==='merge'))pp=Math.min(pp,.66)}
+  // séparateur (26/12) : jusqu'au centre du plateau, pivot, puis vers la sortie prévue ; rien d'ouvert devant : la marchandise attend au centre
+  if(b.k==='split'){const m=b.from,o=b.p<.35?m:splitOut(b),q=b.p-.5,v=q<0||o<0?m:o,l=o<0?Math.min(0,q):q,r=o<0?0:(o-m+4)%4;
+    return{x:b.x+.5+D[v][0]*l,y:b.y+.5+D[v][1]*l,a:-m*Math.PI/2+(r===1?-1:r===3?1:0)*Math.PI/2*smP((b.p-.35)/.3)}}
+  // devant un séparateur sans sortie libre, la caissette s'arrête avant celle qui attend au centre
+  let pp=b.p;if(pp>.6){const n=bAt(b.x+D[b.d][0],b.y+D[b.d][1]);if(n&&n.item&&n.k==='split'&&n.p>=.5&&splitOut(n)<0)pp=Math.min(pp,.66)}
   const rel=(b.from-b.d+4)%4,q=beltLocal(rel,pp),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
 
 /* ---------- itinéraire de tapis (Dijkstra, les coudes coûtent plus cher) ---------- */
@@ -334,23 +346,25 @@ function polePath(x0,y0,x1,y1,pk='pole'){const L=Math.hypot(x1-x0,y1-y0),n=Math.
 
 /* ---------- les objets passent d'une pièce à l'autre ---------- */
 function pushTo(src,fx,fy,m,it){const x=fx+D[m][0],y=fy+D[m][1],t=bAt(x,y);if(!t||t===src)return false;if(!canTake(t,fx,fy,m))return false;return accept(t,it,m)}
-function push(src,it){
+function push(src,it){if(!isNode(src)&&src.k!=='cbelt')return push0(src,it);const a=beltItemPos(src);RECU=null;if(!push0(src,it))return false;
+  if(RECU){const z=beltItemPos0(RECU),x=a.x-z.x,y=a.y-z.y;if(x*x+y*y>.05)VD.set(RECU,[x,y])}return true}
+function push0(src,it){
   if(src.k==='cbelt')return pushTo(src.cross,src.x,src.y,src.d,it);
   if(src.k==='belt'||src.k==='merge')return pushTo(src,src.x,src.y,src.d,it);
-  if(src.k==='split'){const ds=splitDirs(src);for(let k=0;k<3;k++){const j=(src.rr+k)%3;if(pushTo(src,src.x,src.y,ds[j],it)){src.rr=(j+1)%3;return true}}return false}
+  if(src.k==='split'){const ds=splitDirs(src);for(let k=0;k<3;k++){const j=(src.rr+k)%3;if(pushTo(src,src.x,src.y,ds[j],it)){src.rr=(j+1)%3;src.bl&=~(1<<j);return true}src.bl|=1<<j/* sortie pleine : le dessin ne l'annonce plus */}return false}
   for(const o of src.P.outs)if(pushTo(src,o.x-D[o.d][0],o.y-D[o.d][1],o.d,it))return true;return false}
 const fx=(t,it)=>S.ev.push({r:it,id:t.id});
 let CARRY=0;// l'avance gardée d'une case à l'autre (sinon un tapis plein perd du débit à chaque pas)
-// une autre entrée du fusionneur a-t-elle un objet prêt à entrer ?
-function mergeWaits(t,m){for(const m2 of[t.d,(t.d+1)%4,(t.d+3)%4]){if(m2===m)continue;const n=bAt(t.x-D[m2][0],t.y-D[m2][1]);if(!n||feeds(n,t.x,t.y)!==m2)continue;
+// une entrée du fusionneur servie moins récemment que m a-t-elle un objet prêt à entrer ? (26/12 : l'ancien « pas deux fois de suite la même » oubliait pour toujours la troisième voie)
+function mergeWaits(t,m){const se=t.serv||{};for(const m2 of[t.d,(t.d+1)%4,(t.d+3)%4]){if(m2===m||(se[m2]||0)>=(se[m]||0))continue;const n=bAt(t.x-D[m2][0],t.y-D[m2][1]);if(!n||feeds(n,t.x,t.y)!==m2)continue;
     if(n.k==='cross'){const q=crossSubs(n).find(q=>q.d===m2);if(q&&q.item&&q.p>=1)return true;continue}
     if(isNode(n)?n.item&&n.p>=1:n.out&&n.out.length)return true}return false}
 function accept(t,it,m){
-  if(t.k==='cross'){const q=crossSubs(t).find(q=>q.d===m);if(!q||q.item)return false;q.item=it;q.p=Math.max(CARRY,q.vac||0);q.vac=0;q.from=m;q.moved=true;return true}
+  if(t.k==='cross'){const q=crossSubs(t).find(q=>q.d===m);if(!q||q.item)return false;q.item=it;q.p=Math.max(CARRY,q.vac||0);q.vac=0;q.from=m;q.moved=true;RECU=q;VD.delete(q);return true}
   if(isNode(t)){if(t.item)return false;
     // le fusionneur prend chaque entrée à son tour : une ligne pleine n'affame plus les autres
-    if(t.k==='merge'&&m===t.last&&mergeWaits(t,m))return false;
-    t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;return true}
+    if(t.k==='merge'){if(mergeWaits(t,m))return false;const se=t.serv||(t.serv={});se[m]=Math.max(se[0]||0,se[1]||0,se[2]||0,se[3]||0)+1}
+    t.item=it;t.p=Math.max(CARRY,t.vac||0);t.vac=0;t.from=m;t.last=m;t.moved=true;RECU=t;VD.delete(t);return true}
   if(t.k==='depot'){S.st[it]+=1;t.mv=(t.mv||0)+1;/* fait bouger le transtockeur du hangar */cnt(S.recu||(S.recu={}),it);fx(t,it);if(REF&&it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive à l\'entrepôt : c\'est la réserve qui chauffe le Refuge.','ok')}return true}
   if(t.k==='canon'){if(it!=='obus')return false;if(t.ammo<CANON.cap){t.ammo++;cnt(S.fl.c,'obus');return true}if(t.out.length<2){t.out.push(it);return true}return false}// plein : la munition continue vers la sortie
   if(t.k==='port'){const n=livNeed();if(!n||!n[it]||(S.hold[it]||0)>=n[it])return false;cnt(S.hold,it);cnt(S.fl.e,it);sfx('ding');fx(t,it);return true}
@@ -452,7 +466,7 @@ function step(dt){
   const sp=BELT,vN=BELTV[S.bmkMax||1];S.bphase=(S.bphase+dt*sp)%1;S.bph2=((S.bph2||0)+dt*BELTV[2])%1;S.bph3=((S.bph3||0)+dt*BELTV[3])%1;
   for(const b of NODES())b.moved=false;
   const wait=[];
-  for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*(b.k==='belt'?(b.mk>1?BELTV[b.mk]:sp):vN*(b.k==='merge'||b.k==='split'?1.4:1));if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
+  for(const b of NODES()){if(!b.item)continue;if(b.p<1&&!b.moved)b.p+=dt*(b.k==='belt'?(b.mk>1?BELTV[b.mk]:sp):b.k==='merge'||b.k==='split'?noeudV(b):vN);if(b.p>=1&&!b.moved){CARRY=Math.min(.5,b.p-1);if(push(b,b.item)){b.item=null;b.vac=CARRY}else{b.p=1;wait.push(b)}CARRY=0}}
   // seconde passe : la case d'aval a pu se libérer après coup (l'ordre de passage ne doit pas freiner une ligne pleine)
   for(let k=0;k<4&&wait.length;k++){let mv=false;for(let i=wait.length-1;i>=0;i--){const b=wait[i];if(push(b,b.item)){b.item=null;b.vac=0;wait.splice(i,1);mv=true}}if(!mv)break}
   // « bouché » : une case qui n'avance plus depuis 6 s ; une ligne pleine qui avance au pas de la machine d'aval n'est pas bouchée (retour du 14/12)

@@ -308,6 +308,18 @@ if(window.FUSEE){
             O.position.copy(g.position);O.rotation.set(0,a,0);O.scale.copy(g.scale);O.updateMatrix();for(const p in D.im)D.im[p].setMatrixAt(i,O.matrix);D.im.LueurE.setColorAt(i,BL[etat(b)])}
           for(const p in D.im){const im=D.im[p];im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}})}
 
+  // plateaux des séparateurs (26/12) : dessinés en une fois. Tapis d'arrivée de niveau I ou II : le plateau pivote avec chaque marchandise (il est symétrique, un demi-tour
+  // vaut zéro) ; niveau III : il tourne sans s'arrêter tant que ça passe, et ralentit quand c'est bouché ou vide
+  if(typeof FZHOOK!=='undefined'){const dessin=FZHOOK.draw,P={sc:null,im:null,cap:0,f:null,m:new WeakMap(),L:[],v:-1,o:null};window.AH_PLA=P;
+    FZHOOK.draw=function(dt,t,o){dessin.call(this,dt,t,o);if(!this.T||!window.B3D||!B3D.sc||!B3D.sc['separateur-plateau'])return;const T=THREE;if(P.sc!==this.scene){P.sc=this.scene;P.cap=0;P.im=null}
+      if(P.v!==S.ver||P.S!==S){P.v=S.ver;P.S=S;P.L=S.b.filter(b=>b.k==='split')}const n=P.L.length;if(!n||!B3D.on){if(P.im)P.im.count=0;return}
+      P.f=P.f||B3DM.fusion('separateur-plateau');P.o=P.o||new T.Object3D();
+      if(P.cap<n){P.cap=Math.max(32,n*2);if(P.im){P.sc.remove(P.im);if(P.im.dispose)P.im.dispose()}P.im=new T.InstancedMesh(P.f.g,P.f.mat,P.cap);P.im.frustumCulled=false;P.im.receiveShadow=true;P.sc.add(P.im)}
+      const PI=Math.PI;let k=0;for(const b of P.L){let m=P.m.get(b);if(!m)P.m.set(b,m={a:0,w:0});const e=bAt(b.x-D[b.d][0],b.y-D[b.d][1]),mk=e&&e.k==='belt'?e.mk||1:e&&isNode(e)?S.bmkMax||1:1,va=b.item&&!b.stuck;
+        if(!S.paused){const d=dt*(S.speed||1);m.w+=((mk>2&&va?BELTV[3]*PI*2/3:0)-m.w)*Math.min(1,d*(va?6:2.5));
+          if(m.w>.4)m.a-=m.w*d;else{const s=b.item&&b.p>=.35?splitOut(b):-1,r=s<0?0:(s-b.d+4)%4,q=r===1?-PI/2:r===3?PI/2:0;let g=(((q-m.a+PI/2)%PI)+PI)%PI-PI/2;const vx=8*BELTV[mk]/1.5*d;m.a+=Math.max(-vx,Math.min(vx,g))}}
+        const br=typeof R3!=='undefined'&&R3&&R3.BR&&R3.BR.get(b.id);if(br&&br.rise<1)continue;P.o.position.set(b.x+.5,0,b.y+.5);P.o.rotation.y=-b.d*PI/2+m.a;P.o.updateMatrix();P.im.setMatrixAt(k++,P.o.matrix)}
+      P.im.count=k;P.im.instanceMatrix.needsUpdate=true}}
   // drones de construction (26/12) : dessinés en une fois par pièce, quel que soit leur nombre. La caisse voyage dans la pince jusqu'à la fin du chantier, les rondins d'un arbre
   // abattu au retour ; le rayon part de la tête, sous le nez, qui se tourne vers le chantier. Sans le modèle : le drone écrit en code (fusee.js)
   if(typeof FZHOOK!=='undefined'){const dessin=FZHOOK.draw,D={sc:null,P:null,cap:0,m:new WeakMap()};window.AH_DRC=D;const NOMS=['Helice0','Helice1','Helice2','Helice3','DoigtD0','DoigtD1','TeteD','CaisseD','RondinsD'],OMBRE=/^(corps|Helice|CaisseD|RondinsD)/;

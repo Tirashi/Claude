@@ -5383,7 +5383,50 @@ def n_fusionneur3_bloc():
     for q in (-1, 1): poutre((-.2, y - .006, q * .3), (.08, y - .006, q * .03), .12, .016, 'coque', 'voieC')
 
 
+def _croixD():
+    """détails communs, en relief : boulons des semelles, plaques de renfort sous les rails de coin, joints de la table"""
+    for cx in (-1, 1):
+        for cz in (-1, 1):
+            for v in (-.05, .05): cyl(.013, .02, cx * .4 + v, .03, cz * .4 + v, 'acierC', 6, 0, 'detBoulon')
+    for q in (-1, 1):
+        for v in (-.28, 0, .28): cyl(.022, .012, v, .66, q * .5, 'acierC', 8, 0, 'detVis', 'z'); cyl(.022, .012, q * .5, .66, v, 'acierC', 8, 0, 'detVis', 'x')
+def n_fusionneur():
+    """la table à billes retenue le 26/12 : billes en relief et en peinture, deux roues vertes à gorge sur leur potence, flèche blanche"""
+    _croix(); _croixD(); V, A, N = 'vert', 'acierC', 'graphite'; y = .778
+    box(.86, .02, .86, 0, y - .028, 0, N, 0, 'tableB')
+    for q in (-1, 1):
+        cyl(.135, .2, .405, .757, q * .405, V, 16, .015, 'roueB'); cyl(.075, .02, .405, .957, q * .405, 'coque', 10, 0, 'moyeuB'); cyl(.05, .1, .405, .66, q * .405, A, 8, 0, 'axeB')
+        for h in (.8, .905): cyl(.139, .016, .405, h, q * .405, N, 16, 0, 'peintGorge')
+        for k in range(5): a = k / 5 * math.tau; cyl(.009, .012, .405 + .05 * math.cos(a), .974, q * .405 + .05 * math.sin(a), A, 6, 0, 'detVisR')
+        cyl(.022, .02, .405, .972, q * .405, A, 6, 0, 'detEcrouR')
+    _fleche(-.12, .33, .19, y, 'coque', 'flecheB')
+    for i in range(6):
+        for k in range(7):
+            x, z = -.38 + i * .125, -.375 + k * .125
+            if x > -.15 and abs(z) < .2 or x > .2 and abs(z) > .1: continue
+            cyl(.042, .003, x, y - .0085, z, 'noir', 16, 0, 'peintCage'); cyl(.027, .005, x, y - .0085, z, A, 16, 0, 'peintBille'); tour([(0, 0), (.03, 0), (.027, .008), (.017, .014), (0, .017)], x, y - .008, z, A, 16, 'detBille')
+def _separateur(plateau):
+    O, A, N = 'orange', 'acierC', 'graphite'; y = .775
+    if not plateau:
+        _croix(); _croixD(); cyl(.462, .03, 0, y - .034, 0, O, 24, 0, 'couronneS')
+        for k in range(12): a = (k + .5) / 12 * math.tau; cyl(.011, .012, .441 * math.cos(a), y - .006, .441 * math.sin(a), A, 6, 0, 'detBoulonC')
+        # l'entraînement : moteur pendu sous le châssis, au centre du plateau
+        cyl(.15, .06, 0, .53, 0, N, 12, 0, 'brideM'); cyl(.115, .2, 0, .335, 0, O, 12, .012, 'moteurS'); cyl(.06, .03, 0, .308, 0, N, 8, 0, 'capotM')
+        for k in range(4): cyl(.12, .012, 0, .365 + k * .042, 0, O, 12, 0, 'detAilette')
+        return
+    cyl(.42, .035, 0, y - .03, 0, N, 20, 0, 'disqueS'); tore(.405, .008, 0, y + .004, 0, A, 24, 6, 'detCercle')
+    for k in range(5): x = (k - 2) * .145; l = .54 if abs(k - 2) < 2 else .5; [box(.012, .003, l, x + v, y + .0035, 0, 'noir', 0, 'peintLogement') for v in (-.029, .029)]; cyl(.022, l, x, y - .008, -l / 2, A, 6, 0, 'rouleauS', 'z')
+    for q in (-1, 1): box(.46, .012, .06, 0, y - .001, q * .325, O, 0, 'guideS'); [cyl(.01, .01, x, y + .01, q * .325, A, 6, 0, 'detVisG') for x in (-.18, 0, .18)]
+def n_separateur():
+    """châssis, couronne orange et moteur ; le plateau est un modèle à part, dessiné en une fois pour toutes les pièces (palier56.js)"""
+    _separateur(False)
+def n_separateur_plateau(): _separateur(True)
+
+
 MODELES = {
+    'fusionneur': (n_fusionneur, dict(taille=1024, distance=.3, relief=True)),
+    'separateur': (n_separateur, dict(taille=512, distance=.3, relief=True)),
+    'separateur-plateau': (n_separateur_plateau, dict(taille=512, distance=.3, relief=True)),
     'fusionneur2-bloc': (n_fusionneur2_bloc, dict(taille=512, distance=.3)),
     'fusionneur3-bloc': (n_fusionneur3_bloc, dict(taille=512, distance=.3)),
     'fusionneur-bloc': (n_fusionneur_bloc, dict(taille=512, distance=.3)),
