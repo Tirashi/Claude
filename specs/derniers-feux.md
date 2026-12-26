@@ -1,6 +1,6 @@
 # Les Derniers Feux — cahier des charges
 
-**Statut (26/12)** : 🟡 maquette 1 jouable, à juger. Idée choisie par l'utilisateur parmi trois (KayKit + shaders + Blender au besoin). Artefact : https://claude.ai/artifact/Xua88KikiEoZLrumpDwvD1
+**Statut (26/12)** : ⏸ mis de côté par l'utilisateur après la maquette 1 (« ce n'est pas si fun que ça »). Artefact : https://claude.ai/artifact/Xua88KikiEoZLrumpDwvD1
 
 ## L'idée
 Tu gardes un feu de camp en forêt jusqu'à l'aube. Les squelettes ne craignent rien dans le noir : on ne peut les frapper que dans la lumière. Le feu baisse sans cesse ; le bois est dans le noir.

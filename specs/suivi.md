@@ -564,3 +564,7 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - Idée de l'utilisateur notée dans `IDEES.md` : gestion de taverne à plusieurs.
 - **Retours du 26/12 faits** : frappe au bouton, au toucher ou au clic au lieu d'automatique, début guidé en trois gestes, yeux et flamme accrochés aux modèles, décor allégé ; à rejuger.
 - Hache et sabres KayKit tenus à l'envers : le tranchant du modèle est côté −x, les gestes de Character Animations frappent vers +x ; tourner l'arme d'un demi-tour dans la main (vérifié : sens de la lame contre sens du déplacement).
+
+## 26/12 — La taverne, maquette 1 (idée de l'utilisateur)
+- Les Derniers Feux mis de côté. `maquettes/taverne/` : règles sans affichage (`regles.js`, tout passe par des ordres, prêt pour le réseau), simulateur (`outils/taverne/simuler.mjs`), trois styles (Veillée, Grand jour, Album). Le robot du simulateur sert aussi de coéquipier et de guide au premier soir.
+- `outils/kaykit_tasse.py` : tassage KayKit mis en commun (derniers-feux et taverne). Lecture à distance du zip : une requête par fichier, sinon itch.io finit par refuser.
