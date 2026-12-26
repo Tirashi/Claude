@@ -16,7 +16,7 @@ const TYPES = [
   { cle: 'dortoir', nom: 'Dortoir', un: 'un dortoir', img: 'lit', faut: [[['lit'], 3]] },
   { cle: 'taverne', nom: 'Taverne', un: 'une taverne', img: 'marmite', faut: [[['marmite'], 1], [['table'], 2], [['chaise'], 4]] },
   { cle: 'maison', nom: 'Maisonnette', un: 'une maisonnette', img: 'porte', faut: [[['lit'], 1], [['marmite'], 1], [['table'], 1], [['chaise'], 1]] }];
-const AIDE_PIECES = ' Pièces : ferme un sol avec des murs de deux blocs, une porte et une lumière, puis meuble-le ; le bouton maison montre ce qui fait une cuisine, un salon…';
+const AIDE_PIECES = ' Pièces : ferme un sol avec des murs de deux blocs, une porte et une lumière, puis meuble-le ; le bouton maison montre ce qui fait une cuisine, un salon… Un lit fait venir un habitant : parle-lui pour savoir ce qu’il aimerait.';
 const meuble = t => !!(t && B[t].f), QUART = Math.PI / 2, recul = r => [-Math.round(Math.sin(r * QUART)), -Math.round(Math.cos(r * QUART))];
 
 /* ---------- poser et retirer un meuble ---------- */
@@ -52,7 +52,7 @@ function mettrePorte(x, y, z, r) {
 }
 function majPortes(dt) {
   for (const [i, p] of portes) {
-    const a = J.p.x - p.x - .5, c = J.p.z - p.z - .5, oui = etat !== 'titre' && Math.abs(J.p.y - p.y) < 1.7 && Math.hypot(a, c) < (p.ouverte ? 1.5 : 1.2);
+    const devantP = q => Math.abs(q.y - p.y) < 1.7 && Math.hypot(q.x - p.x - .5, q.z - p.z - .5) < (p.ouverte ? 1.5 : 1.2), qui = etat === 'titre' ? null : devantP(J.p) ? J.p : gens && !gens.pose && devantP(gens.p) ? gens.p : null, oui = !!qui, a = oui ? qui.x - p.x - .5 : 0, c = oui ? qui.z - p.z - .5 : 0;
     if (oui !== p.ouverte) { p.ouverte = oui; if (oui && Math.abs(p.a) < .2) p.sens = a * Math.sin(p.r * QUART) + c * Math.cos(p.r * QUART) >= 0 ? 1 : -1; bruitage(oui ? 420 : 260, .12, .35); }
     p.a += ((oui ? 1.45 * p.sens : 0) - p.a) * (1 - Math.exp(-dt * 11)); p.m.rotation.y = p.a; p.g.visible = p.y < coupe; const l = Math.min(1.05, courbe(ciel[i] / 15) * (1 - nuit * .7) + Math.pow(feu[i] / 15, 1.4) * .8 + .06); p.m.material.color.setRGB(l, l * .98, l * .96);
   }
@@ -98,7 +98,7 @@ function carnet() {
   return `<div class="defile recettes">${[...TYPES].sort((a, b) => a.faut.reduce((s, f) => s + f[1], 0) - b.faut.reduce((s, f) => s + f[1], 0)).map(t => `<div class="recette${trouvees.has(t.cle) ? ' faite' : ''}"><img src="${icones[ID[t.img]]}" alt=""><span><strong>${t.nom}</strong><span class="faut">${t.faut.map(([l, n]) => { const a = ici ? compte(ici.n, l) : 0; return `<span class="${a >= n ? 'bon' : ''}"><img src="${icones[ID[l[0]]]}" alt="">${ici ? `${Math.min(a, n)} / ${n}` : n} ${n > 1 ? PLURIEL[l[0]] || B[ID[l[0]]].nom.toLowerCase() + 's' : l === RANGER ? 'rangement' : B[ID[l[0]]].nom.toLowerCase()}</span>`; }).join('')}</span></span></div>`).join('')}</div>`;
 }
 const PLURIEL = { tapis: 'tapis', biblio: 'étagères à livres', caisse: 'caisses ou coffres' };
-const aideCarnet = () => ici ? ici.manque.length ? `<b>Ici</b> : il manque ${ici.manque.map(k => k === 'porte' ? 'une porte' : 'une lumière').join(' et ')}` : `<b>Ici</b> : ${ici.type ? ici.type.un : 'une pièce sans nom, à meubler'}` : 'Des murs de deux blocs, une porte, une lumière, puis des meubles';
+const aideCarnet = () => (ici ? ici.manque.length ? `<b>Ici</b> : il manque ${ici.manque.map(k => k === 'porte' ? 'une porte' : 'une lumière').join(' et ')}` : `<b>Ici</b> : ${ici.type ? ici.type.un : 'une pièce sans nom, à meubler'}` : 'Des murs de deux blocs, une porte, une lumière, puis des meubles') + aideGens();
 
 /* une maison vide près du héros, pour essayer sans tout bâtir */
 function maisonEssai() {

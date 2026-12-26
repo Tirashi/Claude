@@ -80,7 +80,12 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Clignotement autour de l'argent** (retour du 26/12) : les plaques de joint de deux blocs voisins de couleurs différentes se recouvraient au même niveau ; elles s'arrêtent maintenant bord à bord (`oa`, `ob` dans `fond`).
 - **Écarts au pied des marches et dans les angles** (retour du 26/12, capture) : les arêtes arrondies laissaient voir la plaque sombre ; une bande de la couleur du bloc comble maintenant les creux (`combler`), et la plaque est moins sombre.
 - Les meubles sont tous de KayKit (question de l'utilisateur, 26/12), mis à la taille des cases ; et plus rien n'est fait à la main : la **porte** pleine de Prototype Bits remplit l'ouverture (26/12, plus de cadre), **torche murale** du Dungeon Pack (se tient à un mur, revient dans le sac si le mur disparaît) et **lanterne** de Halloween Bits à poser par terre ; les deux comptent comme lumière d'une pièce.
-- Pas encore : une pièce ne donne rien de plus que son nom (les habitants s'en serviront).
+
+### Premier habitant (26/12, même lien, à essayer)
+- **Basile** (fermier KayKit, `maquettes/blocs-gens.js`) arrive à pied quand une pièce fermée et éclairée a un lit. Le jour il se promène, s'assoit, s'occupe à la marmite et à l'étagère ; la nuit il dort dans son lit (sans chapeau). Il ouvre les portes et contourne les obstacles ; s'il n'a plus de lit, il le dit.
+- **Lui parler** : bouton jaune « Parler » (F sur PC), toucher ou clic droit sur lui, ou toucher sa bulle.
+- **Souhaits**, dans l'ordre : cuisine, salle à manger, bibliothèque, salon, réserve. Souhait exaucé = un cœur et un cadeau (torches, verre, lanternes, lampes, dynamite). Le carnet des pièces rappelle le souhait en cours.
+- Pas encore : il ne cuisine, n'arrose et ne récolte rien pour de vrai ; un seul habitant ; les cœurs ne servent à rien ; pas de cycle jour / nuit automatique (menu Pause).
 
 ### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)
 D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à vérifier en jouant.

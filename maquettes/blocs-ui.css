@@ -83,3 +83,8 @@
 #menu .lignes>*:not(#reprendre){background:#ffeccb}
 .touches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;margin-bottom:10px;font-size:16px;font-weight:600}.touches .t{min-width:36px}
 #menu>div{background:#fff8e4;color:#6d3a2d;border:4px solid #8a4a3a;border-radius:26px;box-shadow:inset 0 -7px 0 #f1cfae,0 8px 0 #0003}
+
+/* l'habitant : sa bulle, qu'on peut toucher pour lui parler */
+#bulle{position:fixed;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;min-height:44px;justify-content:center;padding:5px 12px;background:#fff8e4;color:#6d3a2d;border:3px solid #8a4a3a;border-radius:18px;font-weight:800;font-size:17px;line-height:1.2;will-change:transform}#bulle[hidden]{display:none}
+#bulle::after{content:"";position:absolute;left:50%;bottom:-11px;width:15px;height:15px;margin-left:-8px;background:#fff8e4;border:solid #8a4a3a;border-width:0 3px 3px 0;transform:rotate(45deg)}
+#bulle.dit{width:max-content;max-width:min(300px,86vw);padding:9px 15px 11px;font-weight:700;text-align:center}#bulle img{width:36px;height:36px}#bulle .veut{display:flex;gap:12px}#bulle .veut i{font-style:normal;font-weight:800;display:flex;align-items:center;gap:3px}

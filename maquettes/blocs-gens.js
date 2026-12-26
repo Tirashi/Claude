@@ -1,0 +1,117 @@
+/* Le premier habitant de la maquette « Île en blocs », d'après Dragon Quest Builders : Basile, le fermier de KayKit.
+   Il s'installe quand une pièce fermée et éclairée a un lit, y dort la nuit, se sert des meubles le jour,
+   et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau. */
+let gens = null, gensT = 1, bulleHtml = '';
+const NOM = 'Basile', MARCHE = 1.9, prevG = new Int32Array(64 * 64 * 32);   // autant que de cases dans le monde
+/* ce qu'il souhaite, dans l'ordre : la pièce, ce qu'il dit, son cadeau */
+const SOUHAITS = [
+  ['cuisine', 'J’ai une faim de loup ! Si seulement il y avait une cuisine…', 'torche', 4], ['manger', 'Manger debout, ce n’est pas une vie. Une salle à manger, ce serait bien.', 'verre', 8],
+  ['lecture', 'J’aimerais lire le soir. Tu me ferais une bibliothèque ?', 'lanterne', 2], ['salon', 'Et un salon, pour se reposer dans un bon fauteuil ?', 'lampe', 4], ['reserve', 'Il faudrait une réserve pour ranger tout ça.', 'dynamite', 3]];
+const MERCI = ['Merci ! C’est exactement ce que je voulais.', 'Oh, c’est magnifique ! Merci !', 'Tu bâtis drôlement bien. Merci !'];
+const complete = p => !p.manque.length && [...p.cases].length >= MINI, exauce = cle => { const t = TYPES.find(t => t.cle === cle); return [...pieces.values()].some(p => complete(p) && t.faut.every(([l, n]) => compte(p.n, l) >= n)); };
+const souhait = () => gens && SOUHAITS.find(s => !gens.faits.has(s[0])) || null;
+
+/* ---------- marcher : cases où l'on tient debout, et le plus court chemin ---------- */
+const libreG = (x, y, z) => { if (!dedans(x, y, z)) return false; const t = M[idx(x, y, z)]; return !t || !!passe[t]; };
+const debout = (x, y, z) => libreG(x, y, z) && libreG(x, y + 1, z) && porteur(x, y - 1, z) && lire(x, y - 1, z) !== ID.lave && !cultures.has(idx(x, y - 1, z));
+const caseG = i => [i % L, Math.floor(i / COL), Math.floor(i / L) % L];
+/* parcourt de proche en proche ; s'arrête à la première case qui convient et rend le chemin, ou rend toutes les cases atteintes si « test » est vide */
+function parcourir(d, test, max = 3500) {
+  if (!debout(...d)) return null; prevG.fill(-2); const o = [idx(...d)]; prevG[o[0]] = -1;
+  for (let k = 0; k < o.length && k < max; k++) {
+    const i = o[k], [x, y, z] = caseG(i); if (test && test(x, y, z)) { const c = []; for (let j = i; prevG[j] !== -1; j = prevG[j]) c.push(caseG(j)); return c.reverse(); }
+    for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) for (const h of [0, 1, -1]) { const u = x + a, v = y + h, w = z + c; if (!debout(u, v, w) || h > 0 && !libreG(x, y + 2, z) || h < 0 && !libreG(u, y + 1, w)) continue; const j = idx(u, v, w); if (prevG[j] === -2) { prevG[j] = i; o.push(j); } break; }
+  }
+  return test ? null : o.map(caseG);
+}
+const pres = (x, y, z) => (u, v, w) => v === y && Math.abs(u - x) + Math.abs(w - z) === 1, ouG = () => [Math.floor(gens.p.x), Math.floor(gens.p.y + .3), Math.floor(gens.p.z)];
+/* tous les meubles d'une sorte dans les pièces complètes */
+function meublesDe(...cles) { const l = []; for (const p of pieces.values()) if (complete(p)) for (const q of p.cases) { const t = M[q + p.y * COL]; if (t && cles.includes(B[t].cle)) l.push([q % L, p.y, Math.floor(q / L), t]); } return l; }
+
+/* ---------- arriver ---------- */
+function accueillir() {
+  for (const [x, y, z] of meublesDe('lit')) {
+    const v = [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (!v) continue; const dedansP = new Set([...pieces.values()].flatMap(p => [...p.cases])), l = parcourir(v).filter(([a, b, c]) => !dedansP.has(a + c * L) && ciel[idx(a, b + 1, c)] > 12), loin = l.filter(([a, , c]) => Math.hypot(a - x, c - z) > 8 && Math.hypot(a - J.p.x, c - J.p.z) > 3), d = loin[0] || l[l.length - 1]; if (!d) continue;
+    const s = corps(KIT.gens, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(), o = heros.getObjectByName('ombre').clone(); g.add(s.g, o); scene.add(g);
+    gens = { ...s, chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(KIT.gens).findIndex(k => /Hat/.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; g.position.copy(gens.p); gesteG('Idle_A');
+    annoncer('Un habitant arrive', NOM); allerA(pres(x, y, z), () => attendre(2)); return true;
+  }
+  return false;
+}
+function annoncer(petit, grand) { const e = $('fete'); e.innerHTML = `<img src="${icones[-1]}" alt=""><span><small>${petit}</small><strong>${grand}</strong></span>`; e.hidden = false; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); clearTimeout(feteT); feteT = setTimeout(() => { e.hidden = true; }, 3200); [659, 784, 988].forEach((f, i) => tinter(f, i * .1, .3)); }
+function viderGens() { if (gens) { scene.remove(gens.g); gens.mixer.stopAllAction(); } gens = null; gensT = 1; }
+
+/* ---------- agir ---------- */
+function gesteG(n) { if (gens.geste === n) return; const a = gens.actes[gens.geste], b = gens.actes[n]; gens.geste = n; b.reset().play(); if (a) a.crossFadeTo(b, .2); }
+function attendre(s, geste = 'Idle_A') { gens.etat = 'attend'; gens.t = s; gens.chemin = []; gens.pose = null; gesteG(geste); }
+function allerA(test, fin) { const c = parcourir(ouG(), test); if (!c) return false; gens.etat = 'marche'; gens.but = test; gens.chemin = c; gens.fin = fin; gens.de = gens.p.clone(); gens.k = 0; gens.pose = null; return true; }
+const versG = (x, z) => { gens.face = Math.atan2(x + .5 - gens.p.x, z + .5 - gens.p.z); };
+/* s'installer sur un meuble : pose = le meuble, où se mettre et le geste */
+function sInstaller([x, y, z, t], etat, s) {
+  if (lire(x, y, z) !== t) return attendre(1); const r = tours.get(idx(x, y, z)) || 0, [a, c] = recul(r), lit = etat === 'dort'; gens.etat = etat; gens.t = s; gens.pose = { x, y, z, t, de: gens.p.clone(), k: 0, retour: ouG(), va: lit ? V(x + .5 + a * LIT_Z, y + LIT_Y, z + .5 + c * LIT_Z) : V(x + .5 - a * SIEGE[B[t].cle][1], y + SIEGE[B[t].cle][0], z + .5 - c * SIEGE[B[t].cle][1]) };
+  gens.face = r * QUART; gesteG(lit ? 'Lie_Idle' : 'Sit_Chair_Idle');
+}
+const LIT_Y = .36, LIT_Z = .06, SIEGE = { chaise: [0, .02], fauteuil: [0, .06] };
+function seLever() { const [x, y, z] = gens.pose.retour; gens.p.set(x + .5, y, z + .5); gens.pose = null; if (!debout(x, y, z)) replacer(); attendre(1.2); }
+/* le sol ou la place a changé sous ses pieds : la case libre la plus proche */
+function replacer() { const [x, y, z] = ouG(); let b = null, bd = 1e9; for (let j = -8; j <= 4; j++) for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const d = Math.hypot(i, j * .6, k); if (d < bd && debout(x + i, y + j, z + k)) { bd = d; b = [x + i, y + j, z + k]; } } if (!b) { eclats(x, y, z, ID.feuilles, 12); viderGens(); return false; } gens.p.set(b[0] + .5, b[1], b[2] + .5); gens.chemin = []; return true; }
+function seCoucher() { for (const m of meublesDe('lit')) if (allerA(pres(...m), () => sInstaller(m, 'dort', 1e9))) return; gens.sansLit = true; attendre(6); }
+function sOccuper() {
+  if (nuitVoulue) return seCoucher(); gens.sansLit = false; const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil')), ma = tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
+  if (ch) l.push(() => allerA(pres(...ch), () => sInstaller(ch, 'assis', 10 + Math.random() * 8))); if (ma) l.push(() => allerA(pres(...ma), () => { attendre(6, 'Working_A'); versG(ma[0], ma[2]); })); if (bi) l.push(() => allerA(pres(...bi), () => { attendre(6, 'Interact'); versG(bi[0], bi[2]); }));
+  l.push(flaner, flaner); while (l.length) if (l.splice(Math.floor(Math.random() * l.length), 1)[0]()) return; attendre(3);
+}
+function flaner() { const c = parcourir(ouG(), null, 260); if (!c || c.length < 2) return false; const [x, y, z] = c[Math.floor(Math.random() * c.length)]; return allerA((u, v, w) => u === x && v === y && w === z, () => attendre(2 + Math.random() * 3)); }
+function marcherG(dt) {
+  const w = gens.chemin[0]; if (!w) { const f = gens.fin; gens.fin = null; attendre(.5); if (f) f(); return; }
+  if (gens.k === 0) { if (!debout(...w)) { if (!allerA(gens.but, gens.fin)) attendre(1); return; } gens.de = gens.p.clone(); }
+  const dx = J.p.x - gens.p.x, dz = J.p.z - gens.p.z; if (Math.hypot(dx, dz) < .75 && Math.abs(J.p.y - gens.p.y) < 1.5 && dx * (w[0] + .5 - gens.p.x) + dz * (w[2] + .5 - gens.p.z) > 0 && (gens.bloque = (gens.bloque || 0) + dt) < 1.5) return gesteG('Idle_A'); else if (Math.hypot(dx, dz) > 1) gens.bloque = 0;   // il attend un instant que le héros se pousse
+  gesteG('Walking_A'); const d = gens.de, n = Math.hypot(w[0] + .5 - d.x, w[2] + .5 - d.z) || 1; gens.k = Math.min(1, gens.k + dt * MARCHE / n); const k = gens.k, h = w[1] - d.y, q = h > 0 ? borne(k / .55, 0, 1) : borne((k - .45) / .4, 0, 1);
+  gens.p.set(d.x + (w[0] + .5 - d.x) * k, d.y + h * q * (2 - q) + (h > .5 ? Math.sin(q * Math.PI) * .12 : 0), d.z + (w[2] + .5 - d.z) * k); versG(w[0], w[2]); if (k >= 1) { gens.chemin.shift(); gens.k = 0; }
+}
+
+/* ---------- lui parler ---------- */
+/* est-il devant le héros (diorama), ou sous ce point de l'écran ? */
+const loinG = () => Math.hypot(J.p.x - gens.p.x, J.p.z - gens.p.z) + Math.max(0, Math.abs(J.p.y - gens.p.y) - 1);
+function gensDevant() { if (!gens) return false; const d = loinG(), a = Math.atan2(gens.p.x - J.p.x, gens.p.z - J.p.z) - J.face, e = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return choix ? d < 1.5 && e < .5 : d < 2.1 && e < .9; }
+function gensSous(sx, sy) {
+  if (!gens || !gens.g.visible || loinG() > 5) return false; const b = gens.g.position.clone().project(cam), h = gens.g.position.clone().setY(gens.g.position.y + 1.45).project(cam); if (b.z > 1) return false; const y0 = (1 - b.y) / 2 * innerHeight, y1 = (1 - h.y) / 2 * innerHeight, x = (b.x + 1) / 2 * innerWidth; if (sy < y1 - 6 || sy > y0 + 6 || Math.abs(sx - x) > (y0 - y1) * .32) return false;
+  const o = cam.position, c = gens.p.clone().setY(gens.p.y + 1), n = Math.ceil(o.distanceTo(c) / .2); for (let i = 1; i < n - 2; i++) { const q = o.clone().lerp(c, i / n); if (solide(q.x, q.y, q.z)) return false; } return true;
+}
+function parler() {
+  if (gens.etat === 'dort') return direG('Zzz…', 2.5); const s = souhait(), t = s && TYPES.find(t => t.cle === s[0]); let m = gens.sansLit ? 'Je n’ai plus de lit… Tu m’en referais un ?' : s ? s[1] : 'Je ne manque de rien. On est bien, ici !'; if (!gens.connu) { gens.connu = true; m = `Bonjour ! Moi, c’est ${NOM}. Merci pour le lit ! ` + m; }
+  direG(m, 7, t && !gens.sansLit ? t.faut.map(([l, n]) => `<i><img src="${icones[ID[l[0]]]}" alt="${B[ID[l[0]]].nom}">× ${n}</i>`).join('') : ''); if (gens.etat !== 'assis') gens.arret = 5; tinter(520, 0, .12); tinter(620, .1, .16); vibrer(8);
+}
+function direG(t, s, plus = '') { gens.dit = `<span>${t}</span>${plus && `<span class="veut">${plus}</span>`}`; gens.parle = s; }
+function remercier(s) {
+  gens.faits.add(s[0]); gens.coeurs++; ajouter(ID[s[2]], s[3]); barre(); direG(`${MERCI[gens.coeurs % 3]}`, 6, `<i><img src="${icones[ID[s[2]]]}" alt="${B[ID[s[2]]].nom}">+ ${s[3]}</i>`); if (gens.etat !== 'assis' && gens.etat !== 'dort') { gens.arret = 3.2; gens.fete = 2.6; }
+  [784, 988, 1175].forEach((f, i) => tinter(f, .1 + i * .1, .35)); vibrer([15, 50, 30]);
+}
+const aideGens = () => !gens ? ' <b>Habitant</b> : pose un lit dans une pièce fermée et éclairée, et quelqu’un viendra s’installer.' : ` <b>${NOM}</b> : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}`;
+
+/* ---------- à chaque image ---------- */
+function majGens(dt) {
+  if (!gens) { if (dt && !aVoir.length && (gensT -= dt) <= 0) { gensT = 1; if (pieces.size) accueillir(); } if (bulleHtml) { bulleHtml = ''; $('bulle').hidden = true; } return; }
+  const G = gens; G.parle = Math.max(0, G.parle - dt); G.salut = Math.max(0, G.salut - dt); G.arret = Math.max(0, (G.arret || 0) - dt); G.fete = Math.max(0, (G.fete || 0) - dt); const d = loinG();
+  if (dt && (G.verif -= dt) <= 0) { G.verif = 1.2; const s = !aVoir.length && G.connu && G.etat !== 'dort' && G.parle < 1 && SOUHAITS.find(s => !G.faits.has(s[0]) && exauce(s[0])); if (s) remercier(s); }
+  if (G.pose) {
+    const p = G.pose; p.k = Math.min(1, p.k + dt * 2.5); G.p.lerpVectors(p.de, p.va, p.k * p.k * (3 - 2 * p.k)); G.t -= dt; if (lire(p.x, p.y, p.z) !== p.t || (G.etat === 'dort' ? !nuitVoulue : nuitVoulue || G.t <= 0)) seLever();
+  } else if (dt) {
+    if (G.etat !== 'marche' && !debout(...ouG()) && !replacer()) return;
+    if (!nuitVoulue && d < 3 && !G.salut && G.etat !== 'marche' | G.k === 0) { G.salut = 45; G.arret = 1.9; G.coucou = true; }
+    if (G.arret > 0 && !(G.etat === 'marche' && G.k > 0)) { G.face = Math.atan2(J.p.x - G.p.x, J.p.z - G.p.z); gesteG(G.fete ? 'Cheering' : G.coucou ? 'Waving' : 'Idle_A'); if (G.etat === 'attend') G.reprise = true; }
+    else { G.coucou = false; if (G.reprise) { G.reprise = false; G.t = Math.min(G.t, 1); gesteG('Idle_A'); } if (G.etat === 'marche') marcherG(dt); else if ((G.t -= dt) <= 0) sOccuper(); }
+    if (!gens) return;
+  }
+  G.g.position.copy(G.p); G.g.rotation.y += Math.atan2(Math.sin(G.face - G.g.rotation.y), Math.cos(G.face - G.g.rotation.y)) * (1 - Math.exp(-dt * 10)); G.mixer.update(dt); G.ombre.visible = !G.pose; G.chapeau.visible = G.etat !== 'dort'; G.g.visible = etat !== 'titre' && G.p.y < coupe;
+  const c = [Math.floor(G.p.x), Math.floor(G.p.y + 1), Math.floor(G.p.z)]; if (dedans(...c)) { const i = idx(...c), l = Math.min(1.1, courbe(ciel[i] / 15) * (1 - nuit * .7) + Math.pow(feu[i] / 15, 1.4) * .8 + .06); G.mats[0].color.setRGB(l, l * .98, l * .96); }
+  bulleG(d);
+}
+/* la bulle au-dessus de sa tête : ce qu'il dit, « Zzz », ou l'image de ce qu'il souhaite */
+function bulleG(d) {
+  const s = souhait(), h = etat !== 'jeu' || fiche || plan || !gens.g.visible || d > 14 ? '' : gens.parle > 0 ? gens.dit : gens.etat === 'dort' ? d < 8 ? '<span>Zzz</span>' : '' : !gens.connu ? '<span>Bonjour !</span>' : gens.sansLit ? `<img src="${icones[ID.lit]}" alt="Un lit">` : s && d < 9 ? `<img src="${icones[ID[TYPES.find(t => t.cle === s[0]).img]]}" alt="${s[0]}">` : '', e = $('bulle');
+  if (h !== bulleHtml) { bulleHtml = h; e.innerHTML = h; e.hidden = !h; e.classList.toggle('dit', gens.parle > 0); } if (!h) return;
+  cam.updateMatrixWorld(); const q = gens.g.position.clone().setY(gens.g.position.y + (gens.etat === 'dort' ? .9 : gens.pose ? 1.45 : 1.72)).project(cam); if (q.z > 1) { e.style.visibility = 'hidden'; return; } e.style.visibility = ''; const l = e.offsetWidth / 2 + 8; e.style.transform = `translate(${Math.round(borne((q.x + 1) / 2 * innerWidth, l, innerWidth - l))}px,${Math.round(Math.max((1 - q.y) / 2 * innerHeight, e.offsetHeight + 70))}px) translate(-50%,-100%)`;
+}
+/* son portrait, pour l'annonce et le bouton « Parler » */
+function photoGens(photo) { const s = corps(KIT.gens, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(); s.actes.Idle_A.play(); s.mixer.update(.4); s.g.scale.setScalar(.98); s.g.position.y = -1.42; g.add(s.g); g.rotation.y = .6; icones[-1] = photo(g); }
