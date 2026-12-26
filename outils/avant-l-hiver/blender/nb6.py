@@ -4,6 +4,7 @@
 # Mêmes empreintes, trappes et nœuds animés que le jeu (Balancier, Manivelle, Plasma, Helice*) ; conduites d'eau et
 # de pétrole au bord de l'empreinte à la hauteur des conduites du jeu (YC).
 import math
+import mathutils
 from lib import *
 from semifutur import _creuser_cyl, hachures, trait, _percer, socleC, corps, bouche, grilleCh, voyant, ouies, conduite, rivet, dalles, peinture, vis_sans_fin
 from paliers import coins, porte, fenetres, bride
@@ -5423,7 +5424,53 @@ def n_separateur():
 def n_separateur_plateau(): _separateur(True)
 
 
+# ---------------------------------------------------------------- passage (26/12) : le tapis du dessus monte sur les cases voisines (tapis-rampe), le pont reste plat ; version courte quand un voisin n'est pas un tapis droit
+PS6 = dict(H=.6, a=.25)                                                                     # montée du pont ; arrondi des deux bouts de la rampe (mêmes nombres dans le jeu et la vitrine)
+def _montee(s):
+    """hauteur de la rampe, s de 0 à 1 : pente constante, arrondie aux deux bouts"""
+    a = PS6['a']; k = PS6['H'] / (1 - a); s = max(0, min(1, s))
+    return k * s * s / (2 * a) if s < a else PS6['H'] - k * (1 - s) ** 2 / (2 * a) if s > 1 - a else k * (s - a / 2)
+def _bosse(x): return PS6['H'] * max(0, 1 - 4 * x * x) ** .6
+def _voieY(xs, h, ep, m='graphite'):
+    """les deux rails d'une voie le long de x qui suit la hauteur h(x) ; ep(x) : hauteur du longeron (.2 sur un tapis, plus mince sur le pont)"""
+    for q in (-1, 1):
+        for P, mt, nom in (([(-.035, -.06), (-.035, None), (.035, None), (.035, -.04)], m, 'longeronP'), ([(-.045, -.06), (-.045, .005), (-.015, .035), (.045, .035), (.045, -.045), (.035, -.045)], 'coque', 'rebordP')):
+            bm = bmesh.new(); L = [[bm.verts.new(G(x, .78 + h(x) + (-ep(x) if v is None else v), q * (.43 + o))) for (o, v) in P] for x in xs]
+            for a, b in zip(L, L[1:]):
+                for k in range(len(P) - 1): bm.faces.new((a[k], b[k], b[k + 1], a[k + 1]) if q > 0 else (a[k], a[k + 1], b[k + 1], b[k]))
+            o = obj_bm(bm, nom, M[mt]); me = o.data                                          # normales vers l'extérieur du profil
+            for f in me.polygons:
+                gx = f.center[0]; yc = .78 + h(gx) - (.12 if mt == m else .01); c = G(gx, yc, q * .43); d = f.center - mathutils.Vector(c)
+                if d.dot(f.normal) < 0: f.flip()
+            me.update()
+def n_rampe_bloc():
+    """une case de tapis qui monte vers +x jusqu'au pont ; son portique au milieu"""
+    N = 'graphite'; n = 10; h = lambda x: _montee(x + .5); _voieY([-.5 + i / n for i in range(n + 1)], h, lambda x: .2 - .08 * _montee(x + .5) / PS6['H'])
+    y = .78 + h(0) - .16; box(.09, .07, .9, 0, y - .07, 0, N, 0, 'traverseR')
+    for q in (-1, 1): poutre((0, y - .05, q * .34), (0, .03, q * .42), .075, .075, N, 'jambeR'); box(.2, .035, .17, 0, 0, q * .42, 'coqueF', 0, 'semelleR')
+    box(.045, .045, .76, 0, .4, 0, N, 0, 'entretoiseR')
+def _dessous():
+    """la voie du dessous, le long de z : un tapis ordinaire"""
+    _rails(lambda r: [(r, -.5, 1, 0), (r, .5, 1, 0)])
+def n_passage_bloc():
+    """le pont, plat : quatre poteaux aux coins, longerons jaunes, voie du dessous libre jusqu'à .47 au-dessus de la bande"""
+    _dessous(); N, J = 'graphite', 'jaune'; H = PS6['H']
+    _voieY([-.5, .5], lambda x: H, lambda x: .12, J); box(1., .035, .8, 0, .78 + H - .06, 0, N, 0, 'tablierP')
+    for a in (-1, 1):
+        for q in (-1, 1): box(.105, .78 + H - .1, .085, a * .447, .012, q * .43, N, 0, 'poteauP'); box(.18, .035, .17, a * .4, 0, q * .41, 'coqueF', 0, 'semelleP')
+def n_passagec_bloc():
+    """version courte : le dessus monte et redescend dans la case, sur un pont en dos d'âne"""
+    _dessous(); N, J = 'graphite', 'jaune'; X = [-.5, -.485, -.46, -.42, -.36, -.27, -.15, 0, .15, .27, .36, .42, .46, .485, .5]
+    _voieY(X, _bosse, lambda x: .08, J)
+    bm = bmesh.new(); L = [[bm.verts.new(G(x, .757 + _bosse(x) - e, z)) for z in (-.4, .4)] for x in X for e in (0,)]
+    for a, b in zip(L, L[1:]): bm.faces.new((a[0], b[0], b[1], a[1]))
+    o = obj_bm(bm, 'tablierC', M[N]); mo = o.modifiers.new('e', 'SOLIDIFY'); mo.thickness = .03
+    for a in (-1, 1):
+        for q in (-1, 1): box(.105, .78, .085, a * .447, .012, q * .43, N, 0, 'poteauP'); box(.18, .035, .17, a * .4, 0, q * .41, 'coqueF', 0, 'semelleP')
+
+
 MODELES = {
+    'tapis-rampe-bloc': (n_rampe_bloc, dict(taille=512, distance=.3)), 'passage-bloc': (n_passage_bloc, dict(taille=512, distance=.3)), 'passage-court-bloc': (n_passagec_bloc, dict(taille=512, distance=.3)),
     'fusionneur': (n_fusionneur, dict(taille=1024, distance=.3, relief=True)),
     'separateur': (n_separateur, dict(taille=512, distance=.3, relief=True)),
     'separateur-plateau': (n_separateur_plateau, dict(taille=512, distance=.3, relief=True)),
