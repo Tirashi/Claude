@@ -68,7 +68,7 @@ if(FUSEE){
     if(k==='depot'&&!nbHang()){if(why(k,x,y,d))return null;const b=f(k,x,y,d,true,quiet,du);if(b)premierHangar(b);return b}
     const c0=cell(x,y);if(k==='belt'&&c0&&c0.gh&&c0.gh.k==='belt'){if(c0.gh.d!==d){c0.gh.d=d;S.ghv++}return c0.gh}
     if(why(k,x,y,d))return null;
-    const ex=ONBELT.includes(k)&&bAt(x,y);if(ex&&ex.k==='belt'){const r=nodeDir(k,x,y,d);d=r.d;if(du===undefined)du=r.du}
+    const ex=ONBELT.includes(k)&&bAt(x,y);if(ex&&ex.k==='belt'){const r=nodeDir(k,x,y,d,du);d=r.d;if(du===undefined)du=r.du}
     if(!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
     for(const[r,n]of Object.entries(K[k].cost))S.st[r]-=n;
     const[fw,fh]=dims(k,d),g={gh:1,id:++S.nid,k,x,y,d,du:k==='cross'?(du===undefined?(d+1)%4:du):du,fw,fh,st:'att',p:0,rec:S.rec1};

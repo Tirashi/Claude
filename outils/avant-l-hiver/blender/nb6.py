@@ -5430,7 +5430,6 @@ def _montee(s):
     """hauteur de la rampe, s de 0 à 1 : pente constante, arrondie aux deux bouts"""
     a = PS6['a']; k = PS6['H'] / (1 - a); s = max(0, min(1, s))
     return k * s * s / (2 * a) if s < a else PS6['H'] - k * (1 - s) ** 2 / (2 * a) if s > 1 - a else k * (s - a / 2)
-def _bosse(x): return PS6['H'] * max(0, 1 - 4 * x * x) ** .6
 def _voieY(xs, h, ep, m='graphite'):
     """les deux rails d'une voie le long de x qui suit la hauteur h(x) ; ep(x) : hauteur du longeron (.2 sur un tapis, plus mince sur le pont)"""
     for q in (-1, 1):
@@ -5443,34 +5442,45 @@ def _voieY(xs, h, ep, m='graphite'):
                 gx = f.center[0]; yc = .78 + h(gx) - (.12 if mt == m else .01); c = G(gx, yc, q * .43); d = f.center - mathutils.Vector(c)
                 if d.dot(f.normal) < 0: f.flip()
             me.update()
-def n_rampe_bloc():
-    """une case de tapis qui monte vers +x jusqu'au pont ; son portique au milieu"""
-    N = 'graphite'; n = 10; h = lambda x: _montee(x + .5); _voieY([-.5 + i / n for i in range(n + 1)], h, lambda x: .2 - .08 * _montee(x + .5) / PS6['H'])
-    y = .78 + h(0) - .16; box(.09, .07, .9, 0, y - .07, 0, N, 0, 'traverseR')
-    for q in (-1, 1): poutre((0, y - .05, q * .34), (0, .03, q * .42), .075, .075, N, 'jambeR'); box(.2, .035, .17, 0, 0, q * .42, 'coqueF', 0, 'semelleR')
-    box(.045, .045, .76, 0, .4, 0, N, 0, 'entretoiseR')
 def _dessous():
     """la voie du dessous, le long de z : un tapis ordinaire"""
     _rails(lambda r: [(r, -.5, 1, 0), (r, .5, 1, 0)])
-def n_passage_bloc():
-    """le pont, plat : quatre poteaux aux coins, longerons jaunes, voie du dessous libre jusqu'à .47 au-dessus de la bande"""
-    _dessous(); N, J = 'graphite', 'jaune'; H = PS6['H']
-    _voieY([-.5, .5], lambda x: H, lambda x: .12, J); box(1., .035, .8, 0, .78 + H - .06, 0, N, 0, 'tablierP')
+def _portiqueP(y):
+    """portique haut d'une case levée : traverse à y, jambes écartées, entretoise, goussets, semelles boulonnées"""
+    N = 'graphite'; box(.09, .07, .9, 0, y - .07, 0, N, 0, 'traverseR'); box(.045, .045, .76, 0, .4, 0, N, 0, 'entretoiseR')
+    for q in (-1, 1):
+        poutre((0, y - .05, q * .34), (0, .03, q * .42), .075, .075, N, 'jambeR'); box(.2, .035, .17, 0, 0, q * .42, 'coqueF', 0, 'semelleR'); poutre((0, y - .06, q * .17), (0, y - .2, q * .35), .04, .04, N, 'goussetR')
+        for x in (-.07, .07): [cyl(.014, .02, x, .03, q * .42 + v, 'acierC', 6, 0, 'detBoulon') for v in (-.06, .06)]
+def n_rampe():
+    """rampe détaillée : bouts d'axe des rouleaux le long de la pente, plaque de raccord en bas"""
+    N = 'graphite'; n = 10; h = lambda x: _montee(x + .5); _voieY([-.5 + i / n for i in range(n + 1)], h, lambda x: .2 - .08 * _montee(x + .5) / PS6['H']); _portiqueP(.78 + h(0) - .16)
+    for q in (-1, 1):
+        for x in (-.32, -.12, .08, .28, .44): _flanc(x, q * .465, q * math.pi / 2, .78 + h(x) - .1)
+        box(.08, .1, .008, -.46, .61, q * .467, N, 0, 'detRaccord'); [box(.018, .018, .014, -.46, .63 + k * .045, q * .468, 'acierC', 0, 'detBoulon') for k in (0, 1)]
+def _hautP():
+    """la voie levée : longerons jaunes, plancher mince, bouts d'axe"""
+    H = PS6['H']; _voieY([-.5, .5], lambda x: H, lambda x: .12, 'jaune'); box(1., .035, .8, 0, .78 + H - .06, 0, 'graphite', 0, 'tablierP')
+    for q in (-1, 1):
+        for x in (-.25, 0, .25): _flanc(x, q * .465, q * math.pi / 2, .78 + H - .082)
+def n_haut():
+    """case levée entre deux ponts séparés d'une case"""
+    _hautP(); _portiqueP(.78 + PS6['H'] - .05)
+def n_passage():
+    """le pont : la voie levée sur quatre poteaux à goussets, un tapis ordinaire dessous"""
+    n_passage_bloc_bas(); _hautP(); N, H = 'graphite', PS6['H']
     for a in (-1, 1):
-        for q in (-1, 1): box(.105, .78 + H - .1, .085, a * .447, .012, q * .43, N, 0, 'poteauP'); box(.18, .035, .17, a * .4, 0, q * .41, 'coqueF', 0, 'semelleP')
-def n_passagec_bloc():
-    """version courte : le dessus monte et redescend dans la case, sur un pont en dos d'âne"""
-    _dessous(); N, J = 'graphite', 'jaune'; X = [-.5, -.485, -.46, -.42, -.36, -.27, -.15, 0, .15, .27, .36, .42, .46, .485, .5]
-    _voieY(X, _bosse, lambda x: .08, J)
-    bm = bmesh.new(); L = [[bm.verts.new(G(x, .757 + _bosse(x) - e, z)) for z in (-.4, .4)] for x in X for e in (0,)]
-    for a, b in zip(L, L[1:]): bm.faces.new((a[0], b[0], b[1], a[1]))
-    o = obj_bm(bm, 'tablierC', M[N]); mo = o.modifiers.new('e', 'SOLIDIFY'); mo.thickness = .03
-    for a in (-1, 1):
-        for q in (-1, 1): box(.105, .78, .085, a * .447, .012, q * .43, N, 0, 'poteauP'); box(.18, .035, .17, a * .4, 0, q * .41, 'coqueF', 0, 'semelleP')
+        for q in (-1, 1):
+            box(.105, .78 + H - .1, .085, a * .447, .012, q * .43, N, 0, 'poteauP'); box(.18, .035, .17, a * .4, 0, q * .41, 'coqueF', 0, 'semelleP'); poutre((a * .4, 1.13, q * .43), (a * .27, 1.285, q * .43), .035, .035, N, 'goussetP')
+            for v in (-.055, .055): cyl(.013, .02, a * .345, .03, q * .41 + v, 'acierC', 6, 0, 'detBoulon')
+            for y in (.92, 1.2): cyl(.014, .012, a * .447, y, q * .4725, 'acierC', 6, 0, 'detBoulonP', 'z')
+def n_passage_bloc_bas():
+    _dessous()
+    for q in (-1, 1):
+        for z in (-.25, 0, .25): _flanc(q * .465, z, 0 if q > 0 else math.pi)
 
 
 MODELES = {
-    'tapis-rampe-bloc': (n_rampe_bloc, dict(taille=512, distance=.3)), 'passage-bloc': (n_passage_bloc, dict(taille=512, distance=.3)), 'passage-court-bloc': (n_passagec_bloc, dict(taille=512, distance=.3)),
+    'tapis-rampe': (n_rampe, dict(taille=512, relief=True, distance=.3)), 'tapis-haut': (n_haut, dict(taille=512, relief=True, distance=.3)), 'passage': (n_passage, dict(taille=1024, relief=True, distance=.3)),
     'fusionneur': (n_fusionneur, dict(taille=1024, distance=.3, relief=True)),
     'separateur': (n_separateur, dict(taille=512, distance=.3, relief=True)),
     'separateur-plateau': (n_separateur_plateau, dict(taille=512, distance=.3, relief=True)),

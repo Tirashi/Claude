@@ -65,17 +65,18 @@ if(window.CONFORT){
     if((e.key==='f'||e.key==='F')&&!e.ctrlKey){e.stopImmediatePropagation();e.preventDefault();const i=FILTRES.findIndex(([k])=>k===(S.rmF||'tout'));S.rmF=FILTRES[(i+1)%FILTRES.length][0];majBar();toast('Filtre : '+FILTRES[(i+1)%FILTRES.length][1]+'.')}},true);
   CF.demolir=r=>{if(S.rmF==='arbres')return marquerArbres(r);
     const[L,G]=cibles(r);
-    L.forEach(b=>removeB(b,true));if(typeof ghostCancel==='function')G.forEach(g=>ghostCancel(g));
+    PASSAGE.lot(()=>{L.forEach(b=>removeB(b,true));if(typeof ghostCancel==='function')G.forEach(g=>ghostCancel(g))});
     const n=L.length+G.length;if(n){sfx('rm');toast(n+' pièce'+(n>1?'s':'')+' démolie'+(n>1?'s':'')+' (prix rendu).','ok')}else toast('Rien à démolir dans cette zone'+(S.rmF&&S.rmF!=='tout'?' avec ce filtre':'')+'.','warn');return n};
   // R : faire pivoter la sélection de la vue plan sur place
-  function pivoter(){const l=selList();if(!l.length)return;const x0=Math.min(...l.map(b=>b.x)),y0=Math.min(...l.map(b=>b.y));
+  function pivoter(){return PASSAGE.lot(pivoter0)}
+  function pivoter0(){const l=selList();if(!l.length)return;const x0=Math.min(...l.map(b=>b.x)),y0=Math.min(...l.map(b=>b.y));
     const avant=l.map(b=>({k:b.k,x:b.x,y:b.y,d:b.d,du:b.du,rec:b.rec}));
     let c=avant.map(p=>{const[fw,fh]=dims(p.k,p.d);return{k:p.k,rec:p.rec,d:(p.d+1)%4,du:p.du===undefined?undefined:(p.du+1)%4,dx:-(p.y-y0)-fh,dy:p.x-x0}});
     const mnx=Math.min(...c.map(p=>p.dx)),mny=Math.min(...c.map(p=>p.dy));c=c.map(p=>({...p,dx:p.dx-mnx,dy:p.dy-mny}));
     l.forEach(b=>removeB(b,true));const pose=[];let ko=0;
-    for(const p of[...c].sort((a,b)=>isNode(a)-isNode(b))){const b=place(p.k,x0+p.dx,y0+p.dy,p.d,false,true,p.du);if(b){if(p.rec)b.rec=p.rec;pose.push(b)}else{ko++;break}}
+    for(const p of[...c].sort((a,b)=>rangPose(a)-rangPose(b))){const b=place(p.k,x0+p.dx,y0+p.dy,p.d,false,true,p.du);if(b){if(p.rec)b.rec=p.rec;pose.push(b)}else{ko++;break}}
     if(ko){// pas la place : on remet tout comme avant
-      pose.forEach(b=>b.gh&&typeof ghostCancel==='function'?ghostCancel(b):removeB(b,true));for(const p of[...avant].sort((a,b)=>isNode(a)-isNode(b))){const b=place(p.k,p.x,p.y,p.d,false,true,p.du);if(b&&p.rec)b.rec=p.rec}
+      pose.forEach(b=>b.gh&&typeof ghostCancel==='function'?ghostCancel(b):removeB(b,true));for(const p of[...avant].sort((a,b)=>rangPose(a)-rangPose(b))){const b=place(p.k,p.x,p.y,p.d,false,true,p.du);if(b&&p.rec)b.rec=p.rec}
       toast('Pas la place de la faire pivoter ici.','warn');sfx('non');return}
     const W_=Math.max(...c.map(p=>p.dx+dims(p.k,p.d)[0])),H_=Math.max(...c.map(p=>p.dy+dims(p.k,p.d)[1]));S.selR={x0,y0,x1:x0+W_-1,y1:y0+H_-1};
     sfx('pose');toast('Sélection pivotée d\'un quart de tour'+(typeof DRN!=='undefined'?' : les drones la rebâtissent.':'.'),'ok');if(typeof updClip==='function')updClip()}

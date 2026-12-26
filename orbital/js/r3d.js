@@ -680,10 +680,8 @@ function R3D(){
       const m=new T.Mesh(geo,e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
   function syncBuildings(){const seen=new Set();
     for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
-      // un passage change de modèle quand un voisin rejoint ou quitte son pont (16/12)
-      if(b.k==='cross'&&BR.has(b.id)&&typeof crossSeg==='function'){const o=BR.get(b.id),sg=crossSeg(b);if(o.seg!==undefined&&o.seg!==sg){uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}}
       if(BR.has(b.id)&&(BR.get(b.id).niv||1)!==(b.niv||1)){const o=BR.get(b.id);uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}// hangar II (17/12)
-      if(!BR.has(b.id)){const o=mkBuilding(b);if(b.k==='cross'&&typeof crossSeg==='function')o.seg=crossSeg(b);o.niv=b.niv||1;BR.set(b.id,o)}}
+      if(!BR.has(b.id)){const o=mkBuilding(b);o.niv=b.niv||1;BR.set(b.id,o)}}
     for(const[id,o]of BR)if(!seen.has(id)){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
     firstSync=false}
   const DUST={life:1.4,s0:.5,s1:2.4,vy:.5,dust:1};
@@ -706,17 +704,18 @@ function R3D(){
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
   const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;
   for(const mk of[2,3]){BP['topm'+mk]=[BP.top[0],M['belt'+mk]];for(const r of[1,3]){BP['ct'+r+'m'+mk]=[BP['ct'+r][0],DS(M['belt'+mk])];if(BP['b3c'+r])BP['b3c'+r+'m'+mk]=[BP['b3c'+r][0],BP['ct'+r+'m'+mk][1]];if(BP['b3ce'+r])BP['b3ce'+r+'m'+mk]=[BP['b3ce'+r][0],BP['ct'+r+'m'+mk][1]]}
-    for(const f of['','e','s','d'])if(BP['b3b'+f])BP['b3b'+f+'m'+mk]=[BP['b3b'+f][0],M['belt'+mk]]}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
+    for(const f of['','e','s','d','u','v','h'])if(BP['b3b'+f])BP['b3b'+f+'m'+mk]=[BP['b3b'+f][0],M['belt'+mk]]}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
   function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
     im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
-  function buildBelts(){const L=S.b.filter(b=>b.k==='belt');ensureBelts(L.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
+  function buildBelts(){const L=S.b.filter(b=>b.k==='belt'),C=BXH&&BXH.pont?S.b.filter(b=>b.k==='cross'):[];ensureBelts(L.length+C.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
       const bx=BXH&&BXH.put(put,b,sh,cx,cz,ry);
       if(sh.rel===1||sh.rel===3){if(!bx){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}}
       else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07);put((b.stuck?'topS':'top')+bmS(b),cx,BH-.02,cz,ry,1,1,1)}}
       if(!bx&&(b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
+    for(const b of C)BXH.pont(put,b);// les deux bandes des passages
     for(const k in BI){BI[k].count=n[k];if(n[k]){const im=BI[k].instanceMatrix;im.updateRange.count=n[k]*16;im.needsUpdate=true}}}
   // marchandises
   const RG={calcaire:new T.DodecahedronGeometry(.2),beton:new T.BoxGeometry(.46,.24,.3),fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
@@ -925,7 +924,7 @@ function R3D(){
     const RL=window.AH_OBJL===undefined?40:window.AH_OBJL,RL2=RL*RL,nl={};for(const k in ITL)nl[k]=0;
     for(const b of NODES())if(b.item){const p=beltItemPos(b);FV.set(p.x,BH,p.y);if(!FR.containsPoint(FV))continue;const dx=p.x-cam.tx,dz=p.y-cam.tz,loin=dx*dx+dz*dz>RL2;
       let im=IT[b.item],cn=n;if(loin){im=ITL[b.item]||(ITL[b.item]=mkITL(b.item));nl[b.item]=nl[b.item]||0;cn=nl}if(cn[b.item]>=3000)continue;
-      dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
+      dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,p.t||0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
     for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}
     // machines : animation et sortie de terre
     const RA=window.AH_ANIM===undefined?45:window.AH_ANIM,RA2=RA*RA;
@@ -1002,7 +1001,8 @@ function R3D(){
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)
+  function refaire(b){const o=BR.get(b.id);if(!o)return;uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}
   function rebuild(){for(const[id,o]of BR){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e))}BR.clear();firstSync=true;syncBuildings()}
-  return{el,resize,pick,pickB,draw,AXE,cam,couper,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
+  return{el,resize,pick,pickB,draw,AXE,cam,couper,project,camera,scene,world,BR,rebuild,refaire,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}

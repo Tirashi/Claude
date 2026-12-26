@@ -25,7 +25,7 @@ const K={
   belt:{nom:'Tapis',w:1,h:1,cost:{bois:.5},desc:'Transporte une ressource, une case après l\'autre. Débit maximum : 90 / min (trois foreuses). Glisser trace une ligne droite (un coude au plus).'},
   merge:{nom:'Fusionneur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Réunit jusqu\'à trois tapis (arrière et côtés) en un seul, vers l\'avant.'},
   split:{nom:'Séparateur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Partage un tapis entre l\'avant et les deux côtés, chacun son tour. Une sortie bouchée est sautée.'},
-  cross:{nom:'Passage',w:1,h:1,cost:{bois:2,lingot:1},desc:'Un tapis enjambe l\'autre : chacun garde sa direction. Il se pose tout seul quand on trace un tapis en travers d\'un autre.'},
+  cross:{nom:'Passage',w:1,h:1,cost:{bois:2,lingot:1},desc:'Un tapis enjambe l\'autre : chacun garde sa direction. Il se pose tout seul quand on trace un tapis en travers d\'un autre, avec une case droite de chaque côté pour ses rampes.'},
   drill:{nom:'Foreuse',w:4,h:4,cost:{bois:6,lingot:4},kw:3,colon:1,cad:15,out:[[0,2]],desc:'Se pose sur un gisement (au moins la moitié de l\'empreinte) : fer, charbon, puis cuivre avec la recherche.'},
   saw:{nom:'Exploitation forestière',court:'Forestière',w:4,h:4,cost:{bois:8},kw:0,colon:1,outR:'bois',out:[[0,2]],desc:'Se pose au bord d\'une forêt : plus il y a d\'arbres à 3 cases, plus elle coupe. Sans électricité.'},
   smelter:{nom:'Fonderie',w:5,h:5,cost:{bois:8,lingot:6},kw:4,colon:1,cad:15,in:[[2,2]],out:[[0,2]],desc:'1 minerai donne 1 lingot (15 / min). Elle fond le premier minerai qu\'elle reçoit : fer, cuivre (recherche « Le cuivre ») ou sable siliceux (2 sables → 1 verre).'},
@@ -140,8 +140,18 @@ function beltShape(b){let rel=0,fed=false;const fr=[];
 function beltLocal(rel,p){if(rel!==1&&rel!==3)return{x:-.5+p,z:0,tx:1,tz:0};
   const sg=rel===3?1:-1,C=[.5,sg*.5],a=Math.PI+sg*p*Math.PI/2;return{x:C[0]+.5*Math.cos(a),z:C[1]+.5*Math.sin(a),tx:-sg*Math.sin(a),tz:sg*Math.cos(a)}}
 const toWorld=(d,x,z)=>{const t=-d*Math.PI/2,c=Math.cos(t),s=Math.sin(t);return[x*c+z*s,-x*s+z*c]};
-// passages à la suite dans le même sens (16/12) : un seul pont ; 'd' rampe d'entrée, 'm' palier, 'f' rampe de sortie, '' passage seul
-function crossSeg(b){const d=b.d,p=bAt(b.x-D[d][0],b.y-D[d][1]),n=bAt(b.x+D[d][0],b.y+D[d][1]),P=!!(p&&p.k==='cross'&&p.d===d),N=!!(n&&n.k==='cross'&&n.d===d);return P&&N?'m':P?'f':N?'d':''}
+// passage (26/12) : le pont est à plat à PONT_H au-dessus des tapis ; les cases droites d'avant et d'après lui servent de rampes.
+// rampe d'un tapis bâti : 'u' monte vers un pont, 'v' en redescend, 'h' reste en haut entre deux ponts, '' tapis ordinaire
+const PONT_H=.6,montee=s=>{const a=.25,k=PONT_H/(1-a);s=Math.max(0,Math.min(1,s));return s<a?k*s*s/(2*a):s>1-a?PONT_H-k*(1-s)*(1-s)/(2*a):k*(s-a/2)};
+function rampe(b){if(b._rv===S.ver)return b._r;let r='';if(b.k==='belt'&&!(typeof B3D!=='undefined'&&!B3D.on)){const[dx,dy]=D[b.d],n=bAt(b.x+dx,b.y+dy),p=bAt(b.x-dx,b.y-dy),N=!!n&&n.k==='cross'&&n.d===b.d,P=!!p&&p.k==='cross'&&p.d===b.d;
+    if((N||P)&&!beltShape(b).rel)r=N&&P?'h':N?'u':'v'}b._rv=S.ver;b._r=r;return r}
+// profil de hauteur d'une case de tapis ou de pont : [case d'avant, celle-ci, case d'après], null si tout est au ras du tapis ; '' = à plat, '-' = pièce sans profil
+function profil(b){const c=b.k==='cbelt',m=c?b.d:b.from;if(b._pv===S.ver&&b._pm===m)return b._pr;const t=q=>!q?'-':q.k==='cross'?q.d===b.d?'h':'-':q.k==='belt'&&q.d===b.d?rampe(q):'-',[dx,dy]=D[b.d];
+  const L=[c||m===b.d?t(bAt(b.x-dx,b.y-dy)):'-',c?'h':rampe(b),t(bAt(b.x+dx,b.y+dy))];b._pv=S.ver;b._pm=m;return b._pr=/[uvh]/.test(L.join(''))&&(c||b.k==='belt')?L:null}
+const hProf=(t,q)=>t==='u'?montee(q):t==='v'?montee(1-q):t==='h'?PONT_H:0;
+// hauteur et inclinaison d'une marchandise : elle porte sur la bande par ses deux bouts (±.25 case)
+function surPente(b,p,r){const L=profil(b);if(!L)return r;let e=.25;if(L[0]==='-')e=Math.min(e,p);if(L[2]==='-')e=Math.min(e,1-p);if(L[1]==='h'&&(L[0]==='-'||L[2]==='-'))e=0;
+  const H=q=>q<0?hProf(L[0],1+q):q>1?hProf(L[2],q-1):hProf(L[1],q),a=H(p-e),c=H(p+e);r.h=Math.max(H(p),(a+c)/2);r.t=e>.01?Math.atan2(c-a,2*e):0;return r}
 const smP=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 // vitesse dans un fusionneur ou un séparateur : 1,4 fois celle du tapis de sortie (fusionneur) ou d'arrivée (séparateur), pour ne pas rattraper la marchandise de devant ni freiner
 function noeudV(b){const s=b.k==='merge'?1:-1,t=bAt(b.x+s*D[b.d][0],b.y+s*D[b.d][1]);return 1.4*BELTV[t&&t.k==='belt'?t.mk||1:S.bmkMax||1]}
@@ -154,16 +164,15 @@ function splitOut(b){const m=SPO.get(b);if(m&&m.it===b.item&&m.p<=b.p+.3){const 
 const VD=new WeakMap();let RECU=null;
 function beltItemPos(b){const r=beltItemPos0(b),v=VD.get(b);if(v&&b.p<.6){const k=1-smP(b.p/.6);r.x+=v[0]*k;r.y+=v[1]*k}return r}
 function beltItemPos0(b){if(b.k==='cbelt'){const q=b.p-.5,u=Math.min(b.p,1-b.p);
-    // modèle Blender du passage : le tablier suit .5·(1−(2q)²)^.6 (ou la rampe, le palier d'un pont) et la voie du dessous reste à plat
-    const sg=b.over&&b.cross?crossSeg(b.cross):'';
-    const h=typeof B3D!=='undefined'&&B3D.on?(b.over?(sg==='m'?.5:sg==='d'?.5*smP(b.p):sg==='f'?.5*smP(1-b.p):.5*Math.pow(Math.max(0,1-4*q*q),.6)):0):(b.over?.32:-.28)*smooth(clamp(u/.4));
-    return{x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h}}
+    const r={x:b.x+.5+D[b.d][0]*q,y:b.y+.5+D[b.d][1]*q,a:-b.d*Math.PI/2,h:0};
+    if(typeof B3D!=='undefined'&&B3D.on)return b.over?surPente(b,b.p,r):r;
+    r.h=(b.over?.32:-.28)*smooth(clamp(u/.4));return r}
   // séparateur (26/12) : jusqu'au centre du plateau, pivot, puis vers la sortie prévue ; rien d'ouvert devant : la marchandise attend au centre
   if(b.k==='split'){const m=b.from,o=b.p<.35?m:splitOut(b),q=b.p-.5,v=q<0||o<0?m:o,l=o<0?Math.min(0,q):q,r=o<0?0:(o-m+4)%4;
     return{x:b.x+.5+D[v][0]*l,y:b.y+.5+D[v][1]*l,a:-m*Math.PI/2+(r===1?-1:r===3?1:0)*Math.PI/2*smP((b.p-.35)/.3)}}
   // devant un séparateur sans sortie libre, la caissette s'arrête avant celle qui attend au centre
   let pp=b.p;if(pp>.6){const n=bAt(b.x+D[b.d][0],b.y+D[b.d][1]);if(n&&n.item&&n.k==='split'&&n.p>=.5&&splitOut(n)<0)pp=Math.min(pp,.66)}
-  const rel=(b.from-b.d+4)%4,q=beltLocal(rel,pp),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);return{x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)}}
+  const rel=(b.from-b.d+4)%4,q=beltLocal(rel,pp),[wx,wz]=toWorld(b.d,q.x,q.z),[tx,tz]=toWorld(b.d,q.tx,q.tz);const r={x:b.x+.5+wx,y:b.y+.5+wz,a:-Math.atan2(tz,tx)};return b.k==='belt'?surPente(b,pp,r):r}
 
 /* ---------- itinéraire de tapis (Dijkstra, les coudes coûtent plus cher) ---------- */
 function route(sx,sy,m0,goal,opt={}){const pen=opt.pen||3,N=W*H*4,dist=new Float32Array(N).fill(1e9),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N);
@@ -295,10 +304,11 @@ const canPlace=(k,x,y,d=S.rot)=>!why(k,x,y,d);
 const ONBELT=['merge','split','cross'];
 const BMKC=[null,{bois:.5},{lingot:.5},{plaque:.5}];// prix d'une case de tapis Mark I, II, III
 const bmS=b=>!b.stuck&&b.mk>1?'m'+b.mk:'';// suffixe des pièces de rendu d'un tapis Mark II ou III
-function nodeDir(k,x,y,d){const ex=ONBELT.includes(k)&&bAt(x,y);if(!ex||ex.k!=='belt')return{d,du:k==='cross'?(d+1)%4:undefined};
+function nodeDir(k,x,y,d,du){const ex=ONBELT.includes(k)&&bAt(x,y);if(!ex||ex.k!=='belt')return{d,du:k==='cross'?(d+1)%4:undefined};
   // séparateur sur un virage : il regarde dans le sens d'arrivée, la sortie du virage devient l'un de ses côtés (retour du 14/12)
   if(k==='split'){const sh=beltShape(ex);return{d:sh.rel&&!sh.start?(ex.d+sh.rel)%4:ex.d}}
-  if(k!=='cross')return{d:ex.d};return{d:d%2!==ex.d%2?d:(ex.d+1)%4,du:ex.d}}
+  if(k!=='cross')return{d:ex.d};if(du!==undefined&&(du===ex.d||d===ex.d))return{d,du};
+  const o=d%2!==ex.d%2?d:(ex.d+1)%4,c=typeof PASSAGE!=='undefined'?PASSAGE.choix(x,y,o,ex.d):null;return c&&!c.err?{d:c.d,du:c.du}:{d:o,du:ex.d}}// passage.js choisit la voie qui a la place de monter
 function treesNear(x,y,fw,fh){let n=0;for(let j=-3;j<fh+3;j++)for(let i=-3;i<fw+3;i++){const c=cell(x+i,y+j);if(c&&c.t==='foret')n++}return n}
 const cost=k=>K[k].cost;
 const afford=k=>Object.entries(cost(k)).every(([r,n])=>S.st[r]>=n);
@@ -312,13 +322,13 @@ function mkB(k,x,y,d,du){const[fw,fh]=dims(k,d);
 function place(k,x,y,d,free,quiet,du){
   if(why(k,x,y,d))return null;
   const ex=ONBELT.includes(k)&&bAt(x,y);let carry=null;
-  if(ex&&ex.k==='belt'){const nd=nodeDir(k,x,y,d);d=nd.d;if(du===undefined)du=nd.du;
+  if(ex&&ex.k==='belt'){const nd=nodeDir(k,x,y,d,du);d=nd.d;if(du===undefined)du=nd.du;
     if(!free&&!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
     carry=ex.item;removeB(ex,true)}
   if(!free){if(!afford(k)){if(quiet)return null;toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non');return null}
     for(const[r,n]of Object.entries(K[k].cost))S.st[r]-=n}
-  const b=mkB(k,x,y,d,du);
-  if(carry){if(k==='cross'){const q=crossSubs(b)[1];q.item=carry;q.p=.5}else{b.item=carry;b.p=.5;b.from=b.d}}
+  const b=mkB(k,x,y,d,du);if(k==='cross'&&ex){b.sous=true;if(ex.mk>1)b.mk=ex.mk}// de quoi remettre le tapis du dessous si le pont s'en va
+  if(carry){if(k==='cross'){const q=crossSubs(b)[b.du===ex.d?1:0];q.item=carry;q.p=.5}else{b.item=carry;b.p=.5;b.from=b.d}}
   return b}
 function removeB(b,quiet){if(!b||b.k==='depot'||b.k==='port'||b.k==='refuge')return;for(const[r,n]of Object.entries(K[b.k].cost))S.st[r]+=n;if(b.k==='stock'&&b.res)S.st[b.res]+=b.n;
   if(b.k==='house'){const z=S.zones.find(z=>z.id===b.zone);if(z)z.lots.forEach(l=>{if(l.b===b.id)l.b=null})}

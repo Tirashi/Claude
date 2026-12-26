@@ -653,7 +653,7 @@ Fluidité jugée bonne (50 à 60 images/s avec la grande usine). Retours faits :
 - Mini-carte : canevas aux proportions de la carte (400 × 164) et dessin mis à l'échelle ; avant, l'échelle 1 ne montrait que le coin ouest.
 
 ### Retours de parties du 16/12, lot 2 : le rendu
-- Pont : des passages à la suite dans le même sens forment un seul pont (`_/--\_` au lieu de `_/-\/-\_`) : modèles Blender `passage-debut`, `passage-milieu`, `passage-fin` (tablier à 0,5 au-dessus des tapis, pieds jusqu'au tablier) ; `crossSeg` (sim.js) choisit le morceau, les objets suivent le même profil, le passage change de modèle quand un voisin rejoint ou quitte le pont.
+- (Remplacé le 26/12 : un pont à plat et des rampes sur les cases voisines, règle dans `orbital/js/passage.js`.) Pont : des passages à la suite dans le même sens forment un seul pont (`_/--\_` au lieu de `_/-\/-\_`) : modèles Blender `passage-debut`, `passage-milieu`, `passage-fin` (tablier à 0,5 au-dessus des tapis, pieds jusqu'au tablier) ; `crossSeg` (sim.js) choisit le morceau, les objets suivent le même profil, le passage change de modèle quand un voisin rejoint ou quitte le pont.
 - Niveaux de détail des arbres : le lointain est le même arbre simplifié dans Blender (modificateur Decimate, environ 60 % des triangles), plus des cônes pleins, et n'est plus assombri ; rayons élargis selon la qualité (détail 55 / 35 / 16 cases ; en Haute, toute la forêt en modèles Blender, sans les vieux arbres en cônes ; 170 cases en Moyenne). Tapis détaillés à 85 / 50 / 20 cases, objets sur les tapis à 95 / 60 / 30.
 - Cheminées (fonderie, fonderie II, cimenterie, centrale) : sommet à grille (fond sombre, lèvre, barreaux croisés ; aide `grilleCh`) au lieu d'un dessus plein.
 

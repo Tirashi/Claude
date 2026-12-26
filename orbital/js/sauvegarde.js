@@ -50,11 +50,13 @@
     if(P.dep&&K.depot)K.depot.cost=P.dep;if(P.srcs)S.srcs=P.srcs;// les sources chaudes avant les bâtiments (la géothermie s'y pose)
     // ni portée des drones ni ordre des hangars pendant la reprise (le port est sauvegardé avant le premier hangar)
     const lib=S.fz&&S.fz.free;if(S.fz)S.fz.free=true;
+    PASSAGE.libre=true;// les règles du passage ne refusent rien à une partie d'avant elles
     try{for(const[k,x,y,d,du,rec,res,n,inv,hno,et,niv,mode,xt,en]of P.b){if(!K[k]){perdus++;continue}const b=avecX(k,xt,()=>reposer(k,x,y,d,du));if(!b){perdus++;console.warn('reprise : perdu',k,x,y);continue}if(en){b.e=en[0];b.fuel=en[1]}if(xt&&xt.mk)b.mk=xt.mk;
       if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno;if(et)b.et=et;if(niv)b.niv=niv;if(mode){b.mode=mode;b.resv=0}}}finally{if(S.fz)S.fz.free=lib}
     // les plans en attente : leur prix est déjà dans les stocks sauvegardés
     const st0=Object.assign({},S.st);for(const r in S.st)S.st[r]=1e9;
     for(const[k,x,y,d,du,rec,xt]of P.gh){if(!K[k])continue;const m0=S.bmk;if(xt&&xt.mk)S.bmk=xt.mk;const g=avecX(k,xt,()=>place(k,x,y,d,false,true,du));S.bmk=m0;if(!g){perdus++;console.warn('reprise : plan perdu',k,x,y)}else if(rec!==undefined)g.rec=rec}
+    PASSAGE.libre=false;PASSAGE.reprise();
     if(S.cond){S.cond=new Set(P.cond||[]);S.condV=(S.condV||0)+1}
     for(const r in st0)S.st[r]=0;Object.assign(S.st,P.st);
     for(const[x,y]of P.ab){const c=cell(x,y);if(c&&c.t==='foret'&&!c.cut){c.cut=true;S.ab.push({ab:1,x,y,c,st:'att',p:0})}}
