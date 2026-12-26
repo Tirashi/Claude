@@ -287,6 +287,27 @@ if(window.FUSEE){
         for(const[r,im]of E.ecr){im.count=nb[r]||0;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true}if(E.jau){E.jau.count=j;E.jau.visible=j>0;E.jau.instanceMatrix.needsUpdate=true}
         for(const id of E.vu.keys())if(!ids.has(id))E.vu.delete(id)}})}
 
+  // poteaux et pylônes (26/12) : posés par centaines, dessinés en une fois chacun, tournés selon la ligne (R3.AXE, calculé avec les câbles). L'anneau du transformateur
+  // est bleu quand le courant arrive, orange s'il est faible, éteint sinon. Seuls ceux qui sont à l'écran (ombre comprise) sont dessinés
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),base=window.R3HOOK||{},NOM={pole:'poteau',hv:'pylone'},E={sc:null,L:{}};window.AH_POT=E;let inv=null;
+    const pieces=k=>{if(E.L[k])return E.L[k];const T=THREE,sc=B3D.sc[NOM[k]].clone(true),P={},lum=(n,c)=>{const o=sc.getObjectByName(n);if(!o)return;o.updateMatrixWorld(true);let m=null;o.traverse(q=>{if(q.isMesh)m=q});P[n]={g:m.geometry.clone().applyMatrix4(m.matrixWorld),mt:new T.MeshBasicMaterial({color:c})};o.parent.remove(o)};
+        sc.updateMatrixWorld(true);lum('LueurE',0xffffff);lum('BaliseE',0xff4a3a);const M=new Map();sc.traverse(q=>{if(!q.isMesh)return;if(!M.has(q.material))M.set(q.material,[]);M.get(q.material).push(q)});let i=0;
+        for(const[mt,L]of M)for(const q of L)P['c'+i++]={g:q.geometry.clone().applyMatrix4(q.matrixWorld),mt,ombre:true};return E.L[k]={P,im:{},cap:0}};
+    // le bâtiment lui-même ne garde que des formes invisibles, pour le viser à la souris et l'encadrer
+    B3DM.batiment=function(k,g,b,H){if(!NOM[k]||!B3D.sc[NOM[k]])return bt(k,g,b,H);if(!inv)inv=new THREE.MeshBasicMaterial({transparent:true,opacity:0});const vis=new THREE.Group();vis.name='ViseE';g.add(vis);
+      const P=pieces(k).P;for(const n in P){const m=new THREE.Mesh(P[n].g,inv);m.visible=false;m.userData.solo=1;m.userData.dyn=1;vis.add(m)}g.userData.vis=vis;return{}};
+    const BL=[new THREE.Color(0x3aa8ff),new THREE.Color(0xff9a2e),new THREE.Color(0x2a3440)].map(c=>c.convertSRGBToLinear()),O=new THREE.Object3D(),F=new THREE.Frustum(),FM=new THREE.Matrix4(),SP=new THREE.Sphere();
+    window.R3HOOK=Object.assign({},base,{init(o){if(base.init)base.init(o);E.sc=o.scene;E.L={}},
+      draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!E.sc||typeof R3==='undefined'||!R3||!R3.BR)return;const T=THREE,on=window.B3D&&B3D.on;
+        o.camera.updateMatrixWorld();FM.multiplyMatrices(o.camera.projectionMatrix,o.camera.matrixWorldInverse);F.setFromProjectionMatrix(FM);const V={pole:[],hv:[]};
+        if(on)for(const b of S.b){if(!NOM[b.k])continue;const q=R3.BR.get(b.id);if(!q||!q.g.userData.vis)continue;SP.center.set(q.g.position.x,3.5,q.g.position.z);SP.radius=b.k==='hv'?11:7;if(F.intersectsSphere(SP))V[b.k].push([b,q.g])}
+        const etat=b=>!S.on||!S.on.has(b)||!S.pw||!(S.pw.sup>0)?2:S.pw.r<.999?1:0;E.nb={};
+        for(const k in V){const L=V[k],n=L.length;E.nb[k]=n;if(!n&&!E.L[k])continue;const D=pieces(k);
+          if(D.cap<n){D.cap=Math.max(32,n*2);for(const p in D.P){if(D.im[p]){E.sc.remove(D.im[p]);if(D.im[p].dispose)D.im[p].dispose()}const im=D.im[p]=new T.InstancedMesh(D.P[p].g,D.P[p].mt,D.cap);im.frustumCulled=false;im.castShadow=im.receiveShadow=!!D.P[p].ombre;if(p==='LueurE')im.setColorAt(0,BL[0]);E.sc.add(im)}}
+          for(let i=0;i<n;i++){const[b,g]=L[i],a=R3.AXE.has(b.id)?R3.AXE.get(b.id):g.rotation.y;const v=g.userData.vis;if(v.rotation.y!==a-g.rotation.y)v.rotation.y=a-g.rotation.y;
+            O.position.copy(g.position);O.rotation.set(0,a,0);O.scale.copy(g.scale);O.updateMatrix();for(const p in D.im)D.im[p].setMatrixAt(i,O.matrix);D.im.LueurE.setColorAt(i,BL[etat(b)])}
+          for(const p in D.im){const im=D.im[p];im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}})}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}

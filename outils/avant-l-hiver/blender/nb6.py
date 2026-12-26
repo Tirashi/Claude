@@ -5052,7 +5052,7 @@ PO6 = dict(ya=4.12, za=.42, Ya=6.42, Za=1.05)
 def _emetteur(y, r, h):
     """transformateur en tambour autour du mât, anneau bleu : c'est lui qui alimente les machines alentour"""
     PAL.update(bleuVif=('#1f8fff', .4, 0, '#0a63d8', .8))
-    cyl(r, h, 0, y, 0, 'graphite', 12, .015, 'tambour'); cyl(r + .012, h * .34, 0, y + h * .33, 0, 'bleuVif', 12, 0, 'anneauB')
+    cyl(r, h, 0, y, 0, 'graphite', 12, .015, 'tambour'); v = vide('LueurE', 0, y + h / 2, 0); _lotM([cyl(r + .012, h * .34, 0, y + h * .33, 0, 'bleuVif', 12, 0, 'anneauB')], v, 'lueurE')
 def n_poteau_bloc():
     """poteau électrique (1 × 1), ébauche : mât effilé, une traverse, deux isolateurs (un par câble) reliés au transformateur à anneau bleu"""
     C, N = 'coque', 'graphite'; ya, za = PO6['ya'], PO6['za']
@@ -5081,10 +5081,45 @@ def n_pylone_bloc():
         for k in range(4): cyl(.065, .035, 0, Ya + .14 + k * .09, s * Za, 'blanc', 8, 0, 'disque', r2=.045)
         cyl(.034, .08, 0, Ya - .04, s * Za, N, 6, 0, 'pince')
         tube([(0, Ya, s * (Za - .02)), (.1, 6.0, s * .72), (.1, 5.6, s * .36), (.06, 5.3, s * .16), (.05, 5.14, s * .12)], .016, 'noir', 'cableD', 1)
-    cyl(.03, .3, 0, 7.18, 0, N, 6, 0, 'pointe'); sphere(.07, 0, 7.52, 0, 'feu', 8, 6, 'balise')
+    cyl(.03, .3, 0, 7.18, 0, N, 6, 0, 'pointe'); v = vide('BaliseE', 0, 7.52, 0); _lotM([sphere(.07, 0, 7.52, 0, 'feu', 8, 6, 'balise')], v, 'baliseE')
+
+
+def _ailettes(y, r, h, n):
+    """ailettes de refroidissement du transformateur, au-dessus et au-dessous de l'anneau"""
+    for k in range(n):
+        a = 2 * math.pi * (k + .5) / n
+        for (q, l) in ((.04, .25), (.71, .25)): box(.035, h * l, .02, math.cos(a) * (r + .012), y + h * q, math.sin(a) * (r + .012), 'graphite', 0, 'ailetteT', -a)
+def n_poteau():
+    """poteau électrique, modèle détaillé (26/12) : l'ébauche validée et ses finitions, presque toutes dans la texture"""
+    n_poteau_bloc(); N, A = 'graphite', 'acierC'; za = PO6['za']; _ailettes(3.1, .15, .36, 6)
+    for k in range(4):
+        a = k * math.pi / 2; box(.11, .16, .022, math.cos(a) * .165, .07, math.sin(a) * .165, N, 0, 'gousset', -a)
+        a += math.pi / 4; cyl(.02, .03, math.cos(a) * .23, .07, math.sin(a) * .23, A, 6, 0, 'boulonP')
+    for y in (1.2, 2.2): cyl(.088 - .033 * (y - .3) / 3.62 + .004, .02, 0, y, 0, N, 8, 0, 'detVirole', lisse=False)
+    box(.012, .17, .11, .081, 1.62, 0, 'jaune', 0, 'plaqueD'); prisme_eclair(.089, 1.705, 0, .055)
+    for s in (-1, 1):
+        cyl(.062, .018, 0, 4.0, s * za, 'blanc', 8, 0, 'jupeI')
+    for q in (-1, 1): box(.02, .12, .14, q * .058, 3.82, 0, N, 0, 'platineT'); cyl(.016, .012, q * .066, 3.88, 0, A, 6, 0, 'detBoulon', 'x')
+def prisme_eclair(x, y, z, t):
+    """éclair noir de la plaque de danger (face +x)"""
+    P = ((y + t, z + t * .15), (y - t * .1, z - t * .4), (y + t * .12, z + t * .4), (y - t, z - t * .15))
+    for a, b in zip(P, P[1:]): poutre((x, a[0], a[1]), (x, b[0], b[1]), .008, .02, 'noir', 'eclairP')
+def n_pylone():
+    """pylône haute tension, modèle détaillé (26/12)"""
+    n_pylone_bloc(); N, A = 'graphite', 'acierC'; Ya, Za = PO6['Ya'], PO6['Za']; J, z0 = 4.7, .36; _ailettes(J - .02, .25, .52, 8); zj = lambda y: z0 + (.07 - z0) * (y - .08) / (J - .08)
+    for s in (-1, 1):
+        for q in (-1, 1): cyl(.022, .035, q * .135, .225, s * z0 + s * .1, A, 6, 0, 'boulonA'); box(.018, .16, .1, q * .118, .22, s * z0, N, 0, 'goussetJ')
+        for y in (1.3, 2.6): box(.225 - .013 * y, .16, .012, 0, y - .03, s * (zj(y) + .084 - .0045 * y), N, 0, 'platineE')
+        for y in (.95, 2.0, 3.3): box(.226 - .0135 * y, .014, .155 - .009 * y, 0, y, s * zj(y), N, 0, 'detJointJ')
+        box(.16, .05, .1, 0, 6.93, s * Za, A, 0, 'etrierC')
+    box(.02, .3, .2, .1, 1.95, 0, 'jaune', 0, 'plaqueD'); prisme_eclair(.112, 2.1, 0, .1)
+    for y in (1.9, 2.22): box(.035, .035, 2 * zj(y) - .02, .08, y, 0, N, 0, 'barrettePl')
+    for q in (-1, 1): box(.02, .3, .26, q * .083, 6.64, 0, N, 0, 'platineT'); cyl(.024, .014, q * .099, 6.88, 0, A, 6, 0, 'boulonT', 'x'); cyl(.024, .014, q * .099, 6.7, 0, A, 6, 0, 'boulonT', 'x')
+    for y in (5.6, 6.2): cyl(.125 - .05 * (y - J + .1) / 2.6 + .005, .025, 0, y, 0, N, 8, 0, 'viroleC', lisse=False)
 
 
 MODELES = {
+    'poteau': (n_poteau, dict(taille=1024, relief=True)), 'pylone': (n_pylone, dict(taille=1024, relief=True)),
     'poteau-bloc': (n_poteau_bloc, dict(taille=512)), 'pylone-bloc': (n_pylone_bloc, dict(taille=512)),
     'stockage': (n_stockage, dict(taille=2048, relief=True)),
     'stockage-bloc': (n_stockage_bloc, dict(taille=1024)),

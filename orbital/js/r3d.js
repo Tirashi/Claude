@@ -807,9 +807,10 @@ function R3D(){
   for(let i=0;i<60;i++)zones.push(mkZone());
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
-  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){// poteau fait dans Blender, posé à l'échelle du jeu : isolateurs en (0, 4.12, ±0.42) dans son repère (semifutur.py), tournés avec le poteau
-      // 16/12 : calcul direct ; avant, on lisait la boîte du modèle dans la scène, fausse tant qu'il n'était pas chargé ou qu'il était caché (fils à côté des isolateurs)
-      if(window.B3D&&B3D.on&&!n.vueCode&&B3D.sc&&B3D.sc.poteau){const a=-(n.d||0)*Math.PI/2,sx=Math.sin(a)*.42,sz=Math.cos(a)*.42;return[[c.x-sx,4.12,c.y-sz],[c.x+sx,4.12,c.y+sz]]}
+  // poteaux et pylônes Blender (26/12) : isolateurs en (0, y, ±z) dans leur repère (nb6.PO6), la traverse tournée en travers de la ligne (AXE : angle de chacun)
+  const AXE=new Map(),ISO={pole:[4.12,.42,'poteau'],hv:[6.42,1.05,'pylone']};
+  const topOf=n=>{const c=ctr(n),I=ISO[n.k];if(I&&window.B3D&&B3D.on&&!n.vueCode&&B3D.sc&&B3D.sc[I[2]]){const a=AXE.get(n.id)||0,sx=Math.sin(a)*I[1],sz=Math.cos(a)*I[1];return[[c.x-sx,I[0],c.y-sz],[c.x+sx,I[0],c.y+sz]]}
+    if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){
       return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   let wiresStale=false,wiresT=0;
   function buildWires(){wiresStale=false;if(wires)world.remove(wires);wires=null;const pts=[];
@@ -821,12 +822,18 @@ function R3D(){
     // avant, le fil allait du premier au troisième en passant à côté du deuxième)
     const pp=(S.links||[]).filter(([a,b])=>isPole(a)&&isPole(b)).map(([a,b])=>{const c1=ctr(a),c2=ctr(b);return[a,b,Math.hypot(c1.x-c2.x,c1.y-c2.y)]}).sort((u,v)=>u[2]-v[2]);
     const par=new Map(),rac=n=>{while(par.has(n)&&par.get(n)!==n)n=par.get(n);return n};
-    for(const[a,b]of pp){const ra=rac(a),rb=rac(b);if(ra===rb)continue;par.set(ra,rb);const A=topOf(a),B=topOf(b);for(let s=0;s<2;s++)seg(A[s],B[s],.8)}
+    const li=[],VS=new Map(),vers=(a,b)=>{const p=ctr(a),q=ctr(b),l=Math.hypot(q.x-p.x,q.y-p.y)||1;if(!VS.has(a.id))VS.set(a.id,[]);VS.get(a.id).push([(q.x-p.x)/l,(q.y-p.y)/l])};
+    for(const[a,b]of pp){const ra=rac(a),rb=rac(b);if(ra===rb)continue;par.set(ra,rb);li.push([a,b]);vers(a,b);vers(b,a)}
+    // direction de la ligne à chaque poteau : un câble, le sien ; deux, la bissectrice du coude ; davantage, la moyenne des axes
+    AXE.clear();for(const[id,V]of VS){let x,z;if(V.length===1)[x,z]=V[0];else if(V.length===2){x=V[0][0]-V[1][0];z=V[0][1]-V[1][1]}
+      else{let c=0,s=0;for(const[u,v]of V){c+=u*u-v*v;s+=2*u*v}const h=Math.hypot(c,s)<.05?Math.atan2(V[0][1],V[0][0]):Math.atan2(s,c)/2;x=Math.cos(h);z=Math.sin(h)}AXE.set(id,-Math.atan2(z,x))}
+    const e2=(p,q)=>(p[0]-q[0])**2+(p[2]-q[2])**2;
+    for(const[a,b]of li){const A=topOf(a),B=topOf(b),X=e2(A[0],B[1])+e2(A[1],B[0])<e2(A[0],B[0])+e2(A[1],B[1])?1:0;/* les deux câbles ne se croisent pas */for(let s=0;s<2;s++)seg(A[s],B[X?1-s:s],.8)}
     for(const[a,b]of S.links||[]){const pa=isPole(a),pb=isPole(b);
       if(pa&&pb)continue;
       if(!pa&&!pb)continue;const pr=pa?b:a,po=pa?a:b,c1=ctr(pr),c2=ctr(po),d=Math.hypot(c1.x-c2.x,c1.y-c2.y);
       const cur=best.get(pr);if(!cur||d<cur.d)best.set(pr,{po,d})}
-    for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T0=topOf(po)[0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
+    for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T2=topOf(po),d0=(T2[0][0]-c.x)**2+(T2[0][2]-c.y)**2,d1=(T2[1][0]-c.x)**2+(T2[1][2]-c.y)**2,T0=T2[d1<d0?1:0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
       r=Math.min(pr.fw||2,pr.fh||2)*.5,e=(PW[pr.k].mat&&PW[pr.k].mat(pr))||[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}// PW[…].mat : point d'accroche en haut du mât (batteries, champ solaire)
     if(pts.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));wires=new T.LineSegments(g,wireM);world.add(wires)}}
 
@@ -995,6 +1002,6 @@ function R3D(){
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)
   function rebuild(){for(const[id,o]of BR){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e))}BR.clear();firstSync=true;syncBuildings()}
-  return{el,resize,pick,pickB,draw,cam,couper,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
+  return{el,resize,pick,pickB,draw,AXE,cam,couper,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}
