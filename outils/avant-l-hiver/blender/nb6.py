@@ -5295,7 +5295,47 @@ def n_tapisb_bloc():
     _lotM([box(.26, .16, .3, .06, .34, .02, O, 0, 'moteurT'), box(.2, .06, .1, .06, .5, .02, N, 0, 'supportM'), poutre((.1, .42, .24), (x, ya - .0, .24), .1, .05, N, 'carterT'), box(.1, .1, .1, .06, .37, .2, N, 0, 'reducteurT')], v, 'moteur')
 
 
+def _flanc(x, z, a, y=.66):
+    """bout d'axe d'un rouleau sur le flanc du longeron (peint et en relief : aucun triangle). a : angle de la normale vers l'extérieur, dans le plan du sol"""
+    c, s_ = math.cos(a), math.sin(a)
+    for nom, r, e in (('peintAxe', .0245, .004), ('detAxe', .024, .012), ('detEcrou', .011, .02)): barre((x - c * (.003 + e * .1), y, z - s_ * (.003 + e * .1)), (x + c * e, y, z + s_ * e), r * 2, 'acierC', 8, nom)
+def n_tapis():
+    """case droite : les rails de l'ébauche, avec les bouts d'axe des rouleaux et la plaque de raccord entre deux cases, en relief"""
+    n_tapis_bloc()
+    for q in (-1, 1):
+        for x in (-.25, 0, .25): _flanc(x, q * .465, q * math.pi / 2)
+        for x in (-.46, .46): box(.08, .1, .008, x, .61, q * .467, 'graphite', 0, 'detRaccord'); [box(.018, .018, .014, x, .63 + k * .045, q * .468, 'acierC', 0, 'detBoulon') for k in (0, 1)]
+def n_tapis_virage():
+    """virage : bouts d'axe sur le grand rayon (.965)"""
+    n_tapisv_bloc()
+    for k in range(5): a = (k + .5) / 5 * math.pi / 2; _flanc(-.5 + .965 * math.sin(a), .5 - .965 * math.cos(a), a - math.pi / 2)
+def n_tapis_pied():
+    """le pied : portique de l'ébauche, deux goussets sous la traverse, boulons des semelles en relief"""
+    n_tapisp_bloc(); N = 'graphite'
+    for q in (-1, 1):
+        poutre((0, .5, q * .16), (0, .39, q * .345), .04, .04, N, 'goussetT')
+        for x in (-.07, .07): [cyl(.014, .02, x, .03, q * .4 + v, 'acierC', 6, 0, 'detBoulon') for v in (-.06, .06)]
+def n_tapis_bout(moteur=False):
+    """bout de ligne : tambour et ses paliers, vis de tension, embouts à bande de danger ; à l'arrivée, le moteur orange à ailettes et sa chaîne sous carter"""
+    n_tapisb_bloc(); L = bpy.data.objects['MoteurT']
+    for o in list(L.children): bpy.data.objects.remove(o)
+    bpy.data.objects.remove(L); y = .78; N, A, O = 'graphite', 'acierC', 'orange'; ya = TP6['yb'] - TP6['r']; x = .5 - TP6['r'] - .015
+    for q in (-1, 1):
+        box(.13, .022, .022, x - .11, ya - .011, q * .478, A, 0, 'visT'); box(.03, .06, .034, x - .175, ya - .03, q * .475, N, 0, 'butoirV')
+        for k in range(3): box(.006, .03, .1, .505, y - .17 + k * .07, q * .43, 'jaune', 0, 'peintDanger')
+        for v in (-.03, .03): box(.012, .012, .014, x + v, ya + .036, q * .496, A, 0, 'detBoulon')
+    if moteur:
+        box(.24, .15, .3, .06, .345, .02, O, 0, 'moteurT'); box(.2, .07, .1, .06, .49, .02, N, 0, 'supportM'); [box(.246, .012, .2, .06, .365 + k * .035, .02, O, 0, 'detAilette') for k in range(4)]
+        box(.08, .06, .1, .06, .37, -.17, N, 0, 'boiteM'); cyl(.05, .05, .06, .42, .17, N, 10, 0, 'arbreM', 'z')
+        a, b = (.06, .42), (x, ya); enveloppe([(c[0] + .062 * math.cos(t), c[1] + .062 * math.sin(t), z) for c in (a, b) for t in [k * math.pi / 4 for k in range(8)] for z in (.22, .27)], N, 'carterT')
+
+
 MODELES = {
+    'tapis': (n_tapis, dict(taille=512, distance=.3, relief=True)),
+    'tapis-virage': (n_tapis_virage, dict(taille=512, distance=.3, relief=True)),
+    'tapis-pied': (n_tapis_pied, dict(taille=512, distance=.3, relief=True)),
+    'tapis-bout': (n_tapis_bout, dict(taille=512, distance=.3, relief=True)),
+    'tapis-moteur': (lambda: n_tapis_bout(True), dict(taille=512, distance=.3, relief=True)),
     'tapis-bloc': (n_tapis_bloc, dict(taille=512, distance=.3)),
     'tapisv-bloc': (n_tapisv_bloc, dict(taille=512, distance=.3)),
     'tapisp-bloc': (n_tapisp_bloc, dict(taille=512, distance=.3)),

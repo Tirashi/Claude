@@ -164,16 +164,30 @@ if(window.B3D&&B3D.ok){
         M[k]=(g,b)=>B3D.on&&!b.vueCode?B3DM.batiment(k,g,b,H):orig?orig(g,b):{}}},
       init(o){if(base.init)base.init(o);B3DM.ren=o.ren},
       draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(B3DM.arbres)B3DM.arbres.lod(o.cam)},
-      // tapis : châssis des modèles « tapis » et « tapis-virage » (la bande qui défile reste celle du jeu, posée dessus)
-      belts(BP,{T,BH,arcGeo}){const a=B3DM.fusion('tapis'),v=B3DM.fusion('tapis-virage');if(!a||!v)return base.belts?base.belts(BP,{T,BH,arcGeo}):null;
-        BP.b3t=[a.g,a.mat];
+      // tapis (26/12) : rails, pied (une case sur deux et aux deux bouts libres), tambour de départ, tambour et moteur d'arrivée faits dans Blender ;
+      // la bande qui défile est au jeu : dessus et retour par-dessous, enroulée autour du tambour aux bouts libres
+      belts(BP,{T,BH,arcGeo}){const F=n=>B3DM.fusion(n),a=F('tapis'),v=F('tapis-virage'),pi=F('tapis-pied'),bo=F('tapis-bout'),mo=F('tapis-moteur');if(!a||!v||!pi||!bo||!mo)return base.belts?base.belts(BP,{T,BH,arcGeo}):null;
+        BP.b3t=[a.g,a.mat];BP.b3p=[pi.g,pi.mat];BP.b3d=[bo.g,bo.mat];BP.b3m=[mo.g,mo.mat];
         // le virage du modèle entre par -x et sort par +z ; celui du jeu (rel 3) entre par +z et sort par +x : quart de tour ; rel 1 : son miroir
         const g3=v.g.clone().rotateY(Math.PI/2);BP.b3v3=[g3,v.mat];BP.b3v1=[B3DM.miroirZ(g3),v.mat];
-        for(const[r,sg]of[[3,1],[1,-1]]){const g=arcGeo(sg,.12,.88,BH-.045,BH-.005,true);BP['b3c'+r]=[g,BP['ct'+r][1]];BP['b3cS'+r]=[g,BP['ctS'+r][1]]}
+        // ruban : colonnes [x, y, z, demi-largeur en x, en z, u] ; K bandes dans la largeur (4 en virage : le chevron suit la courbe)
+        const RY=.1,YB=BH-.005,XT=.385,ruban=(L,K)=>{const P=[],U=[],pt=(c,k)=>{const e=(k/K-.5)*2;P.push(c[0]+c[3]*e,c[1],c[2]+c[4]*e);U.push(c[5],k/K)};
+          for(const C of L)for(let i=1;i<C.length;i++)for(let k=0;k<K;k++){pt(C[i-1],k);pt(C[i-1],k+1);pt(C[i],k+1);pt(C[i-1],k);pt(C[i],k+1);pt(C[i],k)}
+          const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.computeVertexNormals();return g};
+        // demi-tour autour du tambour (sens 1 : arrivée, -1 : départ), à partir de l'abscisse u de la bande
+        const tour=(s,u)=>Array.from({length:7},(_,i)=>{const t=i/6*Math.PI;return[s*(XT+RY*Math.sin(t)),YB-RY+s*RY*Math.cos(t),0,0,.38,u+t*RY]});
+        for(const[f,dep,arr]of[['',0,0],['e',0,1],['s',1,0],['d',1,1]]){const x0=dep?-XT:-.5,x1=arr?XT:.5,L=[[[x0,YB,0,0,.38,x0+.5],[x1,YB,0,0,.38,x1+.5]],[[x1,YB-2*RY,0,0,.38,.5-x1],[x0,YB-2*RY,0,0,.38,.5-x0]]];
+          if(arr)L.push(tour(1,XT+.5));if(dep)L.push(tour(-1,.115-Math.PI*RY));const g=ruban(L,1);BP['b3b'+f]=[g,BP.top[1]];BP['b3bS'+f]=[g,BP.topS[1]]}
+        for(const[r,sg]of[[3,1],[1,-1]])for(const f of['','e']){const C=[];for(let i=0;i<=10;i++){const q=i/10,t=Math.PI+sg*q*Math.PI/2,c=Math.cos(t),s=Math.sin(t);C.push([.5+.5*c,YB,sg*.5+.5*s,-sg*.38*c,-sg*.38*s,q])}
+          const g=ruban(f?[C,tour(1,1)]:[C],4);if(f){const A=g.attributes.position;for(let i=0;i<C.length*24-24;i++)if(A.getX(i)>XT)A.setX(i,XT)}/* bout libre : la bande s'arrête au droit du tambour */BP['b3c'+f+r]=[g,BP['ct'+r][1]];BP['b3cS'+f+r]=[g,BP['ctS'+r][1]]}
         // au-delà de window.AH_TAPL cases du centre de la vue, le châssis écrit en code (40 à 120 triangles au lieu de 590 ; retour du 14/12)
         const LC={x:0,z:0,R:0};
         return{key(cam){if(!B3D.on)return'off';const R=window.AH_TAPL===undefined?40:window.AH_TAPL,k=Math.round(cam.tx/8)+','+Math.round(cam.tz/8)+','+R;if(k!==LC.k){LC.k=k;LC.x=Math.round(cam.tx/8)*8;LC.z=Math.round(cam.tz/8)*8;LC.R=R}return k},
-          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}if(sh.rel===1||sh.rel===3){put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}else put('b3t',cx,0,cz,ry,1,1,1);return true}}},
+          put(put,b,sh,cx,cz,ry){if(!B3D.on)return false;if(LC.R){const dx=cx-LC.x,dz=cz-LC.z;if(dx*dx+dz*dz>(LC.R+6)*(LC.R+6))return false}const vir=sh.rel===1||sh.rel===3,pied=(b.x+b.y)%2===0||sh.start||sh.end;
+            if(vir){const sg=sh.rel===3?1:-1;put('b3v'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'b3cS':'b3c')+(sh.end?'e':'')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1);
+              if(sh.end)put('b3d',cx,0,cz,ry,1,1,1);if(pied){const[wx,wz]=toWorld(b.d,.1464,sg*.1464);put('b3p',cx+wx,0,cz+wz,ry+sg*Math.PI/4,1,1,1)}}
+            else{put('b3t',cx,0,cz,ry,1,1,1);put((b.stuck?'b3bS':'b3b')+(sh.start?sh.end?'d':'s':sh.end?'e':'')+bmS(b),cx,0,cz,ry,1,1,1);if(pied)put('b3p',cx,0,cz,ry,1,1,1);if(sh.start)put('b3d',cx,0,cz,ry+Math.PI,1,1,1)}
+            if(sh.end&&!vir)put('b3m',cx,0,cz,ry,1,1,1);return true}}},
       // marchandises : modèles « r-… », à la taille des anciennes
       items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
         RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},

@@ -693,7 +693,7 @@ function R3D(){
   const BH=.78,CROSS_UP=.32,CROSS_DN=.28;
   function arcGeo(sg,r0,r1,y0,y1,top){const P=[],U=[],N=10,C=[.5,sg*.5],pt=(r,f)=>{const a=Math.PI+sg*f*Math.PI/2;return[C[0]+r*Math.cos(a),C[1]+r*Math.sin(a)]};
     const q=(a,b,c,d,ua,ub,uc,ud)=>{P.push(...a,...b,...c,...a,...c,...d);U.push(...ua,...ub,...uc,...ua,...uc,...ud)};
-    for(let i=0;i<N;i++){const f0=i/N,f1=(i+1)/N,[a0,b0]=pt(r0,f0),[a1,b1]=pt(r1,f0),[a2,b2]=pt(r1,f1),[a3,b3]=pt(r0,f1),u0=f0*.79,u1=f1*.79;
+    for(let i=0;i<N;i++){const f0=i/N,f1=(i+1)/N,[a0,b0]=pt(r0,f0),[a1,b1]=pt(r1,f0),[a2,b2]=pt(r1,f1),[a3,b3]=pt(r0,f1),u0=f0,u1=f1;
       if(top)q([a0,y1,b0],[a1,y1,b1],[a2,y1,b2],[a3,y1,b3],[u0,0],[u0,1],[u1,1],[u1,0]);
       if(y0<y1){q([a0,y0,b0],[a0,y1,b0],[a3,y1,b3],[a3,y0,b3],[0,0],[0,1],[1,1],[1,0]);q([a1,y0,b1],[a2,y0,b2],[a2,y1,b2],[a1,y1,b1],[0,0],[1,0],[1,1],[0,1])}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.computeVertexNormals();return g}
@@ -705,18 +705,19 @@ function R3D(){
       const pa=[...a.attributes.position.array,...b.attributes.position.array],ua=[...a.attributes.uv.array,...b.attributes.uv.array];g.setAttribute('position',new T.Float32BufferAttribute(pa,3));g.setAttribute('uv',new T.Float32BufferAttribute(ua,2));g.computeVertexNormals();return g})(),rm];
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
   const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;
-  for(const mk of[2,3]){BP['topm'+mk]=[BP.top[0],M['belt'+mk]];for(const r of[1,3]){BP['ct'+r+'m'+mk]=[BP['ct'+r][0],DS(M['belt'+mk])];if(BP['b3c'+r])BP['b3c'+r+'m'+mk]=[BP['b3c'+r][0],BP['ct'+r+'m'+mk][1]]}}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
+  for(const mk of[2,3]){BP['topm'+mk]=[BP.top[0],M['belt'+mk]];for(const r of[1,3]){BP['ct'+r+'m'+mk]=[BP['ct'+r][0],DS(M['belt'+mk])];if(BP['b3c'+r])BP['b3c'+r+'m'+mk]=[BP['b3c'+r][0],BP['ct'+r+'m'+mk][1]];if(BP['b3ce'+r])BP['b3ce'+r+'m'+mk]=[BP['b3ce'+r][0],BP['ct'+r+'m'+mk][1]]}
+    for(const f of['','e','s','d'])if(BP['b3b'+f])BP['b3b'+f+'m'+mk]=[BP['b3b'+f][0],M['belt'+mk]]}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
-  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr|b3c)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
+  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
     im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
   function buildBelts(){const L=S.b.filter(b=>b.k==='belt');ensureBelts(L.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
       const bx=BXH&&BXH.put(put,b,sh,cx,cz,ry);
       if(sh.rel===1||sh.rel===3){if(!bx){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}}
-      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07)}put((b.stuck?'topS':'top')+bmS(b),cx,BH-.02,cz,ry,1,1,1)}
+      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07);put((b.stuck?'topS':'top')+bmS(b),cx,BH-.02,cz,ry,1,1,1)}}
       if(!bx&&(b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
-    for(const k in BI){BI[k].count=n[k];BI[k].instanceMatrix.needsUpdate=true}}
+    for(const k in BI){BI[k].count=n[k];if(n[k]){const im=BI[k].instanceMatrix;im.updateRange.count=n[k]*16;im.needsUpdate=true}}}
   // marchandises
   const RG={calcaire:new T.DodecahedronGeometry(.2),beton:new T.BoxGeometry(.46,.24,.3),fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
     lingot:new T.BoxGeometry(.5,.16,.26),lcuivre:new T.BoxGeometry(.5,.16,.26),plaque:new T.BoxGeometry(.56,.08,.46),fil:(()=>{const g=new T.CylinderGeometry(.2,.2,.32,12);g.rotateX(Math.PI/2);return g})(),moteur:new T.BoxGeometry(.42,.3,.34),poisson:new T.SphereGeometry(.2,8,6),
