@@ -33,7 +33,7 @@ PAL = dict(
     coque=('#e7e5df', .42, .1), coqueF=('#c9c8c2', .45, .1), graphite=('#3b4046', .5, .3), bleuV=('#2f7fc8', .4, .1), sarcelle=('#2a9d8f', .45, .1),
     lumBleu=('#bfe6ff', .3, 0, '#5ab8ff', 3.), lumVerte=('#bff5d8', .3, 0, '#3fe08a', 3.),
     resine=('#c98a2a', .25), plastique=('#f6f3ea', .6),  # raffinerie (22/12)
-    eauF=('#0f4f86', .08, .1), eauT=('#25a3b8', .1, .1), eauB=('#8fd6c4', .15, .1), matJ=('#e2b53c', .85), matO=('#cf7426', .85), matB=('#8a4a26', .9), silice=('#c3b9a6', .85), silF=('#a39880', .9),# source chaude : eau profonde, turquoise, bord ; tapis de bactéries selon la chaleur ; croûte
+    eauF=('#0f4f86', .08, .1), eauT=('#25a3b8', .1, .1), eauB=('#8fd6c4', .15, .1), matJ=('#e2b53c', .85), matO=('#cf7426', .85), matB=('#8a4a26', .9), silice=('#c3b9a6', .85), silF=('#a39880', .9), srcEau=('#1f8fb0', .08, .1), srcSol=('#c96f28', .85),# source chaude : eau profonde, turquoise, bord ; tapis de bactéries selon la chaleur ; croûte
     terre=('#5e4836', .95), sable=('#cdb98f', .95), eau=('#3e7e93', .15, .2),
 )
 MATS = {}
@@ -363,6 +363,7 @@ RECETTES = {  # nom : (variation, salissure des recoins, coulures, motif)
     'minFer': (.14, .4, 0, 'mouchete'), 'minCuivre': (.12, .35, 0, 'mouchete'), 'charbon': (.10, .2, 0, None), 'terre': (.14, .25, 0, 'mouchete'), 'sable': (.10, .2, 0, 'mouchete'),
     'coque': (.03, .45, .08, None), 'coqueF': (.03, .45, .06, None), 'graphite': (.05, .3, .03, None), 'bleuV': (.04, .4, .05, None), 'sarcelle': (.04, .4, .05, None),
     'cuivre': (.08, .35, 0, None), 'cuivreFil': (.02, .35, 0, None), 'laiton': (.06, .35, 0, None), 'gravier': (.12, .3, 0, 'mouchete'),
+    'srcEau': (.03, 0, 0, 'source'), 'srcSol': (.05, .3, 0, 'source'), 'silice': (.07, .45, .1, 'strates'), 'silF': (.08, .45, 0, 'strates'),
 }
 class _NT:
     def __init__(s, m): s.t = m.node_tree; s.N = s.t.nodes; s.L = s.t.links; s.aj = []
@@ -423,6 +424,16 @@ def _recette(m):
         msk = fois(plage(sp.outputs[2], .45, .9, 0., 1.), plage(bruit(3, 4), .4, .6, 0., 1.))
         col = melange(plage(bruit(9, 3), .3, .7, 0., 1.), teinte(.8), teinte(1.15))
         col = melange(fois(msk, .85), col, lin('#5d7a3c'))
+    elif motif == 'source':  # source chaude : la couleur suit la distance au conduit (attribut rsource posé par nb6._butteD), bords irréguliers
+        at = nt.n('ShaderNodeAttribute'); at.attribute_name = 'rsource'; j = plage(bruit(5, 4), .25, .75, -.045, .045) if m.name == 'srcSol' else plage(bruit(2.5, 3), .25, .75, -.06, .06)
+        ad = nt.n('ShaderNodeMath', operation='ADD'); nt.l(at.outputs['Fac'], ad.inputs[0]); nt.l(j, ad.inputs[1])
+        cr = nt.n('ShaderNodeValToRGB'); nt.l(fois(ad.outputs[0], .5), cr.inputs[0]); E = cr.color_ramp.elements
+        T = ((0, '#0a3a72'), (.24, '#0f5c9a'), (.44, '#1f93b5'), (.64, '#45bcbf'), (.8, '#9adbc9')) if m.name == 'srcEau' else ((.84, '#cfc4ab'), (.95, '#d8cda9'), (1.0, '#e8c24a'), (1.08, '#dfa02c'), (1.17, '#cf7024'), (1.27, '#8f4a28'), (1.36, '#9d7a5a'), (1.46, '#c3b9a6'), (1.64, '#b5aa8e'), (1.78, '#98a06c'), (1.86, '#8a9c5a'))
+        while len(E) < len(T): E.new(.5)
+        for e, (q, h) in zip(E, T): e.position = q / 2
+        for q, h in T:
+            next(e for e in E if abs(e.position - q / 2) < 1e-4).color = lin(h)
+        col = cr.outputs['Color']
     # variation de teinte à grande échelle
     col = melange(1., col, plage(bruit(1.6, 2), .3, .7, 1 - var, 1 + var), 'MULTIPLY')
     # coulures verticales

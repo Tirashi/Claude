@@ -685,6 +685,8 @@ function R3D(){
     for(const[id,o]of BR)if(!seen.has(id)){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
     firstSync=false}
   const DUST={life:1.4,s0:.5,s1:2.4,vy:.5,dust:1};
+  // une bouffée de vapeur hors bâtiment (sources chaudes) : e = {s0,s1,vy,life}
+  function vapeur(v,e){const p=PUFFS.find(p=>p.a<=0);if(!p)return;p.a=1;p.e=e;p.s.visible=true;p.s.position.copy(v);p.vx=.25+Math.random()*.3;p.s.material.color.set('#f6f8fa')}
   function burst(x,y,z){const p=PUFFS.find(p=>p.a<=0);if(!p)return;p.a=1;p.e=DUST;p.s.visible=true;p.s.position.set(x,y,z);p.vx=(Math.random()-.5)*1.5;p.s.material.color.set('#c9b79c')}
 
   /* ---- tapis : droits (une case) ou en virage (quart de couronne), arrêtés quand ils sont bouchés ---- */
@@ -996,7 +998,7 @@ function R3D(){
     if(S.sel&&S.b.includes(S.sel)){const b=S.sel,bx=bxOf(b);selBox.visible=true;if(bx){bx.getSize(selBox.scale).addScalar(.3);bx.getCenter(selBox.position)}else{const h=isNode(b)?1:5;selBox.scale.set(b.fw+.25,h,b.fh+.25);selBox.position.set(b.x+b.fw/2,h/2,b.y+b.fh/2)}}else selBox.visible=false;
     if(tutoI){tutoI.visible=tutoL.visible=S.tuto;const k=Math.min(1.9,cam.dist*.016);tutoL.scale.set(k*7.5,k,1);tutoL.position.y=2+k}tutoM.opacity=.55+.35*Math.sin(t*4);
     // l'ombre portée n'est recalculée qu'une image sur trois, ou tout de suite si la caméra a bougé
-    if(HK&&HK.draw)HK.draw(dt,t,{burst,cam,camera});
+    if(HK&&HK.draw)HK.draw(dt,t,{burst,vapeur,cam,camera});
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);

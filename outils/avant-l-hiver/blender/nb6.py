@@ -5485,25 +5485,35 @@ def n_passage_bloc_bas():
 # conduit, plus étroit : la pression y monte, puis il jaillit.
 import bmesh
 SO6 = dict(px=-.42, pz=-.12, yw=.33, gx=1.02, gz=-1.02, gh=.52)
-def _butte(px, pz, C, n=60):
-    """butte minérale : couronnes successives (rayon, hauteur, matière jusqu'à la suivante, ondulation) autour de (px, pz) ; la dernière touche le sol"""
-    R = rnd(5); ph = [R.uniform(0, 6.3) for _ in range(4)]; bm = bmesh.new(); L = []; col = []
-    for (r, y, m, w) in C:
-        L.append([]); col.append(m)
-        for k in range(n):
-            a = k / n * 2 * math.pi; q = 1 + .1 * math.sin(2 * a + ph[0]) + .06 * math.sin(3 * a + ph[1]) + w * (math.sin(7 * a + ph[2]) + .7 * math.sin(11 * a + ph[3]))
-            # tient dans l'empreinte : les couronnes se resserrent d'autant plus qu'elles sont loin du centre (elles ne s'écrasent pas l'une sur l'autre)
-            rm = C[-1][0]; X, Z = px + rm * q * math.cos(a), pz + rm * q * math.sin(a); t = min(1, min((1.93 - c * (1 if V > 0 else -1)) / max(1e-6, abs(V - c)) for c, V in ((px, X), (pz, Z)) if abs(V) > 1.93) if max(abs(X), abs(Z)) > 1.93 else 1)
-            f = r * q * (1 - (1 - t) * (r / rm) ** 2); L[-1].append(bm.verts.new(G(px + f * math.cos(a), y, pz + f * math.sin(a))))
-    noms = list(dict.fromkeys(col)); c = bm.verts.new(G(px, C[0][1], pz)); F = []
+def _solS(px, pz, C):
+    """surface de la butte : (r, angle) -> (x, y, z) ; C = couronnes (rayon, hauteur, ondulation), la dernière touche le sol ; tout tient dans l'empreinte"""
+    R = rnd(5); ph = [R.uniform(0, 6.3) for _ in range(4)]; rm = C[-1][0]
+    def surf(r, a, dy=0):
+        i = next((k for k in range(1, len(C)) if C[k][0] >= r), len(C) - 1); A, Z_ = C[i - 1], C[i]; t = max(0, min(1, (r - A[0]) / (Z_[0] - A[0]))); y = A[1] + (Z_[1] - A[1]) * t; w = A[2] + (Z_[2] - A[2]) * t
+        q = 1 + .1 * math.sin(2 * a + ph[0]) + .06 * math.sin(3 * a + ph[1]) + w * (math.sin(7 * a + ph[2]) + .7 * math.sin(11 * a + ph[3])); X, Z = px + rm * q * math.cos(a), pz + rm * q * math.sin(a)
+        # les couronnes se resserrent d'autant plus qu'elles sont loin du centre (elles ne s'écrasent pas l'une sur l'autre)
+        k = min([1] + [(1.93 - c * (1 if V > 0 else -1)) / max(1e-6, abs(V - c)) for c, V in ((px, X), (pz, Z)) if abs(V) > 1.93])
+        f = r * q * (1 - (1 - k) * (r / rm) ** 2); return px + f * math.cos(a), y + dy, pz + f * math.sin(a)
+    return surf
+def _butteD(px, pz, C, n=64):
+    """butte minérale et eau du bassin d'un seul tenant ; l'attribut rsource (distance au conduit) porte la couleur"""
+    S_ = _solS(px, pz, C); bm = bmesh.new(); at = bm.verts.layers.float.new('rsource')
+    def som(r, a): v = bm.verts.new(G(*S_(r, a))); v[at] = r; return v
+    L = [[som(c[0], k / n * math.tau) for k in range(n)] for c in C]; c = bm.verts.new(G(px, C[0][1], pz)); c[at] = 0
     for k in range(n):
-        F.append((bm.faces.new((c, L[0][(k + 1) % n], L[0][k])), col[0]))
-        for i in range(len(L) - 1): F.append((bm.faces.new((L[i][k], L[i][(k + 1) % n], L[i + 1][(k + 1) % n], L[i + 1][k])), col[i + 1]))
-    for f, m in F: f.material_index = noms.index(m); f.smooth = True
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    o = obj_bm(bm, 'butte', M[noms[0]])
-    for m in noms[1:]: o.data.materials.append(M[m])
-    return o
+        F = [(bm.faces.new((c, L[0][(k + 1) % n], L[0][k])), 0)] + [(bm.faces.new((L[i][k], L[i][(k + 1) % n], L[i + 1][(k + 1) % n], L[i + 1][k])), 0 if C[i + 1][0] <= .8 else 1) for i in range(len(L) - 1)]
+        for f, m in F: f.material_index = m; f.smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj_bm(bm, 'butte', M['srcEau']); o.data.materials.append(M['srcSol']); return S_
+def _bourrelet(S_, r, w, m, seed, a0=0, a1=math.tau, n=110):
+    """bourrelet minéral (relief) : petit cordon qui serpente sur la pente, là où l'eau a laissé son dépôt"""
+    R = rnd(seed); p = [R.uniform(0, 6.3) for _ in range(3)]; bm = bmesh.new(); L = []; f = a1 - a0 >= math.tau - .01; N_ = n if f else n + 1
+    for k in range(N_):
+        a = a0 + (a1 - a0) * k / n; q = r + .022 * math.sin(13 * a + p[0]) + .016 * math.sin(23 * a + p[1]) + .02 * math.sin(5 * a + p[2]); e = w * (1 if f else math.sin(math.pi * min(1, max(.02, k / n))) ** .5)
+        L.append([bm.verts.new(G(*S_(q + e * u, a, h * e))) for u, h in ((-1.6, -.35), (-.5, .75), (.5, .85), (1.1, -.35))])
+    for i in range(n if f else n):
+        A, B_ = L[i], L[(i + 1) % N_]
+        for k in range(3): bm.faces.new((A[k], A[k + 1], B_[k + 1], B_[k])).smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); obj_bm(bm, 'detBourrelet', M[m])
 def _vasque(x, z, r, y, seed, nom, dx, dz):
     """vasque de débordement, plus large que profonde, tournée vers (dx, dz) : dehors en talus, rebord mince en feston, eau presque à ras"""
     n = 32; R = rnd(seed); p = [R.uniform(0, 6.3) for _ in range(2)]; P = [k / n * 2 * math.pi for k in range(n)]; q = [1 + .05 * math.sin(3 * a + p[0]) + .035 * math.sin(7 * a + p[1]) for a in P]
@@ -5529,39 +5539,49 @@ def _nappeEau(P, w):
         if f.normal.z < 0: f.normal_flip()
     obj_bm(bm, 'lameEau', M['eauT'])
 def _cone(x, z, h):
-    """cône de geyser : tas de silice bas et bosselé, bord ébréché ; trou sombre au sommet"""
-    n = 28; R = rnd(3); p = [R.uniform(0, 6.3) for _ in range(4)]; bm = bmesh.new(); L = []
-    for i, (r, y) in enumerate(((.8, -.03), (.62, .08), (.43, .24), (.3, .4), (.21, .5), (.16, .52), (.11, .49), (.085, .36))):
-        w = 1 if i < 5 else .3
-        L.append([bm.verts.new(G(x + (r * (1 + w * (.13 * math.sin(2 * a + p[0]) + .09 * math.sin(5 * a + p[1] + i * .5) + .05 * math.sin(9 * a + p[2]))) + .05 * y) * math.cos(a), (y / .52 * h if y > 0 else y) * (1 + (.1 * math.sin(3 * a + p[3]) if i > 2 else 0)), z + (r * (1 + w * (.13 * math.sin(2 * a + p[0]) + .09 * math.sin(5 * a + p[1] + i * .5) + .05 * math.sin(9 * a + p[2])))) * math.sin(a))) for a in (k / n * 2 * math.pi for k in range(n))])
+    """cône de geyser : tas de silice bas et bosselé, bord ébréché, trou sombre au sommet ; au pied, les mêmes bactéries que sur la butte (l'eau qui retombe y ruisselle)"""
+    n = 36; R = rnd(3); p = [R.uniform(0, 6.3) for _ in range(4)]; bm = bmesh.new(); L = []; at = bm.verts.layers.float.new('rsource')
+    P = ((.8, -.03, 1.6), (.7, .03, 1.42), (.6, .09, 1.24), (.5, .17, 1.08), (.41, .26, .97), (.33, .36, .9), (.26, .44, .88), (.21, .5, .86), (.16, .52, .85), (.11, .49, .85), (.085, .36, .85))
+    def surf(r, a, dy=0):
+        i = next((k for k in range(1, 9) if P[k][0] <= r), 8); A, Z = P[i - 1], P[i]; t = max(0, min(1, (r - A[0]) / (Z[0] - A[0]))); return pt(r, A[1] + (Z[1] - A[1]) * t, i, a, dy)
+    def pt(r, y, i, a, dy=0):
+        w = 1 if r > .2 else .3; f = r * (1 + w * (.12 * math.sin(2 * a + p[0]) + .07 * math.sin(5 * a + p[1] + r * 3) + .04 * math.sin(9 * a + p[2])))
+        return x + f * math.cos(a), (y / .52 * h if y > 0 else y) * (1 + (.1 * math.sin(3 * a + p[3]) * max(0, min(1, (.45 - r) / .2)))) + dy, z + f * math.sin(a)
+    for i, (r, y, t) in enumerate(P):
+        L.append([])
+        for k in range(n): v = bm.verts.new(G(*pt(r, y, i, k / n * math.tau))); v[at] = t; L[-1].append(v)
     for i, (A, B_) in enumerate(zip(L, L[1:])):
-        for k in range(n):
-            f = bm.faces.new((A[k], A[(k + 1) % n], B_[(k + 1) % n], B_[k])); f.smooth = True; f.material_index = 1 if i > 4 else 0
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj_bm(bm, 'cone', M['silice']); o.data.materials.append(M['silF'])
-    cyl(.095, .01, x, h * .7, z, 'eauF', 14, 0, 'fondGeyser')
-def n_source_bloc():
-    s = SO6; px, pz, yw = s['px'], s['pz'], s['yw']
-    _butte(px, pz, ((.2, yw, 'eauF', 0), (.42, yw, 'eauF', .02), (.68, yw, 'eauT', .01), (.8, yw, 'eauB', 0), (.84, yw + .05, 'silice', 0), (.93, yw + .045, 'silice', 0), (1.05, yw - .02, 'matJ', .02), (1.2, yw - .11, 'matO', .035), (1.33, yw - .19, 'matB', .04), (1.55, .08, 'silice', .03), (1.72, .02, 'silF', .035), (1.85, -.05, 'silF', .02)))
-    # débordement : trois vasques en éventail vers +x +z ; l'eau passe par-dessus chaque rebord
-    c = math.sqrt(.5); V = ((.42, .72, .42, .24), (.8, 1.1, .38, .15), (1.16, 1.46, .32, .075))
-    for k, (x, z, r, y) in enumerate(V): _vasque(x, z, r, y, 60 + k, 'V%d' % k, c, c)
-    def lame(x, z, D, w): _nappeEau([(x + d * c, y, z + d * c) for (d, y) in D], w)
-    lame(px, pz, ((.72, yw + .004), (.8, yw + .056), (.9, yw + .052), (1.0, yw + .0), (1.13, .24)), .11)
+        for k in range(n): f = bm.faces.new((A[k], A[(k + 1) % n], B_[(k + 1) % n], B_[k])); f.smooth = True; f.material_index = 1 if i > 7 else 0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj_bm(bm, 'cone', M['srcSol']); o.data.materials.append(M['silF'])
+    cyl(.095, .01, x, h * .7, z, 'eauF', 14, 0, 'fondGeyser'); return surf
+def n_source():
+    s = SO6; px, pz, yw = s['px'], s['pz'], s['yw']; gx, gz, h = s['gx'], s['gz'], s['gh']; c = math.sqrt(.5)
+    S_ = _butteD(px, pz, ((.24, yw, 0), (.5, yw, .012), (.8, yw, 0), (.83, yw + .035, .004), (.87, yw + .055, .006), (.93, yw + .045, .006), (1.05, yw - .02, .02), (1.2, yw - .11, .03), (1.33, yw - .19, .036), (1.55, .08, .03), (1.72, .02, .035), (1.86, -.05, .02)))
+    # terrasses minérales : un cordon à chaque niveau où l'eau a débordé
+    for k, r in enumerate((.98, 1.06, 1.14, 1.22, 1.3, 1.39, 1.49, 1.6)): _bourrelet(S_, r, .016 if k < 5 else .013, 'silice', 80 + k)
+    # débordement : trois vasques, l'eau passe par-dessus chaque rebord ; dessous, les coulures de dépôt
+    V = ((.42, .72, .42, .24), (.8, 1.1, .38, .15), (1.16, 1.46, .32, .075)); F = []
+    for k, (x, z, r, y) in enumerate(V):
+        _vasque(x, z, r, y, 60 + k, 'V%d' % k, c, c)
+        if y > .1:  # anciens niveaux de l'eau sur la paroi
+            def paroi(r_, a, dy=0, x=x, z=z, r=r, y=y): t = (r_ - 1.04) / .3; u, v = .72 * r * r_ * math.cos(a), 1.3 * r * r_ * math.sin(a); return x + u * c - v * c, (y - .025) * (1 - t) - .03 * t + dy, z + u * c + v * c
+            for q, r_ in enumerate((1.1, 1.17, 1.24)): _bourrelet(paroi, r_, .011, 'silice', 120 + 5 * k + q, -1.9, 1.9, 60)
+    def lame(x, z, D, w): P = [(x + d * c, y, z + d * c) for (d, y) in D]; _nappeEau(P, w); F.extend(P)
+    lame(px, pz, ((.72, yw + .004), (.8, yw + .05), (.88, yw + .066), (.95, yw + .05), (1.03, yw + .0), (1.13, .24)), .11)
     for (x, z, r, y), (_, _, _, y2) in zip(V, V[1:]): lame(x, z, ((.62 * r, y - .012), (.7 * r, y + .008), (.76 * r, y - .01), (.86 * r, y2 + .02), (.95 * r, y2 - .012)), .1)
-    # geyser
-    gx, gz, h = s['gx'], s['gz'], s['gh']; _cone(gx, gz, h)
-    # rochers en deux groupes, à moitié pris dans la croûte
+    x, z, r, y = V[2]; F.append((x + .3 * r * c, y - .014, z + .3 * r * c))
+    # geyser : les mêmes cordons, déposés à chaque jaillissement
+    SC = _cone(gx, gz, h)
+    for k, r in enumerate((.29, .36, .43, .5, .57, .64)): _bourrelet(SC, r, .013, 'silice', 150 + k, n=80)
+    # rochers : blocs de la croûte soulevés, à moitié enfouis
     for k, (x, z, r) in enumerate(((-1.5, -1.2, .27), (-1.22, -1.5, .2), (-1.72, -.86, .15), (-1.42, 1.38, .22), (-1.1, 1.6, .14))): roc(r, x, .04, z, 'rocheC' if k % 2 else 'roche', seed=k + 11, sub=1, nom='rocher')
-    # pièces animées : jet du geyser (échelle y), bulles du griffon, départs de vapeur
-    J = vide('Jet', gx, h - .14, gz)
-    for (r, a, b) in ((.075, 0, 1.3), (.05, 1.3, 2.1)): enfant(cyl(r, b - a, gx, h - .14 + a, gz, 'eauB', 10, 0, 'jet', r2=r * .7), J)
-    for k, (x, z, r) in enumerate(((.05, -.02, .075), (-.13, .1, .055), (.0, .17, .045))):
-        b = vide('Bulle%d' % k, px + x, yw + 3, pz + z); enfant(sphere(r, px + x, yw + 3, pz + z, 'eauT', 10, 6, 'bulle'), b)  # 3 plus haut : la cuisson n'assombrit pas l'eau dessous ; l'animation les redescend
-    vide('FumeeS0', px, yw + .05, pz); vide('JetHaut', gx, h, gz)
+    # repères pour l'animation (orbital/js/source.js) : conduit, bouche du geyser, trajet de l'eau
+    vide('Griffon', px, yw + .004, pz); vide('JetBas', gx, h - .14, gz)
+    for k, (x, y, z) in enumerate(F): vide('Flot%02d' % k, x, y + .008, z)
 
 
 MODELES = {
-    'source-bloc': (n_source_bloc, dict(taille=1024, relief=False)),
+    'source': (n_source, dict(taille=1024, relief=True, distance=.3)),
     'tapis-rampe': (n_rampe, dict(taille=512, relief=True, distance=.3)), 'tapis-haut': (n_haut, dict(taille=512, relief=True, distance=.3)), 'passage': (n_passage, dict(taille=1024, relief=True, distance=.3)),
     'fusionneur': (n_fusionneur, dict(taille=1024, distance=.3, relief=True)),
     'separateur': (n_separateur, dict(taille=512, distance=.3, relief=True)),
