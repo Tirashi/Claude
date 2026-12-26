@@ -33,6 +33,7 @@ PAL = dict(
     coque=('#e7e5df', .42, .1), coqueF=('#c9c8c2', .45, .1), graphite=('#3b4046', .5, .3), bleuV=('#2f7fc8', .4, .1), sarcelle=('#2a9d8f', .45, .1),
     lumBleu=('#bfe6ff', .3, 0, '#5ab8ff', 3.), lumVerte=('#bff5d8', .3, 0, '#3fe08a', 3.),
     resine=('#c98a2a', .25), plastique=('#f6f3ea', .6),  # raffinerie (22/12)
+    eauF=('#0f4f86', .08, .1), eauT=('#25a3b8', .1, .1), eauB=('#8fd6c4', .15, .1), matJ=('#e2b53c', .85), matO=('#cf7426', .85), matB=('#8a4a26', .9), silice=('#c3b9a6', .85), silF=('#a39880', .9),# source chaude : eau profonde, turquoise, bord ; tapis de bactéries selon la chaleur ; croûte
     terre=('#5e4836', .95), sable=('#cdb98f', .95), eau=('#3e7e93', .15, .2),
 )
 MATS = {}

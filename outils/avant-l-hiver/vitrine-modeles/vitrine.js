@@ -3,9 +3,10 @@
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
   {id:'avalider',nom:'À vérifier',l:[// attendent l'avis de l'utilisateur : les y mettre dès l'ébauche (<id>-bloc), les passer dans « Validés » quand il dit oui. 5e champ : quoi regarder
-    ['passage','Passage','1 × 1','Détaillé le 26/12 et mis dans le jeu. Un seul modèle : le pont reste à plat, et les cases de tapis d\'avant et d\'après lui servent de rampes. Ici, deux croisements séparés d\'une case : ils font un seul long pont.',['les rampes de près : rouleaux le long de la pente, pieds, boulons','les marchandises qui se penchent dans la montée et la descente','la case du milieu, levée entre deux ponts']],
+    ['source-bloc','Source chaude : ébauche','4 × 4','Volumes simples, animés. L\'eau monte au centre (bleu profond), déborde par le côté et refroidit en descendant trois vasques. Autour, des bandes jaunes, orange et brunes : des bactéries qui aiment la chaleur, comme dans les vraies sources. Derrière, un petit geyser jaillit toutes les neuf secondes : c\'est lui qui fera repérer la source de loin sur la carte.',['le geyser : bonne idée pour la repérer, ou de trop ?','les couleurs, assez vives','l\'eau qui descend de vasque en vasque']],
   ]},
   {id:'valides',nom:'Validés',l:[// refaits avec la méthode des modèles et acceptés, du plus récent au plus ancien
+    ['passage','Passage','1 × 1','Détaillé le 26/12 et mis dans le jeu. Un seul modèle : le pont reste à plat, et les cases de tapis d\'avant et d\'après lui servent de rampes. Ici, deux croisements séparés d\'une case : ils font un seul long pont.'],
     ['separateur','Séparateur','1 × 1','Détaillé le 26/12 et mis dans le jeu. Le moteur orange pendu dessous fait tourner le plateau : il pivote avec chaque marchandise aux niveaux I et II, et tourne sans s\'arrêter au niveau III. Tapis pleins, 6 secondes par niveau.'],
     ['fusionneur','Fusionneur','1 × 1','Détaillé le 26/12 et mis dans le jeu. Les marchandises glissent sur les billes d\'acier ; les deux roues vertes tournées vers la sortie guident ce qui vient des côtés, chaque entrée à son tour. Tapis pleins, 6 secondes par niveau.',['les billes et les roues vertes de près','les marchandises qui tournent autour des roues','dans le jeu : elles ne sautent plus d\'une case à l\'autre']],
     ['tapis','Tapis et virage','—','Détaillé le 26/12 et mis dans le jeu. Le moteur orange de l\'arrivée entraîne le tambour par la chaîne sous carter ; le tambour tire la bande, qui revient par-dessous. Des rouleaux la portent (bouts d\'axe sur les flancs), les vis de tension règlent le tambour. La vitrine montre tour à tour les trois niveaux.'],
@@ -195,6 +196,14 @@ let cat=Math.max(0,CATS.findIndex(c=>c.l.length)),idx=0,ens=false,soir=false,cou
         courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);O.dist*=.75;O.cd=O.dist;O.min=O.dist*.15;ombres(bb)});return V},
     pose(V,t){const v=1.5;V.tx.offset.x=-(t*v)%1;V.it.forEach((w,i)=>{const haut=i<8,L=haut?6.9:4.9,n=haut?8:5,s=((t*v+(haut?i:(i-8)%5)*L/n+(haut?0:i>12?.8:.35))%L+L)%L,x=s-2.45;if(haut){const e=.25,ha=this.h(x+e),hb=this.h(x-e);w.position.set(x,.778+Math.max(this.h(x),(ha+hb)/2),0);w.rotation.set(0,0,Math.atan((ha-hb)/(2*e)))}else{w.position.set(i>12?2:0,.778,x);w.rotation.set(0,-Math.PI/2,0)}
       w.scale.setScalar(Math.max(.001,Math.min(1,s*4,(L-s)*4)))})}};
+  // source chaude : bulles qui gonflent et crèvent au-dessus du conduit ; geyser, cycle de 9 s : il crachote, jaillit deux secondes, retombe
+  const SRC={prep(o){const V={b:[]};o.traverse(n=>{if(n.name==='Jet')V.j=n;if(n.name==='JetHaut')V.h=n;const m=/^Bulle(\d)$/.exec(n.name);if(m){V.b[+m[1]]=n;n.position.y-=3}});V.p=new T.Vector3();V.ac=0;V.g=[];const gg=new T.SphereGeometry(1,6,4),gm=new T.MeshStandardMaterial({color:0xcfeef0,roughness:.2});for(let i=0;i<26;i++){const m=new T.Mesh(gg,gm);m.visible=false;o.add(m);V.g.push({m,a:0})}return V},
+    jet(u){return u<5?0:u<6.2?.1+.07*Math.sin(u*19):u<6.6?.1+.9*(u-6.2)/.4:u<8.1?1-.07*Math.sin(u*23):u<8.8?Math.max(0,1-(u-8.1)/.7):0},
+    pose(V,t,dt){V.b.forEach((n,i)=>{const u=(t*(.7+i*.13)+i*.37)%1;n.scale.setScalar(u<.8?.05+u*1.2:.001)});const h=this.jet(t%9);V.j.visible=h>.01;V.j.scale.set(.7+.3*h,Math.max(.01,h*.72),.7+.3*h);
+      // gouttes : elles partent du haut du jet, s'évasent et retombent sur le cône
+      for(const q of V.g){if(q.a<=0){if(h>.3&&Math.random()<dt*7){const a=Math.random()*6.28,k=.25+Math.random()*.5;q.a=1.5;q.x=V.h.position.x;q.y=V.h.position.y+h*1.35;q.z=V.h.position.z;q.vx=k*Math.cos(a);q.vz=k*Math.sin(a);q.vy=.9+Math.random()*1.3;q.m.scale.setScalar(.022+Math.random()*.028);q.m.visible=true}continue}
+        q.a-=dt;q.vy-=5*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.a<=0||q.y<.12){q.a=0;q.m.visible=false}else q.m.position.set(q.x,q.y,q.z)}
+      V.ac+=dt*(h>.3?16:h>0?5:1.2);while(V.ac>1){V.ac--;V.h.getWorldPosition(V.p);V.p.y+=h*1.6*(.35+.65*Math.random());puff(V.p,h>.3?.5:.22)}}};
   // tapis : une ligne de onze cases en S, faite des quatre pièces ; la bande est un seul ruban fermé qui défile, les marchandises suivent l'axe
   const TAPIS={L:[4,Math.PI/4,1,Math.PI/4,4],tot:9+Math.PI/2,
     axe(s){const q=Math.PI/4,L=this.L;let a;if(s<L[0])return[-3.5+s,-1,1,0];s-=L[0];if(s<q){a=s*2;return[.5+.5*Math.sin(a),-.5-.5*Math.cos(a),Math.cos(a),Math.sin(a)]}s-=q;if(s<1)return[1,-.5+s,0,1];s-=1;
@@ -308,6 +317,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
       for(const g of[k,VT['ContT'+n]])g.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set('#c4743e').convertSRGBToLinear()}});o.add(k)})}).catch(()=>{});
     boites.push(new T.Box3().setFromObject(o));
     if(/^(fusionneur|separateur|fusionneur3?-bloc)$/.test(ids[i])&&!ens)ANIM.push(['noeud',o,NOEUD.prep(o,ids[i][0]==='f',()=>tok===jeton,ids[i]==='fusionneur-bloc')]);
+    if(ids[i]==='source-bloc'&&!ens)ANIM.push(['source',o,SRC.prep(o)]);
     if(ids[i]==='passage'&&!ens)ANIM.push(['pont',o,PONT.prep(o,()=>tok===jeton)]);
     if(ids[i]==='tapis'&&!ens)ANIM.push(['tapis',o,TAPIS.prep(o,()=>tok===jeton)]);
     if(/^drone(2?-bloc)?$/.test(ids[i])&&!ens){const V=DRO.prep(o,()=>tok===jeton);ANIM.push(['drone',o,V])}
@@ -458,7 +468,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       for(const k of['SkipU','EtrierU'])V[k].position.y=p(k,'y')+h;V.SkipU.rotation.z=-1.95*bas;V.ChargeU.visible=u<2.6||u>5.6;
       V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MU.forEach((o,i)=>MINES.TRAJ(o,MINES.TU,(tt+i+1)%6));
       MINES.TRAJ(V.RebutU,MINES.TR,u);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(ss(2.79,3.15)-ss(3.25,3.8))}
-    else if(a==='hangar')HANGAR.pose(v,tt);else if(a==='tourL')TOUR.pose(v,tt);else if(a==='stockS')STOCK.pose(v,tt);else if(a==='drone')DRO.pose(v,tt,dt);else if(a==='tapis')TAPIS.pose(v,tt);else if(a==='noeud')NOEUD.pose(v,tt);else if(a==='pont')PONT.pose(v,tt);
+    else if(a==='hangar')HANGAR.pose(v,tt);else if(a==='tourL')TOUR.pose(v,tt);else if(a==='stockS')STOCK.pose(v,tt);else if(a==='drone')DRO.pose(v,tt,dt);else if(a==='tapis')TAPIS.pose(v,tt);else if(a==='noeud')NOEUD.pose(v,tt);else if(a==='pont')PONT.pose(v,tt);else if(a==='source')SRC.pose(v,tt,dt);
     else if(a==='foret'){FORET.pose(v,tt);v.LameF.rotation.x-=dt*14}
     else if(a==='roueT'){const V=v;V.RoueT.rotation.z=tt*.7;V.TambourM.rotation.z=-tt*1.1;V.GT.forEach((o,i)=>MINES.TRAJ(o,MINES.TG,(tt+i*1.6)%6.4));V.ST.forEach((o,i)=>MINES.TRAJ(o,MINES.TS,(tt+i*1.6+.8)%6.4))}
     else if(a==='girouette')n.rotation.y=.45*Math.sin(tt*.25)+.12*Math.sin(tt*.7);// tête d'éolienne : cherche le vent

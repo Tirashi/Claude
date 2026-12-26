@@ -5479,7 +5479,89 @@ def n_passage_bloc_bas():
         for z in (-.25, 0, .25): _flanc(q * .465, z, 0 if q > 0 else math.pi)
 
 
+# ================================================================ source chaude (4 × 4), ébauche. Comment ça marche : la chaleur du sous-sol pousse l'eau dans un conduit ;
+# elle remplit le bassin (bleu au-dessus du conduit, plus clair au bord, où il y a peu de fond), déborde par une encoche et refroidit en descendant les vasques. En refroidissant elle
+# dépose sa silice : c'est ce qui a bâti la butte, les vasques et le cône du geyser. Autour, les bactéries colorent le sol selon la chaleur : jaune, orange, brun. Le geyser est un second
+# conduit, plus étroit : la pression y monte, puis il jaillit.
+import bmesh
+SO6 = dict(px=-.42, pz=-.12, yw=.33, gx=1.02, gz=-1.02, gh=.52)
+def _butte(px, pz, C, n=60):
+    """butte minérale : couronnes successives (rayon, hauteur, matière jusqu'à la suivante, ondulation) autour de (px, pz) ; la dernière touche le sol"""
+    R = rnd(5); ph = [R.uniform(0, 6.3) for _ in range(4)]; bm = bmesh.new(); L = []; col = []
+    for (r, y, m, w) in C:
+        L.append([]); col.append(m)
+        for k in range(n):
+            a = k / n * 2 * math.pi; q = 1 + .1 * math.sin(2 * a + ph[0]) + .06 * math.sin(3 * a + ph[1]) + w * (math.sin(7 * a + ph[2]) + .7 * math.sin(11 * a + ph[3]))
+            # tient dans l'empreinte : les couronnes se resserrent d'autant plus qu'elles sont loin du centre (elles ne s'écrasent pas l'une sur l'autre)
+            rm = C[-1][0]; X, Z = px + rm * q * math.cos(a), pz + rm * q * math.sin(a); t = min(1, min((1.93 - c * (1 if V > 0 else -1)) / max(1e-6, abs(V - c)) for c, V in ((px, X), (pz, Z)) if abs(V) > 1.93) if max(abs(X), abs(Z)) > 1.93 else 1)
+            f = r * q * (1 - (1 - t) * (r / rm) ** 2); L[-1].append(bm.verts.new(G(px + f * math.cos(a), y, pz + f * math.sin(a))))
+    noms = list(dict.fromkeys(col)); c = bm.verts.new(G(px, C[0][1], pz)); F = []
+    for k in range(n):
+        F.append((bm.faces.new((c, L[0][(k + 1) % n], L[0][k])), col[0]))
+        for i in range(len(L) - 1): F.append((bm.faces.new((L[i][k], L[i][(k + 1) % n], L[i + 1][(k + 1) % n], L[i + 1][k])), col[i + 1]))
+    for f, m in F: f.material_index = noms.index(m); f.smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = obj_bm(bm, 'butte', M[noms[0]])
+    for m in noms[1:]: o.data.materials.append(M[m])
+    return o
+def _vasque(x, z, r, y, seed, nom, dx, dz):
+    """vasque de débordement, plus large que profonde, tournée vers (dx, dz) : dehors en talus, rebord mince en feston, eau presque à ras"""
+    n = 32; R = rnd(seed); p = [R.uniform(0, 6.3) for _ in range(2)]; P = [k / n * 2 * math.pi for k in range(n)]; q = [1 + .05 * math.sin(3 * a + p[0]) + .035 * math.sin(7 * a + p[1]) for a in P]
+    def pt(f, k): u, v = .72 * r * f * q[k] * math.cos(P[k]), 1.3 * r * f * q[k] * math.sin(P[k]); return x + u * dx - v * dz, z + u * dz + v * dx
+    def lisse(bm): bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm = bmesh.new(); L = [[bm.verts.new(G(pt(f, k)[0], h, pt(f, k)[1])) for k in range(n)] for (f, h) in ((1.34, -.03), (1.16, y * .45), (1.04, y - .025), (.99, y), (.93, y - .005), (.9, y - .03))]
+    for A, B_ in zip(L, L[1:]):
+        for k in range(n): bm.faces.new((A[k], A[(k + 1) % n], B_[(k + 1) % n], B_[k])).smooth = True
+    lisse(bm); obj_bm(bm, 'rebord' + nom, M['silice'])
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new(G(pt(.925, k)[0], y - .018, pt(.925, k)[1])) for k in range(n)]); f.normal_update()
+    if f.normal.z < 0: f.normal_flip()
+    obj_bm(bm, 'eau' + nom, M['eauB'])
+def _nappeEau(P, w):
+    """lame d'eau qui passe par-dessus un rebord : ruban le long des points P (x, y, z), évasé vers le bas"""
+    bm = bmesh.new(); L = []
+    for i, (x, y, z) in enumerate(P):
+        a, b = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]; l = math.hypot(b[0] - a[0], b[2] - a[2]) or 1; nx, nz = -(b[2] - a[2]) / l, (b[0] - a[0]) / l; h = w * (.8 + .4 * i / (len(P) - 1))
+        L.append([bm.verts.new(G(x + nx * h * e, y - .012 * abs(e), z + nz * h * e)) for e in (-1, 0, 1)])
+    for A, B_ in zip(L, L[1:]):
+        for k in (0, 1): f = bm.faces.new((A[k], A[k + 1], B_[k + 1], B_[k])); f.smooth = True
+    for f in bm.faces:
+        f.normal_update()
+        if f.normal.z < 0: f.normal_flip()
+    obj_bm(bm, 'lameEau', M['eauT'])
+def _cone(x, z, h):
+    """cône de geyser : tas de silice bas et bosselé, bord ébréché ; trou sombre au sommet"""
+    n = 28; R = rnd(3); p = [R.uniform(0, 6.3) for _ in range(4)]; bm = bmesh.new(); L = []
+    for i, (r, y) in enumerate(((.8, -.03), (.62, .08), (.43, .24), (.3, .4), (.21, .5), (.16, .52), (.11, .49), (.085, .36))):
+        w = 1 if i < 5 else .3
+        L.append([bm.verts.new(G(x + (r * (1 + w * (.13 * math.sin(2 * a + p[0]) + .09 * math.sin(5 * a + p[1] + i * .5) + .05 * math.sin(9 * a + p[2]))) + .05 * y) * math.cos(a), (y / .52 * h if y > 0 else y) * (1 + (.1 * math.sin(3 * a + p[3]) if i > 2 else 0)), z + (r * (1 + w * (.13 * math.sin(2 * a + p[0]) + .09 * math.sin(5 * a + p[1] + i * .5) + .05 * math.sin(9 * a + p[2])))) * math.sin(a))) for a in (k / n * 2 * math.pi for k in range(n))])
+    for i, (A, B_) in enumerate(zip(L, L[1:])):
+        for k in range(n):
+            f = bm.faces.new((A[k], A[(k + 1) % n], B_[(k + 1) % n], B_[k])); f.smooth = True; f.material_index = 1 if i > 4 else 0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj_bm(bm, 'cone', M['silice']); o.data.materials.append(M['silF'])
+    cyl(.095, .01, x, h * .7, z, 'eauF', 14, 0, 'fondGeyser')
+def n_source_bloc():
+    s = SO6; px, pz, yw = s['px'], s['pz'], s['yw']
+    _butte(px, pz, ((.2, yw, 'eauF', 0), (.42, yw, 'eauF', .02), (.68, yw, 'eauT', .01), (.8, yw, 'eauB', 0), (.84, yw + .05, 'silice', 0), (.93, yw + .045, 'silice', 0), (1.05, yw - .02, 'matJ', .02), (1.2, yw - .11, 'matO', .035), (1.33, yw - .19, 'matB', .04), (1.55, .08, 'silice', .03), (1.72, .02, 'silF', .035), (1.85, -.05, 'silF', .02)))
+    # débordement : trois vasques en éventail vers +x +z ; l'eau passe par-dessus chaque rebord
+    c = math.sqrt(.5); V = ((.42, .72, .42, .24), (.8, 1.1, .38, .15), (1.16, 1.46, .32, .075))
+    for k, (x, z, r, y) in enumerate(V): _vasque(x, z, r, y, 60 + k, 'V%d' % k, c, c)
+    def lame(x, z, D, w): _nappeEau([(x + d * c, y, z + d * c) for (d, y) in D], w)
+    lame(px, pz, ((.72, yw + .004), (.8, yw + .056), (.9, yw + .052), (1.0, yw + .0), (1.13, .24)), .11)
+    for (x, z, r, y), (_, _, _, y2) in zip(V, V[1:]): lame(x, z, ((.62 * r, y - .012), (.7 * r, y + .008), (.76 * r, y - .01), (.86 * r, y2 + .02), (.95 * r, y2 - .012)), .1)
+    # geyser
+    gx, gz, h = s['gx'], s['gz'], s['gh']; _cone(gx, gz, h)
+    # rochers en deux groupes, à moitié pris dans la croûte
+    for k, (x, z, r) in enumerate(((-1.5, -1.2, .27), (-1.22, -1.5, .2), (-1.72, -.86, .15), (-1.42, 1.38, .22), (-1.1, 1.6, .14))): roc(r, x, .04, z, 'rocheC' if k % 2 else 'roche', seed=k + 11, sub=1, nom='rocher')
+    # pièces animées : jet du geyser (échelle y), bulles du griffon, départs de vapeur
+    J = vide('Jet', gx, h - .14, gz)
+    for (r, a, b) in ((.075, 0, 1.3), (.05, 1.3, 2.1)): enfant(cyl(r, b - a, gx, h - .14 + a, gz, 'eauB', 10, 0, 'jet', r2=r * .7), J)
+    for k, (x, z, r) in enumerate(((.05, -.02, .075), (-.13, .1, .055), (.0, .17, .045))):
+        b = vide('Bulle%d' % k, px + x, yw + 3, pz + z); enfant(sphere(r, px + x, yw + 3, pz + z, 'eauT', 10, 6, 'bulle'), b)  # 3 plus haut : la cuisson n'assombrit pas l'eau dessous ; l'animation les redescend
+    vide('FumeeS0', px, yw + .05, pz); vide('JetHaut', gx, h, gz)
+
+
 MODELES = {
+    'source-bloc': (n_source_bloc, dict(taille=1024, relief=False)),
     'tapis-rampe': (n_rampe, dict(taille=512, relief=True, distance=.3)), 'tapis-haut': (n_haut, dict(taille=512, relief=True, distance=.3)), 'passage': (n_passage, dict(taille=1024, relief=True, distance=.3)),
     'fusionneur': (n_fusionneur, dict(taille=1024, distance=.3, relief=True)),
     'separateur': (n_separateur, dict(taille=512, distance=.3, relief=True)),
