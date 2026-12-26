@@ -45,6 +45,13 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 #agir img{width:58px;height:58px;margin-top:-12px;pointer-events:none}#agir b{position:absolute;bottom:7px;font-size:14px;line-height:1}
 #pouces #saut,#pouces #defaire{width:60px;height:60px}
 #pouces.prec button:not(#saut){display:none}
+#clavier,#barre i{display:none}
+.pc #pouces{display:none}
+.pc #barre i{display:block;position:absolute;left:5px;top:1px;color:#fff;font-size:13px;font-style:normal;text-shadow:0 0 3px #000,0 1px 2px #000}
+.pc #clavier{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:5px;padding:10px 14px;border-radius:14px;background:#14242eb0;color:#fff;font-size:15px;line-height:1.3;pointer-events:none}
+#clavier b{color:#ffc53a;font-weight:800}
+kbd{display:inline-block;font:inherit;font-size:14px;background:#fff;color:#23303a;border-radius:6px;padding:0 7px;margin-right:4px}
+@media(max-width:900px),(max-height:480px){.pc #clavier{display:none}}
 #titre,#menu{position:fixed;inset:0;display:flex;padding:20px;overflow:auto;touch-action:pan-y}
 #titre{flex-direction:column;justify-content:space-between;align-items:center;text-align:center;color:#fff;background:linear-gradient(#0b5a8a99,#0000 45%,#0000 55%,#0b3a5acc)}
 #titre h1{margin:3vh 0 0;font-size:clamp(40px,9vmin,68px);line-height:1;font-weight:800;text-shadow:0 4px 0 #0b3a5a88}
@@ -82,7 +89,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
     <button id="agir"><img alt=""><b></b></button>
   </div>
   <div id="dire" role="status"></div>
-  <div id="barre"></div>
+  <div id="barre"></div><div id="clavier"></div>
 </div>
 <div id="rond" hidden></div>
 <div id="titre"><div><h1>Île en blocs</h1><p id="etat">L'île se construit…</p></div>

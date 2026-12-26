@@ -26,5 +26,14 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Fissures « pas très jolies » → éclats en pointe qui grandissent, à la couleur du bloc.
 - Construction, deux façons à essayer : **1. devant soi** (le bouton devient « Poser », bloc fantôme ; appuyer encore fait une colonne, viser en bas monte sur ses propres blocs, au bord du vide on fait un pont) ; **2. mode construction** (bouton carré : le pouce gauche déplace un curseur case par case, flèches pour la hauteur, tenir « Poser » trace une ligne, annuler).
 
+### Retours du 26/12 et suite (même lien)
+- **Mode construction au téléphone validé** (« chapeau, c'est super »), à garder tel quel.
+- Pioche « très lente, on ne la voit pas en entier » : le geste KayKit dure 1,9 s dont une longue pause. Geste `Frappe` resserré à 0,35 s, toujours joué jusqu'au bout ; le bloc prend le choc quand la pioche touche (1 à 4 coups selon la dureté, bloc entamé gardé 2 s).
+- **PC, diorama** : tout à la souris. Clic gauche casse, clic droit pose (glisser = ligne à la même hauteur), bloc fantôme sous la souris, molette = zoom, 1 à 9 = choisir, A / E ou molette enfoncée = tourner. **B = construction** : portée de 13 cases, R / G = étage fixe avec grille, Ctrl+Z annule, le héros continue de marcher. Commandes rappelées à l'écran. À essayer.
+
+## Pistes (à valider)
+- **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
+- **Cultures en 3D plutôt qu'en sprites** : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
+
 ## À décider
-Façon de construire (1, 2 ou les deux), but du jeu, nom.
+But du jeu, nom, multijoueur, cultures.
