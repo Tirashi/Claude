@@ -27,6 +27,28 @@ for nom in BLOCS:
     P, N, C, I = modele(trouve('KayKit Block Bits 1.0/Assets/gltf/' + nom + '.gltf')); P = P * .5
     if nom in ('chest', 'dynamite', 'melon', 'hay_bale'): P = P * .94; P[:, 1] -= P[:, 1].min() + .5
     D['blocs'][nom] = {'p': b64(np.round(P * 32768 / .7).clip(-32767, 32767).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'l': loin(P, C, I)}
+# terre retournée : trois sillons sur le bloc de terre, bords à la hauteur des voisins ; claire (sèche) ou foncée (arrosée)
+def labour(teinte):
+    P, N, C, I = modele(trouve('KayKit Block Bits 1.0/Assets/gltf/dirt.gltf')); base = np.array(loin(P * .5, C, I)[3], float) * teinte; P, N, C, I = [], [], [], []
+    X = [-.5, -.43, -.2, .2, .43, .5]; Z = [-.5] + [-.44 + .88 * k / 18 for k in range(19)] + [.5]
+    haut = lambda x, z: .5 - (0 if abs(x) > .49 or abs(z) > .49 else .075 * (.5 + .5 * np.cos((z / .88 + .5) * 6 * np.pi)) + (.012 if abs(x) > .4 else 0))
+    for x in X:
+        for z in Z:
+            y = haut(x, z); g = (haut(x, z + .02) - haut(x, z - .02)) / .04 if abs(z) < .46 else 0; n = np.array([0, 1, -g]); P.append([x, y, z]); N.append(n / np.linalg.norm(n)); C.append(base * (.62 + .5 * (y - .425) / .075))
+    m = len(Z)
+    for a in range(len(X) - 1):
+        for b in range(m - 1): q = a * m + b; I += [q, q + 1, q + m + 1, q, q + m + 1, q + m]
+    for ax, s in ((0, 1), (0, -1), (2, 1), (2, -1), (1, -1)):
+        u, v = [k for k in range(3) if k != ax]; o = len(P); n = [0, 0, 0]; n[ax] = s
+        for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)): p = [0, 0, 0]; p[ax] = .5 * s; p[u] = a; p[v] = b; P.append(p); N.append(n); C.append(base * .95)
+        d = np.cross(np.array(P[o + 1]) - P[o], np.array(P[o + 2]) - P[o])[ax] * s > 0; I += [o, o + 1, o + 2, o, o + 2, o + 3] if d else [o, o + 2, o + 1, o, o + 3, o + 2]
+    return np.array(P, float), np.array(N, float), np.array(C).clip(0, 255), np.array(I)
+for nom, k in (('labour', np.array([1, 1, 1])), ('labour_mouille', np.array([.6, .56, .56]))):
+    P, N, C, I = labour(k); D['blocs'][nom] = {'p': b64(np.round(P * 32768 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'l': loin(P, C, I)}
+D['legumes'] = {}
+for cle, f in {'carotte': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_carrot', 'laitue': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_lettuce', 'tomate': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_tomato', 'oignon': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_onion', 'patate': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_potato', 'citrouille': 'KayKit Halloween Bits 1.0/Assets/gltf/pumpkin_orange'}.items():
+    P, N, C, I = modele(trouve(f + '.gltf')); m = np.abs(P).max() / .7; print(cle, P.min(0).round(2), P.max(0).round(2))
+    D['legumes'][cle] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/pickaxe.gltf')); print('pioche', P.min(0), P.max(0)); m = np.abs(P).max() / .7
 D['pioche'] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
@@ -44,5 +66,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche du Dungeon Pack, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche du Dungeon Pack, légumes de Restaurant Bits et Halloween Bits, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})

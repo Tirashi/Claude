@@ -31,9 +31,17 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Pioche « très lente, on ne la voit pas en entier » : le geste KayKit dure 1,9 s dont une longue pause. Geste `Frappe` resserré à 0,35 s, toujours joué jusqu'au bout ; le bloc prend le choc quand la pioche touche (1 à 4 coups selon la dureté, bloc entamé gardé 2 s).
 - **PC, diorama** : tout à la souris. Clic gauche casse, clic droit pose (glisser = ligne à la même hauteur), bloc fantôme sous la souris, molette = zoom, 1 à 9 = choisir, A / E ou molette enfoncée = tourner. **B = construction** : portée de 13 cases, R / G = étage fixe avec grille, Ctrl+Z annule, le héros continue de marcher. Commandes rappelées à l'écran. À essayer.
 
+### Potager (26/12, même lien)
+- Île agrandie à **64 × 64** (48 avant), avec une **plaine** plate à l'opposé de la montagne : départ, mare et petit potager déjà semé (6 légumes à trois âges). La grotte est dans le dos du héros.
+- **Houe** (faite main) puis **graines** (rangée de six au-dessus de la barre) ; mêmes gestes que la pose de blocs : bouton jaune, mode construction pour tracer un sillon, clic droit glissé sur PC. Graines illimitées pour l'essai.
+- Terre à 4 cases de l'eau au plus = humide (foncée) ; mûr en 45 s, trois fois plus long en terre sèche. **Temps d'essai**, à régler. L'eau coule : on peut creuser un canal.
+- Récolte d'un coup avec n'importe quoi en main ; la pioche touche la plante avant la terre. Panier affiché en haut.
+- **Légumes 3D du pack** (Restaurant Bits, Halloween Bits), feuillages, tuteur et fleurs faits par le code (`maquettes/blocs-potager.js`). Une plante n'est pas un bloc ; un seul appel de dessin par sorte et par âge.
+- Surbrillance « pas assez visible » → cadre épais blanc bordé de sombre, voile clair qui respire.
+
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
-- **Cultures en 3D plutôt qu'en sprites** : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
+- **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 ## À décider
-But du jeu, nom, multijoueur, cultures.
+But du jeu, nom, multijoueur ; cultures : durée, arrosage, à quoi servent les récoltes.
