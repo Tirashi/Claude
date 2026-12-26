@@ -84,7 +84,7 @@ if(window.FUSEE){
       toast('Recherche terminée : '+t.nom+'. '+t.don+'.','ok');sfx('ding');S.ver++;try{buildTools();updTools()}catch(e){}if(S.modal==='rch')ouvrir()}}
   step=(f=>function(dt){f(dt);if(!S.over)labStep(dt)})(step);
 
-  // ---- modèle 3D : le modèle Blender « laboratoire » (nb6.py, 23/12) ; le modèle écrit en code (touche M) reste en secours ----
+  // ---- modèle 3D : le modèle Blender « laboratoire » (nb6.py, 23/12) ; le modèle écrit en code reste en secours ----
   // la pile : Corps = rez-de-chaussée, un module (Phase2, Carrousel2, Verriere2) par étage au-dessus, le toit (Phase3…) posé sur le dernier
   const ETAGE=1.3;let verre=null;// hauteur d'un étage : LAB_E de nb6.py ; verre : matière partagée par tous les laboratoires
   if(typeof B3D_K!=='undefined'&&window.B3D&&B3D.sc&&B3D.sc.laboratoire)B3D_K.lab='laboratoire';

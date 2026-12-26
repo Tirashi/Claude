@@ -1002,7 +1002,7 @@ function R3D(){
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);
-  // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)
+  // rebuild : refait tous les bâtiments (passage entre modèles Blender et écrits en code, pour déboguer)
   function refaire(b){const o=BR.get(b.id);if(!o)return;uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}
   function rebuild(){for(const[id,o]of BR){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e))}BR.clear();firstSync=true;syncBuildings()}
   return{el,resize,pick,pickB,draw,AXE,cam,couper,project,camera,scene,world,BR,rebuild,refaire,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}

@@ -47,7 +47,7 @@ body.mnuO #tip,body.mnuO #gzt,body.mnuO #gis{display:none!important}
 
   function touches(){
     const g=[['Général',[['Ce menu · annuler','Échap'],['Pause','Espace'],['Vue plan (copier-coller)','Tab'],['Recettes','J'],['Débits','F'],['Énergie','N'],...(IL?[['Vents','U']]:[]),['Bilan','B'],
-        ['Pipette (reprendre la machine visée)','I'],['Modèles 3D Blender / simples','M'],['Mesures de performance','F9']]],
+        ['Pipette (reprendre la machine visée)','I'],['Mesures de performance','F9']]],
       ['Caméra',[['Avancer · reculer','Z / S / ↑ / ↓'],['Gauche · droite','Q / D / ← / →'],['Tourner','A / E'],['Tourner · incliner','clic droit + glisser'],
         ['Déplacer la vue','clic gauche + glisser'],['Zoom','molette / + / -']]],
       ['Construction',[['Pivoter (sens inverse avec Maj)','R / Maj + R'],['Poser','clic gauche'],['Poser en ligne','Maj + glisser'],['Tracer tapis et poteaux','glisser'],

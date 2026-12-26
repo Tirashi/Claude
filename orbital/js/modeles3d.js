@@ -208,9 +208,8 @@ if(window.B3D&&B3D.ok){
       p.pattes.forEach((n,k)=>n.rotation.z=Math.sin(r.ph*2+(k%2?Math.PI:0))*.42)});for(const p of this.bgP||[])if(p.R)p.R.rotation.z=p.ramp.rotation.z*1.55/1.75}}
   // plus de port : on retire le terminal du départ (la cale de débarquement est dessinée par r3d.js, buildCale)
   if(window.CALE)newGame=(f=>function(){f();const p=S.b.find(b=>b.k==='port');if(p){for(let j=0;j<p.fh;j++)for(let i=0;i<p.fw;i++){const c=cell(p.x+i,p.y+j);if(c)c.b=null}S.b.splice(S.b.indexOf(p),1);S.ver++}})(newGame);
-  // touche M : modèles Blender ou écrits en code (tous les bâtiments sont refaits)
-  addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){B3D.on=!B3D.on;
-    if(R3&&R3.rebuild)R3.rebuild();toast(B3D.on?'Modèles faits dans Blender':'Modèles écrits en code (les unités gardent les leurs)','ok')}})}
+  // 26/12 : la touche M (retour aux anciens modèles écrits en code) est retirée, on la touchait sans le vouloir ; pour déboguer : B3D.on=false;R3.rebuild()
+  }
 
 /* fonderie (23/12, n_fonderie de nb6.py) : l'animation suit la vraie production (b.t = avancement du lingot en cours) : coulée, avance de la chaîne
    d'un moule, lingots qui refroidissent ; la benne fait un voyage pour deux lingots ; minerai et lingots prennent la couleur de la recette.
