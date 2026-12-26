@@ -4828,7 +4828,77 @@ def n_cargo2():
     cyl(.13, .16, -1.34, .475, 0, N, 26, .008, 'tuyereC', 'x', r2=.15); cyl(.11, .012, -1.349, .475, 0, 'chaud', 22, 0, 'feuC', 'x'); sphere(.02, -.44, .675, 0, 'feu', 8, 6, 'baliseC')
 
 
+def _pans(secs, m, nom, bev=.008):
+    """coque à pans coupés : sections (x, demi-largeur, bas, haut, pan) reliées d'arrière en avant"""
+    import bmesh
+    from lib import _obj
+    bm = bmesh.new(); an = []
+    for (x, w, a, b, c) in secs: an.append([bm.verts.new(G(x, y, z)) for (y, z) in ((a, w - c), (a + c, w), (b - c, w), (b, w - c), (b, c - w), (b - c, -w), (a + c, -w), (a, c - w))])
+    for A, B in zip(an, an[1:]):
+        for i in range(8): bm.faces.new((A[i], A[(i + 1) % 8], B[(i + 1) % 8], B[i]))
+    bm.faces.new(an[0]); bm.faces.new(list(reversed(an[-1]))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _obj(bm, nom, m)
+    if bev: bevel(o, bev, 2, 20)
+    return o
+def n_cargo3():
+    """cargo des tours, troisième proposition (26/12) : un camion de l'espace. Cabine carrée à grand pare-brise devant, gros bloc moteur à deux tuyères derrière, et entre les deux une poutre
+       étroite : le conteneur pend dessous, tenu par deux étriers, et se voit d'en haut de chaque côté. Mêmes repères que `cargo` : pince à 0,71 au-dessus de l'origine, vide « Conteneur » """
+    C, N, A, O = 'coque', 'graphite', 'acierC', 'orange'
+    # cabine
+    _pans([(.55, .33, .07, .7, .06), (.9, .33, .07, .7, .06), (1.2, .28, .1, .44, .06), (1.34, .22, .16, .38, .05)], C, 'cabine')
+    _pans([(.5, .29, .1, .66, .05), (.56, .29, .1, .66, .05)], N, 'dosCabine', 0)
+    P = lambda t, q, e: (.9 + .3 * t + .655 * e, .7 - .26 * t + .755 * e, q * (.27 - .05 * t))
+    enveloppe([P(t, q, e) for t in (.1, .86) for q in (-.93, .93) for e in (-.01, .008)], 'vitre', 'pareBrise')
+    enveloppe([P(t, q, e) for t in (.06, .9) for q in (-.07, .07) for e in (-.015, .016)], N, 'montantPB')
+    for (a, b) in ((.04, .11), (.85, .92)): enveloppe([P(t, q, e) for t in (a, b) for q in (-1, 1) for e in (-.01, .016)], N, 'cadrePB')
+    box(.1, .03, .5, .87, .705, 0, N, .006, 'casquette')
+    for s in (-1, 1):
+        W = lambda x: .33 - max(0, x - .9) * .1667
+        for pan in (((.7, .43), (.7, .62), (.86, .62), (.888, .59), (.888, .43)), ((.912, .43), (.912, .565), (1.045, .43))):
+            enveloppe([(x, y, s * (W(x) + e)) for (x, y) in pan for e in (-.01, .007)], 'vitre', 'vitreCote')
+        for x0, x1 in ((.68, .9), (.9, 1.07)): enveloppe([(x, y, s * (W(x) + e)) for x in (x0, x1) for y in (.405, .428) for e in (-.01, .012)], N, 'appuiV')
+        box(.1, .07, .04, .74, .22, s * .335, N, .006, 'rcsC'); [cyl(.016, .012, q, .255, s * .356 - .006, A, 10, 0, 'buseC', 'z') for q in (.715, .765)]
+        box(.02, .05, .13, 1.336, .275, s * .125, N, .004, 'cadrePhare'); box(.02, .02, .11, 1.342, .29, s * .125, 'lampe', 0, 'phare')
+        sphere(.02, .6, .55, s * .335, 'feu' if s < 0 else 'cyan', 8, 6, 'feuPos')
+    _pans([(1.06, .31, .04, .16, .03), (1.24, .29, .06, .18, .03), (1.4, .2, .1, .2, .03)], N, 'parechoc'); box(.02, .03, .26, 1.4, .135, 0, O, .003, 'bandePC')
+    _pans([(.578, .337, .063, .707, .063), (.622, .337, .063, .707, .063)], 'bleu', 'bandeCab', 0)
+    cyl(.01, .2, .64, .7, -.2, N, 6, 0, 'antenne'); sphere(.018, .64, .91, -.2, 'feu', 8, 6, 'boutAnt')
+    # poutre : deux semelles, treillis, deux conduites (carburant et courant) de la cabine au moteur
+    box(1.27, .045, .15, -.035, .585, 0, N, .005, 'semelleH'); box(1.27, .04, .15, -.035, .315, 0, N, .005, 'semelleB')
+    X = [-.6 + k * .1925 for k in range(7)]
+    for k in range(6):
+        a, b = (.35, .59) if k % 2 == 0 else (.59, .35); poutre((X[k], a, 0), (X[k + 1], b, 0), .05, .035, C, 'treillis')
+    for z, m in ((.055, O), (-.055, 'bleu')): cyl(.018, 1.26, -.65, .375, z, m, 10, 0, 'conduiteP', 'x')
+    box(.27, .06, .2, 0, .63, 0, N, .015, 'socleP'); box(.12, .02, .12, 0, .69, 0, O, .005, 'anneauP')
+    # étriers qui tiennent le conteneur
+    for x in (-.36, .29):
+        box(.07, .045, .53, x, .305, 0, N, .005, 'traverse')
+        for s in (-1, 1): box(.066, .22, .03, x, .11, s * .24, N, .004, 'etrier'); box(.09, .035, .055, x, .1, s * .23, O, .004, 'piedE'); poutre((x, .34, s * .24), (x, .56, s * .05), .045, .035, N, 'jambe')
+    v = vide('Conteneur', 0, 0, 0); _lotM([box(1.07, .28, .42, -.035, .02, 0, 'creme', .01, 'caisse'), *[box(.03, .3, .44, q, .01, 0, N, 0, 'nervureCt') for q in (-.525, -.195, .125, .455)]], v, 'caisseC')
+    # bloc moteur
+    M = [(-1.3, .34, .17, .64, .08), (-1.14, .43, .07, .76, .09), (-.76, .43, .06, .76, .09), (-.61, .35, .06, .66, .07)]
+    _pans(M, C, 'blocMoteur')
+    _pans([(-.86, .438, .052, .768, .093), (-.8, .438, .052, .768, .093)], 'bleu', 'bandeM', 0); _pans([(-1.11, .435, .055, .765, .092), (-1.095, .435, .055, .765, .092)], N, 'jointM', 0)
+    box(.19, .025, .5, -.98, .755, 0, N, .005, 'radiateur')
+    for k in range(5): box(.02, .02, .46, -1.055 + k * .037, .775, 0, A, 0, 'lameR')
+    box(.06, .34, .36, -1.315, .24, 0, N, .01, 'platineT')
+    for s in (-1, 1):
+        z = s * .195; cyl(.12, .1, -1.42, .41, z, N, 26, 0, 'colT', 'x'); cyl(.185, .26, -1.66, .41, z, N, 28, .008, 'tuyere', 'x', r2=.125)
+        for x, r in ((-1.62, .19), (-1.53, .172)): tore(r, .013, x, .41, z, A, 26, 5, 'bagueT', 'x')
+        cyl(.165, .012, -1.668, .41, z, 'chaud', 24, 0, 'feuT', 'x'); cyl(.08, .012, -1.676, .41, z, 'lampe', 18, 0, 'coeurT', 'x')
+        # réservoir de flanc, sur deux berceaux
+        zr = s * .56; cyl(.115, .5, -1.2, .36, zr, C, 22, 0, 'reservoir', 'x')
+        for x in (-1.2, -.7): sphere(.115, x, .36, zr, C, 22, 10, 'fondR', (.5, 1, 1))
+        for x in (-1.09, -.85): cyl(.122, .035, x, .36, zr, O, 22, 0, 'sangle', 'x'); box(.05, .1, .14, x + .0175, .31, s * .455, N, .004, 'berceau')
+        # dérive basse et propulseurs d'orientation
+        enveloppe([(x, .7, s * z_) for x in (-.88, -1.24) for z_ in (.27, .31)] + [(x, .93, s * z_) for x in (-1.12, -1.36) for z_ in (.335, .36)], C, 'derive', .004)
+        enveloppe([(x, .905, s * z_) for x in (-1.08, -1.36) for z_ in (.323, .368)] + [(x, .955, s * z_) for x in (-1.13, -1.4) for z_ in (.333, .374)], O, 'boutDerive')
+        box(.09, .07, .04, -.7, .52, s * .405, N, .006, 'rcs')
+    sphere(.022, -.72, .765, 0, 'feu', 8, 6, 'baliseC')
+
+
 MODELES = {
+    'cargo3': (n_cargo3, dict(taille=1024, distance=.3, relief=True)),
     'cargo2': (n_cargo2, dict(taille=1024, distance=.3, relief=True)),
     'tourlog-bloc': (n_tourlog_bloc, dict(taille=1024)),
     'hangar': (n_hangar, dict(taille=2048, relief=True)), 'hangar2': (lambda: n_hangar(2), dict(taille=2048, relief=True)),
