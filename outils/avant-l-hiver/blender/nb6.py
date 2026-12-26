@@ -5153,7 +5153,53 @@ def n_drone_bloc():
     v = vide('TeteD', X, Y, 0); _lotM([sphere(.07, X, Y, 0, C, 10, 8, 'bouleT'), cyl(.03, .07, X, Y - .12, 0, N, 8, 0, 'buse', r2=.045), cyl(.024, .012, X, Y - .13, 0, 'bleuVif', 8, 0, 'lentille')], v, 'teteD')
 
 
+# drone, proposition B : turbines (z, rayon intérieur, hauteur de l'axe), épaule du bras, coude, tête
+DB6 = dict(z=.57, r=.235, y=.56, ep=(.2, .73), co=(.5, .86), te=(.62, .6))
+def _perce(o):
+    """retire les deux disques que tour() pose aux extrémités : un profil fermé donne alors un vrai anneau"""
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context='FACES_ONLY')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
+def n_drone2_bloc():
+    """drone de construction, proposition B, ébauche : un portique volant. Deux flancs-patins et un toit forment un U retourné -> la caisse y entre par l'arrière, deux mâchoires la prennent sous le couvercle
+       -> deux grosses turbines, une de chaque côté, basculent vers l'avant pour voler -> au chantier, le bras replié sur le toit se déplie et sa tête bâtit la pièce au rayon bleu.
+       Origine au sol, nez vers +x. Vides : NacelleD0-1 (basculent autour de z), Helice0-1 (dans les nacelles), MachD0-1 (glissent en z), BrasD (autour de z, à l'épaule), BuseD (bout de la tête), CaisseD"""
+    PAL.update(bleuVif=('#1f8fff', .4, 0, '#0a63d8', .8))
+    C, N, A, O, J = 'coque', 'graphite', 'acierC', 'orange', 'jaune'; Z, r, Y = DB6['z'], DB6['r'], DB6['y']
+    # toit du portique : dessous sombre, coque à avant incliné, liseré, batterie à l'arrière avec son voyant
+    box(.58, .05, .485, -.02, .45, 0, N, .008, 'plafondD')
+    enveloppe([(x, y, q * z) for (x, y, z) in ((-.33, .49, .255), (-.33, .62, .255), (-.29, .67, .2), (.16, .67, .2), (.22, .62, .255), (.33, .49, .255), (.3, .55, .22)) for q in (-1, 1)], C, 'coqueD', .012)
+    box(.56, .024, .522, -.035, .515, 0, O, .004, 'lisereD'); box(.24, .1, .3, -.2, .655, 0, N, .015, 'batterie'); box(.035, .012, .2, -.2, .752, 0, 'bleuVif', 0, 'voyantB')
+    for q in (-1, 1): box(.02, .04, .08, -.332, .56, q * .16, 'feu', 0, 'feuAR'); box(.1, .012, .09, .06, .667, q * .13, J, 0, 'aplatD')
+    # flancs-patins : la caisse passe entre les deux
+    for q in (-1, 1):
+        enveloppe([(x, y, q * z) for (x, y) in ((-.24, .485), (.2, .485), (-.19, .12), (.15, .12)) for z in (.215, .25)], C, 'flancD', .008)
+        box(.42, .035, .05, -.02, .09, q * .2325, N, .006, 'basFlanc'); box(.56, .035, .07, -.02, .0, q * .2325, N, .01, 'patinD')
+        for x in (-.18, .14): box(.05, .07, .035, x, .03, q * .2325, O, 0, 'piedD')
+        cyl(.05, .07, 0, Y, .24 if q > 0 else -.31, N, 10, 0, 'pivotT', 'z')
+    # turbines : carène épaisse, trois montants, moyeu, hélice à trois pales
+    for i, q in enumerate((1, -1)):
+        z = q * Z; v = vide('NacelleD%d' % i, 0, Y, z)
+        P = [(r, Y - .07), (r + .035, Y - .085), (r + .05, Y - .03), (r + .05, Y + .05), (r + .025, Y + .08), (r, Y + .06), (r, Y - .07)]
+        L = [_perce(tour(P, 0, 0, z, C, 20, 'careneT'))]; L += [cyl(.045, .11, 0, Y - .06, z, N, 8, .008, 'moyeuT')]
+        for k in range(3): t = 2 * math.pi * k / 3 + (0 if q > 0 else math.pi) + math.pi / 2; L.append(poutre((math.cos(t) * .03, Y - .03, z + math.sin(t) * .03), (math.cos(t) * (r + .012), Y - .03, z + math.sin(t) * (r + .012)), .03, .022, N, 'montantT'))
+        L.append(tore(r + .05, .012, 0, Y + .01, z, J, 20, 4, 'cercleT')); _lotM(L, v, 'nacelleT')
+        h = vide('Helice%d' % i, 0, Y + .035, z); H = [cyl(.03, .035, 0, Y + .02, z, A, 8, 0, 'moyeuH')]
+        for k in range(3): t = 2 * math.pi * k / 3; H.append(box(r - .035, .008, .06, math.cos(t) * (r / 2 + .005), Y + .033, z + math.sin(t) * (r / 2 + .005), N, 0, 'pale', -t))
+        _lotM(H, h, 'helice'); enfant(h, v)
+    # mâchoires sous le rebord du couvercle, caisse
+    for i, q in enumerate((1, -1)):
+        v = vide('MachD%d' % i, 0, .29, q * .2); _lotM([box(.2, .024, .055, 0, .2965, q * .1845, O, 0, 'machoire')], v, 'machD')
+    v = vide('CaisseD', 0, .05, 0); y = .07; _lotM([box(.35, .26, .31, 0, y, 0, J, 0, 'caisseD'), box(.37, .045, .33, 0, y + .255, 0, N, 0, 'couvercleD')], v, 'caisseD')
+    # bras d'impression : épaule sur le toit, deux segments, tête et buse
+    (ex, ey), (cx, cy), (tx, ty) = DB6['ep'], DB6['co'], DB6['te']; box(.12, .07, .14, ex, .665, 0, N, .01, 'socleB')
+    v = vide('BrasD', ex, ey, 0)
+    _lotM([cyl(.05, .13, ex, ey, -.065, O, 10, 0, 'epaule', 'z'), poutre((ex, ey, 0), (cx, cy, 0), .055, .07, C, 'brasH'), cyl(.04, .1, cx, cy, -.05, N, 10, 0, 'coude', 'z'), poutre((cx, cy, 0), (tx, ty + .05, 0), .045, .055, C, 'avantBras'),
+           sphere(.065, tx, ty, 0, N, 10, 8, 'teteI'), cyl(.03, .06, tx, ty - .105, 0, A, 8, 0, 'buse', r2=.045), cyl(.024, .012, tx, ty - .115, 0, 'bleuVif', 8, 0, 'lentille')], v, 'brasD')
+    b = vide('BuseD', tx, ty - .12, 0); enfant(b, v)
+
+
 MODELES = {
+    'drone2-bloc': (n_drone2_bloc, dict(taille=512, distance=.3)),
     'drone-bloc': (n_drone_bloc, dict(taille=512, distance=.3)),
     'poteau': (n_poteau, dict(taille=1024, relief=True)), 'pylone': (n_pylone, dict(taille=1024, relief=True)),
     'poteau-bloc': (n_poteau_bloc, dict(taille=512)), 'pylone-bloc': (n_pylone_bloc, dict(taille=512)),
