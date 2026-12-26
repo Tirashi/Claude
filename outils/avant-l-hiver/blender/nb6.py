@@ -5356,11 +5356,36 @@ def n_separateur_bloc():
     cyl(.462, .03, 0, y - .034, 0, O, 24, 0, 'couronneS')
     v = vide('PlateauS', 0, 0, 0); L = [cyl(.42, .035, 0, y - .03, 0, N, 20, 0, 'disqueS')]
     for k in range(5): x = (k - 2) * .145; L.append(cyl(.022, .54 if abs(k - 2) < 2 else .5, x, y - .008, -.27 if abs(k - 2) < 2 else -.25, A, 6, 0, 'rouleauS', 'z'))
-    for q in (-1, 1): L.append(box(.4, .075, .045, 0, y, q * .335, O, 0, 'guideS'))
+    for q in (-1, 1): L.append(box(.46, .012, .06, 0, y - .006, q * .325, O, 0, 'guideS'))
     _lotM(L, v, 'plateau')
 
 
+def _fleche(x0, x1, w, y, m, nom):
+    """grosse flèche à plat vers +x : tige et pointe d'un seul tenant"""
+    xm = x1 - w * .95; t = w * .36
+    prisme([(x0, -t), (xm, -t), (xm, -w), (x1, 0), (xm, w), (xm, t), (x0, t)], y - .02, y, m, nom, 0, 'y')
+def n_fusionneur2_bloc():
+    """proposition B, la table à billes : les marchandises glissent dans tous les sens ; deux grosses roues vertes, debout aux coins de la sortie (+x), guident ce qui vient des côtés ; flèche blanche"""
+    _croix(); V, A = 'vert', 'acierC'; y = .778
+    box(.86, .02, .86, 0, y - .028, 0, 'graphite', 0, 'tableB')
+    for q in (-1, 1): cyl(.135, .2, .405, .755, q * .405, V, 16, .015, 'roueB'); cyl(.075, .02, .405, .955, q * .405, 'coque', 10, 0, 'moyeuB'); cyl(.05, .1, .405, .66, q * .405, A, 8, 0, 'axeB')
+    _fleche(-.12, .33, .19, y, 'coque', 'flecheB')
+    for i in range(5):
+        for k in range(5):
+            x, z = -.36 + i * .15, -.32 + k * .16
+            if x > -.15 and abs(z) < .2 or x > .2 and abs(z) > .1: continue
+            cyl(.034, .016, x, y - .012, z, A, 6, 0, 'bille', r2=.016)
+def n_fusionneur3_bloc():
+    """proposition C, le jumeau du séparateur : un plateau rond fixe cerclé de vert, trois voies blanches qui n'en font qu'une"""
+    _croix(); y = .778
+    cyl(.462, .03, 0, y - .036, 0, 'vert', 24, 0, 'couronneC'); cyl(.395, .03, 0, y - .032, 0, 'graphite', 20, 0, 'disqueC')
+    _fleche(-.36, .38, .2, y + .004, 'coque', 'flecheC')
+    for q in (-1, 1): poutre((-.2, y - .006, q * .3), (.08, y - .006, q * .03), .12, .016, 'coque', 'voieC')
+
+
 MODELES = {
+    'fusionneur2-bloc': (n_fusionneur2_bloc, dict(taille=512, distance=.3)),
+    'fusionneur3-bloc': (n_fusionneur3_bloc, dict(taille=512, distance=.3)),
     'fusionneur-bloc': (n_fusionneur_bloc, dict(taille=512, distance=.3)),
     'separateur-bloc': (n_separateur_bloc, dict(taille=512, distance=.3)),
     'tapis': (n_tapis, dict(taille=512, distance=.3, relief=True)),
