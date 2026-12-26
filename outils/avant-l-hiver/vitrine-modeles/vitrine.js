@@ -3,9 +3,11 @@
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
   {id:'avalider',nom:'À vérifier',l:[// attendent l'avis de l'utilisateur : les y mettre dès l'ébauche (<id>-bloc), les passer dans « Validés » quand il dit oui. 5e champ : quoi regarder
-    ['tapis','Tapis et virage','—','Détaillé le 26/12 et mis dans le jeu. Le moteur orange de l\'arrivée entraîne le tambour par la chaîne sous carter ; le tambour tire la bande, qui revient par-dessous. Des rouleaux la portent (bouts d\'axe sur les flancs), les vis de tension règlent le tambour. La vitrine montre tour à tour les trois niveaux.',['les flancs : bouts d\'axe des rouleaux et plaques de raccord','le bout d\'arrivée : moteur, carter, vis de tension, bandes jaunes','les trois niveaux, toutes les 8 secondes : chevrons beiges, bleus, rouges doubles']],
+    ['fusionneur-bloc','Fusionneur','1 × 1','Ébauche du 26/12. Trois tapis entrent, un seul sort. La bande file vers la sortie, des rouleaux amènent ce qui vient des côtés, et chaque entrée passe à son tour. Le portique vert marque la sortie ; sur son toit, trois voies n\'en font qu\'une.',['le portique vert : la sortie se repère-t-elle de loin ?','le dessin blanc du toit, vu de dessus','les marchandises, visibles du début à la fin']],
+    ['separateur-bloc','Séparateur','1 × 1','Ébauche du 26/12. Un tapis entre, trois sortent. Un plateau tournant reçoit chaque marchandise, pivote vers la sortie dont c\'est le tour, puis se remet en place.',['le plateau cerclé d\'orange, bien différent du fusionneur','le mouvement : chaque sortie à son tour','les coins, qui prolongent les bords des tapis']],
   ]},
   {id:'valides',nom:'Validés',l:[// refaits avec la méthode des modèles et acceptés, du plus récent au plus ancien
+    ['tapis','Tapis et virage','—','Détaillé le 26/12 et mis dans le jeu. Le moteur orange de l\'arrivée entraîne le tambour par la chaîne sous carter ; le tambour tire la bande, qui revient par-dessous. Des rouleaux la portent (bouts d\'axe sur les flancs), les vis de tension règlent le tambour. La vitrine montre tour à tour les trois niveaux.'],
     ['drone','Drone de construction','—','Détaillé le 26/12 et dans le jeu. Il prend la caisse du hangar entre deux doigts, sous le rebord du couvercle, puis la garde jusqu\'au chantier. La tête sous son nez y bâtit la pièce au rayon bleu. Un voyage sur deux, il coupe un arbre et rapporte trois rondins dans la même pince. De retour sur son aire, sa batterie se remplit.'],
     ['poteau','Poteau électrique','1 × 1','Détaillé le 26/12 et dans le jeu. Un mât clair, une traverse et deux isolateurs, un par câble. Le courant descend dans le transformateur à anneau bleu, qui alimente les machines autour. Trois poteaux sont montrés en ligne, câbles tendus.'],
     ['pylone','Pylône haute tension','1 × 1','Détaillé le 26/12 et dans le jeu. Deux jambes qui se rejoignent, une grande console et deux chaînes d\'isolateurs, là où les câbles s\'accrochent. Même transformateur à anneau bleu que le poteau, en plus gros. Balise rouge en haut.'],
@@ -163,6 +165,23 @@ let cat=Math.max(0,CATS.findIndex(c=>c.l.length)),idx=0,ens=false,soir=false,cou
     async prep(o,ok){const cs=await Promise.all(this.RES.map(r=>this.tx[r]?null:charge('r-'+r).catch(()=>null)));if(!ok())return null;this.RES.forEach((r,i)=>{if(cs[i])this.tx[r]=this.photo(cs[i])});
       const m=new T.Mesh(new T.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}));m.position.y=2.03;o.add(m);let j=null;o.traverse(n=>{if(n.name==='JaugeS')j=n});return{m,j}},
     pose(V,t){const n=Math.floor(t/12),u=t-n*12,f=Math.max(0,Math.min(1,u<6?u/5.5:(12-u)/5.5)),x=this.tx[this.RES[((n%3)+3)%3]];V.j.scale.x=Math.max(.001,f);V.m.visible=!!x&&f>.01;if(x&&V.m.material.map!==x){V.m.material.map=x;V.m.material.needsUpdate=true}}};
+  // fusionneur et séparateur : la pièce au milieu de quatre bouts de tapis de deux cases ; une marchandise toutes les P secondes, chaque voie à son tour
+  const NOEUD={P:1.2,V:1.5,DIR:[[1,0],[0,1],[0,-1]],// tout droit, à droite, à gauche
+    prep(o,fus,ok){const V={it:[],fus,tx:TAPIS.bande('rgba(235,185,70,.75)')};o.traverse(q=>{if(q.name==='PlateauS')V.pl=q});const m=new T.MeshStandardMaterial({map:V.tx,roughness:.85});V.tx.anisotropy=8;
+      const bande=(L,x,z,ry)=>{const g=new T.BoxGeometry(L,.02,.76),u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)+L/2,p.getZ(i)/.76+.5);const b=new T.Mesh(g,m);b.position.set(x,.765,z);b.rotation.y=ry;b.castShadow=b.receiveShadow=true;o.add(b)};
+      const R=Math.PI/2,br=fus?[[-1.5,0,0],[0,-1.5,-R],[0,1.5,R],[1.5,0,0]]:[[-1.5,0,0],[1.5,0,0],[0,1.5,-R],[0,-1.5,R]];for(const[x,z,ry]of br)bande(2,x,z,ry);if(fus)bande(.98,0,0,0);
+      Promise.all(['tapis','tapis-pied','r-lcuivre','r-plaque','r-moteur'].map(charge)).then(([d,p,...Q])=>{if(!ok())return;const met=(q,x,z,ry)=>{const c=q.clone(true);c.position.set(x,0,z);c.rotation.y=ry;o.add(c)};
+        for(const[x,z,ry]of br){const a=Math.sign(x),b=Math.sign(z);for(const k of[1,2])met(d,a*k,b*k,ry);met(p,a*2,b*2,ry)}
+        for(let i=0;i<6;i++){const c=Q[i%3].clone(true),w=new T.Group(),bx=new T.Box3().setFromObject(c),z=bx.getSize(new T.Vector3()),k=.46/Math.max(z.x,z.y,z.z),m0=bx.getCenter(new T.Vector3());c.scale.multiplyScalar(k);c.position.set(-m0.x*k,-bx.min.y*k,-m0.z*k);w.add(c);o.add(w);V.it.push(w)}
+        courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);O.dist*=.8;O.cd=O.dist;O.min=O.dist*.15;ombres(bb)});return V},
+    // place d'une marchandise s cases après son départ (2,5 cases jusqu'au centre), pour la voie dv
+    lieu(fus,s,dv){const E=[[-1,0],[0,-1],[0,1]][dv],D=this.DIR[dv];if(!fus){if(s<2.5)return[s-2.5,0,0];const q=s-2.5;return[D[0]*q,D[1]*q,null]}
+      if(s<2)return[E[0]*(2.5-s),E[1]*(2.5-s),[0,-1,1][dv]*Math.PI/2];const n=dv?Math.PI/4:1;if(s<2+n){if(!dv)return[s-2.5,0,0];const a=(s-2)*2,g=dv===1?-1:1;return[.5-.5*Math.cos(a),g*(.5-.5*Math.sin(a)),g*(Math.PI/2-a)]}return[.5+s-2-n,0,0]},
+    pose(V,t){V.tx.offset.x=-(t*this.V)%1;const P=this.P,n0=Math.floor(t/P),lisse=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},an=[0,-Math.PI/2,Math.PI/2];
+      // au centre, le plateau tourne en .3 s avec la marchandise, la laisse partir, puis revient
+      const tc=2.5/this.V,tr=.3;if(V.pl){const c=t-tc,n=Math.floor(c/P),u=c-n*P,k=((n%3)+3)%3;V.pl.rotation.y=an[k]*(lisse(u/tr)-lisse((u-.72)/.3))}
+      V.it.forEach((w,j)=>{const n=n0-j;const i=((n%3)+3)%3,u=t-n*P;w=V.it[((n%6)+6)%6];let s=u*this.V,a=0;if(!V.fus){if(u>tc)s=u<tc+tr?2.5:2.5+(u-tc-tr)*this.V;}
+        const fin=V.fus?4.45+(i?Math.PI/4-1:0)+.0:4.95,q=this.lieu(V.fus,s,i);a=V.fus?q[2]:an[i]*lisse((u-tc)/tr);w.position.set(q[0],.778,q[1]);w.rotation.y=a;w.scale.setScalar(Math.max(.001,Math.min(1,s*4,(fin-s)*4)))})}};
   // tapis : une ligne de onze cases en S, faite des quatre pièces ; la bande est un seul ruban fermé qui défile, les marchandises suivent l'axe
   const TAPIS={L:[4,Math.PI/4,1,Math.PI/4,4],tot:9+Math.PI/2,
     axe(s){const q=Math.PI/4,L=this.L;let a;if(s<L[0])return[-3.5+s,-1,1,0];s-=L[0];if(s<q){a=s*2;return[.5+.5*Math.sin(a),-.5-.5*Math.cos(a),Math.cos(a),Math.sin(a)]}s-=q;if(s<1)return[1,-.5+s,0,1];s-=1;
@@ -275,6 +294,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     let VT=null;if(ids[i]==='tourlog')Promise.all([charge('cargo'),charge('cargo')]).then(cs=>{if(!cs[0]||!cs[1]||tok!==jeton)return;if(!VT)VT=TOUR.prep(o);[0,1].forEach(n=>{const k=cs[n].clone(true),K=VT['cargo'+n]={o:k,c:null};k.position.set(-30,3.55,0);k.traverse(q=>{if(q.name==='Conteneur')K.c=q});
       for(const g of[k,VT['ContT'+n]])g.traverse(m=>{if(m.isMesh&&/creme/i.test(m.material.name||'')){m.material=m.material.clone();m.material.color.set('#c4743e').convertSRGBToLinear()}});o.add(k)})}).catch(()=>{});
     boites.push(new T.Box3().setFromObject(o));
+    if(/^(fusionneur|separateur)(-bloc)?$/.test(ids[i])&&!ens&&(/bloc/.test(ids[i])))ANIM.push(['noeud',o,NOEUD.prep(o,ids[i][0]==='f',()=>tok===jeton)]);
     if(ids[i]==='tapis'&&!ens)ANIM.push(['tapis',o,TAPIS.prep(o,()=>tok===jeton)]);
     if(/^drone(2?-bloc)?$/.test(ids[i])&&!ens){const V=DRO.prep(o,()=>tok===jeton);ANIM.push(['drone',o,V])}
     const labo=[];o.traverse(n=>{if(n.name==='Foret')ANIM.push(['spinY',n,4]);if(n.name==='Vis')ANIM.push(['spinY',n,7]);if(n.name==='Lame')ANIM.push(['spinZ',n,14]);if(n.name==='Rotor')ANIM.push(['spinX',n,1.6]);if(n.name==='TeteE')ANIM.push(['girouette',n]);if(n.name==='GrueF')ANIM.push(['foret',n,FORET.prep(o)]);if(n.name==='TranslH')ANIM.push(['hangar',n,HANGAR.prep(o)]);if(n.name==='JaugeS')STOCK.prep(o,()=>tok===jeton).then(v=>{if(v&&tok===jeton)ANIM.push(['stockS',n,v])});if(n.name==='JaugeT')ANIM.push(['tourL',n,VT||(VT=TOUR.prep(o))]);if(n.name==='TamisP')ANIM.push(['spinZ',n,.7]);if(/^ArbreP\d$/.test(n.name))ANIM.push(['spinY',n,9]);if(n.name==='Turbine')ANIM.push(['spinX',n,6]);if(n.name==='Grimpeur'){const C=[],K=[],E=[];o.traverse(q=>{const m=/^(Chariot|Caisse)(\d)$/.exec(q.name);if(m)(m[1]==='Chariot'?C:K)[+m[2]]=q});[...C,...K].forEach(q=>q.userData.p0=q.position.clone());n.userData.y0=n.position.y;
@@ -424,7 +444,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
       for(const k of['SkipU','EtrierU'])V[k].position.y=p(k,'y')+h;V.SkipU.rotation.z=-1.95*bas;V.ChargeU.visible=u<2.6||u>5.6;
       V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;V.MU.forEach((o,i)=>MINES.TRAJ(o,MINES.TU,(tt+i+1)%6));
       MINES.TRAJ(V.RebutU,MINES.TR,u);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(ss(2.79,3.15)-ss(3.25,3.8))}
-    else if(a==='hangar')HANGAR.pose(v,tt);else if(a==='tourL')TOUR.pose(v,tt);else if(a==='stockS')STOCK.pose(v,tt);else if(a==='drone')DRO.pose(v,tt,dt);else if(a==='tapis')TAPIS.pose(v,tt);
+    else if(a==='hangar')HANGAR.pose(v,tt);else if(a==='tourL')TOUR.pose(v,tt);else if(a==='stockS')STOCK.pose(v,tt);else if(a==='drone')DRO.pose(v,tt,dt);else if(a==='tapis')TAPIS.pose(v,tt);else if(a==='noeud')NOEUD.pose(v,tt);
     else if(a==='foret'){FORET.pose(v,tt);v.LameF.rotation.x-=dt*14}
     else if(a==='roueT'){const V=v;V.RoueT.rotation.z=tt*.7;V.TambourM.rotation.z=-tt*1.1;V.GT.forEach((o,i)=>MINES.TRAJ(o,MINES.TG,(tt+i*1.6)%6.4));V.ST.forEach((o,i)=>MINES.TRAJ(o,MINES.TS,(tt+i*1.6+.8)%6.4))}
     else if(a==='girouette')n.rotation.y=.45*Math.sin(tt*.25)+.12*Math.sin(tt*.7);// tête d'éolienne : cherche le vent

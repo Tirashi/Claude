@@ -5330,7 +5330,39 @@ def n_tapis_bout(moteur=False):
         a, b = (.06, .42), (x, ya); enveloppe([(c[0] + .062 * math.cos(t), c[1] + .062 * math.sin(t), z) for c in (a, b) for t in [k * math.pi / 4 for k in range(8)] for z in (.22, .27)], N, 'carterT')
 
 
+# ---------------------------------------------------------------- fusionneur et séparateur (26/12) : une case, ouverts, dans la ligne des tapis (mêmes rails, même hauteur TP6)
+def _croix():
+    """châssis à quatre ouvertures : un rail en quart de rond à chaque coin (il prolonge ceux des tapis voisins), caisson, quatre pieds fins"""
+    y = .78; N = 'graphite'
+    for cx in (-.5, .5):
+        for cz in (-.5, .5):
+            C = [(cx - math.copysign(.07 * math.sin(a), cx), cz - math.copysign(.07 * math.cos(a), cz), -math.copysign(math.sin(a), cx), -math.copysign(math.cos(a), cz)) for a in [i / 3 * math.pi / 2 for i in range(4)]]
+            _oriente(_balaye([(-.035, y - .04), (-.035, y - .2), (.035, y - .2), (.035, y - .06)], C, N, 'longeronC'), C, y - .12)
+            _oriente(_balaye([(-.035, y - .045), (-.045, y - .045), (-.045, y + .035), (.015, y + .035), (.045, y + .005), (.045, y - .06)], C, 'coque', 'rebordC'), C, y - .01)
+            poutre((cx * .72, y - .2, cz * .72), (cx * .8, .03, cz * .8), .07, .07, N, 'jambeC'); box(.15, .035, .15, cx * .8, 0, cz * .8, 'coqueF', 0, 'semelleC')
+    box(1., .16, .8, 0, y - .185, 0, N, 0, 'caissonX'); box(.8, .16, 1., 0, y - .1865, 0, N, 0, 'caissonZ')
+def n_fusionneur_bloc():
+    """trois entrées, une sortie (+x) : la bande file vers la sortie (posée par le jeu), des rouleaux amènent les deux côtés, portique vert au-dessus de la sortie avec son plan : trois voies qui n'en font qu'une"""
+    _croix(); V, A = 'vert', 'acierC'
+    for q in (-1, 1):
+        for z in (.41, .475): cyl(.03, .72, -.36, .747, q * z, A, 6, 0, 'rouleauF', 'x')
+        box(.1, .66, .1, .45, .78, q * .45, V, .012, 'montantF'); poutre((.44, 1.16, q * .45), (.2, 1.44, q * .45), .06, .06, V, 'consoleF')
+    box(.46, .09, 1., .27, 1.42, 0, V, .02, 'linteauF')
+    h = 1.512
+    for k, (a, b) in enumerate((((.09, 0), (.43, 0)), ((.09, -.36), (.25, -.02)), ((.09, .36), (.25, .02)), ((.33, -.13), (.455, .005)), ((.33, .13), (.455, -.005)))): poutre((a[0], h, a[1]), (b[0], h, b[1]), .05, .014 + .003 * k, 'coque', 'voieF')
+def n_separateur_bloc():
+    """une entrée (-x), trois sorties : un plateau tournant à rouleaux, cerclé d'orange. Vide PlateauS : le bout de voie qui pivote vers la sortie choisie"""
+    _croix(); O, A, N = 'orange', 'acierC', 'graphite'; y = .775
+    cyl(.462, .03, 0, y - .034, 0, O, 24, 0, 'couronneS')
+    v = vide('PlateauS', 0, 0, 0); L = [cyl(.42, .035, 0, y - .03, 0, N, 20, 0, 'disqueS')]
+    for k in range(5): x = (k - 2) * .145; L.append(cyl(.022, .54 if abs(k - 2) < 2 else .5, x, y - .008, -.27 if abs(k - 2) < 2 else -.25, A, 6, 0, 'rouleauS', 'z'))
+    for q in (-1, 1): L.append(box(.4, .075, .045, 0, y, q * .335, O, 0, 'guideS'))
+    _lotM(L, v, 'plateau')
+
+
 MODELES = {
+    'fusionneur-bloc': (n_fusionneur_bloc, dict(taille=512, distance=.3)),
+    'separateur-bloc': (n_separateur_bloc, dict(taille=512, distance=.3)),
     'tapis': (n_tapis, dict(taille=512, distance=.3, relief=True)),
     'tapis-virage': (n_tapis_virage, dict(taille=512, distance=.3, relief=True)),
     'tapis-pied': (n_tapis_pied, dict(taille=512, distance=.3, relief=True)),
