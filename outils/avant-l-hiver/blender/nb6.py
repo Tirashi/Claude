@@ -5118,7 +5118,43 @@ def n_pylone():
     for y in (5.6, 6.2): cyl(.125 - .05 * (y - J + .1) / 2.6 + .005, .025, 0, y, 0, N, 8, 0, 'viroleC', lisse=False)
 
 
+# drone de construction : moteurs en (±m, ±m), rayon des hélices, hauteur du plan des hélices ; ventre ; tête d'impression (x, y)
+DR6 = dict(m=.41, r=.225, yh=.66, yv=.45, tx=.4, ty=.47)
+def n_drone_bloc():
+    """drone de construction, ébauche. Posé sur ses quatre longues jambes, il enjambe la caisse sortie du monte-charge -> deux doigts la serrent sous son ventre -> il l'emporte au chantier
+       -> la tête d'impression, sous le nez, bâtit la pièce au rayon bleu -> il revient se recharger. Il coupe aussi les arbres au rayon et rapporte les rondins dans la même pince.
+       Origine au sol, nez vers +x. Vides : Helice0-3, DoigtD0-1 (s'ouvrent en tournant autour de x), TeteD, CaisseD"""
+    PAL.update(bleuVif=('#1f8fff', .4, 0, '#0a63d8', .8))
+    C, N, A, O, J = 'coque', 'graphite', 'acierC', 'orange', 'jaune'; m, r, yh, yv = DR6['m'], DR6['r'], DR6['yh'], DR6['yv']
+    # coque : dessous sombre, corps clair à nez biseauté, liseré orange, batterie sur le dos avec son voyant
+    box(.5, .06, .3, -.03, yv, 0, N, .01, 'dessousD')
+    enveloppe([(x, y, q * z) for (x, y, z) in ((-.3, yv + .05, .16), (-.3, .62, .16), (-.26, .67, .13), (.2, .67, .13), (.24, .62, .16), (.24, yv + .05, .16), (.36, yv + .07, .1), (.34, .58, .1)) for q in (-1, 1)], C, 'coqueD', .012)
+    box(.46, .025, .335, -.04, .53, 0, O, .004, 'lisereD'); box(.3, .07, .2, -.09, .66, 0, N, .015, 'batterie'); box(.18, .012, .035, -.09, .728, 0, 'bleuVif', 0, 'voyantB')
+    box(.1, .012, .2, .13, .667, 0, J, 0, 'aplatD')
+    for q in (-1, 1): box(.02, .035, .05, -.302, .57, q * .09, 'feu', 0, 'feuAR'); box(.02, .035, .05, .345, .55, q * .055, 'lampe', 0, 'phareD')
+    # quatre bras : moteur au bout, anneau de protection, hélice, jambe
+    for i, (a, b) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
+        x, z = a * m, b * m
+        poutre((a * .17, .59, b * .12), (x, .59, z), .06, .045, N, 'brasD'); cyl(.05, .1, x, .545, z, N, 8, .006, 'moteurD')
+        tore(r + .02, .016, x, yh, z, J if a > 0 else C, 14, 4, 'anneauH')
+        for k in range(2): t = math.atan2(b, a) + (k - .5) * 1.9; poutre((x + math.cos(t) * .04, .61, z + math.sin(t) * .04), (x + math.cos(t) * (r + .02), yh, z + math.sin(t) * (r + .02)), .016, .016, N, 'rayonH')
+        v = vide('Helice%d' % i, x, yh, z); _lotM([cyl(.022, .06, x, yh - .012, z, N, 6, 0, 'moyeuH')] + [box(2 * r - .02, .008, .042, x, yh + .026, z, N, 0, 'pale', math.pi / 4)], v, 'helice')
+        poutre((x, .55, z), (a * (m - .05), .04, b * (m - .05)), .032, .032, N, 'jambeD'); cyl(.045, .04, a * (m - .05), 0, b * (m - .05), O, 8, 0, 'piedD')
+    # pince : platine sous le ventre, deux doigts à crochet
+    box(.26, .05, .2, 0, yv - .045, 0, A, .008, 'platineP')
+    for i, q in enumerate((1, -1)):
+        v = vide('DoigtD%d' % i, 0, yv - .03, q * .125)
+        _lotM([poutre((0, yv - .025, q * .085), (0, yv - .06, q * .2), .16, .025, N, 'doigtH'), box(.16, .11, .022, 0, yv - .16, q * .2, N, 0, 'doigtB'), box(.16, .024, .055, 0, yv - .1525, q * .1845, O, 0, 'crochet')], v, 'doigtD')
+    # charges : la caisse du hangar, ou trois rondins
+    v = vide('CaisseD', 0, .05, 0); y = .07
+    _lotM([box(.35, .26, .31, 0, y, 0, J, 0, 'caisseD'), box(.37, .045, .33, 0, y + .255, 0, N, 0, 'couvercleD')], v, 'caisseD')
+    # tête d'impression sous le nez : fourche, boule, buse bleue vers le bas
+    X, Y = DR6['tx'], DR6['ty']; box(.12, .04, .1, X - .07, Y + .055, 0, N, .006, 'fourche')
+    v = vide('TeteD', X, Y, 0); _lotM([sphere(.07, X, Y, 0, C, 10, 8, 'bouleT'), cyl(.03, .07, X, Y - .12, 0, N, 8, 0, 'buse', r2=.045), cyl(.024, .012, X, Y - .13, 0, 'bleuVif', 8, 0, 'lentille')], v, 'teteD')
+
+
 MODELES = {
+    'drone-bloc': (n_drone_bloc, dict(taille=512, distance=.3)),
     'poteau': (n_poteau, dict(taille=1024, relief=True)), 'pylone': (n_pylone, dict(taille=1024, relief=True)),
     'poteau-bloc': (n_poteau_bloc, dict(taille=512)), 'pylone-bloc': (n_pylone_bloc, dict(taille=512)),
     'stockage': (n_stockage, dict(taille=2048, relief=True)),
