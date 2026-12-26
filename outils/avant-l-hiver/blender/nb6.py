@@ -5248,7 +5248,58 @@ def n_drone2_bloc():
     b = vide('BuseD', tx, ty - .12, 0); enfant(b, v)
 
 
+# ---------------------------------------------------------------- tapis roulant (26/12) : posé par centaines, donc très peu de triangles. Pièces séparées, assemblées par le jeu et la vitrine
+# dessus de la bande, axe des tambours de bout, écart des rails
+TP6 = dict(yb=.775, r=.1, rail=.43)
+def _balaye(P, C, m, nom):
+    """fait glisser un profil ouvert P [(écart à droite du sens de marche, y)] le long du chemin C [(x, z, nx, nz)] (n : vers la droite) : un seul ruban continu, sans fente aux angles"""
+    bm = bmesh.new(); L = [[bm.verts.new(G(x + nx * o, y, z + nz * o)) for (o, y) in P] for (x, z, nx, nz) in C]
+    for a, b in zip(L, L[1:]):
+        for k in range(len(P) - 1): bm.faces.new((a[k], b[k], b[k + 1], a[k + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj_bm(bm, nom, M[m]); return o
+def _rails(ch):
+    """les deux côtés du tapis le long du chemin ch(écart) : longeron sombre, rebord clair au bord intérieur biseauté"""
+    y = .78
+    for q in (-1, 1):
+        r = q * TP6['rail']; C = ch(r)
+        _oriente(_balaye([(-q * .035, y - .06), (-q * .035, y - .2), (q * .035, y - .2), (q * .035, y - .04)], C, 'graphite', 'longeronT'), C, y - .12)
+        _oriente(_balaye([(-q * .045, y - .06), (-q * .045, y + .005), (-q * .015, y + .035), (q * .045, y + .035), (q * .045, y - .045), (q * .035, y - .045)], C, 'coque', 'rebordT'), C, y - .01)
+def _oriente(o, C, yc):
+    """normales vers l'extérieur du profil : comparées à l'axe du rail"""
+    me = o.data
+    for f in me.polygons:
+        c = f.center; d = min(C, key=lambda t: (G(t[0], yc, t[1])[0] - c[0]) ** 2 + (G(t[0], yc, t[1])[1] - c[1]) ** 2); g = G(d[0], yc, d[1]); n = G(d[2], 0, d[3]); e = (c[0] - g[0]) * n[0] + (c[1] - g[1]) * n[1]
+        v = (n[0] * e, n[1] * e, c[2] - g[2])
+        if sum(v[k] * f.normal[k] for k in range(3)) < 0: f.flip()
+    me.update(); return o
+def n_tapis_bloc():
+    """une case droite, le long de x (sans pied) : deux rails ; la bande est posée dessus par le jeu"""
+    _rails(lambda r: [(-.5, r, 0, 1), (.5, r, 0, 1)])
+def n_tapisv_bloc():
+    """virage : entre par -x, sort par +z, centre au coin (-.5, .5). Rails d'un seul tenant"""
+    def ch(r):
+        R = .5 - r; n = 10 if R > .5 else 5; return [(-.5 + R * math.sin(i / n * math.pi / 2), .5 - R * math.cos(i / n * math.pi / 2), -math.sin(i / n * math.pi / 2), math.cos(i / n * math.pi / 2)) for i in range(n + 1)]
+    _rails(ch)
+def n_tapisp_bloc():
+    """le pied, une case sur deux : un portique à deux jambes écartées sous les rails, sa traverse et ses deux semelles"""
+    y = .78; N = 'graphite'
+    box(.1, .06, .9, 0, y - .255, 0, N, 0, 'traverseT')
+    for q in (-1, 1): poutre((0, y - .24, q * .33), (0, .03, q * .4), .075, .075, N, 'jambeT'); box(.2, .035, .17, 0, 0, q * .4, 'coqueF', 0, 'semelleT')
+    box(.045, .045, .72, 0, .26, 0, N, 0, 'entretoiseT')
+def n_tapisb_bloc():
+    """le bout d'une ligne (ouvert vers +x) : la bande tourne autour du tambour et revient dessous. Vide MoteurT : le moteur qui la tire, seulement à l'arrivée"""
+    y = .78; N, A, O = 'graphite', 'acierC', 'orange'; ya = TP6['yb'] - TP6['r']; x = .5 - TP6['r'] - .015
+    cyl(TP6['r'] - .008, .76, x, ya, -.38, A, 12, 0, 'tambourT', 'z')
+    for q in (-1, 1): cyl(.05, .03, x, ya, .465 if q > 0 else -.495, O, 8, 0, 'palierT', 'z'); box(.036, .25, .1, .486, y - .208, q * .43, N, 0, 'boutRail')
+    v = vide('MoteurT', .1, .42, 0)
+    _lotM([box(.26, .16, .3, .06, .34, .02, O, 0, 'moteurT'), box(.2, .06, .1, .06, .5, .02, N, 0, 'supportM'), poutre((.1, .42, .24), (x, ya - .0, .24), .1, .05, N, 'carterT'), box(.1, .1, .1, .06, .37, .2, N, 0, 'reducteurT')], v, 'moteur')
+
+
 MODELES = {
+    'tapis-bloc': (n_tapis_bloc, dict(taille=512, distance=.3)),
+    'tapisv-bloc': (n_tapisv_bloc, dict(taille=512, distance=.3)),
+    'tapisp-bloc': (n_tapisp_bloc, dict(taille=512, distance=.3)),
+    'tapisb-bloc': (n_tapisb_bloc, dict(taille=512, distance=.3)),
     'drone2-bloc': (n_drone2_bloc, dict(taille=512, distance=.3)),
     'drone': (n_drone, dict(taille=1024, distance=.3, relief=True)),
     'drone-bloc': (n_drone_bloc, dict(taille=512, distance=.3)),
