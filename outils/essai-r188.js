@@ -16,7 +16,8 @@ N.ColorManagement.enabled=false;const T=Object.assign({},N,{GLTFLoader,sRGBEncod
 Object.defineProperty(N.Texture.prototype,'encoding',{get(){return this.colorSpace},set(v){this.colorSpace=v}});
 Object.defineProperty(N.WebGLRenderer.prototype,'outputEncoding',{get(){return this.outputColorSpace},set(v){this.outputColorSpace=v}});
 Object.defineProperty(N.BufferAttribute.prototype,'updateRange',{get(){const a=this;return{offset:0,set count(n){a.clearUpdateRanges();if(n>=0)a.addUpdateRange(0,n)},get count(){return-1}}}});
-T.InstancedMesh=class InstancedMesh extends N.InstancedMesh{constructor(...a){super(...a);this.frustumCulled=false;this.boundingSphere=undefined}copy(s,r){N.Mesh.prototype.copy.call(this,s,r);this.instanceMatrix.copy(s.instanceMatrix);if(s.instanceColor)this.instanceColor=s.instanceColor.clone();this.count=s.count;return this}};
+const TOUT=new N.Sphere(new N.Vector3(),1e9);// r128 : pas de sphère des instances, ni à l'écran ni sous la souris
+T.InstancedMesh=class InstancedMesh extends N.InstancedMesh{constructor(...a){super(...a);this.frustumCulled=false;this.boundingSphere=undefined}raycast(r,i){this.boundingSphere=TOUT;try{super.raycast(r,i)}finally{this.boundingSphere=undefined}}copy(s,r){N.Mesh.prototype.copy.call(this,s,r);this.instanceMatrix.copy(s.instanceMatrix);if(s.instanceColor)this.instanceColor=s.instanceColor.clone();this.count=s.count;return this}};
 window.THREE=T;`);
 cp.execFileSync(esb,[path.join(tmp,'e.js'),'--bundle','--minify','--format=iife','--alias:three='+path.join(tmp,'three.module.js'),'--outfile='+path.join(tmp,'o.js')],{stdio:'inherit'});
 const lib=fs.readFileSync(path.join(tmp,'o.js'),'utf8').replace(/<\/script/gi,'<\\/script');
@@ -29,6 +30,7 @@ const mo=path.join(src,'modeles'),R=path.join(__dirname,'..','orbital'),M=eval('
 for(const n of M)for(const x of['.json','.jpg','-n.jpg','-r.jpg']){const f=path.join(mo,n+x);if(!fs.existsSync(f)||(x!=='.json'&&!fs.existsSync(path.join(R,'modeles',n+x))))continue;const v=x==='.json'?fs.readFileSync(f,'utf8'):'data:image/jpeg;base64,'+fs.readFileSync(f).toString('base64');if(t+v.length>14e6){PQ.push({});t=0}t+=v.length;PQ[PQ.length-1]['modeles/'+n+x]=v}
 PQ.forEach((q,i)=>fs.writeFileSync(path.join(path.dirname(dst),'paquet'+i+'.json'),JSON.stringify(q)));
 const rem=(a,b)=>{if(!p.includes(a))throw new Error('charge.js a changé : '+a);p=p.replace(a,()=>b)};
-rem('ld=new THREE.GLTFLoader();','ld={load:(f,ok,_,ko)=>new THREE.GLTFLoader().parse(PK[f],"",ok,ko)},PK={},PRET=Promise.all(Array.from({length:'+PQ.length+'},(_,i)=>fetch("paquet"+i+".json").then(r=>{if(!r.ok)throw new Error("paquet "+i+" : "+r.status);return r.json()}).then(q=>Object.assign(PK,q))));');
-rem('tl.load(f)','tl.load(PK[f])');rem('Promise.all(MODELES.map(unModele))','PRET.then(()=>Promise.all(MODELES.map(unModele)))');
+const t2=PQ.reduce((n,q,i)=>n+fs.statSync(path.join(path.dirname(dst),'paquet'+i+'.json')).size,0);
+rem('ld=new THREE.GLTFLoader();','ld={load:(f,ok,_,ko)=>new THREE.GLTFLoader().parse(PK[f],"",ok,ko)},PK={},PRET=Promise.all(['+PQ.map(()=>0)+'].map((_,i)=>fetch("paquet"+i+".json").then(async r=>{if(!r.ok)throw new Error("paquet "+i+" : "+r.status);const L=r.body.getReader(),M=[];for(;;){const{done,value}=await L.read();if(done)break;M.push(value);RECU+=value.length;el.textContent="Téléchargement… "+Math.round(RECU/1e6)+" / '+Math.round(t2/1e6)+' Mo"}return JSON.parse(await new Blob(M).text())}).then(q=>Object.assign(PK,q))));');
+rem('let n=0;const maj','let n=0,RECU=0;const maj');rem('tl.load(f)','tl.load(PK[f])');rem('Promise.all(MODELES.map(unModele))','PRET.then(()=>Promise.all(MODELES.map(unModele)))');
 fs.writeFileSync(dst,p);fs.rmSync(tmp,{recursive:true});console.log(dst,(p.length/1024|0)+' Ko');
