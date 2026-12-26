@@ -69,6 +69,17 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Mesure : rendre les blocs avec leurs faces arrière en magenta ; tout pixel magenta est un trou. Sur 24 vues d'un chantier d'essai, environ dix fois moins ; restent surtout des liserés d'un pixel.
 - **Touches de Kenney** (Input Prompts, CC0) : légende PC et menu Pause (gestes sur téléphone), la légende change avec le panneau ouvert. `maquettes/blocs-touches.js`, fabriqué par `outils/blocs-maquette/touches.py`.
 
+### Pièces reconnues, meubles et portes (26/12, même lien, à essayer)
+- **Une pièce** = un sol d'un seul tenant (4 à 100 cases), fermé par des murs de deux blocs (verre compris), avec une porte et une lumière. Pas besoin de toit. Un bloc isolé d'un seul de haut (caisse) compte comme un meuble, pas comme un mur.
+- **Neuf sortes**, la plus complète l'emporte : réserve (4 caisses ou coffres), chambre (1 lit), cuisine (marmite et rangement), salle à manger (table, 2 chaises), bibliothèque (2 étagères à livres et un siège), salon (2 fauteuils, tapis), dortoir (3 lits), taverne (marmite, 2 tables, 4 chaises), maisonnette (lit, marmite, table, chaise).
+- À la reconnaissance : bannière, petite fanfare, éclats. Le bouton maison (P sur PC) affiche la pièce où l'on se tient, ou ce qui manque (porte, lumière), et ouvre le carnet des neuf pièces avec le compte de la pièce en cours.
+- **Meubles** (Furniture Bits ; porte et étagère à livres du Dungeon Pack) : tournés vers le héros ; la chaise se met face à la table, la porte dans le sens du mur, commode, étagère et fauteuil dos au mur. Un seul coup de pioche les ramasse en entier. Ils se posent un par un, seulement par terre.
+- **Porte** : deux cases de haut ; elle s'ouvre devant le héros et se referme derrière lui.
+- Menu Pause : « Bâtir une maison vide (essai) », pour tester les meubles sans monter les murs. Le sac de départ contient des meubles (provisoire : plus tard, à fabriquer).
+- Code : `maquettes/blocs-pieces.js` (`TYPES`, `explorer`, `verifierPieces`, `tourDe`). Un meuble de deux cases = sa case plus une « suite » (`suites`) ; `mettre` retire les deux.
+- **Clignotement autour de l'argent** (retour du 26/12) : les plaques de joint de deux blocs voisins de couleurs différentes se recouvraient au même niveau ; elles s'arrêtent maintenant bord à bord (`oa`, `ob` dans `fond`).
+- Pas encore : une pièce ne donne rien de plus que son nom (les habitants s'en serviront).
+
 ### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)
 D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à vérifier en jouant.
 - **Touches PC du 2** : ZQSD (WASD), clic gauche attaquer, clic droit utiliser l'objet, F outil, E interagir, R liste des outils, Maj courir, Ctrl marcher, C tourner l'objet, 1 et 3 regarder en bas / en haut (viser sous soi ou plus haut).
@@ -77,7 +88,7 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **Défaut le plus cité** : la caméra dans les lieux étroits et près des grands murs ; notre coupe en grotte y répond.
 - **Pièces** : murs de 2 blocs, porte, lumière ; les meubles décident du type (2 lits = chambre, coffre et feux = cuisine), plus de 100 recettes. **Villageois** : ils prennent dans les coffres communs, cultivent, cuisinent et bâtissent les plans ; ils donnent des points de gratitude qui débloquent des recettes. Outils incassables dans le 2.
 - **Poser en marchant : fait le 26/12** (même lien, à essayer). Hors mode construction, bouton jaune tenu (F sur PC) : à l'arrêt, un bloc devant, puis la ligne suit le héros à la même hauteur (de côté, à reculons, ou devant en montant dessus) ; déjà en marche, le mur se monte **derrière** lui, coins compris ; au bord du vide, un pont. La marche est calée au quart de tour, donc les murs sont droits. Bouton « 1 ou 2 de haut » (C sur PC, aussi pour le clic droit glissé) et bouton annuler (une colonne à la fois) quand un bloc est en main. Code : `debutLigne`, `suivreLigne`, `colonne` dans `maquettes/blocs.js`. Le mode construction n'a pas changé.
-- **À reprendre, par ordre conseillé** : 1. ~~poser en marchant~~ ; 2. pièces reconnues ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
+- **À reprendre, par ordre conseillé** : 1. ~~poser en marchant~~ ; 2. ~~pièces reconnues~~ (ci-dessous) ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
 - Sources : magicgameworld.com (touches), gamefaqs et gamesradar (poser, pièces), rpgsite.net et digitalchumps.com (versions PC, caméra), pcgamer.com (villageois).
 
 ## Pistes (à valider)

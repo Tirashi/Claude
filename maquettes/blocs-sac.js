@@ -88,7 +88,7 @@ const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche u
 /* panneau ouvert, les messages s'écrivent dans sa ligne d'aide */
 let note = '', noteT = 0;
 function noter(t, s) { const e = $('fiche').querySelector('.quoi'); note = t; if (e) { e.textContent = t; e.classList.add('note'); } clearTimeout(noteT); noteT = setTimeout(() => { note = ''; dessinerAide(); }, s * 1000); }
-function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
+function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
 function montrer(t) { if (t === sousMain) return; sousMain = t; dessinerAide(); }
 /* une case : z et i disent sa place ; vide, elle reste une cible */
 function place(z, i) {
@@ -99,6 +99,7 @@ const grilleDe = (z, n) => `<div class="cases ${z}">${Array.from({ length: n }, 
 function dessinerFiche() {
   if (!fiche) return; const e = $('fiche').firstElementChild, y = (e.querySelector('.defile') || {}).scrollTop || 0; let titre, corps;
   if (fiche.type === 'sac') { titre = 'Sac'; corps = `<div class="corps"><button class="heros" data-z="bouche" data-i="0" aria-label="Manger"><img src="${portrait}" alt="" draggable="false"><span>Dépose un plat ici pour le manger</span></button><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
+  else if (fiche.type === 'pieces') { titre = 'Pièces'; corps = carnet(); }
   else if (fiche.type === 'coffre') { const plein = (coffres.get(fiche.i) || []).some(Boolean); titre = 'Coffre'; corps = `<div class="corps"><div class="gauche">${grilleDe('coffre', COFFRE)}${plein ? '<button class="bouton" data-fait="tout">Tout prendre</button>' : '<button class="bouton doux" data-fait="ramasser">Ramasser le coffre</button>'}</div><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
   else {
     const m = marmites.get(fiche.i); titre = 'Marmite';

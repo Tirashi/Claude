@@ -88,7 +88,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 <div id="eau" hidden></div>
 <div id="jeu" hidden>
   <div id="mire"></div><div id="croix"><i></i></div>
-  <div id="haut"><div id="gauche"><button class="rond" id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v3H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg></button><button class="rond" id="b-sac" aria-label="Sac"></button><div id="bonus"></div></div>
+  <div id="haut"><div id="gauche"><button class="rond" id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v3H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg></button><button class="rond" id="b-sac" aria-label="Sac"></button><button class="rond" id="b-pieces" aria-label="Pièces"><svg viewBox="0 0 24 24"><path d="M12 2l10 9h-3v10H5V11H2zm-2 11v6h4v-6z"/></svg><span></span></button><div id="bonus"></div></div>
     <div class="seg" role="group" aria-label="Vue"><button id="v-a">1re personne</button><button id="v-b">Diorama</button></div></div>
   <div id="mes"></div>
   <div id="pouces">
@@ -107,10 +107,11 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 <div id="fiche" hidden><div></div></div>
 <div id="glisse" hidden></div>
 <div id="dire" role="status"></div>
+<div id="fete" role="status" hidden></div>
 <div id="titre"><div><h1>Île en blocs</h1><p id="etat">L'île se construit…</p></div>
   <div class="choix" id="choix" hidden><button class="gros" id="t-a">1re personne<small>dans les yeux du héros</small></button><button class="gros" id="t-b">Diorama<small>l'île vue de haut</small></button></div></div>
 <div id="menu" hidden><div><h2>Pause</h2><div class="lignes">
-  <button id="reprendre">Reprendre</button><button id="m-nuit">Passer à la nuit</button><button id="m-ile">Nouvelle île</button><button id="m-depart">Revenir au départ</button>
+  <button id="reprendre">Reprendre</button><button id="m-nuit">Passer à la nuit</button><button id="m-ile">Nouvelle île</button><button id="m-maison">Bâtir une maison vide (essai)</button><button id="m-depart">Revenir au départ</button>
   <label for="m-qual">Image<select id="m-qual"><option value="auto">Automatique</option><option value="leger">Légère</option><option value="moyen">Moyenne</option><option value="beau">Belle</option></select></label>
   </div><p id="aide"></p><p id="releve"></p></div></div>
 <script src="../lib/three.min.js"></script>
@@ -118,6 +119,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 <script src="blocs-touches.js"></script>
 <script src="blocs-potager.js"></script>
 <script src="blocs-sac.js"></script>
+<script src="blocs-pieces.js"></script>
 <script src="blocs.js"></script>
 </body>
 </html>

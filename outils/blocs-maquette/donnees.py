@@ -12,8 +12,8 @@ b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 def acces(j, bi, i):
     a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; t, z = T[a['componentType']]; k = DIM[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', z * k)
     return np.stack([np.frombuffer(bi, t, k, o + q * st) for q in range(a['count'])]).astype(float if t == '<f4' else int)
-def modele(f):
-    j = json.load(open(f)); d = os.path.dirname(f); bi = open(os.path.join(d, j['buffers'][0]['uri']), 'rb').read(); im = np.array(Image.open(os.path.join(d, j['images'][0]['uri'])).convert('RGB')); h, w = im.shape[:2]; P, N, C, I = [], [], [], []; base = 0
+def modele(f, j=None):
+    j = j or json.load(open(f)); d = os.path.dirname(f); bi = open(os.path.join(d, j['buffers'][0]['uri']), 'rb').read(); im = np.array(Image.open(os.path.join(d, j['images'][0]['uri'])).convert('RGB')); h, w = im.shape[:2]; P, N, C, I = [], [], [], []; base = 0
     for p in j['meshes'][0]['primitives']:
         A = p['attributes']; pos = acces(j, bi, A['POSITION']); uv = acces(j, bi, A['TEXCOORD_0']); P.append(pos); N.append(acces(j, bi, A['NORMAL'])); C.append(im[np.clip((uv[:, 1] % 1 * h).astype(int), 0, h - 1), np.clip((uv[:, 0] % 1 * w).astype(int), 0, w - 1)]); I.append(acces(j, bi, p['indices']).ravel() + base); base += len(pos)
     return map(np.concatenate, (P, N, C, I))
@@ -59,6 +59,32 @@ D['blocs']['marmite'] = bloc(*map(np.concatenate, Q)); D['cuisine'] = {}
 for cle, f in {'ragout': 'food_stew', 'bol': 'bowl', 'assiette': 'plate', 'poele': 'pan_A', 'sauce': 'food_ingredient_tomato_sauce', 'feuille': 'food_ingredient_lettuce_slice', 'tomates': 'food_ingredient_tomato_slices', 'puree': 'food_ingredient_potato_mashed', 'carottes': 'food_ingredient_carrot_pieces', 'oignons': 'food_ingredient_onion_rings'}.items():
     P, N, C, I = modele(trouve('KayKit Restaurant Bits 1.0/Assets/gltf/' + f + '.gltf')); P[:, 1] -= P[:, 1].min(); m = np.abs(P).max() / .7
     D['cuisine'][cle] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
+# les meubles : l'avant regarde +z ; un meuble de deux cases a sa deuxième case derrière (lit, tapis) ou au-dessus (porte, bibliothèque). « k » : échelle, car ils dépassent d'un bloc
+def meuble(P, N, C, I, **o): m = np.abs(P).max() / .7; return {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'l': loin(P, C, I), 'k': float(m), **o}
+def ajuste(P, taille, z=0):   # aux dimensions voulues, posé par terre, centré ; z : décalage du milieu
+    P = P * (np.array(taille) / (P.max(0) - P.min(0))); c = (P.max(0) + P.min(0)) / 2; return P - [c[0], P[:, 1].min() + .5, c[2] - z]
+F, G = 'KayKit Furniture Bits 1.0/Assets/gltf/', 'KayKit Dungeon Pack 1.1/Assets/gltf/'
+for cle, f, taille, z in (('lit', F + 'bed_single_A', (.96, .72, 1.94), -.5), ('table', F + 'table_small', (1, .74, 1), 0), ('chaise', F + 'chair_A_wood', (.58, .98, .64), 0), ('commode', F + 'cabinet_small', (.94, .96, .8), -.06),
+        ('biblio', G + 'bookcase_single_decoratedA', (.98, 1.9, .5), -.22), ('fauteuil', F + 'armchair', (.98, .8, .9), 0), ('tapis', F + 'rug_rectangle_stripes_A', (.96, .05, 1.92), -.5), ('lampadaire', F + 'lamp_standing', (.62, 1.5, .62), 0)):
+    P, N, C, I = modele(trouve(f + '.gltf'))
+    if cle == 'tapis': P, N = P[:, [2, 1, 0]] * [1, 1, -1], N[:, [2, 1, 0]] * [1, 1, -1]
+    D['blocs'][cle] = meuble(ajuste(P, taille, z), N, C, I)
+# la porte : cadre en bois fait ici, puis battant du Dungeon Pack (à partir de l'indice « nc ») avec sa charnière en x = -« ch »
+def boite(a, b, c):
+    P, N, C, I = [], [], [], []
+    for ax in range(3):
+        for s in (0, 1):
+            u, v = (ax + 1) % 3, (ax + 2) % 3; o = len(P); n = [0, 0, 0]; n[ax] = 2 * s - 1
+            for q, r in ((0, 0), (1, 0), (1, 1), (0, 1)): p = [0, 0, 0]; p[ax] = (a, b)[s][ax]; p[u] = (a, b)[q][u]; p[v] = (a, b)[r][v]; P.append(p); N.append(n); C.append(c)
+            I += [o, o + 1, o + 2, o, o + 2, o + 3] if s else [o, o + 2, o + 1, o, o + 3, o + 2]
+    return np.array(P, float), np.array(N, float), np.array(C), np.array(I)
+Q, base = [[], [], [], []], 0
+j = json.load(open(trouve(G + 'wall_doorway.gltf'))); j['meshes'] = [j['meshes'][next(o['mesh'] for o in j['nodes'] if o['name'].endswith('_door'))]]; P, N, C, I = modele(trouve(G + 'wall_doorway.gltf'), j); P = P * [.82 / 1.64, 1.87 / 2.75, .3]; P += [-.41, -.5, 0]
+bois = np.array([112, 74, 56]); cadre = [boite((-.5, -.5, -.17), (-.4, 1.5, .17), bois), boite((.4, -.5, -.17), (.5, 1.5, .17), bois), boite((-.4, 1.37, -.17), (.4, 1.5, .17), bois * .92)]
+for p in cadre + [(P, N, C, I)]:
+    for q, v in zip(Q, (*p[:3], p[3] + base)): q.append(v)
+    base += len(p[0])
+D['blocs']['porte'] = meuble(*map(np.concatenate, Q), nc=sum(len(p[3]) for p in cadre), ch=.41)
 P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/pickaxe.gltf')); print('pioche', P.min(0), P.max(0)); m = np.abs(P).max() / .7
 D['pioche'] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
@@ -76,5 +102,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche du Dungeon Pack, légumes et vaisselle de Restaurant Bits, citrouille de Halloween Bits, marmite et feu de camp de Mystery Monthly, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, porte et bibliothèque du Dungeon Pack, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille de Halloween Bits, marmite et feu de camp de Mystery Monthly, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})
