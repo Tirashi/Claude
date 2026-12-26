@@ -563,3 +563,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - Parcours testé (clavier, doigt, brasier, don, aube, feu éteint, retour au titre) ; fluidité sur téléphone à vérifier.
 - Idée de l'utilisateur notée dans `IDEES.md` : gestion de taverne à plusieurs.
 - **Retours du 26/12 faits** : frappe au bouton, au toucher ou au clic au lieu d'automatique, début guidé en trois gestes, yeux et flamme accrochés aux modèles, décor allégé ; à rejuger.
+- Hache et sabres KayKit tenus à l'envers : le tranchant du modèle est côté −x, les gestes de Character Animations frappent vers +x ; tourner l'arme d'un demi-tour dans la main (vérifié : sens de la lame contre sens du déplacement).
