@@ -1,5 +1,4 @@
-/* Interface de la maquette « Île en blocs » : sac, coffre, marmite, barre. Deux styles au choix :
-   ui-a « Planches » (pièces d'UI Pack Adventure de Kenney, CC0) et ui-b « Douillet » (dessiné ici). */
+/* Interface de la maquette « Île en blocs » : sac, coffre, marmite, barre. Style « douillet », choisi le 26/12. */
 #fiche{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));background:#1c2a2080;touch-action:none}
 #fiche>div{position:relative;max-width:100%;max-height:100%;display:flex;flex-direction:column;gap:8px;--c:min(66px,calc((100vw - 250px)/9.7),calc((100dvh - 134px)/5.35))}
 #fiche .t-coffre{--c:min(62px,calc((100vw - 116px)/16),calc((100dvh - 134px)/5.35))}
@@ -8,7 +7,6 @@
 #fiche h2{margin:0;font-size:25px;line-height:1;font-weight:800;flex:none}
 #fiche .quoi{flex:1;margin:0;font-weight:600;font-size:15px;line-height:1.2;min-width:0}
 .quoi b{font-weight:800}.quoi.note{font-weight:800;color:#b23a22}
-.styles{display:flex;flex:none;gap:4px}.styles button{min-height:36px;padding:0 9px;font-size:14px;background:none;opacity:.7;border-radius:9px}.styles button[aria-pressed=true]{opacity:1;background:#0000001c}
 .fermer{width:44px;height:44px;display:grid;place-items:center;flex:none;padding:0}.fermer svg{width:24px;height:24px}
 .corps{display:flex;gap:14px;min-height:0;justify-content:center}
 .gauche,.droite{display:flex;flex-direction:column;gap:9px;flex:none}
@@ -35,58 +33,46 @@
 #b-sac{padding:3px}#b-sac img{width:100%;height:100%;pointer-events:none}
 #barre .vide i{display:none}.pc #barre .vide i{display:block}
 
-/* ---- A : planches ---- */
-.ui-a #fiche>div{padding:10px 8px;border:22px solid #0000;border-image:url(blocs-ui/panel_brown_damaged.png) 32 fill/22px;color:#5b3416;margin-top:16px}
-.ui-a #fiche header{margin-top:-6px}
-.ui-a #fiche h2{align-self:flex-start;margin:-30px 0 -12px -14px;width:176px;height:58px;padding-top:12px;text-align:center;color:#fff;text-shadow:0 2px 0 #9c3a31;background:url(blocs-ui/banner_hanging.png) 50% 0/100% 52px no-repeat}
-.ui-a .case,.ui-a #barre button,.ui-a #barre .vide{background:url(blocs-ui/panel_brown_dark.png) 0 0/100% 100%;border-radius:8px}
-.ui-a .case.choisi,.ui-a .case.sur,.ui-a #barre button[aria-pressed=true]{background-image:url(blocs-ui/panel_brown.png);box-shadow:0 0 0 3px #ffc53a}
-.ui-a .cases.rang{padding-top:9px;border-top:3px solid #d9bd8c}
-.ui-a .case.fixe{opacity:.8}
-.ui-a .bouton,.ui-a .fermer,.ui-a .styles button[aria-pressed=true]{background:none;border:10px solid #0000;border-image:url(blocs-ui/button_brown.png) 14 fill/10px;color:#5b3416}
-.ui-a .bouton{padding:0 10px}.ui-a .fermer svg{fill:#a4552c;width:22px;height:22px}.ui-a .fermer{border-width:8px}
-.ui-a .styles button[aria-pressed=true]{border-width:8px;padding:0 4px;min-height:36px}
-.ui-a .heros{background:linear-gradient(#bfe3ee,#dff0d6 72%,#a9cf7c 72%);border-radius:10px;box-shadow:inset 0 0 0 4px #b67c42,inset 0 0 0 6px #7a4a22;color:#5b3416}
-.ui-a .heros span{background:#fff0d2;width:100%;padding:6px 10px 11px;border-top:3px solid #b67c42;border-radius:0 0 10px 10px;box-shadow:inset 0 0 0 4px #b67c42}
-.ui-a .mange .heros,.ui-a .heros.sur{outline:4px solid #ffc53a}
-.ui-a .recette{border:12px solid #0000;border-image:url(blocs-ui/button_brown.png) 14 fill/11px;background:none;padding:0;min-height:86px;color:#5b3416}
-.ui-a .recette.manque{filter:saturate(.45)}
-.ui-a .jauge{background:#7a4a22;box-shadow:0 0 0 3px #b67c42}
-.ui-a #barre{background:none;border:12px solid #0000;border-image:url(blocs-ui/panel_brown_dark.png) 26 fill/12px;padding:0;border-radius:0}
-.ui-a #haut .rond{background:url(blocs-ui/panel_brown.png) 0 0/100% 100%;box-shadow:none}
-.ui-a #haut .rond svg{fill:#7a4a22}
-.ui-a #semis{background:none;border:10px solid #0000;border-image:url(blocs-ui/panel_brown_dark.png) 26 fill/10px;padding:0}
-
-/* ---- B : douillet ---- */
-.ui-b #fiche>div{padding:12px 16px 16px;background:#fff8e4;border:4px solid #8a4a3a;border-radius:28px;box-shadow:inset 0 -7px 0 #f1cfae,0 8px 0 #0003;color:#6d3a2d}
-.ui-b #fiche h2{background:#ef6f61;color:#fff8e4;border:4px solid #8a4a3a;border-radius:18px;padding:5px 20px 7px;margin:-26px 0 0 -6px;box-shadow:inset 0 -5px 0 #cf4f4a}
-.ui-b .case,.ui-b #barre button,.ui-b #barre .vide{background:#b9654e;border-radius:26%;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 7px 0 1px #9c5040}
-.ui-b .cases.poche .case:not(.plein),.ui-b .cases.coffre .case:not(.plein){background:#f3dcc0;box-shadow:inset 0 0 0 3px #e0bd98}
-.ui-b .cases.poche .plein,.ui-b .cases.coffre .plein{background:#f0b48c;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 -6px 0 2px #dd9469}
-.ui-b #fiche .case.choisi,.ui-b #fiche .case.sur,.ui-b #barre button[aria-pressed=true]{background:#fff8e4;box-shadow:inset 0 0 0 3px #8a4a3a,0 0 0 4px #7cc66a}
-.ui-b .cases.rang{padding:8px;margin:0 -8px -8px;background:#dc9c78;border-radius:22px;box-shadow:inset 0 0 0 3px #8a4a3a}
-.ui-b .bouton,.ui-b .fermer{background:#8ecb4a;color:#fffbe8;border:4px solid #8a4a3a;border-radius:18px;box-shadow:inset 0 -5px 0 #5f9f2f;text-shadow:0 1px 0 #4b7f25;font-size:17px}
-.ui-b .bouton.doux{background:#fff8e4;color:#6d3a2d;box-shadow:inset 0 -5px 0 #f1cfae;text-shadow:none}
-.ui-b .fermer{background:#ef6f61;box-shadow:inset 0 -5px 0 #cf4f4a;border-radius:50%}.ui-b .fermer svg{fill:#fff8e4;width:20px;height:20px}
-.ui-b .heros{background:radial-gradient(circle at 50% 42%,#d8f1ee 0 46%,#bfe5df 47%);border:4px solid #8a4a3a;border-radius:24px;color:#6d3a2d}
-.ui-b .heros span{background:#fff8e4;width:100%;padding:6px 8px 9px;border-top:3px solid #8a4a3a}
-.ui-b .mange .heros,.ui-b .heros.sur{outline:4px solid #7cc66a}
-.ui-b .recette{background:#ffeccb;border:3px solid #8a4a3a;border-radius:20px;box-shadow:inset 0 -5px 0 #f3cf9f;color:#6d3a2d}
-.ui-b .recette.manque{background:#f0e6d8;box-shadow:inset 0 -5px 0 #dfd0bd}
-.ui-b .jauge{background:#b9654e;box-shadow:0 0 0 3px #8a4a3a}
-.ui-b #barre,.ui-b #semis{background:#dc9c78;box-shadow:inset 0 0 0 3px #8a4a3a,0 4px 0 #0002;border-radius:20px;padding:8px}
-.ui-b #haut .rond{background:#fff8e4;border:3px solid #8a4a3a;box-shadow:inset 0 -4px 0 #f1cfae;border-radius:18px}
-.ui-b #haut .rond svg{fill:#8a4a3a}
+/* ---- le style douillet ---- */
+#fiche>div{padding:12px 16px 16px;background:#fff8e4;border:4px solid #8a4a3a;border-radius:28px;box-shadow:inset 0 -7px 0 #f1cfae,0 8px 0 #0003;color:#6d3a2d}
+#fiche h2{background:#ef6f61;color:#fff8e4;border:4px solid #8a4a3a;border-radius:18px;padding:5px 20px 7px;margin:-26px 0 0 -6px;box-shadow:inset 0 -5px 0 #cf4f4a}
+.case,#barre button,#barre .vide{background:#b9654e;border-radius:26%;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 7px 0 1px #9c5040}
+.cases.poche .case:not(.plein),.cases.coffre .case:not(.plein){background:#f3dcc0;box-shadow:inset 0 0 0 3px #e0bd98}
+.cases.poche .plein,.cases.coffre .plein{background:#f0b48c;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 -6px 0 2px #dd9469}
+#fiche .case.choisi,#fiche .case.sur,#barre button[aria-pressed=true]{background:#fff8e4;box-shadow:inset 0 0 0 3px #8a4a3a,0 0 0 4px #7cc66a}
+.cases.rang{padding:8px;margin:0 -8px -8px;background:#dc9c78;border-radius:22px;box-shadow:inset 0 0 0 3px #8a4a3a}
+.bouton,.fermer{background:#8ecb4a;color:#fffbe8;border:4px solid #8a4a3a;border-radius:18px;box-shadow:inset 0 -5px 0 #5f9f2f;text-shadow:0 1px 0 #4b7f25;font-size:17px}
+.bouton.doux{background:#fff8e4;color:#6d3a2d;box-shadow:inset 0 -5px 0 #f1cfae;text-shadow:none}
+.fermer{background:#ef6f61;box-shadow:inset 0 -5px 0 #cf4f4a;border-radius:50%}.fermer svg{fill:#fff8e4;width:20px;height:20px}
+.heros{background:radial-gradient(circle at 50% 42%,#d8f1ee 0 46%,#bfe5df 47%);border:4px solid #8a4a3a;border-radius:24px;color:#6d3a2d}
+.heros span{background:#fff8e4;width:100%;padding:6px 8px 9px;border-top:3px solid #8a4a3a}
+.mange .heros,.heros.sur{outline:4px solid #7cc66a}
+.recette{background:#ffeccb;border:3px solid #8a4a3a;border-radius:20px;box-shadow:inset 0 -5px 0 #f3cf9f;color:#6d3a2d}
+.recette.manque{background:#f0e6d8;box-shadow:inset 0 -5px 0 #dfd0bd}
+.jauge{background:#b9654e;box-shadow:0 0 0 3px #8a4a3a}
+#barre,#semis{background:#dc9c78;box-shadow:inset 0 0 0 3px #8a4a3a,0 4px 0 #0002;border-radius:20px;padding:8px}
+#haut .rond{background:#fff8e4;border:3px solid #8a4a3a;box-shadow:inset 0 -4px 0 #f1cfae;border-radius:18px}
+#haut .rond svg{fill:#8a4a3a}
 
 @media(orientation:portrait){
   #fiche>div{width:100%;--c:min(58px,calc((100vw - 96px)/6),calc((100dvh - 330px)/8.7))}
   #fiche .t-coffre{--c:min(54px,calc((100vw - 96px)/6),calc((100dvh - 290px)/11.6))}
   .corps{flex-direction:column;align-items:center}.gauche,.droite{align-items:center}
-  #fiche header{flex-wrap:wrap;gap:6px 10px}#fiche .quoi{order:9;flex-basis:100%;min-height:19px}.styles{margin-left:auto}
+  #fiche header{flex-wrap:wrap;gap:6px 10px}#fiche .quoi{order:9;flex-basis:100%;min-height:19px}
   .cases,.cases.coffre{grid-template-columns:repeat(6,var(--c))}
   .t-coffre .cases.rang{--c:calc((100vw - 104px)/9);grid-template-columns:repeat(9,var(--c));gap:2px}.t-sac .cases.rang{grid-template-columns:repeat(5,var(--c))}
-  .ui-a #fiche h2{width:132px;font-size:22px}.styles button{padding:0 6px}
+  
   .heros{width:100%;height:104px;flex-direction:row;justify-content:flex-start}.heros img{flex:none;width:96px;height:100%}
-  .ui-a .heros span,.ui-b .heros span{flex:1;width:auto;height:100%;display:flex;align-items:center;border-top:0;padding:0 16px;text-align:left;font-size:16px}.ui-a .heros span{border-left:3px solid #b67c42;border-radius:0 10px 10px 0}.ui-b .heros span{border-left:3px solid #8a4a3a}
+  .heros span{flex:1;width:auto;height:100%;display:flex;align-items:center;border-top:0;padding:0 16px;text-align:left;font-size:16px}.heros span{border-left:3px solid #8a4a3a}
   .recettes{grid-template-columns:1fr}
 }
+
+/* ---- touches et souris (Input Prompts de Kenney) ---- */
+#clavier>span,.touches>span{display:flex;align-items:center;gap:8px}
+.t{display:flex;align-items:center}.t svg{width:30px;height:30px;fill:#6d3a2d;flex:none}.t .accent{fill:#ef4f45}.t em{font-style:normal;font-size:14px;margin:0 3px}
+.pc #clavier{gap:2px;padding:10px 16px 12px 10px;background:#fff8e4;color:#6d3a2d;border:4px solid #8a4a3a;border-radius:20px;box-shadow:inset 0 -5px 0 #f1cfae,0 4px 0 #0002;font-weight:600}
+#clavier .t{min-width:62px;justify-content:center}#clavier b{color:#b23a22;text-align:center}
+.pc.panneau #clavier{z-index:3;flex-direction:row;gap:16px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}.panneau #clavier .t{min-width:0}
+#menu .lignes>*:not(#reprendre){background:#ffeccb}
+.touches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;margin-bottom:10px;font-size:16px;font-weight:600}.touches .t{min-width:36px}
+#menu>div{background:#fff8e4;color:#6d3a2d;border:4px solid #8a4a3a;border-radius:26px;box-shadow:inset 0 -7px 0 #f1cfae,0 8px 0 #0003}

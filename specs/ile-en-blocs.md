@@ -56,16 +56,31 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Le mode construction n'a pas changé. Rien n'est sauvegardé d'une partie à l'autre (maquette).
 
 ### Interface et glisser-déposer (26/12, même lien)
-- Demande : interface « plus stylisée », inventaire en glisser-déposer. **Deux styles** à comparer dans le panneau (boutons A et B, la barre et les boutons du haut suivent) : **A « Planches »**, pièces d'UI Pack Adventure (Kenney, CC0) ; **B « Douillet »**, dessiné en CSS (crème, contours bruns, boutons bombés).
-- Repérés sur itch.io : *Cozy UI Pack* de Dobo (le plus proche de KayKit ; démo gratuite, licence pas lisible d'ici, donc rien pris), *Stylized Cozy Wood UI & Icons Pack* de Shabaka542 (bois peint, cases ; pas téléchargé).
+- Demande : interface « plus stylisée », inventaire en glisser-déposer. Deux styles comparés : A « Planches » (UI Pack Adventure de Kenney) et **B « Douillet », choisi le 26/12** (dessiné en CSS : crème, contours bruns, boutons bombés). A retiré.
+- Repérés sur itch.io, pas utilisés : *Cozy UI Pack* de Dobo (licence pas lisible d'ici), *Stylized Cozy Wood UI & Icons Pack* de Shabaka542.
 - **Glisser** au doigt ou à la souris : sac ↔ barre ↔ coffre, échange si la case est prise, plat déposé sur le héros = mangé, dépôt raté = retour à sa place. Dans le coffre, clic droit glissé = la moitié de la pile. **Toucher** : devant un coffre la pile change de côté, dans le sac objet puis case. PC : 2 à 9 met l'objet sous la souris dans la barre.
 - Sac de 36 cases (`poche`), coffre de 24 (`coffres` : cases `{ t, n }`) ; une sorte n'a qu'une place sur soi, sans limite de nombre. Les légumes restent dans le sac, la première place de la barre est à la pioche.
 - Leçon : Chrome (tactile) avale le `click` d'un toucher qui suit de près un glissement ; les cases réagissent au `pointerup`.
-- Fichiers : `maquettes/blocs-ui.css`, `maquettes/blocs-ui/`, `deposer` et la suite dans `maquettes/blocs-sac.js`.
+- Fichiers : `maquettes/blocs-ui.css`, `deposer` et la suite dans `maquettes/blocs-sac.js`.
+
+### Joints entre les blocs et touches dessinées (26/12, même lien)
+- « Il y a un jour entre certains blocs » : les faces cachées ne sont pas dessinées, et une plaque sombre en retrait ferme les joints. Elle dépassait sur les arêtes, le rebord de la terre labourée laissait passer la vue, et le haut des murs coupés (sous un toit, en grotte) était ouvert. Refait dans `fond()` et la « tranche » de `fabriquer`.
+- Mesure : rendre les blocs avec leurs faces arrière en magenta ; tout pixel magenta est un trou. Sur 24 vues d'un chantier d'essai, environ dix fois moins ; restent surtout des liserés d'un pixel.
+- **Touches de Kenney** (Input Prompts, CC0) : légende PC et menu Pause (gestes sur téléphone), la légende change avec le panneau ouvert. `maquettes/blocs-touches.js`, fabriqué par `outils/blocs-maquette/touches.py`.
+
+### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)
+D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à vérifier en jouant.
+- **Touches PC du 2** : ZQSD (WASD), clic gauche attaquer, clic droit utiliser l'objet, F outil, E interagir, R liste des outils, Maj courir, Ctrl marcher, C tourner l'objet, 1 et 3 regarder en bas / en haut (viser sous soi ou plus haut).
+- **Poser** : devant soi par défaut ; regarder en bas et sauter pour monter une colonne ; **garder le bouton en marchant pose en ligne**, sur deux blocs de haut par défaut (un seul avec une autre commande). Gants : ramasser et déplacer sans casser. Truelle : remplacer des blocs.
+- **Mode curseur** du 1 sur PC (2024) : casser et poser à la souris sans se placer ; c'est notre mode souris. Vue à la première personne en option dans le 2.
+- **Défaut le plus cité** : la caméra dans les lieux étroits et près des grands murs ; notre coupe en grotte y répond.
+- **Pièces** : murs de 2 blocs, porte, lumière ; les meubles décident du type (2 lits = chambre, coffre et feux = cuisine), plus de 100 recettes. **Villageois** : ils prennent dans les coffres communs, cultivent, cuisinent et bâtissent les plans ; ils donnent des points de gratitude qui débloquent des recettes. Outils incassables dans le 2.
+- **À reprendre, par ordre conseillé** : 1. poser en marchant, sur un ou deux blocs de haut ; 2. pièces reconnues ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
+- Sources : magicgameworld.com (touches), gamefaqs et gamesradar (poser, pièces), rpgsite.net et digitalchumps.com (versions PC, caméra), pcgamer.com (villageois).
 
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 ## À décider
-**Style de l'interface** : A ou B. But du jeu, nom, multijoueur ; **craft** (envie de l'utilisateur, 26/12) : quoi fabriquer, à la main ou à l'établi ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).
+**S'inspirer de Dragon Quest Builders** (demande du 26/12) : par quoi commencer, voir la liste ci-dessus. But du jeu, nom, multijoueur ; **craft** (envie de l'utilisateur, 26/12) : quoi fabriquer, à la main ou à l'établi ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).

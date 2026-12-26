@@ -101,7 +101,8 @@ function salir(x, z) { morceau(x, z).sale = true; const a = x % C, b = z % C; fo
 /* ---------- des modèles aux gabarits : une liste de triangles par bloc, par quart de tour et par faces visibles ---------- */
 const DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 for (const b of B) if (b && b.m) {
-  const m = b.m, p = new Int16Array(octets(m.p)), n = new Int8Array(octets(m.n)), c = new Uint8Array(octets(m.c)), i = new Uint16Array(octets(m.i)); b.rot = [];
+  const m = b.m, p = new Int16Array(octets(m.p)), n = new Int8Array(octets(m.n)), c = new Uint8Array(octets(m.c)), i = new Uint16Array(octets(m.i)); b.rot = []; if (b.cle === 'labour' || b.cle === 'mouille') for (let k = 1; k < p.length; k += 3) if (p[k] > 22900) p[k] = 20600;   // le rebord des sillons passe sous l'arrondi du bloc voisin (.5 → .44), sinon on voyait au travers
+ 
   for (let r = 0; r < (b.t ? 4 : 1); r++) { const P = new Float32Array(p.length), N = new Int8Array(n.length); for (let k = 0; k < p.length; k += 3) { let x = p[k] / 32767 * .7, z = p[k + 2] / 32767 * .7, u = n[k], w = n[k + 2]; for (let q = 0; q < r; q++) { [x, z] = [z, -x]; [u, w] = [w, -u]; } P[k] = x; P[k + 1] = p[k + 1] / 32767 * .7; P[k + 2] = z; N[k] = u; N[k + 1] = n[k + 1]; N[k + 2] = w; } b.rot.push({ P, N, masques: [] }); }
   b.c = c; b.i = i; b.l4 = m.l;
 }
@@ -126,6 +127,19 @@ function sommet(x, y, z, a, b, c, r, g, h, s, f) { const o = nv * 4; bp[o] = x *
 let tr = 1, tv = 1, tb = 1;   // teinte du bloc en cours : l'herbe et les arbres varient d'un endroit à l'autre
 function teinter(t, x, y, z) { tr = tv = tb = 1; const n = h3(x, y, z) * .1 - .05; if (t === ID.feuilles) { const a = bruit(x / 5, 77, z / 5); tr = 1 + n; tv = 1.02 + n + a * .12; tb = .62 + a * .3; TR = 50 + a * 60; } else if (t === ID.herbe || t === ID.dune) { const a = bruit(x / 7, 33, z / 7); TR = 40 + a * 70; tv = 1.08 + a * .1 + n; tb = .72; } else { TR = 0; tr = tv = tb = 1 + n; } }
 let TR = 0; const vert = (r, g, b) => TR && g > r * 1.6;
+/* fond sombre en retrait : ferme les joints entre deux blocs. Sur une arête il rentre dans le bloc, ailleurs il passe sous le voisin ; un coin qui dépasserait dans une case vide est découpé */
+const FE = .07, FP = new Float32Array(26), FK = new Uint8Array(13);
+function fond(f, x, y, z, lx, lz, masque, c) {
+  const d = DIR[f], ax = f >> 1, a = (ax + 1) % 3, b = (ax + 2) % 3; let n = 0, trou = false; const pt = (u, v, k) => { FP[n * 2] = u; FP[n * 2 + 1] = v; FK[n++] = k; };
+  for (const k of [0, 1, 3, 2]) {
+    const p = k & 1, q = k >> 1, ba = masque >> (a * 2 + 1 - p) & 1, bb = masque >> (b * 2 + 1 - q) & 1, v = [x, y, z], sp = p ? FE : -FE, sq = q ? FE : -FE; v[a] += p ? 1 : -1; v[b] += q ? 1 : -1;
+    if (ba || bb || plein(v[0], v[1], v[2])) pt(p + (ba ? -sp : sp), q + (bb ? -sq : sq), k);
+    else { trou = true; const l = [[p - sp, q + sq], [p - sp, q - sq], [p + sp, q - sq]]; if (k === 0 || k === 3) l.reverse(); for (const [u, w] of l) pt(u, w, k); }
+  }
+  const d0 = nv, o = f * 4, pose = (u, v, s, w) => { const p = [0, 0, 0]; p[ax] = f & 1 ? FE : 1 - FE; p[a] = u; p[b] = v; sommet(lx + p[0], y + p[1], lz + p[2], d[0] * 127, d[1] * 127, d[2] * 127, c[0] * .62, c[1] * .62, c[2] * .62, s, w * .6); };
+  for (let k = 0; k < n; k++) pose(FP[k * 2], FP[k * 2 + 1], coinS[o + FK[k]], coinF[o + FK[k]]); if (trou) pose(.5, .5, (coinS[o] + coinS[o + 1] + coinS[o + 2] + coinS[o + 3]) / 4, (coinF[o] + coinF[o + 1] + coinF[o + 2] + coinF[o + 3]) / 4);
+  for (let k = trou ? 0 : 1; k < (trou ? n : n - 1); k++) { const A = d0 + (trou ? n : 0), P = d0 + k, Q = d0 + (k + 1) % n; bi[ni++] = A; bi[ni++] = f & 1 ? Q : P; bi[ni++] = f & 1 ? P : Q; }
+}
 function fabriquer(m, detail) {
   nv = ni = 0; const X = m.x * C, Z = m.z * C, eau = [], verre = []; let haut = 0;
   for (let y = 0; y < Math.min(H, coupe); y++) for (let z = Z; z < Z + C; z++) for (let x = X; x < X + C; x++) {
@@ -134,12 +148,12 @@ function fabriquer(m, detail) {
     const tranche = y + 1 === coupe && opaque[t] && t !== ID.tronc && y + 1 < H && opaque[M[idx(x, y + 1, z)]]; if (tranche) masque &= ~4;   // roche coupée par la vue en grotte
     if (!masque && !tranche) continue; haut = y; const lx = x - X, lz = z - Z, brille = b.l ? 1 : 0;
     if (b.v) { verre.push(x, y, z); continue; }
-    if (tranche) { TR = 0; tr = tv = tb = 1; const d0 = nv; for (let k = 0; k < 4; k++) { const p = QUADS[2][k]; sommet(lx + p[0], y + 1, lz + p[2], 0, 127, 0, 44, 55, 63, .8, 0); } for (const k of [0, 1, 3, 0, 3, 2]) bi[ni++] = d0 + k; if (!masque) continue; }
+    if (tranche) { TR = 0; tr = tv = tb = 1; const d0 = nv; for (let k = 0; k < 4; k++) { const p = QUADS[2][k]; sommet(lx + p[0], y + 1, lz + p[2], 0, 127, 0, 44, 55, 63, .8, 0); } for (const k of [0, 1, 3, 0, 3, 2]) bi[ni++] = d0 + k;
+      for (const f of [0, 1, 4, 5]) if (masque >> f & 1) { const d = DIR[f], o = nv; for (let k = 0; k < 4; k++) { const p = QUADS[f][k]; sommet(lx + p[0] + d[0] * .004, y + (p[1] ? 1 : .9), lz + p[2] + d[2] * .004, 0, 127, 0, 44, 55, 63, .8, 0); } for (const k of f & 1 ? [0, 3, 1, 0, 2, 3] : [0, 1, 3, 0, 3, 2]) bi[ni++] = o + k; }   // bord de la coupe : ferme l'arrondi du haut des murs
+      if (!masque) continue; }
     for (let f = 0; f < 6; f++) if (masque >> f & 1) coins(x, y, z, f);
     teinter(t, x, y, z); let fin = detail === 2 || b.p; if (detail === 1 && !fin) { let c = 0; for (let f = 0; f < 6; f++) if (masque >> f & 1) { const d = DIR[f]; c = Math.max(c, lumS(x + d[0], y + d[1], z + d[2])); } fin = c > 6; }   // les grottes ne sont détaillées que si l'on est dessous
-    if (fin && !b.p) for (let f = 0; f < 6; f++) if (masque >> f & 1) {   // fond sombre en retrait : ferme les joints entre deux blocs
-      const d = DIR[f], d0 = nv, c = f === 2 ? b.l4[0] : b.l4[3], e = .07; for (let k = 0; k < 4; k++) { const p = QUADS[f][k], o = f * 4 + k, w = [0, 0, 0]; for (let a = 0; a < 3; a++) w[a] = a === f >> 1 ? -d[a] * e : masque >> (a * 2 + 1 - p[a]) & 1 ? 0 : p[a] ? e : -e; sommet(lx + p[0] + w[0], y + p[1] + w[1], lz + p[2] + w[2], d[0] * 127, d[1] * 127, d[2] * 127, c[0] * .62, c[1] * .62, c[2] * .62, coinS[o], coinF[o] * .6); } for (const k of f & 1 ? [0, 3, 1, 0, 2, 3] : [0, 1, 3, 0, 3, 2]) bi[ni++] = d0 + k;
-    }
+    if (fin && !b.p) for (let f = 0; f < 6; f++) if (masque >> f & 1) fond(f, x, y, z, lx, lz, tranche ? masque | 4 : masque, f === 2 ? b.l4[0] : b.l4[3]);
     if (fin) {
       const G = gabarit(b, b.t ? Math.floor(h3(x, y, z) * 4) : 0, b.p ? 63 : masque), d0 = nv; if (nv + G.nb > MAXV || ni + G.i.length > bi.length) break;
       let fs = 0, ff = 0, nf = 0; if (b.p && masque !== 63) { for (let f = 0; f < 6; f++) if (masque >> f & 1) { fs += coinS[f * 4]; ff += coinF[f * 4]; nf++; } fs /= nf; ff /= nf; }
@@ -368,12 +382,19 @@ function sourisB() {
   const m = choix && !souris.creuse && etage != null ? p : cible; contour.material.depthTest = etage == null; contour.visible = !!m && aPortee(m); if (m) contour.position.set(m.x + .5, m.y + .5, m.z + .5);
   grille.visible = !!(plan && p && !loin); if (grille.visible) grille.position.set(p.x + .5, p.y + .02, p.z + .5);
 }
-function legende() {
-  if (TACTILE) return; const droit = choix === ID.houe ? 'bêcher' : choix === ID.graines ? 'semer' : plat(choix) ? 'manger' : 'poser', l = vue === 'A' ? [['Clic gauche', 'casser'], ['Clic droit', droit], ['Molette', 'choisir'], ['Espace', 'sauter'], ['I', 'sac'], ['V', 'diorama'], ['Échap', 'pause']]
-    : plan ? [['Clic gauche', 'casser'], ['Clic droit', droit + ', glisser pour tracer'], ['R  G', plan.etage == null ? 'choisir un étage' : 'étage plus haut, plus bas'], ['Ctrl Z', 'annuler'], ['A  E', 'tourner'], ['B', 'quitter la construction']]
-    : [['Clic gauche', 'casser'], ['Clic droit', droit], ['1 à 9', 'choisir'], ['Molette', 'zoom'], ['A  E', 'tourner'], ['Espace', 'sauter'], ['B', 'construction'], ['I', 'sac'], ['V', '1re personne']];
-  $('clavier').innerHTML = (plan ? '<b>Construction</b>' : '') + l.map(([k, t]) => `<span>${k.split('  ').map(x => `<kbd>${x}</kbd>`).join('')} ${t}</span>`).join('');
+/* les touches dessinées (Kenney) : « souris_left », « z », « 1-9 »… plusieurs séparées par une espace */
+const NOMS = { souris_left: 'clic gauche', souris_right: 'clic droit', souris_scroll: 'clic molette', souris_scroll_vertical: 'molette', souris_move: 'souris', space_icon: 'Espace', escape: 'Échap', ctrl: 'Ctrl', shift: 'Maj', doigt_tap: 'toucher', doigt_tap_hold: 'doigt posé', doigt_swipe_move: 'glisser', doigt_swipe_horizontal: 'glisser sur les côtés', doigt_zoom_in: 'pincer' };
+const touche = k => k === '-' ? '<em>à</em>' : `<svg viewBox="6 6 52 52" role="img" aria-label="${NOMS[k] || k.toUpperCase()}">${TOUCHES[k].map(([a, d]) => `<path${a ? ' class="accent"' : ''} d="${d}"/>`).join('')}</svg>`;
+const lignes = l => l.map(([k, t]) => `<span><span class="t">${k.split(' ').map(touche).join('')}</span>${t}</span>`).join('');
+const ACTION = () => choix === ID.houe ? 'bêcher' : choix === ID.graines ? 'semer' : plat(choix) ? 'manger' : 'poser';
+function aidesTouches() {
+  if (fiche) return fiche.type === 'cuisine' ? [['souris_left', 'cuire'], ['escape', 'fermer']] : [['souris_left', 'glisser un objet'], ...(fiche.type === 'coffre' ? [['souris_right', 'glisser la moitié']] : []), ['2 - 9', 'mettre dans la barre'], ['escape', 'fermer']];
+  if (TACTILE) return vue === 'A' ? [['doigt_swipe_move', 'à gauche marcher, à droite regarder'], ['doigt_tap_hold', 'creuser un bloc'], ['doigt_tap', 'poser le bloc choisi']] : [['doigt_swipe_move', 'à gauche : marcher'], ['doigt_swipe_horizontal', 'à droite : tourner'], ['doigt_zoom_in', 'zoomer'], ['doigt_tap', 'viser un bloc'], ['doigt_tap_hold', 'bouton jaune : taper ou poser']];
+  if (vue === 'A') return [['souris_left', 'casser'], ['souris_right', ACTION()], ['souris_scroll_vertical', 'choisir'], ['space_icon', 'sauter'], ['i', 'sac'], ['v', 'diorama'], ['escape', 'pause']];
+  if (plan) return [['souris_left', 'casser'], ['souris_right', ACTION() + ', glisser pour tracer'], ['r g', plan.etage == null ? 'choisir un étage' : 'monter, descendre'], ['ctrl z', 'annuler'], ['a e', 'tourner'], ['b', 'quitter']];
+  return [['souris_left', 'casser'], ['souris_right', ACTION()], ['1 - 9', 'choisir'], ['souris_scroll_vertical', 'zoom'], ['a e', 'tourner'], ['space_icon', 'sauter'], ['b', 'construction'], ['i', 'sac'], ['v', '1re personne']];
 }
+function legende() { if (!TACTILE) $('clavier').innerHTML = (plan && !fiche ? '<b>Construction</b>' : '') + lignes(aidesTouches()); }
 function lacher() { if (agit && !choix) finMine(); agit = false; $('agir').classList.remove('on'); }
 function boutons() { $('pouces').classList.toggle('prec', vue === 'A'); $('agir').querySelector('img').src = icones[ouvrable && pretD || ouvrable || choix] || ''; $('agir').querySelector('b').textContent = ouvrable ? pretD ? 'Prendre' : 'Ouvrir' : plat(choix) ? 'Manger' : choix === ID.houe ? 'Bêcher' : choix === ID.graines ? 'Semer' : choix ? 'Poser' : 'Taper'; $('plan').setAttribute('aria-pressed', !!plan); $('haut2').setAttribute('aria-pressed', !plan && vise > 0); $('bas2').setAttribute('aria-pressed', !plan && vise < 0); $('saut').hidden = !!plan || !TACTILE; $('defaire').hidden = !plan; legende(); }
 function basculer(oui) { if (oui) { const c = ciblePose() || cibleTape() || { x: devant()[0], y: pieds(), z: devant()[1] }; plan = { x: c.x, y: c.y, z: c.z, va: false }; if (!choix || plat(choix)) { const t = rang.find(t => t && !outil(t)); choisir(t || 0); } ouvrable = 0; dire(TACTILE ? 'Construction : le pouce gauche déplace le bloc, les flèches le montent ou le descendent' : 'Construction : la portée est plus longue, clic droit et glisser pour tracer', 4); if (!TACTILE) plan.etage = null; trace = null; } else plan = null; verrou = null; lacher(); boutons(); }
@@ -412,12 +433,12 @@ function releve() { const l = (n, b) => b.n ? `${n} : ${(1000 * b.n / b.t).toFix
 
 /* ---------- états ---------- */
 let etat = 'titre';
-function changerVue(v) { vue = v; finMine(); oublier(); coup = -1; but = null; document.body.classList.toggle('pc', !TACTILE); plan = verrou = null; vise = ouvrable = 0; lacher(); fantome.visible = grille.visible = false; contour.material.depthTest = true; chauffe = mT = mN = 0; if (v === 'B') { camB.yaw = J.yaw; camB.cible.copy(J.p); libre(); } else J.yaw = camB.yaw; heros.visible = v === 'B'; $('v-a').setAttribute('aria-pressed', v === 'A'); $('v-b').setAttribute('aria-pressed', v === 'B'); boutons(); $('mire').hidden = v === 'B' || TACTILE; contour.visible = false; $('aide').textContent = aide() + AIDE_POTAGER + AIDE_SAC; }
-const aide = () => TACTILE ? vue === 'A' ? 'Pouce gauche : marcher. Pouce droit : glisser pour regarder. Doigt posé sur un bloc : le creuser. Toucher un bloc : poser celui choisi en bas.' : 'Bouton jaune : taper avec la pioche, ou poser le bloc choisi en bas, sur la case entourée devant le héros. Flèches : viser en haut ou sous les pieds. Carré : mode construction, où le pouce gauche déplace le bloc à poser. Toucher un bloc : le désigner. Glisser à droite : tourner.'
-  : vue === 'A' ? 'Z Q S D : marcher. Espace : sauter. Clic gauche maintenu : creuser. Clic droit : poser. Molette ou chiffres : choisir. V : changer de vue. Échap : pause.' : 'Z Q S D : marcher. Espace : sauter. Souris : clic gauche casser, clic droit poser, glisser pour poser en ligne. Molette : zoom (avec Maj : choisir un bloc). A et E, ou molette enfoncée : tourner. B : construction, plus loin et par étages (R et G). Ctrl+Z : annuler. F : taper ou poser devant soi. V : changer de vue.';
+function changerVue(v) { vue = v; finMine(); oublier(); coup = -1; but = null; document.body.classList.toggle('pc', !TACTILE); plan = verrou = null; vise = ouvrable = 0; lacher(); fantome.visible = grille.visible = false; contour.material.depthTest = true; chauffe = mT = mN = 0; if (v === 'B') { camB.yaw = J.yaw; camB.cible.copy(J.p); libre(); } else J.yaw = camB.yaw; heros.visible = v === 'B'; $('v-a').setAttribute('aria-pressed', v === 'A'); $('v-b').setAttribute('aria-pressed', v === 'B'); boutons(); $('mire').hidden = v === 'B' || TACTILE; contour.visible = false; ecrireAide(); }
+/* menu Pause : les mêmes touches, plus celles qui ne tiennent pas dans la légende */
+function ecrireAide() { $('aide').innerHTML = `<span class="touches">${lignes([...(TACTILE ? [] : [['z q s d', 'marcher']]), ...aidesTouches(), ...(TACTILE || vue === 'A' ? [] : [['f', 'taper devant soi'], ['shift souris_scroll_vertical', 'choisir un bloc'], ['ctrl z', 'annuler']])])}</span>${AIDE_POTAGER}${AIDE_SAC}`; }
 function plein0() { const d = document.documentElement; if (!TACTILE || document.fullscreenElement || !d.requestFullscreen) return; try { const p = d.requestFullscreen({ navigationUI: 'hide' }); if (p) p.catch(() => {}); } catch (e) { /* refusé ici */ } }
 function commencer(v) { sonner(); plein0(); etat = 'jeu'; $('titre').hidden = true; $('jeu').hidden = false; $('croix').hidden = !TACTILE; changerVue(v); regler(); if (v === 'A') capturer(); dire('Le potager est devant toi. Houe, puis graines ; la marmite, à côté, cuit tes légumes', 6); }
-function pause(oui) { if (etat === 'titre') return; etat = oui ? 'pause' : 'jeu'; $('menu').hidden = !oui; $('menu').firstChild.scrollTop = 0; relacher(); if (oui) { libre(); $('releve').textContent = releve(); $('aide').textContent = aide() + AIDE_POTAGER + AIDE_SAC; } else if (vue === 'A') capturer(); }
+function pause(oui) { if (etat === 'titre') return; etat = oui ? 'pause' : 'jeu'; $('menu').hidden = !oui; $('menu').firstChild.scrollTop = 0; relacher(); if (oui) { libre(); $('releve').textContent = releve(); ecrireAide(); } else if (vue === 'A') capturer(); }
 const capturer = () => { if (!TACTILE) try { const p = $('vue').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refusé : on regarde en glissant */ } }, libre = () => { if (document.pointerLockElement) { voulu = true; document.exitPointerLock(); } }; let voulu = false;
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { if (!voulu && etat === 'jeu' && vue === 'A') pause(true); voulu = false; } });
 $('t-a').onclick = () => commencer('A'); $('t-b').onclick = () => commencer('B'); $('v-a').onclick = () => { changerVue('A'); capturer(); }; $('v-b').onclick = () => changerVue('B'); $('b-menu').onclick = () => pause(true); $('reprendre').onclick = () => pause(false);
