@@ -5,6 +5,7 @@
 
 - 26/12 : meubles, portes et neuf pièces reconnues (carnet, bannière) ; argent qui clignotait corrigé, écarts au pied des marches comblés, porte pleine, torche murale et lanterne de KayKit ; premier habitant, Basile (lit, souhaits, cadeaux), qui aide au potager (récolte, arrosage, coffre) ; jour et nuit qui s'enchaînent, dormir dans un lit ; Basile cuisine (un plat pour lui, un pour le joueur) ; deuxième habitant, Gaspard le mineur (minerai rapporté au coffre, un lit chacun) ; établi pour fabriquer outils, blocs, meubles et lumières ; touche affichée au-dessus des objets utilisables ; à essayer sur le téléphone.
 ## 25/12 : Île en blocs, maquette 1
+- 26/12 : sac de départ presque vide, bouton « Remplir le sac (essai) » dans la Pause ; à essayer.
 - 26/12 : hache automatique, arbre qui tombe d'un bloc, pousses à replanter, île de 88 × 88 (64 avant), lumière recalculée sur place ([cdc](ile-en-blocs.md)) ; à essayer.
 - 26/12 : poser en marchant (bouton tenu), murs d'un ou deux blocs de haut ; à essayer sur le téléphone.
 - Petit Minecraft avec KayKit Block Bits : [maquette jouable](https://claude.ai/artifact/7h6aWhn63PBuqw4dowP63Z), première personne ou diorama au choix ([cdc](ile-en-blocs.md)).
