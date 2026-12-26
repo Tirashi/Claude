@@ -1,0 +1,191 @@
+/* ======================================================================
+   palier56.js (Orbital Corp, lot 5 du 19/12) : les paliers 5 (« Les grimpeurs ») et 6 (« La station »).
+   Palier 5, ouvert par la phase 4 (le câble) :
+   - Uranium : deux gisements dans les cols des montagnes du nord ; la mine d'uranium (modèle de la foreuse) s'y pose
+     (au moins la moitié de l'empreinte sur le gisement peint) et sort 10 uranium / min.
+   - Enrichisseur (5 × 5) : 2 uranium + 4 eau (par une conduite qui le touche) → 1 combustible, 5 / min.
+   - Centrale à fission (7 × 7) : 1 combustible toutes les 12 s et de l'eau (120 / min, une pompe) : 300 kW.
+   - Câble tressé (assembleuse II : 4 fibres + 1 acier), moteur linéaire (fabricateur : 2 moteurs + 4 aimants + 1 micro),
+     grimpeur (fabricateur : 2 moteurs linéaires + 4 batteries + 4 poutres), paquet V (assembleuse II : 1 moteur linéaire
+     + 1 câble tressé). Le fabricateur a maintenant une recette au choix dans sa fiche (RFAB).
+   - Phase 5 : 50 grimpeurs, 800 câbles tressés, 300 batteries.
+   Palier 6, ouvert par la phase 5 :
+   - Terres rares : seulement sur l'île au large ; l'extracteur (modèle de la foreuse) sort 10 terres rares / min.
+   - Supraconducteur (assembleuse II : 1 terres rares + 2 lingots de cuivre), processeur (assembleuse II : 2 micros + 1
+     supraconducteur), paquet VI (1 processeur + 1 supraconducteur), module de station (fabricateur : 6 poutres + 4 verres
+     + 2 processeurs), cœur de fusion (fabricateur : 6 supraconducteurs + 4 processeurs + 8 aciers).
+   - Centrale à fusion (8 × 8) : de l'eau seulement (240 / min, deux pompes) : 1500 kW.
+   - Phase 6 : 100 modules, 10 cœurs de fusion, 300 processeurs, 1000 câbles tressés ; puis l'ascenseur est fini.
+   Modèles Blender provisoires (paliers56.py). Chargé après palier34.js, avant ui.js.
+   ====================================================================== */
+const P56={fis:300,fus:1500,eauEnr:30,eauFis:120,eauFus:240,mine:10};
+const OBJ56={uranium:['Uranium','Uranium','#7fbf3a'],combustible:['Combustible de fission','Combustible','#c8e85a'],cable:['Câble tressé','Câble','#2b2f35'],
+  lineaire:['Moteurs linéaires','Mot. linéaire','#3b6fb0'],grimpeur:['Grimpeurs','Grimpeur','#e2ad2b'],terres:['Terres rares','Terres rares','#b07ad8'],
+  supra:['Supraconducteurs','Supracond.','#7fd8f0'],processeur:['Processeurs','Processeur','#1f2a36'],module:['Modules de station','Module','#e7e5df'],coeur:['Cœurs de fusion','Cœur','#ff7a2a']};
+window.RFAB={};// recettes du fabricateur (sim.js, R2B)
+if(window.FUSEE){
+  for(const[k,[n,c]]of Object.entries(OBJ56)){if(!RES.includes(k))RES.push(k);RN[k]=n;RC[k]=c}
+  if(!RN.eau){RN.eau='Eau';RC.eau='Eau'}
+  Object.assign(PAQ,{paquet5:{nom:'Paquet de recherche V',court:'Paquet V',col:'#d8682a',col2:'#ffd0a8'},paquet6:{nom:'Paquet de recherche VI',court:'Paquet VI',col:'#d0d4da',col2:'#ffffff'}});
+  for(const p of['paquet5','paquet6']){if(!RES.includes(p))RES.push(p);RN[p]=PAQ[p].nom;RC[p]=PAQ[p].court}
+  if(typeof TLRES!=='undefined')for(const k of['uranium','combustible','cable','lineaire','grimpeur','terres','supra','processeur','module','coeur'])if(!TLRES.includes(k))TLRES.push(k);
+
+  // ---- les machines ----
+  Object.assign(K,{
+    minu:{nom:'Mine d\'uranium',court:'Mine U',w:4,h:4,cost:{acier:12,plaque:10,moteur:4},kw:12,colon:1,inp:{},outR:'uranium',n:1,cad:P56.mine,tech:'uranium',out:[[0,2]],
+      desc:'Se pose sur un gisement d\'uranium (dans les deux cols des montagnes du nord, au moins la moitié de l\'empreinte) : '+P56.mine+' uranium / min.'},
+    enrich:{nom:'Enrichisseur',court:'Enrichisseur',w:5,h:5,cost:{acier:20,beton:30,micro:6},kw:25,colon:1,inp:{uranium:2,eau:4},outR:'combustible',n:1,cad:5,tech:'uranium',
+      in:[[2,2]],out:[[0,2]],desc:'Uranium par la trappe de gauche, eau par une conduite qui le touche : 2 uranium + 4 eau donnent 1 combustible de fission (5 / min).'},
+    fission:{nom:'Centrale à fission',court:'Fission',w:7,h:7,cost:{acier:60,beton:80,micro:10,poutre:20},inp:{combustible:1},tech:'fission',in:[[2,3]],
+      desc:'Combustible par la trappe de gauche (1 toutes les 12 s) et eau par une conduite ('+P56.eauFis+' / min, une pompe) : '+P56.fis+' kW. Alimente à 9 cases autour.'},
+    mint:{nom:'Extracteur de terres rares',court:'Terres rares',w:4,h:4,cost:{acier:16,micro:4,moteur:6},kw:15,colon:1,inp:{},outR:'terres',n:1,cad:P56.mine,tech:'terres',out:[[0,2]],
+      desc:'Se pose sur le gisement de terres rares de l\'île au large (au moins la moitié de l\'empreinte) : '+P56.mine+' terres rares / min.'},
+    fusion:{nom:'Centrale à fusion',court:'Fusion',w:8,h:8,cost:{coeur:4,supra:20,acier:60,beton:100},tech:'fusion',
+      desc:'Ne boit que de l\'eau ('+P56.eauFus+' / min, deux pompes, par une conduite qui la touche) : '+P56.fus+' kW. Alimente à 9 cases autour.'}});
+  MACH.push('minu','enrich','mint','fission');
+  FUEL.fission={r:'combustible',f:12,kw:P56.fis,eau:P56.eauFis};PROD.fission=fuelKW;PW.fission={cov:RCOV,link:99,top:5};
+  PROD.fusion=b=>P56.fus*(b.eauR||0);PW.fusion={cov:RCOV,link:99,top:5};
+  Object.assign(HPMAX,{minu:80,enrich:120,fission:200,mint:80,fusion:240});Object.assign(SIGK,{minu:1.5,enrich:2,mint:1.5});
+  {const i=TOOLS.findIndex(t=>t.k==='rm');TOOLS.splice(i,0,{k:'minu'},{k:'mint'},{k:'enrich'},{k:'fission'},{k:'fusion'})}
+  {const u=CATS.find(c=>c.id==='usi');if(u)u.ks.push('enrich');const e=CATS.find(c=>c.id==='ext');if(e)e.ks.push('minu','mint');const n=CATS.find(c=>c.id==='ene');if(n)n.ks.push('fission','fusion')}
+  Object.assign(ICON,{minu:'<path d="M4 21h16"/><path d="M8 21V9h8v12"/><path d="M12 9V3"/><circle cx="12" cy="15" r="2.5"/>',
+    mint:'<path d="M4 21h16"/><path d="M8 21V9h8v12"/><path d="M12 9V3"/><path d="M10 14l2-2 2 2-2 2z"/>',
+    enrich:'<path d="M3 21h18"/><rect x="5" y="8" width="3" height="13" rx="1.5"/><rect x="10.5" y="5" width="3" height="16" rx="1.5"/><rect x="16" y="8" width="3" height="13" rx="1.5"/>',
+    fission:'<path d="M3 21h18"/><path d="M5 21v-7a4 4 0 0 1 8 0v7"/><path d="M15 21c1-3 1-7 0-10h5c-1 3-1 7 0 10"/>',
+    fusion:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'});
+  Object.assign(LBL,{minu:'MINE D\'URANIUM',mint:'TERRES RARES',enrich:'ENRICHISSEUR',fission:'FISSION',fusion:'FUSION'});
+  if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{minu:'foreuse',mint:'foreuse',enrich:'enrichisseur',fission:'fission',fusion:'fusion'});
+
+  // ---- recettes : assembleuse II et fabricateur ----
+  Object.assign(RASM,{
+    cable:{nom:'Câble tressé',inp:{fibre:4,acier:1},out:'cable',n:1,cad:10,tech:'grimpeurs'},
+    paquet5:{nom:'Paquet de recherche V',inp:{lineaire:1,cable:1},out:'paquet5',n:1,cad:5,tech:'grimpeurs'},
+    supra:{nom:'Supraconducteur',inp:{terres:1,lcuivre:2},out:'supra',n:1,cad:10,tech:'terres'},
+    processeur:{nom:'Processeur',inp:{micro:2,supra:1},out:'processeur',n:1,cad:5,tech:'processeur'},
+    paquet6:{nom:'Paquet de recherche VI',inp:{processeur:1,supra:1},out:'paquet6',n:1,cad:5,tech:'processeur'}});
+  Object.assign(RFAB,{
+    micro:{nom:'Microcontrôleur',inp:{circuit:1,semi:2,plastique:1},out:'micro',n:1,cad:5},
+    lineaire:{nom:'Moteur linéaire',inp:{moteur:2,aimant:4,micro:1},out:'lineaire',n:1,cad:4,tech:'grimpeurs'},
+    grimpeur:{nom:'Grimpeur',inp:{lineaire:2,batterie:4,poutre:4},out:'grimpeur',n:1,cad:2,tech:'grimpeurs'},
+    module:{nom:'Module de station',inp:{poutre:6,verre:4,processeur:2},out:'module',n:1,cad:2,tech:'station'},
+    coeur:{nom:'Cœur de fusion',inp:{supra:6,processeur:4,acier:8},out:'coeur',n:1,cad:1,tech:'fusion'}});
+  K.fab.desc='Trois trappes d\'entrée pour les pièces à trois ingrédients ; recette au choix dans sa fiche : microcontrôleur, puis moteur linéaire, grimpeur, module de station, cœur de fusion.';
+  // la fiche du fabricateur : les recettes en tuiles, comme l'assembleuse II
+  {const r2=window.recChooser2;window.recChooser2=b=>b.k!=='fab'?r2(b):`<div class="recs">${Object.entries(RFAB).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],cur=(b.rec||'micro')===k;
+    return`<button data-recf="${k}" class="${cur?'on':''}" ${lk?'disabled':''}><span class="big">${icoHTML(R.out)}</span><span class="nm">${R.nom}</span>
+      <span class="eq">${Object.entries(R.inp).map(([r,n])=>n+icoHTML(r)).join('+')}→${R.n}${icoHTML(R.out)}</span><small>${lk?'🔒 recherche':R.cad+' / min'}</small></button>`}).join('')}</div>`}
+  addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-recf]');if(!t||!S.sel||S.sel.k!=='fab')return;const r=t.dataset.recf,R=RFAB[r];
+    if(R.tech&&!S.tech[R.tech])return;const b=S.sel;if((b.rec||'micro')===r)return;for(const q in b.inv)S.st[q]=(S.st[q]||0)+Math.floor(b.inv[q]);b.inv={};b.out=[];b.t=0;b.rec=r;S.ver++;sfx('pose')});
+  refugeRecs=(f=>function(RECS,SUPPLY,RECETTE_){f(RECS,SUPPLY,RECETTE_);
+    RECS.push({r:'uranium',by:'minu',rate:P56.mine,note:'sur un gisement d\'uranium (cols du nord)',tech:'uranium'},{r:'combustible',by:'enrich',inp:{uranium:2,eau:4},n:1,rate:5,tech:'uranium'},
+      {r:'terres',by:'mint',rate:P56.mine,note:'sur l\'île au large',tech:'terres'});
+    for(const k of['cable','paquet5','supra','processeur','paquet6']){const R=RASM[k];RECS.push({r:R.out,by:'asm',inp:R.inp,n:R.n,rate:R.cad,tech:R.tech});SUPPLY[R.out]=['assembleuse II sur '+R.nom.toLowerCase(),R.cad]}
+    for(const k of['lineaire','grimpeur','module','coeur']){const R=RFAB[k];RECS.push({r:R.out,by:'fab',inp:R.inp,n:R.n,rate:R.cad,tech:R.tech});SUPPLY[R.out]=['fabricateur sur '+R.nom.toLowerCase(),R.cad]}
+    Object.assign(SUPPLY,{uranium:['mine d\'uranium',P56.mine],combustible:['enrichisseur',5],terres:['extracteur de terres rares',P56.mine]});
+    Object.assign(RECETTE_,{enrich:'2 uranium + 4 eau → 1 combustible',minu:'gisement d\'uranium → uranium',mint:'gisement de terres rares → terres rares'})})(refugeRecs);
+  setTimeout(()=>{if(typeof PACKOF!=='undefined')Object.assign(PACKOF,{uranium:'la recherche « L\'uranium »',fission:'la recherche « La fission »',grimpeurs:'la recherche « Les grimpeurs »',
+    terres:'la recherche « Les terres rares »',processeur:'la recherche « Les processeurs »',fusion:'la recherche « La fusion »',station:'la recherche « La station »'})},0);
+
+  // ---- les phases 5 et 6 ----
+  Object.assign(ETAPES[4],{need:{grimpeur:40,cable:500,batterie:300},don:'les grimpeurs montent le long du câble ; le palier 6 de la recherche s\'ouvre (terres rares, supraconducteurs, fusion)'});
+  Object.assign(ETAPES[5],{need:{module:60,coeur:10,processeur:200,cable:500},don:'la station est en orbite : l\'ascenseur orbital est fini'});
+  if(typeof PORTIONS!=='undefined')PORTIONS[5]=PORTIONS[5]||'Après les grimpeurs';
+
+  // ---- l'arbre : paliers 5 et 6 ----
+  {const T_=id=>TECHS.find(t=>t.id===id),vrai=(id,o)=>{let t=T_(id);if(!t){t={id};const i=TECHS.findIndex(q=>q.por>o.por);TECHS.splice(i<0?TECHS.length:i,0,t)}delete t.avenir;Object.assign(t,o);TK[id]=t};
+    vrai('uranium',{por:4,nom:'L\'uranium',cost:{paquet4:60},don:'La mine d\'uranium (cols du nord) et l\'enrichisseur : uranium + eau → combustible',fait(){S.tech.uranium=true}});
+    vrai('fission',{por:4,nom:'La fission',req:['uranium'],cost:{paquet4:100},don:'La centrale à fission : combustible et eau, '+P56.fis+' kW',fait(){S.tech.fission=true}});
+    vrai('grimpeurs',{por:4,nom:'Les grimpeurs',cost:{paquet3:60,paquet4:80},don:'Câble tressé et paquet V (assembleuse II), moteur linéaire et grimpeur (fabricateur)',fait(){S.tech.grimpeurs=true}});
+    vrai('terres',{por:5,nom:'Les terres rares',cost:{paquet5:40},don:'L\'extracteur sur l\'île au large ; le supraconducteur (terres rares + lingots de cuivre)',fait(){S.tech.terres=true}});
+    vrai('processeur',{por:5,nom:'Les processeurs',req:['terres'],cost:{paquet5:50},don:'Processeur et paquet VI à l\'assembleuse II',fait(){S.tech.processeur=true}});
+    vrai('station',{por:5,nom:'La station',req:['processeur'],cost:{paquet6:50},don:'Le module de station au fabricateur',fait(){S.tech.station=true}});
+    vrai('fusion',{por:5,nom:'La fusion',req:['processeur'],cost:{paquet5:60,paquet6:40},don:'Le cœur de fusion (fabricateur) et la centrale à fusion : de l\'eau seulement, '+P56.fus+' kW',fait(){S.tech.fusion=true}})}
+  const T56=['uranium','fission','grimpeurs','terres','processeur','station','fusion'];
+  newGame=(f=>function(){f();for(const t of T56)S.tech[t]=false})(newGame);
+  {const r0=AH_RCH.rejouer;AH_RCH.rejouer=function(){for(const t of T56)S.tech[t]=false;return r0()}}
+
+  // ---- placement : les mines sur leur gisement ----
+  const surGis=(t,x,y,fw,fh)=>{let n=0;for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const f=IL&&IL.futAt(x+i+.5,y+j+.5);if(f&&f[0]===t&&f[1]<.5)n++}return n};
+  why=(f=>function(k,x,y,d){const w=f(k,x,y,d);if(w||(k!=='minu'&&k!=='mint'))return w;const[fw,fh]=dims(k,d);
+    if(surGis(k==='minu'?'uranium':'terres',x,y,fw,fh)<fw*fh/2)return k==='minu'?'il faut au moins la moitié de l\'empreinte sur un gisement d\'uranium (cols du nord)':'il faut au moins la moitié de l\'empreinte sur le gisement de terres rares (île au large)';
+    return null})(why);
+
+  // ---- l'enrichisseur boit l'eau des conduites (energie.js compte sa demande et celles des centrales) ----
+  step=(f=>function(dt){if(!S.paused)for(const b of S.b)if(b.k==='enrich')b.inv.eau=Math.min(8,(b.inv.eau||0)+P56.eauEnr/60*dt*(b.eauR||0));return f(dt)})(step);
+  window.AH_P56={P56,RFAB,surGis,why:(...a)=>why(...a)};// pour les essais
+  // toutes les recettes, lues par outils/orbital-simulateur.js
+  window.AH_RECETTES=()=>({R1,RASM,RFAB,K,ETAPES,TECHS:TECHS.map(t=>({id:t.id,por:t.por,nom:t.nom,cost:t.cost,req:t.req,avenir:t.avenir})),RECS,drill:K.drill.cad,labPar:RCH.par,conc:CONC,FUEL,PROD:Object.fromEntries(Object.keys(PROD).map(k=>[k,typeof PROD[k]==='number'?PROD[k]:'f']))});
+
+  // ---- fiches ----
+  const eauL=(b,L,besoin)=>{const r=S.eauN&&S.eauN.lien.get(b);return L('Eau',r>=0?Math.round((b.eauR||0)*100)+' % de '+besoin+' / min':'aucune conduite',r>=0&&b.eauR>.99?'ok':'bad')};
+  RINSP.enrich=(b,L)=>L('Uranium',Math.floor(b.inv.uranium||0),(b.inv.uranium||0)>=2?'ok':'bad')+L('Eau en réserve',Math.floor(b.inv.eau||0)+' / 8',(b.inv.eau||0)>=4?'ok':'bad')+eauL(b,L,P56.eauEnr)+L('Recette','2 uranium + 4 eau → 1 combustible, 5 / min');
+  RINSP.fission=(b,L)=>{const on=S.on&&S.on.has(b);return L('Puissance',Math.round(b.kwP||0)+' / '+P56.fis+' kW',b.kwP>0?'ok':'bad')+L('Combustible',Math.floor(b.inv.combustible||0)+(b.fuel>0?' (en cours)':''),(b.inv.combustible||0)>0||b.fuel>0?'ok':'bad')+eauL(b,L,P56.eauFis)+
+    `<div class="st ${on?'ok':'bad'}">${on?'Reliée au réseau':'Pas reliée : un poteau à moins de 9 cases'}</div><div class="tip">Un enrichisseur suffit à une centrale (5 combustibles / min).</div>`};
+  RINSP.fusion=(b,L)=>{const on=S.on&&S.on.has(b);return L('Puissance',Math.round(b.kwP||0)+' / '+P56.fus+' kW',b.kwP>0?'ok':'bad')+eauL(b,L,P56.eauFus)+
+    `<div class="st ${on?'ok':'bad'}">${on?'Reliée au réseau':'Pas reliée : un poteau à moins de 9 cases'}</div><div class="tip">Deux pompes par centrale. Elle ne brûle rien : de quoi finir la station sans compter.</div>`};
+
+  // ---- 3D : objets sur les tapis, plasma du tokamak ----
+  const base=window.R3HOOK||{};
+  window.R3HOOK=Object.assign({},base,{
+    items(RG,RM,o){if(base.items)base.items(RG,RM,o);const T=o.T,M=(c,x)=>new T.MeshStandardMaterial(Object.assign({color:new T.Color(c).convertSRGBToLinear(),roughness:.5},x||{}));
+      RG.uranium=new T.DodecahedronGeometry(.19);RM.uranium=M('#6f9a3a',{roughness:.7,emissive:new T.Color('#7fe03a'),emissiveIntensity:.35});
+      RG.combustible=new T.CylinderGeometry(.09,.09,.42,10);RG.combustible.rotateZ(Math.PI/2);RM.combustible=M('#c8e85a',{roughness:.3,metalness:.5,emissive:new T.Color('#a0e040'),emissiveIntensity:.3});
+      RG.cable=new T.TorusGeometry(.16,.07,8,16);RG.cable.rotateX(Math.PI/2);RM.cable=M('#2b2f35',{roughness:.4,metalness:.3});
+      RG.lineaire=new T.BoxGeometry(.48,.14,.18);RM.lineaire=M('#3b6fb0',{roughness:.35,metalness:.5});
+      RG.grimpeur=new T.BoxGeometry(.36,.36,.36);RM.grimpeur=M('#e2ad2b',{roughness:.4,metalness:.3});
+      RG.terres=new T.DodecahedronGeometry(.18);RM.terres=M('#9a64c8',{roughness:.5,metalness:.2});
+      RG.supra=new T.CylinderGeometry(.16,.16,.12,16);RM.supra=M('#7fd8f0',{roughness:.15,metalness:.8});
+      RG.processeur=new T.BoxGeometry(.3,.05,.3);RM.processeur=M('#1f2a36',{roughness:.3,metalness:.5,emissive:new T.Color('#c8a040'),emissiveIntensity:.25});
+      RG.module=new T.BoxGeometry(.42,.32,.32);RM.module=M('#e7e5df',{roughness:.4,metalness:.2});
+      RG.coeur=new T.SphereGeometry(.18,14,10);RM.coeur=M('#ff7a2a',{roughness:.2,metalness:.4,emissive:new T.Color('#ff5a10'),emissiveIntensity:.6});
+      for(const p of['paquet5','paquet6']){RG[p]=new T.BoxGeometry(.3,.3,.3);RM[p]=M(PAQ[p].col,{roughness:.35,metalness:.1,emissive:new T.Color(PAQ[p].col),emissiveIntensity:.25})}}});
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fusion'||!r)return r;
+    let pl=null;g.traverse(n=>{if(n.name==='Lueur'||n.name==='Plasma'){pl=n;n.userData.dyn=1}});const a0=r.anim;   // les hublots ne luisent qu'en marche et palpitent
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(pl){pl.visible=(b.kwP||0)>0;if(pl.visible)pl.scale.y=1+.04*Math.sin(t*7)+.03*Math.sin(t*17.3)}}})}}
+
+  // centrale à fission : les barres de contrôle montent, le cœur luit et la turbine accélère avec la puissance produite ; tranche vitrée transparente (matière partagée)
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);let verre=null,halo=null;B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='fission'||!r)return r;
+    let tu=null,ba=null,lu=null;g.traverse(n=>{if(n.name==='Turbine'){tu=n;n.userData.dyn=1}if(n.name==='Barres'){ba=n;n.userData.dyn=1}if(n.name==='LueurCoeur')lu=n;
+      if(n.name==='Verriere'){n.userData.dyn=1;n.traverse(q=>{if(!q.isMesh)return;if(!verre){verre=q.material.clone();verre.name='verriereF';verre.transparent=true;verre.opacity=.13;verre.depthWrite=false}q.material=verre;q.castShadow=false})}});
+    if(!tu||!ba)return r;let sp=null;
+    if(lu){if(!halo){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createRadialGradient(32,32,2,32,32,30);d.addColorStop(0,'rgba(255,255,255,.9)');d.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=d;x.fillRect(0,0,64,64);halo=new THREE.CanvasTexture(c)}
+      lu.userData.dyn=1;sp=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:0x3fa4ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(2.3,1.9,1);sp.raycast=()=>{};lu.add(sp)}
+    const Y0=ba.position.y,a0=r.anim;let p=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);p+=(Math.min(1,(b.kwP||0)/P56.fis)-p)*Math.min(1,dt*.6);
+      ba.position.y=Y0-.34*(1-p);tu.rotation.x+=dt*7*p;if(sp){sp.material.opacity=p*(.85+.05*Math.sin(t*2.3));sp.visible=p>.02}}})}}
+
+  // enrichisseur : les têtes des rotors tournent vite, le piston de la presse frappe
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='enrich'||!r)return r;
+    const TP=[];let pi=null;g.traverse(n=>{if(/^Toupie\d+$/.test(n.name)){TP.push(n);n.userData.dyn=1}if(n.name==='Piston'){pi=n;n.userData.dyn=1}});
+    const P0=pi&&pi.position.y,a0=r.anim;let tt=0,w=0;
+    return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?9:0)-w)*Math.min(1,dt*.8);tt+=dt*w/9;   // les rotors ralentissent doucement à l'arrêt
+      TP.forEach((n,i)=>{n.rotation.y+=dt*w*(1+i%3*.07)});if(pi){const u=(tt*.8)%1;pi.position.y=P0-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}}})}}
+
+  // foreuse (et mine d'uranium, extracteur de terres rares) : la tête descend en 6 s et remonte en 2, les mottes glissent sur le tapis ;
+  // le minerai (matière minFer des vides « Minerai… ») prend la couleur du gisement ; une matière par ressource, partagée entre les foreuses
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),TEINTE={fer:'#6c7f94',charbon:'#26292e',cuivre:'#c0703a',calcaire:'#d8d0bc',silice:'#e6d196',uranium:'#7fbf3a',terres:'#b07ad8'},MT={},CRAN=1.3/5,PENTE=.4/1.3;
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='drill'&&k!=='minu'&&k!=='mint')return r;
+      const V={},res=k==='minu'?'uranium':k==='mint'?'terres':b.res;
+      g.traverse(n=>{if(/^(Forage|MineraiTapis|MineraiBac)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}
+        if(/^Minerai/.test(n.name)&&TEINTE[res])n.traverse(q=>{if(q.isMesh){if(!MT[res]){MT[res]=q.material.clone();MT[res].name='minerai-'+res;MT[res].color.set(TEINTE[res]).convertSRGBToLinear();if(res!=='fer'&&res!=='cuivre')MT[res].metalness=0}q.material=MT[res]}})});
+      if(!V.Forage)return r;const a0=r.anim;let tc=(b.x*7+b.y*13)%8;// chaque foreuse a son propre temps
+      const pose=()=>{const u=tc%8,l=x=>x*x*(3-2*x),d=tc/2%1*CRAN;V.Forage.position.y=V.Forage.userData.p0.y-.5*(u<6?u/6:1-l((u-6)/2));
+        const m=V.MineraiTapis;if(m){m.position.x=m.userData.p0.x+d;m.position.y=m.userData.p0.y-d*PENTE}if(V.MineraiBac)V.MineraiBac.rotation.y=tc*1.2};
+      pose();
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;pose()}}})}}
+
+  // ---- icônes de secours ----
+  iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
+    if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}
+    else if(it==='combustible'){R_(-.85,-.25,1.7,.5,'#9aa654');R_(-.85,-.25,.3,.5,'#c8e85a');R_(.55,-.25,.3,.5,'#c8e85a')}
+    else if(it==='cable'){c.strokeStyle='#2b2f35';c.lineWidth=r*.3;c.beginPath();c.arc(0,0,r*.55,0,7);c.stroke()}
+    else if(it==='lineaire'){R_(-.9,-.3,1.8,.6,'#3b6fb0');for(let k=0;k<4;k++)R_(-.7+k*.4,-.3,.15,.6,'#9cc4ef')}
+    else if(it==='grimpeur'){R_(-.6,-.6,1.2,1.2,'#e2ad2b');R_(-.12,-.9,.24,1.8,'#2b2f35')}
+    else if(it==='terres'){O(0,0,.7,'#8a54b8');O(.2,-.2,.25,'#e0c0ff')}
+    else if(it==='supra'){O(0,0,.75,'#7fd8f0');O(0,0,.35,'#1f2a36')}
+    else if(it==='processeur'){R_(-.7,-.7,1.4,1.4,'#1f2a36');R_(-.35,-.35,.7,.7,'#c8a040')}
+    else if(it==='module'){R_(-.8,-.5,1.6,1,'#e7e5df');R_(-.8,-.1,1.6,.2,'#2f7fc8')}
+    else if(it==='coeur'){O(0,0,.75,'#ff7a2a');O(0,0,.35,'#fff0c0')}
+    else{const P=PAQ[it];R_(-.7,-.7,1.4,1.4,P.col);R_(-.7,-.7,1.4,.3,P.col2);c.fillStyle='#fff';c.font='700 '+Math.round(r*.8)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(it==='paquet5'?'V':'VI',0,r*.25)}
+    c.restore()})(iconRes);
+}

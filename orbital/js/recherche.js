@@ -106,11 +106,11 @@ if(window.FUSEE){
     c.fillStyle='#fff';c.font='700 '+Math.round(r*.8)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(it==='paquet1'?'I':'II',0,r*.48);c.restore()})(iconRes);
 
   // ---- recettes de l'assembleuse II, dans sa fiche ----
-  window.recChooser2=b=>`<div class="recs">${Object.entries(RASM).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],cur=(b.rec||'moteur')===k;
+  window.recChooser2=b=>`<div class="recs">${Object.entries(RASM).map(([k,R])=>{const lk=R.tech&&!S.tech[R.tech],cur=(b.rec||'circuit')===k;
     return`<button data-rec2="${k}" class="${cur?'on':''}" ${lk?'disabled':''}><span class="big">${icoHTML(R.out)}</span><span class="nm">${R.nom}</span>
       <span class="eq">${Object.entries(R.inp).map(([r,n])=>n+icoHTML(r)).join('+')}→${R.n}${icoHTML(R.out)}</span><small>${lk?'🔒 recherche':R.cad+' / min'}</small></button>`}).join('')}</div>`;
   addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('[data-rec2]');if(!t||!S.sel||S.sel.k!=='asm')return;const r=t.dataset.rec2,R=RASM[r];
-    if(R.tech&&!S.tech[R.tech])return;const b=S.sel;if((b.rec||'moteur')===r)return;for(const q in b.inv)S.st[q]=(S.st[q]||0)+Math.floor(b.inv[q]);b.inv={};b.out=[];b.t=0;b.rec=r;S.ver++;sfx('pose')});
+    if(R.tech&&!S.tech[R.tech])return;const b=S.sel;if((b.rec||'circuit')===r)return;for(const q in b.inv)S.st[q]=(S.st[q]||0)+Math.floor(b.inv[q]);b.inv={};b.out=[];b.t=0;b.rec=r;S.ver++;sfx('pose')});
   refugeRecs=(f=>function(RECS,SUPPLY,RECETTE){f(RECS,SUPPLY,RECETTE);
     RECS.push({r:'paquet1',by:'asm1',inp:R1.paquet1.inp,n:1,rate:15},{r:'paquet2',by:'asm',inp:RASM.paquet2.inp,n:1,rate:10,tech:'asm2'});
     SUPPLY.paquet1=['assembleuse I sur le paquet I',15];SUPPLY.paquet2=['assembleuse II sur le paquet II',10];RECETTE.lab='paquets de recherche → recherche'})(refugeRecs);

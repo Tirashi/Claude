@@ -4,12 +4,12 @@
       s'emballent les uns les autres par réaffectation (ordre important, voir CLAUDE.md du dossier). */
 (function(){
   const MODELES=['foreuse','forestiere','fonderie','cimenterie','assembleuse1','assembleuse','eolienne','centrale','poteau','pylone','hangar','hangar2','tourlog','cargo',
-    'centralebois','pompe','vapeur','panneau','stockage','ascenseur','fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin',
+    'centralebois','pompe','vapeur','panneau','stockage','ascenseur','acierie','fourarc','source','geothermie','puits','raffinerie','fabricateur','enrichisseur','fission','fusion','fusionneur','separateur','passage','passage-debut','passage-milieu','passage-fin',
     'i-fer','i-cuivre','i-charbon','i-calcaire','drone','tapis','tapis-virage','pin','pin2','sapin','bouleau','pin-lod','pin2-lod','sapin-lod','bouleau-lod',
     'buisson','souche','rochers','gisement-fer','gisement-cuivre','gisement-charbon','gisement-calcaire',
     ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton'].map(r=>'r-'+r)];
-  const RELIEF=new Set(["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","poteau","pylone","hangar","cargo","centralebois","pompe","vapeur","ascenseur"]);// ceux qui ont -n.jpg et -r.jpg
-  const SCRIPTS=['ile','sim','plan','r3d','style','refuge','beton','debut','fusee','modeles3d','ressenti','confort','gisements','recherche','deblocage','drones','energie','ascenseur',
+  const RELIEF=new Set(["foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","poteau","pylone","hangar","cargo","centralebois","pompe","vapeur","ascenseur","acierie","fourarc","geothermie","puits","raffinerie","fabricateur","enrichisseur","fission","fusion"]);// ceux qui ont -n.jpg et -r.jpg
+  const SCRIPTS=['ile','sim','plan','r3d','style','refuge','beton','debut','fusee','modeles3d','ressenti','confort','gisements','recherche','deblocage','drones','energie','ascenseur','palier2','port','palier34','palier56',
     'ui','qol','menu','bandeau','raccourcis','sauvegarde'];
   window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;
   window.B3D={sc:{},on:true,ok:false};

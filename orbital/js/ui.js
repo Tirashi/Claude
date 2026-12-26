@@ -17,7 +17,7 @@ const icoHTML=(r)=>`<canvas data-r="${r}"></canvas>`;
 const costHTML=k=>{if(k==='rm'||k==='zone')return costTxt(k);const fp=isNode({k})||isPole({k})?'':`<b class="fp">${K[k].w}×${K[k].h}</b>`;
   return fp+Object.entries(cost(k)).map(([r,n])=>`<i class="${(S.st[r]||0)<n?'no':''}" title="${rn(r)}">${icoHTML(r)}${nf(n)}</i>`).join('')+(k==='belt'?'<b class="fp">/ case</b>':'')};
 const fillIcons=el=>el.querySelectorAll('canvas[data-r]').forEach(c=>{c.width=c.height=44;iconRes(c.getContext('2d'),c.dataset.r,22,22,17);c.removeAttribute('data-r')});
-const PACKOF={cuivre:'la livraison n° 1 (pack Cuivre)',usinage:'la livraison n° 2 (pack Usinage)'};
+const PACKOF={cuivre:'la recherche « Le cuivre »',usinage:'la recherche'};
 // colonne de construction : une rangée d'onglets (catégories + Démolir), puis les pièces de la catégorie ouverte
 const keyOf=k=>(TOOLS.find(t=>t.k===k)||{}).key||'';
 function buildTools(){if(!S.cat)S.cat='log';const cat=CATS.find(c=>c.id===S.cat);
@@ -26,7 +26,7 @@ function buildTools(){if(!S.cat)S.cat='log';const cat=CATS.find(c=>c.id===S.cat)
     (S.catOpen?'<div class="rot" id="rotL"></div>':'')+'<div id="clip"><button id="cpy">Copier · Ctrl+C</button><button id="pst">Coller · Ctrl+V</button></div>';
   $('#tools').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{audioInit();pickTool(b.dataset.k)});
   $('#tools').querySelectorAll('button[data-cat]').forEach(b=>b.onclick=()=>{audioInit();const c=b.dataset.cat;if(S.cat===c&&S.catOpen){S.catOpen=false;if(S.tool&&S.tool!=='rm')S.tool=null}else{S.cat=c;S.catOpen=true}buildTools();updTools()});hookClip();if(S.view)updClip()}
-function pickTool(k){S.paste=false;if(k!=='rm'&&(catOf(k)!==S.cat||!S.catOpen)){S.cat=catOf(k);S.catOpen=true;buildTools()}if(k!=='rm'&&locked(k)){toast(K[k].nom+' : se débloque avec '+PACKOF[K[k].tech]+'.','warn');return}S.tool=S.tool===k?null:k;if(S.tool)S.sel=null;S.bprev=null;S.zprev=null;updTools();updClip()}
+function pickTool(k){S.paste=false;if(k!=='rm'&&(catOf(k)!==S.cat||!S.catOpen)){S.cat=catOf(k);S.catOpen=true;buildTools()}if(k!=='rm'&&locked(k)){toast(K[k].nom+' : se débloque avec '+(PACKOF[K[k].tech]||'la recherche')+'.','warn');return}S.tool=S.tool===k?null:k;if(S.tool)S.sel=null;S.bprev=null;S.zprev=null;updTools();updClip()}
 const ARW=['→ vers l\'est','↓ vers le sud','← vers l\'ouest','↑ vers le nord'];
 function hookClip(){$('#cpy').onclick=copySel;$('#pst').onclick=()=>S.paste?(S.paste=false,updClip()):startPaste()}
 function updTools(){$('#tools').querySelectorAll('button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',S.tool===k);b.classList.toggle('lock',k!=='rm'&&locked(k));b.classList.toggle('poor',k!=='rm'&&!afford(k));
@@ -68,7 +68,7 @@ function hookBilan(){const h=$('#bilan h3');if(!h)return;h.onpointerdown=e=>{e.p
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)}}
 const SUPPLY={fer:['foreuse sur du fer',15],cuivre:['foreuse sur du cuivre',15],charbon:['foreuse sur du charbon',15],bois:['forestière',15],lingot:['fonderie de fer',15],lcuivre:['fonderie de cuivre',15],fil:['tréfilerie',30],plaque:['presse',10]};
 const TERR={herbe:'Prairie',foret:'Forêt',fer:'Gisement de fer',charbon:'Gisement de charbon',cuivre:'Gisement de cuivre',roche:'Rochers',mer:'Mer du Nord',greve:'Grève en pente',sable:'Plage',mont:'Montagne',col:'Le col',quai:'Quai du port'};
-const TD={herbe:'presque tout.',foret:'rien : la forestière se pose au bord.',fer:'foreuse ou tapis.',charbon:'foreuse ou tapis.',cuivre:'foreuse (pack Cuivre) ou tapis.',roche:'tout : les rochers sont déblayés quand on construit.',mer:'rien : les pêcheries se posent au bord.',greve:'rien (trop en pente), mais une pêcherie peut la toucher.',sable:'tout, et la pêcherie au bord de l\'eau.',mont:'rien.',col:'rien tant que le col est fermé.',quai:'rien : il est réservé au port.'};
+const TD={herbe:'presque tout.',foret:'rien : la forestière se pose au bord.',fer:'foreuse ou tapis.',charbon:'foreuse ou tapis.',cuivre:'foreuse (recherche « Le cuivre ») ou tapis.',roche:'tout : les rochers sont déblayés quand on construit.',mer:'rien : les pêcheries se posent au bord.',greve:'rien (trop en pente), mais une pêcherie peut la toucher.',sable:'tout, et la pêcherie au bord de l\'eau.',mont:'rien.',col:'rien tant que le col est fermé.',quai:'rien : il est réservé au port.'};
 const RECETTE={smelter:'1 minerai → 1 lingot',wire:'1 lingot de cuivre → 2 fils',press:'3 lingots de fer → 2 plaques',asm:'1 plaque + 4 fils → 1 moteur'};
 function zoneHtml(z,L){const m=marketOf(z),hs=housesOf(z).length;let h=`<h2>Quartier d'habitation</h2><p>${z.w} × ${z.h} cases · ${hs} immeuble${hs>1?'s':''} sur ${z.lots.length} lots · ${hs*8} ouvriers logés.</p>`;
   h+=L('Marché aux vivres',m?'collé au quartier':'aucun',m?'ok':'bad');if(m)h+=L('Poisson au marché',Math.floor(m.inv.poisson),m.inv.poisson>0?'ok':'bad')+L('Charbon au marché',Math.floor(m.inv.charbon),m.inv.charbon>0?'ok':'bad');
@@ -97,7 +97,7 @@ function updInsp(){
     else if(FUEL[b.k]){const F=FUEL[b.k],ld=S.pw.load;h+=L(RN[F.r]+' en attente',(b.inv[F.r]||0)+' / 4')+(F.eau?L('Eau reçue',Math.round((b.eauR||0)*100)+' %',(b.eauR||0)>=.999?'ok':'bad'):'')+L('Puissance',F.kw+' kW')+L('Charge du réseau',Math.round(ld*100)+' %')+L(RN[F.r]+' brûlé','≈ '+(60/F.f*ld).toFixed(1).replace('.',',')+' / min')+(F.eau?L('Eau bue','≈ '+Math.round(F.eau*ld)+' / min'):'');
       h+=`<div class="st ${b.work?'ok':'bad'}">${!b.staff?'Sans ouvrier':b.work?'Tourne':F.eau&&!(b.eauR>0)?'Pas d\'eau : relie-la à une pompe par une conduite':((b.inv[F.r]||0)||b.fuel>0)?'Au repos : personne ne tire de courant':'Plus de '+rn(F.r)+' !'}</div>`}
     else{const cad=cadence(b),m=mOut(b);h+=L('Produit',(m===null?'—':Math.round(m))+' / min, sur '+Math.round(cad)+' possibles',m!==null&&m<cad*.8?'bad':'ok');
-      if(b.k==='drill')h+=L('Gisement',rn(b.res));if(b.k==='asm1')h+=recChooser(b);else if(b.k==='asm'&&typeof recChooser2==='function')h+=recChooser2(b);else if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
+      if(b.k==='drill')h+=L('Gisement',rn(b.res));if(b.k==='asm1')h+=recChooser(b);else if((b.k==='asm'||b.k==='fab')&&typeof recChooser2==='function')h+=recChooser2(b);else if(RECETTE[b.k])h+=L('Recette',b.k==='smelter'&&b.ore==='cuivre'?'1 minerai de cuivre → 1 lingot':b.k==='smelter'&&b.ore==='silice'?'2 sable siliceux → 1 verre':RECETTE[b.k]);if(b.k==='saw')h+=L('Arbres à 3 cases',b.n);
       if(kwOf(b))h+=L('Électricité',kwOf(b)+' kW'+(b.cov?(S.pw.r<1?' · '+Math.round(S.pw.r*100)+' %':''):' · aucune'),b.cov&&S.pw.r>=1?'ok':'bad');
       const inp=recipe(b).inp,per=perOf(b);let tip='';
       if(inp)for(const[r,n]of Object.entries(inp)){const need=cad*n/per,got=bFlow(b,r);h+=L('Il lui faut',nf(need)+' '+rn(r)+' / min');h+=L('Il en arrive',(got===null?'—':Math.round(got))+' / min',got!==null&&got<need*.8?'bad':'ok');
@@ -114,7 +114,7 @@ function updInsp(){
       if(K[k].in||K[k].out)h+=`<p class="small">${K[k].in?'Flèches <b style="color:#2ee0bd">vert d\'eau</b> : où les tapis entrent. ':''}${K[k].out?'Flèche <b style="color:#ff8a2a">orange</b> : où sort la production. ':''}Une flèche <b style="color:#5dff6a">verte</b> touche déjà un tapis dans le bon sens. R pour tourner.</p>`;
       if(k==='market'){const near=S.zones.some(z=>Math.max(z.x-(a.x+fw),0,a.x-(z.x+z.w))===0&&Math.max(z.y-(a.y+fh),0,a.y-(z.y+z.h))===0);h+=`<div class="st ${near?'ok':'bad'}">${near?'Collé à un quartier':'Pas collé à un quartier : il ne servira à rien'}</div>`}}
     else if(z)h=zoneHtml(z,L);
-    else if(S.tool)h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il s\'ouvre avec la livraison n° 2 (pack Usinage). On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
+    else if(S.tool)h=`<h2>${TERR[g.t]}</h2><p>${g.lock&&!S.col?'Derrière le col, encore fermé : il n\'est pas encore ouvert. On y voit du fer, du cuivre et du charbon.':'On peut y poser : '+TD[g.t]}</p>`}
   else h='';
   if(h!==inspKey){inspKey=h;$('#insp').innerHTML=h;$('#insp').hidden=!h;fillIcons($('#insp'))}}
 let inspKey='';
@@ -130,8 +130,8 @@ function openRecettes(){S.modal='rec';const fmt=v=>nf(+(+v).toFixed(1));
   const rows=RECS.map(x=>{const lk=x.tech&&!S.tech[x.tech],per=x.n||1,cyc=typeof x.rate==='number'?x.rate/per:0;
     const inp=x.inp?Object.entries(x.inp).map(([r,q])=>`<span class="eq">${q} ${icoHTML(r)}</span>`).join(' + ')+` → <span class="eq">${per} ${icoHTML(x.r)}</span>`:'<span class="mu">'+x.note+'</span>';
     const need=x.inp?Object.entries(x.inp).map(([r,q])=>fmt(q*cyc)+' '+rn(r)).join(' + ')+' / min':'—';
-    return`<tr class="${lk?'lk':''}"><td class="it">${icoHTML(x.r)}${RN[x.r]}</td><td><button data-k="${x.by}">${K[x.by].court||K[x.by].nom}</button>${lk?'<div class="mu">'+(x.tech==='cuivre'?'pack Cuivre':'pack Usinage')+'</div>':''}</td><td>${inp}</td><td>${typeof x.rate==='number'?x.rate:x.rate} / min${x.inp?'<div class="mu">il lui faut '+need+'</div>':''}</td><td class="mu">${usesOf(x.r).join(' · ')||'—'}</td></tr>`}).join('');
-  modal(`<h2>Recettes</h2><p>Ce que fabrique chaque machine à pleine cadence, ce qu'il lui faut, et où va le résultat. Pour qu'une ligne tourne rond, l'amont doit fournir au moins ce que l'aval consomme : un tapis porte jusqu'à <b>180 objets / min</b>. Clique sur une machine pour la construire.</p>
+    return`<tr class="${lk?'lk':''}"><td class="it">${icoHTML(x.r)}${RN[x.r]}</td><td><button data-k="${x.by}">${K[x.by].court||K[x.by].nom}</button>${lk?'<div class="mu">'+(PACKOF[x.tech]||'la recherche')+'</div>':''}</td><td>${inp}</td><td>${typeof x.rate==='number'?x.rate:x.rate} / min${x.inp?'<div class="mu">il lui faut '+need+'</div>':''}</td><td class="mu">${usesOf(x.r).join(' · ')||'—'}</td></tr>`}).join('');
+  modal(`<h2>Recettes</h2><p>Ce que fabrique chaque machine à pleine cadence, ce qu'il lui faut, et où va le résultat. Pour qu'une ligne tourne rond, l'amont doit fournir au moins ce que l'aval consomme : un tapis porte jusqu'à <b>${Math.round(BELT*60)} objets / min</b> (plus avec les tapis Mark II et III). Clique sur une machine pour la construire.</p>
   <table class="rec"><tr><th>Ressource</th><th>Fabriquée par</th><th>Recette</th><th>Cadence</th><th>Sert à</th></tr>${rows}</table>
   <div class="acts"><button class="on" id="recX">Fermer · J</button></div>`);fillIcons($('#mbox'));
   $('#recX').onclick=closeModal;$('#mbox').querySelectorAll('.rec button[data-k]').forEach(b=>b.onclick=()=>{closeModal();pickTool(b.dataset.k)})}

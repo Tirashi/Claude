@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruines et Artéfacts</title>
+<meta name="description" content="Ruines et Artéfacts : un petit jeu d'aventure façon Zelda. Traverse la Crypte, ses énigmes et ses monstres, jusqu'au gardien.">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<!-- polices dans le dépôt (hors connexion) ; data-google : le lien utilisé par l'artefact (outils/artefact.py) -->
+<link rel="stylesheet" href="../polices/temples.css" data-google="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Titillium+Web:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="jeu">
+  <div class="hud">
+    <div id="coeurs"></div>
+    <div id="objets"></div>
+    <canvas id="plan" width="60" height="60"></canvas>
+    <button id="bPause" aria-label="Pause" hidden><img data-i="pause" alt=""></button>
+  </div>
+  <div id="scene">
+    <canvas id="cv" width="480" height="432" aria-label="La salle du temple"></canvas>
+    <div id="msg"></div>
+    <div class="ecran titre" id="eTitre">
+      <div class="logo"><small>LES</small><h1>RUINES<i>et</i>ARTEFACTS</h1><div class="filet"></div><p class="sous">Chapitre 1 · La Crypte</p></div>
+      <div class="menu">
+        <button class="b1" id="bContinuer"><b>CONTINUER</b><small id="cInfo"></small></button>
+        <button id="bNouvelle">NOUVELLE PARTIE</button>
+        <button id="bAide">COMMENT JOUER</button>
+        <a class="bouton ludo-retour" href="../index.html">◀ LUDOTHEQUE</a>
+      </div>
+    </div>
+    <div class="ecran" id="ePause" hidden>
+      <h2>PAUSE</h2>
+      <div class="stats" id="pStats"></div>
+      <div class="menu">
+        <button class="b1" id="bReprendre">REPRENDRE</button>
+        <button id="bAide2">COMMENT JOUER</button>
+        <button id="bTitre">SAUVEGARDER ET QUITTER</button>
+      </div>
+    </div>
+    <div class="ecran" id="eAide" hidden>
+      <h2>COMMENT JOUER</h2>
+      <div class="aide">
+        <div class="bloc"><h3>COMMANDES</h3>
+          <p><b>Téléphone</b> : pose le pouce gauche n'importe où dans la zone de gauche et glisse : la croix se place sous ton pouce et te suit. Touche n'importe où dans la zone de droite pour frapper (le héros se tourne vers le monstre proche) ; le bouton du boomerang apparaît en haut à droite quand tu l'as.</p>
+          <p><b>Clavier</b> : flèches ou ZQSD, <kbd>Espace</kbd> épée, <kbd>X</kbd> boomerang, <kbd>Échap</kbd> pause.</p></div>
+        <div class="bloc"><h3>DANS LA CRYPTE</h3>
+          <p>Vide une salle pour ouvrir ses portes et faire apparaître son coffre.</p>
+          <p>L'eau et les pointes font mal. Un monstre prépare son coup en rougissant : recule.</p>
+          <p>Le boomerang étourdit un monstre (un coup d'épée lui fait alors double dégât) et tire les leviers de loin.</p>
+          <p>Le gardien charge en ligne droite : esquive de côté, il s'assomme contre le mur.</p>
+          <p>Les pots se cassent à l'épée ou au boomerang : ils cachent parfois un cœur.</p>
+          <p>Les monstres lâchent parfois un cœur. La partie est sauvée à chaque changement de salle.</p></div>
+      </div>
+      <button class="b1" id="bRetourAide">RETOUR</button>
+    </div>
+    <div class="ecran" id="eConfirm" hidden>
+      <h2>RECOMMENCER ?</h2>
+      <p class="sous">Ta partie en cours sera effacée.</p>
+      <div class="menu">
+        <button class="b1" id="bOui">OUI, NOUVELLE PARTIE</button>
+        <button id="bNon">NON, GARDER MA PARTIE</button>
+      </div>
+    </div>
+    <div class="ecran" id="eFin" hidden>
+      <h2 id="fTitre"></h2>
+      <p class="sous" id="fTexte"></p>
+      <div class="stats" id="fStats"></div>
+      <div class="menu">
+        <button class="b1" id="bRejouer">REESSAYER</button>
+        <button id="bTitre2">MENU</button>
+      </div>
+    </div>
+  </div>
+  <div class="cmd" id="cmd">
+    <div class="zone" id="zg"><div id="stick"><img class="pad" data-i="dpad" alt=""><img class="hl" id="hl-up" data-i="dp_north" alt=""><img class="hl" id="hl-down" data-i="dp_south" alt=""><img class="hl" id="hl-left" data-i="dp_west" alt=""><img class="hl" id="hl-right" data-i="dp_east" alt=""></div><span class="zlib">POSE LE POUCE ICI ET GLISSE</span></div>
+    <div class="zone" id="zd"><div id="bAhint"><img data-i="sword" alt=""></div><button class="bt" id="bB" hidden aria-label="Boomerang"><img data-i="boomerang" alt=""></button><span class="zlib">TOUCHE N'IMPORTE OU POUR FRAPPER</span></div>
+  </div>
+</div>
+<script src="donnees.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>

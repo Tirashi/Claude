@@ -14,7 +14,7 @@ if(BETON){
   // le béton remplace le bois dans les bâtiments du milieu de partie
   K.smelter.cost={beton:6,lingot:6};K.gen.cost={beton:10,lingot:8};K.asm1.cost={beton:6,lingot:8};K.asm.cost={beton:8,lingot:10,plaque:8};
   K.canon.cost={beton:8,lingot:6};K.stock.cost={beton:4,lingot:2};K.hv.cost={beton:2,lingot:3};
-  K.drill.desc='Se pose sur un gisement (au moins la moitié de l\'empreinte) : fer, charbon, calcaire, puis cuivre avec le pack Cuivre. 30 minerais / min.';
+  K.drill.desc='Se pose sur un gisement (au moins la moitié de l\'empreinte) : fer, charbon, calcaire, puis cuivre, sable siliceux et les autres avec la recherche. 30 minerais / min.';
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='asm'),0,{k:'cim',key:'8'});
   CATS.find(c=>c.id==='usi').ks=['smelter','cim','asm1','asm'];
   ICON.cim='<path d="M2 16l17-4"/><path d="M4 19l1-4M17 15.5l1-4"/><path d="M19 12V4h2v8M6 13V8h4v4"/>';LBL.cim='CIMENTERIE';

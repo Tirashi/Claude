@@ -14,6 +14,7 @@ Un jeu sans lien ci-dessous : demander le lien à l'utilisateur avant d'en crée
 
 | Jeu | Lien |
 |---|---|
+| Bonshommes de neige (`bonhommes-de-neige/`, le jeu a remplacé la maquette le 23/12 ; police Google) | https://claude.ai/artifact/TvXJzKmrRBBXAf8r7fu3g4 |
 | Écrase ! (`ecrase/`, créé le 07/12 ; police Google) | https://claude.ai/artifact/ViJNxWuBYFnkTAHxobK1G3 |
 | Mon journal (`journal/`, créé le 06/12 ; polices Google à la place de celles du dépôt) | https://claude.ai/artifact/6zCzYksSvyB7RWtLQkYsfd |
 | Accueil de la Ludothèque (`index.html`) | https://claude.ai/artifact/2ThkvtRxf5y61K7bJWiAX7 |
@@ -49,4 +50,9 @@ Un jeu sans lien ci-dessous : demander le lien à l'utilisateur avant d'en crée
 
 Queens, Sudoku, Touché Coulé, Tetris, Snake, Asteroids, Solitaire, le Jeu de la vie, Odyssée, Le Mot d'or, Romet et Résistance **n'ont pas d'artefact** : on les joue sur le site. Ne pas en créer sans demande.
 | Armateur des étoiles (`flotte/`, ex-« Flotte du bureau » ; créé le 26/11) | https://claude.ai/artifact/G8fypxapvG7eFT7PaSvrzU |
+| L'atelier en pagaille (`atelier-noel/` ; copie fabriquée par `python3 outils/atelier-noel/artefact.py <dossier>`, puis publier tout le dossier avec publish_files ; solo seulement) | https://claude.ai/artifact/7zUwxJqyxz3o2ir7zFAiuH |
+| Maquette de la fin de L'atelier en pagaille (`maquettes/atelier-noel-fin/` ; copie fabriquée par `python3 outils/atelier-noel/artefact-fin.py <dossier>`, publier tout le dossier) | https://claude.ai/artifact/Pz79rCzK4oyP1gKTUyxeyy |
+| Maquette du décor KayKit de L'atelier en pagaille (`maquettes/atelier-noel-kaykit/` ; `python3 outils/atelier-noel/artefact-kaykit.py <dossier>`, publier tout le dossier) | https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP |
+| Maquette du vestiaire et des menus de L'atelier en pagaille (passée dans le jeu le 24/12, ne se republie plus) | https://claude.ai/artifact/CX3s4eoEDoAhPb469TG5iz |
 | Orbital Corp (`orbital/`, créé le 19/12 ; copie fabriquée par `node outils/orbital-artefact.js <dossier>` (scripts dans la page, modèles en .json), puis publier tout le dossier avec publish_files : index.html + modeles/*) | https://claude.ai/artifact/Q8qTNZSBGsiPwMQC8FMp1G |
+| Ruines et Artéfacts (`temples/` ; copie fabriquée par `python3 outils/temples-artefact.py <sortie>` : images en base64 ; créé le 04/12) | https://claude.ai/artifact/EkAxtvhaCPZfwsWvP4wdCm |

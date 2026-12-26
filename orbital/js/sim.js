@@ -26,9 +26,9 @@ const K={
   merge:{nom:'Fusionneur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Réunit jusqu\'à trois tapis (arrière et côtés) en un seul, vers l\'avant.'},
   split:{nom:'Séparateur',w:1,h:1,cost:{bois:1,lingot:1},desc:'Partage un tapis entre l\'avant et les deux côtés, chacun son tour. Une sortie bouchée est sautée.'},
   cross:{nom:'Passage',w:1,h:1,cost:{bois:2,lingot:1},desc:'Un tapis enjambe l\'autre : chacun garde sa direction. Il se pose tout seul quand on trace un tapis en travers d\'un autre.'},
-  drill:{nom:'Foreuse',w:4,h:4,cost:{bois:6,lingot:4},kw:3,colon:1,cad:15,out:[[0,2]],desc:'Se pose sur un gisement (au moins la moitié de l\'empreinte) : fer, charbon, puis cuivre avec le pack Cuivre.'},
+  drill:{nom:'Foreuse',w:4,h:4,cost:{bois:6,lingot:4},kw:3,colon:1,cad:15,out:[[0,2]],desc:'Se pose sur un gisement (au moins la moitié de l\'empreinte) : fer, charbon, puis cuivre avec la recherche.'},
   saw:{nom:'Exploitation forestière',court:'Forestière',w:4,h:4,cost:{bois:8},kw:0,colon:1,outR:'bois',out:[[0,2]],desc:'Se pose au bord d\'une forêt : plus il y a d\'arbres à 3 cases, plus elle coupe. Sans électricité.'},
-  smelter:{nom:'Fonderie',w:5,h:5,cost:{bois:8,lingot:6},kw:4,colon:1,cad:15,in:[[2,2]],out:[[0,2]],desc:'1 minerai donne 1 lingot (15 / min). Elle fond le premier minerai qu\'elle reçoit : fer, ou cuivre avec le pack Cuivre.'},
+  smelter:{nom:'Fonderie',w:5,h:5,cost:{bois:8,lingot:6},kw:4,colon:1,cad:15,in:[[2,2]],out:[[0,2]],desc:'1 minerai donne 1 lingot (15 / min). Elle fond le premier minerai qu\'elle reçoit : fer, cuivre (recherche « Le cuivre ») ou sable siliceux (2 sables → 1 verre).'},
   wire:{nom:'Tréfilerie',w:5,h:5,cost:{bois:6,lingot:8},kw:3,colon:1,inp:{lcuivre:1},outR:'fil',n:2,cad:30,tech:'cuivre',in:[[2,2]],out:[[0,2]],desc:'1 lingot de cuivre donne 2 bobines de fil (30 / min).'},
   press:{nom:'Presse',w:6,h:5,cost:{lingot:14},kw:5,colon:1,inp:{lingot:3},outR:'plaque',n:2,cad:10,tech:'usinage',in:[[2,2]],out:[[0,2]],desc:'3 lingots de fer donnent 2 plaques (10 plaques / min) : plus c\'est élaboré, plus il en faut.'},
   asm:{nom:'Assembleuse II',court:'Assembleuse II',w:6,h:6,cost:{lingot:10,plaque:8},kw:6,colon:1,inp:{plaque:1,fil:4},outR:'moteur',cad:5,tech:'usinage',in:[[2,1],[2,4]],out:[[0,3]],desc:'1 plaque et 4 bobines de fil donnent 1 moteur (5 / min). Deux trappes d\'entrée à l\'arrière.'},
@@ -103,8 +103,8 @@ const isNode=b=>NODE.includes(b.k);
 const locked=k=>!!K[k]&&!!K[k].tech&&!S.tech[K[k].tech];
 const needsColon=b=>!REF&&!!K[b.k].colon;
 const MACH=['drill','saw','smelter','wire','press','asm','asm1','fishery','gen'],isMach=b=>MACH.includes(b.k);
-const R2B=b=>b.k==='asm'&&b.rec&&typeof RASM!=='undefined'&&RASM[b.rec]?RASM[b.rec]:null;// 17/12 : recette choisie d'une assembleuse II (recherche.js)
-const recipe=b=>R2B(b)||(b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}:{inp:K[b.k].inp,out:K[b.k].outR});
+const R2B=b=>b.k==='asm'&&b.rec&&typeof RASM!=='undefined'&&RASM[b.rec]?RASM[b.rec]:b.k==='fab'&&b.rec&&window.RFAB&&RFAB[b.rec]?RFAB[b.rec]:null;// 19/12 : et celle du fabricateur (palier56.js)// 17/12 : recette choisie d'une assembleuse II (recherche.js)
+const recipe=b=>R2B(b)||(b.k==='asm1'?R1[b.rec||'obus']:b.k==='smelter'?(b.ore==='silice'?{inp:{silice:2},out:'verre'}:{inp:{[b.ore||'fer']:1},out:b.ore==='cuivre'?'lcuivre':'lingot'}):{inp:K[b.k].inp,out:K[b.k].outR});
 const MAKES=b=>b.k==='drill'||b.k==='stock'?b.res:recipe(b).out||null;
 // empreinte tournée, trappes
 const dims=(k,d)=>d%2?[K[k].h,K[k].w]:[K[k].w,K[k].h];
@@ -272,8 +272,8 @@ function why(k,x,y,d){if(k==='rm')return null;const[fw,fh]=dims(k,d);let ore={},
   for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(!c)return'hors de la carte';if(c.b&&!((ONBELT.includes(k)||k==='canon'||k==='stock')&&c.b.k==='belt'))return'la place est prise';if(c.zone)return'dans une zone d\'habitation';if(c.lock&&!S.col)return'derrière le col, encore fermé';
     if(c.t==='col'&&!S.col)return'le col est encore fermé';if(IL&&c.t==='greve'&&IL.colline(x+i+.5,y+j+.5)<0)return'colline à aplanir (outil à venir)';if(!FLAT.includes(c.t)&&!(c.t==='col'&&S.col))return{mer:'dans l\'eau',greve:'terrain en pente',mont:'montagne',foret:'arbres à abattre (Démolir → Arbres)',roche:'rochers',quai:'le quai est réservé au port'}[c.t]||'terrain impossible';
     if(ORE.includes(c.t)){cnt(ore,c.t);on++}}
-  if(locked(k))return'se débloque avec un pack';
-  if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend le pack Cuivre';return null}
+  if(locked(k))return'se débloque avec la recherche';
+  if(k==='drill'){const best=Object.entries(ore).sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur un gisement';if(best[0]==='cuivre'&&!S.tech.cuivre)return'le cuivre attend la recherche « Le cuivre »';if(best[0]==='silice'&&!S.tech.verre)return'le sable siliceux attend la recherche « Le verre »';return null}
   if(!isNode({k})&&!isPole({k})&&on)return'pas sur un gisement (réservé aux foreuses)';
   if(k==='saw'&&treesNear(x,y,fw,fh)<6)return'trop peu d\'arbres autour';
   if(k==='fishery'){let w=false;for(let j=-1;j<=fh;j++)for(let i=-1;i<=fw;i++){const c=cell(x+i,y+j);if(c&&(c.t==='mer'||c.t==='greve'))w=true}if(!w)return'il faut toucher le bord de l\'eau'}
@@ -357,7 +357,7 @@ function accept(t,it,m){
   if(t.k==='market'){if(it!=='poisson'&&it!=='charbon')return false;if(t.inv[it]>=MCAP)return false;t.inv[it]++;cnt(t.ra,it);fx(t,it);
     if(it==='charbon'&&S.tuto){S.tuto=false;toast('Le charbon arrive au marché aux vivres : les habitants auront chaud cet hiver.','ok')}return true}
   if(t.k==='stock'){if(t.res&&t.res!==it||t.n>=SCAP)return false;t.res=it;t.n++;cnt(t.ra,it);return true}
-  if(t.k==='smelter'){if(it!=='fer'&&it!=='cuivre')return false;if(it==='cuivre'&&!S.tech.cuivre)return false;if(t.ore&&t.ore!==it){if((t.inv[t.ore]||0)>0||t.out.length)return false;t.inv={}}t.ore=it}
+  if(t.k==='smelter'){if(it!=='fer'&&it!=='cuivre'&&it!=='silice')return false;if(it==='cuivre'&&!S.tech.cuivre||it==='silice'&&!S.tech.verre)return false;if(t.ore&&t.ore!==it){if((t.inv[t.ore]||0)>0||t.out.length)return false;t.inv={}}t.ore=it}
   const inp=recipe(t).inp;if(!inp||!inp[it])return false;const cap=Math.max(4,inp[it]*4);if((t.inv[it]||0)>=cap)return false;
   t.inv[it]=(t.inv[it]||0)+1;cnt(t.ra,it);return true}
 // liste des pièces de convoyage, refaite seulement quand les bâtiments changent

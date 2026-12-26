@@ -36,6 +36,7 @@ for n, f in list(vars(lib).items()):
         setattr(lib, n, _enrobe(f))
 
 RAPPORT = []
+BOUCHES = []   # (x, z, face, mur) de chaque trappe du modèle en cours, pour vérifier que son tapis est dégagé
 def dire(*a): RAPPORT.append(' '.join(str(x) for x in a))
 
 def _groupe(o):
@@ -52,9 +53,8 @@ class Piece:
         ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = o.matrix_world
         s.v = [mw @ v.co for v in me.vertices]
         s.t = []
-        for p in me.polygons:
-            vs = list(p.vertices)
-            for i in range(1, len(vs) - 1): s.t.append((vs[0], vs[i], vs[i + 1]))
+        me.calc_loop_triangles()   # vraie triangulation : un éventail déborde des faces concaves (seuil d'une porte percée)
+        for lt in me.loop_triangles: s.t.append(tuple(lt.vertices))
         ev.to_mesh_clear()
         s.mat = o.material_slots[0].material.name if o.material_slots and o.material_slots[0].material else '-'
         xs = [v.x for v in s.v]; ys = [v.y for v in s.v]; zs = [v.z for v in s.v]
@@ -118,6 +118,24 @@ def poses(vide):
     if n == 'Grue': return [('rz', a) for a in range(-30, 31, 10)]
     if n == 'Bras' or (n.startswith('Bras') and n[4:].isdigit()): return [('rz', a) for a in range(-46, 47, 11)]
     if n == 'Coulisse': return [('tz', -.25 * i / 4) for i in range(5)]
+    if n == 'Electrodes': return [('tz', d) for d in (-.12, 0, .12)]
+    if n == 'Chariot': return [('tx', .325 * i) for i in range(5)]
+    if n.startswith('Toupie'): return [('rz', a) for a in range(0, 360, 45)]
+    if n == 'Piston': return [('tz', d) for d in (-.12, -.06, 0)]
+    if n.startswith('Robot'): return [('rz', a) for a in range(0, -181, -30)]
+    if n == 'Presse': return [('tz', d) for d in (-.1, -.05, 0)]
+    if n.startswith('Agitateur') or n == 'Carrousel': return [('rz', a) for a in range(0, 360, 20)]
+    if n == 'Forage': return [('tz', d) for d in (-.5, -.25, 0)]
+    if n == 'Vis': return [('rz', a) for a in range(0, 360, 30)]
+    if n == 'Moule': return [('tz', d) for d in (-.32, -.16, 0)]
+    if n == 'Bobines': return [('tx', d) for d in (0, .15, .3, .5)]
+    if n == 'Buse': return [('tz', d) for d in (-.12, 0)]
+    if n == 'PotSortie': return [('tx', d) for d in (0, .3, .6, .9)]
+    if n == 'Poche': return [('ty', -d) for d in (0, .35, .7, 1.05, 1.4)]          # du four au répartiteur (vers l'avant)
+    if n == 'Bain': return [('tz', d) for d in (-.32, -.16, 0)]
+    if n == 'Lance': return [('tz', d) for d in (-.55, -.3, 0)]
+    if n == 'Brame': return [('tx', d) for d in (0, .17, .34)]                             # puis de côté dans le hall (ouverture, voir en vitrine)
+    if n == 'Cartes': return [('tx', d) for d in (0, .25, .5)]
     if n.startswith('Patte'): return [('rx', a) for a in (-17, 0, 17)]
     return []
 
@@ -141,6 +159,41 @@ def analyser(nom):
     flott = [P[i] for i in range(n) if i not in vu]
     for p in sorted(flott, key=lambda p: -p.diag()):
         dire('  LEVITATION', p.etiq(), 'bas à %.2f' % p.mn.z)
+    # --- A2. pièce animée qui ne tient qu'au sol (vis, foret...) : elle doit toucher le bâtiment lui-même
+    sols = set(i for i in range(n) if P[i].mn.z < .02 and not P[i].grp)
+    hs = max([P[i].mx.z for i in sols] or [0])           # dessus du socle : peinture, gravats, hachures en font partie
+    sols |= set(i for i in range(n) if not P[i].grp and P[i].mx.z <= hs + .1)
+    grps = {}
+    for i in range(n):
+        if P[i].grp: grps.setdefault(P[i].grp, []).append(i)
+    for g, ids in grps.items():
+        fixes_t = set(j for i in ids for j in voisins[i] if not P[j].grp)
+        if fixes_t and fixes_t <= sols:
+            dire('  ANIM SANS ATTACHE %s : ne touche que le sol (%s)' % (g, ', '.join(sorted({P[j].nom for j in fixes_t}))))
+    # --- A3. câbles et conduites courbes : chaque bout doit entrer dans une autre pièce
+    for i, p in enumerate(P):
+        if p.o.type != 'CURVE': continue
+        r = p.o.data.bevel_depth; mw = p.o.matrix_world
+        for sp in p.o.data.splines:
+            pts = sp.bezier_points if sp.type == 'BEZIER' else sp.points
+            for bout in (pts[0], pts[-1]):
+                c = mw @ Vector(bout.co[:3]); ok = False
+                for j, q in enumerate(P):
+                    if j == i or not (q.mn.x - .05 <= c.x <= q.mx.x + .05 and q.mn.y - .05 <= c.y <= q.mx.y + .05 and q.mn.z - .05 <= c.z <= q.mx.z + .05): continue
+                    h = q.bvh.find_nearest(c, r + .012)
+                    if h[0] is not None: ok = True; break
+                if not ok: dire('  CABLE LIBRE', p.etiq(), 'bout à (%.2f, %.2f, %.2f)' % (c.x, c.z, -c.y))
+    # --- A4. tapis d'une trappe encombré : rien d'autre que la trappe au-dessus du tapis, du bord jusqu'au mur
+    for (x, z, face, mur) in BOUCHES:
+        ux, uz = {'+x': (1, 0), '-x': (-1, 0), '+z': (0, 1), '-z': (0, -1)}[face]
+        xs = sorted((x, x - ux * (mur - .1))) if ux else (x - .55, x + .55)
+        zs = sorted((z, z - uz * (mur - .1))) if uz else (z - .55, z + .55)
+        # repère Blender : X = x, Y = -z, Z = hauteur
+        lo = Vector((xs[0], -zs[1], lib.BH + .02)); hi = Vector((xs[1], -zs[0], lib.BH + .9))
+        for p in P:
+            if 'bouche' in p.src or 'trappe' in p.src or not aabb(p, type('b', (), {'mn': lo, 'mx': hi})()): continue
+            n_ = sum(1 for q in p.pts[::max(1, len(p.pts) // 3000)] if lo.x <= q.x <= hi.x and lo.y <= q.y <= hi.y and lo.z <= q.z <= hi.z)
+            if n_: dire('  TAPIS ENCOMBRE (trappe %s en %s) :' % (face, (x, z)), p.etiq())
     # --- B. pièces fixes qui se traversent : une part notable d'une pièce dans une autre
     fixes = [p for p in P if not p.grp]
     for i, A in enumerate(P):
@@ -151,6 +204,37 @@ def analyser(nom):
             f, d = dedans(A.pts, B)
             if .08 < f < .94 and d > .05:
                 dire('  TRAVERSE %3d%% prof %.2f : %s  DANS  %s' % (f * 100, d, A.etiq(), B.etiq()))
+    # --- D. faces confondues : deux pièces ont une face dans le même plan, tournée du même côté, qui se recouvrent
+    #        (le navigateur ne sait pas laquelle dessiner : elles clignotent ; Blender ne le montre pas)
+    seaux = {}
+    for k, p in enumerate(P):
+        for (a, b_, c) in p.t:
+            A, B_, C = p.v[a], p.v[b_], p.v[c]; nv = (B_ - A).cross(C - A); ar = nv.length / 2
+            if ar < 2e-4: continue
+            nv.normalize()
+            if nv.z < -.9: continue                      # dessous : posé sur le socle ou invisible d'en haut
+            cle = (round(nv.x, 2), round(nv.y, 2), round(nv.z, 2), round(nv.dot(A) / .003))
+            seaux.setdefault(cle, []).append((k, A, B_, C, nv))
+    def proj(nv):
+        ax = max(range(3), key=lambda i: abs(nv[i])); return [i for i in range(3) if i != ax]
+    def dans2(pt, t, ij):
+        (i, j) = ij; P0, P1, P2 = [(q[i], q[j]) for q in t]; x, y = pt[i], pt[j]
+        def sg(a, b, c): return (a[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (a[1] - c[1])
+        d1, d2, d3 = sg((x, y), P0, P1), sg((x, y), P1, P2), sg((x, y), P2, P0)
+        return not ((d1 < -1e-9 or d2 < -1e-9 or d3 < -1e-9) and (d1 > 1e-9 or d2 > 1e-9 or d3 > 1e-9))
+    confondues = {}
+    for cle, L in seaux.items():
+        if len({e[0] for e in L}) < 2: continue
+        ij = proj(L[0][4])
+        for x in range(len(L)):
+            for y in range(x + 1, len(L)):
+                ka, kb = L[x][0], L[y][0]
+                if ka == kb or (min(ka, kb), max(ka, kb)) in confondues: continue
+                ta, tb = L[x][1:4], L[y][1:4]
+                ga, gb = (ta[0] + ta[1] + ta[2]) / 3, (tb[0] + tb[1] + tb[2]) / 3
+                if dans2(ga, tb, ij) or dans2(gb, ta, ij): confondues[(min(ka, kb), max(ka, kb))] = (ga + gb) / 2
+    for (ka, kb), c in confondues.items():
+        dire('  FACES CONFONDUES (clignotent) en (%.2f, %.2f, %.2f) : %s  ET  %s' % (c.x, c.z, -c.y, P[ka].etiq(), P[kb].etiq()))
     # --- C. pièces animées : à chaque pose, rien ne doit heurter une pièce d'un autre groupe
     vides = {}
     for p in P:
@@ -161,6 +245,8 @@ def analyser(nom):
         m0 = v.matrix_world.copy(); heurts = {}
         for (k, a) in ps:
             if k == 'tz': R = Matrix.Translation((0, 0, a))
+            elif k == 'tx': R = Matrix.Translation((a, 0, 0))
+            elif k == 'ty': R = Matrix.Translation((0, a, 0))
             else: R = Matrix.Rotation(math.radians(a), 4, {'rx': 'X', 'ry': 'Y', 'rz': 'Z'}[k])
             M = m0 @ R @ m0.inverted()  # rotation autour de l'origine du vide, dans son repère
             for A in membres:
@@ -180,15 +266,20 @@ def analyser(nom):
     return RAPPORT
 
 if __name__ == '__main__':
-    import batiments, nature, objets, variantes, semifutur
+    import semifutur
+    _bouche = semifutur.bouche
+    def _bouche_note(x, z, face, entree, mur, *a, **k):
+        BOUCHES.append((x, z, face, mur)); return _bouche(x, z, face, entree, mur, *a, **k)
+    semifutur.bouche = _bouche_note                     # avant que les autres modules l'importent
+    import batiments, nature, objets, variantes, paliers, paliers56, nb3, nb4, nb5, nb6
     TOUS = {}
-    for mod in (batiments, nature, objets, variantes, semifutur):
+    for mod in (batiments, nature, objets, variantes, semifutur, paliers, paliers56, nb3, nb4, nb5, nb6):
         for k, (f, o) in mod.MODELES.items(): TOUS[k] = f
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     noms = argv or list(TOUS) + ([] if 'hangar' in TOUS else ['hangar'])
     dos = os.path.join(lib.SORTIE, 'controle'); os.makedirs(dos, exist_ok=True)
     for nom in noms:
-        RAPPORT.clear(); lib.debut()
+        RAPPORT.clear(); BOUCHES.clear(); lib.debut()
         if nom == 'hangar' and nom not in TOUS:
             vrai = lib.finir; lib.finir = lambda *a, **k: None
             src = open(os.path.join(lib.ICI, 'hangar.py')).read()

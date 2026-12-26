@@ -32,6 +32,7 @@ PAL = dict(
     # maquette 16 (semi-futuriste) : coque claire, graphite, accents et lumières
     coque=('#e7e5df', .42, .1), coqueF=('#c9c8c2', .45, .1), graphite=('#3b4046', .5, .3), bleuV=('#2f7fc8', .4, .1), sarcelle=('#2a9d8f', .45, .1),
     lumBleu=('#bfe6ff', .3, 0, '#5ab8ff', 3.), lumVerte=('#bff5d8', .3, 0, '#3fe08a', 3.),
+    resine=('#c98a2a', .25), plastique=('#f6f3ea', .6),  # raffinerie (22/12)
     terre=('#5e4836', .95), sable=('#cdb98f', .95), eau=('#3e7e93', .15, .2),
 )
 MATS = {}
@@ -529,6 +530,11 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
         o.data.use_auto_smooth = True; o.data.auto_smooth_angle = math.radians(35)
         for p in o.data.polygons: p.use_smooth = True
     stat = [o for o in col().objects if o.type == 'MESH' and o.parent is None and not (exclus and exclus(o)) and not o.get('net') and not o.name.startswith(('det', 'peint'))]
+    phases = sorted({o['phase'] for o in stat if o.get('phase')})                # pièces cuites avec le corps puis séparées (ascenseur : Phase2, Phase3)
+    if phases:
+        for o in stat:
+            t = o.data.attributes.new('phase', 'INT', 'FACE'); v = int(o.get('phase') or 0)
+            for d in t.data: d.value = v
     bpy.ops.object.select_all(action='DESELECT')
     for o in stat: o.select_set(True)
     vl.objects.active = stat[0]
@@ -583,6 +589,16 @@ def finir(nom, taille=1024, echant=64, distance=1.2, sol=True, corps='Corps', ex
     for (m, n) in noeuds: m.node_tree.nodes.remove(n)
     for r in recs: _defaire(r)
     if s: bpy.data.objects.remove(s)
+    if phases:                                                                    # une copie du corps par phase, chacune ne garde que ses faces ; enfants de Corps (même texture)
+        import bmesh
+        def garde(o, v):
+            bm = bmesh.new(); bm.from_mesh(o.data); k = bm.faces.layers.int['phase']
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[k] != v], context='FACES'); bm.to_mesh(o.data); bm.free()
+        for v in phases:
+            o = C.copy(); o.data = C.data.copy(); o.name = 'Phase%d' % v; col().objects.link(o); garde(o, v)
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); vl.objects.active = o; bpy.ops.object.material_slot_remove_unused(); o.parent = C; o.matrix_parent_inverse = C.matrix_world.inverted()
+            print('  Phase%d : %d faces' % (v, len(o.data.polygons)))
+        garde(C, 0)
     for o in anim:
         if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
     bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, nom + '.glb'), export_format='GLB', export_yup=True, export_apply=True,

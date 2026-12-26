@@ -23,10 +23,11 @@ def corps(w, h, d, x, y, z, accent, m='coque', yb=None):
 
 # marchandises posées dans les bouches : non, le jeu montre les vraies (retour du 13/12 : « minerai en entrée et fer en sortie, très bizarre »)
 CHARGES = False
-def bouche(x, z, face, entree, mur, charge=None, fond=True):
+def bouche(x, z, face, entree, mur, charge=None, fond=True, bord=None):
     """trappe intégrée : le tapis va du bord de l'empreinte (x, z) jusqu'à la coque, à mur de distance ;
        dans la coque, une bouche sombre sous un auvent, liseré vert (entrée) ou orange (sortie) ;
-       charge : (matière, forme) de la ressource posée sur le tapis"""
+       charge : (matière, forme) de la ressource posée sur le tapis ;
+       bord : trappe au coin de l'empreinte, le cadre ne dépasse pas abs(bord) du côté v+ (bord > 0) ou v- (bord < 0)"""
     trappe(x, z, face, entree, prof=mur, cadre=False)
     ux, uz = {'+x': (1, 0), '-x': (-1, 0), '+z': (0, 1), '-z': (0, -1)}[face]; vx, vz = -uz, ux
     P = lambda d, v: (x - ux * d + vx * v, z - uz * d + vz * v)
@@ -34,13 +35,18 @@ def bouche(x, z, face, entree, mur, charge=None, fond=True):
         X, Z = P(d, v)
         return box(lu, h, lv, X, y, Z, m, bev, n) if ux else box(lv, h, lu, X, y, Z, m, bev, n)
     lum = 'lumVerte' if entree else 'chaud'
-    if fond: bx(.05, .66, .94, mur - .02, 0, BH - .16, 'noir', 'fondBouche', 0)            # l'ouverture
-    for v in (-.53, .53): bx(.12, BH + .5 - .2, .12, mur - .04, v, .2, 'graphite', 'montantB')
-    bx(.14, .14, 1.18, mur - .05, 0, BH + .5, 'graphite', 'linteauB')
-    bx(.36, .05, 1.26, mur - .18, 0, BH + .64, 'graphite', 'auventB')
-    bx(.02, .04, .9, mur - .125, 0, BH + .55, lum, 'lisereB', 0)
-    for v in (-.53, .53): bx(.02, .3, .03, mur - .105, v, BH + .1, lum, 'feuB', 0)
-    W_ = P(mur, 0); _percer(W_[0], W_[1], ux, 0, BH + .5, 1.06)              # le bandeau de la coque s'arrête aux montants
+    def sp(L, m=0):                                               # (longueur, centre) d'une pièce de largeur L, rognée au bord (moins m)
+        a, b = -L / 2, L / 2
+        if bord: a, b = (a, min(b, bord - m)) if bord > 0 else (max(a, bord + m), b)
+        return b - a, (a + b) / 2
+    def mv(v): return math.copysign(abs(bord) - .06, v) if bord and v * bord > 0 else v
+    if fond: L, c = sp(.94, .13); bx(.05, .66, L, mur - .02, c, BH - .16, 'noir', 'fondBouche', 0)            # l'ouverture
+    for v in (-.53, .53): bx(.12, BH + .5 - .2, .12, mur - .04, mv(v), .2, 'graphite', 'montantB')
+    L, c = sp(1.18); bx(.14, .14, L, mur - .05, c, BH + .5, 'graphite', 'linteauB')
+    L, c = sp(1.26); bx(.36, .05, L, mur - .18, c, BH + .64, 'graphite', 'auventB')
+    L, c = sp(.9); bx(.02, .04, L, mur - .125, c, BH + .55, lum, 'lisereB', 0)
+    for v in (-.53, .53): bx(.02, .3, .03, mur - .105, mv(v), BH + .1, lum, 'feuB', 0)
+    L, c = sp(1.06); W_ = P(mur, c); _percer(W_[0], W_[1], ux, 0, BH + .5, L)              # le bandeau de la coque s'arrête aux montants
     if charge and CHARGES:
         m, f = charge
         for k, d in enumerate((.3, mur - .35)):

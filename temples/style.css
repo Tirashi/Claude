@@ -1,0 +1,60 @@
+:root{--or:#e9c46a;--or2:#b8913a;--pierre:#1b1f27;--pierre2:#262c38;--texte:#ece6d4;--sourd:#9aa3b2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0d12;color:var(--texte);font:600 14px/1.4 "Titillium Web",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#jeu{width:min(100vw,520px,calc((100vh - 220px) * 480 / 432));margin:0 auto;padding:8px 8px 20px}
+.hud{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:var(--pierre);border:1px solid #2f3646;margin-bottom:6px;min-height:44px}
+#coeurs{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+#coeurs img{width:34px;height:34px;margin:-6px -5px;image-rendering:pixelated}#coeurs img.vide{filter:grayscale(1) brightness(.4)}
+#objets{display:flex;gap:6px;align-items:center;font-size:12px}
+#objets span{background:var(--pierre2);border:1px solid #3a4254;color:var(--or);border-radius:6px;padding:2px 6px}
+#plan{width:44px;height:44px;image-rendering:pixelated}
+#bPause{border:1px solid #3a4254;background:var(--pierre2);color:var(--texte);border-radius:8px;width:34px;height:34px}
+#scene{position:relative}
+canvas#cv{width:100%;display:block;border-radius:8px;background:#000;image-rendering:pixelated}
+#msg{position:absolute;left:8px;right:8px;bottom:8%;text-align:center;padding:7px 10px;border-radius:8px;background:#0a0c10dd;border:1px solid #3a4254;color:#fff;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+#msg.on{opacity:1}
+.ecran{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(#10131bf2,#07080cfa);border-radius:8px;text-align:center;padding:14px;overflow:auto}
+.ecran[hidden]{display:none}
+.ecran.titre{background:linear-gradient(#07080cdd,#07080c40 38%,#07080c99 62%,#07080cf5);justify-content:space-between;padding:14px 14px 10px;gap:6px}
+.ecran.titre .menu{gap:6px}.ecran.titre button,.ecran.titre .bouton{padding:8px 18px}.ecran.titre .bouton{padding:5px 18px}
+.logo small{display:block;font:700 12px Cinzel,serif;letter-spacing:8px;color:var(--or2)}
+.ecran h1{font:700 34px/1 Cinzel,serif;letter-spacing:3px;margin:2px 0 0;color:var(--or);text-shadow:0 2px 0 #4a3510,0 0 22px #e9c46a55}
+.ecran h1 i{display:block;font:600 italic 17px Cinzel,serif;letter-spacing:6px;color:var(--texte);margin:4px 0;text-shadow:none}
+.filet{height:2px;width:70%;margin:7px auto 4px;background:linear-gradient(90deg,transparent,var(--or2),transparent)}
+.ecran h2{font:700 26px Cinzel,serif;letter-spacing:3px;margin:0;color:var(--or)}
+.ecran h3{font:700 13px Cinzel,serif;letter-spacing:2px;margin:0 0 4px;color:var(--or)}
+.ecran .sous{color:var(--sourd);font-size:13px;margin:0;letter-spacing:1px}
+.menu{display:flex;flex-direction:column;gap:9px;align-items:center;width:100%}
+.ecran button,.bouton{border:1px solid #4a5268;background:linear-gradient(#2e3546,#232938);color:var(--texte);border-radius:10px;padding:11px 20px;font:700 14px "Titillium Web",system-ui;letter-spacing:1px;width:min(82%,270px);text-decoration:none;display:block;cursor:pointer}
+.ecran button:hover,.bouton:hover{border-color:var(--or2)}
+.ecran button:active{filter:brightness(1.25)}
+.ecran button.b1{background:linear-gradient(#f0cf7c,#c49a3e);border-color:#f6dd9c;color:#2a1d06}
+.ecran button.b1 small{display:block;font-weight:600;letter-spacing:0;font-size:11px;opacity:.8;margin-top:1px}
+.bouton{background:transparent;border-color:#2f3646;color:var(--sourd);font-size:12px;padding:8px 20px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 10px;width:min(86%,290px)}
+.stats div{background:var(--pierre2);border:1px solid #343c4e;border-radius:8px;padding:6px 8px;font-size:11px;color:var(--sourd);letter-spacing:1px}
+.stats b{display:block;color:var(--or);font:700 18px "Titillium Web";letter-spacing:0}
+.aide{text-align:left;display:flex;flex-direction:column;gap:8px;width:100%;flex:1;min-height:0;overflow:auto;padding:0 2px}
+.aide .bloc{background:var(--pierre);border:1px solid #2f3646;border-radius:10px;padding:8px 11px}
+.aide p{margin:3px 0;font-size:12px;font-weight:400;line-height:1.35}
+.aide b{color:var(--or);font-weight:700}
+kbd{background:var(--pierre2);border:1px solid #4a5268;border-radius:4px;padding:0 5px;font:600 11px "Titillium Web"}
+.cmd{display:flex;gap:8px;margin-top:8px;height:230px}
+.zone{position:relative;flex:1;border:1px solid #2a3140;border-radius:14px;background:#10141c;touch-action:none;overflow:hidden}
+.zlib{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:1px;color:#5a6579;pointer-events:none}
+#stick{position:absolute;width:140px;height:140px;left:calc(50% - 70px);top:calc(50% - 78px);opacity:.4;pointer-events:none}
+#stick.act{opacity:1}
+#stick .pad{width:100%;height:100%;display:block}
+#stick .hl{position:absolute;width:50%;height:50%;display:none;opacity:.55}#stick .hl.on{display:block}
+#hl-up{left:25%;top:0}#hl-down{left:25%;top:50%}#hl-left{left:0;top:25%}#hl-right{left:50%;top:25%}
+#bAhint{position:absolute;left:calc(50% - 46px);top:calc(50% - 54px);width:92px;height:92px;background:center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center;opacity:.4;pointer-events:none;transition:transform .08s}
+#bAhint img{width:52%;image-rendering:pixelated}
+#zd.act #bAhint{opacity:1;transform:scale(1.12);filter:brightness(1.6)}
+.bt{border:0;padding:0;background:center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center;touch-action:none}
+#bB{position:absolute;right:8px;top:8px;width:84px;height:84px}#bB[hidden]{display:none}
+#bB img{width:60%;height:60%;image-rendering:pixelated;pointer-events:none}
+#bB:active{filter:brightness(1.8)}
+#bPause img{width:16px;height:16px;opacity:.9}#bPause{display:flex;align-items:center;justify-content:center;padding:0}
+#objets img{height:16px;vertical-align:-3px;margin-right:3px}
+@media (min-width:700px){.cmd{display:none}}
+body.sanshud .hud{visibility:hidden}

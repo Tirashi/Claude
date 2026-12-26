@@ -13,7 +13,8 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
   const PAL={fer:{f:'#4e5864',c:['#38404a','#56636f','#7a8ea2','#c2d6ea'],lu:'#9fdcff',peb:[0x58636f,0x73849a,0x434b56]}/* 16/12 : fer gris bleuté (le rouille se confondait avec le cuivre) */,
     cuivre:{f:'#6a5440',c:['#6e4628','#9c6a3e','#3a9c80','#8fd8c0'],lu:'#38e0b0',peb:[0xa8683a,0x3c9c80,0x8a5530]},
     charbon:{f:'#38373a',c:['#141518','#24262b','#3a3e46','#9aa4b4'],lu:'#ffb040',peb:[0x1b1c20,0x2c2f35,0x15161a]},
-    calcaire:{f:'#a49c88',c:['#bfb7a2','#d2cab4','#8e8775','#ece4cc'],lu:'#fff0c0',peb:[0xe6e0cc,0xcfc8b2,0xf2ecda]}};
+    calcaire:{f:'#a49c88',c:['#bfb7a2','#d2cab4','#8e8775','#ece4cc'],lu:'#fff0c0',peb:[0xe6e0cc,0xcfc8b2,0xf2ecda]},
+    silice:{f:'#cbb98a',c:['#b8a472','#e0d0a0','#f2e8c4','#ffffff'],lu:'#fff6d0',peb:[0xeadcae,0xd6c592,0xf6eed2]}};
   const rnd=s=>()=>(s=s*16807%2147483647)/2147483647;
   // texture d'une case de gisement : fond tacheté puis éclats anguleux ombrés ; bord fondu (alpha)
   function texCase(T,o,lueur){const c=document.createElement('canvas'),N=256;c.width=c.height=N;const x=c.getContext('2d'),P=PAL[o],R=rnd(o.length*977+(lueur?5:1));
@@ -80,7 +81,7 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
   // panneau du comparatif
   const pn=document.createElement('div');pn.id='gzp';pn.className='pn';
   pn.innerHTML='<b>Gisements</b><div class="r">'+[['actuel','Actuel'],['A','A · Sol minéralisé'],['B','B · Affleurements'],['C','C · Filons']].map(([k,t])=>`<button data-d="${k}">${t}</button>`).join('')+'</div>'+
-    '<div class="r">'+['fer','cuivre','charbon','calcaire'].map(o=>`<button data-o="${o}">${o==='calcaire'?'Calcaire':RN[o]||o}</button>`).join('')+'</div><p>Survole une case de gisement : sa fiche s\'affiche.</p>';
+    '<div class="r">'+['fer','cuivre','charbon','calcaire','silice'].map(o=>`<button data-o="${o}">${o==='calcaire'?'Calcaire':o==='silice'?'Sable siliceux':RN[o]||o}</button>`).join('')+'</div><p>Survole une case de gisement : sa fiche s\'affiche.</p>';
   if(window.GIS_MAQ)document.body.appendChild(pn);
   const st=document.createElement('style');st.textContent=`#gzp{position:fixed;right:12px;top:165px;width:300px;padding:10px 12px;font-size:12.5px;z-index:6}#gzp b{font-size:14px;color:var(--ac)}
 #gzp .r{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#gzp button{padding:4px 7px;font-size:12px}#gzp button.on{background:#f2b431;color:#1b1d20;border-color:#f2b431}#gzp p{margin:6px 0 0;color:var(--mu);font-size:11.5px}
@@ -96,8 +97,8 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     const k=Math.min(q.length,3000),C=R3.cam;C.tx=sx/k+.5;C.tz=sy/k+.5;C.dist=26;C.pitch=.62}
   // fiche au survol d'une case de gisement (sans outil)
   const tip=document.createElement('div');tip.id='gzt';tip.hidden=true;document.body.appendChild(tip);
-  const USAGE={fer:['Minerai de fer','Foreuse (touche 4), puis fonderie → lingots de fer'],cuivre:['Minerai de cuivre','Foreuse (touche 4), puis fonderie → lingots de cuivre (pack Cuivre)'],
-    charbon:['Charbon','Foreuse (touche 4) ; brûlé par la centrale'],calcaire:['Calcaire','Foreuse (touche 4), puis cimenterie → béton']};
+  const USAGE={fer:['Minerai de fer','Foreuse (touche 4), puis fonderie → lingots de fer'],cuivre:['Minerai de cuivre','Foreuse (touche 4), puis fonderie → lingots de cuivre (recherche « Le cuivre »)'],
+    charbon:['Charbon','Foreuse (touche 4) ; brûlé par la centrale'],calcaire:['Calcaire','Foreuse (touche 4), puis cimenterie → béton'],silice:['Sable siliceux','Foreuse (recherche « Le verre »), puis fonderie → verre']};
   const TAILLE=new Map();
   function taille(x0,y0,ore){const k=x0+','+y0;for(const[s,n]of TAILLE)if(s.has(k))return n;const seen=new Set([k]),q=[[x0,y0]];
     while(q.length&&seen.size<4000){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,kk=nx+','+ny;const c=cell(nx,ny);if(c&&c.t===ore&&!seen.has(kk)){seen.add(kk);q.push([nx,ny])}}}
@@ -112,7 +113,7 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
     if(S.tool==='depot'&&h&&typeof DRN!=='undefined'){tip.innerHTML=portee(h);tip.style.borderLeftColor='#5fd4ff';tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px';return}
     // maquette 20 : les gisements des paliers suivants (peints au sol, pas encore exploitables) et les collines
     if(IL&&!S.tool&&c&&!c.b&&!USAGE[c.t]){const f=c.t==='mer'||c.t==='herbe'||c.t==='sable'||c.t==='greve'?IL.futAt(h.x+.5,h.y+.5):null,col=c.t==='greve'&&IL.colline(h.x+.5,h.y+.5)<0;
-      if(f&&f[1]<0||col){tip.innerHTML=f&&f[1]<0?`<b>Gisement · ${IL.FUTN[f[0]]}</b><div class="l">Palier ${IL.FUTP[f[0]]}</div><div class="k">${{silice:'Silicium, puis ordinateurs',uranium:'Centrale nucléaire',terres:'Aimants (seulement sur l\'île au large)',petrole:'Plateformes en mer : plastique, carburant'}[f[0]]} : pas encore exploitable</div>`
+      if(f&&f[1]<0||col){tip.innerHTML=f&&f[1]<0?`<b>Gisement · ${IL.FUTN[f[0]]}</b><div class="l">Palier ${IL.FUTP[f[0]]}</div><div class="k">${{silice:'Silicium, puis ordinateurs',uranium:'Mine d\'uranium → enrichisseur → centrale à fission',terres:'Extracteur de terres rares → supraconducteurs (seulement sur l\'île au large)',petrole:'Plateformes en mer : plastique, carburant'}[f[0]]} : pas encore exploitable</div>`
         :`<b>Colline</b><div class="l">Terrain bosselé : on n'y construit pas</div><div class="k">Les drones pourront l'aplanir (outil à venir)</div>`;
         tip.style.borderLeftColor=f&&f[1]<0?{silice:'#efe2b0',uranium:'#8be04e',terres:'#c77dff',petrole:'#555'}[f[0]]:'#b9a77e';tip.hidden=false;tip.style.left=Math.min(innerWidth-290,mx+18)+'px';tip.style.top=(my+16)+'px';return}}
     if(S.tool||!c||!USAGE[c.t]||c.b||S.view==='p'&&false){tip.hidden=true;return}
