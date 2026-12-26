@@ -99,7 +99,7 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 
 ### Fabriquer à l'établi (26/12, même lien, à essayer)
 - **Établi** de menuisier de KayKit (Mystery Monthly, Helpers ; celui de Prototype Bits portait des pistolets en jouet, retiré), deux cases de large, dans le sac de départ ; bouton jaune « Créer », F ou clic. Il ne se casse pas, il se ramasse depuis son panneau. `maquettes/blocs-etabli.js` : `RECETTES` et `PIOCHES`.
-- **Quatre onglets** : outils, blocs, meubles, lumières (23 recettes, quantités à équilibrer). Un toucher = une fabrication ; chaque carte montre ce qu'on a et ce qu'il faut.
+- **Quatre onglets** : outils, blocs, meubles, lumières (23 recettes, quantités à équilibrer). On choisit une carte, puis la **quantité** dans la barre du bas (−, +, Max ; garder le doigt sur + la fait défiler) et « Fabriquer » ; la carte montre ce qu'on a et ce qu'il faut pour cette quantité. La boîte garde la même hauteur d'un onglet à l'autre (retour du 26/12).
 - **Il se sert dans le sac, puis dans les coffres à moins de dix pas** : le minerai rapporté par Gaspard sert donc directement.
 - **Pioches** de cuivre (×1,5), d'argent (×2) et d'or (tout en un coup) ; la meilleure remplace l'autre, en main et dans la barre. Les plats et la pioche du joueur n'accélèrent pas Gaspard.
 - **Atelier** : dixième pièce reconnue (établi et un rangement).

@@ -147,7 +147,7 @@ function toucherCase(p) { if (pris) { const de = pris; return apres(deposer(de, 
 function clicFiche(e) {
   if (!fiche) return; if (e.target === $('fiche')) return performance.now() - tireT < 60 ? undefined : fermerFiche(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.recette) return cuisiner(PLATS[+d.recette]);
-  if (d.fabrique) return fabriquerObjet(+d.fabrique); if (d.onglet) { onglet = +d.onglet; $('fiche').querySelector('.defile').scrollTop = 0; vibrer(6); return dessinerFiche(); }
+  if (d.fabrique) return fabriquerObjet(); if (d.onglet) return choisirOnglet(+d.onglet); if (d.recette2) return choisirRecette(+d.recette2); if (d.fois) return void changerFois(d.fois);
   if (d.z) return e.detail ? undefined : toucherCase(placeDe(b));   // au clavier ; doigt et souris passent par lacherObjet (Chrome avale le clic qui suit un glissement)
   if (d.fait === 'fermer') fermerFiche();
   else if (d.fait === 'tout') { coffres.get(fiche.i).forEach((c, i) => { if (c) deposer({ z: 'coffre', i }, { z: 'poche', i: poche.indexOf(null) }); }); bruitage(900, .3, .4); vibrer(20); barre(); dessinerFiche(); }

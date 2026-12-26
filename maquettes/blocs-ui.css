@@ -41,7 +41,7 @@
 
 /* ---- le style douillet ---- */
 #fiche>div{padding:12px 16px 16px;background:#fff8e4;border:4px solid #8a4a3a;border-radius:28px;box-shadow:inset 0 -7px 0 #f1cfae,0 8px 0 #0003;color:#6d3a2d}
-#fiche h2{background:#ef6f61;color:#fff8e4;border:4px solid #8a4a3a;border-radius:18px;padding:5px 20px 7px;margin:-26px 0 0 -6px;box-shadow:inset 0 -5px 0 #cf4f4a}
+#fiche h2{background:#ef6f61;color:#fff8e4;border:4px solid #8a4a3a;border-radius:18px;padding:5px 20px 7px;margin:0;box-shadow:inset 0 -5px 0 #cf4f4a}
 .case,#barre button,#barre .vide{background:#b9654e;border-radius:26%;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 7px 0 1px #9c5040}
 .cases.poche .case:not(.plein),.cases.coffre .case:not(.plein){background:#f3dcc0;box-shadow:inset 0 0 0 3px #e0bd98}
 .cases.poche .plein,.cases.coffre .plein{background:#f0b48c;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 -6px 0 2px #dd9469}
@@ -60,12 +60,19 @@
 #haut .rond{background:#fff8e4;border:3px solid #8a4a3a;box-shadow:inset 0 -4px 0 #f1cfae;border-radius:18px}
 #haut .rond svg{fill:#8a4a3a}
 /* l'établi : quatre onglets, puis les cartes à fabriquer */
-#fiche .t-etabli{width:min(820px,100%)}.t-etabli .faut img{width:34px;height:34px;margin:-3px 0}.panneau #fete{display:none}
+/* hauteur fixe : la boîte ne bouge pas d'un onglet à l'autre */
+#fiche .t-etabli{width:min(820px,100%);height:min(100%,606px)}
+.t-etabli .recette[aria-pressed=true]{border-color:#5f9f2f;box-shadow:inset 0 -5px 0 #f3cf9f,0 0 0 2px #7cc66a;background:#fff8e4}.t-etabli .defile{padding:3px;margin:-3px}
+.combien{display:flex;align-items:center;gap:10px;flex:none;padding:7px 8px;margin:0 -6px -4px;background:#dc9c78;border-radius:20px;box-shadow:inset 0 0 0 3px #8a4a3a}.combien>img{width:44px;height:44px;margin:0 -2px 0 4px}.combien strong{flex:1;min-width:0;font-weight:800;font-size:18px;color:#4e2518;line-height:1.1}
+.pas{display:flex;align-items:center;gap:5px}.pas .bouton{min-width:46px;padding:0 6px;font-size:22px;line-height:1;touch-action:none}.pas [data-fois=max]{font-size:16px;min-width:56px}.pas output{min-width:52px;text-align:center;font-size:23px;font-weight:800;color:#4e2518;font-variant-numeric:tabular-nums}
+.combien .bouton:disabled{opacity:.45}.combien .bouton.non{background:#e6d9c8;color:#8a6a5a;text-shadow:none;box-shadow:inset 0 -5px 0 #cfbda6}
+.t-etabli .faut img{width:34px;height:34px;margin:-3px 0}.panneau #fete{display:none}
 .onglets{display:flex;gap:7px;flex:none}.onglets button{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 6px;background:#f3dcc0;border:3px solid #8a4a3a;border-radius:16px;color:#6d3a2d;font-weight:800;font-size:16px;line-height:1.1}
 .onglets img{width:34px;height:34px;flex:none}.onglets button[aria-pressed=true]{background:#8ecb4a;color:#fffbe8;box-shadow:inset 0 -5px 0 #5f9f2f;text-shadow:0 1px 0 #4b7f25}
 .recette.fait{animation:fait .3s ease-out}@keyframes fait{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:none}}
 
 @media(orientation:portrait){
+  #fiche .t-etabli{height:min(100%,800px)}.combien{gap:6px;justify-content:space-between}.combien>img,.combien strong{display:none}.combien>.bouton{flex:1;padding:0 8px}.pas output{min-width:44px}
   .onglets{gap:4px}.onglets button{flex-direction:column;gap:0;font-size:14px;padding:3px 1px}
   #fiche>div{width:100%;--c:min(58px,calc((100vw - 96px)/6),calc((100dvh - 330px)/(8.7 + 2*var(--plus,0))))}
   #fiche .t-coffre{--c:min(54px,calc((100vw - 96px)/6),calc((100dvh - 290px)/(11.6 + 2*var(--plus,0))))}
@@ -102,3 +109,4 @@
 #jour svg{width:44px;height:26px;fill:none;stroke:#d9a987;stroke-width:2;stroke-linecap:round}#jour .astre{fill:#ffb52e;stroke:#c9761c;stroke-width:1.5}
 #jour.nuit{background:#27355f;color:#fff}#jour.nuit svg{stroke:#6d7fb5}#jour.nuit .astre{fill:#f3f0d8;stroke:#aeb7dd}
 #noir{position:fixed;inset:0;background:#070b1a;opacity:0;pointer-events:none;transition:opacity .8s;z-index:20}#noir.on{opacity:1;pointer-events:auto}
+@media(orientation:portrait) and (max-width:385px){.combien{gap:4px}.pas{gap:3px}.pas .bouton{min-width:44px;padding:0 2px}.pas [data-fois=max]{min-width:48px;font-size:15px}.pas output{min-width:38px;font-size:20px}.combien>.bouton{font-size:16px;padding:0 4px}}

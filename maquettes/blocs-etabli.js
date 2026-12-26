@@ -22,21 +22,33 @@ function prendreEtabli(t, n) {
   const s = Math.min(n, nombre(t)); if (s) retirer(t, s); n -= s;
   for (const c of coffresPres()) for (let i = 0; i < c.length && n > 0; i++) if (c[i] && c[i].t === t) { const p = Math.min(n, c[i].n); n -= p; c[i] = c[i].n > p ? { t, n: c[i].n - p } : null; }
 }
-function fabriquerObjet(k) {
-  const [q, n, faut] = RECETTES[onglet][2][k], P = q.pioche && PIOCHES[q.pioche]; if (P && pioche >= q.pioche) return dire(pioche === q.pioche ? 'Tu l’as déjà en main' : 'Ta pioche est meilleure', 1.6);
-  const manque = Object.entries(faut).filter(([k, n]) => stockEtabli(ID[k]) < n); if (manque.length) { bruitage(180, .1, .3); return dire('Il manque : ' + manque.map(([k, n]) => `${n - stockEtabli(ID[k])} ${B[ID[k]].nom.toLowerCase()}`).join(', '), 2.2); }
-  for (const [k, n] of Object.entries(faut)) prendreEtabli(ID[k], n); if (P) prendrePioche(q.pioche); else ajouter(ID[q], n);
+/* la recette choisie et combien de fois on la fait (fois) ; un outil ne se fait qu'une fois */
+let recette = 0, fois = 1, pasT2 = 0;
+const recetteVue = () => RECETTES[onglet][2][recette], dejaPioche = q => q.pioche && pioche >= q.pioche;
+const foisMax = ([q, , faut]) => dejaPioche(q) ? 0 : Math.min(q.pioche ? 1 : 99, ...Object.entries(faut).map(([k, n]) => Math.floor(stockEtabli(ID[k]) / n)));
+function choisirRecette(k) { if (k !== recette) { recette = k; fois = 1; } vibrer(6); dessinerFiche(); }
+function choisirOnglet(i) { onglet = i; recette = 0; fois = 1; $('fiche').querySelector('.defile').scrollTop = 0; vibrer(6); dessinerFiche(); }
+/* − , + et Max ; en gardant le doigt sur − ou +, la quantité défile */
+function changerFois(d) { const n = d === 'max' ? foisMax(recetteVue()) : fois + +d, v = borne(n, 1, Math.max(1, foisMax(recetteVue()))); if (v === fois) return false; fois = v; vibrer(5); bruitage(1200 + Math.min(20, v) * 25, .03, .1); dessinerFiche(); return true; }
+function tenirFois(e) { const b = e.target.closest('[data-fois]'), d = b && b.dataset.fois; if (!d || d === 'max' || e.button) return; clearTimeout(pasT2); const suite = () => { if (fiche && fiche.type === 'etabli' && changerFois(d)) pasT2 = setTimeout(suite, 90); }; pasT2 = setTimeout(suite, 420); }
+function brancherEtabli() { $('fiche').addEventListener('pointerdown', tenirFois); for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => clearTimeout(pasT2)); }
+function fabriquerObjet() {
+  const [q, n, faut] = recetteVue(), P = q.pioche && PIOCHES[q.pioche]; if (dejaPioche(q)) return dire(pioche === q.pioche ? 'Tu l’as déjà en main' : 'Ta pioche est meilleure', 1.6);
+  const manque = Object.entries(faut).filter(([k, m]) => stockEtabli(ID[k]) < m * fois); if (manque.length) { bruitage(180, .1, .3); return dire('Il manque : ' + manque.map(([k, m]) => `${m * fois - stockEtabli(ID[k])} ${B[ID[k]].nom.toLowerCase()}`).join(', '), 2.2); }
+  const total = n * fois; for (const [k, m] of Object.entries(faut)) prendreEtabli(ID[k], m * fois); if (P) prendrePioche(q.pioche); else ajouter(ID[q], total);
   [0, .11, .22].forEach((s, i) => setTimeout(() => bruitage(i === 2 ? 1700 : 1300, .07, .4), s * 1000)); if (P) [659, 784, 988].forEach((f, i) => tinter(f, .3 + i * .1, .3)); vibrer([10, 90, 10, 90, 18]); eclats(fiche.x, fiche.y + .8, fiche.z, ID.lampe, 8, .7);
-  barre(); dessinerFiche(); const e = $('fiche').querySelector(`[data-fabrique="${k}"]`); if (e) e.classList.add('fait'); dire(P ? `${P.nom} : ${q.dit.toLowerCase()} !` : `${B[ID[q]].nom} : + ${n} dans le sac`, 2);
+  fois = borne(fois, 1, Math.max(1, foisMax(recetteVue()))); barre(); dessinerFiche(); const e = $('fiche').querySelector(`[data-recette2="${recette}"]`); if (e) e.classList.add('fait'); dire(P ? `${P.nom} : ${q.dit.toLowerCase()} !` : `${B[ID[q]].nom} : + ${total} dans le sac`, 2);
 }
 
 /* ---------- son panneau ---------- */
-const aideEtabli = () => 'Touche un objet pour le fabriquer : le bois et le reste viennent du sac et des coffres proches';
+const aideEtabli = () => 'Choisis un objet, puis combien : il se sert dans ton sac et les coffres proches';
 function ficheEtabli() {
   const carte = ([q, n, faut], k) => {
-    const P = q.pioche && PIOCHES[q.pioche], deja = P && pioche >= q.pioche, nom = P ? P.nom : B[ID[q]].nom;
-    return `<button class="recette${deja ? ' faite' : faisable(faut) ? '' : ' manque'}" data-fabrique="${k}"><img src="${P ? iconesPioche[q.pioche] : icones[ID[q]]}" alt=""><span><strong>${nom}${n > 1 ? ` × ${n}` : ''}</strong>${P ? `<small>${q.dit}</small>` : `<small>Tu en as ${nombre(ID[q])}</small>`}<span class="faut">${deja ? '<span class="bon">Déjà fabriquée</span>' : Object.entries(faut).map(([c, m]) => { const s = stockEtabli(ID[c]); return `<span class="${s >= m ? 'bon' : 'non'}"><img src="${icones[ID[c]]}" alt="${B[ID[c]].nom}">${s} / ${m}</span>`; }).join('')}</span></span></button>`;
+    const P = q.pioche && PIOCHES[q.pioche], deja = dejaPioche(q), vu = k === recette, x = vu ? fois : 1, nom = P ? P.nom : B[ID[q]].nom;
+    return `<button class="recette${deja ? ' faite' : faisable(faut) ? '' : ' manque'}" data-recette2="${k}" aria-pressed="${vu}"><img src="${P ? iconesPioche[q.pioche] : icones[ID[q]]}" alt=""><span><strong>${nom}${n * x > 1 ? ` × ${n * x}` : ''}</strong>${P ? `<small>${q.dit}</small>` : `<small>Tu en as ${nombre(ID[q])}</small>`}<span class="faut">${deja ? '<span class="bon">Déjà fabriquée</span>' : Object.entries(faut).map(([c, m]) => { const s = stockEtabli(ID[c]); return `<span class="${s >= m * x ? 'bon' : 'non'}"><img src="${icones[ID[c]]}" alt="${B[ID[c]].nom}">${s} / ${m * x}</span>`; }).join('')}</span></span></button>`;
   };
-  return `<div class="onglets">${RECETTES.map(([nom, img], i) => `<button data-onglet="${i}" aria-pressed="${i === onglet}"><img src="${i ? icones[ID[img]] : iconesPioche[3]}" alt=""><span>${nom}</span></button>`).join('')}</div><div class="defile recettes">${RECETTES[onglet][2].map(carte).join('')}${onglet ? '' : '<div class="feu"><button class="bouton doux" data-fait="ramasser">Ramasser l’établi</button></div>'}</div>`;
+  const v = recetteVue(), [q, n] = v, max = foisMax(v), P = q.pioche && PIOCHES[q.pioche], b = (d, t, dit, non) => `<button class="bouton doux" data-fois="${d}" aria-label="${dit}"${non ? ' disabled' : ''}>${t}</button>`;
+  return `<div class="onglets">${RECETTES.map(([nom, img], i) => `<button data-onglet="${i}" aria-pressed="${i === onglet}"><img src="${i ? icones[ID[img]] : iconesPioche[3]}" alt=""><span>${nom}</span></button>`).join('')}</div><div class="defile recettes">${RECETTES[onglet][2].map(carte).join('')}${onglet ? '' : '<div class="feu"><button class="bouton doux" data-fait="ramasser">Ramasser l’établi</button></div>'}</div>
+    <div class="combien"><img src="${P ? iconesPioche[q.pioche] : icones[ID[q]]}" alt=""><strong>${P ? P.nom : B[ID[q]].nom}</strong><span class="pas">${b(-1, '−', 'Moins', fois <= 1)}<output>${n * fois}</output>${b(1, '+', 'Plus', fois >= max)}${b('max', 'Max', 'Autant que possible', fois >= max)}</span><button class="bouton${max ? '' : ' non'}" data-fabrique="1">Fabriquer</button></div>`;
 }
 const AIDE_ETABLI = ' À l’établi, le bois, la pierre et le minerai deviennent des outils, des blocs et des meubles ; il se sert aussi dans les coffres proches, donc dans ce que Gaspard rapporte.';
