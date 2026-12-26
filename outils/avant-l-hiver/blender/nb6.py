@@ -4897,7 +4897,68 @@ def n_cargo3():
     sphere(.022, -.72, .765, 0, 'feu', 8, 6, 'baliseC')
 
 
+def n_cargo():
+    """cargo des tours, silhouette retenue par l'utilisateur (A), retravaillée le 26/12 : réacteurs d'un tiers plus petits, grand pare-brise incliné, flancs simplifiés, plus de faces confondues.
+       Longue coque à nez en coin et deux antennes, gros bloc arrière dont le haut forme la cabine, ailerons en « )( ». Pince à 0,71 au-dessus de l'origine, vide « Conteneur » """
+    C, N, A, O, J = 'coque', 'graphite', 'acierC', 'orange', 'jaune'
+    W, YB, YT, XF, XN, X0, X1 = .25, .315, .63, .615, 1.14, -1.035, -.6                # coque : demi-largeur, bas, haut, avant, pointe du nez ; bloc arrière de X0 à X1
+    # coque, dessous sombre, liseré, aplats jaunes, joints
+    box(XF - X0 - .1, YT - YB, 2 * W, (X0 + .1 + XF) / 2, YB, 0, C, .015, 'coqueC', seg=2)
+    box(XF - X1 + .03, .06, 2 * W + .016, (XF + X1) / 2 - .02, YB - .004, 0, N, .004, 'dessousC'); box(XF - X1 + .02, .026, 2 * W + .026, (XF + X1) / 2 - .02, YB + .052, 0, O, .004, 'lisere')
+    for x0, x1 in ((-.5, -.27), (.27, .52)): box(x1 - x0, .19, 2 * W + .014, (x0 + x1) / 2, YB + .095, 0, J, .004, 'aplatJ')
+    for x in (-.24, .24): box(.012, .21, 2 * W + .01, x, YB + .08, 0, N, 0, 'joint')
+    for s in (-1, 1):
+        box(.24, .1, .014, 0, YB + .14, s * W, N, .003, 'grille')
+        for k in range(3): box(.21, .012, .012, 0, YB + .158 + k * .027, s * (W + .008), A, 0, 'lame')
+        for x in (XF - .06, X1 + .06): box(.07, .06, .05, x, YT - .085, s * (W + .02), N, .008, 'rcs')
+    # nez en coin, plaque sombre, deux antennes sur leur embase
+    enveloppe([(XF, YB, z) for z in (-W, W)] + [(XF, YT, z) for z in (-W, W)] + [(XN, y, z) for y in (YT, YT - .05) for z in (-.07, .07)], C, 'nezC', .015)
+    enveloppe([(x, y, q * z) for (x, z) in ((XF + .05, W - .045), (XF + .32, .155)) for y in (YT - .01, YT + .01) for q in (-1, 1)], N, 'plaqueNez')
+    enveloppe([(x, y, z) for (x, y) in ((XF + .1, .36), (XF + .3, .455), (XF + .1, .5), (XF + .3, .56)) for z in (-.1, .1)], N, 'embaseAnt')
+    for z, L in ((.055, .66), (-.055, .54)): cyl(.018, .1, .86, .5, z, N, 10, 0, 'baseAnt', 'x'); cyl(.011, L, .9, .5, z, N, 8, 0, 'antenne', 'x'); sphere(.02, .9 + L, .5, z, 'feu', 8, 6, 'bouAntenne')
+    # dos : pince d'accroche, grilles, filets lumineux
+    box(.27, .06, .2, 0, YT, 0, N, .015, 'socleP'); box(.12, .02, .12, 0, YT + .06, 0, O, .005, 'anneauP')
+    for x in (-.26, .42):
+        box(.15, .014, .2, x, YT, 0, N, .003, 'grilleDos')
+        for k in range(3): box(.13, .008, .025, x, YT + .012, -.06 + k * .06, A, 0, 'lameDos')
+    for s in (-1, 1): box(.62, .014, .016, .22, YT - .002, s * .19, 'lumBleu', 0, 'filetC')
+    # bloc arrière : bas sombre, haut clair, bande orange ; la cabine jaune avance au-dessus, pare-brise incliné
+    XM = (X0 + X1) / 2; box(X1 - X0, YB - .13 + .01, 2 * W + .04, XM, .13, 0, N, .015, 'blocBas', seg=2); box(X1 - X0 + .01, YT - YB - .01, 2 * W + .05, XM, YB, 0, C, .015, 'blocC', seg=2)
+    Z = W + .02; Y0, Y1, XA, XH = YT, .87, -.4, -.5                                     # cabine : bas, haut, pied et haut du pare-brise
+    enveloppe([(X0, y, q * Z) for y in (Y0, Y1) for q in (-1, 1)] + [(XA, y, q * Z) for y in (Y0, Y0 + .04) for q in (-1, 1)] + [(XH, Y1, q * (Z - .02)) for q in (-1, 1)], J, 'cabineC', .015)
+    box(X1 - X0 + .02, .045, 2 * Z + .02, XM, YT - .03, 0, O, .004, 'bandeBloc')
+    P = lambda t, z, e: (XA + (XH - XA) * t + .886 * e, Y0 + .04 + (Y1 - Y0 - .04) * t + .464 * e, z)
+    enveloppe([P(t, z, e) for t in (.1, .86) for z in (-.215, .215) for e in (-.01, .008)], 'vitre', 'pareBrise')
+    for z in (0,): enveloppe([P(t, z + q, e) for t in (.06, .9) for q in (-.012, .012) for e in (-.015, .015)], N, 'montantPB')
+    for t in (.06, .9): enveloppe([P(t + q, z, e) for q in (-.045, .045) for z in (-.23, .23) for e in (-.015, .013)], N, 'cadrePB')
+    for s in (-1, 1):
+        enveloppe([(x, y, s * (Z + e)) for (x, y) in ((-.76, .7), (-.76, .82), (-.55, .82), (-.5, .7)) for e in (-.03, .007)], 'vitre', 'vitreCote')
+        enveloppe([(x, y, s * (Z + e)) for (x, y) in ((-.78, .677), (-.78, .7), (-.47, .7), (-.46, .677)) for e in (-.03, .012)], N, 'appuiV')
+        sphere(.02, -.86, .76, s * (Z + .008), 'lumVerte' if s > 0 else 'feu', 8, 6, 'feuNav')
+    box(.2, .03, .26, -.8, Y1 - .005, 0, N, .008, 'trappeToit'); cyl(.012, .2, -.96, Y1 - .01, .15, N, 6, 0, 'mat'); sphere(.02, -.96, Y1 + .2, .15, 'feu', 8, 6, 'baliseC')
+    # ailerons en « )( » : barre, grande plaque, deux ailettes qui reviennent vers le vaisseau
+    xa, ca, ym, hp = XM - .02, .4, (YB + YT) / 2, .4
+    for s in (-1, 1):
+        zp = s * (W + .4); box(.16, .05, .4, xa, ym - .025, s * (W + .2), N, .008, 'barreA'); box(ca, hp, .03, xa, ym - hp / 2, zp, C, .006, 'plaqueA'); box(ca + .012, .05, .042, xa, ym - .025, zp, O, .004, 'bandeA')
+        box(.2, .11, .07, xa, ym - .055, s * (W + .355), N, .01, 'moyeuA')
+        for d in (1, -1):
+            yb = ym + d * (hp / 2 - .006); ty, tz = ym + d * (hp / 2 + .19), zp - s * .12
+            ailette(xa - .02, ca - .06, (yb, zp), (ty, tz), .025, C, 'ailetteA'); poutre((xa - .198, ty, tz), (xa + .158, ty, tz), .036, .036, O, 'boutA'); sphere(.022, xa + .165, ty, tz, 'feu' if d < 0 else 'cyan', 8, 6, 'feuA')
+    # réacteurs : carter court, deux tuyères écartées
+    enveloppe([(X0 + .01, y, z) for y in (.3, .58) for z in (-.2, .2)] + [(X0 - .26, y, z) for y in (.335, .545) for z in (-.19, .19)], N, 'reacteur', .012)
+    for s in (-1, 1):
+        z = s * .1; cyl(.075, .05, X0 - .3, .44, z, A, 20, 0, 'colT', 'x'); cyl(.092, .13, X0 - .41, .44, z, 'coqueF', 22, .005, 'tuyereM', 'x', r2=.078); tore(.092, .009, X0 - .385, .44, z, N, 22, 5, 'bagueR', 'x')
+        cyl(.078, .01, X0 - .415, .44, z, 'chaud', 20, 0, 'feuR', 'x'); cyl(.04, .01, X0 - .42, .44, z, 'lampe', 16, 0, 'coeurR', 'x'); box(.17, .03, .02, X0 - .115, .425, s * .197, O, .003, 'bandeR')
+    # attaches du conteneur : deux traverses, quatre pinces ; montant sous l'avant de la coque
+    for x in (-.36, .29):
+        box(.07, .05, 2 * W - .02, x, YB - .045, 0, N, .006, 'traverse')
+        for s in (-1, 1): box(.066, .19, .028, x, .12, s * .238, N, .005, 'pince'); box(.08, .035, .055, x, .112, s * .228, O, .004, 'piedPince')
+    box(.1, YB - .13, 2 * W - .04, XF - .05, .13, 0, N, .015, 'montant'); box(.11, .03, 2 * W - .025, XF - .05, .21, 0, O, .004, 'bandeMt')
+    v = vide('Conteneur', 0, 0, 0); _lotM([box(1.07, .28, .42, -.035, .02, 0, 'creme', .01, 'caisse'), *[box(.03, .3, .44, q, .01, 0, N, 0, 'nervureCt') for q in (-.525, -.195, .125, .455)]], v, 'caisseC')
+
+
 MODELES = {
+    'cargo4': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
     'cargo3': (n_cargo3, dict(taille=1024, distance=.3, relief=True)),
     'cargo2': (n_cargo2, dict(taille=1024, distance=.3, relief=True)),
     'tourlog-bloc': (n_tourlog_bloc, dict(taille=1024)),
