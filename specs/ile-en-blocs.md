@@ -39,9 +39,16 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Légumes 3D du pack** (Restaurant Bits, Halloween Bits), feuillages, tuteur et fleurs faits par le code (`maquettes/blocs-potager.js`). Une plante n'est pas un bloc ; un seul appel de dessin par sorte et par âge.
 - Surbrillance « pas assez visible » → cadre épais blanc bordé de sombre, voile clair qui respire.
 
+### Caméra en grotte (26/12, même lien)
+- Retour : en diorama, la grotte était illisible (coupe grise uniforme, héros caché derrière la roche).
+- La roche coupée a un **dessus sombre et uni** : seuls le couloir, ses parois et les minerais à l'air ressortent ; pénombre à plus de 5 cases du héros.
+- La caméra **se relève juste assez** pour voir le héros (`pencher`, `cache`), se rapproche d'un quart sous terre et redescend quand la vue est libre ; si même la vue de dessus ne suffit pas (tranchée étroite), on coupe la roche.
+- La coupe suit la descente aussitôt ; une marche d'écart tolérée pour ne pas clignoter. Héros caché sur l'aller-retour au coffre (5 îles) : 2 à 18 % du trajet avant, 1 à 5 % après.
+- Surbrillance « trop forte » → entre-deux : cadre plus fin, voile trois fois plus léger. Arbres écartés du départ.
+
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 ## À décider
-But du jeu, nom, multijoueur ; cultures : durée, arrosage, à quoi servent les récoltes.
+But du jeu, nom, multijoueur ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).
