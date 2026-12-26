@@ -4994,7 +4994,37 @@ def n_tourlog():
     for k in range(8): a = k * math.pi / 4 + math.pi / 8; box(.03, .2, .03, .415 * math.cos(a), P + .26, .415 * math.sin(a), N, 0, 'montantV')
 
 
+# aire de stockage : quatre couloirs en pente (deux étages, z = ±.5), cinq bacs par couloir ; dessus des rouleaux côté sortie, pente, pas des bacs
+SK6 = dict(xb=1.1, xs=1.6, y0=.68, dy=.6, dp=.16, pas=.42)
+def n_stockage_bloc():
+    """aire de stockage (5 × 4), ébauche : un rayonnage à gravité. Le tapis entre dans la tête de gauche (-x), où un monte-bacs range la ressource dans des bacs ; ils roulent tout seuls
+       sur les rouleaux en pente jusqu'à la tête de droite, qui les vide sur le tapis de sortie. Premier entré, premier sorti. 20 bacs de 10 = 200. Sans toit : on voit d'en haut ce qu'elle contient.
+       Vide : BacS (un seul bac, au milieu du couloir du haut, z = +.5 ; le jeu et la vitrine le recopient)"""
+    B = socleC(4.86, 3.86); C, N, A, O = 'coque', 'graphite', 'acierC', 'orange'; xb, xs, y0, dy, dp = [SK6[k] for k in ('xb', 'xs', 'y0', 'dy', 'dp')]
+    H = lambda n, x: y0 + n * dy + dp * (.5 - x / (2 * xb)); Z, yt = 1.16, 2.0
+    # A. deux têtes fermées : monte-bacs à l'entrée, descente à la sortie ; ouvertures sombres vers les couloirs, moteur dessus
+    for s in (-1, 1):
+        x = s * (xb + xs) / 2; w = xs - xb
+        box(w, yt - B, 2 * Z, x, B, 0, C, .035, 'tete'); box(w + .05, .1, 2 * Z + .05, x, yt - .2, 0, 'bleu', .01, 'bandeT'); box(w + .06, .09, 2 * Z + .06, x, B, 0, N, .01, 'plintheT')
+        for n in (0, 1):
+            for z in (-.5, .5): box(.03, .37, .82, s * (xb - .004), H(n, s * xb) - .05, z, 'noir', 0, 'ouverture'); box(.05, .05, .9, s * (xb - .012), H(n, s * xb) + .32, z, 'chaud' if s > 0 else 'lumVerte', 0, 'linteau')
+        box(.34, .16, .5, x, yt - .01, -.5, N, .02, 'moteurM'); cyl(.07, .3, x, yt + .07, -.25, A, 16, .005, 'arbreM', 'z'); box(.3, .1, .5, x, yt - .01, .35, N, .015, 'capotM')
+    # B. rayonnage : poteaux bleus, longerons, couloirs à rouleaux
+    for z in (-1.0, 0, 1.0):
+        for x in (-.75, 0, .75): box(.07, y0 + dy + .1 - B, .07, x, B, z, 'bleu', .004, 'poteauR'); box(.16, .03, .16, x, B, z, N, .004, 'pied')
+    for n in (0, 1):
+        for z in (-.94, -.06, .06, .94): poutre((-xb, H(n, -xb) - .02, z), (xb, H(n, xb) - .02, z), .05, .1, N, 'longeron')
+        for x in (-.75, 0, .75): box(.05, .06, 2.0, x, H(n, x) - .135, 0, 'bleu', 0, 'traverse')
+        for z in (-.5, .5):
+            for k in range(10): x = -.99 + k * .22; cyl(.032, .82, x, H(n, x) - .032, z - .41, A, 8, 0, 'rouleau', 'z')
+    # C. un bac (recopié par le jeu et la vitrine)
+    v = vide('BacS', 0, H(1, 0), .5); a = H(1, 0); _lotM([box(.36, .24, .68, 0, a + .004, .5, 'creme', .012, 'bac'), *[box(.38, .06, .035, 0, a + .21, .5 + q * .335, N, .005, 'rebordB') for q in (-1, 1)], *[box(.035, .06, .64, q * .172, a + .21, .5, N, .005, 'rebordB') for q in (-1, 1)]], v, 'bacS')
+    # D. trappes
+    bouche(-2.5, .5, '-x', True, 2.5 - xs, None); bouche(2.5, .5, '+x', False, 2.5 - xs, None)
+
+
 MODELES = {
+    'stockage-bloc': (n_stockage_bloc, dict(taille=1024)),
     'tourlog': (n_tourlog, dict(taille=2048, relief=True)), 'cargo': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
     'cargo4': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
     'cargo3': (n_cargo3, dict(taille=1024, distance=.3, relief=True)),
