@@ -4679,7 +4679,7 @@ def n_hangar(niv=1):
     # E. sas d'entrée (+x) et monte-charge (-x), rideaux noirs, tables à rouleaux
     for s, x, w, hh in ((1, 2.45, .7, 1.78), (-1, -2.4, .8, h2 + .35)):
         xf = x - s * w / 2; zz = z; box(w, hh - 1.42, 1.1, x, 1.42, z + .12, C, .03, 'hautS'); box(w, ya - .2 - B, 1.1, x, B, z + .12, C, .02, 'basS'); [box(w, 1.5 - ya + .2, d, x, ya - .22, v, C, .02, 'joueS') for v, d in ((z - .345, .17), (z + .455, .43))]
-        box(.1, 1.54 - ya, .4, x + s * (w / 2 - .06), ya - .21, z - .02, C, 0, 'fondS')
+        box(.1, hh - .045 - B, 1.124, x + s * (w / 2 - .037), B, z + .12, C, .012, 'murS')      # mur extérieur d'un seul tenant (avant le 26/12, une plaque trop étroite laissait deux fentes)
         for k in range(4): box(.02, .66, .108, xf + s * (.02 + .004 * (k % 2)), ya - .2, z - .17 + k * .113, 'noir', 0, 'rideauS')
         box(w + .04, .09, 1.14, x, hh - .22, z + .12, 'orange' if s < 0 else 'vert', 0, 'bandeS'); box(.1, .07, .44, xf - s * .05, ya - .16, z, A, 0, 'seuilS')
     # F. monte-charge : porte vers la terrasse (et vers le toit arrière au niveau II), vigie, antenne
@@ -4700,10 +4700,10 @@ def n_hangar(niv=1):
     box(3.8, .05, .03, .05, B + .31, za - .03, 'orange', 0, 'railCourant'); [box(.05, .1, .05, q, B + .285, za - .012, N, 0, 'isolateur') for q in (-1.7, -.55, .6, 1.75)]
     for q in (-2.72, 2.72): [box(.045, .5, .045, q, B, v, J, 0, 'poteauB') for v in (-.78, -.5)]; [box(.03, .035, .3, q, B + v, -.64, J, 0, 'lisseB') for v in (.22, .44)]
     # sas d'entrée : porte de visite et sa poignée ; monte-charge : deux battants, feu vert, joints de panneaux
-    box(.03, .5, .4, 2.805, B + .16, z + .2, F, .01, 'porteVisite'); box(.03, .1, .03, 2.83, B + .4, z + .33, N, 0, 'poigneeV'); [box(.03, .05, .06, 2.815, B + v, z + .02, N, 0, 'gondV') for v in (.24, .52)]
+    box(.03, .5, .4, 2.815, B + .16, z + .2, F, .01, 'porteVisite'); box(.03, .1, .03, 2.84, B + .4, z + .33, N, 0, 'poigneeV'); [box(.03, .05, .06, 2.825, B + v, z + .02, N, 0, 'gondV') for v in (.24, .52)]
     [box(.25, .48, .03, -2.4 + q, h1 + .05, z + .69, A, 0, 'battantM') for q in (-.13, .13)]; box(.12, .05, .04, -2.4, h1 + .62, z + .685, 'vert', 0, 'feuM')
     if niv > 1: [box(.25, .26, .03, -2.4 + q, h2 + .04, z - .45, A, 0, 'battantM') for q in (-.13, .13)]
-    for v in [.9 + .62 * k for k in range(1, int((h2 - .9) / .62) + 1)]: box(.012, .014, 1.08, -2.802, v, z + .12, N, 0, 'detJointM')
+    for v in [.9 + .62 * k for k in range(1, int((h2 - .9) / .62) + 1)]: box(.012, .014, 1.08, -2.812, v, z + .12, N, 0, 'detJointM')
     cai(-2.4, h1 + .08, z + .87, 'caiB', 'caisseP')                              # la caisse qui vient de monter, prête pour un drone
     # vigie des drones : montants, projecteur
     for q in (-.33, .33): [box(.05, .2, .05, -2.4 + q, yt + .08, z + v, N, 0, 'montantV') for v in (-.28, .12, .52)]
