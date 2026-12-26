@@ -1,5 +1,5 @@
 // Ce que contient maquettes/creatures/three-r188.js (Three.js 0.188.0, MIT), copié en un seul module :
-// npm pack three@0.188.0 ; esbuild three-r188.entree.js --bundle --minify --format=esm --outfile=three-r188.js
+// npm pack three@0.188.0 ; esbuild three-r188.entree.mjs --bundle --minify --format=esm --outfile=three-r188.js
 export * from 'three';
 export {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 export {clone} from 'three/addons/utils/SkeletonUtils.js';

@@ -13,7 +13,7 @@ Chaque petit **mélange vraiment le corps de ses parents** : cornes, museau, ore
 
 ## Technique
 - `outils/creatures/creature.py <dossier> [apercu]` (Blender 5.3 `bpy` + numpy + scikit-image, 8 s) : volumes fondus par champ de distance, maillage de 9 700 triangles, 27 os, 8 formes à mélanger, 4 mouvements (repos, marche, joie, curieux), `creature.glb` de 795 Ko.
-- `outils/creatures/three-r188.entree.js` : ce que contient `three-r188.js` et la commande qui le fabrique.
+- `outils/creatures/three-r188.entree.mjs` : ce que contient `three-r188.js` et la commande qui le fabrique.
 - La couleur, les motifs et les poils sont calculés dans le shader d'après la position du corps **au repos** : ils suivent le mouvement sans texture. Les poils sont 16 couches du même maillage (`InstancedBufferGeometry` + `gl_InstanceID`), ramenées à 12 puis 8 si l'image tombe sous 42 par seconde ; ensuite la résolution baisse.
 - Enfance : tête, pattes et cornes changent d'échelle par les os ; les formes à mélanger font le reste.
 - Pièges : `objectNormal` est déjà déformé par le squelette dans `begin_vertex` (prendre `normal`) ; une cible de rendu en `SRGBColorSpace` rend des pixels déjà en sRGB ; `MeshToonMaterial` refuse `roughness`.
