@@ -8,7 +8,7 @@ description: Mettre à jour la branche main du dépôt Tirashi/Claude quand l'ut
 Seulement quand l'utilisateur le demande (« mets à jour main », « mets main à jour »).
 
 1. Tout est commité et poussé sur la branche de travail (`git status` propre).
-2. `node outils/verifications.js` (rapide, sans navigateur ; le lancer avec un délai de 5 min). Doit finir par « Tout est bon. ». Si ça échoue, corriger d'abord.
+2. `node outils/verifications.js` (sans navigateur, quelques secondes ; ne relance que les simulateurs des jeux modifiés, la CI du point suivant fait tout). Doit finir par « Tout est bon. ». Si ça échoue, corriger d'abord.
 3. Regarder la CI du dernier commit poussé (outils GitHub : `mcp__github__actions_list` sur Tirashi/Claude, ou les check runs du commit). Rouge : trouver la cause (`fumee.js`, `logique.js`, `lint.js` en local seulement pour déboguer). Si on ne peut pas attendre la CI, le dire à l'utilisateur.
 4. Avance rapide uniquement :
    ```

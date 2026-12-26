@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 26/12 : vérification locale allégée
+- `outils/verifications.js` lançait 20 simulateurs l'un après l'autre (près de 3 minutes de calcul). Demande de l'utilisateur : en local, seulement ceux des jeux modifiés depuis le dernier push (~5 s sans jeu modifié) ; tout, quatre à la fois (~1 min), dans la CI, avec `--tout` ou si un fichier partagé change.
+
 ## 25/12 : Île en blocs, maquette 1
 - Petit Minecraft avec KayKit Block Bits : [maquette jouable](https://claude.ai/artifact/7h6aWhn63PBuqw4dowP63Z), première personne ou diorama au choix ([cdc](ile-en-blocs.md)).
 - Retours : diorama préféré, 60 images/s ; bouton « Taper », fissures refaites, construction devant soi ou au curseur, à essayer.

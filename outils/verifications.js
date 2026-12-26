@@ -1,25 +1,17 @@
 /* Vérifications rapides de toute la Ludothèque, sans navigateur (lancées par la CI GitHub
-   à chaque push, et à lancer avant de pousser) :  node outils/verifications.js
+   à chaque push, et à lancer avant de pousser) :  node outils/verifications.js [--tout]
    1. syntaxe de chaque script (.js et <script> des pages .html, maquettes comprises) ;
    2. sw.js : chaque fichier de FILES existe ; la version du cache notée dans CLAUDE.md est la bonne ;
    3. sécurité : aucune clé secrète Supabase dans le dépôt, le SQL garde MON-CODE ;
    4. menu : les icônes de ICONS (icones.js) font bien 16 lignes de 16 caractères ;
-   5. Nebula : simulateur de combats et de parties (reproductibilité, migrate()) ;
+   5. simulateurs, solveurs et tests de règles des jeux (liste SIMULATEURS), quatre à la fois ; en local, seulement
+      ceux des jeux modifiés depuis le dernier push (--tout : tous ; la CI les lance toujours tous) ;
    6. Nebula : types de regles.js (// @ts-check + JSDoc) vérifiés par tsc, sans rien compiler ;
-   7. Lune-Rover : chaque niveau est gagné par sa solution de référence ;
-   8. Odyssée : chaque plateau est traversé par le pilote automatique, sous le temps cible ;
-   8 ter. La Dernière Lanterne : moteur RPG, données et accessibilité (outils/lanterne-tests.js) ;
-   8 sexies. Romet : physique et règles (outils/romet-simulateur.js) ;
-   8 septies. Doggy Saga : règles, obstacles, reproductibilité et 60 niveaux (outils/doggy-saga-simulateur.js) ;
-   8 octies. Mineur de l'espace : règles et équilibrage (outils/mineur-simulateur.js) ;
-   8 nonies. Dragon Simulator : règles et économie (outils/dragon-simulateur.js) ;
-   8 nonies ter. Terres franches : règles et équilibrage de l'ère 1 (outils/terres-simulateur.js) ;
-   8 nonies quater. Politique : moteur de règles (outils/politique-tests.js) ;
-   8 decies. Atelier de musique : airs de Piano Hero (notes lisibles, 15 touches blanches au plus) ;
+   8. Mot d'or : listes de mots ; fiches des jeux ; Atelier de musique : airs de Piano Hero ;
    9. classements : chaque record envoyé par un jeu (LudoScores.submit) a son tableau dans le volet de
       l'accueil (RANKS, accueil.js), est repris en rejoignant (registerExisting) et son jeu sert à vérifier les pseudos.
    Code de sortie 1 si quelque chose ne va pas. */
-const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), vm = require('vm'), { execFile, execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let fail = 0;
@@ -28,6 +20,20 @@ const ok = msg => console.log('ok    ' + msg);
 
 // fichiers suivis par git (pas les fichiers de travail locaux)
 const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+
+// En local, seuls les simulateurs des jeux modifiés depuis le dernier push sont relancés ; tout l'est dans la CI,
+// avec --tout, si un fichier partagé a changé, ou si git ne sait pas dire ce qui a changé.
+const PARTAGES = /^(commun|lib)\/|^(ludo-scores|icones|outils\/verifications)\.js$/;
+const modifies = (() => {
+  if (process.env.CI || process.argv.includes('--tout')) return null;
+  const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
+  for (const ref of ['@{upstream}', 'origin/main']) try {
+    const l = git('diff', '--name-only', '--no-renames', git('merge-base', 'HEAD', ref)[0]).concat(git('ls-files', '--others', '--exclude-standard'));
+    return l.some(f => PARTAGES.test(f)) ? null : l;
+  } catch (e) { /* pas de branche distante : on essaie la suivante */ }
+  return null;
+})();
+const touche = lus => !modifies || lus.split(' ').some(d => modifies.some(f => d.endsWith('/') ? f.startsWith(d) : f === d));
 
 // 1. syntaxe : vm.Script compile sans exécuter
 let n = 0;
@@ -85,29 +91,45 @@ else {
   ok(`${k} icônes du menu vérifiées`);
 }
 
-// 5. Nebula
-try { execFileSync(process.execPath, [path.join(__dirname, 'nebula-simulateur.js'), '40', '4'], { stdio: 'pipe', encoding: 'utf8' }); ok('Nebula : simulateur (combats possibles, parties reproductibles, migrate)'); }
-catch (e) { bad('Nebula : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
+// 5. simulateurs, solveurs et tests des jeux, sous Node : [outil et arguments, dossiers et fichiers lus, réussite, échec].
+// Les plus longs d'abord, pour que les groupes finissent ensemble. Un jeu nouveau : une ligne ici.
+const SIMULATEURS = [
+  ['bannieres-simulateur 20', 'bannieres/', 'Bannières : simulateur (parties reproductibles, règles, équilibrage)', 'Bannières : simulateur'],
+  ['nebula-simulateur 40 4', 'nebula/', 'Nebula : simulateur (combats possibles, parties reproductibles, migrate)', 'Nebula : simulateur'],
+  ['odyssee', 'odyssee/', 'Odyssée : chaque plateau est faisable, sous le temps cible', 'Odyssée : plateaux'],
+  ['terres-simulateur', 'terres-franches/', 'Terres franches : simulateur (règles, hors ligne, sauvegarde, rythme de l\'ère 1)', 'Terres franches : simulateur'],
+  ['flotte-simulateur', 'flotte/', 'Armateur des étoiles : simulateur (départ, revenu, achats, absence, sauvegarde, zones, parties reproductibles)', 'Armateur des étoiles : simulateur'],
+  ['romet-simulateur', 'romet/', 'Romet : simulateur (tas reproductible, reprise, mise au repos, fin de partie)', 'Romet : simulateur'],
+  ['lune-rover-niveaux', 'lune-rover/', 'Lune-Rover : les 30 niveaux ont une solution', 'Lune-Rover : niveaux'],
+  ['lanterne-tests', 'lanterne/ moteur-rpg/ outils/lanterne-combats.js', 'La Dernière Lanterne : moteur, données et accessibilité', 'La Dernière Lanterne'],
+  ['magasinier-solveur', 'magasinier/', 'Le Magasinier : chaque niveau est gagné par sa solution notée', 'Le Magasinier : niveaux'],
+  ['capitaine-solveur', 'capitaine-du-port/', 'Capitaine du port : chaque bassin est gagné par sa solution notée', 'Capitaine du port : bassins'],
+  ['duche-simulateur 60', 'duche/', 'Duché : simulateur (parties reproductibles, règles, équilibrage)', 'Duché : simulateur'],
+  ['jarls-simulateur 60', 'the-des-jarls/', 'Le Thé des Jarls : simulateur (20 faveurs, duels reproductibles, ordinateur, équilibre)', 'Le Thé des Jarls : simulateur'],
+  ['boutique-simulateur 6', 'boutique/', 'La Boutique de cartes : simulateur (catalogue, règles, années reproductibles, équilibrage)', 'La Boutique de cartes : simulateur'],
+  ['doggy-saga-simulateur', 'doggy-saga/ outils/doggy-saga-joueur.js', 'Doggy Saga : simulateur (règles, bonus, obstacles, parties reproductibles, 60 niveaux)', 'Doggy Saga : simulateur'],
+  ['mineur-simulateur 8', 'mineur-de-l-espace/', 'Mineur de l\'espace : simulateur (règles, parties reproductibles, durée, vagues)', 'Mineur de l\'espace : simulateur'],
+  ['dragon-simulateur 3', 'dragon-simulator/', 'Dragon Simulator : simulateur (règles, dix bonus, parties reproductibles, économie du nid)', 'Dragon Simulator : simulateur'],
+  ['bastion-simulateur 8', 'bastion/', 'Bastion : simulateur (règles, garnison, population, grades, parties reproductibles)', 'Bastion : simulateur'],
+  ['politique-tests', 'politique/', 'Politique : moteur (hasard, économie, lois, bâtiments, factions, diplomatie, guerre, parties reproductibles)', 'Politique : moteur'],
+  ['ecurie-simulateur', 'ecurie/', 'Écurie miniature : simulateur (circuits fermés, course reproductible, saison complète)', 'Écurie miniature : simulateur'],
+  ['politique-simulateur --controle', 'politique/ outils/politique-bots.js', 'Politique : simulateur (7 bots sans action refusée, parties reproductibles)', 'Politique : simulateur'],
+];
+const choisis = SIMULATEURS.filter(([cmd, lus]) => touche(lus + ' outils/' + cmd.split(' ')[0] + '.js'));
+const simuler = async () => {
+  const attente = choisis.slice(), executer = require('util').promisify(execFile);
+  const suivre = async () => { for (let s; (s = attente.shift());) { const [cmd, , bien, mal] = s, [outil, ...args] = cmd.split(' ');
+    try { await executer(process.execPath, [path.join(__dirname, outil + '.js'), ...args], { encoding: 'utf8', maxBuffer: 1 << 26 }); ok(bien); }
+    catch (e) { bad(mal + '\n' + (e.stdout || '') + (e.stderr || '') + (e.signal ? 'arrêté : ' + e.signal : '')); } } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, require('os').cpus().length)) }, suivre));
+  const n = SIMULATEURS.length - choisis.length;
+  if (n) console.log(`--    ${n} simulateurs sur ${SIMULATEURS.length} pas relancés : rien n'a changé dans leurs jeux depuis le dernier push (la CI les lance tous ; ici : --tout)`);
+};
 
 // 6. types de Nebula (tsc installé : npm install -g typescript ; la CI l'installe)
-try { execFileSync('tsc', ['-p', path.join(__dirname, 'tsconfig.nebula.json')], { stdio: 'pipe', encoding: 'utf8' }); ok('Nebula : types de regles.js (tsc)'); }
+if (touche('nebula/ outils/tsconfig.nebula.json')) try { execFileSync('tsc', ['-p', path.join(__dirname, 'tsconfig.nebula.json')], { stdio: 'pipe', encoding: 'utf8' }); ok('Nebula : types de regles.js (tsc)'); }
 catch (e) { if (e.code === 'ENOENT') console.log('--    Nebula : tsc absent, types non vérifiés'); else bad('Nebula : types de regles.js\n' + (e.stdout || '') + (e.stderr || '')); }
 
-// 7. Lune-Rover : chaque niveau est gagné par sa solution de référence
-try { execFileSync(process.execPath, [path.join(__dirname, 'lune-rover-niveaux.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Lune-Rover : les 30 niveaux ont une solution'); }
-catch (e) { bad('Lune-Rover : niveaux\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8. Odyssée : chaque plateau est traversé par le pilote automatique
-try { execFileSync(process.execPath, [path.join(__dirname, 'odyssee.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Odyssée : chaque plateau est faisable, sous le temps cible'); }
-catch (e) { bad('Odyssée : plateaux\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 ter. La Dernière Lanterne : moteur RPG, cohérence des données, tout est atteignable depuis le départ
-try { execFileSync(process.execPath, [path.join(__dirname, 'lanterne-tests.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('La Dernière Lanterne : moteur, données et accessibilité'); }
-catch (e) { bad('La Dernière Lanterne\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 bis. Le Magasinier : chaque niveau est gagné par sa solution notée (l'optimum complet : magasinier-solveur.js --optimum)
-try { execFileSync(process.execPath, [path.join(__dirname, 'magasinier-solveur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Le Magasinier : chaque niveau est gagné par sa solution notée'); }
-catch (e) { bad('Le Magasinier : niveaux\n' + (e.stdout || '') + (e.stderr || '')); }
 // 8 quater. Le Mot d'or : les mots (6 lettres A à Z, sans doublon, chaque solution est un essai accepté)
 try {
   const MO = require(path.join(__dirname, '..', 'mot-d-or', 'mots.js')), sol = MO.solutions.split(' '), acc = new Set(MO.acceptes.split(' '));
@@ -116,58 +138,6 @@ try {
     bad(`Le Mot d'or : mots.js abîmé (${mauvais.slice(0, 5).join(' ')} ${absents.slice(0, 5).join(' ')})`);
   else ok(`Le Mot d'or : ${sol.length} solutions et ${acc.size} essais acceptés, tous de 6 lettres`);
 } catch (e) { bad("Le Mot d'or : mots.js illisible (" + e.message + ')'); }
-
-// 8 ter. Capitaine du port : chaque bassin est gagné par sa solution notée (l'optimum complet : capitaine-solveur.js --optimum)
-try { execFileSync(process.execPath, [path.join(__dirname, 'capitaine-solveur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Capitaine du port : chaque bassin est gagné par sa solution notée'); }
-catch (e) { bad('Capitaine du port : bassins\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 quater. Duché : règles, IA et événements (déterminisme, sauvegarde, règles de base, équilibrage grossier)
-try { execFileSync(process.execPath, [path.join(__dirname, 'duche-simulateur.js'), '60'], { stdio: 'pipe', encoding: 'utf8' }); ok('Duché : simulateur (parties reproductibles, règles, équilibrage)'); }
-catch (e) { bad('Duché : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-// 8 quinquies. Le Thé des Jarls : chaque faveur, déterminisme, ordinateur, équilibre entre les dieux
-try { execFileSync(process.execPath, [path.join(__dirname, 'jarls-simulateur.js'), '60'], { stdio: 'pipe', encoding: 'utf8' }); ok('Le Thé des Jarls : simulateur (20 faveurs, duels reproductibles, ordinateur, équilibre)'); }
-catch (e) { bad('Le Thé des Jarls : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 quinquies. Bannières : règles, rivaux et surprises (déterminisme, sauvegarde, règles de base, équilibrage grossier)
-try { execFileSync(process.execPath, [path.join(__dirname, 'bannieres-simulateur.js'), '20'], { stdio: 'pipe', encoding: 'utf8' }); ok('Bannières : simulateur (parties reproductibles, règles, équilibrage)'); }
-catch (e) { bad('Bannières : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 sexies. La Boutique de cartes : catalogue, boosters, règles de base, années complètes (équilibrage grossier), déterminisme, sauvegarde
-try { execFileSync(process.execPath, [path.join(__dirname, 'boutique-simulateur.js'), '6'], { stdio: 'pipe', encoding: 'utf8' }); ok('La Boutique de cartes : simulateur (catalogue, règles, années reproductibles, équilibrage)'); }
-catch (e) { bad('La Boutique de cartes : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-// 8 septies. Doggy Saga : règles du trois en ligne sur grilles préparées, grille toujours saine, reproductibilité, 60 niveaux
-try { execFileSync(process.execPath, [path.join(__dirname, 'doggy-saga-simulateur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Doggy Saga : simulateur (règles, bonus, obstacles, parties reproductibles, 60 niveaux)'); }
-catch (e) { bad('Doggy Saga : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-// 8 sexies. Romet : physique et règles (tas reproductible, sauvegarde et reprise, pièces endormies, fin de partie)
-try { execFileSync(process.execPath, [path.join(__dirname, 'romet-simulateur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Romet : simulateur (tas reproductible, reprise, mise au repos, fin de partie)'); }
-catch (e) { bad('Romet : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 octies. Mineur de l'espace : règles et équilibrage (parties complètes reproductibles, durée 3 à 5 h, sauvegarde)
-try { execFileSync(process.execPath, [path.join(__dirname, 'mineur-simulateur.js'), '8'], { stdio: 'pipe', encoding: 'utf8' }); ok('Mineur de l\'espace : simulateur (règles, parties reproductibles, durée, vagues)'); }
-catch (e) { bad('Mineur de l\'espace : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-// 8 nonies. Dragon Simulator : règles et économie (outils/dragon-simulateur.js)
-try { execFileSync(process.execPath, [path.join(__dirname, 'dragon-simulateur.js'), '3'], { stdio: 'pipe', encoding: 'utf8' }); ok('Dragon Simulator : simulateur (règles, dix bonus, parties reproductibles, économie du nid)'); }
-catch (e) { bad('Dragon Simulator : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-// 8 nonies bis. Bastion : règles (garnison, population, grades) et robot (outils/bastion-simulateur.js)
-try { execFileSync(process.execPath, [path.join(__dirname, 'bastion-simulateur.js'), '8'], { stdio: 'pipe', encoding: 'utf8' }); ok('Bastion : simulateur (règles, garnison, population, grades, parties reproductibles)'); }
-catch (e) { bad('Bastion : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 nonies ter. Terres franches : règles de l'ère 1 et équilibrage (outils/terres-simulateur.js)
-try { execFileSync(process.execPath, [path.join(__dirname, 'terres-simulateur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Terres franches : simulateur (règles, hors ligne, sauvegarde, rythme de l\'ère 1)'); }
-catch (e) { bad('Terres franches : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// 8 nonies quater. Politique : moteur de règles (outils/politique-tests.js)
-try { execFileSync(process.execPath, [path.join(__dirname, 'politique-tests.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Politique : moteur (hasard, économie, lois, bâtiments, factions, diplomatie, guerre, parties reproductibles)'); }
-catch (e) { bad('Politique : moteur\n' + (e.stdout || '') + (e.stderr || '')); }
-
-// Écurie miniature : circuits, course reproductible, saison complète (outils/ecurie-simulateur.js)
-try { execFileSync(process.execPath, [path.join(__dirname, 'ecurie-simulateur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Écurie miniature : simulateur (circuits fermés, course reproductible, saison complète)'); }
-catch (e) { bad('Écurie miniature : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-// Armateur des étoiles : départ, revenu, achats, absence, sauvegarde, zones, parties reproductibles (outils/flotte-simulateur.js)
-try { execFileSync(process.execPath, [path.join(__dirname, 'flotte-simulateur.js')], { stdio: 'pipe', encoding: 'utf8' }); ok('Armateur des étoiles : simulateur (départ, revenu, achats, absence, sauvegarde, zones, parties reproductibles)'); }
-catch (e) { bad('Armateur des étoiles : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
-try { execFileSync(process.execPath, [path.join(__dirname, 'politique-simulateur.js'), '--controle'], { stdio: 'pipe', encoding: 'utf8' }); ok('Politique : simulateur (7 bots sans action refusée, parties reproductibles)'); }
-catch (e) { bad('Politique : simulateur\n' + (e.stdout || '') + (e.stderr || '')); }
 
 // 8 decies. fiches des jeux (<dossier>/fiche.js) : chaque chemin d'ORDRE a sa fiche, chargée par l'accueil et en cache
 {
@@ -240,5 +210,7 @@ catch (e) { bad('Politique : simulateur\n' + (e.stdout || '') + (e.stderr || '')
   ok(`classements : ${pre.size} tableaux envoyés, tous affichés et repris en rejoignant`);
 }
 
-console.log(fail ? `\n${fail} problème(s)` : '\nTout est bon.');
-process.exit(fail ? 1 : 0);
+simuler().then(() => {
+  console.log(fail ? `\n${fail} problème(s)` : '\nTout est bon.');
+  process.exit(fail ? 1 : 0);
+});
