@@ -250,6 +250,17 @@ if(window.FUSEE){
         if(!on){if((b.mv||0)===vu)return;on=true;vu=b.mv}
         const n=Math.floor(tc/9);tc+=dt;if(Math.floor(tc/9)>n){if((b.mv||0)===vu){on=false;tc=(n+1)*9%27}else vu=b.mv}poseH(V,tc)}})}}
 
+  // tour logistique (26/12) : élévateurs et volets suivent les cargos (b.el, tenu par drones.js), la jauge du mât montre ce que la tour contient (0 à 200).
+  // Les conteneurs du modèle sont retirés : le jeu dessine les siens, à la couleur de la ressource
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='tour')return r;const V={},X=[];
+      g.traverse(n=>{if(/^ContT[01]$/.test(n.name))X.push(n);else if(/^(Elev[01]|VoletT[0-3]|JaugeT)$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      X.forEach(n=>n.parent.remove(n));if(!V.Elev1||!V.JaugeT)return r;const a0=r.anim;let j=-1;
+      const pose=dt=>{const q=Math.max(.004,Math.min(1,(b.n||0)/200));j=j<0?q:j+(q-j)*Math.min(1,dt*3);V.JaugeT.scale.y=j;
+        for(let i=0;i<2;i++){const e=b.el&&b.el[i]||{h:0,o:0},o=e.o*e.o*(3-2*e.o)*.66;V['Elev'+i].position.y=V['Elev'+i].userData.p0.y+e.h;
+          V['VoletT'+2*i].position.x=V['VoletT'+2*i].userData.p0.x-o;V['VoletT'+(2*i+1)].position.x=V['VoletT'+(2*i+1)].userData.p0.x+o}};
+      pose(0);return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);pose(dt)}})}}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}

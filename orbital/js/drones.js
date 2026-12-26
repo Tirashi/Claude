@@ -12,7 +12,7 @@
    ====================================================================== */
 const RONDE={v:5,att:[8,22],duree:[18,40],r:[5,9],alt:[8.5,11.5]};
 const H2={cost:{beton:20,lingot:20,plaque:8},n:6};
-const TL={cap:200,lot:20,n:2,v:17,alt:13,kw:3,charge:1.2};
+const TL={cap:200,lot:20,n:2,v:17,alt:13,kw:3,charge:.8};
 const TLRES=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton','obus','paquet1','paquet2'];
 const alea=([a,b])=>a+Math.random()*(b-a);
 if(window.FUSEE){
@@ -41,36 +41,54 @@ if(window.FUSEE){
       S.tv=S.tv.filter(v=>{if(v.h===b.id){if(v.load&&v.r)S.st[v.r]=(S.st[v.r]||0)+v.load;const o=S.b.find(x=>x.id===v.src);if(o&&v.st==='aller')o.resv=Math.max(0,(o.resv||0)-v.take);return false}return true});
       for(const v of S.tv)if(v.src===b.id&&v.st!=='retour'){v.st='retour';v.take=0}}return r})(removeB);
   // les bras d'amarrage (17/12) : le vaisseau-cargo s'accroche par le dos sous un bras, sur un côté du haut de la tour
-  // (modèle Blender : pince à z = ±1,85, son bas à 4,26 ; la pince du cargo est à 0,71 au-dessus de son origine)
-  const TPY=4.87,DKZ=1.85,DKY=3.55,DKA=2.6;// dessus de la plateforme, côté et hauteur de l'amarrage, recul de l'approche
+  // (modèle Blender : pince à z = ±1,5, son bas à 4,26 ; la pince du cargo est à 0,71 au-dessus de son origine)
+  const TPY=4.87,DKZ=1.5,DKY=3.55,DKA=2.6;// dessus de la plateforme, côté et hauteur de l'amarrage, recul de l'approche
   function tPad(b,i){const c=ctr(b),[lx,lz]=toWorld(b.d,0,i?DKZ:-DKZ),[ox,oz]=toWorld(b.d,0,i?1:-1);
     return{x:c.x+lx,y:DKY,z:c.y+lz,ox,oz,yaw:-b.d*Math.PI/2}}
+  // l'élévateur de chaque bras (26/12) : e.h hauteur de la fourche, e.o ouverture des volets, e.c conteneur dessus (seulement changé volets fermés), e.r sa ressource
+  const EH=2.15,EB=.4,elv=(b,i)=>(b.el||(b.el=[0,1].map(()=>({h:0,o:0,c:0,r:null}))))[i];
+  const quai=(v,b)=>b.id===v.h?v.pad:v.pq||0;// le bras visé par un vaisseau : le sien chez lui, un bras libre ailleurs
+  const occupe=(b,i,v)=>S.tv.some(w=>w!==v&&quai(w,b)===i&&(w.app===b.id||w.vise===b.id||w.st==='charge'&&w.src===b.id||w.st==='depose'&&w.h===b.id||w.st==='dock'&&w.h===b.id&&b.mode==='demande'||w.part===b.id));
+  function elevStep(b,dt){const c=ctr(b);for(let i=0;i<2;i++){const e=elv(b,i);let w=null,D=26;
+      for(const v of S.tv){const ch=(v.st==='aller'||v.st==='charge')&&v.src===b.id,de=(v.st==='retour'&&v.load&&!v.sort||v.st==='depose')&&v.h===b.id;if(!ch&&!de||quai(v,b)!==i)continue;
+        const d=Math.hypot(v.x-c.x,v.z-c.y);if(d<D){D=d;w={v,c:ch?1:0}}}
+      let th=0,to=e.h>.01?1:0;
+      if(w){if(e.c!==w.c&&e.h<=.01&&e.o<=.01){e.c=w.c;e.r=w.v.r}
+        if(e.c===w.c&&(w.c||e.o>0||e.h<=.01)){to=1;if(e.o>=.99)th=w.c?(w.v.st==='charge'?EH:EH-EB):EH-.12}}
+      e.o+=Math.max(-dt/.3,Math.min(dt/.3,to-e.o));e.h+=Math.max(-dt*3.6,Math.min(dt*3.6,th-e.h))}}
   const appr=p=>({x:p.x+p.ox*DKA,y:p.y,z:p.z+p.oz*DKA});
   const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
-  function tourStep(dt){if(!S.tv)S.tv=[];
+  function tourStep(dt){if(!S.tv)S.tv=[];for(const b of S.b)if(b.k==='tour')elevStep(b,dt);
     for(const b of S.b){if(b.k!=='tour')continue;tInit(b);
       while(vols(b).length<TL.n){const i=vols(b).length,p=tPad(b,i);S.tv.push({id:++S.nid,h:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',load:0,r:null,take:0})}
       if(b.mode==='demande'&&b.res&&b.n>0&&push(b,b.res))b.n--;
       b.work=b.mode==='demande'?vols(b).some(v=>v.st!=='dock'):b.n>0}
-    for(const v of S.tv){const h=S.b.find(b=>b.id===v.h);if(!h)continue;const hp=tPad(h,v.pad);
+    for(const v of S.tv){const h=S.b.find(b=>b.id===v.h);if(!h)continue;const hp=tPad(h,v.pad);if(v.st==='retour'){if(v.app!==h.id)v.app=0;if(v.vise!==h.id)v.vise=0;if(v.att!==h.id)v.att=0}
       const voler=(p,arr,yf)=>{const dx=p.x-v.x,dz=p.z-v.z,L=Math.hypot(dx,dz),s=TL.v*dt;v.y+=((L<3?p.y:Math.max(TL.alt,p.y))-v.y)*Math.min(1,dt*(L<3?3:1.6));
         const ya=yf!==undefined?yf:L>.3?Math.atan2(dz,dx):v.yaw;v.yaw+=wrapA(ya-v.yaw)*Math.min(1,dt*5);
         if(L<=s){v.x=p.x;v.z=p.z;if(Math.abs(v.y-p.y)<.15){v.y=p.y;arr()}}else{const k=Math.min(1,(v.y-p.y)/2+.35);v.x+=dx/L*s*k;v.z+=dz/L*s*k}};
       // s'amarrer : descendre à l'écart du bras, puis glisser de côté jusqu'à la pince ; repartir : glisser d'abord vers l'extérieur
-      const amarrer=(b,arr)=>{const p=tPad(b,v.pad);if(v.app!==b.id)voler(appr(p),()=>{v.app=b.id});else voler(p,()=>{v.app=0;v.yaw=p.yaw;arr()},p.yaw)};
-      const partir=b=>{const p=tPad(b,v.pad);v.sort=appr(p);v.sortY=p.yaw;v.app=0};
-      if(v.sort&&v.st!=='dock'&&v.st!=='charge'){voler(v.sort,()=>{v.sort=null},v.sortY);continue}
+      // si le bras est pris (deux tours qui se servent au même endroit), attendre plus haut, à l'écart
+      const amarrer=(b,arr)=>{if(v.app!==b.id){if(b.id!==v.h&&v.vise!==b.id&&occupe(b,quai(v,b),v)&&!occupe(b,1-quai(v,b),v))v.pq=1-quai(v,b);
+          const i=quai(v,b),p=tPad(b,i),a=appr(p);
+          if(v.vise!==b.id){const pris=occupe(b,i,v);if(!pris&&Math.hypot(a.x-v.x,a.z-v.z)<10)v.vise=b.id;v.att=pris?b.id:0;
+            if(pris){const k=1+2.4*S.tv.filter(w=>w!==v&&w.att===b.id&&quai(w,b)===i&&w.id<v.id).length;return voler({x:a.x+p.ox*k,y:TPY+3.4,z:a.z+p.oz*k},()=>{})}}
+          return voler(a,()=>{v.app=b.id;v.vise=0})}
+        const p=tPad(b,quai(v,b));voler(p,()=>{v.app=0;v.yaw=p.yaw;arr()},p.yaw)};
+      const partir=b=>{const p=tPad(b,quai(v,b));v.sort=appr(p);v.sortY=p.yaw;v.app=v.vise=v.att=0;v.part=b.id};
+      if(v.sort&&v.st!=='dock'&&v.st!=='charge'){voler(v.sort,()=>{v.sort=null;v.part=0},v.sortY);continue}
       if(v.st==='dock'){v.x=hp.x;v.y=hp.y;v.z=hp.z;v.yaw=hp.yaw;
         if(h.mode!=='demande'||!h.res||!h.cov||S.pw.r<.05)continue;
         const enVol=vols(h).reduce((s,w)=>s+(w.st!=='dock'?w.take||w.load:0),0),veut=TL.cap-h.n-enVol;if(veut<TL.lot/2)continue;
         let best=null,bs=-1e9;const hc=ctr(h);
         for(const o of S.b){if(o.k!=='tour'||o===h||o.mode!=='offre'||o.res!==h.res)continue;const dispo=(o.n||0)-(o.resv||0);if(dispo<1)continue;const oc=ctr(o);
           const sc=Math.min(dispo,TL.lot)*10-Math.hypot(oc.x-hc.x,oc.y-hc.y)*.05;if(sc>bs){bs=sc;best=o}}
-        if(!best)continue;v.take=Math.min(TL.lot,veut,(best.n||0)-(best.resv||0));best.resv=(best.resv||0)+v.take;v.src=best.id;v.st='aller';v.r=h.res;partir(h);continue}
+        if(!best)continue;v.take=Math.min(TL.lot,veut,(best.n||0)-(best.resv||0));best.resv=(best.resv||0)+v.take;v.src=best.id;v.st='aller';v.r=h.res;v.pq=v.pad;partir(h);continue}
       if(v.st==='aller'){const o=S.b.find(b=>b.id===v.src);if(!o||o.res!==v.r){v.st='retour';v.take=0;continue}amarrer(o,()=>{v.st='charge';v.t=TL.charge});continue}
-      if(v.st==='charge'){const o=S.b.find(b=>b.id===v.src);if(!o){v.st='retour';v.take=0;continue}v.t-=dt;if(v.t>0)continue;
-        const n=Math.min(v.take,o.n||0);o.n-=n;o.resv=Math.max(0,(o.resv||0)-v.take);v.load=n;v.take=0;v.st='retour';partir(o);continue}
-      if(v.st==='retour')amarrer(h,()=>{if(v.load){if(h.res===v.r&&h.mode==='demande'){h.n+=v.load;S.ev.push({r:v.r,id:h.id})}else S.st[v.r]=(S.st[v.r]||0)+v.load}v.load=0;v.st='dock'})}}
+      if(v.st==='charge'){const o=S.b.find(b=>b.id===v.src);if(!o){v.st='retour';v.take=0;continue}v.t-=dt;const e=elv(o,quai(v,o));if(v.t>0||e.h<EH-.02||!e.c)continue;
+        e.c=0;const n=Math.min(v.take,o.n||0);o.n-=n;o.resv=Math.max(0,(o.resv||0)-v.take);v.load=n;v.take=0;v.st='retour';partir(o);continue}
+      if(v.st==='retour')amarrer(h,()=>{if(v.load){v.st='depose';v.t=.15}else v.st='dock'});
+      else if(v.st==='depose'){v.x=hp.x;v.y=hp.y;v.z=hp.z;v.yaw=hp.yaw;v.t-=dt;const e=elv(h,v.pad);if(v.t>0||e.h<EH-.14||e.c)continue;e.c=1;e.r=v.r;{if(h.res===v.r&&h.mode==='demande'){h.n+=v.load;S.ev.push({r:v.r,id:h.id})}else S.st[v.r]=(S.st[v.r]||0)+v.load}v.load=0;v.st='dock'}}}
 
   // ---- les drones de construction au repos, et ceux du hangar II ----
   const PADS2=[[-1.85,1.8,1.78],[0,1.8,1.78],[1.85,1.8,1.78],[-1.85,-1.86,4.34],[0,-1.86,4.34],[1.85,-1.86,4.34]];
@@ -121,6 +139,7 @@ if(window.FUSEE){
 #insp .tres button{width:34px;height:34px;padding:2px}#insp .tres button canvas{width:28px;height:28px}#insp .tres button.on{border-color:var(--ac);background:rgba(242,180,49,.18)}`;document.head.appendChild(st)}
 
   // ---- 3D : la tour (modèle écrit en code si Blender manque), l'icône de sa ressource, les vaisseaux, les traînées ----
+  const teinte=r=>(typeof PAQ!=='undefined'&&PAQ[r]&&PAQ[r].col)||({bois:'#9a6a3a',fer:'#7d8fa3',cuivre:'#c4743e',charbon:'#333',calcaire:'#d8d2c0',beton:'#a9a9a2',lingot:'#b9c2cb',lcuivre:'#d98a4e',plaque:'#c9ced3',fil:'#c87a3a',moteur:'#56606a',obus:'#c4a23e'})[r]||'#c4823e';
   const base=window.R3HOOK||{};
   window.R3HOOK=Object.assign({},base,{
     models(M,H){if(base.models)base.models(M,H);const{mat,box,cyl,slab,glow}=H;
@@ -139,13 +158,19 @@ if(window.FUSEE){
           if(window.B3D&&B3D.sc&&B3D.sc.cargo&&typeof B3DM!=='undefined'){const g=new T.Group(),s=B3DM.copie('cargo');g.add(s);this.sc.add(g);const q={g,R:[],cargo:1,ct:null,mats:[]};
             s.traverse(n=>{if(n.name==='Conteneur')q.ct=n});
             if(q.ct)q.ct.traverse(n=>{if(n.isMesh&&n.material&&/creme/i.test(n.material.name||'')){n.material=n.material.clone();q.mats.push(n.material)}});
-            q.box={set visible(x){if(q.ct)q.ct.visible=x}};q.box.material={color:{set:c=>q.mats.forEach(m=>m.color.set(c))}};return q}
+            q.box={set visible(x){if(q.ct)q.ct.visible=x}};q.box.material={color:{set:c=>q.mats.forEach(m=>m.color.set(c).convertSRGBToLinear())}};return q}
           const q=FZHOOK.mkCD();q.g.scale.setScalar(.72);q.beam.visible=false;
           q.box=new T.Mesh(new T.BoxGeometry(.62,.46,.62),new T.MeshStandardMaterial({color:0xc4823e,roughness:.7}));q.box.position.y=-.55;q.g.add(q.box);return q})());i++;
-        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge';p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?(p.cargo?-.06:-.15):0;
+        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge'&&v.st!=='depose';if(v.st==='dock'){const h=S.b.find(b=>b.id===v.h);if(h&&(h.mode!=='demande'||occupe(h,v.pad,v)))p.g.visible=false}/* une tour en offre laisse ses bras libres aux visiteurs */p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?(p.cargo?-.06:-.15):0;
         p.R.forEach((r,k)=>r.rotation.y=v.st==='dock'?k:t*45+k);if(p.cr)p.cr.visible=false;p.box.visible=!!v.load;
-        if(v.load&&p.boxR!==v.r){p.boxR=v.r;const c=(typeof PAQ!=='undefined'&&PAQ[v.r]&&PAQ[v.r].col)||({bois:'#9a6a3a',fer:'#7d8fa3',cuivre:'#c4743e',charbon:'#333',calcaire:'#d8d2c0',beton:'#a9a9a2',lingot:'#b9c2cb',lcuivre:'#d98a4e',plaque:'#c9ced3',fil:'#c87a3a',moteur:'#56606a',obus:'#c4a23e'})[v.r]||'#c4823e';p.box.material.color.set(c)}}
+        if(v.load&&p.boxR!==v.r){p.boxR=v.r;p.box.material.color.set(teinte(v.r))}}
       for(;i<this.tvP.length;i++)this.tvP[i].g.visible=false;
+      // les conteneurs portés par les élévateurs, pris au modèle du cargo et teintés comme les siens
+      if(window.B3D&&B3D.sc&&B3D.sc.cargo&&typeof B3DM!=='undefined'){const C=this.ctE||(this.ctE=[]);let n=0;
+        for(const b of S.b){if(b.k!=='tour'||!b.el)continue;b.el.forEach((e,i)=>{if(!e.c||e.o<.02)return;let q=C[n];
+            if(!q){const s=B3DM.copie('cargo'),g=new T.Group(),k=s.getObjectByName('Conteneur');if(!k)return;g.add(k);q=C[n]={g,m:[],r:0};this.sc.add(g);k.traverse(o=>{if(o.isMesh&&/creme/i.test(o.material.name||'')){o.material=o.material.clone();q.m.push(o.material)}})}
+            n++;const p=tPad(b,i);q.g.visible=true;q.g.position.set(p.x,p.y-EH+e.h,p.z);q.g.rotation.y=-p.yaw;if(q.r!==e.r){q.r=e.r;q.m.forEach(m=>m.color.set(teinte(e.r)).convertSRGBToLinear())}})}
+        for(;n<C.length;n++)C[n].g.visible=false}
       // au-dessus de chaque tour : l'icône de sa ressource, cadre vert (offre) ou orange (demande)
       const tex=(r,m)=>{const k=r+m;return this.ticTx[k]||(this.ticTx[k]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
         x.fillStyle='rgba(20,24,28,.85)';x.beginPath();x.roundRect?x.roundRect(6,6,116,116,22):x.rect(6,6,116,116);x.fill();x.lineWidth=8;x.strokeStyle=m==='offre'?'#5fdc8a':'#f2a431';x.stroke();iconRes(x,r,64,64,34);
@@ -164,5 +189,5 @@ if(window.FUSEE){
     if(on){for(const d of S.cd)if(d.st!=='dock'){const k=Math.max(0,1-Math.hypot(d.x-cm.tx,d.z-cm.tz)/55);w+=k}for(const v of S.tv||[])if(v.st==='aller'||v.st==='retour')w+=Math.max(0,1-Math.hypot(v.x-cm.tx,v.z-cm.tz)/55)}
     const zoom=Math.max(.1,Math.min(1,1.5-cm.dist/90));G.gain.setTargetAtTime(on?Math.min(.035,.012*Math.sqrt(w))*zoom:0,AC.currentTime,.5)},250)}
 
-  window.AH_DRN={hangarII,tourStep,tPad,TL,RONDE,H2};// pour les essais
+  window.AH_DRN={elv,quai,occupe,EH,hangarII,tourStep,tPad,TL,RONDE,H2};// pour les essais
 }

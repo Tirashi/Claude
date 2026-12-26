@@ -4957,7 +4957,45 @@ def n_cargo():
     v = vide('Conteneur', 0, 0, 0); _lotM([box(1.07, .28, .42, -.035, .02, 0, 'creme', .01, 'caisse'), *[box(.03, .3, .44, q, .01, 0, N, 0, 'nervureCt') for q in (-.525, -.195, .125, .455)]], v, 'caisseC')
 
 
+def n_tourlog():
+    """tour logistique, modèle détaillé (26/12) : l'ébauche validée et ses finitions"""
+    n_tourlog_bloc(); B = .22; C, F, N, A, J = 'coque', 'coqueF', 'graphite', 'acierC', 'jaune'; dz, yf, yt, co, P = [TL6[k] for k in ('dz', 'yf', 'yt', 'course', 'P')]; X, Z, px, pz = 1.5, 1.9, .67, .28
+    # sol : dalles, bandes de danger devant les trappes, coffret électrique relié au magasin
+    dalles(4.6, 4.6, B); q = 2.28
+    for a, b in (((-.7, q), (.7, q)), ((q, -.7), (q, .7)), ((-q, -.7), (-q, .7)), ((-.7, -q), (.7, -q))): hachures(a, b, .12, B + .006)
+    box(.34, .62, .5, 1.98, B, 1.45, C, .02, 'coffretE'); box(.38, .05, .54, 1.98, B + .62, 1.45, N, .01, 'toitCE'); box(.012, .5, .38, 2.152, B + .06, 1.45, N, 0, 'detPorteE'); box(.02, .14, .03, 2.166, B + .28, 1.58, A, .004, 'poigneeE'); conduite([(1.82, B + .38, 1.45), (X - .01, B + .38, 1.45)], .045, N, 'cableE')
+    # magasin : porte du personnel, échelle du toit, ouïes, joints, boulons, rambarde
+    box(.07, .86, .54, -X - .01, B, 1.25, N, .01, 'cadreP'); box(.03, .8, .44, -X - .03, B, 1.25, F, .008, 'porteP'); box(.02, .14, .2, -X - .04, B + .56, 1.25, 'vitre', 0, 'hublotP'); box(.03, .1, .03, -X - .05, B + .38, 1.41, A, 0, 'poigneeP'); box(.03, .04, .18, -X - .02, B + .93, 1.25, 'lampe', 0, 'lampePorte'); echelleN(X, -1.4, B, yt - .09, '+x'); ouies(-X - .012, 1.05, -1.3, 4, 'z', .62); ouies(X + .012, 1.05, 1.0, 4, 'z', .4)
+    for s in (-1, 1):
+        for v in (-.85, .85): box(.014, yt - B - .24, .012, v, B + .02, s * (Z + .001), N, 0, 'detJoint'); box(.012, yt - B - .24, .014, s * (X + .001), B + .02, v, N, 0, 'detJoint')
+        box(2 * X, .012, .012, 0, .75, s * (Z + .001), N, 0, 'detJoint')
+        box(2 * X + .07, .08, .04, 0, B, s * (Z + .01), N, .006, 'plinthe'); box(.04, .08, 2 * Z - .02, s * (X + .01), B, 0, N, .006, 'plinthe')
+        for v in (-1.15, 1.15): rivet(v, B + .5, s * Z, 'z', .025); rivet(v, B + 1.0, s * Z, 'z', .025)
+        grille_toit(s * 1.06, yt, 0, .5, .9, 5, 'z')
+        box(1.1, .03, .014, 0, yf + .13, s * (dz + pz - .006), 'lampe', 0, 'lampePuits')
+        for k in (-1, 1):
+            for r in (-1, 1): box(.62, .012, .03, k * (px + .37), yt - .002, s * dz + r * (pz - .03), N, 0, 'glissiere')
+        hachures((-px - .02, s * (dz - pz - .06)), (-.34, s * (dz - pz - .06)), .06, yt + .004, .1); hachures((.34, s * (dz - pz - .06)), (px + .02, s * (dz - pz - .06)), .06, yt + .004, .1)
+    garde_corps([(1.45, -1.14), (1.45, 1.85), (-1.45, 1.85), (-1.45, -1.85), (1.45, -1.85), (1.45, -1.66)], yt - .01, .26, N, .012)
+    # mât : viroles, attaches des rails, graduations de la jauge, boulons du pied
+    for v in (.38, 1.12, 1.87, 2.62): cyl(.424, .014, 0, yt + v, 0, N, 28, 0, 'virole')
+    for s in (-1, 1):
+        for v in (.38, 1.12, 1.87, 2.62): box(.52, .05, .05, 0, yt + v - .018, s * .425, N, .005, 'attacheR')
+        for k in range(5):
+            for r in (-1, 1): box(.012, .014, .035, s * .447, yt + .245 + .6 * k, r * .075, 'blanc', 0, 'graduation')
+        box(.03, .06, .24, s * .438, yt + 2.72, 0, N, .004, 'chapeauJ')
+    for k in range(12): a = (k + .5) * math.pi / 6; cyl(.016, .02, .5 * math.cos(a), yt + .1, .5 * math.sin(a), A, 6, 0, 'boulonP')
+    # tête : rambarde, nervures et câble des bras, éclairage sous les bras, montants de la vigie
+    garde_corps([(.66 * math.cos(a), .66 * math.sin(a)) for a in [k * math.pi / 8 for k in range(16)] + [2 * math.pi - .05]], P + .1, .2, N, .009)
+    for s in (-1, 1):
+        for v in (.78, 1.15): box(.24, .2, .04, 0, P - .262, s * v, N, .006, 'nervureB')
+        for r in (-1, 1): cyl(.018, 1.0, r * .115, P - .13, .4 if s > 0 else -1.4, 'orange' if r > 0 else N, 8, 0, 'cableB', 'z'); box(.03, .02, .3, r * .05, P - .256, s * .97, 'lampe', 0, 'lampeB')
+        box(.07, .06, .06, 0, P - .12, s * 1.45, N, .005, 'chapeH')
+    for k in range(8): a = k * math.pi / 4 + math.pi / 8; box(.03, .2, .03, .415 * math.cos(a), P + .26, .415 * math.sin(a), N, 0, 'montantV')
+
+
 MODELES = {
+    'tourlog': (n_tourlog, dict(taille=2048, relief=True)), 'cargo': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
     'cargo4': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
     'cargo3': (n_cargo3, dict(taille=1024, distance=.3, relief=True)),
     'cargo2': (n_cargo2, dict(taille=1024, distance=.3, relief=True)),
