@@ -261,6 +261,32 @@ if(window.FUSEE){
           V['VoletT'+2*i].position.x=V['VoletT'+2*i].userData.p0.x-o;V['VoletT'+(2*i+1)].position.x=V['VoletT'+(2*i+1)].userData.p0.x+o}};
       pose(0);return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);pose(dt)}})}}
 
+  // aire de stockage (26/12) : l'écran du toit montre l'icône de ce qu'elle contient, les deux jauges avancent avec le remplissage. L'icône était dessinée par le
+  // fichier des chasseurs, pas repris quand la défense a été mise de côté (19/12). Aires posées en nombre : un seul dessin par ressource, un seul pour toutes les jauges
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),base=window.R3HOOK||{},EY=2.03,JX=-1.15,JY=1.985;// mesures de nb6.SK6
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k==='stock'){const X=[];g.traverse(n=>{if(n.name==='JaugeS')X.push(n)});X.forEach(n=>n.parent.remove(n))}return r};
+    const E={sc:null,ecr:new Map(),jau:null,vu:new Map()};window.AH_STK=E;
+    window.R3HOOK=Object.assign({},base,{init(o){if(base.init)base.init(o);E.sc=o.scene;E.ecr.clear();E.jau=null;E.vu.clear()},
+      draw(dt,t,o){if(base.draw)base.draw(dt,t,o);const T=THREE;if(!E.sc||typeof R3==='undefined'||!R3||!R3.BR)return;
+        const lot=(m,n,geo,mat)=>{if(m&&m.instanceMatrix.count>=n)return m;if(m)E.sc.remove(m);const q=new T.InstancedMesh(m?m.geometry:geo(),m?m.material:mat(),Math.max(16,n*2));q.frustumCulled=false;q.count=0;E.sc.add(q);return q};
+        const L=[],par={};if(window.B3D&&B3D.on&&B3D.sc&&B3D.sc.stockage)for(const b of S.b){if(b.k!=='stock'||b.vueCode)continue;const q=R3.BR.get(b.id);if(!q||q.rise<1||!b.res||!(b.n>0))continue;L.push([b,q.g]);par[b.res]=(par[b.res]||0)+1}
+        const O=E.o||(E.o=new T.Object3D()),yc=o.cam.yaw,Q=Math.PI/2,ids=new Set();
+        for(const r in par)E.ecr.set(r,lot(E.ecr.get(r),par[r],()=>new T.PlaneGeometry(1.5,1.5).rotateX(-Q),()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+          x.fillStyle='#1d2228';x.fillRect(0,0,128,128);x.strokeStyle='#5fd4ff';x.lineWidth=4;x.strokeRect(4,4,120,120);
+          // l'icône est recadrée au plus près : les photos des objets n'ont pas toutes les mêmes marges
+          const k=document.createElement('canvas');k.width=k.height=256;const y=k.getContext('2d');iconRes(y,r,128,128,80);const D=y.getImageData(0,0,256,256).data;let x0=256,y0=256,x1=0,y1=0;
+          for(let j=0;j<256;j++)for(let i=0;i<256;i++)if(D[(j*256+i)*4+3]>40){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+          if(x1>x0&&y1>y0){const w=x1-x0+1,h=y1-y0+1,z=104/Math.max(w,h);x.imageSmoothingQuality='high';x.drawImage(k,x0,y0,w,h,64-w*z/2,64-h*z/2,w*z,h*z)}const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=8;return new T.MeshBasicMaterial({map:tx,toneMapped:false})}));
+        if(L.length)E.jau=lot(E.jau,L.length,()=>{let m=null;const n=B3D.sc.stockage.getObjectByName('JaugeS');n.updateMatrixWorld(true);n.traverse(q=>{if(q.isMesh)m=q});E.jm=m.material;
+          return m.geometry.clone().applyMatrix4(new T.Matrix4().copy(n.matrixWorld).invert().multiply(m.matrixWorld))},()=>E.jm);
+        const nb={};let j=0;for(const[b,g]of L){ids.add(b.id);let v=E.vu.get(b.id);const f=Math.min(1,b.n/SCAP);if(!v)E.vu.set(b.id,v={f,a:null});v.f+=(f-v.f)*Math.min(1,dt*3);
+          // l'icône reste à l'endroit pour la caméra : quart de tour le plus proche, changé seulement passé 52° d'écart
+          const e=v.a===null?9:Math.abs(Math.atan2(Math.sin(yc-v.a),Math.cos(yc-v.a)));if(e>.91)v.a=Math.round(yc/Q)*Q;
+          O.scale.set(1,1,1);O.position.set(g.position.x,g.position.y+EY,g.position.z);O.rotation.set(0,v.a,0);O.updateMatrix();const im=E.ecr.get(b.res),i=nb[b.res]=(nb[b.res]||0)+1;im.setMatrixAt(i-1,O.matrix);
+          const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);O.position.set(g.position.x+JX*c,g.position.y+JY,g.position.z-JX*s);O.rotation.set(0,g.rotation.y,0);O.scale.x=Math.max(.004,v.f);O.updateMatrix();E.jau.setMatrixAt(j++,O.matrix)}
+        for(const[r,im]of E.ecr){im.count=nb[r]||0;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true}if(E.jau){E.jau.count=j;E.jau.visible=j>0;E.jau.instanceMatrix.needsUpdate=true}
+        for(const id of E.vu.keys())if(!ids.has(id))E.vu.delete(id)}})}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}

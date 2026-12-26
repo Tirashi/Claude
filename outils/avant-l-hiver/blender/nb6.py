@@ -5008,8 +5008,8 @@ def n_stockage_bloc():
         for z in (-1, 1): box(.24, yt - B + .03, .24, x * (W / 2 - .07), B, z * (D / 2 - .07), N, .02, 'montant')
     for z in (-1, 1):
         box(W - .3, .14, .1, 0, yt - .13, z * D / 2, N, .01, 'longeronH')
-        box(W - .4, .98, .05, 0, B + .22, z * D / 2, 'bleu', 0, 'fondPanneau')
-        for k in range(11): box(.13, .94, .06, -1.35 + k * .27, B + .24, z * (D / 2 + .045), 'bleu', .02, 'nervure')
+        box(W - .4, yt - B - .27, .05, 0, B + .13, z * D / 2, 'bleu', 0, 'fondPanneau')
+        for k in range(11): box(.13, yt - B - .35, .06, -1.35 + k * .27, B + .17, z * (D / 2 + .045), 'bleu', .02, 'nervure')
     for x in (-1, 1): box(.1, .14, D - .3, x * W / 2, yt - .13, 0, N, .01, 'longeronV')
     # B. le toit : socle aux flancs inclinés, écran carré au milieu, deux jauges de part et d'autre
     a, b, c, d = 1.4, 1.31, 1.27, 1.18
@@ -5021,7 +5021,34 @@ def n_stockage_bloc():
     bouche(-2.5, .5, '-x', True, 2.5 - W / 2, None); bouche(2.5, .5, '+x', False, 2.5 - W / 2, None)
 
 
+def n_stockage():
+    """aire de stockage, modèle détaillé (26/12) : l'ébauche validée et ses finitions"""
+    n_stockage_bloc(); B = .22; C, F, N, A = 'coque', 'coqueF', 'graphite', 'acierC'; W, D, yt, ye, E, zj, L = [SK6[k] for k in ('W', 'D', 'yt', 'ye', 'E', 'zj', 'L')]; X, Z = W / 2, D / 2
+    # sol : dalles, bandes de danger devant les trappes
+    dalles(4.6, 3.6, B)
+    for s in (-1, 1): hachures((s * 2.28, -.2), (s * 2.28, 1.2), .12, B + .006)
+    # coins de conteneur : pièces d'angle moulées, avec leurs trous de levage
+    for x in (-1, 1):
+        for z in (-1, 1):
+            cx, cz = x * (X - .07), z * (Z - .07)
+            for y in (B, yt - .17):
+                box(.29, .21, .29, cx, y, cz, A, .02, 'coin'); box(.012, .09, .13, cx + x * .146, y + .06, cz, 'noir', 0, 'trouCoin'); box(.13, .09, .012, cx, y + .06, cz + z * .146, 'noir', 0, 'trouCoin')
+            box(.1, .012, .13, cx, yt + .041, cz, 'noir', 0, 'trouCoin')
+    # pignons : porte du personnel côté entrée, échelle du toit côté sortie, ouïes, joints et boulons
+    box(.07, .92, .54, -X - .01, B, -.62, N, .01, 'cadreP'); box(.03, .84, .44, -X - .035, B + .02, -.62, F, .008, 'porteP'); box(.03, .1, .03, -X - .055, B + .42, -.46, A, 0, 'poigneeP'); box(.05, .04, .18, -X - .02, B + 1.0, -.62, 'lampe', 0, 'lampePorte')
+    for k in range(4): box(.012, .022, .26, -X - .052, B + .6 + k * .05, -.62, N, 0, 'detOuieP')
+    echelleN(X, -.55, B, yt - .03, '+x'); ouies(X + .012, 1.12, -1.0, 4, 'z', .4)
+    for s in (-1, 1):
+        box(.012, yt - B - .28, .014, s * (X + .001), B + .14, -.24, N, 0, 'detJoint')
+        for k in range(12): rivet(-1.485 + k * .27, yt - .06, s * (Z + .05), 'z', .018)
+    # toit : équerres de l'écran, graduations des jauges (0, 50, 100, 150, 200)
+    for z in (-1, 1):
+        for x in (-1, 1): box(.1, .05, .1, x * (E / 2 + .11), ye - .062, z * (E / 2 - .2), A, .01, 'equerreE'); cyl(.018, .015, x * (E / 2 + .125), ye - .012, z * (E / 2 - .2), N, 6, 0, 'visE')
+        for k in range(5): box(.022, .012, .05, -L / 2 + L * k / 4, ye - .06, z * (zj + .135), N, 0, 'graduation')
+
+
 MODELES = {
+    'stockage': (n_stockage, dict(taille=2048, relief=True)),
     'stockage-bloc': (n_stockage_bloc, dict(taille=1024)),
     'tourlog': (n_tourlog, dict(taille=2048, relief=True)), 'cargo': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
     'cargo4': (n_cargo, dict(taille=1024, distance=.3, relief=True)),
