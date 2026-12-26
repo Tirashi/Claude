@@ -46,12 +46,12 @@ function montrerJour() {
 /* ---------- dormir : un lit s'utilise la nuit, au même bouton qu'un coffre ---------- */
 const litPret = c => !!c && c.t === ID.lit && !!nuitVoulue, aOuvrir = c => !!c && (aPanneau(c.t) || litPret(c));
 function dormir(c) {
-  if (etat !== 'jeu' || dodo) return; if (gens && gens.pose && gens.pose.x === c.x && gens.pose.y === c.y && gens.pose.z === c.z) return dire('Basile dort déjà ici : il te faut un autre lit', 2.5);
+  if (etat !== 'jeu' || dodo) return; const h = habitants.find(h => h.lit === idx(c.x, c.y, c.z)); if (h) return dire(`C’est le lit de ${h.nom} : il t’en faut un autre`, 2.5); litJoueur = idx(c.x, c.y, c.z);
   oublier(); relacher(); coup = -1; but = null; etat = 'dodo'; dodo = .001; vers = null; $('noir').className = 'on'; bruitage(300, .5, .25); vibrer(12);
 }
 function dormirEncore(dt) {
   const avantN = dodo < SOMMEIL * .5; dodo += dt;
-  if (avantN && dodo >= SOMMEIL * .5) { const s = (1 - heure) * (rythme || 480); avancer((MATIN - heure + 1) % 1); for (const [i, p] of cultures) p.t = Math.min(1, p.t + s / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); for (const m of marmites.values()) if (m.r) m.t += s; if (gens) gens.faim = 1; $('noir').className = ''; }
+  if (avantN && dodo >= SOMMEIL * .5) { const s = (1 - heure) * (rythme || 480); avancer((MATIN - heure + 1) % 1); for (const [i, p] of cultures) p.t = Math.min(1, p.t + s / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); for (const m of marmites.values()) if (m.r) m.t += s; for (const h of habitants) h.faim = 1; $('noir').className = ''; }
   if (dodo >= SOMMEIL) { dodo = 0; if (etat === 'dodo') etat = 'jeu'; dire(`Jour ${jour} : bien dormi !`, 3); tinter(520, 0, .12); tinter(780, .14, .2); }
 }
 const AIDE_JOUR = ' Le jour et la nuit s’enchaînent. La nuit, tape sur un lit pour dormir jusqu’au matin : le potager pousse pendant ce temps.';

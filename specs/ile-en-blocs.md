@@ -87,12 +87,20 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Souhaits**, dans l'ordre : cuisine, salle à manger, bibliothèque, salon, réserve. Souhait exaucé = un cœur et un cadeau (torches, verre, lanternes, lampes, dynamite). Le carnet des pièces rappelle le souhait en cours.
 - **Il aide au potager** (26/12) : il récolte ce qui est mûr depuis 12 s (le joueur garde la priorité), ressème la même plante, arrose au seau la terre sèche (humide 60 s) et range dans le coffre le plus proche qui a de la place. Six tâches, puis 25 s de repos. Sans coffre, il garde sa récolte et la donne quand on lui parle. Il attend si le coffre est ouvert par le joueur. Un coffre dans le sac de départ.
 - **Il cuisine** (26/12) : deux ou trois plats par journée, avec les légumes pris dans un coffre (jamais dans le sac du joueur), sur la marmite d'une pièce de préférence, sinon la première libre. Un plat sur deux est pour lui : mangé assis, l'assiette sur la table s'il y en a une. L'autre va au coffre, ou se donne en lui parlant. Il évite de refaire le même plat deux fois de suite, laisse la marmite si le joueur s'en sert et attend si le coffre est ouvert.
-- Pas encore : il ne sème pas les terres vides ; un seul habitant ; les cœurs ne servent à rien.
+- Pas encore : il ne sème pas les terres vides ; les cœurs ne servent à rien.
+
+### Deuxième habitant : Gaspard, le mineur (26/12, même lien, à essayer)
+- Il arrive de jour quand on a parlé à Basile et qu'il reste **un lit libre** dans une pièce complète. Personnage Engineer de KayKit avec le casque de mineur.
+- **Chacun son lit** : on ne peut plus dormir dans celui d'un habitant, et le lit où le joueur a dormi reste à lui. Deux habitants ne prennent jamais le même siège.
+- **Il mine** : cuivre, argent ou or à découvert, à hauteur de tête ou de pieds, le plus proche qu'il atteint à pied (grotte, versant, galeries du joueur). Il creuse en suivant la veine, sans jamais toucher à un bloc posé par le joueur (`bati`), ni à un minerai qui retient l'eau ou la lave. Sac de 8 blocs, puis coffre et 25 s de repos ; environ 15 blocs par journée de 4 min à l'essai. Le soir il garde son sac et le vide au matin. Sans filon visible, il demande une galerie.
+- **Souhaits** : réserve, taverne, dortoir (cadeaux : dynamite, argent, or).
+- Code : `habitants` (tous) et `gens` (celui dont on s'occupe, changé à chaque tour de `majGens`) ; un nouvel habitant = une entrée de `PROFILS` (modèle, souhaits, `travail`), une bulle et un portrait se font tout seuls.
+- Pas encore : ils ne se parlent pas, se traversent s'ils se croisent, et Gaspard ne mange pas la cuisine de Basile.
 
 ### Le jour et la nuit (26/12, même lien, à essayer)
 - `maquettes/blocs-jour.js` : `heure` de 0 (lever) à 1, nuit de 0,62 à 0,97 ; journée de 8 min dont près de 3 de nuit (temps d'essai ; menu Pause : 4, 8, 20 min ou arrêtée ; « Passer à la nuit / au matin » avance l'heure en accéléré).
 - Ciel du soir et de l'aube, soleil, lune et étoiles, lumière plus chaude le soir ; pastille « Jour N » avec l'astre sur son arc. **Les ombres ne tournent pas** (les recalculer sans cesse coûterait trop au téléphone, et leurs bords bougeraient).
-- **Dormir** : la nuit, le bouton jaune devant un lit devient « Dormir » (F ou clic droit sur PC) ; écran noir, matin suivant, le potager et la marmite avancent du temps passé. Impossible dans le lit où dort Basile. Le jour, un lit se casse comme avant ; la nuit, seulement au clic gauche ou au doigt posé.
+- **Dormir** : la nuit, le bouton jaune devant un lit devient « Dormir » (F ou clic droit sur PC) ; écran noir, matin suivant, le potager et la marmite avancent du temps passé. Impossible dans le lit d'un habitant. Le jour, un lit se casse comme avant ; la nuit, seulement au clic gauche ou au doigt posé.
 - Basile laisse ce qu'il faisait à la tombée de la nuit et rentre en courant.
 
 ### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)

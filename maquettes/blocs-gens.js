@@ -1,15 +1,23 @@
-/* Le premier habitant de la maquette « Île en blocs », d'après Dragon Quest Builders : Basile, le fermier de KayKit.
-   Il s'installe quand une pièce fermée et éclairée a un lit, y dort la nuit, se sert des meubles le jour,
-   s'occupe du potager, cuisine avec les légumes des coffres, et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau. */
-let gens = null, gensT = 1, bulleHtml = '';
-const NOM = 'Basile', MARCHE = 1.9, prevG = new Int32Array(64 * 64 * 32);   // autant que de cases dans le monde
+/* Les habitants de la maquette « Île en blocs », d'après Dragon Quest Builders : Basile, le fermier, puis Gaspard, le mineur (personnages de KayKit).
+   « habitants » les contient tous ; « gens » est celui dont on s'occupe : majGens les prend un par un, et les gestes, trajets et rendez-vous parlent toujours de lui.
+   Basile s'installe quand une pièce fermée et éclairée a un lit, y dort la nuit, se sert des meubles le jour,
+   s'occupe du potager, cuisine avec les légumes des coffres, et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau.
+   Gaspard vient quand on a parlé à Basile et qu'il reste un lit libre ; il creuse le minerai à découvert et le rapporte au coffre. */
+let gens = null, gensT = 1, litJoueur = -1; const habitants = [], bati = new Set();   // litJoueur : le lit où le joueur a dormi ; bati : les cases posées par le joueur, auxquelles Gaspard ne touche pas
+const MARCHE = 1.9, prevG = new Int32Array(64 * 64 * 32);   // autant que de cases dans le monde
 /* ce qu'il souhaite, dans l'ordre : la pièce, ce qu'il dit, son cadeau */
 const SOUHAITS = [
   ['cuisine', 'J’ai une faim de loup ! Si seulement il y avait une cuisine…', 'torche', 4], ['manger', 'Manger debout, ce n’est pas une vie. Une salle à manger, ce serait bien.', 'verre', 8],
   ['lecture', 'J’aimerais lire le soir. Tu me ferais une bibliothèque ?', 'lanterne', 2], ['salon', 'Et un salon, pour se reposer dans un bon fauteuil ?', 'lampe', 4], ['reserve', 'Il faudrait une réserve pour ranger tout ça.', 'dynamite', 3]];
+const SOUHAITS_MINEUR = [
+  ['reserve', 'Tout ce minerai mérite une vraie réserve, tu ne trouves pas ?', 'dynamite', 3], ['taverne', 'Après la mine, rien ne vaut une taverne. Tu nous en ferais une ?', 'argent', 6], ['dortoir', 'Un grand dortoir pour toute l’équipe, ce serait chouette !', 'or', 4]];
 const MERCI = ['Merci ! C’est exactement ce que je voulais.', 'Oh, c’est magnifique ! Merci !', 'Tu bâtis drôlement bien. Merci !'];
 const complete = p => !p.manque.length && [...p.cases].length >= MINI, exauce = cle => { const t = TYPES.find(t => t.cle === cle); return [...pieces.values()].some(p => complete(p) && t.faut.every(([l, n]) => compte(p.n, l) >= n)); };
-const souhait = () => gens && SOUHAITS.find(s => !gens.faits.has(s[0])) || null;
+/* qui vient, dans l'ordre d'arrivée ; travail : ce qu'il fait le jour, avant de se reposer */
+const PROFILS = [
+  { nom: 'Basile', kit: 'gens', chapeau: /Hat/, souhaits: SOUHAITS, bonjour: 'Merci pour le lit !', porte: 'ma récolte', charge: 'ses légumes', travail: () => nombreP() >= PANIER ? ranger() : cuisinerG() || Math.random() < .75 && jardiner() || ranger() },
+  { nom: 'Gaspard', kit: 'mineur', chapeau: /helmet/, souhaits: SOUHAITS_MINEUR, bonjour: 'Je suis mineur. Un bon lit, un filon, et je suis heureux !', porte: 'mon minerai', charge: 'son minerai', travail: () => { const v = gens.vider; gens.vider = false; return v && ranger() || nombreP() >= SACOCHE && ranger() || miner() || ranger(); } }];
+const souhait = () => gens && gens.souhaits.find(s => !gens.faits.has(s[0])) || null;
 
 /* ---------- marcher : cases où l'on tient debout, et le plus court chemin ---------- */
 const libreG = (x, y, z) => { if (!dedans(x, y, z)) return false; const t = M[idx(x, y, z)]; return !t || !!passe[t]; };
@@ -30,42 +38,50 @@ const voisinG = (x, y, z) => (u, v, w) => v === y && Math.abs(u - x) + Math.abs(
 function meublesDe(...cles) { const l = []; for (const p of pieces.values()) if (complete(p)) for (const q of p.cases) { const t = M[q + p.y * COL]; if (t && cles.includes(B[t].cle)) l.push([q % L, p.y, Math.floor(q / L), t]); } return l; }
 
 /* ---------- arriver ---------- */
+const memeLit = m => idx(m[0], m[1], m[2]), litsLibres = () => meublesDe('lit').filter(m => memeLit(m) !== litJoueur && !habitants.some(h => h.lit === memeLit(m)));
+/* son lit à lui ; s'il a disparu, un autre qui n'est à personne */
+function monLit() { const m = meublesDe('lit').find(m => memeLit(m) === gens.lit) || litsLibres()[0] || null; gens.lit = m ? memeLit(m) : -1; return m; }
 function accueillir() {
-  for (const [x, y, z] of meublesDe('lit')) {
+  const profil = PROFILS.find(p => !habitants.some(h => h.nom === p.nom)); if (!profil || habitants.length && (nuitVoulue || !habitants.every(h => h.connu))) return false; if (!habitants.length && !litsLibres().length) litJoueur = -1;
+  for (const h of habitants) { gens = h; monLit(); }
+  for (const [x, y, z] of litsLibres()) {
     const v = [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (!v) continue; const dedansP = new Set([...pieces.values()].flatMap(p => [...p.cases])), l = parcourir(v).filter(([a, b, c]) => !dedansP.has(a + c * L) && ciel[idx(a, b + 1, c)] > 12), loin = l.filter(([a, , c]) => Math.hypot(a - x, c - z) > 8 && Math.hypot(a - J.p.x, c - J.p.z) > 3), d = loin[0] || l[l.length - 1]; if (!d) continue;
-    const s = corps(KIT.gens, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(), o = heros.getObjectByName('ombre').clone(); g.add(s.g, o); scene.add(g);
-    gens = { ...s, chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(KIT.gens).findIndex(k => /Hat/.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, suite: null, panier: new Map(), taches: 0, faim: .7, plats: 0, mange: 0, tenu: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; g.position.copy(gens.p); gesteG('Idle_A');
-    annoncer('Un habitant arrive', NOM); allerA(voisinG(x, y, z), () => attendre(2)); return true;
+    const kit = KIT[profil.kit], s = corps(kit, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(), o = heros.getObjectByName('ombre').clone(); g.add(s.g, o); scene.add(g);
+    const e = document.createElement('button'), n = PROFILS.indexOf(profil); e.className = 'bulle'; e.id = n ? 'bulle' + (n + 1) : 'bulle'; e.hidden = true; $('bulles').append(e); s.actes.Frappe = s.mixer.clipAction(gestes.Frappe.getClip()); s.actes.Frappe.timeScale = CYCLE / PIOCHE;
+    const h = gens = { ...s, ...profil, icone: icones[-1 - n], bulle: e, html: '', lit: idx(x, y, z), chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(kit).findIndex(k => profil.chapeau.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, suite: null, panier: new Map(), taches: 0, faim: .7, plats: 0, mange: 0, tenu: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; habitants.push(gens); e.onclick = () => { gens = h; loinG() > 5 ? dire('Approche-toi pour lui parler', 1.4) : parler(); }; g.position.copy(gens.p); gesteG('Idle_A');
+    annoncer('Un habitant arrive', gens.nom); allerA(voisinG(x, y, z), () => attendre(2)); return true;
   }
   return false;
 }
-function annoncer(petit, grand) { const e = $('fete'); e.innerHTML = `<img src="${icones[-1]}" alt=""><span><small>${petit}</small><strong>${grand}</strong></span>`; e.hidden = false; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); clearTimeout(feteT); feteT = setTimeout(() => { e.hidden = true; }, 3200); [659, 784, 988].forEach((f, i) => tinter(f, i * .1, .3)); }
-function viderGens() { if (gens) { tenirG(null); scene.remove(gens.g); gens.mixer.stopAllAction(); } gens = null; gensT = 1; }
+function annoncer(petit, grand) { const e = $('fete'); e.innerHTML = `<img src="${gens.icone}" alt=""><span><small>${petit}</small><strong>${grand}</strong></span>`; e.hidden = false; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); clearTimeout(feteT); feteT = setTimeout(() => { e.hidden = true; }, 3200); [659, 784, 988].forEach((f, i) => tinter(f, i * .1, .3)); }
+function partir() { tenirG(null); scene.remove(gens.g); gens.mixer.stopAllAction(); gens.bulle.remove(); habitants.splice(habitants.indexOf(gens), 1); gens = null; }
+function viderGens() { while (habitants.length) { gens = habitants[0]; partir(); } gens = null; gensT = 1; litJoueur = -1; bati.clear(); }
 
 /* ---------- agir ---------- */
 function gesteG(n) { if (gens.geste === n) return; const a = gens.actes[gens.geste], b = gens.actes[n]; gens.geste = n; b.reset().play(); if (a) a.crossFadeTo(b, .2); }
 function attendre(s, geste = 'Idle_A', suite = null) { gens.etat = 'attend'; gens.t = s; gens.suite = suite; gens.chemin = []; gens.pose = null; gesteG(geste); }
-function allerA(test, fin) { const c = parcourir(ouG(), test); if (!c) return false; gens.etat = 'marche'; gens.but = test; gens.suite = null; gens.chemin = c; gens.fin = fin; gens.de = gens.p.clone(); gens.k = 0; gens.pose = null; return true; }
+function allerA(test, fin, max) { const c = parcourir(ouG(), test, max); if (!c) return false; gens.etat = 'marche'; gens.but = test; gens.suite = null; gens.chemin = c; gens.fin = fin; gens.de = gens.p.clone(); gens.k = 0; gens.pose = null; return true; }
 const versG = (x, z) => { gens.face = Math.atan2(x + .5 - gens.p.x, z + .5 - gens.p.z); };
 /* s'installer sur un meuble : pose = le meuble, où se mettre et le geste */
+const prisG = ([x, y, z]) => habitants.some(h => h !== gens && h.pose && h.pose.x === x && h.pose.y === y && h.pose.z === z);   // quelqu'un d'autre y est déjà
 function sInstaller([x, y, z, t], etat, s) {
-  if (lire(x, y, z) !== t) return attendre(1); const r = tours.get(idx(x, y, z)) || 0, [a, c] = recul(r), lit = etat === 'dort'; gens.etat = etat; gens.t = s; gens.pose = { x, y, z, t, de: gens.p.clone(), k: 0, retour: ouG(), va: lit ? V(x + .5 + a * LIT_Z, y + LIT_Y, z + .5 + c * LIT_Z) : V(x + .5 - a * SIEGE[B[t].cle][1], y + SIEGE[B[t].cle][0], z + .5 - c * SIEGE[B[t].cle][1]) };
+  if (lire(x, y, z) !== t || prisG([x, y, z])) return attendre(1); const r = tours.get(idx(x, y, z)) || 0, [a, c] = recul(r), lit = etat === 'dort'; gens.etat = etat; gens.t = s; gens.pose = { x, y, z, t, de: gens.p.clone(), k: 0, retour: ouG(), va: lit ? V(x + .5 + a * LIT_Z, y + LIT_Y, z + .5 + c * LIT_Z) : V(x + .5 - a * SIEGE[B[t].cle][1], y + SIEGE[B[t].cle][0], z + .5 - c * SIEGE[B[t].cle][1]) };
   gens.face = r * QUART; gesteG(lit ? 'Lie_Idle' : 'Sit_Chair_Idle');
 }
 const LIT_Y = .36, LIT_Z = .06, SIEGE = { chaise: [0, .02], fauteuil: [0, .06] };
 function seLever() { const [x, y, z] = gens.pose.retour; gens.p.set(x + .5, y, z + .5); gens.pose = null; finirRepas(); if (!debout(x, y, z)) replacer(); attendre(1.2); }
 /* le sol ou la place a changé sous ses pieds : la case libre la plus proche */
-function replacer() { const [x, y, z] = ouG(); let b = null, bd = 1e9; for (let j = -8; j <= 4; j++) for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const d = Math.hypot(i, j * .6, k); if (d < bd && debout(x + i, y + j, z + k)) { bd = d; b = [x + i, y + j, z + k]; } } if (!b) { eclats(x, y, z, ID.feuilles, 12); viderGens(); return false; } gens.p.set(b[0] + .5, b[1], b[2] + .5); gens.chemin = []; return true; }
-function seCoucher() { for (const m of meublesDe('lit')) if (allerA(voisinG(...m), () => sInstaller(m, 'dort', 1e9))) return; gens.sansLit = true; attendre(6); }
+function replacer() { const [x, y, z] = ouG(); let b = null, bd = 1e9; for (let j = -8; j <= 4; j++) for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const d = Math.hypot(i, j * .6, k); if (d < bd && debout(x + i, y + j, z + k)) { bd = d; b = [x + i, y + j, z + k]; } } if (!b) { eclats(x, y, z, ID.feuilles, 12); partir(); return false; } gens.p.set(b[0] + .5, b[1], b[2] + .5); gens.chemin = []; return true; }
+function seCoucher() { gens.vider = nombreP() > 0; const m = monLit(); if (m && allerA(voisinG(...m), () => sInstaller(m, 'dort', 1e9))) return; gens.sansLit = true; attendre(6); }
 function sOccuper() {
-  if (nuitVoulue) { tenirG(null); return seCoucher(); } gens.sansLit = false; if (nombreP() >= PANIER ? ranger() : cuisinerG() || Math.random() < .75 && jardiner() || ranger()) return; tenirG(null); const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil')), ma = tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
+  if (nuitVoulue) { tenirG(null); return seCoucher(); } gens.sansLit = false; if (gens.travail()) return; tenirG(null); const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil').filter(m => !prisG(m))), ma = gens.kit === 'gens' && tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
   if (ch) l.push(() => allerA(voisinG(...ch), () => sInstaller(ch, 'assis', 10 + Math.random() * 8))); if (ma) l.push(() => allerA(voisinG(...ma), () => { attendre(6, 'Working_A'); versG(ma[0], ma[2]); })); if (bi) l.push(() => allerA(voisinG(...bi), () => { attendre(6, 'Interact'); versG(bi[0], bi[2]); }));
   l.push(flaner, flaner); while (l.length) if (l.splice(Math.floor(Math.random() * l.length), 1)[0]()) return; attendre(3);
 }
-function flaner() { const c = parcourir(ouG(), null, 260); if (!c || c.length < 2) return false; const [x, y, z] = c[Math.floor(Math.random() * c.length)]; return allerA((u, v, w) => u === x && v === y && w === z, () => attendre(2 + Math.random() * 3)); }
+function flaner() { const c = parcourir(ouG(), null, 260); if (!c || c.length < 2) return false; const [x, y, z] = c[Math.floor(Math.random() * c.length)]; if (habitants.some(h => h !== gens && Math.hypot(h.p.x - x - .5, h.p.z - z - .5) < 1)) return false; return allerA((u, v, w) => u === x && v === y && w === z, () => attendre(2 + Math.random() * 3)); }
 function marcherG(dt) {
   const w = gens.chemin[0]; if (!w) { const f = gens.fin; gens.fin = null; attendre(.5); if (f) f(); return; }
-  if (gens.k === 0) { if (!debout(...w)) { if (!allerA(gens.but, gens.fin)) attendre(1); return; } gens.de = gens.p.clone(); }
+  if (gens.k === 0) { if (!debout(...w)) { if (!allerA(gens.but, gens.fin, DEHORS)) attendre(1); return; } gens.de = gens.p.clone(); }
   const dx = J.p.x - gens.p.x, dz = J.p.z - gens.p.z; if (Math.hypot(dx, dz) < .75 && Math.abs(J.p.y - gens.p.y) < 1.5 && dx * (w[0] + .5 - gens.p.x) + dz * (w[2] + .5 - gens.p.z) > 0 && (gens.bloque = (gens.bloque || 0) + dt) < 1.5) return gesteG('Idle_A'); else if (Math.hypot(dx, dz) > 1) gens.bloque = 0;   // il attend un instant que le héros se pousse
   gesteG(nuitVoulue ? 'Running_A' : 'Walking_A'); const d = gens.de, n = Math.hypot(w[0] + .5 - d.x, w[2] + .5 - d.z) || 1; gens.k = Math.min(1, gens.k + dt * MARCHE * (nuitVoulue ? 1.8 : 1) / n); const k = gens.k, h = w[1] - d.y, q = h > 0 ? borne(k / .55, 0, 1) : borne((k - .45) / .4, 0, 1);
   gens.p.set(d.x + (w[0] + .5 - d.x) * k, d.y + h * q * (2 - q) + (h > .5 ? Math.sin(q * Math.PI) * .12 : 0), d.z + (w[2] + .5 - d.z) * k); versG(w[0], w[2]); if (k >= 1) { gens.chemin.shift(); gens.k = 0; }
@@ -94,8 +110,8 @@ function travailler(veut) {
 /* le coffre le plus proche où il reste de la place */
 const placeC = (c, t) => { const i = c.findIndex(q => q && q.t === t); return i < 0 ? c.indexOf(null) : i; };
 function ranger() {
-  if (!nombreP()) { gens.sansCoffre = false; return false; } const pretC = (x, y, z) => { const c = lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z)); return c && [...gens.panier.keys()].some(t => placeC(c, t) >= 0) ? c : null; };
-  const autour = (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => pretC(...q)); let ok = false; for (const r of [false, true]) { dansRangs = r; ok = ok || allerA((x, y, z) => !!autour(x, y, z), () => { const q = autour(...ouG()); if (!q) return attendre(1); versG(q[0], q[2]); attendre(.6, 'Interact', () => deposerG(q, pretC(...q))); }); } dansRangs = false; gens.sansCoffre = !ok; if (ok) tenirG([...gens.panier.keys()][0]); return ok;
+  const plein = nombreP() >= SACOCHE; if (!nombreP()) { gens.sansCoffre = false; return false; } const pretC = (x, y, z) => { const c = lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z)); return c && [...gens.panier.keys()].some(t => placeC(c, t) >= 0) ? c : null; };
+  const autour = (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => pretC(...q)); let ok = false; for (const r of [false, true]) { dansRangs = r; ok = ok || allerA((x, y, z) => !!autour(x, y, z), () => { const q = autour(...ouG()); if (!q) return attendre(1); versG(q[0], q[2]); attendre(.6, 'Interact', () => { if (plein && gens.kit === 'mineur') gens.repos = REPOS; deposerG(q, pretC(...q)); }); }); } dansRangs = false; gens.sansCoffre = !ok; if (ok) tenirG([...gens.panier.keys()][0]); return ok;
 }
 function deposerG([x, y, z], c) {
   if (!c) return attendre(1); if (fiche && fiche.i === idx(x, y, z)) return attendre(1, 'Idle_A', () => deposerG([x, y, z], lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z))));   // le joueur regarde dedans : il attend
@@ -106,7 +122,29 @@ const listeG = l => l.map(([t, n]) => `<i><img src="${icones[t]}" alt="${B[t].no
 /* ce qu'il a en main : le seau, un légume ou rien */
 function tenirG(quoi) {
   if (gens.enMain === quoi) return; gens.enMain = quoi; const o = gens.os.find(b => b.name === 'handslotr'); if (gens.tenu) gens.tenu.parent.remove(gens.tenu); gens.tenu = gens.surTable = null; if (!quoi) return;
-  const g = quoi === 'seau' ? geos.seau || (geos.seau = geoKit(KIT.seau, KIT.seau.k)) : geos[quoi]; gens.tenu = new THREE.Mesh(g, matP); g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(V()), k = (quoi === 'seau' ? .62 : .5) / Math.max(q.x, q.y, q.z); gens.taille = k; gens.tenu.scale.setScalar(k); o.add(gens.tenu);
+  if (quoi === 'pioche') { const m = gens.tenu = new THREE.Mesh(geoPioche, matP); m.scale.setScalar(.42); m.rotation.set(-.25, 1.75, .25); m.position.set(0, -.1, 0); o.add(m); return; }
+  const g = quoi === 'seau' ? geos.seau || (geos.seau = geoKit(KIT.seau, KIT.seau.k)) : geos[quoi] || geoBloc(quoi); gens.tenu = new THREE.Mesh(g, matP); g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(V()), k = (quoi === 'seau' ? .62 : .5) / Math.max(q.x, q.y, q.z); gens.taille = k; gens.tenu.scale.setScalar(k); o.add(gens.tenu);
+}
+
+/* ---------- la mine : creuser le minerai à découvert, jamais ce que le joueur a posé ---------- */
+const SACOCHE = 8, PIOCHE = .56, DEHORS = 9000;   // blocs portés au plus, secondes par coup, cases explorées pour trouver un filon
+const minerai = t => t === ID.cuivre || t === ID.argent || t === ID.or;
+/* un filon à portée de cette case, à hauteur de tête ou de pieds ; pas s'il retient de l'eau ou de la lave */
+function filonA(x, y, z) {
+  for (const h of [1, 0]) for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) { const u = x + a, v = y + h, w = z + c; if (!dedans(u, v, w) || !minerai(M[idx(u, v, w)]) || bati.has(idx(u, v, w)) || DIR.some(([i, j, k]) => { const t = lire(u + i, v + j, w + k); return t === ID.eau || t === ID.lave; })) continue; return [u, v, w]; }
+  return null;
+}
+function miner() {
+  if (nuitVoulue || gens.repos > 0 || nombreP() >= SACOCHE) return false;
+  if (!allerA((...q) => !!filonA(...q), piocher, DEHORS)) { gens.sansFilon = true; gens.repos = REPOS; return false; } gens.sansFilon = false; tenirG('pioche'); return true;
+}
+function piocher() {
+  const q = filonA(...ouG()); if (!q) return attendre(.5); const t = lire(...q), [x, y, z] = q; tenirG('pioche'); versG(x, z); let n = coups(B[t]) + 1;
+  const coupG = () => {
+    if (lire(x, y, z) !== t) return attendre(.4); const fort = Math.max(0, 1 - loinG() / 16), pres = loinG() < 24; if (fort) bruitage(timbre(t), .09, .35 * fort); if (--n > 0) { if (pres) eclats(x, y, z, t, 4, .8); return attendre(PIOCHE, 'Frappe', coupG); }
+    if (pres) eclats(x, y, z, t, 12); if (fort) bruitage(timbre(t) * .7, .18, .45 * fort); mettre(x, y, z, 0); gens.panier.set(t, (gens.panier.get(t) || 0) + 1); gens.mines = (gens.mines || 0) + 1; attendre(.35);
+  };
+  attendre(PIOCHE * IMPACT / CYCLE, 'Frappe', coupG);
 }
 
 /* ---------- la cuisine : deux ou trois plats par jour, un pour lui, un pour le joueur ---------- */
@@ -139,7 +177,7 @@ function mijoter([x, y, z], r) {
 /* un plat sur deux est pour lui : il le mange assis, à table de préférence ; l'autre va au coffre */
 function servir(r) {
   if (gens.plats % 2 === 0) { gens.panier.set(r.id, (gens.panier.get(r.id) || 0) + 1); tenirG(r.id); return attendre(.4, 'Idle_A', () => { if (!ranger()) sOccuper(); }); }
-  const l = meublesDe('chaise', 'fauteuil'), aTable = ([x, y, z]) => autourDe((a, b, c) => lire(a, b, c) === ID.table)(x, y, z) ? 0 : 1; l.sort((a, b) => aTable(a) - aTable(b)); tenirG(r.id);
+  const l = meublesDe('chaise', 'fauteuil').filter(m => !prisG(m)), aTable = ([x, y, z]) => autourDe((a, b, c) => lire(a, b, c) === ID.table)(x, y, z) ? 0 : 1; l.sort((a, b) => aTable(a) - aTable(b)); tenirG(r.id);
   for (const s of l) if (allerA(voisinG(...s), () => { sInstaller(s, 'assis', REPAS); if (gens.pose) commencerRepas(); })) return; attendre(REPAS, 'Idle_A', finirRepas); commencerRepas();
 }
 function commencerRepas() {
@@ -152,15 +190,21 @@ function finirRepas() { if (!gens.mange) return; gens.mange = 0; tenirG(null); i
 /* ---------- lui parler ---------- */
 /* est-il devant le héros (diorama), ou sous ce point de l'écran ? */
 const loinG = () => Math.hypot(J.p.x - gens.p.x, J.p.z - gens.p.z) + Math.max(0, Math.abs(J.p.y - gens.p.y) - 1);
-function gensDevant() { if (!gens) return false; const d = loinG(), a = Math.atan2(gens.p.x - J.p.x, gens.p.z - J.p.z) - J.face, e = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return choix ? d < 1.5 && e < .5 : d < 2.1 && e < .9; }
-function gensSous(sx, sy) {
-  if (!gens || !gens.g.visible || loinG() > 5) return false; const b = gens.g.position.clone().project(cam), h = gens.g.position.clone().setY(gens.g.position.y + 1.45).project(cam); if (b.z > 1) return false; const y0 = (1 - b.y) / 2 * innerHeight, y1 = (1 - h.y) / 2 * innerHeight, x = (b.x + 1) / 2 * innerWidth; if (sy < y1 - 6 || sy > y0 + 6 || Math.abs(sx - x) > (y0 - y1) * .32) return false;
+/* le plus proche qui convient devient « gens », celui à qui on parle */
+const choisirG = f => { let b = null, bd = 1e9; for (const h of habitants) { gens = h; const d = loinG(); if (d < bd && f(d)) { b = h; bd = d; } } gens = b || habitants[0] || null; return !!b; };
+const gensDevant = () => choisirG(d => { const a = Math.atan2(gens.p.x - J.p.x, gens.p.z - J.p.z) - J.face, e = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return choix ? d < 1.5 && e < .5 : d < 2.1 && e < .9; });
+const gensSous = (sx, sy) => choisirG(() => sousDoigt(sx, sy));
+/* qui occupe cette case, pour ne pas y poser un bloc */
+const surGens = (x, y, z) => habitants.find(({ p }) => Math.abs(p.x - x - .5) < .8 && Math.abs(p.z - z - .5) < .8 && y + 1 > p.y + .1 && y < p.y + 1.6);
+function sousDoigt(sx, sy) {
+  if ( !gens.g.visible || loinG() > 5) return false; const b = gens.g.position.clone().project(cam), h = gens.g.position.clone().setY(gens.g.position.y + 1.45).project(cam); if (b.z > 1) return false; const y0 = (1 - b.y) / 2 * innerHeight, y1 = (1 - h.y) / 2 * innerHeight, x = (b.x + 1) / 2 * innerWidth; if (sy < y1 - 6 || sy > y0 + 6 || Math.abs(sx - x) > (y0 - y1) * .32) return false;
   const o = cam.position, c = gens.p.clone().setY(gens.p.y + 1), n = Math.ceil(o.distanceTo(c) / .2); for (let i = 1; i < n - 2; i++) { const q = o.clone().lerp(c, i / n); if (solide(q.x, q.y, q.z)) return false; } return true;
 }
 function parler() {
-  if (gens.etat === 'dort') return direG('Zzz…', 2.5); const s = souhait(), t = s && TYPES.find(t => t.cle === s[0]); let m = gens.sansLit ? 'Je n’ai plus de lit… Tu m’en referais un ?' : s ? s[1] : 'Je ne manque de rien. On est bien, ici !'; if (!gens.connu) { gens.connu = true; m = `Bonjour ! Moi, c’est ${NOM}. Merci pour le lit ! ` + m; }
+  if (gens.etat === 'dort') return direG('Zzz…', 2.5); const s = souhait(), t = s && TYPES.find(t => t.cle === s[0]); let m = gens.sansLit ? 'Je n’ai plus de lit… Tu m’en referais un ?' : s ? s[1] : 'Je ne manque de rien. On est bien, ici !'; if (!gens.connu) { gens.connu = true; m = `Bonjour ! Moi, c’est ${gens.nom}. ${gens.bonjour} ` + m; }
+  else if (gens.sansFilon && !gens.sansLit && (gens.tour = !gens.tour) && !nombreP()) { gens.arret = gens.etat === 'assis' ? 0 : 5; tinter(520, 0, .12); return direG('Je ne vois plus de filon. Creuse une galerie, et j’irai y jeter un œil !', 6, `<i><img src="${icones[0]}" alt="Creuser"></i>`); }
   const pour = [...gens.panier].filter(([k]) => plat(k)); if (pour.length) { for (const [k, n] of pour) { ajouter(k, n); gens.panier.delete(k); } tenirG(null); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG('Tiens, je l’ai cuisiné pour toi !', 6, listeG(pour)); }
-  if (gens.sansCoffre && nombreP()) { const l = [...gens.panier]; for (const [k, n] of l) ajouter(k, n); gens.panier.clear(); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG('Tiens, ma récolte ! Avec un coffre, je la rangerais moi-même.', 6, listeG(l)); }
+  if (gens.sansCoffre && nombreP()) { const l = [...gens.panier]; for (const [k, n] of l) ajouter(k, n); gens.panier.clear(); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG(`Tiens, ${gens.porte} ! Avec un coffre, je rangerais tout moi-même.`, 6, listeG(l)); }
   direG(m, 7, t && !gens.sansLit ? t.faut.map(([l, n]) => `<i><img src="${icones[ID[l[0]]]}" alt="${B[ID[l[0]]].nom}">× ${n}</i>`).join('') : ''); if (gens.etat !== 'assis') gens.arret = 5; tinter(520, 0, .12); tinter(620, .1, .16); vibrer(8);
 }
 function direG(t, s, plus = '') { gens.dit = `<span>${t}</span>${plus && `<span class="veut">${plus}</span>`}`; gens.parle = s; }
@@ -168,13 +212,17 @@ function remercier(s) {
   gens.faits.add(s[0]); gens.coeurs++; ajouter(ID[s[2]], s[3]); barre(); direG(`${MERCI[gens.coeurs % 3]}`, 6, `<i><img src="${icones[ID[s[2]]]}" alt="${B[ID[s[2]]].nom}">+ ${s[3]}</i>`); if (gens.etat !== 'assis' && gens.etat !== 'dort') { gens.arret = 3.2; gens.fete = 2.6; }
   [784, 988, 1175].forEach((f, i) => tinter(f, .1 + i * .1, .35)); vibrer([15, 50, 30]);
 }
-const aideGens = () => !gens ? ' <b>Habitant</b> : pose un lit dans une pièce fermée et éclairée, et quelqu’un viendra s’installer.' : ` <b>${NOM}</b> : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}${gens.sansCoffre ? ' Il cherche un coffre pour ses légumes.' : ''}`;
+const aideUn = () => ` <b>${gens.nom}</b> : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}${gens.sansCoffre ? ` Il cherche un coffre pour ${gens.charge}.` : ''}`;
+const aideGens = () => { if (!habitants.length) return ' <b>Habitant</b> : pose un lit dans une pièce fermée et éclairée, et quelqu’un viendra s’installer.'; const g = gens, t = habitants.map(h => { gens = h; return aideUn(); }).join(''); gens = g; return t + (habitants.length === 1 ? habitants[0].connu ? ' Un lit de plus, et quelqu’un d’autre viendra.' : ' Va lui parler !' : ''); };
 
 /* ---------- à chaque image ---------- */
 function majGens(dt) {
-  if (!gens) { if (dt && !aVoir.length && (gensT -= dt) <= 0) { gensT = 1; if (pieces.size) accueillir(); } if (bulleHtml) { bulleHtml = ''; $('bulle').hidden = true; } return; }
+  if (dt && !aVoir.length && habitants.length < PROFILS.length && (gensT -= dt) <= 0) { gensT = habitants.length ? 3 : 1; if (pieces.size) accueillir(); }
+  for (const h of [...habitants]) { gens = h; majUn(dt); } gens = habitants[0] || null;
+}
+function majUn(dt) {
   const G = gens; G.parle = Math.max(0, G.parle - dt); G.salut = Math.max(0, G.salut - dt); G.arret = Math.max(0, (G.arret || 0) - dt); G.repos = Math.max(0, (G.repos || 0) - dt); G.faim = Math.min(1, G.faim + dt / (rythme || 480) / FAIM); if (G.mange && G.tenu) { G.mange = Math.max(.01, G.mange - dt); G.tenu.scale.setScalar(G.taille * (.35 + .65 * G.mange / REPAS)); if (G.surTable) { const b = G.tenu.geometry.boundingBox.min.y, h = geoBloc(ID.table).boundingBox.max.y; G.tenu.position.y = G.surTable[1] + .5 + h - b * G.tenu.scale.x; G.tenu.visible = G.surTable[1] < coupe; if (lire(...G.surTable) !== ID.table) finirRepas(); } } G.fete = Math.max(0, (G.fete || 0) - dt); const d = loinG();
-  if (dt && (G.verif -= dt) <= 0) { G.verif = 1.2; const s = !aVoir.length && G.connu && G.etat !== 'dort' && G.parle < 1 && SOUHAITS.find(s => !G.faits.has(s[0]) && exauce(s[0])); if (s) remercier(s); }
+  if (dt && (G.verif -= dt) <= 0) { G.verif = 1.2; const s = !aVoir.length && G.connu && G.etat !== 'dort' && G.parle < 1 && G.souhaits.find(s => !G.faits.has(s[0]) && exauce(s[0])); if (s) remercier(s); }
   if (G.pose) {
     const p = G.pose; p.k = Math.min(1, p.k + dt * 2.5); G.p.lerpVectors(p.de, p.va, p.k * p.k * (3 - 2 * p.k)); G.t -= dt; if (lire(p.x, p.y, p.z) !== p.t || (G.etat === 'dort' ? !nuitVoulue : nuitVoulue || G.t <= 0)) seLever();
   } else if (dt) {
@@ -191,9 +239,9 @@ function majGens(dt) {
 }
 /* la bulle au-dessus de sa tête : ce qu'il dit, « Zzz », ou l'image de ce qu'il souhaite */
 function bulleG(d) {
-  const s = souhait(), h = etat !== 'jeu' || fiche || plan || !gens.g.visible || d > 14 ? '' : gens.parle > 0 ? gens.dit : gens.etat === 'dort' ? d < 8 ? '<span>Zzz</span>' : '' : !gens.connu ? '<span>Bonjour !</span>' : gens.sansLit ? `<img src="${icones[ID.lit]}" alt="Un lit">` : gens.sansCoffre ? `<img src="${icones[ID.coffre]}" alt="Un coffre">` : s && d < 9 ? `<img src="${icones[ID[TYPES.find(t => t.cle === s[0]).img]]}" alt="${s[0]}">` : '', e = $('bulle');
-  if (h !== bulleHtml) { bulleHtml = h; e.innerHTML = h; e.hidden = !h; e.classList.toggle('dit', gens.parle > 0); } if (!h) return;
+  const s = souhait(), h = etat !== 'jeu' || fiche || plan || !gens.g.visible || d > 14 ? '' : gens.parle > 0 ? gens.dit : gens.etat === 'dort' ? d < 8 ? '<span>Zzz</span>' : '' : !gens.connu ? '<span>Bonjour !</span>' : gens.sansLit ? `<img src="${icones[ID.lit]}" alt="Un lit">` : gens.sansCoffre ? `<img src="${icones[ID.coffre]}" alt="Un coffre">` : s && d < 9 ? `<img src="${icones[ID[TYPES.find(t => t.cle === s[0]).img]]}" alt="${s[0]}">` : '', e = gens.bulle;
+  if (h !== gens.html) { gens.html = h; e.innerHTML = h; e.hidden = !h; e.classList.toggle('dit', gens.parle > 0); } if (!h) return;
   cam.updateMatrixWorld(); const q = gens.g.position.clone().setY(gens.g.position.y + (gens.etat === 'dort' ? .9 : gens.pose ? 1.45 : 1.72)).project(cam); if (q.z > 1) { e.style.visibility = 'hidden'; return; } e.style.visibility = ''; const l = e.offsetWidth / 2 + 8; e.style.transform = `translate(${Math.round(borne((q.x + 1) / 2 * innerWidth, l, innerWidth - l))}px,${Math.round(Math.max((1 - q.y) / 2 * innerHeight, e.offsetHeight + 70))}px) translate(-50%,-100%)`;
 }
-/* son portrait, pour l'annonce et le bouton « Parler » */
-function photoGens(photo) { const s = corps(KIT.gens, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(); s.actes.Idle_A.play(); s.mixer.update(.4); s.g.scale.setScalar(.98); s.g.position.y = -1.42; g.add(s.g); g.rotation.y = .6; icones[-1] = photo(g); }
+/* leurs portraits, pour l'annonce et le bouton « Parler » : icones[-1] pour le premier, icones[-2] pour le deuxième */
+function photoGens(photo) { PROFILS.forEach((p, n) => { const s = corps(KIT[p.kit], [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(); s.actes.Idle_A.play(); s.mixer.update(.4); s.g.scale.setScalar(.98); s.g.position.y = -1.42; g.add(s.g); g.rotation.y = .6; icones[-1 - n] = photo(g); }); }
