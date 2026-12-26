@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Prépare les fichiers de l'artefact de la maquette « l'atelier meublé par KayKit » (maquettes/atelier-noel-kaykit, scripts du jeu figés dans fige/).
+   python3 outils/atelier-noel/artefact-kaykit.py <dossier de sortie>"""
+import re, sys, os, base64, shutil
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); M = os.path.join(R, 'maquettes', 'atelier-noel-kaykit'); S = sys.argv[1]; os.makedirs(os.path.join(S, 'lourd'), exist_ok=True)
+h = open(os.path.join(M, 'index.html')).read(); f = base64.b64encode(open(os.path.join(R, 'polices', 'baloo2.woff2'), 'rb').read()).decode()
+h = h.replace('../../polices/baloo2.woff2', 'data:font/woff2;base64,' + f)
+for s in re.findall(r'<script src="([^"]+)"', h):
+    n = s.replace('../../atelier-noel/', '').replace('../../lib/', '').replace('fige/', ''); shutil.copy(os.path.normpath(os.path.join(M, s)), os.path.join(S, n)); h = h.replace(f'src="{s}"', f'src="{n}"')
+assert '../' not in h, re.findall(r'.{40}\.\./.{40}', h)
+open(os.path.join(S, 'index.html'), 'w').write(h); print(sorted(os.listdir(S)), sum(os.path.getsize(os.path.join(d, x)) for d, _, l in os.walk(S) for x in l) // 1024, 'Ko')

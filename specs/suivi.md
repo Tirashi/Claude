@@ -1,5 +1,58 @@
 # Suivi des chantiers (détails)
 
+## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
+- « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
+- v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.
+- v236 : **la fin complète** (`fin.js`, `dehors.js`, messages version 7) : noir, danse des jouets, cadeaux à lancer, départ par la cheminée, traîneau devant la lune, photo et bilan ; une partie quittée pendant la fin est maintenant gardée. Essai à trois : `outils/atelier-noel/fin-reseau.js`.
+- v237 : **le chat vivant** (`chat.js`, messages version 8), dans la pièce seule et la maison : il dort, se promène, réclame, joue, pousse un jouet d'un casier pas plein ; une caresse le rend sage. Essai à deux : `outils/atelier-noel/chat-essai.js`.
+- v241 (25/12) : **tutoriel** en cinq gestes (`tuto.js`, une fois, puis depuis l'accueil) et **commandes** dans une fenêtre des paramètres ([cdc](atelier-noel.md), session 10) ; à essayer.
+- v240 (25/12) : **sept jouets, chat et traîneau refaits** façon KayKit (`modeles-maison.js`), rennes attelés ([cdc](atelier-noel.md), session 9) ; à essayer.
+- v239 (25/12) : **vestiaire refait** : haut et bas séparés, bonnet du pack à la place des miens, 20 pièces du bundle de plus, accessoires maison refaits façon KayKit (`accessoires.js`), messages version 10 ([cdc](atelier-noel.md), session 8) ; à essayer.
+- v238 (25/12) : **le jouet doré** (`or.js`, messages version 9) : un par partie, enfoui dans un tas, douze à réunir dans la vitrine près de la cheminée (`atelier.carnet`, `ors`, transféré). Essai à trois : `outils/atelier-noel/or-essai.js`.
+
+## 24/12 : L'atelier en pagaille, relais (v233)
+- Essai de l'utilisateur entre deux téléphones : partie trouvée, puis « connexion directe impossible ». Relais chiffré par Supabase quand le direct échoue ([cdc](atelier-noel.md), « Le relais »). À réessayer avec les deux mêmes téléphones.
+
+## 24/12 : L'atelier en pagaille, tout appareil à plusieurs (v232)
+- Demande : « n'importe quel device puisse héberger ou rejoindre une partie ». Multijoueur ouvert sur téléphone, code envoyé par un lien, écran gardé allumé, et relève quand l'hôte disparaît ([cdc](atelier-noel.md)). Essais à trois (deux téléphones et un PC imités) : l'hôte ferme, dort 17 s puis revient, ou quitte le salon ; rien de perdu. À essayer pour de vrai en Wi-Fi puis en 4G.
+
+## 24/12 : L'atelier en pagaille, portes (v231)
+- Retour d'essai sur le Pixel 9a (« ça marche super bien ») : pancartes à moitié dans le linteau (reclouées devant), montants qui clignotaient (poteaux et linteau pile au même plan que le bout du mur : planche d'habillage, linteau descendu de 3 cm), tentures de l'atelier décollées du mur. Recherche des faces superposées passée sur les quatre pièces et sur la pièce seule.
+
+## 24/12 : L'atelier en pagaille, essai sur téléphone
+[Essai](https://claude.ai/artifact/TWnCPEr4fW33pCXEuGWcYk) du même jeu au tactile, en paysage, avec image allégée et mesures : fluide (60 images par seconde sur le Pixel 9a) et agréable, textes réduits, puis **passé dans le jeu** (v230, chargé seulement sur un écran tactile). Détails : [cahier des charges](atelier-noel.md).
+
+## 24/12 : L'atelier en pagaille, session 4 : vestiaire du bundle, père Noël en pyjama, jouets cassés, fêtes
+Cinq demandes de l'utilisateur programmées (v229) : têtes et tenues du bundle au vestiaire, 8 affaires du père Noël à retrouver, jouets cassés à faire réparer, son de casier complet, fête d'une étagère complète. Détails : [cahier des charges](atelier-noel.md). À essayer.
+
+## 24/12 : L'atelier en pagaille, session 3 : le décor KayKit dans le jeu
+Maquette validée puis passée dans `atelier-noel/` (v228), maison et pièce seule ; étiquette et jaquette refaites. Détails : [cahier des charges](atelier-noel.md). À essayer.
+
+## 24/12 : L'atelier en pagaille, maquette du décor KayKit
+[Maquette](https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP) de l'atelier et de la cuisine, avant / après : d'abord avec les packs gratuits (« beaucoup mieux »), puis, l'utilisateur ayant acheté le bundle The Complete KayKit, avec étagères, fenêtres, poutres, cheminée, lutins, père Noël et 18 personnages, dans les quatre pièces (atelier, cuisine, port, garage) ; feu de cheminée refait (bûches, flammes, braises, étincelles) ; à juger. Détails : [cahier des charges](atelier-noel.md).
+
+## 24/12 : L'atelier en pagaille, session 2 : menus, vestiaire, gestes
+Maquette du vestiaire validée puis programmée dans `atelier-noel/` (v227) : première page Solo, Multijoueur, Vestiaire, Paramètres, Retour ; salon avec les vrais lutins ; tenue et prénom gardés et envoyés aux autres ; décor en plus et chat dans la pièce seule ; gestes du pack KayKit Character Animations 1.1 (pris par l'API d'itch.io). Détails, touches et ce qui n'est pas vérifié : [cahier des charges](atelier-noel.md). À essayer.
+
+## 24/12 : L'atelier en pagaille, maquette du vestiaire et des menus
+Personnages KayKit retenus. Maquette jouable des nouveaux menus (Solo, Multijoueur, Vestiaire, Paramètres, Retour) et du vestiaire à miroir, puis cinq tenues tirées des autres corps du pack ([artefact](https://claude.ai/artifact/CX3s4eoEDoAhPb469TG5iz)), à juger ; détail dans [`atelier-noel.md`](atelier-noel.md).
+
+## 24/12 : L'atelier en pagaille, maquette de la fin
+Maquette jouable (décor de l'atelier, chat, jouet doré, fin complète, trois styles de personnages à comparer ; [artefact](https://claude.ai/artifact/Pz79rCzK4oyP1gKTUyxeyy)), à juger ; détail dans [`atelier-noel.md`](atelier-noel.md).
+
+## 24/12 : L'atelier en pagaille, le jeu (session 1)
+Essai à deux confirmé par l'utilisateur sur deux PC différents. La maquette est devenue le jeu dans `atelier-noel/` (l'ancienne adresse y renvoie) : parties gardées, écran titre, réglages, équipe en pause, accueil (démo, disquette), transfert, tests ; cache v226.
+
+## 23/12 : L'atelier en pagaille
+Jeux de rangement regardés sur Steam (le thème de l'atelier de Noël y est déjà pris au moins cinq fois), packs Kenney CC0 trouvés, maquette 1 jouable à trois règles ; détail dans [`atelier-noel.md`](atelier-noel.md). Itch.io bloque maintenant `itch.py` (vérification de navigateur) : passer par OpenGameArt ou un zip.
+
+Décisions du 23/12 : trois modes gardés, tout ouvert dès le début, seuls les pouvoirs progressent (arrivée, puis recharge plus courte en trois paliers) ; appliqué à la maquette. Nom gardé. Hotte petite au départ, agrandie par paliers, un jouet = une place. Puis essai à deux joueurs dans la maquette (`reseau.js`).
+2e passe : murs, train et affichettes corrigés, maison de 4 pièces et 96 sortes (11 packs Kenney de plus), rendu et calcul allégés ; 169 images/s sur le PC de l'utilisateur ; marche un peu plus rapide.
+
+## 23/12 : Bonshommes de neige
+Maquette jouable à trois décors, B Village choisie, puis jeu dans `bonhommes-de-neige/` (scène gardée, sons, menu, faire fondre), sur l'accueil en disquette, transfert `LUDO1-`, tests ; cache v222. Puis (v225) onze secrets qui donnent des décors à poser, album illustré avec devinettes, neuf tenues, bouton Photo, chien qui rapporte et bonshommes qui se vengent.
+Puis maquette 2 (heure réelle, Père Noël, surprises), nuit **A Lune** choisie, et programmation des huit idées validées d'un coup (ciel, Père Noël et cadeaux, surprises au hasard, météo, garde-robe, album) ; cache v223, sur main. Puis lot « géants et boules lancées » (cache v224).
+
 ## 09/12 : Mon journal, lot 1
 Annuler / refaire pour tout, tailles et pointes (stylo, crayon, feutre), sommaire en vignettes, date du jour, page en image (PNG), tourner la page en glissant ; lots 2 (maquette) et 3 notés dans [`journal.md`](journal.md) ; cache v203.
 
@@ -8,6 +61,18 @@ Bug de la page ajoutée qui recopiait le texte corrigé (`DOMPG`), revue du code
 
 ## 06/12 : Mon journal
 Maquette 3 (packs itch.io) : le pixel pour le décor est refusé, textures dessinées retenues, mode expert gardé. Programmé dans `journal/` : étagère (tranches ajustées), couverture, pages (papiers, polices, mise en forme, Markdown, texte déplaçable, dessin vectoriel), atelier de tampons rognés, pose / rotation / taille, page qui tourne ; fiche, objet d'étagère, icône, jaquette, polices dans `polices/`, crédits, `sw.js` v200. Voir [`specs/journal.md`](journal.md).
+## 04/12 : Ruines et Artéfacts (ex-Temples, jeu façon Zelda ; nom validé le 04/12, dossier `temples/` gardé)
+Demande de l'utilisateur : donjons et temples avec énigmes et combats, **vrais packs d'assets**, plusieurs temples, objets qui ouvrent des passages, héros à 4 directions. Maquettes 1 à 4 refusées (dessin par le code ; comshadow + Tiny Swords ; vryell ; KayKit 3D trop lent ; Tiny Tileset + Pixel Crawler), **maquette 5** (LPC + Dungeon Crawl) « bonne direction », **maquette 6** (packs Medieval Dungeon et Sewer de la bibliothèque de l'utilisateur) « mieux ». **Session 1** : `temples/` (la Crypte : A vestibule avec clé, B gardes avec porte verrouillée, D boomerang, C fossé et levier, F grande clé, E gardien) ; moteur de salles en données, sauvegarde `temples.partie`, fiche, étiquette, crédits (LPC à compléter calque par calque avec `CREDITS.csv`). Pas d'artefact du jeu encore (accord à demander). Reste : essai sur le téléphone, nom, monde extérieur, temples 2 et 3 (arc, bombes, grappin), sons.
+
+*Menus (04/12, retours : « finir la démo, soigner tout le menuing »)* : écran titre sur le vestibule animé (logo en Cinzel, CONTINUER avec la salle, les cœurs et le temps, confirmation avant d'effacer une partie), COMMENT JOUER (aussi depuis la pause), pause avec statistiques et sauvegarde, écran de mort et de fin avec statistiques (salles, cœurs, temps, chutes), pause automatique quand l'onglet est caché. Testés par Playwright : porte verrouillée, coffres du boomerang et de la grande clé, mort et réessai, fin. Artefact : `outils/temples-artefact.py` (images en base64) ; polices dans `polices/temples.css`. Reste : sons et musique, monde extérieur, temples 2 et 3.
+
+*Commandes tactiles (07/12, retour : « les boutons ont des limites, on place mal ses doigts »)* : le bas de l'écran devient deux grandes zones ; à gauche la croix Kenney se pose sous le pouce et le suit s'il s'éloigne (plus de cible à viser), à droite toucher n'importe où frappe ; l'épée se tourne seule vers le monstre à moins de 78 px, un second coup demandé pendant le premier est gardé 0,25 s, vibration à chaque coup donné ou reçu ; le bouton du boomerang (84 px) n'apparaît qu'avec l'objet. Si ça ne suffit pas : épée automatique ou déplacement au toucher.
+
+*3e série (05/12)* : pots cassables (`pots: [[col, lig]]` dans `donnees.js`, solides tant qu'ils sont entiers, cassés mémorisés dans la salle, 40 % de cœur), étoiles d'étourdissement retirées à la mort de l'ennemi.
+
+*2e série (05/12)* : clé ancienne du pack (Medieval Dungeon, planche B-05, teintée en or pour la grande clé), portes de la planche B-04 (porte de bois fermée, porte à serrure, porte du gardien à anneaux ; trous remplis en sombre par script), arches ouvertes de B-01, lueur douce et lente sur la serrure à la place du cadenas jaune, décors de B-03 (toiles, os, sang, pots, braziers, ruines) par salle (`deco` dans `donnees.js`), coffres de plusieurs styles.
+
+*Retours du 05/12* : bouton boomerang caché tant qu'on n'a pas l'objet (icône au lieu du texte), manette Kenney Mobile Controls (CC0) à la place de la croix, ennemis replacés hors du décor et à plus de 190 px du héros à l'arrivée (réveil après 1,1 s), portes refaites (ouverte = passage sombre avec le sol, fermée = grille, verrouillée = grille à serrure et cadenas doré qui palpite), murs du haut refaits avec les torches du pack, clés et boomerang en icônes dans le HUD.
 
 ## 28/11 : Nurikabe et Code secret
 *Fin de journée (28/11)* : idées de jeux de société, de cartes et de tactique rangées dans `IDEES.md` (Onitama, Duel de cités, Star Realms, Conquête hexagonale à programmer…) ; couleurs du Code secret revues (rouge, jaune, vert, bleu, violet, blanc nacré, plus faciles à distinguer ; le turquoise et l'orange sont partis). Choisis le 28/11 dans une liste de jeux de réflexion et de stratégie : maquette [quatre jeux](https://claude.ai/artifact/C42vKAzCfwk77Rb1LanWb2) (Nurikabe, Code secret, Hnefatafl, Conquête), retours : Hnefatafl abandonné (« pas fun »), Conquête validée (à programmer), Code secret en deux niveaux, Nurikabe en carte illustrée ([maquette](https://claude.ai/artifact/Ezd5CSNbvSxKKkkDKsQ96z), pack LPC refusé puis Cartography Pack de Kenney). Programmés le 28/11 : `nurikabe/` (banque de 184 grilles à solution unique, 4 tailles, défi du jour, deux styles × trois thèmes) et `code-secret/` (deux niveaux, code du jour, deux styles × trois thèmes) ; accueil (fiches, icônes `isle` et `gem`, journal), classements (`SYNC` 32), transfert `LUDO1-`, `sw.js` v137, tests (`outils/logique.js`, `fumee.js`), étiquettes. Reste : essai sur le téléphone, artefacts à créer (accord de l'utilisateur), Conquête hexagonale. Cahiers des charges : [nurikabe](nurikabe.md), [code secret](code-secret.md).
@@ -508,3 +573,10 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - Maquette 21 validée (« c'est mieux, on peut passer au jeu »). Choix de l'utilisateur : **jeu propre dans son dossier** (`orbital/`) plutôt qu'une maquette 22 empilée, et découpage en six lots (1 socle + ascenseur ; 2 recherche et palier 2 ; 3 port et contrats ; 4 paliers 3–4 ; 5 paliers 5–6 ; 6 tutoriel, équilibrage, sons).
 - Lot 1 : sources de la maquette 20 copiées dans `orbital/js/` (sans `chasse.js`), chargées par `charge.js` sans build ; site de lancement → **ascenseur orbital** 23 × 23 sur le cap est (modèle Blender, quatre quais), phase 1 « Fondations » (400 béton, 200 plaques, 100 engrenages), phases 2 à 6 annoncées ; **engrenage** (assembleuse I) ; **concurrent** (facile 9 h, moyen 7 h, difficile 5 h 30, choisi à l'accueil du tutoriel ; jauge dans le bandeau, écart à chaque phase, médaille à la fin) ; mini-carte dès le départ ; plus de canon, de munitions, d'attaques ni de lancement ; tutoriel en 7 étapes (plus de centrale à bois : 4 éoliennes) ; fiche, icône, étiquette et jaquette faites avec le jeu, `sw.js` v214 (v215 après la fusion avec main).
 
+## 19/11 — Archipel (branche rapatriée sur main le 23/12)
+- **19/11 — Archipel, maquettes 1 à 3** : jeu de colons en hexagones ; maquette 1 (bois, pixel 16 bits, encre), maquette 2 (diorama KayKit, carte vivante) refusée, maquette 3 en pixel de Terres franches, **direction A (hexagones nets) validée** ; décisions et règles de la version 1 ([cdc](archipel.md)).
+
+## 26/12 — Essai : un personnage 3D fait par script
+- Point de départ : un post qui conseille 8 dépôts pour faire des personnages avec Claude. Retenu : **Blender 5.3** (`python3.13 -m venv` puis `pip install bpy==5.3.1`, sans écran) et la méthode des Blender Skills (EL4CTEO, MIT ; lus, rien de copié). Écartés : three.quarks (demande Three.js r182, on est en r128), Camera Shakify (vidéo seulement).
+- `outils/essai-personnage/allumeur.py <dossier> trois,dos,tete 1080 32` : pièces en anneaux, un seul maillage de 10 000 triangles pesé sur 25 os, pose par cinématique inverse, rendu Cycles. Image fixe acceptée (« Animer le personnage »).
+- `animer.py <dossier> 1024` : couleurs et ombres de creux cuites dans une texture (Cycles, 25 s), trois mouvements calculés image par image (repos 4 s, marche de 32 images à 0,679 m/s, embraser 3,4 s) avec pieds et perche posés par cinématique inverse et lanterne en pendule amorti, export `allumeur.glb` (1 Mo, 4 matières). `node fabriquer-page.js` fabrique `maquettes/personnage-allumeur.html` ([artefact](https://claude.ai/artifact/D5D76BgkUbMvSVnVdA1S8G)) : rue de nuit, réverbères qui s'allument à l'embrasement, ralenti, squelette, fil de fer, images par seconde. Leçon : sur un modèle léger, l'usure des arêtes (« Pointiness ») déborde sur toute la pièce, resserrer son seuil avant de cuire. À essayer sur le téléphone.

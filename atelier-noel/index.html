@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L'atelier en pagaille</title>
+<meta name="claude:search" content="Jeu en 3D à la première personne, sur ordinateur et sur téléphone : l'atelier du père Noël est sens dessus dessous et le joueur range des centaines de jouets dans les bons casiers. Trois modes de jeu : la hotte, les jouets remontés qui s'enfuient, et haut comme un jouet. Ambiance chaude de chalet la nuit. Jeu de rangement façon Librarian: Tidy Up the Arcane Library.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:'Baloo 2';font-weight:400 800;font-display:swap;src:url(../polices/baloo2.woff2) format('woff2')}
+:root{color-scheme:dark;--sapin:#12352b;--creme:#fff2da;--rouge:#c93a2b;--or:#f6bd4b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#1a100c;color:var(--creme);font:500 16px/1.4 'Baloo 2',system-ui,sans-serif}
+canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+.ecran{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;padding:clamp(16px,4vw,56px);background:linear-gradient(transparent 0,#140b08e0 62%)}
+[hidden]{display:none!important}
+.ecran>p{margin:12px 0 22px;font-size:18px;max-width:58ch;text-shadow:0 1px 3px #000}
+.choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mode{display:flex;flex-direction:column;text-align:left;padding:18px 20px 16px;border-radius:14px;color:#2a1610;background:var(--creme)}
+.mode div{display:flex;gap:8px;margin-top:12px}.mode button{flex:1;min-height:44px;border:0;border-radius:10px;font-weight:700;background:#2a1610;color:var(--creme)}.mode button:hover{filter:brightness(1.25)}.mode .neuf{background:none;color:inherit;box-shadow:inset 0 0 0 2px}
+.choix b{font-size:24px;font-weight:800;line-height:1.1}.choix span{margin:6px 0 14px;font-size:15.5px;line-height:1.35}
+.choix i{margin-top:auto;font-style:normal;font-weight:700}
+#tailles{display:flex;gap:4px;flex-wrap:wrap;align-self:flex-start;margin:0 0 14px;padding:4px;border-radius:12px;background:#140b08c0}
+#tailles button{border:0;border-radius:9px;padding:8px 16px;background:none;font-weight:700}#tailles .sel{background:var(--or);color:#2a1610}
+#equipe{position:absolute;right:22px;top:66px;display:flex;gap:6px;align-items:center;font-size:14px}#equipe i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #0005}#equipe b{letter-spacing:.08em}
+#hud{position:fixed;inset:0;pointer-events:none;font-weight:600;text-shadow:0 1px 3px #000a}
+#mire{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;transition:transform .1s}
+#mire.oui{transform:scale(2);background:var(--or)}
+#quoi{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);text-align:center;font-size:17px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000a,0 0 14px #0008} #quoi:not(:empty){background:#1a0f0a99;border-radius:10px;padding:3px 12px 5px}
+#quoi small{display:block;font-size:14px;opacity:.85}
+#rayons{position:absolute;left:20px;top:16px;width:230px;padding:10px 14px 5px;border-radius:12px;background:#140b0899}
+#rayons div{display:grid;grid-template-columns:1fr auto;font-size:15px;margin-bottom:7px}
+#rayons u{grid-column:1/3;height:6px;border-radius:3px;background:#0008;overflow:hidden}
+#rayons u i{display:block;height:100%;background:var(--or);transition:width .3s}
+#rayons .quete{color:var(--or);font-size:14px;margin-bottom:4px}#rayons .poche{color:var(--creme)}
+#hotte div.casse::after{content:'!';position:absolute;right:-4px;top:-6px;width:19px;height:19px;border-radius:50%;background:#c9302a;color:#fff;font-size:14px;line-height:19px;text-align:center}
+#rayons .autre{opacity:.75;font-size:14px;margin-bottom:5px}#rayons .autre u{height:3px}
+#mesure{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;white-space:nowrap;padding:2px 10px;border-radius:8px;background:#140b08c0}
+#total{position:absolute;right:22px;top:12px;text-align:right;font-size:34px;font-weight:800;line-height:1}
+#total small{display:block;font-size:15px;font-weight:600;margin-top:4px}
+#hotte{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:flex-end}
+#hotte div{position:relative;width:58px;height:58px;border-radius:12px;background:#140b08b0}
+#hotte div.sel{background:var(--creme);transform:translateY(-8px)}
+#hotte div.vide{background:#140b0860;box-shadow:inset 0 0 0 2px #fff2da38}#hotte.serre{gap:4px;flex-wrap:wrap;justify-content:center;width:364px}#place.haut{bottom:114px}#hotte.serre div{width:42px;height:42px;border-radius:9px}
+#hotte canvas{width:100%;height:100%}
+#place{padding:1px 12px;border-radius:9px;background:#140b0899;position:absolute;left:50%;bottom:92px;transform:translateX(-50%);font-size:15px;white-space:nowrap}
+#pouv{position:absolute;left:20px;bottom:18px;display:grid;gap:6px;font-size:15px}
+#pouv div{display:flex;gap:8px;align-items:center;justify-self:start;padding:4px 12px 4px 5px;border-radius:9px;background:#140b0899;color:#fff2daa8}#pouv div.ok{background:var(--sapin);color:var(--creme)}#pouv i{display:flex;gap:3px}#pouv u{width:7px;height:7px;border-radius:50%;background:#fff2da40}#pouv u.on{background:#ffd36b}
+kbd{font:700 14px 'Baloo 2',sans-serif;background:var(--creme);color:#2a1610;border-radius:6px;padding:2px 8px;text-shadow:none;white-space:nowrap}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(22px,3vw,34px);font-weight:800;text-align:center;opacity:0;transition:opacity .25s;width:clamp(300px,100vw - 560px,760px);line-height:1.15}
+#msg.vu{opacity:1}
+.boite{margin:auto;width:min(520px,100%);background:var(--sapin);border-radius:18px;padding:26px 28px}
+.boite h2{margin:0 0 10px;font-size:34px;line-height:1.05;font-weight:800}
+.boite button{display:block;width:100%;min-height:46px;margin-top:10px;border:0;border-radius:10px;background:#ffffff1c;font-weight:700;font-size:17px}
+.boite button:first-of-type{background:var(--or);color:#2a1610}
+.boite label{display:grid;grid-template-columns:190px 1fr;align-items:center;margin-top:10px}.boite input{width:100%;accent-color:var(--or);height:30px}.boite [type=checkbox]{width:24px}.boite select{font:inherit;padding:6px 10px;border:0;border-radius:9px;background:var(--creme);color:#2a1610}
+#p-equipe p{margin:4px 0}#p-equipe div{display:flex;gap:10px;align-items:center;min-height:40px}#p-equipe i{width:14px;height:14px;border-radius:50%}#p-equipe b{letter-spacing:.1em;color:var(--or)}#p-equipe span{flex:1}#p-equipe button{width:auto;min-height:34px;margin:0;padding:2px 14px;background:#ffffff1c;color:inherit;font-size:15px}
+#pause,#fin,#reglages{background:#140b08a0}
+#charge{position:fixed;inset:0;display:grid;place-content:center;background:#1a100c;font-size:20px;text-align:center}
+@media(max-width:820px){.choix{grid-template-columns:1fr}}
+
+/* menus : tout est fait des étiquettes de casier du jeu, crème, et dorées quand elles sont choisies */
+#titre{padding:0;background:none;overflow:hidden}
+#titre::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#140b08e6 0,#140b08a6 32%,transparent 60%);pointer-events:none}
+#titre[data-p=solo]::before{background:linear-gradient(#140b0880,transparent 30%,#140b08e6 78%)}
+.page{position:absolute;inset:0;padding:clamp(20px,5vh,56px) clamp(20px,5vw,80px);display:flex;flex-direction:column}
+.page h1,.page h2{margin:0;padding:0;font-weight:800;line-height:.95;text-shadow:0 3px 0 #0006}.page h1{font-size:clamp(44px,6vw,84px);max-width:8ch}.page h2{font-size:clamp(34px,4vw,54px)}
+.et{position:relative;display:block;border:0;border-radius:10px;padding:11px 22px 10px;background:var(--creme);color:#2a1610;font-weight:800;font-size:22px;line-height:1.15;text-align:left;text-decoration:none;box-shadow:inset 0 0 0 3px #7d4526,0 4px 0 #0005;transition:transform .12s,background .12s}
+.et small{display:block;font-weight:600;font-size:15px;line-height:1.3}.et:hover,.et:focus-visible{background:var(--or);transform:translateX(8px)}.et.or{background:var(--or)}.et.or:hover{filter:brightness(1.08)}.et.sobre{background:#140b08b0;color:var(--creme);box-shadow:inset 0 0 0 2px #fff2da66}.et.sobre:hover,.et.sobre:focus-visible{background:var(--creme);color:#2a1610}
+.liste{display:grid;gap:11px;width:min(340px,100%);margin:auto 0}.liste{margin:auto 0 auto}.liste .sobre{margin-top:8px;justify-self:start;font-size:18px;padding:8px 18px}
+[data-page=multi]>div,[data-page=salon]>div{width:min(440px,100%);margin:auto 0;display:grid;gap:14px}.page p{margin:0;text-shadow:0 1px 3px #000}
+#f-code{display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px 16px 16px;border-radius:12px;background:#140b08b0;box-shadow:inset 0 0 0 2px #fff2da40}#f-code label{grid-column:1/3;font-weight:800;font-size:20px;line-height:1.1}#f-code .et{font-size:19px;padding:8px 18px}#f-code .et:hover{transform:none}
+input[type=text],#code,#i-nom{width:100%;min-height:46px;padding:6px 14px;border:0;border-radius:9px;background:var(--creme);color:#2a1610;font:700 20px 'Baloo 2',sans-serif}#code{text-transform:uppercase;letter-spacing:.12em}#net-etat{font-weight:700}#net-etat.err{color:#ffb3a3}#net-etat:empty{display:none}
+#net-code{display:block;font-size:clamp(56px,6.4vw,88px);line-height:.95;letter-spacing:.08em;font-weight:800;color:var(--or);text-shadow:0 4px 0 #0006}#s-lig{display:flex;gap:10px;flex-wrap:wrap}
+#noms{position:absolute;inset:0;pointer-events:none}#noms span{position:absolute;left:0;top:0;padding:1px 13px;border-radius:8px;background:var(--creme);color:#2a1610;font-weight:800;font-size:18px;box-shadow:inset 0 0 0 2px #7d4526}
+[data-page=solo] header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:auto}[data-page=solo] #tailles{margin:0 0 14px}.choix{align-items:stretch}
+.choix .mode{position:relative;padding:16px 18px 16px 112px;border-radius:12px;background:var(--creme);color:#2a1610;box-shadow:inset 0 0 0 3px #7d4526,0 5px 0 #0005}.choix .mode:nth-child(2),.choix .mode:nth-child(3){background:var(--creme);color:#2a1610}
+.mode canvas{position:absolute;left:12px;top:12px;width:92px;height:92px}.mode i{font-size:15px}.mode u{height:9px;margin-top:4px;border-radius:5px;background:#2a161026;overflow:hidden}.mode u s{display:block;height:100%;background:#d08a1c}.mode div{margin-left:-94px}.mode .neuf{font-size:15px}
+#tourner{position:absolute;right:0;top:0;bottom:0;width:56%;cursor:grab;touch-action:none}#tourner:active{cursor:grabbing}#tourner:focus-visible{outline:3px solid var(--or);outline-offset:-6px}
+[data-page=vestiaire]{padding-right:0}#pan{position:relative;display:flex;flex-direction:column;width:min(500px,44vw);height:100%;gap:12px}#pan header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+#onglets{display:flex;flex-wrap:wrap;gap:3px}#onglets button{border:0;border-radius:9px;padding:7px 7px;min-height:42px;background:#ffffff1f;font-weight:700}#onglets button:hover{background:#ffffff3a}#onglets [aria-selected=true]{background:var(--or)!important;color:#2a1610}
+#choix-v{flex:1;overflow:auto;margin:0 -8px;padding:4px 8px;scrollbar-color:#fff2da66 transparent;scrollbar-width:thin}#choix-v p{margin:0 0 10px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:9px;margin-bottom:14px}.tuiles button,.cache{display:grid;justify-items:center;align-content:start;border:0;border-radius:11px;padding:3px 6px 9px;background:#5f3c28;font-weight:700;font-size:15px;line-height:1.15;text-align:center}.tuiles canvas{width:100%;max-width:100px;aspect-ratio:1}.tuiles button:hover{background:#7b4f35}.tuiles [aria-pressed=true]{background:var(--creme)!important;color:#2a1610;box-shadow:0 0 0 3px var(--or)}.cache{background:none;box-shadow:inset 0 0 0 2px #fff2da40;opacity:.85}.cache b{display:grid;place-items:center;height:100px;font-size:58px;opacity:.5}
+fieldset{border:0;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{float:left;width:100%;font-weight:700;margin-bottom:2px;padding:0}.past{width:40px;height:40px;border:0;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px #0003}.past:hover{transform:scale(1.08)}.past[aria-pressed=true]{box-shadow:0 0 0 3px #2a1610,0 0 0 7px var(--or)}
+.seg button{min-height:46px;padding:6px 20px;border:0;border-radius:10px;background:#5f3c28;font-weight:700}.seg button:hover{background:#7b4f35}.seg [aria-pressed=true]{background:var(--or);color:#2a1610}#choix-v label{display:block;font-weight:700}#i-nom{margin:4px 0 6px}
+#pan footer{display:flex;flex-wrap:wrap;gap:9px}#pan footer .et{font-size:18px;padding:9px 18px}#pan footer .et:hover{transform:translateY(-2px)}#b-annuler:disabled{opacity:.45;pointer-events:none}
+#etiq{position:absolute;right:28%;bottom:4vh;transform:translateX(50%);display:grid;justify-items:center;gap:4px;pointer-events:none;text-shadow:0 1px 3px #000}#nom-v{padding:2px 18px;border-radius:9px;background:var(--creme);color:#2a1610;font-weight:800;font-size:22px;text-shadow:none;box-shadow:inset 0 0 0 2px #7d4526}
+#reglages,#pause{background:#140b08c0;padding:20px}#pause .boite,#reglages .boite,#fin .boite{background:#3b2318;box-shadow:inset 0 0 0 3px #7d4526,0 18px 60px #0009}#reglages .boite{width:min(560px,100%)}#commandes{background:#140b08c0;padding:20px;z-index:3}#commandes .boite{width:min(600px,100%);background:#3b2318;box-shadow:inset 0 0 0 3px #7d4526,0 18px 60px #0009}#reglages h3{margin:12px 0 0;font-size:20px;font-weight:800;color:var(--or)}#reglages label{min-height:42px;margin-top:4px;grid-template-columns:170px 1fr}#commandes dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}#commandes dt{text-align:right;font-weight:700}#commandes dd{margin:0}#commandes .doigts dt{color:var(--or)}body:not(.tactile) .doigts,body.tactile .souris{display:none!important}#reglages .bas{display:flex;gap:10px;margin-top:14px}#reglages .bas button{flex:1;margin:0}
+#bulle{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);padding:9px 20px;border-radius:10px;background:var(--creme);color:#2a1610;font-weight:700;opacity:0;pointer-events:none;transition:.2s}#bulle.vu{opacity:1;transform:translate(-50%,0)}#hud.epure>*{display:none}#hud.epure>#msg,#hud.epure>#compte:not([hidden]),#hud.epure>#equipe:not([hidden]),#hud.epure>#mire:not([hidden]){display:flex}#hud.epure>#msg{display:block}body[data-fin]:not([data-fin=cadeaux]) #mire{display:none!important}body[data-fin=dehors] #msg,body[data-fin=photo] #msg{top:7%;width:max-content;padding:4px 20px 6px;border-radius:12px;background:#0b1430b0}body[data-fin=cadeaux] #hud.epure>#quoi{display:block}#compte{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-size:24px;font-weight:800}
+#tuto{display:none;position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(520px,calc(100vw - 40px));padding:14px 22px 16px;border-radius:12px;background:var(--creme);color:#2a1610;box-shadow:inset 0 0 0 3px #7d4526,0 5px 0 #0005;text-shadow:none;text-align:center}body[data-tuto] #tuto{display:block}#tuto b{font-weight:800}#tuto>b{display:block;font-size:26px;line-height:1.15;margin:4px 0 2px}#tuto p{margin:0;font-size:18px;line-height:1.5}#tuto kbd{background:#2a1610;color:var(--creme)}#tuto div{display:flex;gap:7px;justify-content:center}#tuto i{width:26px;height:6px;border-radius:3px;background:#2a161030}#tuto i.la{background:#d08a1c}#tuto i.ok{background:#2c8a57}#tuto u{display:block;height:8px;margin-top:9px;border-radius:4px;background:#2a161026;overflow:hidden}#tuto s{display:block;height:100%;width:0;background:#d08a1c}#tuto.fait s{width:100%!important;background:#2c8a57}
+body[data-tuto] :is(#rayons,#pouv,#total,#place){display:none}body[data-tuto] #msg{top:40%}
+#passer{position:fixed;border:0;border-radius:10px;left:22px;bottom:18px;width:auto;margin:0;padding:6px 16px;min-height:40px;background:#140b08a0;color:var(--creme);font-size:16px;z-index:4}#passer kbd{font:inherit;color:inherit;padding:1px 7px;margin-right:6px;border-radius:6px;background:#ffffff26}body:not([data-etat=jeu]) #passer{display:none}
+#fin .boite{width:min(960px,100%);display:grid;grid-template-columns:1.35fr 1fr;gap:26px;align-items:center}#photo{width:100%;border-radius:4px;transform:rotate(-1.5deg);box-shadow:0 10px 30px #0008}#fin h2{margin:0 0 8px}#bilan{margin:0 0 14px;padding:0 0 0 20px;font-size:17px;line-height:1.35}#bilan li{margin:5px 0}#bilan li::marker{color:var(--or);content:'★ '}@media(max-width:640px){#fin .boite{grid-template-columns:1fr}}#voile{position:fixed;inset:0;background:#0d0705;opacity:0;pointer-events:none;transition:opacity .18s}
+@media(max-height:760px){.page h1{font-size:54px}.liste{gap:8px}.liste .et{font-size:20px;padding:8px 20px 7px}.choix span{font-size:14.5px;line-height:1.25}}
+@media(max-width:820px){.page{overflow:auto}[data-page=vestiaire]{padding:16px;justify-content:flex-end}#pan{width:100%;height:58%;background:#140b08d0;margin:0 -16px -16px;padding:12px 16px;width:calc(100% + 32px)}#tourner{width:100%;bottom:58%}#etiq{display:none}#titre::before{background:#140b0880!important}.choix{grid-template-columns:1fr}#reglages .boite{display:block}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+a.et:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+</style>
+<script>
+/* téléphone ou tablette (le doigt, sans souris) : commandes tactiles et image allégée ; ?tactile pour l'essayer sur ordinateur */
+window.TACTILE = matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]tactile\b/.test(location.search);
+if (window.TACTILE) document.write('<link rel="stylesheet" href="tactile.css">');
+</script>
+</head>
+<body>
+<script>if (window.TACTILE) document.body.className = 'tactile';</script>
+<canvas id="vue"></canvas>
+<div id="hud" hidden>
+  <div id="rayons"></div><div id="total"></div><div id="equipe" hidden></div><div id="msg"></div><div id="compte" hidden></div>
+  <div id="mire"></div><div id="quoi"></div><div id="place"></div><div id="hotte"></div><div id="pouv"></div><div id="tuto"></div><div id="mesure" hidden></div>
+</div>
+<section class="ecran" id="titre" data-p="accueil" hidden>
+  <div id="noms" hidden></div>
+  <div class="page" data-page="accueil">
+    <h1>L'atelier en pagaille</h1>
+    <div class="liste" role="group" aria-label="Menu principal">
+      <button class="et or" id="b-reprise" hidden></button>
+      <button class="et" data-va="solo" data-premier>Solo</button>
+      <button class="et" data-va="multi">Multijoueur</button>
+      <button class="et" data-va="vestiaire">Vestiaire</button>
+      <button class="et" id="b-tuto">Tutoriel</button>
+      <button class="et" id="b-param">Paramètres</button>
+      <a class="et sobre ludo-retour" href="../index.html">Retour à la Ludothèque</a>
+    </div>
+  </div>
+  <div class="page" data-page="solo" hidden>
+    <header><button class="et sobre" data-recule>Retour</button><h2 id="t-solo">Jouer seul</h2></header>
+    <div id="tailles"><button id="t-1">Une pièce, 24 sortes</button><button id="t-4">La maison : 4 pièces, 96 sortes</button></div>
+    <div class="choix" id="choix"></div>
+  </div>
+  <div class="page" data-page="multi" hidden><div>
+    <h2>Multijoueur</h2>
+    <p>Jusqu'à quatre lutins dans le même atelier, chacun sur son ordinateur ou son téléphone. Si celui qui a créé la partie s'en va, un autre la garde.</p>
+    <button class="et" id="b-heberger" data-premier>Créer une partie<small>Tu reçois un code à donner à tes amis</small></button>
+    <form id="f-code"><label for="code">Rejoindre un ami</label><input id="code" maxlength="7" placeholder="Son code" autocomplete="off" spellcheck="false"><button class="et" id="b-rejoindre">Rejoindre</button></form>
+    <p id="net-etat" role="status"></p>
+    <button class="et sobre" data-recule style="justify-self:start">Retour</button>
+  </div></div>
+  <div class="page" data-page="salon" hidden><div>
+    <p id="s-qui" style="font-size:20px;font-weight:700"></p>
+    <b id="net-code"></b>
+    <p id="s-etat" role="status"></p>
+    <button class="et or" id="b-choisir" data-va="solo" data-premier>Choisir le jeu</button>
+    <div id="s-lig"><button class="et sobre" id="b-copier">Copier le code</button><button class="et sobre" data-va="vestiaire">Vestiaire</button><button class="et sobre" id="b-quitter">Quitter</button></div>
+  </div></div>
+  <div class="page" data-page="vestiaire" hidden>
+    <div id="tourner" tabindex="0" role="slider" aria-label="Tourner le lutin" aria-valuenow="0"></div>
+    <div id="pan">
+      <header><h2>Vestiaire</h2></header>
+      <div id="onglets" role="tablist"></div>
+      <div id="choix-v"></div>
+      <footer><button class="et or" data-recule>C'est moi !</button><button class="et sobre" id="b-hasard">Au hasard</button><button class="et sobre" id="b-annuler">Annuler</button></footer>
+    </div>
+    <div id="etiq"><span id="nom-v"></span>Glisse pour le faire tourner</div>
+  </div>
+</section>
+<section class="ecran" id="pause" hidden><div class="boite">
+  <h2>Pause</h2>
+  <button id="b-reprendre">Reprendre</button>
+  <div id="p-equipe" hidden></div>
+  <button id="b-reglages2">Paramètres</button>
+  <button id="b-menu">Garder et revenir au menu</button>
+</div></section>
+<section class="ecran" id="reglages" hidden><div class="boite">
+  <h2>Paramètres</h2>
+  <div>
+    <h3>Son</h3>
+    <label for="v-son">Bruitages<input id="v-son" type="range" min="0" max="1" step=".05"></label>
+    <label for="v-mus">Musique<input id="v-mus" type="range" min="0" max="1" step=".05"></label>
+    <h3>Souris et vue</h3>
+    <label for="v-sou">Vitesse de la souris<input id="v-sou" type="range" min=".3" max="2.5" step=".1"></label>
+    <label for="v-champ">Champ de vision<input id="v-champ" type="range" min="60" max="95" step="1"></label>
+    <label for="v-bal">Balancement<input id="v-bal" type="checkbox"></label>
+    <h3>Image</h3>
+    <label for="v-qual">Qualité<select id="v-qual"><option value="auto">Automatique</option><option value="haute">Toujours haute</option><option value="basse">Légère, sans ombres</option></select></label>
+  </div>
+  <div class="bas"><button id="b-ok">Fermer</button><button id="b-cmd">Commandes</button><button id="b-plein">Plein écran</button></div>
+</div></section>
+<section class="ecran" id="commandes" hidden><div class="boite">
+  <h2>Commandes</h2>
+  <dl class="souris"><dt><kbd>Z Q S D</kbd></dt><dd>se déplacer</dd><dt><kbd>Souris</kbd></dt><dd>regarder</dd><dt><kbd>Clic</kbd></dt><dd>prendre, ranger (maintenu : plusieurs)</dd><dt><kbd>Clic droit</kbd></dt><dd>lancer</dd><dt><kbd>Molette</kbd></dt><dd>choisir le jouet</dd><dt><kbd>1 2 3</kbd></dt><dd>coups de main magiques</dd><dt><kbd>Maj</kbd></dt><dd>courir ; marcher sans bruit avec les jouets remontés</dd><dt><kbd>Espace</kbd></dt><dd>sauter ; grimper en Haut comme un jouet</dd><dt><kbd>C</kbd></dt><dd>faire coucou</dd><dt><kbd>X V B</kbd></dt><dd>s’asseoir, s’allonger, pompes</dd><dt><kbd>Échap</kbd></dt><dd>pause, retour</dd></dl>
+  <dl class="doigts"><dt>Pouce gauche</dt><dd>glisser pour marcher, plus loin pour courir</dd><dt>Pouce droit</dt><dd>glisser pour regarder</dd><dt>Toucher un jouet</dt><dd>le prendre</dd><dt>Toucher un casier</dt><dd>y ranger ses jouets</dd><dt>Doigt posé</dt><dd>en prendre ou en ranger plusieurs</dd><dt>Toucher la hotte</dt><dd>choisir le jouet</dd><dt>Lancer</dt><dd>envoyer le jouet devant toi</dd><dt>Sauter</dt><dd>sauter ; grimper en Haut comme un jouet</dd><dt>Ronds verts</dt><dd>coups de main magiques</dd></dl>
+  <button id="b-cmd-ok">Fermer</button>
+</div></section>
+<button id="passer" hidden><kbd>Entrée</kbd> Passer</button>
+<section class="ecran" id="fin" hidden><div class="boite">
+  <canvas id="photo" width="1000" height="700" role="img" aria-label="Photo d’équipe devant le chalet"></canvas>
+  <div><h2>Joyeux Noël !</h2><ul id="bilan"></ul>
+  <button id="b-fin">Revenir au menu</button><button id="b-photo">Garder la photo</button></div>
+</div></section>
+<div id="bulle" role="status"></div><div id="voile"></div>
+<div id="charge">On ouvre l'atelier…</div>
+<script src="../lib/three.min.js"></script>
+<script src="charge.js"></script>
+<script src="accessoires.js"></script>
+<script src="modeles-maison.js"></script>
+<script src="jouets.js"></script>
+<script src="sons.js"></script>
+<script src="coque.js"></script>
+<script src="figurants.js"></script>
+<script src="feu.js"></script>
+<script src="meubles.js"></script>
+<script src="decor.js"></script>
+<script src="decor-plus.js"></script>
+<script src="sauvegarde.js"></script>
+<script src="lutin.js"></script>
+<script src="coin.js"></script>
+<script src="jeu.js"></script>
+<script src="dehors.js"></script>
+<script src="fin.js"></script>
+<script src="quetes.js"></script>
+<script src="chat.js"></script>
+<script src="or.js"></script>
+<script src="tuto.js"></script>
+<script src="menus.js"></script>
+<script src="reseau.js"></script>
+<script>if (window.TACTILE) document.write('<script src="tactile.js"></' + 'script>');</script>
+<script>
+/* Ludothèque : mode hors connexion. Le retour à la Ludothèque est dans les menus du jeu. */
+(function () {
+  try {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+      navigator.serviceWorker.register("../sw.js").catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
