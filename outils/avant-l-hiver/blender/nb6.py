@@ -4751,8 +4751,8 @@ def n_tourlog_bloc():
     cyl(.42, P - yt + .03, 0, yt, 0, C, 28, 0, 'fut'); cyl(.56, .1, 0, yt, 0, N, 28, .01, 'embase')
     for h in (.75, 1.5, 2.25): tore(.43, .03, 0, yt + h, 0, 'lumBleu', 32, 5, 'anneauF')
     for s in (-1, 1):
-        for q in (-.2, .2): box(.06, P - yf - .3, .1, q, yf, s * .46, N, 0, 'railE')
-        box(.05, 2.5, .2, s * .42, yt + .2, 0, N, .01, 'fondJ')
+        for q in (-.2, .2): box(.06, P - yf - .19, .1, q, yf, s * .46, N, 0, 'railE')
+        box(.05, 2.6, .2, s * .42, yt + .2, 0, N, .01, 'fondJ')
     v = vide('JaugeT', 0, yt + .25, 0); lot([box(.03, 2.4, .1, s * .45, yt + .25, 0, 'jaugeV', 0, 'barreJ') for s in (-1, 1)], v, 'jauge')
     # C. élévateurs : chariot sur les rails, deux bras de fourche ; conteneurs (même forme que celui du cargo)
     for n, s in enumerate((-1, 1)):
@@ -4762,14 +4762,74 @@ def n_tourlog_bloc():
     # D. tête : petite plateforme, bras d'amarrage tenus par un hauban, poste de contrôle, antenne
     cyl(.72, .1, 0, P, 0, N, 32, .01, 'plateforme'); cyl(.45, .24, 0, P - .24, 0, N, 28, 0, 'coupelle', r2=.68); tore(.71, .03, 0, P + .1, 0, 'lumBleu', 40, 5, 'bordP')
     for s in (-1, 1):
-        box(.2, .16, 1.0, 0, P - .24, s * 1.1, N, .02, 'brasA'); box(.3, .1, .3, 0, P - .34, s * dz, 'orange', .02, 'teteA'); box(.12, .1, .12, 0, P - .44, s * dz, N, 0, 'pinceA'); [box(.04, .12, .2, q, P - .46, s * dz, N, 0, 'machoireA') for q in (-.11, .11)]
+        box(.2, .16, 1.25, 0, P - .24, s * .975, N, .02, 'brasA'); box(.3, .1, .3, 0, P - .34, s * dz, 'orange', .02, 'teteA'); box(.12, .1, .12, 0, P - .44, s * dz, N, 0, 'pinceA'); [box(.04, .12, .2, q, P - .46, s * dz, N, 0, 'machoireA') for q in (-.11, .11)]
         poutre((0, P + .84, s * .04), (0, P - .1, s * 1.45), .05, .05, N, 'hauban'); sphere(.04, 0, P - .06, s * 1.58, 'feu', 8, 6, 'feuA')
     cyl(.46, .16, 0, P + .1, 0, C, 8, 0, 'posteB'); cyl(.43, .2, 0, P + .26, 0, 'vitre', 8, 0, 'vitreP'); cyl(.5, .07, 0, P + .46, 0, C, 8, 0, 'toitP'); cyl(.07, .38, 0, P + .53, 0, N, 10, 0, 'piedAnt'); cyl(.02, .5, 0, P + .9, 0, N, 6, 0, 'antenneT'); sphere(.045, 0, P + 1.42, 0, 'feu', 8, 6, 'baliseT')
     # E. trappes
     bouche(-2.5, 0, '-x', True, 2.5 - X, None); bouche(0, 2.5, '+z', True, 2.5 - Z, None); bouche(0, -2.5, '-z', True, 2.5 - Z, None); bouche(2.5, 0, '+x', False, 2.5 - X, None)
 
 
+def _fuseau(secs, m, nom, n=24):
+    """fuselage : anneaux (x, demi-largeur, bas, haut) à section arrondie, reliés d'avant en arrière"""
+    import bmesh
+    from lib import _obj
+    bm = bmesh.new(); an = []; f = lambda v: math.copysign(abs(v) ** .72, v)
+    for (x, w, a, b) in secs:
+        an.append([bm.verts.new(G(x, (a + b) / 2 + (b - a) / 2 * f(math.sin(i / n * 2 * math.pi)), w * f(math.cos(i / n * 2 * math.pi)))) for i in range(n)])
+    for A, B in zip(an, an[1:]):
+        for i in range(n): bm.faces.new((A[i], A[(i + 1) % n], B[(i + 1) % n], B[i])).smooth = True
+    bm.faces.new(an[0]); bm.faces.new(list(reversed(an[-1]))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _obj(bm, nom, m)
+def _tranche(secs, x0, x1, e, m, nom):
+    """bague qui suit le fuselage de x0 à x1, plus grosse de e"""
+    def en(x):
+        for A, B in zip(secs, secs[1:]):
+            if min(A[0], B[0]) <= x <= max(A[0], B[0]): k = (x - A[0]) / (B[0] - A[0]); return [a + (b - a) * k for a, b in zip(A, B)]
+    P = [en(x0)] + [list(q) for q in secs if min(x0, x1) < q[0] < max(x0, x1)] + [en(x1)]
+    return _fuseau([(q[0], q[1] + e, q[2] - e, q[3] + e) for q in P], m, nom)
+def n_cargo2():
+    """cargo des tours, deuxième proposition (26/12) : une petite navette. Fuselage effilé, verrière du pilote à l'avant, ailes en flèche à bouts relevés, double dérive, trois réacteurs.
+       Le conteneur est encastré sous le ventre, entre deux carénages. Mêmes repères que `cargo` : pince à 0,71 au-dessus de l'origine, vide « Conteneur » """
+    C, N, A, O = 'coque', 'graphite', 'acierC', 'orange'
+    F = [(-1.2, .19, .35, .6), (-1.0, .27, .325, .65), (-.6, .3, .315, .66), (.3, .3, .315, .66), (.6, .27, .32, .63), (.95, .19, .335, .55), (1.3, .1, .365, .475), (1.55, .035, .395, .44)]
+    _fuseau(F, C, 'fuselage'); _fuseau([(1.3, .106, .359, .481), (1.52, .046, .388, .447), (1.57, .018, .404, .43)], N, 'coiffe')
+    _tranche(F, -.42, -.3, .005, 'bleu', 'bandeF'); _tranche(F, -.26, -.23, .005, 'bleu', 'bandeF')
+    for x in (-.8, .22, .5): _tranche(F, x, x + .01, .006, N, 'joint')
+    # carénages du ventre, avant et arrière du conteneur ; longerons et pinces qui le tiennent
+    _fuseau([(.53, .2, .08, .42), (.74, .18, .13, .42), (1.02, .07, .3, .4)], N, 'careneAv'); _fuseau([(-.6, .2, .08, .42), (-.85, .18, .16, .42), (-1.12, .1, .33, .42)], N, 'careneAr')
+    for s in (-1, 1):
+        box(1.12, .05, .04, -.035, .285, s * .235, N, .005, 'longeron')
+        for x in (-.37, .3): box(.08, .2, .025, x, .13, s * .236, N, .004, 'pince'); box(.09, .03, .05, x, .125, s * .226, O, .003, 'piedPince')
+    v = vide('Conteneur', 0, 0, 0); _lotM([box(1.07, .28, .42, -.035, .02, 0, 'creme', .01, 'caisse'), *[box(.03, .3, .44, q, .01, 0, N, 0, 'nervureCt') for q in (-.525, -.195, .125, .455)]], v, 'caisseC')
+    # verrière du pilote et ses arceaux
+    V = [(.36, .1, .5, .655), (.52, .165, .5, .765), (.72, .165, .47, .775), (.98, .105, .43, .64), (1.16, .04, .4, .53)]
+    _fuseau(V, 'vitre', 'verriere')
+    for (a, b) in ((.38, .46), (.6, .63), (.86, .885)): _tranche(V, a, b, .007, C if a < .4 else N, 'arceau')
+    # dos : pince d'accroche, prise d'air, grilles, feu
+    box(.27, .06, .2, 0, .63, 0, N, .015, 'socleP'); box(.12, .02, .12, 0, .69, 0, O, .005, 'anneauP')
+    box(.3, .05, .14, -.6, .64, 0, N, .015, 'echine')
+    for k in range(4): box(.03, .012, .11, -.7 + k * .065, .69, 0, A, 0, 'lameE')
+    for s in (-1, 1):
+        # aile en flèche, bord d'attaque sombre, bout relevé, feux de position
+        L = lambda x0, z0, x1, z1, y0, y1, e0, e1: [(x, y + q * e, s * z) for (x, z, y, e) in ((x0, z0, y0, e0), (x1, z1, y1, e1)) for q in (-1, 1)]
+        enveloppe(L(.3, .27, -.52, .9, .42, .38, .03, .014) + L(-.98, .27, -.98, .9, .42, .38, .02, .012), C, 'aile', .004)
+        enveloppe(L(.36, .26, -.46, .906, .42, .38, .037, .02) + L(.26, .26, -.55, .906, .42, .38, .037, .02), N, 'bordAile')
+        enveloppe(L(-.8, .58, -.8, .85, .4015, .3825, .028, .022) + L(-1.01, .58, -1.01, .85, .4015, .3825, .024, .019), 'bleu', 'volet')
+        enveloppe([(x, .36, s * z) for x in (-.5, -1.) for z in (.895, .925)] + [(x, .64, s * z) for x in (-.82, -1.1) for z in (.96, .98)], O, 'boutAile', .004)
+        sphere(.022, -.5, .385, s * .925, 'feu' if s < 0 else 'cyan', 8, 6, 'feuPos')
+        # réacteur à la racine de l'aile
+        z = s * .43; cyl(.125, .62, -1.08, .43, z, C, 24, .01, 'nacelle', 'x', r2=.135); cyl(.137, .07, -.47, .43, z, N, 24, .008, 'levreR', 'x', r2=.12); cyl(.095, .01, -.405, .43, z, 'noir', 20, 0, 'fondPrise', 'x')
+        cyl(.128, .05, -.86, .43, z, 'bleu', 24, 0, 'bagueN', 'x'); cyl(.09, .2, -1.27, .43, z, N, 24, .006, 'tuyere', 'x', r2=.12); cyl(.075, .012, -1.279, .43, z, 'chaud', 20, 0, 'feuR', 'x')
+        # dérive inclinée
+        enveloppe([(x, .58, s * z) for x in (-.68, -1.16) for z in (.15, .185)] + [(x, .98, s * z) for x in (-1.08, -1.32) for z in (.335, .35)], C, 'derive', .004)
+        enveloppe([(x, y, s * z) for (x, y, z) in ((-1.04, .94, .315), (-1.04, .94, .345), (-1.3, .94, .315), (-1.3, .94, .345), (-1.09, 1.02, .345), (-1.09, 1.02, .37), (-1.35, 1.02, .345), (-1.35, 1.02, .37))], 'bleu', 'boutDerive')
+        box(.07, .045, .03, 1.0, .43, s * .175, N, .006, 'rcs')
+    # réacteur central
+    cyl(.13, .16, -1.34, .475, 0, N, 26, .008, 'tuyereC', 'x', r2=.15); cyl(.11, .012, -1.349, .475, 0, 'chaud', 22, 0, 'feuC', 'x'); sphere(.02, -.44, .675, 0, 'feu', 8, 6, 'baliseC')
+
+
 MODELES = {
+    'cargo2': (n_cargo2, dict(taille=1024, distance=.3, relief=True)),
     'tourlog-bloc': (n_tourlog_bloc, dict(taille=1024)),
     'hangar': (n_hangar, dict(taille=2048, relief=True)), 'hangar2': (lambda: n_hangar(2), dict(taille=2048, relief=True)),
     'hangar-bloc': (n_hangar_bloc, dict(taille=1024)), 'hangar2-bloc': (lambda: n_hangar_bloc(2), dict(taille=1024)),
