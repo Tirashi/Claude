@@ -76,7 +76,8 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **Mode curseur** du 1 sur PC (2024) : casser et poser à la souris sans se placer ; c'est notre mode souris. Vue à la première personne en option dans le 2.
 - **Défaut le plus cité** : la caméra dans les lieux étroits et près des grands murs ; notre coupe en grotte y répond.
 - **Pièces** : murs de 2 blocs, porte, lumière ; les meubles décident du type (2 lits = chambre, coffre et feux = cuisine), plus de 100 recettes. **Villageois** : ils prennent dans les coffres communs, cultivent, cuisinent et bâtissent les plans ; ils donnent des points de gratitude qui débloquent des recettes. Outils incassables dans le 2.
-- **À reprendre, par ordre conseillé** : 1. poser en marchant, sur un ou deux blocs de haut ; 2. pièces reconnues ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
+- **Poser en marchant : fait le 26/12** (même lien, à essayer). Hors mode construction, bouton jaune tenu (F sur PC) : à l'arrêt, un bloc devant, puis la ligne suit le héros à la même hauteur (de côté, à reculons, ou devant en montant dessus) ; déjà en marche, le mur se monte **derrière** lui, coins compris ; au bord du vide, un pont. La marche est calée au quart de tour, donc les murs sont droits. Bouton « 1 ou 2 de haut » (C sur PC, aussi pour le clic droit glissé) et bouton annuler (une colonne à la fois) quand un bloc est en main. Code : `debutLigne`, `suivreLigne`, `colonne` dans `maquettes/blocs.js`. Le mode construction n'a pas changé.
+- **À reprendre, par ordre conseillé** : 1. ~~poser en marchant~~ ; 2. pièces reconnues ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
 - Sources : magicgameworld.com (touches), gamefaqs et gamesradar (poser, pièces), rpgsite.net et digitalchumps.com (versions PC, caméra), pcgamer.com (villageois).
 
 ## Pistes (à valider)

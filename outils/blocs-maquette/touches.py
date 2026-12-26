@@ -3,7 +3,7 @@
    python3 -I outils/blocs-maquette/touches.py <dossier dézippé d'Input Prompts> <sortie.js>"""
 import sys, os, re, json
 src, sortie = sys.argv[1:3]
-CLAVIER = 'a b d e f g i q r s v z 1 2 9 space_icon escape ctrl shift'.split(); SOURIS = 'left right scroll scroll_vertical move'.split(); DOIGT = 'tap tap_hold swipe_move swipe_horizontal zoom_in'.split()
+CLAVIER = 'a b c d e f g i q r s v z 1 2 9 space_icon escape ctrl shift'.split(); SOURIS = 'left right scroll scroll_vertical move'.split(); DOIGT = 'tap tap_hold swipe_move swipe_horizontal zoom_in'.split()
 F = {k: 'Keyboard & Mouse/Vector/keyboard_%s.svg' % k for k in CLAVIER}; F.update({'souris_' + k: 'Keyboard & Mouse/Vector/mouse_%s.svg' % k for k in SOURIS}); F.update({'doigt_' + k: 'Touch/Vector/touch_%s.svg' % k for k in DOIGT})
 D = {}
 for cle, f in F.items():
