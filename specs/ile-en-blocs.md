@@ -46,9 +46,18 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - La coupe suit la descente aussitôt ; une marche d'écart tolérée pour ne pas clignoter. Héros caché sur l'aller-retour au coffre (5 îles) : 2 à 18 % du trajet avant, 1 à 5 % après.
 - Surbrillance « trop forte » → entre-deux : cadre plus fin, voile trois fois plus léger. Arbres écartés du départ.
 
+### Sac, coffre et cuisine (26/12, même lien)
+- Caméra en grotte **validée** (26/12).
+- **Sac** (bouton en haut, I sur PC) : tout ce qu'on porte, rangé par famille, sans limite de nombre ni de poids. La barre garde **neuf places** au choix ; ce qu'on ramasse prend la première place libre, sinon reste dans le sac. Les légumes n'encombrent jamais la barre. L'ancien panier du haut est retiré.
+- **Coffre** : on le touche (ou bouton jaune « Ouvrir » quand il est devant soi), il s'ouvre sans se casser ; un toucher déplace une pile, « Tout prendre » ; vide, il se ramasse et se repose ailleurs, avec son propre contenu.
+- **Marmite** sur feu de camp près du potager : cinq plats (soupe, salade, purée, velouté, poêlée), 6 s de cuisson, le plat attend au-dessus. Même principe : elle ne se casse pas, elle se ramasse.
+- **Un plat mangé donne un bonus de 60 s** (creuser deux fois plus vite, courir, sauter deux blocs) : proposition, à valider. Pas de faim. Temps et quantités d'essai.
+- Code dans `maquettes/blocs-sac.js` : `PLATS` (recettes `faut`), `sac`, `rang`, `coffres`, `marmites`. Le craft pourra reprendre les mêmes fiches de recettes avec un établi.
+- Le mode construction n'a pas changé. Rien n'est sauvegardé d'une partie à l'autre (maquette).
+
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 ## À décider
-But du jeu, nom, multijoueur ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).
+But du jeu, nom, multijoueur ; **craft** (envie de l'utilisateur, 26/12) : quoi fabriquer, à la main ou à l'établi ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).

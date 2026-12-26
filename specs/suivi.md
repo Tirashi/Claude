@@ -3,7 +3,7 @@
 ## 25/12 : Île en blocs, maquette 1
 - Petit Minecraft avec KayKit Block Bits : [maquette jouable](https://claude.ai/artifact/7h6aWhn63PBuqw4dowP63Z), première personne ou diorama au choix ([cdc](ile-en-blocs.md)).
 - Retours : diorama préféré, 60 images/s ; bouton « Taper », fissures refaites, construction devant soi ou au curseur, à essayer.
-- 26/12 : construction au téléphone validée ; coup de pioche entier et rapide, commandes PC à la souris ; multijoueur et cultures 3D notés dans le cdc ; puis île agrandie (64 × 64), plaine et potager 3D, surbrillance épaissie puis adoucie, caméra en grotte refaite (roche coupée sombre, caméra qui se relève).
+- 26/12 : construction au téléphone validée ; coup de pioche entier et rapide, commandes PC à la souris ; multijoueur et cultures 3D notés dans le cdc ; puis île agrandie (64 × 64), plaine et potager 3D, surbrillance épaissie puis adoucie, caméra en grotte refaite (roche coupée sombre, caméra qui se relève), validée ; puis sac à neuf places de barre, coffre qui s'ouvre, marmite et cinq plats à bonus.
 
 ## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
 - « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.

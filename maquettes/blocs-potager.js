@@ -6,7 +6,7 @@ const LEGUMES = [
   { cle: 'carotte', nom: 'carotte', pl: 'carottes', n: 2 }, { cle: 'laitue', nom: 'laitue', pl: 'laitues', n: 1 }, { cle: 'tomate', nom: 'tomate', pl: 'tomates', n: 4 },
   { cle: 'oignon', nom: 'oignon', pl: 'oignons', n: 2 }, { cle: 'patate', nom: 'pomme de terre', pl: 'pommes de terre', n: 3 }, { cle: 'citrouille', nom: 'citrouille', pl: 'citrouilles', n: 1 }];
 const POUSSE = 45, SEC = 3, EAU = 4, AGES = [.18, .55, 1];   // secondes pour mûrir en terre humide (temps d'essai), ralenti en terre sèche, portée de l'eau en cases, changements d'âge
-const cultures = new Map(), labours = new Set(), panier = new Map(), envols = [];   // cultures : case de la terre → { x, y, z, k, t, pop, a }
+const cultures = new Map(), labours = new Set(), envols = [];   // cultures : case de la terre → { x, y, z, k, t, pop, a }
 const AIDE_POTAGER = ` Potager : la houe retourne l’herbe et la terre, puis les graines ; à ${EAU} cases de l’eau au plus, ça pousse ${SEC} fois plus vite. Un coup de pioche récolte ce qui est mûr, et arrache le reste.`;
 let graine = 0, pauseC = 0, tHumide = 0, plantes = null;
 
@@ -67,7 +67,7 @@ function utiliser(c, muet) {
 const maj = t => t[0].toUpperCase() + t.slice(1);
 function semer(c, k, t = 0) { cultures.set(idx(c.x, c.y, c.z), { x: c.x, y: c.y, z: c.z, k, t, pop: 1, a: h3(c.x, 5, c.z) * 6.28, age: -1 }); ombreSale = true; }
 function recolter(p) {
-  const l = LEGUMES[p.k]; cultures.delete(idx(p.x, p.y, p.z)); panier.set(p.k, (panier.get(p.k) || 0) + l.n); ombreSale = true; dire(`+ ${l.n} ${l.n > 1 ? l.pl : l.nom}`, 1.3); bruitage(700, .1, .4); vibrer(14); feuillage(p, 8); dessinerPanier();
+  const l = LEGUMES[p.k]; cultures.delete(idx(p.x, p.y, p.z)); ajouter(l.id, l.n); barre(); ombreSale = true; dire(`+ ${l.n} ${l.n > 1 ? l.pl : l.nom}`, 1.3); bruitage(700, .1, .4); vibrer(14); feuillage(p, 8);
   for (let i = 0; i < l.n; i++) { const m = new THREE.Mesh(l.geo, matP); m.userData = { t: -i * .07, x: p.x + .5 + (i % 2 - .5) * .3, y: p.y + 1.1, z: p.z + .5 + (i > 1 ? .2 : -.1) }; m.visible = false; scene.add(m); envols.push(m); }
 }
 function arracher(p) { cultures.delete(idx(p.x, p.y, p.z)); feuillage(p, 6); bruitage(500, .1, .3); ombreSale = true; }
@@ -94,10 +94,10 @@ function viderPotager() { cultures.clear(); labours.clear(); }
 function planter(X, Y, Z) {
   for (let x = -1; x < 5; x++) for (let z = 3; z < 5; z++) { const i = idx(X + x, Y, Z + z); M[i] = 1; eauN[i] = 8; for (let j = 1; j < 3; j++) if (M[i - j * COL] < 2) M[i - j * COL] = ID.terre; }
   for (let k = 0; k < 6; k++) for (let r = 0; r < 4; r++) { const c = { x: X + k - 1, y: Y, z: Z + 2 - r }, i = idx(c.x, c.y, c.z); M[i] = ID.mouille; labours.add(i); if (r < 3) semer(c, k, [1, .56, .2][r]); }
+  M[idx(X - 3, Y + 1, Z + 1)] = ID.marmite; mettreMarmite(X - 3, Y + 1, Z + 1);
 }
 
-/* ---------- barre : le choix des graines et le panier ---------- */
-function photosPotager(photo) { LEGUMES.forEach(l => { const q = l.geo.boundingBox.getSize(new THREE.Vector3()), k = 1.25 / Math.max(q.x, q.y, q.z), m = new THREE.Mesh(l.geo, matP); m.scale.setScalar(k); l.geo.boundingBox.getCenter(m.position).multiplyScalar(-k); l.icone = photo(m); }); const h = new THREE.Group(), o = new THREE.Mesh(geos[ID.houe], matP); o.scale.setScalar(.95); o.position.y = -.12; h.add(o); h.rotation.set(0, .5, -.7); icones[ID.houe] = photo(h); icones[ID.graines] = LEGUMES[graine].icone; }
-function choisirGraine(k) { graine = k; icones[ID.graines] = LEGUMES[k].icone; geos[ID.graines] = LEGUMES[k].geo; tenir(); barre(); dire('Graines : ' + LEGUMES[k].nom, 1); }
+/* ---------- barre : le choix des graines ---------- */
+function photosPotager(photo) { const sachet = fusion([[colore(new THREE.CylinderGeometry(.34, .46, .62, 12).toNonIndexed(), '#b98a55', '#dcb887'), pose(0, -.32, 0)], [colore(new THREE.TorusGeometry(.35, .06, 6, 14).rotateX(Math.PI / 2).toNonIndexed(), '#e9cda2'), pose(0, 0, 0)]]); LEGUMES.forEach(l => { const q = l.geo.boundingBox.getSize(new THREE.Vector3()), k = 1.25 / Math.max(q.x, q.y, q.z), m = new THREE.Mesh(l.geo, matP); m.scale.setScalar(k); l.geo.boundingBox.getCenter(m.position).multiplyScalar(-k); l.icone = photo(m); const e = new THREE.Group(), p = new THREE.Mesh(sachet, matP), v = new THREE.Mesh(l.geo, matP); v.scale.setScalar(k * .52); l.geo.boundingBox.getCenter(v.position).multiplyScalar(-k * .52); v.position.y += .3; e.add(p, v); l.sachet = photo(e); }); const h = new THREE.Group(), o = new THREE.Mesh(geos[ID.houe], matP); o.scale.setScalar(.95); o.position.y = -.12; h.add(o); h.rotation.set(0, .5, -.7); icones[ID.houe] = photo(h); icones[ID.graines] = LEGUMES[graine].sachet; }
+function choisirGraine(k) { graine = k; icones[ID.graines] = LEGUMES[k].sachet; geos[ID.graines] = LEGUMES[k].geo; tenir(); barre(); dire('Graines : ' + LEGUMES[k].nom, 1); }
 function dessinerSemis() { const e = $('semis'); e.hidden = choix !== ID.graines; if (!e.hidden) e.innerHTML = LEGUMES.map((l, i) => `<button data-k="${i}" aria-pressed="${i === graine}" aria-label="Graines : ${l.nom}"><img src="${l.icone}" alt=""></button>`).join(''); }
-function dessinerPanier() { $('panier').innerHTML = [...panier].map(([k, n]) => `<span><img src="${LEGUMES[k].icone}" alt="${LEGUMES[k].pl}">${n}</span>`).join(''); }

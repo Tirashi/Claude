@@ -49,6 +49,16 @@ D['legumes'] = {}
 for cle, f in {'carotte': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_carrot', 'laitue': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_lettuce', 'tomate': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_tomato', 'oignon': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_onion', 'patate': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_potato', 'citrouille': 'KayKit Halloween Bits 1.0/Assets/gltf/pumpkin_orange'}.items():
     P, N, C, I = modele(trouve(f + '.gltf')); m = np.abs(P).max() / .7; print(cle, P.min(0).round(2), P.max(0).round(2))
     D['legumes'][cle] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
+# la marmite sur son feu de camp (un bloc) et les pièces des plats
+def bloc(P, N, C, I): return {'p': b64(np.round(P * 32768 / .7).clip(-32767, 32767).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'l': loin(P, C, I)}
+Q, base = [[], [], [], []], 0
+for f, k, y in (('Campfire_Base', .57, -.5), ('Campfire_Logs', .5, -.47), ('Cauldron', .62, -.27)):
+    P, N, C, I = modele(trouve(f + '.gltf')); P = P * k; P[:, 1] += y - P[:, 1].min(); P[:, [0, 2]] -= (P[:, [0, 2]].max(0) + P[:, [0, 2]].min(0)) / 2; I = I + base; base += len(P)
+    for q, v in zip(Q, (P, N, C, I)): q.append(v)
+D['blocs']['marmite'] = bloc(*map(np.concatenate, Q)); D['cuisine'] = {}
+for cle, f in {'ragout': 'food_stew', 'bol': 'bowl', 'assiette': 'plate', 'poele': 'pan_A', 'sauce': 'food_ingredient_tomato_sauce', 'feuille': 'food_ingredient_lettuce_slice', 'tomates': 'food_ingredient_tomato_slices', 'puree': 'food_ingredient_potato_mashed', 'carottes': 'food_ingredient_carrot_pieces', 'oignons': 'food_ingredient_onion_rings'}.items():
+    P, N, C, I = modele(trouve('KayKit Restaurant Bits 1.0/Assets/gltf/' + f + '.gltf')); P[:, 1] -= P[:, 1].min(); m = np.abs(P).max() / .7
+    D['cuisine'][cle] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 P, N, C, I = modele(trouve('KayKit Dungeon Pack 1.1/Assets/gltf/pickaxe.gltf')); print('pioche', P.min(0), P.max(0)); m = np.abs(P).max() / .7
 D['pioche'] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
@@ -66,5 +76,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche du Dungeon Pack, légumes de Restaurant Bits et Halloween Bits, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche du Dungeon Pack, légumes et vaisselle de Restaurant Bits, citrouille de Halloween Bits, marmite et feu de camp de Mystery Monthly, randonneur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})
