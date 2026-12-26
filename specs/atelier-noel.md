@@ -56,6 +56,27 @@ Essai validé, puis passé dans le jeu : `index.html` les charge seulement si l'
 - **Essai de l'utilisateur le 24/12** (Pixel 9a) : 60 images par seconde en qualité Moyenne, « ça tourne très bien », « plutôt agréable à jouer », paysage obligatoire approuvé ; textes trop grands : textes, panneaux et boutons réduits le 24/12, à juger.
 - Test automatique : les deux pouces, dans `fumee.js` (qui imite un téléphone).
 
+## Session 8 (25/12, v239) : haut et bas séparés, pièces du bundle, accessoires refaits
+Demandes de l'utilisateur : séparer la tenue, le vrai bonnet du pack à la place des bonnets maison, les pièces du bundle, et « améliorer les modèles 3D que tu as faits et qu'on laisse, pour qu'ils s'intègrent mieux ».
+- **Haut et Bas** : champ `bas` du look (une clé de `TENUES`) ; un ancien look sans `bas` prend celui de sa tenue. 24 hauts, 22 bas proposés (archer et grand col : mêmes bottes que le lutin). Aucun trou à la taille : le torse descend toujours plus bas que le haut des jambes.
+- **Bonnets** : celui du pack en rouge, en vert, à la couleur de la tunique, et rayé (`Accessoires.rayures` coupe ses triangles en bandes). `tombant` et `droit` deviennent `noel` (`ANCIENS` dans `lutin.js`).
+- **Ajoutés du bundle** : chapeau de magicien, heaume, casques (cornes, espace, mineur, vélo, cascadeur), couronne aux os, bandeau de sport ; grandes lunettes, demi-lunes, lunettes de nuit, grand foulard, six sacs (voyage, cartable, outils, potions, carquois, réaction), ailes, queue. Une seule paire de lunettes et un seul sac à la fois (`SEULS`). Les verres sont transparents dans le pack : la conversion les laisse de côté.
+- **Refaits à la manière de KayKit** (`accessoires.js`) : oreilles de lutin, bois de renne, houx, cache-oreilles, étoile, nez, barbe, écharpe, tablier, grelots. Volumes épais, dégradé du clair au foncé ; écharpe, tablier et grelots prennent la forme du vêtement porté (rayon du torse mesuré) et suivent ses mouvements.
+- **Coin du vestiaire** : bonnets, vêtements du portant et couronne du miroir remplacés par ces modèles.
+- Réseau : version 10. Vérifié ici : tous les chapeaux et accessoires, 48 mélanges haut et bas, six gestes, à trois avec départ de l'hôte. Pas vérifié : la fluidité sur un vrai téléphone.
+
+## Session 9 (25/12, v240) : jouets, chat et traîneau refaits
+- Demande de l'utilisateur : « ours, ballon, cubes, tambour, canard, toupie, robot, chat, traîneau. Tu peux les refaire aussi ». Aucun équivalent dans le bundle KayKit : tout est dessiné dans `modeles-maison.js` (`Maison`) avec les outils d'`accessoires.js` (biseaux, dégradé du clair en haut au foncé en bas).
+- **Jouets** : mêmes proportions qu'avant (rangement et physique calculés d'après la géométrie). Cubes à lettres en relief et étoile dessus, tambour à cordes tendues, robot à clé de remontage. Triangles, avant puis après : ours 4320 / 4324, ballon 1284 / 2004, cubes 756 / 1476, tambour 1096 / 2452, canard 2298 / 2044, toupie 736 / 2468, robot 1188 / 4056 ; de loin, version allégée de 270 à 680.
+- **Chat** : mêmes articulations et poses ; rayures et ventre clair découpés dans la fourrure (plus d'anneaux posés dessus), museau, moustaches, collier à grelot.
+- **Traîneau** : la luge Kenney agrandie laisse place à un vrai traîneau (coque courbe, dorures, patins en volute, banquette, lanternes) ; les rennes (Kenney) ont tapis de selle, sangle, collier à grelots et rênes. La luge à ranger reste celle de Kenney.
+- Pas touchée : la clairière.
+
+## Session 10 (25/12, v241) : commandes dans les paramètres, tutoriel
+- Demande de l'utilisateur : retirer la liste des commandes en bas à droite et la mettre dans un menu des paramètres ; petit tutoriel rapide (se déplacer, tourner la caméra, ramasser, lancer, ranger), à faire une seule fois mais accessible depuis l'accueil.
+- **Commandes** : fenêtre ouverte par le bouton « Commandes » des Paramètres (accueil et pause), liste du clavier et de la souris ou liste des gestes au doigt selon l'appareil. Plus aucune aide permanente à l'écran, ni sur PC ni sur téléphone.
+- **Tutoriel** (`tuto.js`, `Tuto`) : une pièce presque vide, trois jouets, cinq étapes à faire vraiment, étoiles sur ce qu'il faut toucher, « Passer » (Entrée). Il s'ouvre avant la toute première partie solo puis la partie demandée commence ; il ne s'impose pas à qui a déjà rangé des jouets, ni à plusieurs (une ligne indique alors où sont les commandes). Fait ou passé : `atelier.tuto`. Rien de ce qu'on y fait n'est gardé (compteurs remis, partie en cours intacte).
+
 ## Session 7 (25/12, v238) : le jouet doré
 Fichier `atelier-noel/or.js`.
 - **Un par partie**, dans les trois modes : il tombe pendant que les jouets se déversent, donc les suivants l'enfouissent. Dans la maison, la pièce est tirée au sort. On tire d'abord parmi ceux qui manquent à la vitrine. De près (moins de 5 m), des éclats montent du tas au-dessus de lui.

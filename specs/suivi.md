@@ -15,6 +15,9 @@
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.
 - v236 : **la fin complète** (`fin.js`, `dehors.js`, messages version 7) : noir, danse des jouets, cadeaux à lancer, départ par la cheminée, traîneau devant la lune, photo et bilan ; une partie quittée pendant la fin est maintenant gardée. Essai à trois : `outils/atelier-noel/fin-reseau.js`.
 - v237 : **le chat vivant** (`chat.js`, messages version 8), dans la pièce seule et la maison : il dort, se promène, réclame, joue, pousse un jouet d'un casier pas plein ; une caresse le rend sage. Essai à deux : `outils/atelier-noel/chat-essai.js`.
+- v241 (25/12) : **tutoriel** en cinq gestes (`tuto.js`, une fois, puis depuis l'accueil) et **commandes** dans une fenêtre des paramètres ([cdc](atelier-noel.md), session 10) ; à essayer.
+- v240 (25/12) : **sept jouets, chat et traîneau refaits** façon KayKit (`modeles-maison.js`), rennes attelés ([cdc](atelier-noel.md), session 9) ; à essayer.
+- v239 (25/12) : **vestiaire refait** : haut et bas séparés, bonnet du pack à la place des miens, 20 pièces du bundle de plus, accessoires maison refaits façon KayKit (`accessoires.js`), messages version 10 ([cdc](atelier-noel.md), session 8) ; à essayer.
 - v238 (25/12) : **le jouet doré** (`or.js`, messages version 9) : un par partie, enfoui dans un tas, douze à réunir dans la vitrine près de la cheminée (`atelier.carnet`, `ors`, transféré). Essai à trois : `outils/atelier-noel/or-essai.js`.
 
 ## 24/12 : L'atelier en pagaille, relais (v233)
@@ -554,3 +557,8 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 
 ## 19/11 — Archipel (branche rapatriée sur main le 23/12)
 - **19/11 — Archipel, maquettes 1 à 3** : jeu de colons en hexagones ; maquette 1 (bois, pixel 16 bits, encre), maquette 2 (diorama KayKit, carte vivante) refusée, maquette 3 en pixel de Terres franches, **direction A (hexagones nets) validée** ; décisions et règles de la version 1 ([cdc](archipel.md)).
+
+## 26/12 — Essai : un personnage 3D fait par script
+- Point de départ : un post qui conseille 8 dépôts pour faire des personnages avec Claude. Retenu : **Blender 5.3** (`python3.13 -m venv` puis `pip install bpy==5.3.1`, sans écran) et la méthode des Blender Skills (EL4CTEO, MIT ; lus, rien de copié). Écartés : three.quarks (demande Three.js r182, on est en r128), Camera Shakify (vidéo seulement).
+- `outils/essai-personnage/allumeur.py <dossier> trois,dos,tete 1080 32` : pièces en anneaux, un seul maillage de 10 000 triangles pesé sur 25 os, pose par cinématique inverse, rendu Cycles. Image fixe acceptée (« Animer le personnage »).
+- `animer.py <dossier> 1024` : couleurs et ombres de creux cuites dans une texture (Cycles, 25 s), trois mouvements calculés image par image (repos 4 s, marche de 32 images à 0,679 m/s, embraser 3,4 s) avec pieds et perche posés par cinématique inverse et lanterne en pendule amorti, export `allumeur.glb` (1 Mo, 4 matières). `node fabriquer-page.js` fabrique `maquettes/personnage-allumeur.html` ([artefact](https://claude.ai/artifact/D5D76BgkUbMvSVnVdA1S8G)) : rue de nuit, réverbères qui s'allument à l'embrasement, ralenti, squelette, fil de fer, images par seconde. Leçon : sur un modèle léger, l'usure des arêtes (« Pointiness ») déborde sur toute la pièce, resserrer son seuil avant de cuire. À essayer sur le téléphone.
