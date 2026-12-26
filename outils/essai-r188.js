@@ -18,6 +18,8 @@ Object.defineProperty(N.WebGLRenderer.prototype,'outputEncoding',{get(){return t
 Object.defineProperty(N.BufferAttribute.prototype,'updateRange',{get(){const a=this;return{offset:0,set count(n){a.clearUpdateRanges();if(n>=0)a.addUpdateRange(0,n)},get count(){return-1}}}});
 const TOUT=new N.Sphere(new N.Vector3(),1e9);// r128 : pas de sphère des instances, ni à l'écran ni sous la souris
 T.InstancedMesh=class InstancedMesh extends N.InstancedMesh{constructor(...a){super(...a);this.frustumCulled=false;this.boundingSphere=undefined}raycast(r,i){this.boundingSphere=TOUT;try{super.raycast(r,i)}finally{this.boundingSphere=undefined}}copy(s,r){N.Mesh.prototype.copy.call(this,s,r);this.instanceMatrix.copy(s.instanceMatrix);if(s.instanceColor)this.instanceColor=s.instanceColor.clone();this.count=s.count;return this}};
+// la r188 lit les « data: » avec fetch, interdit par la page des artefacts (la r128 les décodait elle-même) : on les décode ici
+const f0=window.fetch.bind(window);window.fetch=(q,o)=>{const u=typeof q==='string'?q:q.url||'',i=u.startsWith('data:')?u.indexOf(';base64,'):-1;if(i<0)return f0(q,o);const b=atob(u.slice(i+8)),a=new Uint8Array(b.length);for(let k=0;k<b.length;k++)a[k]=b.charCodeAt(k);return Promise.resolve(new Response(a))};
 window.THREE=T;`);
 cp.execFileSync(esb,[path.join(tmp,'e.js'),'--bundle','--minify','--format=iife','--alias:three='+path.join(tmp,'three.module.js'),'--outfile='+path.join(tmp,'o.js')],{stdio:'inherit'});
 const lib=fs.readFileSync(path.join(tmp,'o.js'),'utf8').replace(/<\/script/gi,'<\\/script');

@@ -26,7 +26,10 @@
       B3D.sc[nom]=sc;n++;maj();ok()},undefined,e=>{console.error('modèle',nom,e);n++;maj();ok()})});
   const lireJs=f=>fetch('js/'+f+'.js').then(r=>{if(!r.ok)throw new Error('js/'+f+'.js : '+r.status);return r.text()});
   Promise.all([Promise.all(MODELES.map(unModele)),Promise.all(SCRIPTS.map(lireJs))]).then(([,js])=>{
-    B3D.ok=Object.keys(B3D.sc).length>0;el.remove();
+    const nb=Object.keys(B3D.sc).length;B3D.ok=nb>0;el.remove();
+    // modèles manquants : le jeu prend les anciens modèles écrits en code, il faut le dire (26/12)
+    if(nb<MODELES.length){const a=document.createElement('div');a.id='b3dManque';a.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:60;background:#b8442e;color:#fff;font:600 14px Outfit,Inter,sans-serif;padding:10px 16px;border-radius:8px;cursor:pointer';
+      a.textContent=(MODELES.length-nb)+' modèles 3D sur '+MODELES.length+' n\'ont pas pu être chargés : d\'anciens modèles les remplacent. Recharge la page.';a.onclick=()=>a.remove();document.body.appendChild(a)}
     const s=document.createElement('script');s.textContent='{\n'+js.join('\n')+'\n}\n//# sourceURL=orbital-jeu.js';document.body.appendChild(s)})
     .catch(e=>{el.textContent='Le jeu n\'a pas pu se charger : '+e.message;console.error(e)});
 })();
