@@ -85,7 +85,8 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Basile** (fermier KayKit, `maquettes/blocs-gens.js`) arrive à pied quand une pièce fermée et éclairée a un lit. Le jour il se promène, s'assoit, s'occupe à la marmite et à l'étagère ; la nuit il dort dans son lit (sans chapeau). Il ouvre les portes et contourne les obstacles ; s'il n'a plus de lit, il le dit.
 - **Lui parler** : bouton jaune « Parler » (F sur PC), toucher ou clic droit sur lui, ou toucher sa bulle.
 - **Souhaits**, dans l'ordre : cuisine, salle à manger, bibliothèque, salon, réserve. Souhait exaucé = un cœur et un cadeau (torches, verre, lanternes, lampes, dynamite). Le carnet des pièces rappelle le souhait en cours.
-- Pas encore : il ne cuisine, n'arrose et ne récolte rien pour de vrai ; un seul habitant ; les cœurs ne servent à rien ; pas de cycle jour / nuit automatique (menu Pause).
+- **Il aide au potager** (26/12) : il récolte ce qui est mûr depuis 12 s (le joueur garde la priorité), ressème la même plante, arrose au seau la terre sèche (humide 60 s) et range dans le coffre le plus proche qui a de la place. Six tâches, puis 25 s de repos. Sans coffre, il garde sa récolte et la donne quand on lui parle. Il attend si le coffre est ouvert par le joueur. Un coffre dans le sac de départ.
+- Pas encore : il ne cuisine pas pour de vrai et ne sème pas les terres vides ; un seul habitant ; les cœurs ne servent à rien ; pas de cycle jour / nuit automatique (menu Pause).
 
 ### Dragon Quest Builders 1 et 2 sur PC (recherche du 26/12)
 D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à vérifier en jouant.

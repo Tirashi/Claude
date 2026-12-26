@@ -6,7 +6,8 @@ const LEGUMES = [
   { cle: 'carotte', nom: 'carotte', pl: 'carottes', n: 2 }, { cle: 'laitue', nom: 'laitue', pl: 'laitues', n: 1 }, { cle: 'tomate', nom: 'tomate', pl: 'tomates', n: 4 },
   { cle: 'oignon', nom: 'oignon', pl: 'oignons', n: 2 }, { cle: 'patate', nom: 'pomme de terre', pl: 'pommes de terre', n: 3 }, { cle: 'citrouille', nom: 'citrouille', pl: 'citrouilles', n: 1 }];
 const POUSSE = 45, SEC = 3, EAU = 4, AGES = [.18, .55, 1];   // secondes pour mûrir en terre humide (temps d'essai), ralenti en terre sèche, portée de l'eau en cases, changements d'âge
-const cultures = new Map(), labours = new Set(), envols = [];   // cultures : case de la terre → { x, y, z, k, t, pop, a }
+const cultures = new Map(), labours = new Set(), envols = [], arrosees = new Map(), GOUTTE = 60;   // arrosees : terre arrosée à la main → secondes restantes
+   // cultures : case de la terre → { x, y, z, k, t, pop, a }
 const AIDE_POTAGER = ` Potager : la houe retourne l’herbe et la terre, puis les graines ; à ${EAU} cases de l’eau au plus, ça pousse ${SEC} fois plus vite. Un coup de pioche récolte ce qui est mûr, et arrache le reste.`;
 let graine = 0, pauseC = 0, tHumide = 0, plantes = null;
 
@@ -67,8 +68,11 @@ function utiliser(c, muet) {
 const maj = t => t[0].toUpperCase() + t.slice(1);
 function semer(c, k, t = 0) { cultures.set(idx(c.x, c.y, c.z), { x: c.x, y: c.y, z: c.z, k, t, pop: 1, a: h3(c.x, 5, c.z) * 6.28, age: -1 }); ombreSale = true; }
 function recolter(p) {
-  const l = LEGUMES[p.k]; cultures.delete(idx(p.x, p.y, p.z)); ajouter(l.id, l.n); barre(); ombreSale = true; dire(`+ ${l.n} ${l.n > 1 ? l.pl : l.nom}`, 1.3); bruitage(700, .1, .4); vibrer(14); feuillage(p, 8);
-  for (let i = 0; i < l.n; i++) { const m = new THREE.Mesh(l.geo, matP); m.userData = { t: -i * .07, x: p.x + .5 + (i % 2 - .5) * .3, y: p.y + 1.1, z: p.z + .5 + (i > 1 ? .2 : -.1) }; m.visible = false; scene.add(m); envols.push(m); }
+  const l = LEGUMES[p.k]; cultures.delete(idx(p.x, p.y, p.z)); ajouter(l.id, l.n); barre(); ombreSale = true; dire(`+ ${l.n} ${l.n > 1 ? l.pl : l.nom}`, 1.3); bruitage(700, .1, .4); vibrer(14); feuillage(p, 8); envoler(p);
+}
+/* les légumes sautent vers celui qui récolte */
+function envoler(p, vers) {
+  const l = LEGUMES[p.k]; for (let i = 0; i < l.n; i++) { const m = new THREE.Mesh(l.geo, matP); m.userData = { vers, t: -i * .07, x: p.x + .5 + (i % 2 - .5) * .3, y: p.y + 1.1, z: p.z + .5 + (i > 1 ? .2 : -.1) }; m.visible = false; scene.add(m); envols.push(m); }
 }
 function arracher(p) { cultures.delete(idx(p.x, p.y, p.z)); feuillage(p, 6); bruitage(500, .1, .3); ombreSale = true; }
 const feuillage = (p, n) => eclats(p.x, p.y + 1, p.z, ID.feuilles, n, .7);
@@ -80,16 +84,16 @@ function terreChangee(x, y, z) { for (const j of [y, y - 1]) { if (j < 0) contin
 /* ---------- pousser, dessiner ---------- */
 const mP = new THREE.Matrix4(), qP = new THREE.Quaternion(), vP = new THREE.Vector3(), eP = new THREE.Vector3(), hautP = new THREE.Vector3(0, 1, 0);
 function majPotager(dt) {
-  pauseC -= dt; tHumide -= dt; if (tHumide <= 0) { tHumide = 1; for (const i of labours) { const x = i % L, z = Math.floor(i / L) % L, y = Math.floor(i / COL); terreChangee(x, y, z); if (!estLabour(M[i])) continue; const t = humide(x, y, z) ? ID.mouille : ID.labour; if (M[i] !== t) { M[i] = t; salir(x, z); } } }
+  pauseC -= dt; tHumide -= dt; if (tHumide <= 0) { tHumide = 1; for (const i of labours) { const x = i % L, z = Math.floor(i / L) % L, y = Math.floor(i / COL); terreChangee(x, y, z); if (!estLabour(M[i])) continue; const a = (arrosees.get(i) || 0) - 1; if (a > 0) arrosees.set(i, a); else arrosees.delete(i); const t = a > 0 || humide(x, y, z) ? ID.mouille : ID.labour; if (M[i] !== t) { M[i] = t; salir(x, z); } } }
   const tous = [plantes.germe, ...plantes.l.flat()]; for (const m of tous) m.count = 0;
   for (const [i, p] of cultures) {
-    p.t = Math.min(1, p.t + dt / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); const age = p.t < AGES[0] ? 0 : p.t < AGES[1] ? 1 : p.t < 1 ? 2 : 3; if (age !== p.age) { if (p.age >= 0) p.pop = 1; p.age = age; ombreSale = true; } p.pop = Math.max(0, p.pop - dt * 2.5); if (p.y + 1 >= coupe) continue;
+    p.t = Math.min(1, p.t + dt / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); p.mur = p.t < 1 ? 0 : (p.mur || 0) + dt; const age = p.t < AGES[0] ? 0 : p.t < AGES[1] ? 1 : p.t < 1 ? 2 : 3; if (age !== p.age) { if (p.age >= 0) p.pop = 1; p.age = age; ombreSale = true; } p.pop = Math.max(0, p.pop - dt * 2.5); if (p.y + 1 >= coupe) continue;
     const m = age ? plantes.l[p.k][age - 1] : plantes.germe; if (m.count >= 400) continue; const a = age ? AGES[age - 1] : 0, k = (age === 3 ? 1 : .72 + .28 * (p.t - a) / (AGES[age] - a)) * (1 + .22 * Math.sin(p.pop * Math.PI)); m.setMatrixAt(m.count++, mP.compose(vP.set(p.x + .5, p.y + .97, p.z + .5), qP.setFromAxisAngle(hautP, age ? Math.round(p.a) * 1.571 + .2 : p.a), eP.set(k, k * (1 + .15 * Math.sin(p.pop * Math.PI)), k)));
   }
   for (const m of tous) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; }
-  for (let i = envols.length - 1; i >= 0; i--) { const m = envols[i], u = m.userData; u.t += dt * 1.7; const t = u.t; if (t >= 1) { scene.remove(m); envols.splice(i, 1); continue; } m.visible = t > 0; const k = t * t * t; m.position.set(u.x + (J.p.x - u.x) * k, u.y + (J.p.y + .9 - u.y) * k + Math.sin(Math.max(0, t) * Math.PI) * 1.1, u.z + (J.p.z - u.z) * k); m.rotation.set(0, t * 6, .3); m.scale.setScalar(.5 * (1 - k * .7)); }
+  for (let i = envols.length - 1; i >= 0; i--) { const m = envols[i], u = m.userData; u.t += dt * 1.7; const t = u.t; if (t >= 1) { scene.remove(m); envols.splice(i, 1); continue; } m.visible = t > 0; const k = t * t * t, v = u.vers || J.p; m.position.set(u.x + (v.x - u.x) * k, u.y + (v.y + .9 - u.y) * k + Math.sin(Math.max(0, t) * Math.PI) * 1.1, u.z + (v.z - u.z) * k); m.rotation.set(0, t * 6, .3); m.scale.setScalar(.5 * (1 - k * .7)); }
 }
-function viderPotager() { cultures.clear(); labours.clear(); }
+function viderPotager() { cultures.clear(); labours.clear(); arrosees.clear(); }
 /* une petite plaine à côté du départ : une mare et quelques rangs déjà semés, à tous les âges */
 function planter(X, Y, Z) {
   for (let x = -1; x < 5; x++) for (let z = 3; z < 5; z++) { const i = idx(X + x, Y, Z + z); M[i] = 1; eauN[i] = 8; for (let j = 1; j < 3; j++) if (M[i - j * COL] < 2) M[i - j * COL] = ID.terre; }

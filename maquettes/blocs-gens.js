@@ -1,6 +1,6 @@
 /* Le premier habitant de la maquette « Île en blocs », d'après Dragon Quest Builders : Basile, le fermier de KayKit.
    Il s'installe quand une pièce fermée et éclairée a un lit, y dort la nuit, se sert des meubles le jour,
-   et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau. */
+   s'occupe du potager, et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau. */
 let gens = null, gensT = 1, bulleHtml = '';
 const NOM = 'Basile', MARCHE = 1.9, prevG = new Int32Array(64 * 64 * 32);   // autant que de cases dans le monde
 /* ce qu'il souhaite, dans l'ordre : la pièce, ce qu'il dit, son cadeau */
@@ -13,18 +13,19 @@ const souhait = () => gens && SOUHAITS.find(s => !gens.faits.has(s[0])) || null;
 
 /* ---------- marcher : cases où l'on tient debout, et le plus court chemin ---------- */
 const libreG = (x, y, z) => { if (!dedans(x, y, z)) return false; const t = M[idx(x, y, z)]; return !t || !!passe[t]; };
-const debout = (x, y, z) => libreG(x, y, z) && libreG(x, y + 1, z) && porteur(x, y - 1, z) && lire(x, y - 1, z) !== ID.lave && !cultures.has(idx(x, y - 1, z));
+const debout = (x, y, z) => libreG(x, y, z) && libreG(x, y + 1, z) && porteur(x, y - 1, z) && lire(x, y - 1, z) !== ID.lave, plante = (x, y, z) => cultures.has(idx(x, y - 1, z));
 const caseG = i => [i % L, Math.floor(i / COL), Math.floor(i / L) % L];
 /* parcourt de proche en proche ; s'arrête à la première case qui convient et rend le chemin, ou rend toutes les cases atteintes si « test » est vide */
+let dansRangs = false;   // au travail, il passe entre les plantes ; sinon il les contourne
 function parcourir(d, test, max = 3500) {
   if (!debout(...d)) return null; prevG.fill(-2); const o = [idx(...d)]; prevG[o[0]] = -1;
   for (let k = 0; k < o.length && k < max; k++) {
-    const i = o[k], [x, y, z] = caseG(i); if (test && test(x, y, z)) { const c = []; for (let j = i; prevG[j] !== -1; j = prevG[j]) c.push(caseG(j)); return c.reverse(); }
-    for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) for (const h of [0, 1, -1]) { const u = x + a, v = y + h, w = z + c; if (!debout(u, v, w) || h > 0 && !libreG(x, y + 2, z) || h < 0 && !libreG(u, y + 1, w)) continue; const j = idx(u, v, w); if (prevG[j] === -2) { prevG[j] = i; o.push(j); } break; }
+    const i = o[k], [x, y, z] = caseG(i), dedansR = dansRangs || plante(x, y, z); if (test && test(x, y, z)) { const c = []; for (let j = i; prevG[j] !== -1; j = prevG[j]) c.push(caseG(j)); return c.reverse(); }
+    for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) for (const h of [0, 1, -1]) { const u = x + a, v = y + h, w = z + c; if (!debout(u, v, w) || !dedansR && plante(u, v, w) || h > 0 && !libreG(x, y + 2, z) || h < 0 && !libreG(u, y + 1, w)) continue; const j = idx(u, v, w); if (prevG[j] === -2) { prevG[j] = i; o.push(j); } break; }
   }
   return test ? null : o.map(caseG);
 }
-const pres = (x, y, z) => (u, v, w) => v === y && Math.abs(u - x) + Math.abs(w - z) === 1, ouG = () => [Math.floor(gens.p.x), Math.floor(gens.p.y + .3), Math.floor(gens.p.z)];
+const voisinG = (x, y, z) => (u, v, w) => v === y && Math.abs(u - x) + Math.abs(w - z) === 1, ouG = () => [Math.floor(gens.p.x), Math.floor(gens.p.y + .3), Math.floor(gens.p.z)];
 /* tous les meubles d'une sorte dans les pièces complètes */
 function meublesDe(...cles) { const l = []; for (const p of pieces.values()) if (complete(p)) for (const q of p.cases) { const t = M[q + p.y * COL]; if (t && cles.includes(B[t].cle)) l.push([q % L, p.y, Math.floor(q / L), t]); } return l; }
 
@@ -33,8 +34,8 @@ function accueillir() {
   for (const [x, y, z] of meublesDe('lit')) {
     const v = [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (!v) continue; const dedansP = new Set([...pieces.values()].flatMap(p => [...p.cases])), l = parcourir(v).filter(([a, b, c]) => !dedansP.has(a + c * L) && ciel[idx(a, b + 1, c)] > 12), loin = l.filter(([a, , c]) => Math.hypot(a - x, c - z) > 8 && Math.hypot(a - J.p.x, c - J.p.z) > 3), d = loin[0] || l[l.length - 1]; if (!d) continue;
     const s = corps(KIT.gens, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(), o = heros.getObjectByName('ombre').clone(); g.add(s.g, o); scene.add(g);
-    gens = { ...s, chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(KIT.gens).findIndex(k => /Hat/.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; g.position.copy(gens.p); gesteG('Idle_A');
-    annoncer('Un habitant arrive', NOM); allerA(pres(x, y, z), () => attendre(2)); return true;
+    gens = { ...s, chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(KIT.gens).findIndex(k => /Hat/.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, suite: null, panier: new Map(), taches: 0, tenu: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; g.position.copy(gens.p); gesteG('Idle_A');
+    annoncer('Un habitant arrive', NOM); allerA(voisinG(x, y, z), () => attendre(2)); return true;
   }
   return false;
 }
@@ -43,8 +44,8 @@ function viderGens() { if (gens) { scene.remove(gens.g); gens.mixer.stopAllActio
 
 /* ---------- agir ---------- */
 function gesteG(n) { if (gens.geste === n) return; const a = gens.actes[gens.geste], b = gens.actes[n]; gens.geste = n; b.reset().play(); if (a) a.crossFadeTo(b, .2); }
-function attendre(s, geste = 'Idle_A') { gens.etat = 'attend'; gens.t = s; gens.chemin = []; gens.pose = null; gesteG(geste); }
-function allerA(test, fin) { const c = parcourir(ouG(), test); if (!c) return false; gens.etat = 'marche'; gens.but = test; gens.chemin = c; gens.fin = fin; gens.de = gens.p.clone(); gens.k = 0; gens.pose = null; return true; }
+function attendre(s, geste = 'Idle_A', suite = null) { gens.etat = 'attend'; gens.t = s; gens.suite = suite; gens.chemin = []; gens.pose = null; gesteG(geste); }
+function allerA(test, fin) { const c = parcourir(ouG(), test); if (!c) return false; gens.etat = 'marche'; gens.but = test; gens.suite = null; gens.chemin = c; gens.fin = fin; gens.de = gens.p.clone(); gens.k = 0; gens.pose = null; return true; }
 const versG = (x, z) => { gens.face = Math.atan2(x + .5 - gens.p.x, z + .5 - gens.p.z); };
 /* s'installer sur un meuble : pose = le meuble, où se mettre et le geste */
 function sInstaller([x, y, z, t], etat, s) {
@@ -55,10 +56,10 @@ const LIT_Y = .36, LIT_Z = .06, SIEGE = { chaise: [0, .02], fauteuil: [0, .06] }
 function seLever() { const [x, y, z] = gens.pose.retour; gens.p.set(x + .5, y, z + .5); gens.pose = null; if (!debout(x, y, z)) replacer(); attendre(1.2); }
 /* le sol ou la place a changé sous ses pieds : la case libre la plus proche */
 function replacer() { const [x, y, z] = ouG(); let b = null, bd = 1e9; for (let j = -8; j <= 4; j++) for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const d = Math.hypot(i, j * .6, k); if (d < bd && debout(x + i, y + j, z + k)) { bd = d; b = [x + i, y + j, z + k]; } } if (!b) { eclats(x, y, z, ID.feuilles, 12); viderGens(); return false; } gens.p.set(b[0] + .5, b[1], b[2] + .5); gens.chemin = []; return true; }
-function seCoucher() { for (const m of meublesDe('lit')) if (allerA(pres(...m), () => sInstaller(m, 'dort', 1e9))) return; gens.sansLit = true; attendre(6); }
+function seCoucher() { for (const m of meublesDe('lit')) if (allerA(voisinG(...m), () => sInstaller(m, 'dort', 1e9))) return; gens.sansLit = true; attendre(6); }
 function sOccuper() {
-  if (nuitVoulue) return seCoucher(); gens.sansLit = false; const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil')), ma = tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
-  if (ch) l.push(() => allerA(pres(...ch), () => sInstaller(ch, 'assis', 10 + Math.random() * 8))); if (ma) l.push(() => allerA(pres(...ma), () => { attendre(6, 'Working_A'); versG(ma[0], ma[2]); })); if (bi) l.push(() => allerA(pres(...bi), () => { attendre(6, 'Interact'); versG(bi[0], bi[2]); }));
+  if (nuitVoulue) { tenirG(null); return seCoucher(); } gens.sansLit = false; if (nombreP() >= PANIER ? ranger() : Math.random() < .75 && jardiner() || ranger()) return; tenirG(null); const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil')), ma = tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
+  if (ch) l.push(() => allerA(voisinG(...ch), () => sInstaller(ch, 'assis', 10 + Math.random() * 8))); if (ma) l.push(() => allerA(voisinG(...ma), () => { attendre(6, 'Working_A'); versG(ma[0], ma[2]); })); if (bi) l.push(() => allerA(voisinG(...bi), () => { attendre(6, 'Interact'); versG(bi[0], bi[2]); }));
   l.push(flaner, flaner); while (l.length) if (l.splice(Math.floor(Math.random() * l.length), 1)[0]()) return; attendre(3);
 }
 function flaner() { const c = parcourir(ouG(), null, 260); if (!c || c.length < 2) return false; const [x, y, z] = c[Math.floor(Math.random() * c.length)]; return allerA((u, v, w) => u === x && v === y && w === z, () => attendre(2 + Math.random() * 3)); }
@@ -68,6 +69,44 @@ function marcherG(dt) {
   const dx = J.p.x - gens.p.x, dz = J.p.z - gens.p.z; if (Math.hypot(dx, dz) < .75 && Math.abs(J.p.y - gens.p.y) < 1.5 && dx * (w[0] + .5 - gens.p.x) + dz * (w[2] + .5 - gens.p.z) > 0 && (gens.bloque = (gens.bloque || 0) + dt) < 1.5) return gesteG('Idle_A'); else if (Math.hypot(dx, dz) > 1) gens.bloque = 0;   // il attend un instant que le héros se pousse
   gesteG('Walking_A'); const d = gens.de, n = Math.hypot(w[0] + .5 - d.x, w[2] + .5 - d.z) || 1; gens.k = Math.min(1, gens.k + dt * MARCHE / n); const k = gens.k, h = w[1] - d.y, q = h > 0 ? borne(k / .55, 0, 1) : borne((k - .45) / .4, 0, 1);
   gens.p.set(d.x + (w[0] + .5 - d.x) * k, d.y + h * q * (2 - q) + (h > .5 ? Math.sin(q * Math.PI) * .12 : 0), d.z + (w[2] + .5 - d.z) * k); versG(w[0], w[2]); if (k >= 1) { gens.chemin.shift(); gens.k = 0; }
+}
+
+/* ---------- le potager : récolter ce qui est mûr, ressemer, arroser ce qui est sec, ranger au coffre ---------- */
+const PATIENCE = 12, PANIER = 12, SUITE = 6, REPOS = 25;   // secondes laissées au joueur avant de récolter, légumes portés au plus, tâches d'affilée, puis secondes de repos
+const nombreP = () => [...gens.panier.values()].reduce((a, b) => a + b, 0), aCueillir = p => p.t >= 1 && p.mur > PATIENCE && nombreP() < PANIER, aSoif = (p, i) => p.t < 1 && M[i] === ID.labour;
+/* la terre à travailler depuis cette case : devant, derrière, à côté */
+const terreG = (x, y, z, veut) => { for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) { const i = idx(x + a, y - 1, z + c), p = dedans(x + a, y - 1, z + c) && cultures.get(i); if (p && veut(p, i)) return p; } return null; };
+function jardiner() {
+  if (gens.taches >= SUITE) { gens.taches = 0; gens.repos = REPOS; } if (nuitVoulue || gens.repos > 0) return false;
+  for (const veut of [aCueillir, aSoif]) { if (![...cultures].some(([i, p]) => veut(p, i))) continue; for (const r of [false, true]) { dansRangs = r; const ok = allerA((x, y, z) => !!terreG(x, y, z, veut), () => travailler(veut)); dansRangs = false; if (ok) { gens.taches++; tenirG(veut === aSoif ? 'seau' : null); return true; } } }
+  gens.taches = 0; return false;
+}
+const continuer = () => { if (!jardiner() && !ranger()) sOccuper(); };
+function travailler(veut) {
+  const p = terreG(...ouG(), veut); if (!p) return continuer(); versG(p.x, p.z); const i = idx(p.x, p.y, p.z), cueille = veut === aCueillir, geste = cueille ? 'PickUp' : 'Interact', fort = Math.max(0, 1 - loinG() / 16);
+  attendre(.55, geste, () => {
+    if (cultures.get(i) !== p || !veut(p, i)) return continuer();
+    if (cueille) { const l = LEGUMES[p.k]; gens.panier.set(l.id, (gens.panier.get(l.id) || 0) + l.n); feuillage(p, 6); envoler(p, gens.p); semer(p, p.k); bruitage(700, .1, .3 * fort + .001); }
+    else { arrosees.set(i, GOUTTE); M[i] = ID.mouille; salir(p.x, p.z); eclats(p.x, p.y + 1, p.z, ID.fauteuil, 9, .6); bruitage(1100, .3, .25 * fort + .001); }
+    attendre(.6, geste, continuer);
+  });
+}
+/* le coffre le plus proche où il reste de la place */
+const placeC = (c, t) => { const i = c.findIndex(q => q && q.t === t); return i < 0 ? c.indexOf(null) : i; };
+function ranger() {
+  if (!nombreP()) { gens.sansCoffre = false; return false; } const pretC = (x, y, z) => { const c = lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z)); return c && [...gens.panier.keys()].some(t => placeC(c, t) >= 0) ? c : null; };
+  const autour = (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => pretC(...q)); let ok = false; for (const r of [false, true]) { dansRangs = r; ok = ok || allerA((x, y, z) => !!autour(x, y, z), () => { const q = autour(...ouG()); if (!q) return attendre(1); versG(q[0], q[2]); attendre(.6, 'Interact', () => deposerG(q, pretC(...q))); }); } dansRangs = false; gens.sansCoffre = !ok; if (ok) tenirG([...gens.panier.keys()][0]); return ok;
+}
+function deposerG([x, y, z], c) {
+  if (!c) return attendre(1); if (fiche && fiche.i === idx(x, y, z)) return attendre(1, 'Idle_A', () => deposerG([x, y, z], lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z))));   // le joueur regarde dedans : il attend
+  const mis = []; for (const [t, n] of [...gens.panier]) { const i = placeC(c, t); if (i < 0) continue; c[i] = { t, n: n + (c[i] ? c[i].n : 0) }; gens.panier.delete(t); mis.push([t, n]); }
+  tenirG(null); eclats(x, y + .6, z, ID.lampe, 6, .7); if (loinG() < 14) { bruitage(500, .25, .3); direG('Au coffre !', 3, listeG(mis)); } attendre(1);
+}
+const listeG = l => l.map(([t, n]) => `<i><img src="${icones[t]}" alt="${B[t].nom}">+ ${n}</i>`).join('');
+/* ce qu'il a en main : le seau, un légume ou rien */
+function tenirG(quoi) {
+  if (gens.enMain === quoi) return; gens.enMain = quoi; const o = gens.os.find(b => b.name === 'handslotr'); if (gens.tenu) o.remove(gens.tenu); gens.tenu = null; if (!quoi) return;
+  const g = quoi === 'seau' ? geos.seau || (geos.seau = geoKit(KIT.seau, KIT.seau.k)) : geos[quoi]; gens.tenu = new THREE.Mesh(g, matP); g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(V()), k = (quoi === 'seau' ? .62 : .5) / Math.max(q.x, q.y, q.z); gens.tenu.scale.setScalar(k); o.add(gens.tenu);
 }
 
 /* ---------- lui parler ---------- */
@@ -80,6 +119,7 @@ function gensSous(sx, sy) {
 }
 function parler() {
   if (gens.etat === 'dort') return direG('Zzz…', 2.5); const s = souhait(), t = s && TYPES.find(t => t.cle === s[0]); let m = gens.sansLit ? 'Je n’ai plus de lit… Tu m’en referais un ?' : s ? s[1] : 'Je ne manque de rien. On est bien, ici !'; if (!gens.connu) { gens.connu = true; m = `Bonjour ! Moi, c’est ${NOM}. Merci pour le lit ! ` + m; }
+  if (gens.sansCoffre && nombreP()) { const l = [...gens.panier]; for (const [k, n] of l) ajouter(k, n); gens.panier.clear(); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG('Tiens, ma récolte ! Avec un coffre, je la rangerais moi-même.', 6, listeG(l)); }
   direG(m, 7, t && !gens.sansLit ? t.faut.map(([l, n]) => `<i><img src="${icones[ID[l[0]]]}" alt="${B[ID[l[0]]].nom}">× ${n}</i>`).join('') : ''); if (gens.etat !== 'assis') gens.arret = 5; tinter(520, 0, .12); tinter(620, .1, .16); vibrer(8);
 }
 function direG(t, s, plus = '') { gens.dit = `<span>${t}</span>${plus && `<span class="veut">${plus}</span>`}`; gens.parle = s; }
@@ -87,12 +127,12 @@ function remercier(s) {
   gens.faits.add(s[0]); gens.coeurs++; ajouter(ID[s[2]], s[3]); barre(); direG(`${MERCI[gens.coeurs % 3]}`, 6, `<i><img src="${icones[ID[s[2]]]}" alt="${B[ID[s[2]]].nom}">+ ${s[3]}</i>`); if (gens.etat !== 'assis' && gens.etat !== 'dort') { gens.arret = 3.2; gens.fete = 2.6; }
   [784, 988, 1175].forEach((f, i) => tinter(f, .1 + i * .1, .35)); vibrer([15, 50, 30]);
 }
-const aideGens = () => !gens ? ' <b>Habitant</b> : pose un lit dans une pièce fermée et éclairée, et quelqu’un viendra s’installer.' : ` <b>${NOM}</b> : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}`;
+const aideGens = () => !gens ? ' <b>Habitant</b> : pose un lit dans une pièce fermée et éclairée, et quelqu’un viendra s’installer.' : ` <b>${NOM}</b> : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}${gens.sansCoffre ? ' Il cherche un coffre pour ses légumes.' : ''}`;
 
 /* ---------- à chaque image ---------- */
 function majGens(dt) {
   if (!gens) { if (dt && !aVoir.length && (gensT -= dt) <= 0) { gensT = 1; if (pieces.size) accueillir(); } if (bulleHtml) { bulleHtml = ''; $('bulle').hidden = true; } return; }
-  const G = gens; G.parle = Math.max(0, G.parle - dt); G.salut = Math.max(0, G.salut - dt); G.arret = Math.max(0, (G.arret || 0) - dt); G.fete = Math.max(0, (G.fete || 0) - dt); const d = loinG();
+  const G = gens; G.parle = Math.max(0, G.parle - dt); G.salut = Math.max(0, G.salut - dt); G.arret = Math.max(0, (G.arret || 0) - dt); G.repos = Math.max(0, (G.repos || 0) - dt); G.fete = Math.max(0, (G.fete || 0) - dt); const d = loinG();
   if (dt && (G.verif -= dt) <= 0) { G.verif = 1.2; const s = !aVoir.length && G.connu && G.etat !== 'dort' && G.parle < 1 && SOUHAITS.find(s => !G.faits.has(s[0]) && exauce(s[0])); if (s) remercier(s); }
   if (G.pose) {
     const p = G.pose; p.k = Math.min(1, p.k + dt * 2.5); G.p.lerpVectors(p.de, p.va, p.k * p.k * (3 - 2 * p.k)); G.t -= dt; if (lire(p.x, p.y, p.z) !== p.t || (G.etat === 'dort' ? !nuitVoulue : nuitVoulue || G.t <= 0)) seLever();
@@ -100,7 +140,7 @@ function majGens(dt) {
     if (G.etat !== 'marche' && !debout(...ouG()) && !replacer()) return;
     if (!nuitVoulue && d < 3 && !G.salut && G.etat !== 'marche' | G.k === 0) { G.salut = 45; G.arret = 1.9; G.coucou = true; }
     if (G.arret > 0 && !(G.etat === 'marche' && G.k > 0)) { G.face = Math.atan2(J.p.x - G.p.x, J.p.z - G.p.z); gesteG(G.fete ? 'Cheering' : G.coucou ? 'Waving' : 'Idle_A'); if (G.etat === 'attend') G.reprise = true; }
-    else { G.coucou = false; if (G.reprise) { G.reprise = false; G.t = Math.min(G.t, 1); gesteG('Idle_A'); } if (G.etat === 'marche') marcherG(dt); else if ((G.t -= dt) <= 0) sOccuper(); }
+    else { G.coucou = false; if (G.reprise) { G.reprise = false; G.t = Math.min(G.t, 1); gesteG('Idle_A'); } if (G.etat === 'marche') marcherG(dt); else if ((G.t -= dt) <= 0) { const f = G.suite; G.suite = null; if (f) f(); else sOccuper(); } }
     if (!gens) return;
   }
   G.g.position.copy(G.p); G.g.rotation.y += Math.atan2(Math.sin(G.face - G.g.rotation.y), Math.cos(G.face - G.g.rotation.y)) * (1 - Math.exp(-dt * 10)); G.mixer.update(dt); G.ombre.visible = !G.pose; G.chapeau.visible = G.etat !== 'dort'; G.g.visible = etat !== 'titre' && G.p.y < coupe;
@@ -109,7 +149,7 @@ function majGens(dt) {
 }
 /* la bulle au-dessus de sa tête : ce qu'il dit, « Zzz », ou l'image de ce qu'il souhaite */
 function bulleG(d) {
-  const s = souhait(), h = etat !== 'jeu' || fiche || plan || !gens.g.visible || d > 14 ? '' : gens.parle > 0 ? gens.dit : gens.etat === 'dort' ? d < 8 ? '<span>Zzz</span>' : '' : !gens.connu ? '<span>Bonjour !</span>' : gens.sansLit ? `<img src="${icones[ID.lit]}" alt="Un lit">` : s && d < 9 ? `<img src="${icones[ID[TYPES.find(t => t.cle === s[0]).img]]}" alt="${s[0]}">` : '', e = $('bulle');
+  const s = souhait(), h = etat !== 'jeu' || fiche || plan || !gens.g.visible || d > 14 ? '' : gens.parle > 0 ? gens.dit : gens.etat === 'dort' ? d < 8 ? '<span>Zzz</span>' : '' : !gens.connu ? '<span>Bonjour !</span>' : gens.sansLit ? `<img src="${icones[ID.lit]}" alt="Un lit">` : gens.sansCoffre ? `<img src="${icones[ID.coffre]}" alt="Un coffre">` : s && d < 9 ? `<img src="${icones[ID[TYPES.find(t => t.cle === s[0]).img]]}" alt="${s[0]}">` : '', e = $('bulle');
   if (h !== bulleHtml) { bulleHtml = h; e.innerHTML = h; e.hidden = !h; e.classList.toggle('dit', gens.parle > 0); } if (!h) return;
   cam.updateMatrixWorld(); const q = gens.g.position.clone().setY(gens.g.position.y + (gens.etat === 'dort' ? .9 : gens.pose ? 1.45 : 1.72)).project(cam); if (q.z > 1) { e.style.visibility = 'hidden'; return; } e.style.visibility = ''; const l = e.offsetWidth / 2 + 8; e.style.transform = `translate(${Math.round(borne((q.x + 1) / 2 * innerWidth, l, innerWidth - l))}px,${Math.round(Math.max((1 - q.y) / 2 * innerHeight, e.offsetHeight + 70))}px) translate(-50%,-100%)`;
 }

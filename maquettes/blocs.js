@@ -269,7 +269,7 @@ function tenir() { const petit = meuble(choix) ? 1 / Math.max(1, B[choix].m.k * 
 
 /* ---------- sac et barre ---------- */
 let choix = 0; const sac = new Map(), icones = [];
-function remplirSac() { sac.clear(); rang.fill(null); poche.fill(null); rang[0] = 0; for (const b in bonus) bonus[b] = 0; for (const [k, n] of [['houe', 1], ['graines', 1], ['briques', 60], ['taille', 60], ['verre', 12], ['lampe', 10], ['caisse', 6], ['porte', 3], ['lit', 3], ['table', 3], ['chaise', 6], ['commode', 2], ['biblio', 3], ['fauteuil', 2], ['tapis', 2], ['lampadaire', 3], ['torche', 8], ['lanterne', 3], ['marmite', 1]]) ajouter(ID[k], n); choix = 0; tenir(); barre(); }
+function remplirSac() { sac.clear(); rang.fill(null); poche.fill(null); rang[0] = 0; for (const b in bonus) bonus[b] = 0; for (const [k, n] of [['houe', 1], ['graines', 1], ['briques', 60], ['taille', 60], ['verre', 12], ['lampe', 10], ['caisse', 6], ['porte', 3], ['lit', 3], ['table', 3], ['chaise', 6], ['commode', 2], ['biblio', 3], ['fauteuil', 2], ['tapis', 2], ['lampadaire', 3], ['torche', 8], ['lanterne', 3], ['marmite', 1], ['coffre', 1]]) ajouter(ID[k], n); choix = 0; tenir(); barre(); }
 function photos() {   // les icônes sont des photos des modèles
   rendu.setPixelRatio(1); rendu.setSize(112, 112, false); const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, .1, 20); c.position.set(2.3, 2, 2.9); c.lookAt(0, 0, 0); s.add(new THREE.HemisphereLight(0xffffff, 0x99a0a8, .75)); const d = new THREE.DirectionalLight(0xffffff, .65); d.position.set(1, 3, 2.5); s.add(d); rendu.setClearColor(0, 0);
   photosPotager(m => { s.add(m); rendu.clear(); rendu.render(s, c); s.remove(m); return $('vue').toDataURL(); });
