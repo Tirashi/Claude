@@ -53,32 +53,8 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 #gauche{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
 #bonus{display:flex;gap:5px;flex-wrap:wrap}
 #bonus span{height:36px;margin-top:6px;padding:0 11px;border-radius:12px;background:#1f8f55;color:#fff;display:flex;align-items:center;gap:5px;font-size:15px;font-variant-numeric:tabular-nums}
-#fiche{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));background:#0b2a3a80;touch-action:none}
-#fiche>div{background:#fff;border-radius:22px;padding:12px 16px 14px;width:min(820px,100%);max-height:min(100%,620px);display:flex;flex-direction:column;gap:8px}
-#fiche header{display:flex;justify-content:space-between;align-items:center}
-#fiche h2{margin:0;font-size:24px;line-height:1.1}#fiche section h2{font-size:17px;margin-bottom:4px}
-#fiche h3{margin:8px 0 4px;font-size:14px;line-height:1.2;color:#4f6470}#fiche h3:first-child{margin-top:0}
-#fiche p{margin:4px 0;font-weight:500;font-size:15px}
-#fiche .rond{background:#e9f2f5;box-shadow:none;width:44px;height:44px}
-.defile{overflow:auto;touch-action:pan-y;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0;flex:1 1 auto}.cols section{display:flex;flex-direction:column;min-height:0;background:#f3f8fa;border-radius:14px;padding:8px 10px}
-.paves{display:flex;flex-wrap:wrap;gap:6px}
-.pave{position:relative;width:58px;height:58px;flex:none;border-radius:12px;background:#dfebf0;padding:3px}
-.pave img{width:100%;height:100%;display:block;pointer-events:none}
-.pave b{position:absolute;right:5px;bottom:0;font-size:15px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
-.pave[aria-pressed=true]{background:#fff3cf;box-shadow:inset 0 0 0 3px #ffbe2e}
-.places{display:flex;gap:4px;padding:6px;border-radius:14px;background:#2b4350;overflow-x:auto;touch-action:pan-x;flex:none}.places .pave{width:auto;flex:1 1 0;min-width:0;max-width:58px}
-.places .pave:disabled{opacity:.55}
-.info{display:flex;align-items:center;gap:8px;min-height:44px;flex:none;font-size:15px}.info>span{flex:1;font-weight:500}.info strong{font-weight:800;margin-right:5px}
-.info button{background:#ffc53a;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700}.info button.gris{background:#e2ecf0}
-.jauge{flex:1;height:14px;border-radius:7px;background:#dfebf0;overflow:hidden}.jauge i{display:block;height:100%;width:0;background:#1f8f55}
-.recettes{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
-.recette{display:flex;align-items:center;gap:10px;text-align:left;background:#fff3cf;border-radius:14px;padding:6px 10px;line-height:1.2}
-.recette>img{width:66px;height:66px;flex:none}.recette small{display:block;font-size:14px;font-weight:500}
-.recette.manque{background:#edf2f4}.recette.manque>img{opacity:.55}
-.faut{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;font-size:14px;font-variant-numeric:tabular-nums}.faut span{display:flex;align-items:center}.faut img{width:26px;height:26px}.faut .bon{color:#17703f}.faut .non{color:#a83a1d}
-#dire{z-index:3}#fiche:not([hidden])~#dire{top:calc(14px + env(safe-area-inset-top));max-width:min(64vw,440px)}
-@media(orientation:portrait){#semis{bottom:calc(236px + env(safe-area-inset-bottom))}.cols,.recettes{grid-template-columns:1fr}.cols{grid-template-rows:1fr 1fr}#fiche>div{max-height:min(100%,700px)}.info{flex-wrap:wrap}.info>span{flex-basis:100%}#fiche .places{gap:3px;padding:5px}.places .pave{height:46px;border-radius:9px;padding:1px}.places .pave img{height:36px;object-fit:contain}.places .pave b{font-size:13px;right:3px}#bonus{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(84px + env(safe-area-inset-top))}}
+
+@media(orientation:portrait){#semis{bottom:calc(236px + env(safe-area-inset-bottom))}#bonus{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(84px + env(safe-area-inset-top))}}
 #clavier,#barre i{display:none}
 .pc #pouces{display:none}
 .pc #barre i{display:block;position:absolute;left:5px;top:1px;color:#fff;font-size:13px;font-style:normal;text-shadow:0 0 3px #000,0 1px 2px #000}
@@ -105,13 +81,14 @@ kbd{display:inline-block;font:inherit;font-size:14px;background:#fff;color:#2330
 @media(max-width:420px){.seg button{padding:0 10px;font-size:15px}#barre button{width:52px;height:52px}}
 @media(max-height:420px){#menu{padding:10px}#menu>div{padding:12px 16px}#menu h2{display:none}#menu p{margin-top:8px;font-size:14px}}
 </style>
+<link rel="stylesheet" href="blocs-ui.css">
 </head>
 <body>
 <canvas id="vue"></canvas>
 <div id="eau" hidden></div>
 <div id="jeu" hidden>
   <div id="mire"></div><div id="croix"><i></i></div>
-  <div id="haut"><div id="gauche"><button class="rond" id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v3H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg></button><button class="rond" id="b-sac" aria-label="Sac"><svg viewBox="0 0 24 24"><path d="M9 3h6a2 2 0 0 1 2 2v1.300A5 5 0 0 1 20 11v8.500a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V11a5 5 0 0 1 3-4.700V5a2 2 0 0 1 2-2zm.5 2.200V6h5v-.8zM8 9v2h8V9zm-1.500 5v5h11v-5h-4v1.800h-3V14z" fill-rule="evenodd"/></svg></button><div id="bonus"></div></div>
+  <div id="haut"><div id="gauche"><button class="rond" id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v3H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg></button><button class="rond" id="b-sac" aria-label="Sac"></button><div id="bonus"></div></div>
     <div class="seg" role="group" aria-label="Vue"><button id="v-a">1re personne</button><button id="v-b">Diorama</button></div></div>
   <div id="mes"></div>
   <div id="pouces">
@@ -127,6 +104,7 @@ kbd{display:inline-block;font:inherit;font-size:14px;background:#fff;color:#2330
 </div>
 <div id="rond" hidden></div>
 <div id="fiche" hidden><div></div></div>
+<div id="glisse" hidden></div>
 <div id="dire" role="status"></div>
 <div id="titre"><div><h1>Île en blocs</h1><p id="etat">L'île se construit…</p></div>
   <div class="choix" id="choix" hidden><button class="gros" id="t-a">1re personne<small>dans les yeux du héros</small></button><button class="gros" id="t-b">Diorama<small>l'île vue de haut</small></button></div></div>

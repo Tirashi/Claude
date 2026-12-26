@@ -55,9 +55,17 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - Code dans `maquettes/blocs-sac.js` : `PLATS` (recettes `faut`), `sac`, `rang`, `coffres`, `marmites`. Le craft pourra reprendre les mêmes fiches de recettes avec un établi.
 - Le mode construction n'a pas changé. Rien n'est sauvegardé d'une partie à l'autre (maquette).
 
+### Interface et glisser-déposer (26/12, même lien)
+- Demande : interface « plus stylisée », inventaire en glisser-déposer. **Deux styles** à comparer dans le panneau (boutons A et B, la barre et les boutons du haut suivent) : **A « Planches »**, pièces d'UI Pack Adventure (Kenney, CC0) ; **B « Douillet »**, dessiné en CSS (crème, contours bruns, boutons bombés).
+- Repérés sur itch.io : *Cozy UI Pack* de Dobo (le plus proche de KayKit ; démo gratuite, licence pas lisible d'ici, donc rien pris), *Stylized Cozy Wood UI & Icons Pack* de Shabaka542 (bois peint, cases ; pas téléchargé).
+- **Glisser** au doigt ou à la souris : sac ↔ barre ↔ coffre, échange si la case est prise, plat déposé sur le héros = mangé, dépôt raté = retour à sa place. Dans le coffre, clic droit glissé = la moitié de la pile. **Toucher** : devant un coffre la pile change de côté, dans le sac objet puis case. PC : 2 à 9 met l'objet sous la souris dans la barre.
+- Sac de 36 cases (`poche`), coffre de 24 (`coffres` : cases `{ t, n }`) ; une sorte n'a qu'une place sur soi, sans limite de nombre. Les légumes restent dans le sac, la première place de la barre est à la pioche.
+- Leçon : Chrome (tactile) avale le `click` d'un toucher qui suit de près un glissement ; les cases réagissent au `pointerup`.
+- Fichiers : `maquettes/blocs-ui.css`, `maquettes/blocs-ui/`, `deposer` et la suite dans `maquettes/blocs-sac.js`.
+
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 ## À décider
-But du jeu, nom, multijoueur ; **craft** (envie de l'utilisateur, 26/12) : quoi fabriquer, à la main ou à l'établi ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).
+**Style de l'interface** : A ou B. But du jeu, nom, multijoueur ; **craft** (envie de l'utilisateur, 26/12) : quoi fabriquer, à la main ou à l'établi ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).
