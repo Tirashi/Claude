@@ -308,6 +308,33 @@ if(window.FUSEE){
             O.position.copy(g.position);O.rotation.set(0,a,0);O.scale.copy(g.scale);O.updateMatrix();for(const p in D.im)D.im[p].setMatrixAt(i,O.matrix);D.im.LueurE.setColorAt(i,BL[etat(b)])}
           for(const p in D.im){const im=D.im[p];im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}})}
 
+  // drones de construction (26/12) : dessinés en une fois par pièce, quel que soit leur nombre. La caisse voyage dans la pince jusqu'à la fin du chantier, les rondins d'un arbre
+  // abattu au retour ; le rayon part de la tête, sous le nez, qui se tourne vers le chantier. Sans le modèle : le drone écrit en code (fusee.js)
+  if(typeof FZHOOK!=='undefined'){const dessin=FZHOOK.draw,D={sc:null,P:null,cap:0,m:new WeakMap()};window.AH_DRC=D;const NOMS=['Helice0','Helice1','Helice2','Helice3','DoigtD0','DoigtD1','TeteD','CaisseD','RondinsD'],OMBRE=/^(corps|Helice|CaisseD|RondinsD)/;
+    const prep=()=>{const T=THREE,sc=B3D.sc.drone.clone(true),P=[],piece=(nom,m,inv)=>P.push({nom,g:m.geometry.clone().applyMatrix4(inv?inv.clone().multiply(m.matrixWorld):m.matrixWorld),mt:m.material,im:null});sc.updateMatrixWorld(true);D.p0={};
+      for(const n of NOMS){const o=sc.getObjectByName(n);if(!o)continue;o.updateMatrixWorld(true);D.p0[n]=new T.Vector3().setFromMatrixPosition(o.matrixWorld);const inv=new T.Matrix4().makeTranslation(-D.p0[n].x,-D.p0[n].y,-D.p0[n].z);o.traverse(q=>{if(q.isMesh)piece(n,q,inv)});o.parent.remove(o)}
+      sc.traverse(q=>{if(q.isMesh)piece('corps',q)});P.push({nom:'jauge',g:new T.BoxGeometry(.18,.006,.034).translate(.09,0,0),mt:new T.MeshBasicMaterial({color:new T.Color(0x35b4ff).convertSRGBToLinear()}),im:null});D.p0.jauge=new T.Vector3(-.18,.74,0);return P};
+    let A=null;
+    FZHOOK.draw=function(dt,t,o){dessin.call(this,dt,t,o);if(!this.T||!window.B3D||!B3D.sc||!B3D.sc.drone)return;const T=THREE,n=S.cd.length;
+      if(D.sc!==this.scene){D.sc=this.scene;D.cap=0;if(D.P)for(const p of D.P)p.im=null}if(!D.P)D.P=prep();
+      if(!A)A={M:new T.Matrix4(),L:new T.Matrix4(),W:new T.Matrix4(),q:new T.Quaternion(),q1:new T.Quaternion(),e:new T.Euler(0,0,0,'YXZ'),v:new T.Vector3(),b:new T.Vector3(),u:new T.Vector3(1,1,1),bas:new T.Vector3(0,-1,0)};
+      if(!D.cap||D.cap<n){D.cap=Math.max(16,n*2);for(const p of D.P){if(p.im){D.sc.remove(p.im);if(p.im.dispose)p.im.dispose()}p.im=new T.InstancedMesh(p.g,p.mt,D.cap);p.im.frustumCulled=false;p.im.castShadow=OMBRE.test(p.nom);p.im.receiveShadow=p.nom!=='jauge';D.sc.add(p.im)}}
+      const N={},par={};for(const p of D.P){N[p.nom]=0;(par[p.nom]=par[p.nom]||[]).push(p)}
+      const met=(nom,W)=>{const L=par[nom];if(!L)return;for(const p of L)p.im.setMatrixAt(N[nom],W);N[nom]++};
+      for(let i=0;i<n;i++){const d=S.cd[i],h=this.cdP[i];if(!h)continue;h.g.visible=false;let m=D.m.get(d);if(!m)D.m.set(d,m={r:0,a:i*1.7,p:1,b:.4+.6*((i*.37)%1),inc:0,ta:new T.Quaternion()});
+        const g=d.task&&d.task[d.ti],vol=d.st!=='dock',bois=d.load>0,caisse=!bois&&(d.st==='go'||d.st==='work')&&!!g&&!!g.gh,k=Math.min(1,dt*5);
+        m.r+=((vol?1:0)-m.r)*Math.min(1,dt*3);m.a+=dt*42*m.r;m.p+=((caisse||bois?0:.5)-m.p)*k;m.b=Math.max(.12,Math.min(1,m.b+dt*(vol?-.012:.09)));m.inc+=(h.g.rotation.z-m.inc)*k;
+        // l'origine du modèle est au sol, celle du jeu au ventre du drone (0,24 au-dessus de l'aire)
+        A.v.copy(h.g.position);A.v.y-=.24;A.e.set(0,h.g.rotation.y,m.inc);A.q.setFromEuler(A.e);A.M.compose(A.v,A.q,A.u);met('corps',A.M);
+        const mob=(nom,q,s)=>{const c=D.p0[nom];if(!c)return;A.L.compose(c,q,s||A.u);A.W.multiplyMatrices(A.M,A.L);met(nom,A.W)};
+        for(let r=0;r<4;r++)mob('Helice'+r,A.q1.setFromAxisAngle(A.v.set(0,1,0),(r===0||r===3?1:-1)*(m.a+r)));
+        mob('DoigtD0',A.q1.setFromAxisAngle(A.v.set(1,0,0),-m.p));mob('DoigtD1',A.q1.setFromAxisAngle(A.v,m.p));A.q1.identity();if(caisse)mob('CaisseD',A.q1);if(bois)mob('RondinsD',A.q1);mob('jauge',A.q1,A.v.set(m.b,1,1));
+        // la tête vise le bout du rayon, et le rayon part de la buse
+        const R=h.beam,vis=D.p0.TeteD;if(R.visible&&vis){A.b.set(0,0,R.scale.z).applyQuaternion(R.quaternion).add(R.position);A.L.copy(A.M).invert();A.v.copy(A.b).applyMatrix4(A.L).sub(vis).normalize();A.q1.setFromUnitVectors(A.bas,A.v);m.ta.slerp(A.q1,Math.min(1,dt*10));
+          A.v.set(0,-.13,0).applyQuaternion(m.ta).add(vis).applyMatrix4(A.M);R.position.copy(A.v);R.lookAt(A.b);R.scale.z=A.v.distanceTo(A.b)}else m.ta.slerp(A.q1.identity(),Math.min(1,dt*4));
+        mob('TeteD',m.ta)}
+      for(const p of D.P){p.im.count=N[p.nom];p.im.visible=N[p.nom]>0;p.im.instanceMatrix.needsUpdate=true}D.nb=N}}
+
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};
     if(it==='uranium'){O(0,0,.7,'#5f8a2a');O(-.2,-.2,.3,'#a8f05a')}

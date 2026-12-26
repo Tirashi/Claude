@@ -5153,6 +5153,56 @@ def n_drone_bloc():
     v = vide('TeteD', X, Y, 0); _lotM([sphere(.07, X, Y, 0, C, 10, 8, 'bouleT'), cyl(.03, .07, X, Y - .12, 0, N, 8, 0, 'buse', r2=.045), cyl(.024, .012, X, Y - .13, 0, 'bleuVif', 8, 0, 'lentille')], v, 'teteD')
 
 
+def n_drone():
+    """drone de construction, détaillé (proposition A, choisie le 26/12). Posé sur ses quatre longues jambes, il enjambe la caisse sortie du monte-charge -> deux doigts la serrent sous le rebord du couvercle
+       -> il l'emporte au chantier -> la tête d'impression, sous le nez, bâtit la pièce au rayon bleu -> il revient se recharger. Il coupe aussi les arbres au rayon et rapporte les rondins dans la même pince.
+       Posés par dizaines : peu de triangles, les joints et la visserie sont en relief seulement. Origine au sol, nez vers +x. Vides : Helice0-3, DoigtD0-1 (autour de x), TeteD, CaisseD, RondinsD"""
+    PAL.update(bleuVif=('#1f8fff', .4, 0, '#0a63d8', .8), caiS=('#e9e4d6', .8, 0), ecorceD=('#7a5334', .9, 0), coupeD=('#d9b07a', .8, 0), visiere=('#10202c', .15, .3))
+    C, F, N, A, O, J = 'coque', 'coqueF', 'graphite', 'acierC', 'orange', 'jaune'; m, r, yh, yv = DR6['m'], DR6['r'], DR6['yh'], DR6['yv']
+    # A. coque : dessous sombre, corps clair à nez biseauté, liseré ; joints de panneaux et ouïes en relief
+    box(.5, .06, .3, -.03, yv, 0, N, 0, 'dessousD')
+    enveloppe([(x, y, q * z) for (x, y, z) in ((-.3, yv + .05, .16), (-.3, .62, .16), (-.26, .67, .13), (.2, .67, .13), (.24, .62, .16), (.24, yv + .05, .16), (.36, yv + .07, .1), (.34, .58, .1)) for q in (-1, 1)], C, 'coqueD', .012)
+    box(.46, .025, .335, -.04, .53, 0, O, 0, 'lisereD'); box(.012, .01, .25, .1, .667, 0, N, 0, 'detJoint'); box(.012, .06, .325, .1, .56, 0, N, 0, 'detJoint')
+    for q in (-1, 1):
+        for k in range(4): box(.03, .045, .008, -.24 + k * .045, .565, q * .162, N, 0, 'detOuie')
+        for x in (-.28, .08, .13, .2): box(.014, .014, .006, x, .592, q * .162, N, 0, 'detVis')
+    # nez : visière de la caméra, deux phares ; arrière : feux, prises de recharge en laiton
+    enveloppe([(x, y, q * z) for (x, y) in ((.33, .585), (.352, .53), (.362, .532), (.345, .592)) for q in (-1, 1) for z in (.062,)], 'visiere', 'visiereD', 0); cyl(.017, .012, .352, .561, 0, 'bleuVif', 8, 0, 'oeilD', 'x')
+    for q in (-1, 1): box(.02, .035, .05, -.302, .57, q * .115, 'feu', 0, 'feuAR'); box(.02, .03, .024, .347, .543, q * .084, 'lampe', 0, 'phareD'); box(.024, .03, .03, -.302, .575, q * .03, J, 0, 'contactD')
+    # batterie : bac, poignée, deux sangles, jauge (sombre, le jeu y dessine la charge) ; antenne
+    box(.3, .07, .2, -.09, .66, 0, N, .012, 'batterie'); box(.19, .008, .044, -.09, .729, 0, 'noir', 0, 'jaugeB')
+    for x in (-.215, .035): box(.022, .078, .212, x, .656, 0, A, 0, 'sangleB')
+    tube([(-.15, .725, .078), (-.15, .757, .078), (-.03, .757, .078), (-.03, .725, .078)], .008, A, 'poigneeB', 5); cyl(.007, .13, .15, .668, -.08, N, 5, 0, 'antenneD'); cyl(.012, .016, .15, .795, -.08, O, 6, 0, 'boutA')
+    box(.08, .008, .16, .155, .667, .015, J, 0, 'aplatD')
+    # B. quatre bras : câble, moteur à chapeau, anneau de protection à trois rayons, hélice, jambe à amortisseur
+    for i, (a, b) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
+        x, z = a * m, b * m; poutre((a * .17, .59, b * .12), (x, .59, z), .06, .045, N, 'brasD'); poutre((a * .2, .6165, b * .152), (a * .36, .6165, b * .352), .014, .014, O, 'cableB')
+        cyl(.05, .1, x, .545, z, N, 8, 0, 'moteurD'); cyl(.054, .018, x, .56, z, A, 8, 0, 'bagueM')
+        tore(r + .02, .016, x, yh, z, J if a > 0 else C, 14, 4, 'anneauH')
+        for k in range(3): t = math.atan2(b, a) + (k - 1) * 1.15; poutre((x + math.cos(t) * .04, .61, z + math.sin(t) * .04), (x + math.cos(t) * (r + .02), yh, z + math.sin(t) * (r + .02)), .014, .014, N, 'rayonH')
+        t = math.atan2(b, a); box(.026, .035, .034, x + math.cos(t) * (r + .026), yh - .0175, z + math.sin(t) * (r + .026), 'bleuVif' if a > 0 else 'feu', 0, 'feuH', -t)
+        v = vide('Helice%d' % i, x, yh, z); s = 1 if i in (0, 3) else -1
+        _lotM([cyl(.022, .05, x, yh - .012, z, N, 6, 0, 'moyeuH'), cyl(.014, .014, x, yh + .038, z, N, 6, 0, 'ecrouH')] + [enveloppe([(x + d * (.015 * ca) - e * sa, y, z + d * (.015 * sa) + e * ca) for (d, e, y) in ((1, -.018, yh + .018), (1, .018, yh + .03), (13.8, -.013 * s, yh + .02), (13.8, .016 * s, yh + .03), (7, -.026 * s, yh + .014), (7, .026 * s, yh + .034))], N, 'pale', 0) for ca, sa in ((math.cos(.78), math.sin(.78)), (-math.cos(.78), -math.sin(.78)))], v, 'helice')
+        P, Q = (x, .55, z), (a * (m - .05), .04, b * (m - .05)); L = lambda t: tuple(P[k] + (Q[k] - P[k]) * t for k in range(3))
+        poutre(P, L(.55), .038, .038, N, 'jambeD'); poutre(L(.53), Q, .022, .022, A, 'tigeJ'); poutre(L(.5), L(.56), .048, .048, O, 'bagueJ'); cyl(.045, .03, Q[0], .012, Q[2], N, 8, 0, 'piedD'); cyl(.05, .014, Q[0], 0, Q[2], 'noir', 8, 0, 'semelle')
+    # C. pince : platine sous le ventre, deux vérins, deux doigts à crochet qui prennent le rebord du couvercle
+    box(.26, .05, .2, 0, yv - .045, 0, A, 0, 'platineP'); [cyl(.016, .2, .0 - .1, yv - .03, q * .117, J, 8, 0, 'axeP', 'x') for q in (-1, 1)]
+    for i, q in enumerate((1, -1)):
+        v = vide('DoigtD%d' % i, 0, yv - .03, q * .125)
+        _lotM([poutre((k, yv - .025, q * .085), (k, yv - .06, q * .2), .045, .025, N, 'doigtH') for k in (-.056, .056)] + [box(.16, .1, .02, 0, yv - .155, q * .2, N, 0, 'doigtB'), box(.17, .022, .028, 0, yv - .1, q * .2, O, 0, 'traverseP'), box(.16, .024, .055, 0, yv - .1525, q * .1845, O, 0, 'crochet')], v, 'doigtD')
+    # D. charges : une caisse du hangar (corps, couvercle, étiquette, deux cornières), ou trois rondins sanglés
+    v = vide('CaisseD', 0, .05, 0); y = .07
+    _lotM([box(.35, .26, .31, 0, y, 0, J, 0, 'caisseD'), box(.37, .045, .33, 0, y + .255, 0, N, 0, 'couvercleD')] + [box(.13, .09, .006, .07, y + .1, q * .157, 'caiS', 0, 'etiquetteD') for q in (-1, 1)] + [box(.034, .254, .034, q * .162, y - .004, w * .142, N, 0, 'corniereD') for q in (-1, 1) for w in (-1, 1)], v, 'caisseD')
+    v = vide('RondinsD', 0, .335, 0); L = []
+    for (yy, zz, lg, dx) in ((.332, .083, .5, .01), (.332, -.083, .46, -.02), (.196, 0, .54, 0)): L += [cyl(.074, lg, dx - lg / 2, yy, zz, 'ecorceD', 9, 0, 'rondinD', 'x'), cyl(.062, lg + .008, dx - lg / 2 - .004, yy, zz, 'coupeD', 9, 0, 'coupeR', 'x')]
+    c = [(.408, .083), (.36, .16), (.3, .155), (.13, .035), (.13, -.035), (.3, -.155), (.36, -.16), (.408, -.083)]
+    for x in (-.14, .14): L += [poutre((x, *c[k]), (x, *c[(k + 1) % 8]), .03, .008, O, 'sangleR') for k in range(8)]
+    _lotM(L, v, 'rondins')
+    # E. tête d'impression sous le nez : fourche, boule, bague, buse bleue vers le bas, câble
+    X, Y = DR6['tx'], DR6['ty']; box(.12, .04, .1, X - .07, Y + .055, 0, N, .006, 'fourche'); [box(.05, .075, .012, X, Y - .012, q * .0765, N, 0, 'jouesT') for q in (-1, 1)]; box(.03, .012, .165, X - .035, Y + .05, 0, N, 0, 'traverseT')
+    v = vide('TeteD', X, Y, 0); _lotM([sphere(.066, X, Y, 0, C, 10, 6, 'bouleT'), cyl(.03, .07, X, Y - .12, 0, N, 10, 0, 'buse', r2=.045), cyl(.047, .014, X, Y - .075, 0, O, 10, 0, 'bagueT'), cyl(.024, .012, X, Y - .13, 0, 'bleuVif', 8, 0, 'lentille')], v, 'teteD')
+
+
 # drone, proposition B : turbines (z, rayon intérieur, hauteur de l'axe), épaule du bras, coude, tête
 DB6 = dict(z=.57, r=.235, y=.56, ep=(.2, .73), co=(.5, .86), te=(.62, .6))
 def _perce(o):
@@ -5200,6 +5250,7 @@ def n_drone2_bloc():
 
 MODELES = {
     'drone2-bloc': (n_drone2_bloc, dict(taille=512, distance=.3)),
+    'drone': (n_drone, dict(taille=1024, distance=.3, relief=True)),
     'drone-bloc': (n_drone_bloc, dict(taille=512, distance=.3)),
     'poteau': (n_poteau, dict(taille=1024, relief=True)), 'pylone': (n_pylone, dict(taille=1024, relief=True)),
     'poteau-bloc': (n_poteau_bloc, dict(taille=512)), 'pylone-bloc': (n_pylone_bloc, dict(taille=512)),

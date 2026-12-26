@@ -183,9 +183,8 @@ if(window.B3D&&B3D.ok){
       rocks(o){if(base.rocks&&base.rocks(o))return true;return B3DM.rochers(o)},
       // les modèles Blender ont leurs bouches aux places des trappes : on ne dessine plus celles du jeu
       trap(t,out){if(base.trap)base.trap(t,out);if(B3D.on&&B3DM.enCours&&t.parent===B3DM.enCours)t.visible=false}})}
-  // unités : on habille les pièces de fusee.js
-  {const mkCD=FZHOOK.mkCD,mkSab=FZHOOK.mkSab,mkBarge=FZHOOK.mkBarge,draw=FZHOOK.draw;
-    FZHOOK.mkCD=function(){const p=mkCD.call(this);if(!B3D.sc.drone)return p;const s=B3DM.unite('drone',p.g,p.g,[p.cr]);const R=[];s.traverse(n=>{if(/^Helice/.test(n.name))R.push(n)});if(R.length)p.R=R;return p};
+  // unités : on habille les pièces de fusee.js (le drone de construction est dessiné par palier56.js)
+  {const mkSab=FZHOOK.mkSab,mkBarge=FZHOOK.mkBarge,draw=FZHOOK.draw;
     FZHOOK.mkSab=function(){const p=mkSab.call(this);if(!B3D.sc.saboteur)return p;const s=B3DM.unite('saboteur',p.g,p.body,[]);p.pattes=[];s.traverse(n=>{if(/^Patte/.test(n.name))p.pattes.push(n)});
       p.eye={material:{color:new THREE.Color()}};p.saw={rotation:{y:0},material:{emissiveIntensity:0}};return p};
     FZHOOK.mkBarge=function(){const p=mkBarge.call(this);if(!B3D.sc.barge)return p;const s=B3DM.unite('barge',p.g,p.g,[p.ramp,...p.bots,p.wk]);
