@@ -4,7 +4,7 @@ Ici, seulement des idées courtes (un titre et quelques lignes). Dès qu'une id�
 
 ## Maquettes de style déjà faites (artefacts)
 - ⏸ **Les Derniers Feux** (26/12, action : garder un feu allumé jusqu'à l'aube) : maquette 1 mise de côté le jour même (« pas si fun que ça ») ; maquette, modèles et shaders gardés ([cdc](specs/derniers-feux.md)).
-- 🟡 **La taverne** (26/12, idée de l'utilisateur, gestion à plusieurs) : maquette 1 jouable, à juger ([cdc](specs/taverne.md)).
+- ✅ **La taverne** (26/12, idée de l'utilisateur, gestion à plusieurs) : dans `taverne/` depuis le 27/12 (démo ; [cdc](specs/taverne.md)).
 - 💡 **La Boîte de figurines** (26/12, piste en réserve) : petite escouade tactique de figurines KayKit.
 - ❌ **Éleveur de créatures** (26/12, abandonné le jour même après la maquette 1) : concept jugé « pas terrible » ; parti des outils plutôt que d'une envie de jeu, aucune vraie décision, le hasard fait tout. Maquette et scripts gardés ; la méthode (corps fait par script, variantes, Three.js r188) peut servir au donjon à capture ([détails](specs/creatures.md)). Pistes non retenues ce jour-là : duels contre des automates géants à démonter pièce par pièce, village sur le dos d'un colosse.
 - 🟡 **Personnage 3D fait par script** (26/12, essai sans jeu attitré) : l'allumeur de réverbères, modelé, pesé, texturé et animé par script (`outils/essai-personnage/`, Blender 5.3 en paquet Python `bpy`, 10 000 triangles, 26 os ; repos, marche, embraser). Page 3D `maquettes/personnage-allumeur.html` ([artefact](https://claude.ai/artifact/D5D76BgkUbMvSVnVdA1S8G)), à essayer sur le téléphone ; idée de jeu à trouver s'il plaît.

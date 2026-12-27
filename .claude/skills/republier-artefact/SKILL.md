@@ -50,6 +50,7 @@ Un jeu sans lien ci-dessous : demander le lien à l'utilisateur avant d'en crée
 
 Queens, Sudoku, Touché Coulé, Tetris, Snake, Asteroids, Solitaire, le Jeu de la vie, Odyssée, Le Mot d'or, Romet et Résistance **n'ont pas d'artefact** : on les joue sur le site. Ne pas en créer sans demande.
 | Armateur des étoiles (`flotte/`, ex-« Flotte du bureau » ; créé le 26/11) | https://claude.ai/artifact/G8fypxapvG7eFT7PaSvrzU |
+| La taverne (`taverne/` ; `python3 outils/taverne/artefact.py <dossier>`, publier tout le dossier ; solo seulement ; a remplacé la maquette 1 le 27/12) | https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1 |
 | L'atelier en pagaille (`atelier-noel/` ; copie fabriquée par `python3 outils/atelier-noel/artefact.py <dossier>`, puis publier tout le dossier avec publish_files ; solo seulement) | https://claude.ai/artifact/7zUwxJqyxz3o2ir7zFAiuH |
 | Maquette de la fin de L'atelier en pagaille (`maquettes/atelier-noel-fin/` ; copie fabriquée par `python3 outils/atelier-noel/artefact-fin.py <dossier>`, publier tout le dossier) | https://claude.ai/artifact/Pz79rCzK4oyP1gKTUyxeyy |
 | Maquette du décor KayKit de L'atelier en pagaille (`maquettes/atelier-noel-kaykit/` ; `python3 outils/atelier-noel/artefact-kaykit.py <dossier>`, publier tout le dossier) | https://claude.ai/artifact/DvjTWvQefLLSQ9eLg8gnUP |

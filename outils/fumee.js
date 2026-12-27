@@ -5,7 +5,7 @@
    node outils/fumee.js [dossier-captures]   (code de sortie 1 en cas d'erreur) */
 const { BASE, phone } = require('./pw');
 const PAGES = ['index.html', 'classements/index.html#sudoku-1', 'queens/index.html', 'demineur/index.html', 'demineur/index.html#prairie', 'allees-et-venues/index.html', 'temples/index.html', 'racines/index.html', 'bonhommes-de-neige/index.html', 'nurikabe/index.html', 'code-secret/index.html', 'picross/index.html', 'lignee/index.html', 'injagility/index.html', 'injagility/parcours.html',
-  'touche-coule/index.html', 'amiral/index.html', 'club/index.html', 'orbite/index.html', 'lune-rover/index.html', 'pont-stellaire/index.html', 'sudoku/index.html', 'calculator/index.html', 'alunissage/index.html', 'nebula/index.html', 'ile/index.html', 'empilage/index.html', 'odyssee/index.html', 'yams/index.html', 'escadrille/index.html', 'capitaine-du-port/index.html', 'magasinier/index.html', 'ciel-de-guerre/index.html', 'ecurie/index.html', 'strategie-ciel/index.html', 'atelier-noel/index.html', 'tank-arena/index.html', 'bannis/index.html', 'romet/index.html', 'dragon-simulator/index.html', 'bastion/index.html', 'terres-franches/index.html', 'duche/index.html', 'bannieres/index.html', 'boutique/index.html', 'mineur-de-l-espace/index.html', 'the-des-jarls/index.html', 'doggy-saga/index.html',
+  'touche-coule/index.html', 'amiral/index.html', 'club/index.html', 'orbite/index.html', 'lune-rover/index.html', 'pont-stellaire/index.html', 'sudoku/index.html', 'calculator/index.html', 'alunissage/index.html', 'nebula/index.html', 'ile/index.html', 'empilage/index.html', 'odyssee/index.html', 'yams/index.html', 'escadrille/index.html', 'capitaine-du-port/index.html', 'magasinier/index.html', 'ciel-de-guerre/index.html', 'ecurie/index.html', 'strategie-ciel/index.html', 'taverne/index.html', 'atelier-noel/index.html', 'tank-arena/index.html', 'bannis/index.html', 'romet/index.html', 'dragon-simulator/index.html', 'bastion/index.html', 'terres-franches/index.html', 'duche/index.html', 'bannieres/index.html', 'boutique/index.html', 'mineur-de-l-espace/index.html', 'the-des-jarls/index.html', 'doggy-saga/index.html',
   'mot-d-or/index.html', 'lanterne/index.html', 'tetris/index.html', 'snake/index.html', 'asteroids/index.html', 'solitaire/index.html', 'jeu-de-la-vie/index.html', 'pokedex/index.html', 'musique/index.html', 'journal/index.html'];
 const shots = process.argv[2];
 (async () => {
@@ -132,6 +132,17 @@ const shots = process.argv[2];
       });
       if (r !== 'ok') errs.push('Ciel de guerre : ' + r);
       if (shots) await p.screenshot({ path: `${shots}/fumee-ciel-de-guerre.png` });
+    }
+    if (url === 'taverne/index.html') {
+      // La taverne : une taverne neuve avec Lise, un achat, un meuble, une soirée entière, le lendemain, la sauvegarde ; un ordre interdit est refusé
+      await p.waitForFunction(() => window.Taverne, null, { timeout: 60000 });
+      const r = await p.evaluate(() => {
+        const $ = s => document.querySelector(s); $('#b-suite').click(); $('#n-qui [data-v=lise]').click(); $('#b-creer').click(); const J = Taverne.J, f = Taverne.faire; if (J.joueurs.length !== 2) return 'Lise n’est pas là';
+        if (!f('achete', 'cidre', 5) || !f('pose', 'deco', 8, 9, false) || J.or !== 26) return 'achat ou meuble refusé : ' + J.or + ' po'; if (f('achete', 'cidre', -9) || f('pose', 'table', 8, 9, false) || f('toString')) return 'un ordre interdit est accepté';
+        $('#ouvrir').click(); if (J.phase !== 'soir') return 'la taverne n’ouvre pas'; J.qui(0).bot = true; for (let i = 0; i < 9000 && J.phase === 'soir'; i++) J.pas(1 / 30); if (J.phase !== 'bilan' || J.bilan.servis < 5) return 'soirée : ' + J.phase + ' ' + J.bilan.servis; J.qui(0).bot = false;
+        if (!f('pret') || J.jour !== 2) return 'pas de lendemain'; const or = J.or; $('#b-pause').click(); $('#b-quitter').click(); $('#b-suite').click(); return Taverne.J.jour === 2 && Taverne.J.or === or ? 'ok' : 'taverne mal gardée : jour ' + Taverne.J.jour;
+      });
+      if (r !== 'ok') errs.push('La taverne : ' + r);
     }
     if (url === 'atelier-noel/index.html') {
       // L'atelier en pagaille : le vestiaire habille le lutin et s'en souvient, une pièce, un geste, un jouet pris et rangé, un cassé réparé, le bonnet du père Noël, les deux pouces, partie gardée puis reprise, le reste rangé = écran de fin

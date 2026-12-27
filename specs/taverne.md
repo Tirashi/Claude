@@ -1,6 +1,6 @@
 # La taverne — cahier des charges
 
-**Statut (26/12)** : 🟡 maquette 1 jouable, à juger. Nom provisoire. Artefact : https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1
+**Statut (27/12)** : maquette 1 validée ; **session 1 faite** dans `taverne/` (démo). Nom provisoire. Artefact (solo) : https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1
 
 ## L'idée (de l'utilisateur, 26/12)
 Jeu de gestion **multijoueur** : on tient une taverne. On place tables, chaises, chambres… ; on gère la cuisine, avec des ingrédients simples au début puis des recettes un peu plus compliquées ; on débloque des agrandissements, on aménage plus de chambres et la partie restauration ; petit potager pour que la matière première coûte moins cher.
@@ -16,5 +16,16 @@ Jeu de gestion **multijoueur** : on tient une taverne. On place tables, chaises,
 ## Équilibrage (`node outils/taverne/simuler.mjs`)
 Ajouter des tables sans renforcer la cuisine fait fuir les clients (22 perdus au 5e soir) ; renforcer d'abord la cuisine rapporte le plus. À deux, environ 40 % de clients servis en plus.
 
-## À décider si l'idée plaît
-Style ; soir en direct ou plus tranquille ; combien de joueurs, et rôles ou non ; taverne partagée ou une par joueur ; matin à plusieurs (bourse commune) ; étage pour les chambres. Réseau : reprendre celui de L'atelier en pagaille (code d'invitation, relais chiffré) ; les règles ne reçoivent que des ordres, un hôte peut donc les calculer pour tous.
+## Décisions de l'utilisateur (27/12)
+- Style **Grand jour**. Rythme du soir **au choix du joueur**. **Le jeu à plusieurs avant le contenu.**
+
+## Session 1 (27/12) : le jeu, à plusieurs
+- **Tranquille** (clients deux fois plus patients, soirées plus longues, réputation qui baisse peu) ou **Animé**, choisi à la création de la taverne.
+- Trois tavernes gardées sur l'appareil, nommées ; seul, avec **Lise** (l'ordinateur ; elle laisse sa place dès qu'un ami arrive), ou jusqu'à **4 joueurs** avec un code ou un lien, à tout moment, même en pleine soirée.
+- Bourse, réserves et meubles communs : chacun achète, place, plante. La taverne ouvre (et le lendemain vient) quand **tout le monde est prêt** ; l'hôte peut ne pas attendre.
+- Les clients viennent plus vite quand on est plus nombreux. Au bilan, le nombre de clients servis par chacun.
+- Réseau : celui de L'atelier en pagaille (liaison directe, sinon relais chiffré ; si l'hôte part, un invité garde la soirée). La taverne reste gardée chez son propriétaire seulement.
+- Vérifié ici : trois appareils simulés, en direct et par relais, avec départ de l'hôte. **Pas vérifié : de vrais téléphones, et la fluidité.**
+
+## Ensuite (à choisir)
+Plus de recettes, de meubles et de travaux, un étage pour les chambres, d'autres personnages pour les joueurs, des clients particuliers, la foire en vrai, l'équilibrage après essai (trop d'or dès le 5e jour).

@@ -568,3 +568,7 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 ## 26/12 — La taverne, maquette 1 (idée de l'utilisateur)
 - Les Derniers Feux mis de côté. `maquettes/taverne/` : règles sans affichage (`regles.js`, tout passe par des ordres, prêt pour le réseau), simulateur (`outils/taverne/simuler.mjs`), trois styles (Veillée, Grand jour, Album). Le robot du simulateur sert aussi de coéquipier et de guide au premier soir.
 - `outils/kaykit_tasse.py` : tassage KayKit mis en commun (derniers-feux et taverne). Lecture à distance du zip : une requête par fichier, sinon itch.io finit par refuser.
+
+## 27/12 — La taverne, session 1 : le jeu à plusieurs
+- `taverne/` (v242, démo sur l'accueil) d'après la maquette 1 : style Grand jour, deux rythmes, trois tavernes gardées, 1 à 4 joueurs. Règles séparées (`regles.js`), réseau repris de L'atelier en pagaille dans un module qui ne connaît pas le jeu (`reseau.js`, réutilisable). Three.js r188 passe dans `lib/`.
+- Leçon : la flèche du premier soir faisait reprendre une carotte quand la marmite était prise ; un essai sans affichage avec des joueurs qui la suivent est ajouté au simulateur.

@@ -61,6 +61,7 @@ const ORDRE = [
   "flotte/index.html",
   "orbital/index.html",
   "atelier-noel/index.html",
+  "taverne/index.html",
   "tetris/index.html",
   "snake/index.html",
   "asteroids/index.html",
@@ -83,6 +84,7 @@ const META = {};   // rempli par les fiches (meta)
 // genre "neuf" (nouveau jeu ou démo), "maj" (mise à jour d'un jeu) ou "acc" (accueil, classements : dossier vide).
 // Un numéro du journal par mois ; la plus récente nouveauté du mois fait la couverture.
 const NEWS = [
+  ["2026-12-27", "neuf", "taverne", "Nouveau : La taverne (démo), à tenir seul, avec Lise ou jusqu'à quatre. Le matin, on aménage la salle et les chambres, on fait le marché et on jardine ; le soir, on cuisine et on sert avant que les clients s'impatientent. Soirées tranquilles ou animées, au choix."],
   ["2026-12-25", "maj", "atelier-noel", "Le vestiaire de L'atelier en pagaille s'agrandit : le haut et le bas se choisissent à part, et de nouveaux chapeaux, sacs, lunettes et ailes arrivent (heaume, casque de l'espace, sac à réaction…)."],
   ["2026-12-25", "maj", "atelier-noel", "Un jouet doré se cache dans chaque partie de L'atelier en pagaille, enfoui dans un tas : guette les éclats. Il y en a douze à réunir dans la vitrine, près de la cheminée."],
   ["2026-12-24", "maj", "atelier-noel", "Le chat de L'atelier en pagaille se réveille : il se promène, joue avec les jouets, réclame des caresses… et en pousse parfois un du haut d'une étagère. Caresse-le pour qu'il reste sage."],
