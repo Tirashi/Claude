@@ -1,10 +1,10 @@
-"""Banc d'écoute de l'usine 3D : python3 -I outils/usine-sons/fabriquer.py <dossier des packs décompressés> maquettes/usine-3d-sons.html
+"""Banc d'écoute de l'usine 3D : python3 -I outils/usine-sons/fabriquer.py <dossier des packs décompressés> maquettes/usine-3d-sons.html [maquettes/usine-3d/sons-donnees.js]
 Les packs (tous CC0, liens dans credits/index.html) : Interface Sounds et Sci-Fi Sounds de Kenney, « 100 CC0 metal and wood SFX » et
 « 30 CC0 SFX loops » de rubberduck, sons de vapeur de bart, moteur de bateau de Spring Spring. Chaque son est mis en mono, coupé,
 remis au même niveau que les autres, puis encodé en MP3."""
 import sys,os,glob,subprocess,base64,json
 import numpy as np
-src,out=sys.argv[1:3];ici=os.path.dirname(os.path.abspath(__file__));SR=32000
+src,out=sys.argv[1:3];jeu=sys.argv[3] if len(sys.argv)>3 else None;ici=os.path.dirname(os.path.abspath(__file__));SR=32000
 # nom -> (morceau du nom de fichier, début, durée max, fondu de fin)
 B=(0,None,.02)
 SONS={n:(n,)+B for n in """select_001 click_002 tick_004 switch_006 back_002 drop_004 drop_002 wood_hit_05 switch_007 wood_close_02 drop_001 tick_002 click_004
@@ -25,3 +25,6 @@ for n,(m,deb,dur,fin) in SONS.items():
     D[n]=base64.b64encode(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','80k','-f','mp3','-'],input=x.astype(np.float32).tobytes(),capture_output=True,check=True).stdout).decode()
 s=open(ici+'/source.html',encoding='utf8').read().replace('/*SONS*/{}',json.dumps(D)).replace('vue.jpg','data:image/jpeg;base64,'+base64.b64encode(open(ici+'/vue.jpg','rb').read()).decode())
 open(out,'w',encoding='utf8').write(s);print(len(D),'sons',len(s)//1024,'Ko')
+if jeu:   # les sons choisis pour le jeu (maquettes/usine-3d/sons-donnees.js)
+    q={k:D[k] for k in ('click_002','click_004','error_006','question_003','confirmation_002','fusee_1','b_machine11')}
+    t='// fabriqué par outils/usine-sons/fabriquer.py : les enregistrements choisis, en MP3 (CC0, voir credits/)\nwindow.SONS11='+json.dumps(q)+';\n';open(jeu,'w',encoding='utf8').write(t);print('jeu',len(t)//1024,'Ko')

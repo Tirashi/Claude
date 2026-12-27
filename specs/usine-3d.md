@@ -210,7 +210,11 @@ Un palier s'ouvre quand la phase précédente de l'ascenseur est livrée. La sta
 - une pièce transparente ou à `renderOrder` non nul est dessinée seule, comme avant ; `groupeDessins(false)` dans la console revient à l'ancien dessin, pour comparer ;
 - `R.shadowMap.render` est emballé : les ombres prennent toutes les pièces, l'image seulement les visibles.
 
-**Sons (26/12, à choisir)** : [banc d'écoute](https://claude.ai/artifact/VUQRPnrPNBH6h6hAPrnsWV) (`maquettes/usine-3d-sons.html`, fait par `outils/usine-sons/fabriquer.py`) : 16 usages, quelques candidats chacun (packs CC0 et sons fabriqués par le navigateur), une démonstration de 40 s avec les choix, un récapitulatif à renvoyer. Rien dans le jeu avant les choix de l'utilisateur. Prévu : le bruit de l'usine suit le zoom, l'alerte et la mise en route ne se répètent pas, trois volumes à part (bruitages, usine et île, musique).
+**Sons (27/12, dans le jeu)** : choisis par l'utilisateur au [banc d'écoute](https://claude.ai/artifact/VUQRPnrPNBH6h6hAPrnsWV) (`maquettes/usine-3d-sons.html`). `sons11.js` enveloppe les fonctions du jeu, qui ne sait rien des sons ; les enregistrements sont dans `sons-donnees.js` (155 Ko, fabriqué par `outils/usine-sons/fabriquer.py`).
+- **Avec un son** : clic de menu (click_002), tapis à chaque case (click_004), refus (error_006), courant qui manque (moteur qui cale), navire qui accoste (corne), recherche terminée (question_003), objectif (confirmation_002), décollage (fusee_1), phase livrée (montée puis accord).
+- **Sans son, exprès** : poser un plan, bâtiment terminé, démolir, première mise en route. Tout n'a pas besoin d'un son.
+- **En continu** : machines (b_machine11, selon le zoom et le nombre de machines en marche autour de la vue, muet en pause), mer et vent (surtout de loin), musique en notes feutrées.
+- **Règles** : l'alerte de courant attend 3 s de vrai manque (plus de 5 %) puis se tait jusqu'à 30 s de courant revenu ; une recherche qui remplit un objectif ne sonne qu'une fois ; pas d'écho sur les bruitages ; tout se coupe quand l'onglet est caché. Trois volumes dans Paramètres (80, 55, 45 au départ), gardés dans `usine11.opt`.
 
 **Three.js r188 (étudié le 26/12, écarté pour l'instant)** : modules seulement, plus de version réduite fournie, couleurs et lumières à re-régler, aucun gain de vitesse d'office ; WebGPU signalé plus lent avec beaucoup d'objets. À reconsidérer pour l'orbite si un effet le demande.
 
