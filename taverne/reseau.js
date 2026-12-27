@@ -7,7 +7,7 @@
    - Hôte disparu : les invités cherchent d'abord sous le même code, sinon le premier garde la partie ; l'ancien hôte, à son retour, redevient invité.
    Changer un message = VERSION + 1. */
 const REF = 'hfoiofrgltzdyetoqpjc.supabase.co', CLE = 'sb_publishable_6nlzAAAG3LLLonztigio4g_0Q6dakQE';   // clé publique, la même que ludo-scores.js
-const VERSION = 1, MAX = 3, SILENCE = 10000, ATTENTE = 7000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
+const VERSION = 2, MAX = 3, SILENCE = 10000, ATTENTE = 7000, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', GLACE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
 const alea = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x % ABC.length]).join(''), MOI = alea(8);   // le même tant que la page est ouverte : l'hôte reconnaît celui qui revient
 /* B : dit(texte, erreur), force() → avancement de la partie, arrive(A), part(A), recu(A, m) chez l'hôte ; entre(), invite(m), avantMoi() → invités numérotés avant moi, absent(), releve(), fini(texte), cede() chez l'invité ; panneau(), cache(dt) quand la page est cachée */
 export const Net = { role: null, moi: 0, code: '', autres: new Map(), ms: 0 };

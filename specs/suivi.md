@@ -572,3 +572,7 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 ## 27/12 — La taverne, session 1 : le jeu à plusieurs
 - `taverne/` (v242, démo sur l'accueil) d'après la maquette 1 : style Grand jour, deux rythmes, trois tavernes gardées, 1 à 4 joueurs. Règles séparées (`regles.js`), réseau repris de L'atelier en pagaille dans un module qui ne connaît pas le jeu (`reseau.js`, réutilisable). Three.js r188 passe dans `lib/`.
 - Leçon : la flèche du premier soir faisait reprendre une carotte quand la marmite était prise ; un essai sans affichage avec des joueurs qui la suivent est ajouté au simulateur.
+
+## 27/12 — La taverne : colombages, chambres dessinées, plan de travail
+- Murs de Kenney (Fantasy Town Kit) mêlés aux modèles KayKit : aplats de couleur proches, une recoloration de la palette suffit (`outils/taverne/murs.py`). Leçon : **regarder l'inventaire des packs avant de modéliser soi-même**.
+- Chambres à cloisons libres et à niveaux, plan de travail, chope ; détail dans [`taverne.md`](taverne.md). Essais ajoutés au simulateur (cloisons, chambres, plan de travail, ancienne sauvegarde) et à `essai.cjs` (tracé au doigt).

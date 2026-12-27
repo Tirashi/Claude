@@ -27,5 +27,13 @@ Ajouter des tables sans renforcer la cuisine fait fuir les clients (22 perdus au
 - Réseau : celui de L'atelier en pagaille (liaison directe, sinon relais chiffré ; si l'hôte part, un invité garde la soirée). La taverne reste gardée chez son propriétaire seulement.
 - Vérifié ici : trois appareils simulés, en direct et par relais, avec départ de l'hôte. **Pas vérifié : de vrais téléphones, et la fluidité.**
 
+## Retours de l'utilisateur (27/12, 2e série), faits le jour même
+- **Bâtiment en colombages de Kenney** (Fantasy Town Kit, recoloré), choisi sur une image comparative contre mes formes et la pierre de KayKit : murs, porte, cheminées ; les marmites sont avancées pour rester visibles.
+- **Chambres dessinées** : onglet Chambres ; les cloisons se tracent au doigt sur le bord des cases (3 po, revenir en arrière raccourcit le trait), la porte se perce dans une cloison (10 po), Effacer rembourse tout. Une chambre = pièce fermée + porte + lit + un autre meuble ; une étiquette dit ce qui manque.
+- **Cinq niveaux** : points = 0,3 par case + confort des meubles (un deuxième meuble identique compte pour moitié) ; seuils 0, 6, 10, 15, 21 ; la nuit vaut 12, 18, 26, 36 ou 48 po. Dix meubles, de la paillasse à la bibliothèque ; un tapis se glisse sous les autres. Un seul dormeur par chambre.
+- **Plan de travail** (un offert, 25 po les suivants) : trois plats ou ingrédients posés, d'un toucher par place. Toucher une main : l'ingrédient retourne en réserve, le plat va sur le plan de travail, ou est jeté s'il est plein. On ne reste donc jamais coincé. Lise s'en sert aussi.
+- **Chope de bière** de KayKit à la place de la tasse.
+- Les tavernes d'avant (chambre toute faite) sont converties à l'ouverture.
+
 ## Ensuite (à choisir)
 Plus de recettes, de meubles et de travaux, un étage pour les chambres, d'autres personnages pour les joueurs, des clients particuliers, la foire en vrai, l'équilibrage après essai (trop d'or dès le 5e jour).

@@ -87,7 +87,7 @@ def mouvements(CLIPS, sortie, base='Barbarian.glb'):
 def decor(noms, sortie):
     s = Sac()
     for f in noms:
-        g = f if os.path.exists(os.path.join(E, f + '.gltf')) else f + '_Color1'; j, B = lit(g + '.gltf'); G = {}
+        g = next(x for x in (f + '.gltf', f + '.glb', f + '_Color1.gltf') if os.path.exists(os.path.join(E, x))); j, B = lit(g); G = {}
         def va(i, M):
             n = j['nodes'][i]; M = M @ matrice(n)
             if 'mesh' in n:
