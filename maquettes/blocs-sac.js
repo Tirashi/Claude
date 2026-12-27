@@ -11,7 +11,7 @@ const PLATS = [
   { cle: 'poelee', nom: 'Poêlée de légumes', faut: { carotte: 2, tomate: 2, oignon: 1 }, bonus: ['pioche', 'course'], teinte: '#e0602c' },
   { cle: 'omelette', nom: 'Omelette aux champignons', faut: { oeuf: 2, champignon: 1 }, bonus: ['pioche', 'course'], teinte: '#ffd34a' },
   { cle: 'potage', nom: 'Potage au lait', faut: { patate: 2, seauLait: 1 }, bonus: ['saut', 'course'], teinte: '#f6ead0' }];
-const resteSac = t => LEGUMES.some(l => l.id === t) ? 'Les légumes restent dans le sac' : `${B[t].nom} : à garder dans le sac`;
+const resteSac = t => LEGUMES.some(l => l.id === t) ? 'Les récoltes restent dans le sac' : `${B[t].nom} : à garder dans le sac`;
 /* le sac à dos : neuf places de plus à chaque fois */
 const DOS = [{ nom: 'Pas de sac à dos' }, { nom: 'Sac à dos' }, { nom: 'Grand sac à dos' }], iconesDos = [], POCHES = 18; let dos = 0;
 const EFFETS = { pioche: 'creuser deux fois plus vite', course: 'courir plus vite', saut: 'sauter deux blocs' }, CUISSON = 6, DUREE = 60;   // secondes (temps d'essai)
@@ -98,7 +98,7 @@ function ouvrir(c) {
 function ouvrirFiche(type, c) { if (etat !== 'jeu') return; oublier(); relacher(); coup = -1; but = null; if (c) tourner(c); etat = 'fiche'; pris = null; sousMain = 0; fiche = { type, ...(c ? { x: c.x, y: c.y, z: c.z, i: idx(c.x, c.y, c.z) } : {}) }; libre(); $('dire').classList.remove('on'); $('fiche').hidden = false; document.body.classList.add('panneau'); dessinerFiche(); legende(); }
 function fermerFiche() { if (!fiche) return; finTirer(); fiche = pris = null; note = ''; clearTimeout(noteT); $('fiche').hidden = true; document.body.classList.remove('panneau'); etat = 'jeu'; relacher(); barre(); if (vue === 'A') capturer(); }
 const contenu = p => p.z === 'coffre' ? (coffres.get(fiche.i) || [])[p.i] || null : zones[p.z][p.i] ? { t: zones[p.z][p.i], n: nombre(zones[p.z][p.i]) } : null;
-const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche un objet pour l’envoyer de l’autre côté' : 'Fais glisser un objet pour le ranger' : `<b>${B[t].nom}</b>${plat(t) ? ' : ' + plat(t).bonus.map(b => EFFETS[b]).join(' et ') : legume(t) ? ' : pour la marmite' : ''}`;
+const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche un objet pour l’envoyer de l’autre côté' : 'Fais glisser un objet pour le ranger' : `<b>${B[t].nom}</b>${plat(t) ? ' : ' + plat(t).bonus.map(b => EFFETS[b]).join(' et ') : t === ID.ble ? ' : trois font du foin à l’établi ; les bêtes le mangent aussi à l’auge' : legume(t) ? ' : pour la marmite' : ''}`;
 /* panneau ouvert, les messages s'écrivent dans sa ligne d'aide */
 let note = '', noteT = 0;
 function noter(t, s) { const e = $('fiche').querySelector('.quoi'); note = t; if (e) { e.textContent = t; e.classList.add('note'); } clearTimeout(noteT); noteT = setTimeout(() => { note = ''; dessinerAide(); }, s * 1000); }

@@ -5,14 +5,14 @@
 'use strict';
 /* v : cases par seconde ; tous : secondes pour donner quelque chose ; haut : où flotte sa bulle ; pas : longueur d'une foulée */
 const BETES = {
-  vache: { nom: 'Vache', il: 'elle', e: 'e', v: .95, tous: 90, haut: 1.35, rond: 1.25, cri: [150, 118], combien: 3 },
-  cochon: { nom: 'Cochon', il: 'il', e: '', v: 1.15, tous: 75, haut: 1.1, rond: 1, donne: 'champignon', cri: [330, 260], combien: 3 },
-  poule: { nom: 'Poule', il: 'elle', e: 'e', v: 1.05, tous: 60, haut: .9, rond: .7, donne: 'oeuf', cri: [760, 900], combien: 4 },
+  vache: { nom: 'Vache', il: 'elle', e: 'e', v: .95, tous: 90, haut: 1.35, rond: 1.25, cri: [150, 118], combien: 2 },
+  cochon: { nom: 'Cochon', il: 'il', e: '', v: 1.15, tous: 75, haut: 1.1, rond: 1, donne: 'champignon', cri: [330, 260], combien: 2 },
+  poule: { nom: 'Poule', il: 'elle', e: 'e', v: 1.05, tous: 60, haut: .9, rond: .7, donne: 'oeuf', cri: [760, 900], combien: 3 },
   mouton: { nom: 'Mouton', il: 'il', e: '', v: 1, tous: 150, haut: 1.15, rond: 1.1, cri: [310, 265], combien: 3 } };   // sa laine repousse en « tous » secondes
 const FAIM_B = 200, GRANDIR = 150, AMOUR = 40, REPOS_B = 200, TROUPEAU = 6, AUGE = 12, ARROSE = 180, FOIN = 4;   // secondes pour avoir faim, grandir, faire un petit, recommencer ; bêtes d'une sorte au plus ; portions d'une auge ; secondes de terre humide après un seau ; portions d'une botte de foin
 const betes = [], auges = new Map(), trouvailles = [], signes = {}, geosB = {}; let bete = null, amourT = 2, geoBattant = null, pleinT = 0;   // bete : celle dont on s'occupe ; auges : case → { n, m } ; trouvailles : objets par terre { t, n, p, m, age }
 const CARESSER = -11, NOURRIR = -12, TRAIRE = -13, TONDRE = -14, LAINES = 3, VERBES_B = { [TONDRE]: 'Tondre', [CARESSER]: 'Caresser', [NOURRIR]: 'Nourrir', [TRAIRE]: 'Traire' };
-const AIDE_BETES = ' Bêtes : approche une vache, un cochon, une poule ou un mouton avec du foin pour l’apprivoiser. Tiens le foin en main et elle te suit jusqu’à l’enclos (barrières et portillon, à l’établi). Remplis l’auge de foin ou de légumes : nourries, elles donnent du lait (avec un seau vide), des œufs, des champignons et de la laine (à tondre, elle repousse), et font des petits. Le seau se remplit au bord de l’eau et arrose neuf cases du potager.';
+const AIDE_BETES = ' Bêtes : approche une vache, un cochon, une poule ou un mouton avec du foin pour l’apprivoiser. Tiens le foin en main et elle te suit jusqu’à l’enclos (barrières et portillon, à l’établi). Remplis l’auge de foin, de blé ou de légumes : nourries, elles donnent du lait (avec un seau vide), des œufs, des champignons et de la laine (à tondre, elle repousse), et font des petits. Le seau se remplit au bord de l’eau et arrose neuf cases du potager. Vidé dans un trou, il en fait un point d’eau : la terre retournée reste humide à quatre cases autour.';
 
 /* ---------- barrières : chaque demi-longueur se tourne vers une voisine ---------- */
 /* bit 0 : +z, 1 : +x, 2 : −z, 3 : −x (l'ordre des quarts de tour) */
@@ -70,7 +70,7 @@ function viderBetes() { while (betes.length) oterBete(betes[0]); while (trouvail
 function placerBetes() {
   const R = hasard(graineIle + 5); for (const tour of [0, 1]) for (const sorte in BETES) for (let essai = 0, n = 0; essai < 400 && !n; essai++) {
     const a = R() * 6.28, d = tour ? 40 + R() * 45 : 9 + R() * (essai < 200 ? 14 : 30), x = Math.floor(depart.x + Math.cos(a) * d), z = Math.floor(depart.z + Math.sin(a) * d); if (!dedans(x, 1, z)) continue; let y = H - 2; while (y > 0 && !lire(x, y, z)) y--; if (lire(x, y, z) !== ID.herbe || !deboutB(x, y + 1, z) || betes.some(b => Math.hypot(b.p.x - x, b.p.z - z) < 7)) continue;
-    const l = cheminB({ p: V(x + .5, y + 1, z + .5) }, null, 40).filter(([u, v, w]) => lire(u, v - 1, w) === ID.herbe); if (l.length < 12) continue; for (; n < BETES[sorte].combien - tour; n++) { const [c] = l.splice(Math.floor(R() * l.length), 1); creerBete(sorte, ...c, { ventre: .4 }); }
+    const l = cheminB({ p: V(x + .5, y + 1, z + .5) }, null, 40).filter(([u, v, w]) => lire(u, v - 1, w) === ID.herbe); if (l.length < 12) continue; for (; n < (tour ? 2 : BETES[sorte].combien); n++) { const [c] = l.splice(Math.floor(R() * l.length), 1); creerBete(sorte, ...c, { ventre: .4 }); }
   }
 }
 
@@ -128,7 +128,7 @@ const beteSous = (sx, sy) => choisirB(b => {
 const actionB = b => pretLait(b) && nombre(ID.seau) ? TRAIRE : pretLaine(b) ? TONDRE : nombre(ID.foin) && (!b.ami || b.ventre < .5) ? NOURRIR : CARESSER;
 /* ce qu'elle a : une phrase quand on la caresse */
 function etatB(b) {
-  const Il = maj(b.S.il); if (!b.ami) return `${b.S.nom} sauvage : offre-lui du foin pour l’apprivoiser`; if (pretLait(b)) return 'Elle a du lait : il te faut un seau vide'; if (!b.ventre || b.ventre < .2) return `${Il} a faim : remplis l’auge de foin ou de légumes`;
+  const Il = maj(b.S.il); if (!b.ami) return `${b.S.nom} sauvage : offre-lui du foin pour l’apprivoiser`; if (pretLait(b)) return 'Elle a du lait : il te faut un seau vide'; if (!b.ventre || b.ventre < .2) return `${Il} a faim : remplis l’auge de foin, de blé ou de légumes`;
   if (!adulte(b)) return `${Il} sera grand${b.S.e} dans ${Math.ceil((1 - b.age) * GRANDIR)} s`; return `${Il} est content${b.S.e}. ${{ vache: 'Du lait', cochon: 'Un champignon', poule: 'Un œuf', mouton: 'Sa laine repousse' }[b.sorte]} dans ${Math.ceil((1 - b.prod) * b.S.tous)} s`;
 }
 function soigner() {
@@ -141,7 +141,7 @@ function soigner() {
 const surBete = (x, y, z) => betes.find(({ p }) => Math.abs(p.x - x - .5) < .75 && Math.abs(p.z - z - .5) < .75 && y + 1 > p.y + .1 && y < p.y + .9);
 
 /* ---------- l'auge ---------- */
-const vivres = () => nombre(ID.foin) ? ID.foin : LEGUMES.map(l => l.id).filter(nombre).sort((a, b) => nombre(b) - nombre(a))[0] || 0, augeA = c => auges.get(idx(c.x, c.y, c.z)) || { n: 0 };
+const vivres = () => nombre(ID.foin) ? ID.foin : nombre(ID.ble) ? ID.ble : LEGUMES.map(l => l.id).filter(nombre).sort((a, b) => nombre(b) - nombre(a))[0] || 0, augeA = c => auges.get(idx(c.x, c.y, c.z)) || { n: 0 };
 const augePrete = c => c.t === ID.auge && augeA(c).n < AUGE && !!vivres();
 function montrerAuge(x, y, z) { const i = idx(x, y, z), a = auges.get(i); if (!a) return; if (!a.m) { a.m = new THREE.Mesh(geoBloc(ID.foin), matP); a.m.rotation.y = (tours.get(i) || 0) * QUART; scene.add(a.m); } a.m.scale.set(.74, .12 + .3 * a.n / AUGE, .36); a.m.position.set(x + .5, y + .24 + a.m.scale.y * .5, z + .5); }
 function remplirAuge(c) {
@@ -156,10 +156,23 @@ const estSeau = t => t === ID.seau || t === ID.seauEau;
 /* la case d'eau la plus proche devant le héros, ou au-dessus du fond visé */
 function eauVers(c) { if (c) for (let j = c.y + 1; j >= c.y - 1; j--) if (lire(c.x, j, c.z) === 1) return { x: c.x, y: j, z: c.z, t: 1 }; const [a, z] = devant(); for (let j = pieds(); j > pieds() - 4; j--) { const t = lire(a, j, z); if (t === 1) return { x: a, y: j, z, t: 1 }; if (t > 1) return null; } return null; }
 function changerSeau(de, vers) { const p = ou(de); retirer(de); ajouter(vers, 1, p); const q = ou(vers); if (q && q.z === 'poche' && p.z === 'rang') { poche[q.i] = rang[p.i]; rang[p.i] = vers; } choix = vers; tenir(); barre(); }
+/* un seau remplit un trou de TROU cases au plus : les cases vides qui se touchent, avec un fond, entourées de blocs pleins ou d'eau ; null si ça s'échapperait */
+const TROU = 12;
+function trouSur(x, y, z) {
+  if (!dedans(x, y, z) || lire(x, y, z)) return null; const l = [[x, z]], vus = new Set([idx(x, y, z)]);
+  for (let q = 0; q < l.length; q++) { const [a, b] = l[q], f = lire(a, y - 1, b); if (!opaque[f] && f !== 1 || estLabour(f)) return null;
+    for (const [u, v] of VERS) { const i = a + u, k = b + v; if (!dedans(i, y, k)) return null; const j = idx(i, y, k), t = M[j]; if (vus.has(j) || t === 1 || opaque[t]) continue; if (t || l.length >= TROU) return null; vus.add(j); l.push([i, k]); } }
+  return l;
+}
+function remplirTrou(l, c) {
+  const y = c.y + 1; for (const [x, z] of l) { mettre(x, y, z, 1, false); eauN[idx(x, y, z)] = 8; coule.add(idx(x, y, z)); eclats(x, y + .6, z, ID.fauteuil, 4, .6); } for (const [x, z] of l) { eclairer(x, z); refaire(x, z); }
+  tHumide = 0; tourner({ ...c, y }); changerSeau(ID.seauEau, ID.seau); [520, 420, 330].forEach((f, i) => setTimeout(() => bruitage(f, .2, .35), i * 90)); vibrer(16); dire(`Trou rempli : la terre retournée reste humide à ${EAU} cases autour`, 2.4); return true;
+}
 function seauSur(c, muet) {
   const non = t => { if (!muet) dire(t, 1.8); return false; }, eau = c && c.t === 1 ? c : eauVers(c);
-  if (choix === ID.seau) { if (!eau) return non('Va au bord de l’eau pour le remplir, ou vers une vache qui a du lait'); tourner(eau); changerSeau(ID.seau, ID.seauEau); eclats(eau.x, eau.y + .7, eau.z, ID.fauteuil, 8, .6); bruitage(800, .3, .4); vibrer(12); dire('Seau rempli : arrose le potager avec', 1.8); return true; }
-  const l = []; if (c && c.t !== 1) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (estLabour(lire(c.x + a, c.y, c.z + b))) l.push([c.x + a, c.z + b]); if (!l.length) return non('Vide-le sur la terre retournée du potager');
+  if (choix === ID.seau) { if (!eau) return non('Va au bord de l’eau pour le remplir, ou vers une vache qui a du lait'); tourner(eau); changerSeau(ID.seau, ID.seauEau); eclats(eau.x, eau.y + .7, eau.z, ID.fauteuil, 8, .6); bruitage(800, .3, .4); vibrer(12); dire('Seau rempli : arrose le potager, ou vide-le dans un trou', 2.2); return true; }
+  if (c && c.t > 1 && !estLabour(c.t)) { let y = c.y + 1; while (lire(c.x, y, c.z) === 1) y++; const t = trouSur(c.x, y, c.z); if (t) return remplirTrou(t, { ...c, y: y - 1 }); }   // un trou profond se remplit étage par étage
+  const l = []; if (c && c.t !== 1) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (estLabour(lire(c.x + a, c.y, c.z + b))) l.push([c.x + a, c.z + b]); if (!l.length) return non(c && lire(c.x, c.y + 1, c.z) === 1 ? 'Il y a déjà de l’eau ici' : 'Creuse un trou et vide le seau dedans, ou arrose la terre retournée');
   for (const [x, z] of l) { const i = idx(x, c.y, z); arrosees.set(i, ARROSE); M[i] = ID.mouille; salir(x, z); eclats(x, c.y + 1, z, ID.fauteuil, 3, .5); } tourner(c); changerSeau(ID.seauEau, ID.seau); bruitage(1100, .4, .35); vibrer(12); dire(`${l.length} case${l.length > 1 ? 's' : ''} arrosée${l.length > 1 ? 's' : ''}`, 1.5); return true;
 }
 

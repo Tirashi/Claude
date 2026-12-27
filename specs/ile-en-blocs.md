@@ -140,6 +140,12 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - **Performances** (qualité moyenne, triangles) : départ 493 k → 665 k, montagne 1 125 k → 1 157 k (le pire cas ne bouge pas), appels de dessin 253 → 398. Morceaux lointains sans plaques de fond (détail −1), brume à 110 cases (68 en diorama), coupe des grottes refaite seulement à moins de 40 cases. À mesurer sur le téléphone.
 - Leçon : `prevG` (chemins des habitants) avait la taille du monde écrite en dur ; toujours partir de `M.length`. La maison d'essai évite les bêtes.
 
+### Blé, trous d'eau, moins de bêtes (27/12, à essayer)
+- **Grande île jugée « vraiment bien », 60 images/s sur le téléphone** (27/12).
+- **Blé** : 7e graine du potager, touffe de Nature Kit (Kenney, CC0) recolorée (verte, puis dorée). Trois blés par récolte ; à l'établi, 3 blés = 2 foins (remplace la recette au feuillage) ; l'auge accepte aussi le blé tel quel. Basile le récolte et le ressème comme le reste. `KIT.ble` garde la hauteur dans la tige à la place de la couleur.
+- **Seau dans un trou** : l'eau remplit le trou visé (`trouSur`, 12 cases qui se touchent au plus, bords pleins ou eau, étage par étage) et devient un point d'eau : terre retournée humide à 4 cases autour, on peut y repuiser sans fin. Refusé à plat, dans un trop grand trou ou entre des barrières. Reboucher le trou assèche. Bouton « Verser ».
+- **18 bêtes** au lieu de 22 : 10 près du départ (13 avant), 8 plus loin.
+
 ### La touche au-dessus de l'objet (26/12, même lien, à essayer)
 - Devant un habitant, un établi, une marmite, un coffre ou un lit la nuit, une **étiquette jaune** montre la touche et l'action (Parler, Créer, Cuisiner, Prendre, Ouvrir, Dormir). `maquettes/blocs-invite.js`.
 - Elle suit la même cible que le bouton jaune et la touche F : si elle se montre, l'action marche. Sur PC elle montre **F** devant soi, ou le **clic droit** sur ce que désigne la souris ; au téléphone, un doigt, et on peut toucher l'étiquette elle-même.

@@ -4,11 +4,12 @@
 'use strict';
 const LEGUMES = [
   { cle: 'carotte', nom: 'carotte', pl: 'carottes', n: 2 }, { cle: 'laitue', nom: 'laitue', pl: 'laitues', n: 1 }, { cle: 'tomate', nom: 'tomate', pl: 'tomates', n: 4 },
-  { cle: 'oignon', nom: 'oignon', pl: 'oignons', n: 2 }, { cle: 'patate', nom: 'pomme de terre', pl: 'pommes de terre', n: 3 }, { cle: 'citrouille', nom: 'citrouille', pl: 'citrouilles', n: 1 }];
+  { cle: 'oignon', nom: 'oignon', pl: 'oignons', n: 2 }, { cle: 'patate', nom: 'pomme de terre', pl: 'pommes de terre', n: 3 }, { cle: 'citrouille', nom: 'citrouille', pl: 'citrouilles', n: 1 },
+  { cle: 'ble', nom: 'blé', pl: 'blés', n: 3, mur: 'mûr' }];   // le blé ne se cuisine pas : trois font du foin à l'établi
 const POUSSE = 45, SEC = 3, EAU = 4, AGES = [.18, .55, 1];   // secondes pour mûrir en terre humide (temps d'essai), ralenti en terre sèche, portée de l'eau en cases, changements d'âge
 const cultures = new Map(), labours = new Set(), envols = [], arrosees = new Map(), GOUTTE = 60;   // arrosees : terre arrosée à la main → secondes restantes
    // cultures : case de la terre → { x, y, z, k, t, pop, a }
-const AIDE_POTAGER = ` Potager : la houe retourne l’herbe et la terre, puis les graines ; à ${EAU} cases de l’eau au plus, ça pousse ${SEC} fois plus vite. Un coup de pioche récolte ce qui est mûr, et arrache le reste.`;
+const AIDE_POTAGER = ` Potager : la houe retourne l’herbe et la terre, puis les graines ; à ${EAU} cases de l’eau au plus, ça pousse ${SEC} fois plus vite. Un coup de pioche récolte ce qui est mûr, et arrache le reste. Le blé donne du foin à l’établi.`;
 let graine = 0, pauseC = 0, tHumide = 0, plantes = null;
 
 /* ---------- modèles : feuillages faits ici, légumes du pack ---------- */
@@ -43,6 +44,9 @@ function modelesPotager() {
   P.patate = [plant(5, .26, 0), [...plant(7, .4, 0), ...plant(5, .3, .2), fleur(.1, .43, .06, '#ffffff'), fleur(-.13, .4, -.05, '#e9d4ff')], [...plant(7, .4, 0), ...plant(5, .28, .16), [L.patate, pose(.3, .08, .24, .4, 1, 1.4)], [L.patate, pose(-.3, .07, .2, .36, 2, 1.5)], [L.patate, pose(.08, .07, -.33, .36, .4, 1.5)]]];
   const rampe = (n, l, w) => touffe(n, l, w, 1.25, F, '#4fae48', { penche: .85, varie: .25 });
   P.citrouille = [rampe(4, .3, .11), [...rampe(6, .46, .16), [jeune, pose(.1, 0, .12, .34)], fleur(-.2, .2, .1, '#ffc531')], [[L.citrouille, pose(0, -.02, 0, .74, .5)]]];
+  /* le blé de Nature Kit : la même touffe à tous les âges (deux croisées par case), verte puis dorée, l'épi plus clair que la tige ; la gerbe récoltée est cette touffe resserrée */
+  const ble = (pied, tige, epi) => { const g = geoKit(KIT.ble), a = g.attributes.color, c = [lin(pied), lin(tige), lin(epi)], q = new THREE.Color(); for (let i = 0; i < a.count; i++) { const h = Math.pow(a.getX(i), 1 / 2.2); if (h > .66) q.copy(c[2]); else q.copy(c[0]).lerp(c[1], h / .66); a.setXYZ(i, q.r, q.g, q.b); } return g; }, etire = (x, y, z) => new THREE.Matrix4().makeScale(x, y, z);
+  const vert = ble('#2f8f3a', '#5fb548', '#8ed05a'), blond = ble('#3f8f3a', '#7cb646', '#b9cf52'), mur = ble('#b98a3a', '#dcae4c', '#ffd261'); P.ble = [[vert, .85], [blond, 1.3], [mur, 1.6]].map(([g, h]) => [[g, etire(1.7, h, 1.85)], [g, etire(1.5, h * .88, 1.7).premultiply(new THREE.Matrix4().makeRotationY(1.75))]]); L.ble = fusion([[mur, new THREE.Matrix4().makeScale(.62, 1.3, .7).setPosition(0, -.33, 0)]]);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position;\n#ifdef USE_INSTANCING\nfloat souffle = .06 * position.y * sin(uT * 1.7 + instanceMatrix[3].x * .9 + instanceMatrix[3].z * 1.3); transformed.x += souffle; transformed.z += souffle * .6;\n#endif'); };   // le vent, plus fort en haut des feuilles
   const inst = l => { const m = new THREE.InstancedMesh(fusion(l), mat, 400); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   plantes = { germe: inst(P.germe), l: LEGUMES.map(k => P[k.cle].map(inst)) }; LEGUMES.forEach(k => { k.geo = L[k.cle]; L[k.cle].computeBoundingBox(); });
@@ -60,7 +64,7 @@ function retourner(c) { const h = humide(c.x, c.y, c.z); mettre(c.x, c.y, c.z, h
 /* la houe ou les graines sur une case ; une plante mûre se récolte avec n'importe quoi en main */
 function utiliser(c, muet) {
   if (estSeau(choix)) return seauSur(c, muet); if (!c) return false; const i = idx(c.x, c.y, c.z), p = cultures.get(i), non = t => { if (!muet) dire(t, 1.6); return false; }, geste2 = () => { if (coup < 0) { coup = 0; but = null; } tourner(c); };
-  if (p) { if (p.t >= 1) { geste2(); recolter(p); return true; } return non(`${maj(LEGUMES[p.k].nom)} : mûre dans ${Math.ceil((1 - p.t) * POUSSE * (lire(c.x, c.y, c.z) === ID.mouille ? 1 : SEC))} s`); }
+  if (p) { if (p.t >= 1) { geste2(); recolter(p); return true; } return non(`${maj(LEGUMES[p.k].nom)} : ${LEGUMES[p.k].mur || 'mûre'} dans ${Math.ceil((1 - p.t) * POUSSE * (lire(c.x, c.y, c.z) === ID.mouille ? 1 : SEC))} s`); }
   if (lire(c.x, c.y + 1, c.z)) return non('Il faut de la place au-dessus');
   if (choix === ID.houe) { if (estLabour(c.t)) return non('Déjà retournée : choisis des graines'); if (![ID.herbe, ID.terre, ID.dune].includes(c.t)) return non('La houe retourne l’herbe et la terre'); geste2(); eclats(c.x, c.y + .5, c.z, ID.terre, 7, .7); bruitage(260, .13, .5); vibrer(8); if (!retourner(c)) non(`Terre sèche : ça pousse mieux à ${EAU} cases de l’eau`); return true; }
   if (!estLabour(c.t)) return non('Retourne d’abord la terre avec la houe'); geste2(); semer(c, graine); bruitage(1500, .06, .25); vibrer(6); return true;
@@ -97,7 +101,7 @@ function viderPotager() { cultures.clear(); labours.clear(); arrosees.clear(); }
 /* une petite plaine à côté du départ : une mare et quelques rangs déjà semés, à tous les âges */
 function planter(X, Y, Z) {
   for (let x = -1; x < 5; x++) for (let z = 3; z < 5; z++) { const i = idx(X + x, Y, Z + z); M[i] = 1; eauN[i] = 8; for (let j = 1; j < 3; j++) if (M[i - j * COL] < 2) M[i - j * COL] = ID.terre; }
-  for (let k = 0; k < 6; k++) for (let r = 0; r < 4; r++) { const c = { x: X + k - 1, y: Y, z: Z + 2 - r }, i = idx(c.x, c.y, c.z); M[i] = ID.mouille; labours.add(i); if (r < 3) semer(c, k, [1, .56, .2][r]); }
+  for (let k = 0; k < 7; k++) for (let r = 0; r < 4; r++) { const c = { x: X + k - 1, y: Y, z: Z + 2 - r }, i = idx(c.x, c.y, c.z); M[i] = ID.mouille; labours.add(i); if (r < 3) semer(c, k, [1, .56, .2][r]); }
   M[idx(X - 3, Y + 1, Z + 1)] = ID.marmite; mettreMarmite(X - 3, Y + 1, Z + 1);
 }
 

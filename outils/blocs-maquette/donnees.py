@@ -49,6 +49,15 @@ D['legumes'] = {}
 for cle, f in {'carotte': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_carrot', 'laitue': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_lettuce', 'tomate': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_tomato', 'oignon': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_onion', 'patate': 'KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_potato', 'citrouille': 'KayKit Halloween Bits 1.0/Assets/gltf/pumpkin_orange'}.items():
     P, N, C, I = modele(trouve(f + '.gltf')); m = np.abs(P).max() / .7; print(cle, P.min(0).round(2), P.max(0).round(2))
     D['legumes'][cle] = {'p': b64(np.round(P / m * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'k': float(m)}
+# le blé de Nature Kit (Kenney, CC0) : une seule maille pour tous les âges ; à la place de la couleur, la hauteur dans la tige (le jeu en tire le vert, l'or et l'épi)
+b = open(trouve('GLTF format/crops_wheatStageB.glb'), 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bi = b[28 + n:]; P, N, I, base = [], [], [], 0
+for p in j['meshes'][0]['primitives']: q = acces(j, bi, p['attributes']['POSITION']); P.append(q); N.append(acces(j, bi, p['attributes']['NORMAL'])); I.append(acces(j, bi, p['indices']).ravel() + base); base += len(q)
+P, N, I = map(np.concatenate, (P, N, I)); _, u = np.unique(P.round(4), axis=0, return_inverse=True); u = u.ravel(); g = np.arange(u.max() + 1)
+for _ in range(60):
+    for t in u[I].reshape(-1, 3): g[t] = g[t].min()
+C = np.zeros((len(P), 3)); g = g[u]
+for q in np.unique(g): y = P[g == q, 1]; C[g == q] = (((y - y.min()) / (y.max() - y.min())) * 255)[:, None]
+print('blé :', len(np.unique(g)), 'tiges', len(I) // 3, 'triangles'); D['ble'] = {'p': b64(np.round(P * 32767 / .7).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.round().astype('u1')), 'i': b64(I.astype('<u2'))}
 # la marmite sur son feu de camp (un bloc) et les pièces des plats
 def bloc(P, N, C, I): return {'p': b64(np.round(P * 32768 / .7).clip(-32767, 32767).astype('<i2')), 'n': b64(np.round(N * 127).astype('i1')), 'c': b64(C.astype('u1')), 'i': b64(I.astype('<u2')), 'l': loin(P, C, I)}
 Q, base = [[], [], [], []], 0
@@ -148,5 +157,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, hache et pelle de RPG Tools Bits, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seaux, auge et palissade du Medieval Hexagon Pack, poule de Mixed Bag, laine et cristaux (Resource Bits), marmite, feu de camp et établi de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; vache, cochon, mouton tiré de la vache (Cube Pets) et œuf (Food Kit) de Kenney (CC0) ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, hache et pelle de RPG Tools Bits, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seaux, auge et palissade du Medieval Hexagon Pack, poule de Mixed Bag, laine et cristaux (Resource Bits), marmite, feu de camp et établi de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; vache, cochon, mouton tiré de la vache (Cube Pets) et œuf (Food Kit), blé (Nature Kit) de Kenney (CC0) ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})
