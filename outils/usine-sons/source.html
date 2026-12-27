@@ -32,7 +32,7 @@ pre{background:var(--pan);border-radius:9px;padding:16px;white-space:pre-wrap;fo
 @media(prefers-reduced-motion:reduce){#dit{transition:none}}
 </style></head><body>
 <header><img src="vue.jpg" alt="L'usine du jeu vue de haut"><div id="dit" aria-live="polite"></div>
-<div class="titre"><div><h1>Les sons de Rallumer le ciel</h1><p>Un clic joue un son et le choisit. Mes propositions sont déjà choisies : écoute d'abord la démonstration, puis change ce qui ne te plaît pas.</p></div><button class="gros" id="demo">Écouter la démonstration</button></div></header>
+<div class="titre"><div><h1>Les sons de Rallumer le ciel</h1><p>Un clic joue un son et le choisit. Mes propositions sont déjà choisies : écoute d'abord la démonstration, puis change ce qui ne te plaît pas, ou choisis « Aucun son ».</p></div><button class="gros" id="demo">Écouter la démonstration</button></div></header>
 <main><div class="vol" id="vol"></div><div id="tout"></div>
 <section><h2>Tes choix</h2><pre id="recap"></pre><button class="gros" id="copier">Copier mes choix</button></section></main>
 <script>
@@ -99,6 +99,7 @@ const G=[['Construire',[
  ['usine','Bruit de l\'usine','Monte quand on s\'approche, s\'éteint de loin',[['b_generateur','Générateur'],['b_machine8','Machines A'],['b_machine11','Machines B'],['b_vapeur','Moteur à vapeur'],['b_grave','Grave et lointain'],['ronron','Ronronnement'],['rien','Aucun']],'','fond'],
  ['nature','Bruit de l\'île','S\'entend surtout de loin',[['mer','Mer et vent'],['vent','Vent seul'],['rien','Aucun']],'','fond'],
  ['musique','Musique','Réglable à part, coupable',[['nappe','Nappe lente'],['piano','Notes feutrées'],['rien','Aucune']],'','musique']]]];
+for(const g of G)for(const a of g[1])if(!a[5])a[3].push(['rien','Aucun son']); // tout n'a pas besoin d'un son
 const ACT=G.flatMap(g=>g[1]),CLE='usine3d.sons.banc';let choix={};for(const a of ACT)choix[a[0]]=a[3][0][0];
 try{const c=JSON.parse(localStorage.getItem(CLE)||'{}');for(const a of ACT)if(a[3].some(s=>s[0]==c[a[0]]))choix[a[0]]=c[a[0]];}catch(e){}
 el('tout').innerHTML=G.map(([t,L])=>`<section><h2>${t}</h2>${L.map(a=>`<div class="act"><div><b>${a[1]}</b><span>${a[2]}</span></div><div class="liste">${a[3].map((s,i)=>`<button class="son" id="s-${a[0]}-${i}" data-a="${a[0]}" data-s="${s[0]}">${s[1]}${i?'':' <i>proposé</i>'}</button>`).join('')}</div></div>`).join('')}<br></section>`).join('');
