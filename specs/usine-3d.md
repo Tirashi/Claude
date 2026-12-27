@@ -83,6 +83,9 @@ Jeu d'usine en 3D pour PC, en parallèle d'Orbital Corp : mêmes recettes, modè
 - Manque : petit bac sur tapis, sons.
 
 ## Décidé avec l'utilisateur
+- **Pas de calculateur de production** (27/12) : équilibrer soi-même est le plaisir du jeu ; une fois trouvé, copier / coller et plans évitent de le refaire. Ne pas donner la réponse toute faite.
+- **Pas de gisements riches au loin** (27/12) : la production monte par les améliorations des foreuses et des tapis.
+- **Bateaux et vie autour de l'île** (27/12) : bonne idée. Proposé, à trancher sur maquette : des îles voisines, pas de bâtiments étrangers sur l'île du joueur, qui reprennent vie avec les phases et les contrats remplis.
 - 3D, modèles de Kenney (direction validée le 21/12) ; sol en béton sous les bâtiments ; pas de personnage ; lumière neutre de milieu d'après-midi.
 - **Assembler plusieurs modèles** quand un seul ne suffit pas (22/12 : hangar, port, ascenseur, foreuse, tour logistique, drones).
 - **Une animation informe** : elle suit la production, ralentit quand le courant faiblit, s'arrête quand la machine est bloquée. Pas de tremblement.
