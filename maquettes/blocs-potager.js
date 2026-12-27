@@ -42,7 +42,7 @@ function modelesPotager() {
   const plant = (n, l, y) => touffe(n, l, .12, 1.15, F, '#58b052', { y, penche: .55, varie: .35, a: y * 7 });
   P.patate = [plant(5, .26, 0), [...plant(7, .4, 0), ...plant(5, .3, .2), fleur(.1, .43, .06, '#ffffff'), fleur(-.13, .4, -.05, '#e9d4ff')], [...plant(7, .4, 0), ...plant(5, .28, .16), [L.patate, pose(.3, .08, .24, .4, 1, 1.4)], [L.patate, pose(-.3, .07, .2, .36, 2, 1.5)], [L.patate, pose(.08, .07, -.33, .36, .4, 1.5)]]];
   const rampe = (n, l, w) => touffe(n, l, w, 1.25, F, '#4fae48', { penche: .85, varie: .25 });
-  P.citrouille = [rampe(4, .3, .11), [...rampe(6, .46, .16), [jeune, pose(.1, 0, .12, .34)], fleur(-.2, .2, .1, '#ffc531')], [...rampe(7, .56, .17), [L.citrouille, pose(0, -.02, 0, .74, .5)]]];
+  P.citrouille = [rampe(4, .3, .11), [...rampe(6, .46, .16), [jeune, pose(.1, 0, .12, .34)], fleur(-.2, .2, .1, '#ffc531')], [[L.citrouille, pose(0, -.02, 0, .74, .5)]]];
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = s => { s.uniforms.uT = uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position;\n#ifdef USE_INSTANCING\nfloat souffle = .06 * position.y * sin(uT * 1.7 + instanceMatrix[3].x * .9 + instanceMatrix[3].z * 1.3); transformed.x += souffle; transformed.z += souffle * .6;\n#endif'); };   // le vent, plus fort en haut des feuilles
   const inst = l => { const m = new THREE.InstancedMesh(fusion(l), mat, 400); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   plantes = { germe: inst(P.germe), l: LEGUMES.map(k => P[k.cle].map(inst)) }; LEGUMES.forEach(k => { k.geo = L[k.cle]; L[k.cle].computeBoundingBox(); });
@@ -59,7 +59,7 @@ function solDe(x, y, z) { for (let j = y; j > y - 3 && j > 0; j--) { const t = l
 function retourner(c) { const h = humide(c.x, c.y, c.z); mettre(c.x, c.y, c.z, h ? ID.mouille : ID.labour, false); refaire(c.x, c.z); return h; }   // la lumière ne change pas : rien à recalculer
 /* la houe ou les graines sur une case ; une plante mûre se récolte avec n'importe quoi en main */
 function utiliser(c, muet) {
-  if (!c) return false; const i = idx(c.x, c.y, c.z), p = cultures.get(i), non = t => { if (!muet) dire(t, 1.6); return false; }, geste2 = () => { if (coup < 0) { coup = 0; but = null; } tourner(c); };
+  if (estSeau(choix)) return seauSur(c, muet); if (!c) return false; const i = idx(c.x, c.y, c.z), p = cultures.get(i), non = t => { if (!muet) dire(t, 1.6); return false; }, geste2 = () => { if (coup < 0) { coup = 0; but = null; } tourner(c); };
   if (p) { if (p.t >= 1) { geste2(); recolter(p); return true; } return non(`${maj(LEGUMES[p.k].nom)} : mûre dans ${Math.ceil((1 - p.t) * POUSSE * (lire(c.x, c.y, c.z) === ID.mouille ? 1 : SEC))} s`); }
   if (lire(c.x, c.y + 1, c.z)) return non('Il faut de la place au-dessus');
   if (choix === ID.houe) { if (estLabour(c.t)) return non('Déjà retournée : choisis des graines'); if (![ID.herbe, ID.terre, ID.dune].includes(c.t)) return non('La houe retourne l’herbe et la terre'); geste2(); eclats(c.x, c.y + .5, c.z, ID.terre, 7, .7); bruitage(260, .13, .5); vibrer(8); if (!retourner(c)) non(`Terre sèche : ça pousse mieux à ${EAU} cases de l’eau`); return true; }

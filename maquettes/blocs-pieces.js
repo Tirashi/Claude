@@ -29,7 +29,8 @@ const mur = (x, y, z) => { const t = lire(x, y, z); return !!opaque[t] || t === 
 /* le quart de tour d'un meuble : vers le héros, sauf la porte (dans le sens du mur), la chaise (vers la table) et ce qui s'adosse ; -1 : pas la place */
 function tourDe(t, { x, y, z }) {
   const a = J.p.x - x - .5, c = J.p.z - z - .5; let r = Math.round((Math.hypot(a, c) < .5 ? J.face + Math.PI : Math.atan2(a, c)) / QUART) & 3; const tous = [0, 1, 2, 3], face = (q, s) => { const [u, v] = recul(q); return [x - u * s, y, z - v * s]; };
-  if (t === ID.porte) { const n = mur(x + 1, y, z) + mur(x - 1, y, z), m = mur(x, y, z + 1) + mur(x, y, z - 1); if (n !== m && r % 2 !== (n > m ? 0 : 1)) r = n > m ? 0 : 1; }
+  if (t === ID.portillon) { const n = accroche(x + 1, y, z, 1) + accroche(x - 1, y, z, 1), m = accroche(x, y, z + 1, 0) + accroche(x, y, z - 1, 0); if (n !== m) r = n > m ? 0 : 1; }
+  else if (t === ID.porte) { const n = mur(x + 1, y, z) + mur(x - 1, y, z), m = mur(x, y, z + 1) + mur(x, y, z - 1); if (n !== m && r % 2 !== (n > m ? 0 : 1)) r = n > m ? 0 : 1; }
   else if (t === ID.chaise) { const q = tous.find(q => lire(...face(q, 1)) === ID.table); if (q !== undefined) r = q; }
   else if (['commode', 'biblio', 'fauteuil', 'etabli'].includes(B[t].cle) && !mur(...face(r, -1))) { const q = tous.find(q => mur(...face(q, -1)) && !mur(...face(q, 1))); if (q !== undefined) r = q; }
   else if (B[t].mural) { const tient = q => porteur(...face(q, -1)), q = tient(r) ? r : tous.find(tient); return q === undefined ? -1 : q; }
@@ -37,7 +38,7 @@ function tourDe(t, { x, y, z }) {
 }
 const porteur = (x, y, z) => { const t = lire(x, y, z); return !!opaque[t] || t === ID.verre; };
 const refusMeuble = (t, p) => B[t].mural ? tourDe(t, p) < 0 ? 'Il faut un mur à côté' : '' : !porteur(p.x, p.y - 1, p.z) ? 'Il faut le poser par terre' : p.sous ? 'Place-le devant toi' : tourDe(t, p) < 0 ? B[t].ext === 1 ? 'Il faut deux cases de haut' : 'Il faut deux cases libres' : '';
-function installerMeuble(x, y, z, t, r) { const i = idx(x, y, z), s = suiteDe(t, r, x, y, z); tours.set(i, r); if (s) { const j = idx(...s); M[j] = B[t].passe ? ID.suiteP : ID.suite; suites.set(j, i); salir(s[0], s[2]); } if (t === ID.porte) mettrePorte(x, y, z, r); }
+function installerMeuble(x, y, z, t, r) { const i = idx(x, y, z), s = suiteDe(t, r, x, y, z); tours.set(i, r); if (s) { const j = idx(...s); M[j] = B[t].passe ? ID.suiteP : ID.suite; suites.set(j, i); salir(s[0], s[2]); } if (t === ID.porte || t === ID.portillon) mettrePorte(x, y, z, r, t); }
 /* le mur d'une torche disparaît : elle revient dans le sac */
 function decrocher(x, y, z) { for (let r = 0; r < 4; r++) { const [a, c] = recul(r), u = x - a, w = z - c; if (B[lire(u, y, w)]?.mural && tours.get(idx(u, y, w)) === r) { ajouter(lire(u, y, w)); mettre(u, y, w, 0, false); } } }
 /* appelé par « mettre » avant tout changement de case */
@@ -47,7 +48,8 @@ function orienterFantome(p) { const f = meuble(choix), r = f && p ? tourDe(choix
 
 /* ---------- les portes : elles s'ouvrent toutes seules devant le héros, et se referment ---------- */
 let geoPorte = null;
-function mettrePorte(x, y, z, r) {
+function mettrePorte(x, y, z, r, t) {
+  if (t === ID.portillon) { const g = new THREE.Group(), m = new THREE.Mesh(geoBattant, matP.clone()), m2 = new THREE.Mesh(geoBattant, m.material); m.position.x = -.48; m2.position.x = .48; m2.rotation.y = Math.PI; g.add(m, m2); g.position.set(x + .5, y + .5, z + .5); g.rotation.y = r * QUART; scene.add(g); portes.set(idx(x, y, z), { x, y, z, r, g, m, m2, a: 0, sens: 1, ouverte: false }); return; }
   const k = B[ID.porte].m; if (!geoPorte) { const g = geoKit(k, k.k); g.setIndex(Array.from(g.index.array.slice(k.nc))); const q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setX(i, q.getX(i) + k.ch); geoPorte = g;   /* pas « translate » : il abîme les normales en octets (faces noires) */ }
   const g = new THREE.Group(), m = new THREE.Mesh(geoPorte, matP.clone()); m.position.x = -k.ch; g.add(m); g.position.set(x + .5, y + .5, z + .5); g.rotation.y = r * QUART; scene.add(g); portes.set(idx(x, y, z), { x, y, z, r, g, m, a: 0, sens: 1, ouverte: false });
 }
@@ -55,7 +57,7 @@ function majPortes(dt) {
   for (const [i, p] of portes) {
     const devantP = q => Math.abs(q.y - p.y) < 1.7 && Math.hypot(q.x - p.x - .5, q.z - p.z - .5) < (p.ouverte ? 1.5 : 1.2), qui = etat === 'titre' ? null : devantP(J.p) ? J.p : (habitants.find(h => !h.pose && devantP(h.p)) || { p: null }).p, oui = !!qui, a = oui ? qui.x - p.x - .5 : 0, c = oui ? qui.z - p.z - .5 : 0;
     if (oui !== p.ouverte) { p.ouverte = oui; if (oui && Math.abs(p.a) < .2) p.sens = a * Math.sin(p.r * QUART) + c * Math.cos(p.r * QUART) >= 0 ? 1 : -1; bruitage(oui ? 420 : 260, .12, .35); }
-    p.a += ((oui ? 1.45 * p.sens : 0) - p.a) * (1 - Math.exp(-dt * 11)); p.m.rotation.y = p.a; p.g.visible = p.y < coupe; const l = Math.min(1.05, courbe(ciel[i] / 15) * (1 - nuit * .7) + Math.pow(feu[i] / 15, 1.4) * .8 + .06); p.m.material.color.setRGB(l, l * .98, l * .96);
+    p.a += ((oui ? 1.45 * p.sens : 0) - p.a) * (1 - Math.exp(-dt * 11)); p.m.rotation.y = p.a; if (p.m2) p.m2.rotation.y = Math.PI - p.a; p.g.visible = p.y < coupe; const l = Math.min(1.05, courbe(ciel[i] / 15) * (1 - nuit * .7) + Math.pow(feu[i] / 15, 1.4) * .8 + .06); p.m.material.color.setRGB(l, l * .98, l * .96);
   }
 }
 

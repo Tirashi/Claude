@@ -110,3 +110,11 @@
 #jour.nuit{background:#27355f;color:#fff}#jour.nuit svg{stroke:#6d7fb5}#jour.nuit .astre{fill:#f3f0d8;stroke:#aeb7dd}
 #noir{position:fixed;inset:0;background:#070b1a;opacity:0;pointer-events:none;transition:opacity .8s;z-index:20}#noir.on{opacity:1;pointer-events:auto}
 @media(orientation:portrait) and (max-width:385px){.combien{gap:4px}.pas{gap:3px}.pas .bouton{min-width:44px;padding:0 2px}.pas [data-fois=max]{min-width:48px;font-size:15px}.pas output{min-width:38px;font-size:20px}.combien>.bouton{font-size:16px;padding:0 4px}}
+
+/* ce que le héros porte sur lui */
+.equip{display:flex;flex-direction:column;gap:5px;justify-content:space-between;flex:none}
+.porte{width:52px;flex:1 1 0;min-height:44px;max-height:74px;padding:3px;border-radius:14px;background:#fff8e4;box-shadow:inset 0 0 0 3px #8a4a3a,inset 0 -5px 0 2px #ead2a4;display:grid;place-items:center}
+.porte img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+.porte.vide2{background:#e8c6a4;box-shadow:inset 0 0 0 3px #b98a6c}.porte.vide2 img{opacity:.32;filter:grayscale(1)}
+#fiche .t-sac{--c:min(66px,calc((100vw - 322px)/9.7),calc((100dvh - 134px)/(5.35 + var(--plus,0))))}
+@media(orientation:portrait){.equip{flex-direction:row;width:100%;order:0}.porte{height:54px;width:auto;max-height:none}#fiche .t-sac{--c:min(58px,calc((100vw - 96px)/6),calc((100dvh - 400px)/(8.7 + 2*var(--plus,0))))}}

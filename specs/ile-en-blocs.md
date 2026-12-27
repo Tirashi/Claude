@@ -118,6 +118,16 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 - On commence avec la pioche et la hache, la houe, les graines, l'établi et quatre torches ; tout le reste se ramasse ou se fabrique (vérifié : les 26 recettes sont accessibles depuis ce sac). L'établi est donné, puisqu'il en faut un pour en fabriquer un.
 - Pause, « **Remplir le sac (essai)** » : complète avec les blocs et meubles d'avant, sans rien enlever ni changer les outils. `DEPART`, `PLEIN` dans `maquettes/blocs.js`.
 
+### Courir, pelle, équipement et élevage (27/12, même lien, à essayer)
+- **Glissement corrigé** : la cadence des jambes suit la vitesse réelle (`allure`, `FOULEES` dans `blocs.js`), et les foulées sont plus longues (`allonger`, ×1,35). Mesure d'avant : pieds à 1,9 case/s pour un héros à 4,6. Marche du héros 4,1 ; habitants 1,7.
+- **Potiron mûr** : sa couronne de feuilles dépassait sous le fruit en triangles verts ; retirée.
+- **Courir** : 6,4 cases/s. Maj sur PC ; au téléphone, pousser le pouce au-delà du cercle (anneau jaune, petite vibration). Pas en traçant un mur, ni en construction, ni dans l'eau.
+- **Pelle** (`blocs-arbres.js`) : sort toute seule devant la terre, l'herbe, le sable, le gravier, la neige ; pelles de cuivre et d'argent à l'établi. La pioche garde la roche.
+- **Équipement** (`blocs-sac.js`) : pioche, hache, pelle et sac à dos à côté du portrait. Le sac porte **18 sortes** au départ, 27 puis 36 avec les deux sacs à dos de l'établi ; pas de limite par sorte. Sac plein : l'objet tombe aux pieds du héros, rien n'est perdu.
+- **Bêtes** (`blocs-betes.js`) : 3 vaches, 3 cochons, 4 poules sauvages. Du foin les apprivoise ; foin en main, elles suivent. Barrières (qui se raccordent, infranchissables d'un pas), portillon, auge à 12 repas (foin ou légumes). Nourries : lait (seau vide), œufs, champignons déterrés par le cochon ; deux adultes nourris font un petit (6 par sorte au plus). Affamées, elles ne donnent rien mais ne meurent pas. Onglet **Ferme** à l'établi.
+- **Seau** : se remplit au bord de l'eau (elle ne baisse pas), arrose 9 cases du potager ; seau de lait à boire. Deux plats : omelette aux champignons, potage au lait.
+- **Règle de l'utilisateur (27/12)** : tout modèle fait par Claude passe par une **vitrine** à valider : [vitrine](https://claude.ai/artifact/SwgR1siZUyz8Cev3HquJig) (`maquettes/blocs-vitrine/`, fabriquée par `outils/blocs-maquette/vitrine.js`). Elle montre les modèles déjà dans le jeu (houe, feuillages, terre retournée, plats) et une proposition de **mouton** (avec et sans laine), absent des packs et pas dans le jeu tant qu'il n'est pas validé.
+
 ### La touche au-dessus de l'objet (26/12, même lien, à essayer)
 - Devant un habitant, un établi, une marmite, un coffre ou un lit la nuit, une **étiquette jaune** montre la touche et l'action (Parler, Créer, Cuisiner, Prendre, Ouvrir, Dormir). `maquettes/blocs-invite.js`.
 - Elle suit la même cible que le bouton jaune et la touche F : si elle se montre, l'action marche. Sur PC elle montre **F** devant soi, ou le **clic droit** sur ce que désigne la souris ; au téléphone, un doigt, et on peut toucher l'étiquette elle-même.
@@ -143,6 +153,12 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
+
+- **À réfléchir (demandes du 27/12, rien de programmé)**, dans l'ordre conseillé :
+  1. **Grande île** (×4 en surface, 176 × 176), biomes et secrets souterrains tirés de la graine. À faire d'abord : ne dessiner que les morceaux proches, version simple au loin, arbres et bêtes endormis hors de vue, fabrication de l'île étalée derrière un écran de chargement, puis mesure sur le téléphone. Biomes : plage et palmiers, forêt, neige en hauteur, marais à champignons. Secrets : grotte de cristal, lac souterrain, ruine avec coffre, galerie de mine abandonnée.
+  2. **Maisons et métiers** : un **panneau** à poser devant une maison, on y choisit qui l'habite ; un habitant sans panneau garde son lit. Trois ou quatre notes de 1 à 5 étoiles (culture, mine, bois, élevage), un goût marqué par personne, qui montent en travaillant ; le métier se choisit en parlant ou au panneau.
+  3. **Cœurs** : 3 au départ, par demi-cœur ; ils ne servent que s'il y a un danger (chute, noyade, ennemis à décider). Les plats rendent des cœurs. Cœur de plus : 4 fragments cachés dans les secrets souterrains, ou un repas de fête cuisiné la première fois.
+  - Idées de Claude : pêche, gratitude des habitants qui débloque des recettes, plans de maison à remplir, chien de berger, moulin et pain, carte de l'île qui se dessine, fête quand une pièce rare est finie.
 
 ## À décider
 **S'inspirer de Dragon Quest Builders** (demande du 26/12) : par quoi commencer, voir la liste ci-dessus. But du jeu, nom, multijoueur ; **craft** (envie de l'utilisateur, 26/12) : quoi fabriquer, à la main ou à l'établi ; cultures : durée, arrosage. **Récoltes** (26/12) : cuisiner des plats ; vendre le surplus au marché si le jeu part vers Stardew Valley (pas décidé).

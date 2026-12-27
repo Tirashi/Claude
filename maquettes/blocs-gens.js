@@ -4,7 +4,7 @@
    s'occupe du potager, cuisine avec les légumes des coffres, et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau.
    Gaspard vient quand on a parlé à Basile et qu'il reste un lit libre ; il creuse le minerai à découvert et le rapporte au coffre. */
 let gens = null, gensT = 1, litJoueur = -1; const habitants = [], bati = new Set();   // litJoueur : le lit où le joueur a dormi ; bati : les cases posées par le joueur, auxquelles Gaspard ne touche pas
-const MARCHE = 1.9, prevG = new Int32Array(88 * 88 * 32);   // autant que de cases dans le monde
+const MARCHE = 1.7, prevG = new Int32Array(88 * 88 * 32);   // autant que de cases dans le monde
 /* ce qu'il souhaite, dans l'ordre : la pièce, ce qu'il dit, son cadeau */
 const SOUHAITS = [
   ['cuisine', 'J’ai une faim de loup ! Si seulement il y avait une cuisine…', 'torche', 4], ['manger', 'Manger debout, ce n’est pas une vie. Une salle à manger, ce serait bien.', 'verre', 8],
@@ -47,7 +47,7 @@ function accueillir() {
   for (const [x, y, z] of litsLibres()) {
     const v = [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (!v) continue; const dedansP = new Set([...pieces.values()].flatMap(p => [...p.cases])), l = parcourir(v).filter(([a, b, c]) => !dedansP.has(a + c * L) && ciel[idx(a, b + 1, c)] > 12), loin = l.filter(([a, , c]) => Math.hypot(a - x, c - z) > 8 && Math.hypot(a - J.p.x, c - J.p.z) > 3), d = loin[0] || l[l.length - 1]; if (!d) continue;
     const kit = KIT[profil.kit], s = corps(kit, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(), o = heros.getObjectByName('ombre').clone(); g.add(s.g, o); scene.add(g);
-    const e = document.createElement('button'), n = PROFILS.indexOf(profil); e.className = 'bulle'; e.id = n ? 'bulle' + (n + 1) : 'bulle'; e.hidden = true; $('bulles').append(e); s.actes.Frappe = s.mixer.clipAction(gestes.Frappe.getClip()); s.actes.Frappe.timeScale = CYCLE / PIOCHE;
+    const e = document.createElement('button'), n = PROFILS.indexOf(profil); e.className = 'bulle'; e.id = n ? 'bulle' + (n + 1) : 'bulle'; e.hidden = true; $('bulles').append(e); s.actes.Frappe = s.mixer.clipAction(gestes.Frappe.getClip()); s.actes.Frappe.timeScale = CYCLE / PIOCHE; s.actes.Walking_A.timeScale = MARCHE / FOULEES.Walking_A; s.actes.Running_A.timeScale = MARCHE * 1.8 / FOULEES.Running_A;
     const h = gens = { ...s, ...profil, icone: icones[-1 - n], bulle: e, html: '', lit: idx(x, y, z), chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(kit).findIndex(k => profil.chapeau.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, suite: null, panier: new Map(), taches: 0, faim: .7, plats: 0, mange: 0, tenu: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; habitants.push(gens); e.onclick = () => { gens = h; loinG() > 5 ? dire('Approche-toi pour lui parler', 1.4) : parler(); }; g.position.copy(gens.p); gesteG('Idle_A');
     annoncer('Un habitant arrive', gens.nom); allerA(voisinG(x, y, z), () => attendre(2)); return true;
   }
@@ -152,7 +152,7 @@ const FAIM = .27, REPAS = 9;   // part de journée entre deux plats, secondes à
 const autourDe = f => (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => f(...q));
 const dansCoffre = (c, t) => c.reduce((n, q) => n + (q && q.t === t ? q.n : 0), 0), coffreA = (x, y, z) => lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z)) || null;
 /* les plats possibles avec ce coffre et ce qu'il porte déjà */
-const possibles = c => PLATS.filter(r => Object.entries(r.faut).every(([k, n]) => dansCoffre(c, ID[k]) + (gens.panier.get(ID[k]) || 0) >= n));
+const possibles = c => PLATS.filter(r => !r.faut.seauLait && Object.entries(r.faut).every(([k, n]) => dansCoffre(c, ID[k]) + (gens.panier.get(ID[k]) || 0) >= n));
 const marmiteLibre = (x, y, z) => { const m = lire(x, y, z) === ID.marmite && marmites.get(idx(x, y, z)); return m && !m.r ? m : null; };
 function cuisinerG() {
   if (nuitVoulue || gens.faim < 1) return false; gens.faim = .75;   // si ça ne marche pas, il réessaiera plus tard

@@ -34,7 +34,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 #barre button[aria-pressed=true]{background:#ffffffe6;box-shadow:inset 0 0 0 3px #ffbe2e}
 #barre button[aria-pressed=true] b{color:#23303a;text-shadow:0 0 3px #fff,0 0 3px #fff}
 #croix{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff8;background:#0002;pointer-events:none;opacity:.55}
-#croix.on{opacity:1}
+#croix.on{opacity:1}#croix.vite{border-color:#ffbe2e;box-shadow:0 0 0 5px #ffbe2e55}#croix.vite i{background:#ffbe2e}
 #croix i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fffc}
 #pouces{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));display:grid;grid-template-columns:52px 60px 80px;gap:8px 10px;align-items:center;justify-items:center;pointer-events:none}
 #pouces button{pointer-events:auto;touch-action:none;width:52px;height:52px;border-radius:50%;background:#fffd;display:grid;place-items:center;box-shadow:0 3px 0 #0002;padding:0}
@@ -128,6 +128,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 <script src="blocs-etabli.js"></script>
 <script src="blocs-invite.js"></script>
 <script src="blocs-arbres.js"></script>
+<script src="blocs-betes.js"></script>
 <script src="blocs.js"></script>
 </body>
 </html>

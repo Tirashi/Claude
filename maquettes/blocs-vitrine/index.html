@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vitrine des modèles</title>
+<meta name="claude:search" content="Vitrine 3D des modèles dessinés à la main pour la maquette Île en blocs : mouton, houe, légumes du potager, plats. On fait tourner chaque modèle au doigt ou à la souris, on le valide ou on demande de le refaire, puis on copie son avis. Style crème et brun, façon jeu douillet.">
+<style>
+@font-face{font-family:"Baloo 2";src:url(../../polices/baloo2.woff2) format("woff2");font-weight:400 800}
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#7ccfd8;color:#5a2e24;font:600 16px/1.35 "Baloo 2",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible,textarea:focus-visible{outline:3px solid #1f7a45;outline-offset:2px}
+#scene{flex:1;position:relative;min-height:180px}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+h1{position:absolute;left:16px;top:12px;margin:0;font-size:32px;line-height:1.05;font-weight:800;pointer-events:none;max-width:70%}
+#compte{position:absolute;right:16px;top:14px;background:#fff8e4;border-radius:14px;padding:4px 12px;box-shadow:inset 0 0 0 3px #8a4a3a}
+#bas{background:#fff8e4;border-top:4px solid #8a4a3a;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#dit{margin:0;max-width:70ch;min-height:2.7em}
+#file{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 8px;scrollbar-width:thin}
+#file button{flex:none;width:76px;height:76px;padding:4px;border-radius:16px;background:#f3dcb8;box-shadow:inset 0 0 0 3px #c99a7c;position:relative}
+#file button[aria-current=true]{background:#fff;box-shadow:inset 0 0 0 4px #8a4a3a}#file img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#file b{position:absolute;right:-2px;top:-3px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;line-height:1}
+.oui b{background:#1f8a4c}.non b{background:#d9503f}
+#file span{flex:none;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px}
+.avis{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}.avis button{min-height:48px;padding:0 18px;border-radius:16px;font-weight:700;background:#f3dcb8;box-shadow:inset 0 0 0 3px #8a4a3a}
+#oui[aria-pressed=true]{background:#1f8a4c;color:#fff}#non[aria-pressed=true]{background:#c9402f;color:#fff}
+#mot{flex:1 1 200px;font:inherit;color:inherit;background:#fff;border:3px solid #c99a7c;border-radius:16px;padding:9px 12px;height:48px;resize:none}
+#copier{background:#ffbe2e!important;margin-left:auto}
+#avis2{width:100%;height:120px;font:inherit;border:3px solid #c99a7c;border-radius:16px;padding:8px 12px}
+[hidden]{display:none!important}
+@media(max-width:560px){h1{font-size:26px}.avis button{flex:1;padding:0 10px}#mot{order:3;flex-basis:100%}#copier{order:4;flex-basis:100%;margin:0}}
+@media(max-height:480px){body{flex-direction:row}#scene{min-height:0}#bas{width:54%;border-top:0;border-left:4px solid #8a4a3a;overflow-y:auto;align-content:start}#file button{width:62px;height:62px}h1{font-size:24px}}
+</style></head><body>
+<div id="scene"><canvas id="c" aria-label="Modèle en 3D, à faire tourner"></canvas><h1 id="nom">Vitrine des modèles</h1><div id="compte"></div></div>
+<div id="bas"><div id="file"></div><p id="dit">Chargement des modèles…</p>
+<div class="avis"><button id="oui" aria-pressed="false">Je valide</button><button id="non" aria-pressed="false">À refaire</button><textarea id="mot" aria-label="Remarque sur ce modèle" placeholder="Une remarque ?"></textarea><button id="copier">Copier mon avis</button></div>
+<textarea id="avis2" aria-label="Mon avis, à copier" readonly hidden></textarea></div>
+<script src="../../lib/three.min.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), CLE = 'blocs-vitrine.v1'; let avis = {}, liste = [], ici = 0, modele = null, zoom = 1, yaw = .7, pit = .42, tire = null, repos = 0;
+try { avis = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) {}
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(avis)); } catch (e) {} };
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, alpha: true, preserveDrawingBuffer: true }); R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 60), sol = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, .16, 48), new THREE.MeshLambertMaterial({ color: 0xfff0cf })), soleil = new THREE.DirectionalLight(0xfff0d2, 1), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+sol.material.color.convertSRGBToLinear(); sol.receiveShadow = true; soleil.position.set(-2.5, 5, 3.5); soleil.castShadow = true; soleil.shadow.mapSize.set(1024, 1024); soleil.shadow.normalBias = .02; Object.assign(soleil.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5 }); scene.add(sol, soleil, new THREE.HemisphereLight(0xdcefff, 0xa89a80, .8));
+const octets = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function geo(o) { const p = new Int16Array(octets(o.p).buffer), c = octets(o.c), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(p, v => v / 32767), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(octets(o.q).buffer), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(c, v => (v / 255) ** 2), 3)); return g; }
+function taille() { const r = $('scene').getBoundingClientRect(); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); }
+function vue(d = 6.2) { const k = d * zoom * Math.max(1, .95 / cam.aspect); cam.position.set(Math.sin(yaw) * Math.cos(pit) * k, Math.sin(pit) * k, Math.cos(yaw) * Math.cos(pit) * k); cam.lookAt(0, 0, 0); }
+function vignettes() {
+  R.setPixelRatio(1); R.setSize(150, 150, false); cam.aspect = 1; cam.updateProjectionMatrix(); sol.visible = false; R.shadowMap.enabled = false; let gr = '';
+  for (const o of liste) { o.m = new THREE.Mesh(geo(o), mat); o.m.castShadow = o.m.receiveShadow = true; scene.add(o.m); vue(4.7); R.render(scene, cam); const im = $('c').toDataURL(); scene.remove(o.m);
+    if (o.groupe !== gr) { gr = o.groupe; const s = document.createElement('span'); s.textContent = gr; $('file').append(s); }
+    const b = document.createElement('button'), i = new Image(), p = document.createElement('b'); i.src = im; i.alt = ''; b.ariaLabel = o.nom; b.append(i, p); b.onclick = () => montrer(liste.indexOf(o)); o.b = b; $('file').append(b); }
+  sol.visible = true; R.shadowMap.enabled = true; mat.needsUpdate = true;
+}
+function marques() { let n = 0, t = 0; for (const o of liste) { const v = avis[o.cle] && avis[o.cle].v; o.b.className = v || ''; o.b.querySelector('b').textContent = v === 'oui' ? '✓' : v === 'non' ? '✗' : ''; if (!o.repere) { t++; if (v) n++; } } $('compte').textContent = `${n} sur ${t} jugés`; }
+function montrer(i) { ici = (i + liste.length) % liste.length; const o = liste[ici]; if (modele) scene.remove(modele); modele = o.m; modele.scale.setScalar(1); scene.add(modele); sol.position.y = -o.haut / 2 - .085; zoom = 1; yaw = .7; pit = .42; $('nom').textContent = o.nom; $('dit').textContent = o.dit; const a = avis[o.cle] || {}; $('mot').value = a.mot || ''; for (const k of ['oui', 'non']) { $(k).setAttribute('aria-pressed', a.v === k); $(k).hidden = !!o.repere; } $('mot').hidden = !!o.repere; for (const q of liste) q.b.setAttribute('aria-current', q === o); o.b.scrollIntoView({ block: 'nearest', inline: 'center' }); $('avis2').hidden = true; marques(); }
+function juger(v) { const o = liste[ici], a = avis[o.cle] = avis[o.cle] || {}; a.v = a.v === v ? '' : v; garder(); if (a.v === 'oui') { const n = liste.findIndex((q, i) => i > ici && !q.repere && !(avis[q.cle] || {}).v); if (n > 0) { marques(); return setTimeout(() => montrer(n), 260); } } montrer(ici); if (a.v === 'non') $('mot').focus(); }
+$('oui').onclick = () => juger('oui'); $('non').onclick = () => juger('non'); $('mot').oninput = () => { const o = liste[ici]; (avis[o.cle] = avis[o.cle] || {}).mot = $('mot').value; garder(); };
+$('copier').onclick = async () => { const de = v => liste.filter(o => !o.repere && ((avis[o.cle] || {}).v || '') === v), mot = o => (avis[o.cle] || {}).mot ? ` (${avis[o.cle].mot.trim()})` : '', ligne = (t, l) => l.length ? `${t} : ${l.map(o => o.nom + mot(o)).join(', ')}` : ''; const s = ['Mon avis sur la vitrine des modèles', ligne('Je valide', de('oui')), ligne('À refaire', de('non')), ligne('Pas encore jugés', de(''))].filter(Boolean).join('\n'); try { await navigator.clipboard.writeText(s); $('copier').textContent = 'Copié !'; setTimeout(() => { $('copier').textContent = 'Copier mon avis'; }, 1600); } catch (e) { $('avis2').hidden = false; $('avis2').value = s; $('avis2').select(); } };
+const doigts = new Map(), c = $('c');
+c.onpointerdown = e => { c.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); };
+c.onpointermove = e => { const d = doigts.get(e.pointerId); if (!d) return; const ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }; repos = 2.5; if (doigts.size === 1) { yaw -= (e.clientX - d[0]) * .009; pit = Math.max(-.1, Math.min(1.45, pit + (e.clientY - d[1]) * .008)); } const a = doigts.size === 2 ? ecart() : 0; d[0] = e.clientX; d[1] = e.clientY; if (a) zoom = Math.max(.5, Math.min(1.6, zoom * a / ecart())); };
+c.onpointerup = c.onpointercancel = e => doigts.delete(e.pointerId); c.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.5, Math.min(1.6, zoom * Math.exp(e.deltaY * .001))); }, { passive: false });
+addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight') montrer(ici + 1); if (e.key === 'ArrowLeft') montrer(ici - 1); });
+let avant = 0; function boucle(t) { requestAnimationFrame(boucle); const d = Math.min(.1, (t - avant) / 1000); avant = t; repos -= d; if (repos < 0 && !doigts.size && !calme) yaw += d * .45; vue(); R.render(scene, cam); }
+fetch('modeles.json').then(r => r.json()).then(l => { const G = ['Propositions', 'Ferme', 'Potager', 'Plats']; liste = l.sort((a, b) => G.indexOf(a.groupe) - G.indexOf(b.groupe)); vignettes(); taille(); new ResizeObserver(taille).observe($('scene')); montrer(0); requestAnimationFrame(boucle); }).catch(e => { $('dit').textContent = 'Les modèles n’ont pas pu être chargés : recharge la page.'; console.error(e); });
+}
+</script></body></html>

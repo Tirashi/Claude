@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 src, sortie = sys.argv[1], sys.argv[2]; R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BLOCS = 'dirt_with_grass dirt sand_A sand_with_grass gravel gravel_with_snow stone stone_dark stone_with_copper stone_with_silver stone_with_gold lava wood tree tree_with_snow bricks_A bricks_B glass crate chest dynamite decorative_block_yellow melon hay_bale'.split()
-GESTES = {'General': ['Idle_A', 'Interact', 'PickUp'], 'MovementBasic': ['Running_A', 'Jump_Idle', 'Walking_A'], 'Tools': ['Pickaxing', 'Working_A'], 'Simulation': ['Waving', 'Cheering', 'Sit_Chair_Idle', 'Lie_Idle']}
+GESTES = {'General': ['Idle_A', 'Interact', 'PickUp'], 'MovementBasic': ['Running_A', 'Jump_Idle', 'Walking_A', 'Running_B'], 'Tools': ['Pickaxing', 'Working_A', 'Digging'], 'Simulation': ['Waving', 'Cheering', 'Sit_Chair_Idle', 'Lie_Idle']}
 T = {5126: ('<f4', 4), 5123: ('<u2', 2), 5125: ('<u4', 4), 5121: ('u1', 1), 5120: ('i1', 1), 5122: ('<i2', 2)}; DIM = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 def acces(j, bi, i):
@@ -92,6 +92,44 @@ for cle, t in (('pierre', None), ('cuivre', (1.75, .84, .5)), ('argent', (1.62, 
     C = C0.astype(float); q = C[:, 2] >= C[:, 0]
     if t: C[q] = (C[q] * t).clip(0, 250)
     D['haches'][cle] = meuble(ajusteHache(P0), N0 * [-1, 1, -1], C.round(), I0)
+# la pelle, le seau, l'enclos et les bêtes : KayKit (RPG Tools Bits, Medieval Hexagon, Mixed Bag, Restaurant Bits) et Kenney (Cube Pets, Food Kit : dossiers dézippés à côté des packs KayKit)
+def modele2(f, maille=0):   # comme « modele », mais une maille au choix, et aussi les .glb (texture à côté)
+    b = open(f, 'rb').read(); d = os.path.dirname(f)
+    if f.endswith('.glb'): n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bi = b[28 + n:]
+    else: j = json.loads(b); bi = open(os.path.join(d, j['buffers'][0]['uri']), 'rb').read()
+    im = np.array(Image.open(os.path.join(d, j['images'][0]['uri'])).convert('RGB')); h, w = im.shape[:2]; P, N, C, I = [], [], [], []; base = 0
+    for p in j['meshes'][maille]['primitives']:
+        A = p['attributes']; pos = acces(j, bi, A['POSITION']); uv = acces(j, bi, A['TEXCOORD_0']); P.append(pos); N.append(acces(j, bi, A['NORMAL'])); C.append(im[np.clip((uv[:, 1] % 1 * h).astype(int), 0, h - 1), np.clip((uv[:, 0] % 1 * w).astype(int), 0, w - 1)]); I.append(acces(j, bi, p['indices']).ravel() + base); base += len(pos)
+    return (*map(np.concatenate, (P, N, C, I)), j)
+centre = lambda P, haut: (lambda k: P * k - [(P[:, 0].max() + P[:, 0].min()) / 2 * k, P[:, 1].min() * k, (P[:, 2].max() + P[:, 2].min()) / 2 * k])(haut / (P[:, 1].max() - P[:, 1].min()))   # posé en y = 0, à la hauteur voulue
+P0, N0, C0, I0 = modele(trouve('KayKit RPG Tools Bits 1.0/Assets/gltf/shovel.gltf')); D['pelles'] = {}; tourne = lambda V: np.stack([V[:, 2], -V[:, 1], V[:, 0]], 1)   # lame en haut, à plat vers l'avant, comme la tête de la pioche
+for cle, t in (('pierre', None), ('cuivre', (1.75, .84, .5)), ('argent', (1.62, 1.66, 1.72))):
+    C = C0.astype(float); q = C[:, 2] >= C[:, 0]; P = tourne(P0); P = P * (1.5 / (P[:, 1].max() - P[:, 1].min())); P = P - [0, P[:, 1].min() + .68, 0]
+    if t: C[q] = (C[q] * t).clip(0, 250)
+    D['pelles'][cle] = meuble(P, tourne(N0), C.round(), I0)
+D['ferme'] = {}; H = 'KayKit Medieval Hexagon Pack 1.0.1/Assets/gltf/'
+eau = lambda C: (C[:, 2].astype(int) > 170) & (C[:, 2].astype(int) - C[:, 0] > 50)
+P, N, C, I = modele(trouve(H + 'decoration/props/bucket_empty.gltf')); D['ferme']['seau'] = meuble(centre(P, .62) - [0, .31, 0], N, C, I)
+P, N, C, I = modele(trouve(H + 'decoration/props/bucket_water.gltf')); P = centre(P, .53) - [0, .31, 0]; D['ferme']['seauEau'] = meuble(P, N, C, I); C = C.copy(); C[eau(C)] = [250, 246, 235]; D['ferme']['lait'] = meuble(P, N, C, I)
+P, N, C, I = modele(trouve(H + 'decoration/props/trough_long.gltf')); C = C.copy(); C[eau(C)] = [104, 62, 44]; D['blocs']['auge'] = meuble(ajuste(P, (.96, .4, .56)), N, C, I)
+# la palissade : une demi-longueur (z de 0 à .5) que le jeu tourne vers ses voisines ; le portillon : le battant du pack, une fois de chaque côté (« nc » : rien de fixe)
+P, N, C, I, _ = modele2(trouve(H + 'buildings/neutral/fence_wood_straight.gltf')); P = (P + [1, .05, 0]) * [1.2, 1.55, .5 / P[:, 2].max()] - [0, .5, 0]; t = I.reshape(-1, 3); t = t[P[t][:, :, 2].mean(1) > 0]; P[:, 2] = P[:, 2].clip(-.02, .5); D['blocs']['cloture'] = meuble(P, N, C, t.ravel())
+P, N, C, I, _ = modele2(trouve(H + 'buildings/neutral/fence_wood_straight_gate.gltf'), 0); P, N = P[:, [2, 1, 0]] * [1, 1, -1], N[:, [2, 1, 0]] * [1, 1, -1]; P = (P - P.min(0)) * [.48, .8, .11] / (P.max(0) - P.min(0)) - [0, .46, .055]; D['ferme']['battant'] = meuble(P, N, C, I)
+D['blocs']['portillon'] = meuble(np.concatenate([P - [.48, 0, 0], P * [-1, 1, -1] + [.48, 0, 0]]), np.concatenate([N, N * [-1, 1, -1]]), np.concatenate([C, C]), np.concatenate([I, I + len(P)]), nc=0)
+P, N, C, I = modele(trouve('KayKit Restaurant Bits 1.0/Assets/gltf/food_ingredient_mushroom.gltf')); D['ferme']['champignon'] = meuble(centre(P, .5) - [0, .25, 0], N, C, I)
+P, N, C, I, _ = modele2(trouve('GLB format/egg.glb')); D['ferme']['oeuf'] = meuble(centre(P, .5) - [0, .25, 0], N, C, I)
+# les bêtes : corps et patte à part, plus sombres vers le bas (les couleurs de Kenney sont plates)
+def ombre(P, N, C, bas=0): y = (P[:, 1] + bas); y = ((y - y.min()) / (y.max() - y.min() + 1e-9)); return (C * (.7 + .3 * y ** .7)[:, None] * (.9 + .1 * N[:, 1])[:, None]).clip(0, 255)
+D['betes'] = {}
+for cle, f, k in (('vache', 'animal-cow', .68), ('cochon', 'animal-pig', .56)):
+    *_, j = modele2(trouve('GLB format/' + f + '.glb')); b = {'pattes': []}
+    for n in j['nodes']:
+        if 'mesh' not in n: continue
+        P, N, C, I, _ = modele2(trouve('GLB format/' + f + '.glb'), n['mesh']); depl = np.array(n.get('translation', [0, 0, 0]))
+        if n['name'] == 'body': b['corps'] = meuble((P + depl) * k, N, ombre(P, N, C), I)
+        else: b['pattes'].append([round(float(v), 3) for v in depl * k]); b['patte'] = meuble(P * k, N, C * .8, I)
+    D['betes'][cle] = b
+P, N, C, I = modele(trouve('KayKit Mixed Bag 1/Assets/gltf/chicken_plushie_A.gltf')); D['betes']['poule'] = {'corps': meuble(centre(P, .62), N, ombre(P, N, C), I), 'pattes': []}
 s = open(os.path.join(R, 'atelier-noel/lourd/lutins.js')).read(); D['os'] = json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))['kay']['os']; OS = [o['n'] for o in D['os']]
 s = open(os.path.join(R, 'atelier-noel/lourd/kaykit-persos.js')).read(); a = s.index('PERSOS.kay.pieces,') + 18; persos = json.JSONDecoder().raw_decode(s[a:])[0]; D['pieces'] = {k: v for k, v in persos.items() if k.startswith('Hiker/')}; D['gens'] = {k: v for k, v in persos.items() if k.startswith('Farmer_A/')}; D['mineur'] = {k: v for k, v in persos.items() if k.startswith('Engineer/') and 'Goggles' not in k or k.startswith('mining_helmet/')}
 propre = lambda n: re.sub(r'[\[\].:/]', '', n.replace(' ', '_')); D['clips'] = []
@@ -107,5 +145,5 @@ for f, noms in GESTES.items():
             if np.abs(V - V[0]).max() < 1e-4: X, V = X[:1] * 0, V[:1]
             t.append([n + ('.quaternion' if q == 'rotation' else '.position'), b64(np.round(X * 1000).astype('<u2')), b64(np.round(V.ravel() * 10000).astype('<i2'))])
         D['clips'].append({'n': a['name'], 'd': round(d, 4), 't': t})
-open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, hache de RPG Tools Bits, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seau du Medieval Hexagon Pack, marmite, feu de camp et établi de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
+open(sortie, 'w').write('// KayKit de Kay Lousberg (CC0) : Block Bits, pioche, torche et bibliothèque du Dungeon Pack, hache et pelle de RPG Tools Bits, porte de Prototype Bits, meubles de Furniture Bits, légumes et vaisselle de Restaurant Bits, citrouille et lanterne de Halloween Bits, seaux, auge et palissade du Medieval Hexagon Pack, poule de Mixed Bag, marmite, feu de camp et établi de Mystery Monthly, randonneur, fermier, ingénieur au casque de mineur et gestes ; vache, cochon (Cube Pets) et œuf (Food Kit) de Kenney (CC0) ; fabriqué par outils/blocs-maquette/donnees.py\nconst KIT = ' + json.dumps(D, separators=(',', ':')) + ';\n')
 print(len(D['blocs']), 'blocs', list(D['pieces']), [c['n'] for c in D['clips']], os.path.getsize(sortie) // 1024, 'Ko', {k: v['l'] for k, v in D['blocs'].items()})

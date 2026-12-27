@@ -1,19 +1,24 @@
 /* Les arbres de la maquette « Île en blocs » : la hache, l'arbre qui tombe d'un bloc, les pousses à replanter.
    Chargé avant blocs.js, dont il utilise les fonctions (rien n'est lancé ici).
-   La hache n'a pas de place à elle : elle remplace la pioche en main dès qu'on vise du bois. */
+   La hache et la pelle n'ont pas de place à elles : elles remplacent la pioche en main dès qu'on vise du bois ou de la terre. */
 'use strict';
 const HACHES = [{ nom: 'Hache', force: 1 }, { nom: 'Hache de cuivre', force: 1.5 }, { nom: 'Hache d’argent', force: 2 }, { nom: 'Hache d’or', force: 4 }], iconesHache = [], geosHache = [];
+const PELLES = [{ nom: 'Pelle', force: 1 }, { nom: 'Pelle de cuivre', force: 1.5 }, { nom: 'Pelle d’argent', force: 2 }], iconesPelle = [], geosPelle = [], TERRES = ['herbe', 'terre', 'sable', 'dune', 'gravier', 'neige', 'labour', 'mouille'];
 const COUPS_ARBRE = 4, POUSSE_A = 150, SOLS_A = ['herbe', 'terre', 'dune', 'neige'];   // coups pour abattre un arbre avec la première hache ; secondes pour qu'une pousse devienne un arbre (temps d'essai)
 const AIDE_ARBRES = ' Arbres : la hache sort toute seule devant un tronc, et l’arbre tombe d’un bloc. Il donne du bois, du feuillage et une pousse : plante-la dans l’herbe ou la terre pour avoir un nouvel arbre.';
-let hache = 0, enMain = 'pioche', outilT = 0; const pousses = new Map(), chutes = [];   // pousses : case → { x, y, z, t, attend } ; chutes : arbres en train de tomber
+let hache = 0, pelle = 0, enMain = 'pioche', outilT = 0; const pousses = new Map(), chutes = [];   // pousses : case → { x, y, z, t, attend } ; chutes : arbres en train de tomber
 const estBois = t => t === ID.tronc || t === ID.feuilles || t === ID.givre || t === ID.caisse;
-const nomOutil = () => enMain === 'hache' ? HACHES[hache].nom : PIOCHES[pioche].nom, geoOutil = () => enMain === 'hache' ? geosHache[hache] : geosPioche[pioche];
-function prendreOutil(quoi) { enMain = quoi; icones[0] = quoi === 'hache' ? iconesHache[hache] : iconesPioche[pioche]; tenir(); const i = document.querySelector('#barre [data-t="0"] img'); if (i) i.src = icones[0]; boutons(); }
+const estTerre = t => !!t && TERRES.includes(B[t].cle), outilPour = t => estBois(t) ? 'hache' : estTerre(t) ? 'pelle' : 'pioche';
+/* les trois outils : le meilleur fabriqué, ses images et ses modèles */
+const OUTILS = { pioche: () => [PIOCHES[pioche], iconesPioche[pioche], geosPioche[pioche]], hache: () => [HACHES[hache], iconesHache[hache], geosHache[hache]], pelle: () => [PELLES[pelle], iconesPelle[pelle], geosPelle[pelle]] };
+const nomOutil = () => OUTILS[enMain]()[0].nom, geoOutil = () => OUTILS[enMain]()[2];
+function prendreOutil(quoi) { enMain = quoi; icones[0] = OUTILS[quoi]()[1]; tenir(); const i = document.querySelector('#barre [data-t="0"] img'); if (i) i.src = icones[0]; boutons(); }
 function prendreHache(n) { hache = n; prendreOutil('hache'); }
-/* la hache devant le bois, la pioche devant le reste ; devant le vide on garde ce qu'on a */
+function prendrePelle(n) { pelle = n; prendreOutil('pelle'); }
+/* la hache devant le bois, la pelle devant la terre, la pioche devant le reste ; devant le vide on garde ce qu'on a */
 function majOutil(dt) {
   if (etat !== 'jeu' || choix || fiche || plan && TACTILE || (outilT -= dt) > 0 && !but) return; outilT = .1;
-  const c = but || (vue === 'A' ? TACTILE ? null : viserS() : TACTILE || agit ? cibleTape() : viserS()); if (!c || c.loin || !c.t || c.t < 2) return; const q = estBois(c.t) ? 'hache' : 'pioche'; if (q !== enMain) prendreOutil(q);
+  const c = but || (vue === 'A' ? TACTILE ? null : viserS() : TACTILE || agit ? cibleTape() : viserS()); if (!c || c.loin || !c.t || c.t < 2) return; const q = outilPour(c.t); if (q !== enMain) prendreOutil(q);
 }
 
 /* ---------- abattre ---------- */
@@ -57,10 +62,11 @@ let grandes = null; const dummyA = new THREE.Object3D();
 /* la pousse : un petit arbre fait avec les blocs de bois et de feuillage du pack */
 function modelesArbres() {
   geosHache.push(...['pierre', 'cuivre', 'argent', 'or'].map(k => { const g = geoKit(KIT.haches[k], KIT.haches[k].k); g.computeBoundingBox(); return g; }));
+  geosPelle.push(...['pierre', 'cuivre', 'argent'].map(k => { const g = geoKit(KIT.pelles[k], KIT.pelles[k].k); g.computeBoundingBox(); return g; }));
   const T = geoBloc(ID.tronc), F = geoFeuillage(ID.feuilles, 3, 3), g = fusion([[T, pose(0, -.32, 0, .16, 0, 0, 0, 2.3)], [F, pose(0, .06, 0, .46, .3)], [F, pose(.17, -.08, .1, .25, 1.1)], [F, pose(-.16, -.05, -.1, .24, .7)], [F, pose(.02, .33, 0, .27, .9)]]);
   geos[ID.pousse] = g; g.computeBoundingBox(); B[ID.pousse].l4 = B[ID.feuilles].l4; grandes = new THREE.InstancedMesh(g, matP, 200); grandes.count = 0; grandes.frustumCulled = false; grandes.castShadow = grandes.receiveShadow = true; scene.add(grandes);
 }
-function photosHaches(photo) { geosHache.forEach((geo, n) => { const m = new THREE.Mesh(geo, matP), b = geo.boundingBox, q = b.getSize(V()), k = 1.35 / Math.max(q.x, q.y, q.z), g = new THREE.Group(); m.scale.setScalar(k); b.getCenter(m.position).multiplyScalar(-k); g.add(m); g.rotation.set(0, .7, -.7); iconesHache[n] = photo(g); }); }
+function photosHaches(photo) { for (const [geos2, icones2] of [[geosHache, iconesHache], [geosPelle, iconesPelle]]) geos2.forEach((geo, n) => { const m = new THREE.Mesh(geo, matP), b = geo.boundingBox, q = b.getSize(V()), k = 1.35 / Math.max(q.x, q.y, q.z), g = new THREE.Group(); m.scale.setScalar(k); b.getCenter(m.position).multiplyScalar(-k); const f = new THREE.Group(); f.add(m); if (geos2 === geosPelle) f.rotation.y = Math.PI / 2; g.add(f); g.rotation.set(0, .7, -.7); icones2[n] = photo(g); }); }
 function refusPousse({ x, y, z }) {
   if (!SOLS_A.includes((B[lire(x, y - 1, z)] || {}).cle)) return 'Une pousse se plante dans l’herbe, la terre ou la neige'; for (let j = 1; j < 6; j++) if (plein2(x, y + j, z)) return 'Il faut du ciel au-dessus : l’arbre fera six blocs de haut';
   for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) { const i = idx(x + a, y, z + b); if (dedans(x + a, y, z + b) && (pousses.has(i) || M[i] === ID.tronc && !bati.has(i))) return 'Trop près d’un autre arbre : laisse deux cases'; } return '';
