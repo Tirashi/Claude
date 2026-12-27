@@ -31,7 +31,7 @@ function R3D(){
   const C=h=>new T.Color(h).convertSRGBToLinear();
   const hemi=new T.HemisphereLight(0xd4e6ff,0x6a5a40,.95);scene.add(hemi);
   const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(GAL?2048:4096,GAL?2048:4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.03;sun.shadow.camera.near=10;sun.shadow.camera.far=500*ECH;scene.add(sun,sun.target);
-  const world=new T.Group();scene.add(world);if(HK&&HK.init)HK.init({T,scene,hemi,sun,ren,C});
+  const world=new T.Group();scene.add(world);LOTS.init(T,scene,world);if(HK&&HK.init)HK.init({T,scene,hemi,sun,ren,C});
   function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
   const TX={
     clad:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#d9d9d9';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle='#efefef';x.fillRect(i,0,3,h);x.fillStyle='#b0b0b0';x.fillRect(i+3,0,1,h)}for(let k=0;k<26;k++){x.fillStyle='rgba(60,50,40,.05)';x.fillRect(Math.random()*w,Math.random()*h*.5,2+Math.random()*5,h)}}),
@@ -71,7 +71,7 @@ function R3D(){
   const puffTex=canvasTex(128,128,(x,w,h)=>{for(let k=0;k<14;k++){const px=32+Math.random()*64,py=32+Math.random()*64,r=18+Math.random()*26,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}});
   const glowTex=canvasTex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)});
   const PUFFS=[];let EMIT=[];
-  for(let i=0;i<420;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xf6f8fa}));s.visible=false;scene.add(s);PUFFS.push({s,a:0})}
+  for(let i=0;i<420;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xf6f8fa}));s.visible=false;PUFFS.push({s:LOTS.sprite(s),a:0})}
   // tache d'ombre douce posée sur l'eau sous un bateau (l'ombre portée tomberait sur le fond, sous l'eau transparente)
   const blobT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const blobG=new T.PlaneGeometry(3.6,1.7),blobM=new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,fog:false});
@@ -670,7 +670,7 @@ function R3D(){
   function commit(o){const g=o.g;g.updateMatrixWorld(true);o.box=new T.Box3().setFromObject(g).expandByScalar(.1);if(GAL)return;
     const c=ctr(o.b),ck=Math.floor(c.x/CHK)+','+Math.floor(c.y/CHK),list=[];
     for(const m of[...g.children])if(m.userData.st){const geo=m.geometry;geo.applyMatrix4(m.matrixWorld);list.push({key:m.material.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':''),mt:m.material,cs:m.castShadow,rs:m.receiveShadow,geo});g.remove(m)}
-    if(!CH.has(ck))CH.set(ck,{items:new Map(),meshes:[],dirty:false});const h=CH.get(ck);h.items.set(o.b.id,list);h.dirty=true;o.ck=ck}
+    if(!CH.has(ck))CH.set(ck,{items:new Map(),meshes:[],dirty:false});const h=CH.get(ck);h.items.set(o.b.id,list);h.dirty=true;o.ck=ck;LOTS.pieces(o)}
   function uncommit(id,o){const h=o.ck&&CH.get(o.ck);if(!h)return;(h.items.get(id)||[]).forEach(e=>e.geo.dispose());h.items.delete(id);h.dirty=true}
   function rebuildChunks(){for(const h of CH.values()){if(!h.dirty)continue;h.dirty=false;h.meshes.forEach(m=>{world.remove(m);m.geometry.dispose()});h.meshes=[];
     const groups=new Map();for(const list of h.items.values())for(const e of list){if(!groups.has(e.key))groups.set(e.key,{e,parts:[]});groups.get(e.key).parts.push(e.geo)}
@@ -804,9 +804,10 @@ function R3D(){
 
   /* ---- électricité : fils et zones ---- */
   const wireM=new T.LineBasicMaterial({color:0x22262b});let wires=null;
-  const zoneGeo=new T.CircleGeometry(1,48);zoneGeo.rotateX(-Math.PI/2);const zones=[];
+  const zoneGeo=new T.CircleGeometry(1,48);zoneGeo.rotateX(-Math.PI/2);
   const mkZone=()=>{const z=new T.Mesh(zoneGeo,new T.MeshBasicMaterial({color:0xffd15c,transparent:true,opacity:.13,depthWrite:false,toneMapped:false,fog:false}));z.visible=false;z.renderOrder=4;scene.add(z);const e=new T.Mesh(new T.RingGeometry(.985,1,96),z.material.clone());e.rotation.x=-Math.PI/2;e.position.y=.01;e.material.opacity=.85;z.add(e);return z};
-  for(let i=0;i<60;i++)zones.push(mkZone());
+  // les ronds des poteaux et pylônes : deux dessins en tout (27/12 ; avant, deux par rond, 60 ronds au plus)
+  const ZN=400,zoneL=[[zoneGeo,.13,4],[new T.RingGeometry(.985,1,96).rotateX(-Math.PI/2).translate(0,.01,0),.85,4]].map(([g,op,ro])=>{const im=new T.InstancedMesh(g,new T.MeshBasicMaterial({transparent:true,opacity:op,depthWrite:false,toneMapped:false,fog:false}),ZN);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(ZN*3),3);im.count=0;im.visible=false;im.frustumCulled=false;im.renderOrder=ro;im.raycast=()=>{};scene.add(im);return im}),zoneM=new T.Matrix4(),zoneC=new T.Color();
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
   // poteaux et pylônes Blender (26/12) : isolateurs en (0, y, ±z) dans leur repère (nb6.PO6), la traverse tournée en travers de la ligne (AXE : angle de chacun)
@@ -846,9 +847,9 @@ function R3D(){
     else if(k==='staff'){x.beginPath();x.arc(32,22,7,0,7);x.fill();x.beginPath();x.moveTo(19,50);x.quadraticCurveTo(32,26,45,50);x.fill()}
     else if(k==='block'){x.fillRect(19,29,26,7)}else if(k.startsWith('wait:')){x.fillStyle='#fff';x.beginPath();x.arc(32,32,20,0,7);x.fill();iconRes(x,k.slice(5),32,32,26)}else{x.font='800 34px Outfit,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('…',32,26)}
     return icoTex[k]=new T.CanvasTexture(c)}
-  const ICS=[];for(let i=0;i<160;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=9;scene.add(s);ICS.push(s)}
+  const ICS=[];for(let i=0;i<160;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=9;ICS.push(LOTS.sprite(s))}
   const resTex={};function resT(r){if(resTex[r])return resTex[r];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(20,26,32,.85)';x.beginPath();x.arc(32,32,29,0,7);x.fill();x.strokeStyle='#8fdc9a';x.lineWidth=3;x.stroke();iconRes(x,r,32,32,20);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return resTex[r]=t}
-  const FLOATS=[];for(let i=0;i<48;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=12;scene.add(s);FLOATS.push({s,a:0})}
+  const FLOATS=[];for(let i=0;i<48;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=12;FLOATS.push({s:LOTS.sprite(s),a:0})}
   const lastFloat=new Map();
   const LABS=new Map();
   function label(b){let L=LABS.get(b.id);if(!L){const c=document.createElement('canvas');c.width=256;c.height=128;const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true,fog:false}));sp.renderOrder=10;scene.add(sp);L={c,tx,sp,key:''};LABS.set(b.id,L)}return L}
@@ -892,7 +893,7 @@ function R3D(){
   function updCam(){const cp=Math.cos(cam.pitch);const ty=cam.ty||0;camera.position.set(cam.tx+Math.sin(cam.yaw)*cp*cam.dist,ty+Math.sin(cam.pitch)*cam.dist,cam.tz+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(cam.tx,ty,cam.tz);camera.updateMatrixWorld();
     const s=Math.max(50,cam.dist*.75);sun.position.set(cam.tx+.55*200,.8*200,cam.tz+.35*200);sun.target.position.set(cam.tx,0,cam.tz);Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s});sun.shadow.camera.updateProjectionMatrix()}
   function resize(){ren.setPixelRatio(Math.min(devicePixelRatio||1,GAL?2:1.5));ren.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-  const ray=new T.Raycaster(),ndc=new T.Vector2(),gp=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
+  const ray=new T.Raycaster();ray.layers.enable(31);const ndc=new T.Vector2(),gp=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
   function pick(cx,cy){if(cx<0)return null;updCam();ndc.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(gp,hit)?{x:hit.x,y:hit.z}:null}
   // le bâtiment sous le curseur, à la forme exacte (un pylône se vise par ses poutres)
   function pickB(cx,cy){if(cx<0)return null;updCam();ndc.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);ray.setFromCamera(ndc,camera);let best=null,bd=1e9;
@@ -931,7 +932,7 @@ function R3D(){
     // machines : animation et sortie de terre
     const RA=window.AH_ANIM===undefined?45:window.AH_ANIM,RA2=RA*RA;
     for(const o of BR.values()){if(o.b&&o.rise>=1){const c=ctr(o.b),dx=c.x-cam.tx,dz=c.y-cam.tz;FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+3;
-        o.adt=(o.adt||0)+dt;if(!FR.intersectsSphere(FS))continue;if(dx*dx+dz*dz>RA2&&(fc+o.b.id)%4)continue}
+        o.adt=(o.adt||0)+dt;o.gel=true;if(!FR.intersectsSphere(FS))continue;if(dx*dx+dz*dz>RA2&&(fc+o.b.id)%4)continue}o.gel=false;
       const dtA=o.b&&o.adt?o.adt:dt;o.adt=0;
       if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null;if(o.rise>=1){o.g.scale.set(1,1,1);commit(o)}}if(o.anim)o.anim(dtA,t);if(o.IG.length){o.g.updateMatrixWorld(true);GI.copy(o.g.matrixWorld).invert();for(const{im,list}of o.IG){let n=0;for(const q of list){let v=true;for(let a=q;a&&a!==o.g;a=a.parent)if(!a.visible){v=false;break}if(v){GM.multiplyMatrices(GI,q.matrixWorld);im.setMatrixAt(n++,GM)}}im.count=n;im.instanceMatrix.needsUpdate=true}}}rebuildChunks();
     // chargeurs et navire
@@ -955,8 +956,8 @@ function R3D(){
     for(const f of FLOATS)if(f.a>0){f.a-=dt/1.3;const age=1-f.a,k=Math.min(2.2,cam.dist*.014);f.s.position.set(f.x,f.y0+age*3,f.z);f.s.scale.set(k,k,1);f.s.material.opacity=Math.min(1,f.a*2.5);if(f.a<=0)f.s.visible=false}
     // zones électriques (et portée du pylône ou de la centrale qu'on va poser)
     const showE=S.ov==='e'||isNet({k:S.tool});let zi=0;
-    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=zones.length)break;const z=zones[zi++],c=ctr(nd);z.visible=true;z.position.set(c.x,.08,c.y);const r=PW[nd.k].cov+(PROD[nd.k]&&nd.k!=='wind'?nd.fw/2:.5);z.scale.set(r,1,r);z.material.color.set(S.on.has(nd)?0xffd15c:0xff8a70);z.children[0].material.color.copy(z.material.color)}
-    for(;zi<zones.length;zi++)zones[zi].visible=false;
+    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=ZN)break;const c=ctr(nd),r=PW[nd.k].cov+(PROD[nd.k]&&nd.k!=='wind'?nd.fw/2:.5);zoneM.makeScale(r,1,r).setPosition(c.x,.08,c.y);zoneC.set(S.on.has(nd)?0xffd15c:0xff8a70);for(const im of zoneL){im.setMatrixAt(zi,zoneM);im.setColorAt(zi,zoneC)}zi++}
+    for(const im of zoneL){im.count=zi;im.visible=zi>0;if(zi){im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}}
     gCov.visible=gLink.visible=false;gLines.visible=false;
     // pictogrammes et étiquettes
     let ii=0;const showR=S.ov==='r';const seen=new Set();
@@ -1000,6 +1001,11 @@ function R3D(){
     // l'ombre portée n'est recalculée qu'une image sur trois, ou tout de suite si la caméra a bougé
     if(HK&&HK.draw)HK.draw(dt,t,{burst,vapeur,cam,camera});
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
+    // les pièces mobiles de tous les bâtiments à l'écran (avec une marge, pour l'ombre de ceux qui sont juste à côté), puis les sprites
+    LOTS.debut();for(const o of BR.values()){if(!o.L)continue;const c=ctr(o.b);FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+17;if(!LOIN.has(o.b.k)&&!FR.intersectsSphere(FS))continue;
+      if(o.anim?!o.gel||!o.maj:!o.maj||(fc+o.b.id)%8===0){o.maj=true;o.g.updateMatrixWorld(true)}LOTS.ajoute(o)}LOTS.fin();
+    for(const k in BI)BI[k].visible=BI[k].count>0;for(const k in IT)IT[k].visible=IT[k].count>0;for(const k in ITL)ITL[k].visible=ITL[k].count>0;
+    camera.updateMatrixWorld();LOTS.sprites(camera);
     ren.render(scene,camera)}
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (passage entre modèles Blender et écrits en code, pour déboguer)

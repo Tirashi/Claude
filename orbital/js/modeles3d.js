@@ -27,7 +27,7 @@ const B3DM={
     const mt=L[0].material;
     L.forEach(q=>q.parent.remove(q));n.add(new THREE.Mesh(g,mt))},
   copie(nom){this.partage(B3D.sc[nom]);const s=B3D.sc[nom].clone(true);s.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
-    if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
+    if(o.material&&/^(feu|cyan)/.test(o.material.name)){o.userData.mb=o.material;o.material=o.material.clone();o.userData.e0=o.material.emissiveIntensity}}});return s},
   pos(n,g){const v=new THREE.Vector3();n.getWorldPosition(v);g.worldToLocal(v);return[v.x,v.y,v.z]},
   // un bâtiment : le modèle Blender et ses pièces animées (mêmes noms que dans la vitrine)
   batiment(k,g,b,H){const nm=k==='depot'&&(b.niv||1)>=2&&B3D.sc.hangar2?'hangar2':B3D_K[k];const s=this.copie(nm);g.add(s);g.updateMatrixWorld(true);this.enCours=g;

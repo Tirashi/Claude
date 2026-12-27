@@ -77,10 +77,15 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
   const hg=document.createElement('div');hg.id='hg';if(localStorage.getItem('ah.hangars')==='0')hg.classList.add('ferme');
   hg.innerHTML=`<button class="h" title="Replier ou afficher">Hangars <span id="hgT"></span></button><div class="l" id="hgL"></div>`;document.body.appendChild(hg);
   hg.querySelector('.h').onclick=()=>{hg.classList.toggle('ferme');localStorage.setItem('ah.hangars',hg.classList.contains('ferme')?'0':'1');majH(true)};
-  const LST=()=>RES.filter(r=>r!=='poisson');
+  // 27/12 : seulement les ressources qu'on a déjà, qu'on sait produire (machine et recherche ouvertes) ou que la phase en cours demande ;
+  // une ressource montrée le reste (VUR, par partie). Les munitions sont au tiroir avec la défense
+  let VUR=new Set(),vurS=null;
+  const LST=()=>{if(vurS!==S){vurS=S;VUR=new Set()}const n=S.site&&typeof siteNeed==='function'?siteNeed():{};
+    return RES.filter(r=>{if(r==='poisson'||r==='obus')return false;if(VUR.has(r))return true;
+      const ok=(S.st[r]||0)>=1||n[r]||(typeof RECS!=='undefined'&&RECS.some(q=>q.r===r&&(!q.tech||S.tech[q.tech])&&(typeof menuVu!=='function'||menuVu(q.by))));if(ok)VUR.add(r);return ok})};
   const HIST={};let histT=0,hgKey='';
   function majH(force){const fer=hg.classList.contains('ferme');$('#hgT').textContent=fer?'▸ afficher':'▾ replier';if(fer&&!force)return;
-    const L=LST();if($('#hgL').childElementCount!==L.length){$('#hgL').innerHTML=L.map(r=>`<div class="r" data-r="${r}" title="${RN[r]||r} dans les hangars">${icoHTML(r)}<span class="sp"></span><b></b></div>`).join('');fillIcons($('#hgL'))}
+    const L=LST(),lk=L.join();if(hgKey!==lk){hgKey=lk;$('#hgL').innerHTML=L.map(r=>`<div class="r" data-r="${r}" title="${RN[r]||r} dans les hangars">${icoHTML(r)}<span class="sp"></span><b></b></div>`).join('');fillIcons($('#hgL'))}
     for(const el of $('#hgL').children){const r=el.dataset.r,n=Math.floor(S.st[r]||0),h=HIST[r]||[],k=n+'|'+h.join(',');if(el.dataset.k===k)continue;el.dataset.k=k;
       el.querySelector('b').textContent=n;el.classList.toggle('vide',!n&&!h.some(v=>v>0));
       const mx=Math.max(1,...h,n),sp=el.querySelector('.sp'),d=h.length>1?h[h.length-1]-h[0]:0;sp.className='sp'+(d>0?' up':d<0?' dn':'');
@@ -110,7 +115,7 @@ body.surUI #gzt,body.surUI #tip{display:none!important}`;document.head.appendChi
     bnd.querySelectorAll('[data-i]').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('on',i===0?S.paused:!S.paused&&S.speed===(i===3?4:i))});
     const q=document.querySelector('#qual .kk');$('#bnFps').textContent=q?q.textContent:'';
     // courbes des hangars : un relevé toutes les 4 s, 12 relevés
-    const now=performance.now();if(now-histT>4000){histT=now;for(const r of LST()){const h=HIST[r]||(HIST[r]=[]);h.push(Math.floor(S.st[r]||0));if(h.length>12)h.shift()}}
+    const now=performance.now();if(now-histT>4000){histT=now;for(const r of RES){const h=HIST[r]||(HIST[r]=[]);h.push(Math.floor(S.st[r]||0));if(h.length>12)h.shift()}}
     majH()}
   // 16/12 : souris sur le bandeau ou le panneau : pas d'infobulle du terrain caché derrière
   for(const el of[bnd,hg]){el.addEventListener('pointerenter',()=>document.body.classList.add('surUI'));el.addEventListener('pointerleave',()=>document.body.classList.remove('surUI'))}

@@ -599,7 +599,7 @@ const FZHOOK={
     // particules : fumée (normale) et lueurs (additives)
     const pc=document.createElement('canvas');pc.width=pc.height=64;{const x=pc.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)}
     const ptx=new T.CanvasTexture(pc);this.P=[];
-    for(let i=0;i<560;i++){const add=i>=420,s=new T.Sprite(new T.SpriteMaterial({map:ptx,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,fog:!add}));s.visible=false;sc.add(s);this.P.push({s,a:0,add})}
+    for(let i=0;i<560;i++){const add=i>=420,s=new T.Sprite(new T.SpriteMaterial({map:ptx,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,fog:!add}));s.visible=false;this.P.push({s:LOTS.sprite(s),a:0,add})}
     this.pl=new T.PointLight(0xff9a3c,0,160,1.4);sc.add(this.pl);
     // marqueur de débarquement
     const lc=document.createElement('canvas');lc.width=420;lc.height=80;{const x=lc.getContext('2d');x.fillStyle='rgba(40,8,6,.88)';H_rr(x,4,4,412,72,12);x.fill();x.strokeStyle='#ff5a4a';x.lineWidth=4;x.stroke();x.fillStyle='#ffb3a8';x.font='800 34px Outfit, Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('DÉBARQUEMENT',210,43)}

@@ -4,7 +4,7 @@
    2. Goulots : anneau au sol qui pulse sous une machine arrêtée (rouge = sortie bouchée, ambre = attend une matière,
       bleu = courant) ; tapis bouchés qui rougeoient doucement. */
 if(window.RESSENTI){
-  const RS={scene:null,T:null,mats:[],rings:[],pops:[],sparks:null,sp:[],waves:[],seen:new Set(),fete:new Set(),plein:new Set(),last:new Map(),cad:new Map(),firstT:0};
+  const RS={scene:null,T:null,mats:[],rings:{},pops:[],sparks:null,sp:[],waves:[],seen:new Set(),fete:new Set(),plein:new Set(),last:new Map(),cad:new Map(),firstT:0};
   window.RS=RS;
   // sons : carillon de démarrage (deux notes), petit déclic de pleine cadence, fanfare du premier objet d'un type
   const son=k=>{if(typeof tone!=='function')return;
@@ -35,19 +35,19 @@ if(window.RESSENTI){
       const N=160,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(N*3),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(N*3),3));
       RS.sparks=new T.Points(g,new T.PointsMaterial({size:1.6,vertexColors:true,transparent:true,depthWrite:false,toneMapped:false,fog:false}));RS.sparks.frustumCulled=false;RS.scene.add(RS.sparks);
       for(let i=0;i<N;i++)RS.sp.push({a:0});
-      // anneaux des machines en panne
-      const rg=new T.RingGeometry(.8,1,40);for(let i=0;i<60;i++){const m=new T.Mesh(rg,new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,fog:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;m.visible=false;
-        const f=new T.Mesh(new T.CircleGeometry(.8,40),m.material.clone());f.renderOrder=4;m.add(f);RS.scene.add(m);RS.rings.push(m)}},
+      // anneaux des machines en panne : deux dessins par couleur (27/12 ; avant, deux par machine, 60 machines au plus)
+      const rg=new T.RingGeometry(.8,1,40).rotateX(-Math.PI/2),dg=new T.CircleGeometry(.8,40).rotateX(-Math.PI/2),mk=(g,k,ro)=>{const im=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:COL[k],transparent:true,depthWrite:false,toneMapped:false,fog:false}),400);
+        im.count=0;im.visible=false;im.frustumCulled=false;im.renderOrder=ro;im.raycast=()=>{};RS.scene.add(im);return im};for(const k in COL)RS.rings[k]=[mk(rg,k,5),mk(dg,k,4)];RS.m4=new T.Matrix4()},
     belts(BP,o){const r=base.belts?base.belts(BP,o):null;RS.mats=[...new Set(['topS','ctS1','ctS3'].map(k=>BP[k]&&BP[k][1]).filter(m=>m&&m.emissive))];return r},
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!RS.scene||typeof S==='undefined'||!S.b)return;
       const p=.5+.5*Math.sin(t*4.2);
       // tapis bouchés : rougeoiement qui pulse
       for(const m of RS.mats)m.emissive.setRGB(.75*p+.15,.08*p,.02);
       // anneaux au sol sous les machines arrêtées
-      let i=0;for(const b of S.b){if(i>=RS.rings.length)break;const k=prob(b);if(!k)continue;const m=RS.rings[i++],c=ctr(b),r=Math.max(b.fw,b.fh)*.62+.3;
-        m.visible=true;m.position.set(c.x,.1,c.y);m.scale.set(r*(1+.05*p),r*(1+.05*p),1);const fort=k==='rouge'?1:k==='bleu'?.85:.7;
-        m.material.color.setHex(COL[k]);m.material.opacity=Math.min(1,(.62+.38*p)*fort+.1);m.children[0].material.color.setHex(COL[k]);m.children[0].material.opacity=(.05+.07*p)*fort}
-      for(;i<RS.rings.length;i++)RS.rings[i].visible=false;
+      for(const k in RS.rings)RS.rings[k][0].count=0;
+      for(const b of S.b){const k=prob(b);if(!k)continue;const[an,di]=RS.rings[k],i=an.count;if(i>=400)continue;const c=ctr(b),r=(Math.max(b.fw,b.fh)*.62+.3)*(1+.05*p);RS.m4.makeScale(r,1,r).setPosition(c.x,.1,c.y);an.setMatrixAt(i,RS.m4);di.setMatrixAt(i,RS.m4);an.count=i+1}
+      for(const k in RS.rings){const[an,di]=RS.rings[k],n=an.count,fort=k==='rouge'?1:k==='bleu'?.85:.7;an.visible=di.visible=n>0;di.count=n;if(!n)continue;an.instanceMatrix.needsUpdate=di.instanceMatrix.needsUpdate=true;
+        an.material.opacity=Math.min(1,(.62+.38*p)*fort+.1);di.material.opacity=(.05+.07*p)*fort}
       // démarrages et pleine cadence
       if(!S.paused)for(const b of S.b){if(typeof isMach!=='function'||!isMach(b)||FUEL[b.k])continue;const po=b.po||0,l=RS.last.has(b.id)?RS.last.get(b.id):po;RS.last.set(b.id,po);
         if(po>l&&!RS.fete.has(b.id)){RS.fete.add(b.id);const it=MAKES(b);eclats(b,40,[1,.82,.35]);pop(b,'+1 '+(it?rn(it):''),'#ffd76a');son('demarre');
