@@ -11,6 +11,7 @@ const PLATS = [
   { cle: 'poelee', nom: 'Poêlée de légumes', faut: { carotte: 2, tomate: 2, oignon: 1 }, bonus: ['pioche', 'course'], teinte: '#e0602c' },
   { cle: 'omelette', nom: 'Omelette aux champignons', faut: { oeuf: 2, champignon: 1 }, bonus: ['pioche', 'course'], teinte: '#ffd34a' },
   { cle: 'potage', nom: 'Potage au lait', faut: { patate: 2, seauLait: 1 }, bonus: ['saut', 'course'], teinte: '#f6ead0' }];
+const resteSac = t => LEGUMES.some(l => l.id === t) ? 'Les légumes restent dans le sac' : `${B[t].nom} : à garder dans le sac`;
 /* le sac à dos : neuf places de plus à chaque fois */
 const DOS = [{ nom: 'Pas de sac à dos' }, { nom: 'Sac à dos' }, { nom: 'Grand sac à dos' }], iconesDos = [], POCHES = 18; let dos = 0;
 const EFFETS = { pioche: 'creuser deux fois plus vite', course: 'courir plus vite', saut: 'sauter deux blocs' }, CUISSON = 6, DUREE = 60;   // secondes (temps d'essai)
@@ -132,8 +133,8 @@ function dessinerFiche() {
 function deposer(de, vers, demi) {
   const a = contenu(de), b = vers.z === 'bouche' ? null : contenu(vers), refus = t => { dire(t, 1.6); return false; }; if (!a || de.z === vers.z && de.i === vers.i) return false; const n = demi ? Math.ceil(a.n / 2) : a.n;
   if (vers.z === 'bouche') { if (!plat(a.t)) return refus('Ça ne se mange pas comme ça'); if (de.z === 'coffre') return false; manger(a.t); return true; }
-  if (vers.z === 'rang' && (legume(a.t) || !vers.i)) return refus(vers.i ? 'Les légumes restent dans le sac' : 'Cette place est à la pioche');
-  if (de.z !== 'coffre' && vers.z !== 'coffre') { if (de.z === 'rang' && b && legume(b.t)) return refus('Les légumes restent dans le sac'); zones[vers.z][vers.i] = a.t; zones[de.z][de.i] = b ? b.t : null; return true; }
+  if (vers.z === 'rang' && (legume(a.t) || !vers.i)) return refus(vers.i ? resteSac(a.t) : 'Cette place est à la pioche');
+  if (de.z !== 'coffre' && vers.z !== 'coffre') { if (de.z === 'rang' && b && legume(b.t)) return refus(resteSac(b.t)); zones[vers.z][vers.i] = a.t; zones[de.z][de.i] = b ? b.t : null; return true; }
   const c = coffres.get(fiche.i); if (!c) return false;
   if (de.z === 'coffre' && vers.z === 'coffre') { if (b && b.t === a.t) { b.n += n; a.n -= n; } else if (demi && b) return false; else if (demi) { c[vers.i] = { t: a.t, n }; a.n -= n; } else { c[vers.i] = a; c[de.i] = b; return true; } if (a.n <= 0) c[de.i] = null; return true; }
   if (de.z === 'coffre') { if (!aPlace(a.t)) return refus('Le sac est plein'); a.n -= n; if (a.n <= 0) c[de.i] = null; ajouter(a.t, n, vers); return true; }

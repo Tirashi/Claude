@@ -7,11 +7,12 @@
 const BETES = {
   vache: { nom: 'Vache', il: 'elle', e: 'e', v: .95, tous: 90, haut: 1.35, rond: 1.25, cri: [150, 118], combien: 3 },
   cochon: { nom: 'Cochon', il: 'il', e: '', v: 1.15, tous: 75, haut: 1.1, rond: 1, donne: 'champignon', cri: [330, 260], combien: 3 },
-  poule: { nom: 'Poule', il: 'elle', e: 'e', v: 1.05, tous: 60, haut: .9, rond: .7, donne: 'oeuf', cri: [760, 900], combien: 4 } };
+  poule: { nom: 'Poule', il: 'elle', e: 'e', v: 1.05, tous: 60, haut: .9, rond: .7, donne: 'oeuf', cri: [760, 900], combien: 4 },
+  mouton: { nom: 'Mouton', il: 'il', e: '', v: 1, tous: 150, haut: 1.15, rond: 1.1, cri: [310, 265], combien: 3 } };   // sa laine repousse en « tous » secondes
 const FAIM_B = 200, GRANDIR = 150, AMOUR = 40, REPOS_B = 200, TROUPEAU = 6, AUGE = 12, ARROSE = 180, FOIN = 4;   // secondes pour avoir faim, grandir, faire un petit, recommencer ; bêtes d'une sorte au plus ; portions d'une auge ; secondes de terre humide après un seau ; portions d'une botte de foin
 const betes = [], auges = new Map(), trouvailles = [], signes = {}, geosB = {}; let bete = null, amourT = 2, geoBattant = null, pleinT = 0;   // bete : celle dont on s'occupe ; auges : case → { n, m } ; trouvailles : objets par terre { t, n, p, m, age }
-const CARESSER = -11, NOURRIR = -12, TRAIRE = -13, VERBES_B = { [CARESSER]: 'Caresser', [NOURRIR]: 'Nourrir', [TRAIRE]: 'Traire' };
-const AIDE_BETES = ' Bêtes : approche une vache, un cochon ou une poule avec du foin pour l’apprivoiser. Tiens le foin en main et elle te suit jusqu’à l’enclos (barrières et portillon, à l’établi). Remplis l’auge de foin ou de légumes : nourries, elles donnent du lait (avec un seau vide), des œufs et des champignons, et font des petits. Le seau se remplit au bord de l’eau et arrose neuf cases du potager.';
+const CARESSER = -11, NOURRIR = -12, TRAIRE = -13, TONDRE = -14, LAINES = 3, VERBES_B = { [TONDRE]: 'Tondre', [CARESSER]: 'Caresser', [NOURRIR]: 'Nourrir', [TRAIRE]: 'Traire' };
+const AIDE_BETES = ' Bêtes : approche une vache, un cochon, une poule ou un mouton avec du foin pour l’apprivoiser. Tiens le foin en main et elle te suit jusqu’à l’enclos (barrières et portillon, à l’établi). Remplis l’auge de foin ou de légumes : nourries, elles donnent du lait (avec un seau vide), des œufs, des champignons et de la laine (à tondre, elle repousse), et font des petits. Le seau se remplit au bord de l’eau et arrose neuf cases du potager.';
 
 /* ---------- barrières : chaque demi-longueur se tourne vers une voisine ---------- */
 /* bit 0 : +z, 1 : +x, 2 : −z, 3 : −x (l'ordre des quarts de tour) */
@@ -31,15 +32,15 @@ const matiereB = () => { const m = new THREE.MeshLambertMaterial({ vertexColors:
   s.vertexShader = 'varying vec3 vNB; varying vec3 vVB;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvNB = normalMatrix * normal; vVB = -mvPosition.xyz;');
   s.fragmentShader = 'varying vec3 vNB; varying vec3 vVB;\n' + s.fragmentShader.replace('#include <dithering_fragment>', 'float lis = 1. - max(0., dot(normalize(vNB), normalize(vVB))); gl_FragColor.rgb += gl_FragColor.rgb * vec3(1., .9, .7) * .5 * smoothstep(.4, 1., lis);'); }; return m; };
 function modelesBetes() {
-  for (const k in BETES) { const m = KIT.betes[k]; geosB[k] = { corps: geoKit(m.corps, m.corps.k), patte: m.patte && geoKit(m.patte, m.patte.k), ou: m.pattes }; }
-  for (const [t, m] of [['seau', 'seau'], ['seauEau', 'seauEau'], ['seauLait', 'lait'], ['oeuf', 'oeuf'], ['champignon', 'champignon']]) geos[ID[t]] = geoKit(KIT.ferme[m], KIT.ferme[m].k);
+  for (const k in BETES) { const m = KIT.betes[k]; geosB[k] = { corps: geoKit(m.corps, m.corps.k), patte: m.patte && geoKit(m.patte, m.patte.k), ou: m.pattes, nu: m.nu && geoKit(m.nu, m.nu.k) }; }
+  for (const [t, m] of [['seau', 'seau'], ['seauEau', 'seauEau'], ['seauLait', 'lait'], ['oeuf', 'oeuf'], ['champignon', 'champignon'], ['laine', 'laine']]) geos[ID[t]] = geoKit(KIT.ferme[m], KIT.ferme[m].k);
   const d = geoKit(B[ID.cloture].m, B[ID.cloture].m.k); geos[ID.cloture] = fusion([[d, pose(0, 0, 0, 1, Math.PI / 2)], [d, pose(0, 0, 0, 1, -Math.PI / 2)]]); geoBattant = geoKit(KIT.ferme.battant, KIT.ferme.battant.k);
 }
 function photosBetes(photo) {
-  for (const k of ['seau', 'seauEau', 'seauLait', 'oeuf', 'champignon']) { const g = geos[ID[k]]; g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(V()), m = new THREE.Mesh(g, matP), s = 1.2 / Math.max(q.x, q.y, q.z); m.scale.setScalar(s); b.getCenter(m.position).multiplyScalar(-s); icones[ID[k]] = photo(m); }
+  for (const k of ['seau', 'seauEau', 'seauLait', 'oeuf', 'champignon', 'laine']) { const g = geos[ID[k]]; g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(V()), m = new THREE.Mesh(g, matP), s = 1.2 / Math.max(q.x, q.y, q.z); m.scale.setScalar(s); b.getCenter(m.position).multiplyScalar(-s); icones[ID[k]] = photo(m); }
   const c = document.createElement('canvas'); c.width = c.height = 112; const x = c.getContext('2d'); x.fillStyle = '#e8506a'; x.strokeStyle = '#8f2036'; x.lineWidth = 6; x.lineJoin = 'round'; x.beginPath(); x.moveTo(56, 96); x.bezierCurveTo(4, 62, 10, 18, 36, 18); x.bezierCurveTo(48, 18, 56, 28, 56, 36); x.bezierCurveTo(56, 28, 64, 18, 76, 18); x.bezierCurveTo(102, 18, 108, 62, 56, 96); x.fill(); x.stroke();
-  icones[CARESSER] = c.toDataURL(); icones[NOURRIR] = icones[ID.foin]; icones[TRAIRE] = icones[ID.seauLait];
-  for (const [k, src] of [['coeur', icones[CARESSER]], ['foin', icones[ID.foin]], ['lait', icones[ID.seauLait]]]) {
+  icones[CARESSER] = c.toDataURL(); icones[NOURRIR] = icones[ID.foin]; icones[TRAIRE] = icones[ID.seauLait]; icones[TONDRE] = icones[ID.laine];
+  for (const [k, src] of [['coeur', icones[CARESSER]], ['foin', icones[ID.foin]], ['lait', icones[ID.seauLait]], ['laine', icones[ID.laine]]]) {
     const d = document.createElement('canvas'); d.width = d.height = 96; const q = d.getContext('2d'), t = new THREE.CanvasTexture(d), i = new Image(); q.beginPath(); q.arc(48, 48, 43, 0, 7); q.fillStyle = '#fff8e4'; q.fill(); q.lineWidth = 6; q.strokeStyle = '#8a4a3a'; q.stroke(); i.onload = () => { q.drawImage(i, 16, 16, 64, 64); t.needsUpdate = true; }; i.src = src; t.encoding = THREE.sRGBEncoding; signes[k] = new THREE.SpriteMaterial({ map: t, fog: false });
   }
 }
@@ -61,7 +62,7 @@ function cheminB(b, test, max) {
 function creerBete(sorte, x, y, z, o = {}) {
   const S = BETES[sorte], G = geosB[sorte], g = new THREE.Group(), corps = new THREE.Group(), mat = matiereB(), m = new THREE.Mesh(G.corps, mat); corps.add(m); g.add(corps);
   const pattes = G.ou.map(([a, h, c]) => { const q = new THREE.Mesh(G.patte, mat); q.position.set(a, h, c); g.add(q); return q; }), ombreB = heros.getObjectByName('ombre').clone(), signe = new THREE.Sprite(signes.coeur); ombreB.scale.setScalar(S.rond); g.add(ombreB); signe.scale.setScalar(.42); signe.visible = false; g.add(signe); scene.add(g);
-  const b = { sorte, S, g, corps, m, mat, pattes, signe, p: V(x + .5, y, z + .5), face: Math.random() * 6.28, chemin: [], k: 0, de: null, pas: 0, t: 1 + Math.random() * 4, ami: false, ventre: 1, prod: 0, age: 1, repos: 0, amour: 0, mange: 0, coeur: 0, saut: 0, arret: 0, phase: Math.random() * 9, ...o }; betes.push(b); g.position.copy(b.p); return b;
+  const b = { sorte, S, g, corps, m, mat, pattes, signe, p: V(x + .5, y, z + .5), face: Math.random() * 6.28, chemin: [], k: 0, de: null, pas: 0, t: 1 + Math.random() * 4, ami: false, ventre: 1, prod: 0, age: 1, repos: 0, amour: 0, mange: 0, coeur: 0, saut: 0, arret: 0, phase: Math.random() * 9, nu: false, ...(sorte === 'mouton' ? { prod: 1 } : {}), ...o }; betes.push(b); if (b.nu) m.geometry = G.nu; g.position.copy(b.p); return b;
 }
 function oterBete(b) { scene.remove(b.g); b.mat.dispose(); betes.splice(betes.indexOf(b), 1); if (bete === b) bete = null; }
 function viderBetes() { while (betes.length) oterBete(betes[0]); while (trouvailles.length) oterTrouvaille(trouvailles[0]); for (const a of auges.values()) scene.remove(a.m); auges.clear(); bete = null; }
@@ -74,7 +75,8 @@ function placerBetes() {
 }
 
 /* ---------- vivre ---------- */
-const loinB = b => Math.hypot(J.p.x - b.p.x, J.p.z - b.p.z) + Math.max(0, Math.abs(J.p.y - b.p.y) - 1), adulte = b => b.age >= 1, pretLait = b => b.sorte === 'vache' && b.ami && b.prod >= 1;
+const loinB = b => Math.hypot(J.p.x - b.p.x, J.p.z - b.p.z) + Math.max(0, Math.abs(J.p.y - b.p.y) - 1), adulte = b => b.age >= 1, pretLait = b => b.sorte === 'vache' && b.ami && b.prod >= 1, pretLaine = b => b.sorte === 'mouton' && b.ami && adulte(b) && !b.nu;
+const tondre = (b, nu) => { b.nu = nu; b.m.geometry = nu ? geosB.mouton.nu : geosB.mouton.corps; };
 const aCoteAuge = (x, y, z) => VERS.map(([a, c]) => [x + a, y, z + c]).find(([u, v, w]) => { const a = auges.get(idx(u, v, w)); return a && a.n > 0; });
 function crier(b, fort = .12) { if (loinB(b) > 12) return; const [a, c] = b.S.cri, k = adulte(b) ? 1 : 1.6; tinter(a * k, 0, .22, fort); tinter(c * k, .12, .28, fort); }
 function nourrir(b) { const neuf = !b.ami; b.ami = true; b.ventre = 1; b.mange = 1.6; b.coeur = 2.6; crier(b); return neuf; }
@@ -94,7 +96,7 @@ function avancerB(b, dt) {
 }
 function vieillirB(b, s, faim = 1) {
   const mange = b.ventre > 0; b.ventre = Math.max(0, b.ventre - s / FAIM_B * faim); b.repos = Math.max(0, b.repos - s); if (!b.ami || !mange) return; if (!adulte(b)) { b.age = Math.min(1, b.age + s / GRANDIR); return; }
-  b.prod += s / b.S.tous; if (b.prod < 1) return; b.prod = 1; const t = b.S.donne && ID[b.S.donne]; if (t && trouvailles.filter(q => q.t === t && q.p.distanceTo(b.p) < 14).reduce((n, q) => n + q.n, 0) < 6) { b.prod = 0; poserParTerre(t, 1, b.p); if (loinB(b) < 12) { crier(b, .08); bruitage(1300, .06, .2); } }
+  b.prod += s / b.S.tous; if (b.prod < 1) return; b.prod = 1; if (b.nu) { tondre(b, false); b.saut = 1; } const t = b.S.donne && ID[b.S.donne]; if (t && trouvailles.filter(q => q.t === t && q.p.distanceTo(b.p) < 14).reduce((n, q) => n + q.n, 0) < 6) { b.prod = 0; poserParTerre(t, 1, b.p); if (loinB(b) < 12) { crier(b, .08); bruitage(1300, .06, .2); } }
 }
 function vieillirBetes(s) { for (const b of betes) vieillirB(b, s, .3); }   // la nuit au lit : elles dorment aussi, et ont moins faim
 /* deux adultes bien nourris, côte à côte assez longtemps */
@@ -112,7 +114,7 @@ function majBete(b, dt) {
   const poule = !G.ou.length, broute = b.mange > 0 ? .5 + .5 * Math.sin(t * 13) : 0; b.corps.position.y = -bas + Math.abs(Math.sin(b.phase)) * (poule ? .07 : .025) * b.elan; b.corps.rotation.set(b.mange > 0 ? .16 + .12 * broute : poule && !fait && Math.sin(t * .8 + b.phase) > .75 ? .35 * Math.abs(Math.sin(t * 7)) : 0, 0, Math.sin(b.phase) * (poule ? .1 : .035) * b.elan); b.corps.scale.set(1, 1 + .018 * Math.sin(t * 2.2 + b.phase), 1);
   b.g.position.copy(b.p); b.g.position.y += Math.sin(b.saut * Math.PI) * .28; b.g.scale.setScalar(k); b.g.rotation.y += Math.atan2(Math.sin(b.face - b.g.rotation.y), Math.cos(b.face - b.g.rotation.y)) * (1 - Math.exp(-dt * 8)); const d = loinB(b); b.g.visible = etat !== 'titre' && b.p.y < coupe && d < 60;
   const c = [Math.floor(b.p.x), Math.floor(b.p.y + .5), Math.floor(b.p.z)]; if (dedans(...c)) { const i = idx(...c), n = Math.min(1.1, courbe(ciel[i] / 15) * (1 - nuit * .7) + Math.pow(feu[i] / 15, 1.4) * .8 + .06); b.mat.color.setRGB(n, n * .98, n * .96); }
-  const s = plan || d > 13 ? null : b.coeur ? 'coeur' : pretLait(b) ? 'lait' : b.ami && b.ventre < .2 && !dort ? 'foin' : null; b.signe.visible = !!s; if (s) { b.signe.material = signes[s]; b.signe.position.y = (b.S.haut + .05 * Math.sin(t * 3)) ; b.signe.scale.setScalar(.42 / k); }
+  const s = plan || d > 13 ? null : b.coeur ? 'coeur' : pretLait(b) ? 'lait' : pretLaine(b) ? 'laine' : b.ami && b.ventre < .2 && !dort ? 'foin' : null; b.signe.visible = !!s; if (s) { b.signe.material = signes[s]; b.signe.position.y = (b.S.haut + .05 * Math.sin(t * 3)) ; b.signe.scale.setScalar(.42 / k); }
 }
 function majBetes(dt) { for (const b of [...betes]) majBete(b, dt); if (dt) { amours(dt); majTrouvailles(dt); } for (const [i, a] of auges) a.m.visible = a.n > 0 && Math.floor(i / COL) < coupe; }
 
@@ -122,15 +124,16 @@ const beteDevant = () => choisirB((b, d) => { const a = Math.atan2(b.p.x - J.p.x
 const beteSous = (sx, sy) => choisirB(b => {
   const c = V(b.p.x, b.p.y + b.S.haut * .42, b.p.z), q = c.clone().project(cam), h = V(b.p.x, b.p.y + b.S.haut * .85, b.p.z).project(cam); if (q.z > 1 || Math.hypot((q.x + 1) / 2 * innerWidth - sx, (1 - q.y) / 2 * innerHeight - sy) > Math.max(16, Math.abs(h.y - q.y) / 2 * innerHeight * 1.15)) return false;
   const o = cam.position, n = Math.ceil(o.distanceTo(c) / .2); for (let i = 1; i < n - 2; i++) { const u = o.clone().lerp(c, i / n); if (solide(u.x, u.y, u.z)) return false; } return true; });
-const actionB = b => pretLait(b) && nombre(ID.seau) ? TRAIRE : nombre(ID.foin) && (!b.ami || b.ventre < .5) ? NOURRIR : CARESSER;
+const actionB = b => pretLait(b) && nombre(ID.seau) ? TRAIRE : pretLaine(b) ? TONDRE : nombre(ID.foin) && (!b.ami || b.ventre < .5) ? NOURRIR : CARESSER;
 /* ce qu'elle a : une phrase quand on la caresse */
 function etatB(b) {
   const Il = maj(b.S.il); if (!b.ami) return `${b.S.nom} sauvage : offre-lui du foin pour l’apprivoiser`; if (pretLait(b)) return 'Elle a du lait : il te faut un seau vide'; if (!b.ventre || b.ventre < .2) return `${Il} a faim : remplis l’auge de foin ou de légumes`;
-  if (!adulte(b)) return `${Il} sera grand${b.S.e} dans ${Math.ceil((1 - b.age) * GRANDIR)} s`; return `${Il} est content${b.S.e}. ${{ vache: 'Du lait', cochon: 'Un champignon', poule: 'Un œuf' }[b.sorte]} dans ${Math.ceil((1 - b.prod) * b.S.tous)} s`;
+  if (!adulte(b)) return `${Il} sera grand${b.S.e} dans ${Math.ceil((1 - b.age) * GRANDIR)} s`; return `${Il} est content${b.S.e}. ${{ vache: 'Du lait', cochon: 'Un champignon', poule: 'Un œuf', mouton: 'Sa laine repousse' }[b.sorte]} dans ${Math.ceil((1 - b.prod) * b.S.tous)} s`;
 }
 function soigner() {
   const b = bete; if (!b) return; const a = actionB(b); b.arret = 2; b.saut = 1; J.face = Math.atan2(b.p.x - J.p.x, b.p.z - J.p.z); if (frappe <= 0) frappe = .5; vibrer(10);
   if (a === TRAIRE) { const p = ou(ID.seau); b.prod = 0; retirer(ID.seau); ajouter(ID.seauLait, 1, p); if (choix === ID.seau && !nombre(ID.seau)) choix = ID.seauLait; b.coeur = 2; tenir(); barre(); [0, .16, .32].forEach(s => setTimeout(() => bruitage(1900, .1, .25), s * 1000)); return dire('+ 1 seau de lait', 1.8); }
+  if (a === TONDRE) { tondre(b, true); b.prod = 0; b.coeur = 2; crier(b); ajouter(ID.laine, LAINES); barre(); [0, .13, .26].forEach(s => setTimeout(() => bruitage(3200, .06, .22), s * 1000)); for (let i = 0; i < 3; i++) eclats(b.p.x - .5, b.p.y + .3 + i * .2, b.p.z - .5, ID.neige, 5, .8); return dire(`+ ${LAINES} laines`, 1.8); }
   if (a === NOURRIR) { retirer(ID.foin); const neuf = nourrir(b); barre(); eclats(b.p.x - .5, b.p.y + .4, b.p.z - .5, ID.foin, 6, .5); if (neuf) [659, 784, 988].forEach((f, i) => tinter(f, i * .1, .3)); return dire(neuf ? `${b.S.nom} apprivoisé${b.S.e} ! Tiens du foin en main pour l’emmener` : 'Miam !', neuf ? 3 : 1.2); }
   if (b.ami) b.coeur = 1.8; crier(b); dire(etatB(b), 2.6);
 }
