@@ -63,6 +63,6 @@ c.onpointermove = e => { const d = doigts.get(e.pointerId); if (!d) return; cons
 c.onpointerup = c.onpointercancel = e => doigts.delete(e.pointerId); c.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.5, Math.min(1.6, zoom * Math.exp(e.deltaY * .001))); }, { passive: false });
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight') montrer(ici + 1); if (e.key === 'ArrowLeft') montrer(ici - 1); });
 let avant = 0; function boucle(t) { requestAnimationFrame(boucle); const d = Math.min(.1, (t - avant) / 1000); avant = t; repos -= d; if (repos < 0 && !doigts.size && !calme) yaw += d * .45; vue(); R.render(scene, cam); }
-fetch('modeles.json').then(r => r.json()).then(l => { const G = ['Propositions', 'Ferme', 'Potager', 'Plats']; liste = l.sort((a, b) => G.indexOf(a.groupe) - G.indexOf(b.groupe)); vignettes(); taille(); new ResizeObserver(taille).observe($('scene')); montrer(0); requestAnimationFrame(boucle); }).catch(e => { $('dit').textContent = 'Les modèles n’ont pas pu être chargés : recharge la page.'; console.error(e); });
+fetch('modeles.json').then(r => r.json()).then(l => { const G = ['Mouton', 'Ferme', 'Potager', 'Plats']; liste = l.sort((a, b) => G.indexOf(a.groupe) - G.indexOf(b.groupe)); vignettes(); taille(); new ResizeObserver(taille).observe($('scene')); montrer(0); requestAnimationFrame(boucle); }).catch(e => { $('dit').textContent = 'Les modèles n’ont pas pu être chargés : recharge la page.'; console.error(e); });
 }
 </script></body></html>
