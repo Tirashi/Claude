@@ -15,15 +15,18 @@ const pages = files.filter(f => f.endsWith('.html') && !/^(maquettes|outils|spec
 // une page = ses scripts locaux puis ses scripts en ligne, mis bout à bout (on retient d'où vient chaque ligne)
 function assemble(page) {
   const t = read(page), segs = []; let code = '', m;
+  const mods = [];   // modules ES : analysés un par un, avec ceux qu'ils importent
   const add = (src, txt, first) => { segs.push({ src, at: code.split('\n').length, first }); code += txt + '\n'; };
   const re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g;
   while ((m = re.exec(t))) {
     const attrs = m[1] || '', src = /\ssrc="([^"]+)"/.exec(attrs);
+    if (src && /type="module"/.test(attrs)) { mods.push(path.posix.normalize(path.posix.join(path.posix.dirname(page), src[1]))); continue; }
     if (src) { if (!/^(https?:|\/\/)/.test(src[1]) && !/(^|\/)lib\//.test(src[1])) { const p = path.posix.normalize(path.posix.join(path.posix.dirname(page), src[1])); if (fs.existsSync(path.join(ROOT, p))) add(p, read(p), 1); } continue; }
     if (/type="(module|application)/.test(attrs) || !m[2].trim()) continue;
     add(page, m[2], t.slice(0, m.index + m[0].indexOf('>') + 1).split('\n').length);
   }
-  return { code, segs };
+  for (const f of mods) for (const i of read(f).matchAll(/\b(?:from|import)\s*['"](\.[^'"]+)['"]/g)) { const q = path.posix.normalize(path.posix.join(path.posix.dirname(f), i[1])); if (!/(^|\/)lib\//.test(q) && !mods.includes(q)) mods.push(q); }
+  return { code, segs, mods };
 }
 
 (async () => {
@@ -34,13 +37,15 @@ function assemble(page) {
   for (const f of files.filter(f => /\.(js|html)$/.test(f) && !/^(maquettes|outils)\//.test(f)))
     for (const m of read(f).matchAll(/window\.([A-Za-z_$][\w$]*)\s*=[^=]/g)) globals[m[1]] = 'writable';
   Object.assign(globals, { THREE: 'readonly', CANNON: 'readonly', module: 'readonly', require: 'readonly' });   // module, require : export des règles pour les tests sous Node
-  const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: { languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals }, rules: {
+  const analyse = sourceType => new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: { languageOptions: { ecmaVersion: 2023, sourceType, globals }, rules: {
     'no-undef': 'error', 'no-redeclare': ['error', { builtinGlobals: false }], 'no-dupe-keys': 'error', 'no-duplicate-case': 'error', 'no-dupe-else-if': 'error',
     'no-unreachable': 'error', 'no-self-assign': 'error', 'no-self-compare': 'error', 'no-const-assign': 'error', 'no-func-assign': 'error', 'use-isnan': 'error',
     'valid-typeof': 'error', 'no-unsafe-negation': 'error', 'no-unsafe-finally': 'error', 'no-compare-neg-zero': 'error', 'no-sparse-arrays': 'error', 'no-loss-of-precision': 'error' } } });
-  const seen = new Set(); let n = 0;
+  const eslint = analyse('script'), eslintMod = analyse('module'), seen = new Set(); let n = 0;
   for (const page of pages) {
-    const { code, segs } = assemble(page); if (!code) continue;
+    const { code, segs, mods } = assemble(page);
+    for (const f of mods) for (const msg of (await eslintMod.lintText(read(f), { filePath: path.join(ROOT, 'page.js') }))[0].messages) { const line = `${f}:${msg.line}  ${msg.message}`; if (!seen.has(line)) { seen.add(line); console.log('ÉCHEC ' + line); n++; } }
+    if (!code) continue;
     const [res] = await eslint.lintText(code, { filePath: path.join(ROOT, 'page.js') });
     for (const msg of res.messages) {
       let s = segs[0]; for (const x of segs) if (x.at <= msg.line) s = x;
