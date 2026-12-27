@@ -68,9 +68,9 @@ function oterBete(b) { scene.remove(b.g); b.mat.dispose(); betes.splice(betes.in
 function viderBetes() { while (betes.length) oterBete(betes[0]); while (trouvailles.length) oterTrouvaille(trouvailles[0]); for (const a of auges.values()) scene.remove(a.m); auges.clear(); bete = null; }
 /* quelques bêtes sauvages par petits groupes, dans l'herbe, à l'écart du départ */
 function placerBetes() {
-  const R = hasard(graineIle + 5); for (const sorte in BETES) for (let essai = 0, n = 0; essai < 400 && !n; essai++) {
-    const a = R() * 6.28, d = 9 + R() * (essai < 200 ? 14 : 30), x = Math.floor(depart.x + Math.cos(a) * d), z = Math.floor(depart.z + Math.sin(a) * d); if (!dedans(x, 1, z)) continue; let y = H - 2; while (y > 0 && !lire(x, y, z)) y--; if (lire(x, y, z) !== ID.herbe || !deboutB(x, y + 1, z) || betes.some(b => Math.hypot(b.p.x - x, b.p.z - z) < 7)) continue;
-    const l = cheminB({ p: V(x + .5, y + 1, z + .5) }, null, 40).filter(([u, v, w]) => lire(u, v - 1, w) === ID.herbe); if (l.length < 12) continue; for (; n < BETES[sorte].combien; n++) { const [c] = l.splice(Math.floor(R() * l.length), 1); creerBete(sorte, ...c, { ventre: .4 }); }
+  const R = hasard(graineIle + 5); for (const tour of [0, 1]) for (const sorte in BETES) for (let essai = 0, n = 0; essai < 400 && !n; essai++) {
+    const a = R() * 6.28, d = tour ? 40 + R() * 45 : 9 + R() * (essai < 200 ? 14 : 30), x = Math.floor(depart.x + Math.cos(a) * d), z = Math.floor(depart.z + Math.sin(a) * d); if (!dedans(x, 1, z)) continue; let y = H - 2; while (y > 0 && !lire(x, y, z)) y--; if (lire(x, y, z) !== ID.herbe || !deboutB(x, y + 1, z) || betes.some(b => Math.hypot(b.p.x - x, b.p.z - z) < 7)) continue;
+    const l = cheminB({ p: V(x + .5, y + 1, z + .5) }, null, 40).filter(([u, v, w]) => lire(u, v - 1, w) === ID.herbe); if (l.length < 12) continue; for (; n < BETES[sorte].combien - tour; n++) { const [c] = l.splice(Math.floor(R() * l.length), 1); creerBete(sorte, ...c, { ventre: .4 }); }
   }
 }
 
@@ -96,15 +96,16 @@ function avancerB(b, dt) {
 }
 function vieillirB(b, s, faim = 1) {
   const mange = b.ventre > 0; b.ventre = Math.max(0, b.ventre - s / FAIM_B * faim); b.repos = Math.max(0, b.repos - s); if (!b.ami || !mange) return; if (!adulte(b)) { b.age = Math.min(1, b.age + s / GRANDIR); return; }
-  b.prod += s / b.S.tous; if (b.prod < 1) return; b.prod = 1; if (b.nu) { tondre(b, false); b.saut = 1; } const t = b.S.donne && ID[b.S.donne]; if (t && trouvailles.filter(q => q.t === t && q.p.distanceTo(b.p) < 14).reduce((n, q) => n + q.n, 0) < 6) { b.prod = 0; poserParTerre(t, 1, b.p); if (loinB(b) < 12) { crier(b, .08); bruitage(1300, .06, .2); } }
+  b.prod += s / b.S.tous; if (b.prod < 1) return; b.prod = 1; if (b.nu) { tondre(b, false); b.saut = 1; } const t = b.S.donne && ID[b.S.donne]; if (t && trouvailles.filter(q => q.t === t && !q.sauvage && q.p.distanceTo(b.p) < 14).reduce((n, q) => n + q.n, 0) < 6) { b.prod = 0; poserParTerre(t, 1, b.p); if (loinB(b) < 12) { crier(b, .08); bruitage(1300, .06, .2); } }
 }
 function vieillirBetes(s) { for (const b of betes) vieillirB(b, s, .3); }   // la nuit au lit : elles dorment aussi, et ont moins faim
 /* deux adultes bien nourris, côte à côte assez longtemps */
 function amours(dt) {
-  if ((amourT -= dt) > 0) return; amourT = 2; for (const a of betes) { const ok = b => b.ami && adulte(b) && b.ventre > .35 && !b.repos, c = ok(a) && betes.filter(b => b.sorte === a.sorte).length < TROUPEAU && betes.find(b => b !== a && b.sorte === a.sorte && ok(b) && b.p.distanceTo(a.p) < 6); if (!c) { a.amour = 0; continue; }
+  if ((amourT -= dt) > 0) return; amourT = 2; for (const a of betes) { const ok = b => b.ami && adulte(b) && b.ventre > .35 && !b.repos, c = ok(a) && betes.filter(b => b.ami && b.sorte === a.sorte).length < TROUPEAU && betes.find(b => b !== a && b.sorte === a.sorte && ok(b) && b.p.distanceTo(a.p) < 6); if (!c) { a.amour = 0; continue; }
     if ((a.amour += 2) < AMOUR) { if (a.amour > AMOUR - 8) a.coeur = c.coeur = 2.2; continue; } a.amour = c.amour = 0; a.repos = c.repos = REPOS_B; const [x, y, z] = caseB(a), n = creerBete(a.sorte, x, y, z, { ami: true, age: 0, coeur: 3, saut: 1 }); a.coeur = c.coeur = 3; crier(n); if (loinB(n) < 25) { dire(`Un${a.S.e} petit${a.S.e} ${a.S.nom.toLowerCase()} est né${a.S.e} !`, 3); [659, 784, 988].forEach((f, i) => tinter(f, i * .1, .3)); } return; }
 }
 function majBete(b, dt) {
+  if (!b.ami && !b.k && loinB(b) > 45) { b.g.visible = false; return; }   // une bête sauvage loin du héros attend
   vieillirB(b, dt); b.coeur = Math.max(0, b.coeur - dt); b.mange = Math.max(0, b.mange - dt); b.saut = Math.max(0, b.saut - dt * 2.4); b.arret = Math.max(0, b.arret - dt); b.pas += dt; let fait = 0;
   if (!b.k && !deboutB(...caseB(b)) && !replacerB(b)) return;
   if (b.k || b.chemin.length && !b.arret) fait = avancerB(b, dt); else if (b.arret) b.face = Math.atan2(J.p.x - b.p.x, J.p.z - b.p.z); else if ((b.t -= dt) <= 0) decider(b);
@@ -169,7 +170,7 @@ function poserParTerre(t, n, p) {
 function oterTrouvaille(q) { scene.remove(q.m); trouvailles.splice(trouvailles.indexOf(q), 1); }
 function majTrouvailles(dt) {
   pleinT -= dt; for (const q of [...trouvailles]) {
-    q.age += dt; if (q.p.y > 1 && !solide(q.p.x, q.p.y - .05, q.p.z)) q.p.y = Math.max(q.p.y - dt * 5, 1); q.m.position.set(q.p.x, q.p.y + .24 + .05 * Math.sin(uT.value * 2.5 + q.p.x), q.p.z); q.m.rotation.y = uT.value * 1.2; q.m.visible = q.p.y < coupe;
+    q.age += dt; if (q.p.y > 1 && !solide(q.p.x, q.p.y - .05, q.p.z)) q.p.y = Math.max(q.p.y - dt * 5, 1); q.m.position.set(q.p.x, q.p.y + .24 + .05 * Math.sin(uT.value * 2.5 + q.p.x), q.p.z); q.m.rotation.y = uT.value * 1.2; q.m.visible = q.p.y < coupe && Math.hypot(J.p.x - q.p.x, J.p.z - q.p.z) < 45;
     if (etat !== 'jeu' || q.age < 1.2 || Math.hypot(J.p.x - q.p.x, J.p.z - q.p.z) > .95 || Math.abs(J.p.y - q.p.y) > 1.4) continue; if (!aPlace(q.t)) { if (pleinT <= 0) { pleinT = 4; dire('Sac plein : range dans un coffre, ou fabrique un plus grand sac', 2.5); } continue; }
     oterTrouvaille(q); ajouter(q.t, q.n); barre(); bruitage(1300, .07, .3); vibrer(8); dire(`+ ${q.n} ${B[q.t].nom.toLowerCase()}`, 1.3);
   }

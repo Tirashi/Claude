@@ -56,7 +56,7 @@ function photosHeros() {
 const TRESOR = [['or', 10], ['dynamite', 5], ['lampe', 8]];
 function viderCases() { coffres.clear(); for (const i of [...marmites.keys()]) oterMarmite(i); }
 const garnir = l => Array.from({ length: COFFRE }, (_, i) => l[i] || null);
-function garnirCoffres() { for (let i = 0; i < M.length; i++) if (M[i] === ID.coffre) coffres.set(i, garnir(TRESOR.map(([k, n]) => ({ t: ID[k], n })))); }
+function garnirCoffres() { for (let i = 0; i < M.length; i++) if (M[i] === ID.coffre) coffres.set(i, garnir((tresors.get(i) || TRESOR).map(([k, n]) => ({ t: ID[k], n })))); }
 function installer(x, y, z, t) { const i = idx(x, y, z); if (t === ID.coffre) coffres.set(i, garnir([])); else if (t === ID.marmite) mettreMarmite(x, y, z); else if (t === ID.pousse) planterPousse(x, y, z); }
 /* un coffre ou une marmite s'en va : ce qu'il contient revient dans le sac */
 function desinstaller(x, y, z, t) { const i = idx(x, y, z); if (t === ID.coffre) { for (const c of coffres.get(i) || []) if (c) ajouter(c.t, c.n); coffres.delete(i); } else if (t === ID.marmite) { const m = marmites.get(i); if (m && m.r) ajouter(m.r.id); oterMarmite(i); } }
@@ -102,7 +102,7 @@ const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche u
 /* panneau ouvert, les messages s'écrivent dans sa ligne d'aide */
 let note = '', noteT = 0;
 function noter(t, s) { const e = $('fiche').querySelector('.quoi'); note = t; if (e) { e.textContent = t; e.classList.add('note'); } clearTimeout(noteT); noteT = setTimeout(() => { note = ''; dessinerAide(); }, s * 1000); }
-function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'etabli' ? aideEtabli() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
+function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'carte' ? 'Elle se dévoile en marchant' : fiche.type === 'etabli' ? aideEtabli() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
 function montrer(t) { if (t === sousMain) return; sousMain = t; dessinerAide(); }
 /* une case : z et i disent sa place ; vide, elle reste une cible */
 function place(z, i) {
@@ -117,6 +117,7 @@ function direEquip(k) { vibrer(6); dire(k === 'dos' ? dos ? `${DOS[dos].nom} : $
 function dessinerFiche() {
   if (!fiche) return; const e = $('fiche').firstElementChild, y = (e.querySelector('.defile') || {}).scrollTop || 0; let titre, corps;
   if (fiche.type === 'sac') { titre = 'Sac'; corps = `<div class="corps"><button class="heros" data-z="bouche" data-i="0" aria-label="Manger"><img src="${portraits[dos ? 1 : 0]}" alt="" draggable="false"><span>Dépose un plat ici pour le manger</span></button>${equipement()}<div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
+  else if (fiche.type === 'carte') { titre = 'Carte'; corps = ficheCarte(); }
   else if (fiche.type === 'pieces') { titre = 'Pièces'; corps = carnet(); }
   else if (fiche.type === 'etabli') { titre = 'Établi'; corps = ficheEtabli(); }
   else if (fiche.type === 'coffre') { const plein = (coffres.get(fiche.i) || []).some(Boolean); titre = 'Coffre'; corps = `<div class="corps"><div class="gauche">${grilleDe('coffre', COFFRE)}${plein ? '<button class="bouton" data-fait="tout">Tout prendre</button>' : '<button class="bouton doux" data-fait="ramasser">Ramasser le coffre</button>'}</div><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
@@ -125,7 +126,7 @@ function dessinerFiche() {
     corps = `<div class="defile recettes">${PLATS.map((r, k) => { const ok = Object.entries(r.faut).every(([q, n]) => nombre(ID[q]) >= n); return `<button class="recette${ok ? '' : ' manque'}" data-recette="${k}"><img src="${icones[r.id]}" alt=""><span><strong>${r.nom}</strong><small>${maj(r.bonus.map(b => EFFETS[b]).join(' et '))}</small><span class="faut">${Object.entries(r.faut).map(([q, n]) => `<span class="${nombre(ID[q]) >= n ? 'bon' : 'non'}"><img src="${icones[ID[q]]}" alt="${B[ID[q]].nom}">${nombre(ID[q])} / ${n}</span>`).join('')}</span></span></button>`; }).join('')}
       <div class="feu">${m && m.r ? '<div class="jauge"><i></i></div>' : '<button class="bouton doux" data-fait="ramasser">Ramasser la marmite</button>'}</div></div>`;
   }
-  e.style.setProperty('--plus', Math.max(fiche.type === 'coffre' ? -.4 : -2, (poche.length - 36) / 9)); e.className = 't-' + fiche.type; e.innerHTML = `<header><h2>${titre}</h2><p class="quoi"></p><button class="fermer" data-fait="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></header>${corps}`; dessinerAide(); const d = e.querySelector('.defile'); if (d) d.scrollTop = y;
+  e.style.setProperty('--plus', Math.max(fiche.type === 'coffre' ? -.4 : -2, (poche.length - 36) / 9)); e.className = 't-' + fiche.type; e.innerHTML = `<header><h2>${titre}</h2><p class="quoi"></p><button class="fermer" data-fait="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></header>${corps}`; dessinerAide(); const d = e.querySelector('.defile'); if (d) d.scrollTop = y; if (fiche.type === 'carte') dessinerCarte();
 }
 
 /* ---------- déplacer un objet d'une place à une autre ---------- */

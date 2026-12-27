@@ -4,7 +4,7 @@
    s'occupe du potager, cuisine avec les légumes des coffres, et demande les pièces qui manquent ; quand son souhait est exaucé, il remercie avec un cadeau.
    Gaspard vient quand on a parlé à Basile et qu'il reste un lit libre ; il creuse le minerai à découvert et le rapporte au coffre. */
 let gens = null, gensT = 1, litJoueur = -1; const habitants = [], bati = new Set();   // litJoueur : le lit où le joueur a dormi ; bati : les cases posées par le joueur, auxquelles Gaspard ne touche pas
-const MARCHE = 1.7, prevG = new Int32Array(88 * 88 * 32);   // autant que de cases dans le monde
+const MARCHE = 1.7; let prevG = null, luG = [];   // prevG : une place par case du monde ; luG : celles qui ont servi, seules à effacer
 /* ce qu'il souhaite, dans l'ordre : la pièce, ce qu'il dit, son cadeau */
 const SOUHAITS = [
   ['cuisine', 'J’ai une faim de loup ! Si seulement il y avait une cuisine…', 'torche', 4], ['manger', 'Manger debout, ce n’est pas une vie. Une salle à manger, ce serait bien.', 'verre', 8],
@@ -26,7 +26,7 @@ const caseG = i => [i % L, Math.floor(i / COL), Math.floor(i / L) % L];
 /* parcourt de proche en proche ; s'arrête à la première case qui convient et rend le chemin, ou rend toutes les cases atteintes si « test » est vide */
 let dansRangs = false;   // au travail, il passe entre les plantes ; sinon il les contourne
 function parcourir(d, test, max = 3500) {
-  if (!debout(...d)) return null; prevG.fill(-2); const o = [idx(...d)]; prevG[o[0]] = -1;
+  if (!debout(...d)) return null; if (!prevG) prevG = new Int32Array(M.length).fill(-2); for (const i of luG) prevG[i] = -2; const o = luG = [idx(...d)]; prevG[o[0]] = -1;
   for (let k = 0; k < o.length && k < max; k++) {
     const i = o[k], [x, y, z] = caseG(i), dedansR = dansRangs || plante(x, y, z); if (test && test(x, y, z)) { const c = []; for (let j = i; prevG[j] !== -1; j = prevG[j]) c.push(caseG(j)); return c.reverse(); }
     for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) for (const h of [0, 1, -1]) { const u = x + a, v = y + h, w = z + c; if (!debout(u, v, w) || !dedansR && plante(u, v, w) || h > 0 && !libreG(x, y + 2, z) || h < 0 && !libreG(u, y + 1, w)) continue; const j = idx(u, v, w); if (prevG[j] === -2) { prevG[j] = i; o.push(j); } break; }

@@ -26,6 +26,7 @@ function majOutil(dt) {
 function arbreDe(c) {
   const { x, y, z } = c, bois = j => lire(x, j, z) === ID.tronc && !bati.has(idx(x, j, z)); if (!bois(y)) return null; let bas = y, haut = y; while (bois(bas - 1)) bas--; while (bois(haut + 1)) haut++;
   const f = []; for (let j = haut; j < haut + 3; j++) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const t = lire(x + a, j, z + b); if ((t === ID.feuilles || t === ID.givre) && !bati.has(idx(x + a, j, z + b))) f.push([x + a, j, z + b, t]); }
+  if (['sable', 'dune'].includes((B[lire(x, bas - 1, z)] || {}).cle)) for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (lire(x + a, haut, z + b) === ID.feuilles && !bati.has(idx(x + a, haut, z + b))) f.push([x + a, haut, z + b, ID.feuilles]);   // les palmes, plus longues
   const n = haut - bas + 1; return n > 1 && (f.length || n > 2 && SOLS_A.includes((B[lire(x, bas - 1, z)] || {}).cle)) ? { x, z, bas, n, f } : null;
 }
 const coupsArbre = () => Math.ceil(COUPS_ARBRE / HACHES[hache].force / (bonus.pioche ? 2 : 1));

@@ -132,6 +132,14 @@ Idée de l'utilisateur du 25/12, à partir de **KayKit Block Bits** (58 cubes 3D
 
 - **Mouton A validé et dans le jeu** (27/12, à essayer) : trois moutons sauvages de plus, même élevage que les autres. Une bulle montre quand il est à tondre ; bouton « Tondre », à la main (aucun ciseau dans les packs) : 3 laines, puis le mouton tondu jusqu'à ce que la laine repousse (150 s, s'il mange). Agneau : pas de tonte avant d'être grand. **Laine** = ballot de tissu de Resource Bits (KayKit) éclairci ; elle sert au tapis (2), au fauteuil (2) et au grand sac à dos (4), à la place du feuillage. Les moutons B et C restent dans la vitrine, non retenus.
 
+### La grande île (27/12, à essayer)
+- **176 × 176 cases** (×4), hauteur 32 inchangée. Fabrication dans `blocs-ile.js` (`creer`), tout sort de la graine. Cinq régions (`biome`) : prairie du départ au milieu, forêt, marais aux champignons géants (blocs rouge et blanc du pack), plage aux palmiers, montagne enneigée. Teinte de l'herbe selon la région.
+- **Cinq lieux secrets**, chacun avec un coffre au contenu différent (`BUTINS`) : grotte de lave, grotte de cristal (gemmes de Resource Bits, bloc `cristal` qui éclaire en bleu), lac souterrain, mine abandonnée étayée, ruine dans la forêt. `atteignable()` vérifie que les cinq coffres se rejoignent à pied sans creuser, sinon l'île est refaite (65 îles tirées : aucune en défaut, une nouvelle tentative sur vingt environ).
+- **Carte** (`blocs-carte.js`, bouton et touche M) : se dévoile en marchant (26 cases), montre le héros, le départ, le lit et les lieux découverts. Bandeau à chaque découverte.
+- Champignons à cueillir en forêt et au marais (reviennent en 4 min) ; 22 bêtes en deux groupes par sorte ; une bête sauvage à plus de 45 cases attend.
+- **Performances** (qualité moyenne, triangles) : départ 493 k → 665 k, montagne 1 125 k → 1 157 k (le pire cas ne bouge pas), appels de dessin 253 → 398. Morceaux lointains sans plaques de fond (détail −1), brume à 110 cases (68 en diorama), coupe des grottes refaite seulement à moins de 40 cases. À mesurer sur le téléphone.
+- Leçon : `prevG` (chemins des habitants) avait la taille du monde écrite en dur ; toujours partir de `M.length`. La maison d'essai évite les bêtes.
+
 ### La touche au-dessus de l'objet (26/12, même lien, à essayer)
 - Devant un habitant, un établi, une marmite, un coffre ou un lit la nuit, une **étiquette jaune** montre la touche et l'action (Parler, Créer, Cuisiner, Prendre, Ouvrir, Dormir). `maquettes/blocs-invite.js`.
 - Elle suit la même cible que le bouton jaune et la touche F : si elle se montre, l'action marche. Sur PC elle montre **F** devant soi, ou le **clic droit** sur ce que désigne la souris ; au téléphone, un doigt, et on peut toucher l'étiquette elle-même.
@@ -159,7 +167,7 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 - **À réfléchir (demandes du 27/12, rien de programmé)**, dans l'ordre conseillé :
-  1. **Grande île** (×4 en surface, 176 × 176), biomes et secrets souterrains tirés de la graine. À faire d'abord : ne dessiner que les morceaux proches, version simple au loin, arbres et bêtes endormis hors de vue, fabrication de l'île étalée derrière un écran de chargement, puis mesure sur le téléphone. Biomes : plage et palmiers, forêt, neige en hauteur, marais à champignons. Secrets : grotte de cristal, lac souterrain, ruine avec coffre, galerie de mine abandonnée.
+  1. ✅ **Grande île** (27/12, section plus haut).
   2. **Maisons et métiers** : un **panneau** à poser devant une maison, on y choisit qui l'habite ; un habitant sans panneau garde son lit. Trois ou quatre notes de 1 à 5 étoiles (culture, mine, bois, élevage), un goût marqué par personne, qui montent en travaillant ; le métier se choisit en parlant ou au panneau.
   3. **Cœurs** : 3 au départ, par demi-cœur ; ils ne servent que s'il y a un danger (chute, noyade, ennemis à décider). Les plats rendent des cœurs. Cœur de plus : 4 fragments cachés dans les secrets souterrains, ou un repas de fête cuisiné la première fois.
   - Idées de Claude : lit et couvertures en laine teinte, pêche, gratitude des habitants qui débloque des recettes, plans de maison à remplir, chien de berger, moulin et pain, carte de l'île qui se dessine, fête quand une pièce rare est finie.
