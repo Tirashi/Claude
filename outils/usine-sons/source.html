@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4aa3ff;outline-offse
 .gros{background:var(--choix);color:#1b1608;border:0;border-radius:10px;font-weight:700;font-size:19px;padding:14px 24px;min-height:52px}
 main{max-width:1240px;margin:0 auto;padding:26px 20px;display:grid;gap:30px}
 h2{font-size:26px;line-height:1.1;margin:0 0 12px}
-.vol{display:flex;flex-wrap:wrap;gap:10px 28px}.vol label{display:flex;align-items:center;gap:10px;min-height:44px}.vol input{accent-color:#d99a12;width:150px}
+.vol{display:flex;flex-wrap:wrap;gap:10px 28px}.vol label{display:flex;align-items:center;gap:10px;min-height:44px}.vol input{accent-color:#d99a12;width:150px}.vol input[type=checkbox]{width:20px;height:20px}
 .act{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:8px 24px;padding:14px 0;border-top:1px solid var(--bord)}
 .act b{display:block;font-size:19px;line-height:1.25}.act span{color:var(--doux);font-size:15px}
 .liste{display:flex;flex-wrap:wrap;gap:8px;align-content:start}
@@ -40,10 +40,10 @@ pre{background:var(--pan);border-radius:9px;padding:16px;white-space:pre-wrap;fo
 const D=/*SONS*/{};
 const el=i=>document.getElementById(i);
 // ------------------------------------------------ la table de mélange
-let ac=null,sortie,bus={},salle;const VOL={bruit:80,fond:55,musique:45};
+let ac=null,sortie,bus={},salle,envoi,echo=false;const VOL={bruit:80,fond:55,musique:45};
 function audio(){if(ac)return ac;ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.connect(ac.destination);sortie=c;
  const n=ac.sampleRate*1.8|0,b=ac.createBuffer(2,n,ac.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let p=0;for(let i=0;i<n;i++){p=p*.6+(Math.random()*2-1)*(1-i/n)**3*.4;d[i]=p;}}
- salle=ac.createConvolver();salle.buffer=b;salle.connect(c);for(const k in VOL){bus[k]=ac.createGain();bus[k].gain.value=(VOL[k]/100)**1.5*1.4;bus[k].connect(c);const e=ac.createGain();e.gain.value=k=='fond'?0:.25;bus[k].connect(e);e.connect(salle);}return ac;}
+ salle=ac.createConvolver();salle.buffer=b;salle.connect(c);for(const k in VOL){bus[k]=ac.createGain();bus[k].gain.value=(VOL[k]/100)**1.5*1.4;bus[k].connect(c);const e=ac.createGain();e.gain.value=k=='musique'||(k=='bruit'&&echo)?.25:0;if(k=='bruit')envoi=e;bus[k].connect(e);e.connect(salle);}return ac;}
 const tampons={};
 function lit(n){return tampons[n]||(tampons[n]=audio().decodeAudioData(Uint8Array.from(atob(D[n]),c=>c.charCodeAt(0)).buffer).then(b=>{if(!n.startsWith('b_'))return b;
   // une boucle : sa fin est fondue dans son début, pour qu'on n'entende pas la couture
@@ -103,13 +103,14 @@ const ACT=G.flatMap(g=>g[1]),CLE='usine3d.sons.banc';let choix={};for(const a of
 try{const c=JSON.parse(localStorage.getItem(CLE)||'{}');for(const a of ACT)if(a[3].some(s=>s[0]==c[a[0]]))choix[a[0]]=c[a[0]];}catch(e){}
 el('tout').innerHTML=G.map(([t,L])=>`<section><h2>${t}</h2>${L.map(a=>`<div class="act"><div><b>${a[1]}</b><span>${a[2]}</span></div><div class="liste">${a[3].map((s,i)=>`<button class="son" id="s-${a[0]}-${i}" data-a="${a[0]}" data-s="${s[0]}">${s[1]}${i?'':' <i>proposé</i>'}</button>`).join('')}</div></div>`).join('')}<br></section>`).join('');
 const nomDe=(a,s)=>a[3].find(q=>q[0]==s)[1];
-function maj(){for(const b of document.querySelectorAll('.son'))b.setAttribute('aria-pressed',choix[b.dataset.a]==b.dataset.s);el('recap').textContent=ACT.map(a=>`${a[1]} : ${nomDe(a,choix[a[0]])} (${choix[a[0]]})`).join('\n');try{localStorage.setItem(CLE,JSON.stringify(choix));}catch(e){}}
+function maj(){for(const b of document.querySelectorAll('.son'))b.setAttribute('aria-pressed',choix[b.dataset.a]==b.dataset.s);el('recap').textContent=ACT.map(a=>`${a[1]} : ${nomDe(a,choix[a[0]])} (${choix[a[0]]})`).join('\n')+`\nVolumes : bruitages ${VOL.bruit}, usine et île ${VOL.fond}, musique ${VOL.musique}\nÉcho sur les bruitages : ${echo?'oui':'non'}`;try{localStorage.setItem(CLE,JSON.stringify(choix));}catch(e){}}
 let essai=null,finEssai=0;function tais(){if(essai){essai();essai=null;}clearTimeout(finEssai);}
 el('tout').addEventListener('click',e=>{const b=e.target.closest('.son');if(!b)return;audio().resume();const a=ACT.find(q=>q[0]==b.dataset.a);choix[a[0]]=b.dataset.s;maj();tais();
  if(a[5]){if(enDemo){fondDemo(a[0]);return;}if(b.dataset.s!='rien'){essai=continu(b.dataset.s,bus[a[5]]);finEssai=setTimeout(tais,a[5]=='musique'?20000:9000);}}
  else if(a[0]=='tapis')for(let i=0;i<6;i++)joue(b.dataset.s,ac.currentTime+.02+i*.09,.6,.96+Math.random()*.08);else joue(b.dataset.s);});
-el('vol').innerHTML=[['bruit','Bruitages'],['fond','Usine et île'],['musique','Musique']].map(([k,n])=>`<label>${n}<input type="range" id="v-${k}" min="0" max="100" value="${VOL[k]}"></label>`).join('');
-for(const k in VOL)el('v-'+k).oninput=e=>{VOL[k]=+e.target.value;if(ac)bus[k].gain.setTargetAtTime((VOL[k]/100)**1.5*1.4,ac.currentTime,.05);};
+el('vol').innerHTML=[['bruit','Bruitages'],['fond','Usine et île'],['musique','Musique']].map(([k,n])=>`<label>${n}<input type="range" id="v-${k}" min="0" max="100" value="${VOL[k]}"></label>`).join('')+'<label><input type="checkbox" id="echo">Écho sur les bruitages</label>';
+el('echo').onchange=e=>{echo=e.target.checked;if(ac)envoi.gain.setTargetAtTime(echo?.25:0,ac.currentTime,.02);maj();};
+for(const k in VOL)el('v-'+k).oninput=e=>{VOL[k]=+e.target.value;maj();if(ac)bus[k].gain.setTargetAtTime((VOL[k]/100)**1.5*1.4,ac.currentTime,.05);};
 // ------------------------------------------------ la démonstration : une petite histoire de 40 secondes
 let enDemo=false,minuteries=[],fonds={};
 function fondDemo(k){if(fonds[k])fonds[k]();fonds[k]=null;const a=ACT.find(q=>q[0]==k);if(choix[k]!='rien')fonds[k]=continu(choix[k],bus[a[5]]);}
@@ -120,6 +121,6 @@ el('demo').onclick=()=>{audio().resume();if(enDemo)return arrete();tais();enDemo
  for(const [t,k,m] of HIST)minuteries.push(setTimeout(()=>{if(m){el('dit').textContent=m;el('dit').className='la';}if(k=='tapis')for(let i=0;i<14;i++)joue(choix.tapis,ac.currentTime+.02+i*.1,.6,.96+Math.random()*.08);else if(k)joue(choix[k]);},t*1000));
  minuteries.push(setTimeout(arrete,40000));};
 el('copier').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(el('recap').textContent);}catch(e){ok=false;const s=getSelection();s.selectAllChildren(el('recap'));}el('copier').textContent=ok?'Copié, colle-le dans la conversation':'Sélectionné : fais Ctrl + C';setTimeout(()=>el('copier').textContent='Copier mes choix',4000);};
-maj();window.__banc={ACT,D,SYN,lit,audio,continu};
+maj();window.__banc={envoi:()=>envoi.gain.value,ACT,D,SYN,lit,audio,continu};
 }
 </script></body></html>
