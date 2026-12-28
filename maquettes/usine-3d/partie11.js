@@ -421,7 +421,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key
   const t=TOUCHES[/^Digit\d$/.test(e.code)?e.code[5]:k];if(t&&!fen){if(t=='demolir')choisir(outil==t?null:t);else if(ouvert(t)&&!(t=='port'&&bats.some(b=>b.t=='port')))choisir(outil==t?null:t);else message('Pas encore débloqué : '+infoType(t).nom.toLowerCase());}});
 addEventListener('keyup',e=>touches.delete(e.key.toLowerCase()));addEventListener('blur',()=>touches.clear());
 function majClavier(dt){const v=vue.dist*.9*dt,f=[-Math.sin(vue.yaw),-Math.cos(vue.yaw)],r=[Math.cos(vue.yaw),-Math.sin(vue.yaw)],T=k=>touches.has(k);let mx=0,mz=0;if(T('z')||T('w')||T('arrowup'))mz++;if(T('s')||T('arrowdown'))mz--;if(T('q')||T('arrowleft'))mx--;if(T('d')||T('arrowright'))mx++;if(T('a'))vue.yaw+=dt*1.4;if(T('e'))vue.yaw-=dt*1.4;
-  vue.x=Math.max(-5,Math.min(W+5,vue.x+(f[0]*mz+r[0]*mx)*v));vue.z=Math.max(-5,Math.min(H+5,vue.z+(f[1]*mz+r[1]*mx)*v));}
+  vue.x=Math.max(-5,Math.min(W+5,vue.x+(f[0]*mz+r[0]*mx)*v));vue.z=Math.max(-30,Math.min(H+5,vue.z+(f[1]*mz+r[1]*mx)*v));}
 
 // ---------------------------------------------------------------- boucle
 let avant=performance.now(),hudT=0;

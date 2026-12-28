@@ -1,6 +1,7 @@
 'use strict';
-/* iles11.js : ce qui se rallume autour du joueur (maquette du 27/12). Des îles voisines, au nord, mortes au départ : elles reprennent vie
+/* iles11.js : ce qui se rallume autour du joueur (27 et 28/12). Des îles voisines, au nord, mortes au départ : elles reprennent vie
    avec les phases de l'ascenseur (ILES.etape, 0 à 3) et les contrats remplis (ILES.contrats). Du décor seulement : rien à gérer.
+   Dans le jeu, iles-jeu.js fait suivre la partie (ILES.suit) ; dans la maquette, ce sont les boutons de iles-page.js.
    Chargé juste après moteur11.js : il ajoute ses modèles à la liste, et se construit à la première image. */
 PACKS.sb='city-kit-suburban';LISTE.sb=['a','b','h','i','k','r'].map(l=>'building-type-'+l);
 LISTE.wc.push('boat-sail-a','boat-sail-b','ship-ocean-liner-small','ship-cargo-b','boat-fishing-small');LISTE.ck.push('van');
@@ -12,7 +13,7 @@ const couleur=c=>new THREE.Color(c).convertSRGBToLinear(),mt=(c,o)=>new THREE.Me
 const M={blanc:mt(0xf1ede2),rouge:mt(0xc4493a),gris:mt(0x8b867c),sombre:mt(0x3a3d44),bois:mt(0x8a6240),toile:mt(0xf4ead0,{side:THREE.DoubleSide}),pierre:mt(0xa79e8f),jaune:mt(0xf2b63c),route:mt(0x6e6a64),creme:mt(0xefe0bd),verre:mt(0x9fd0e6,{roughness:.2})};
 const maille=(g,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
 const boiteM=(g,w,h,d,m,x,y,z)=>maille(g,new THREE.BoxGeometry(w,h,d),m,x,y,z),cyl=(g,r1,r2,h,m,x,y,z,n)=>maille(g,new THREE.CylinderGeometry(r1,r2,h,n||16),m,x,y,z);
-let gr=77;const al=()=>(gr=(gr*16807)%2147483647)/2147483647;
+const fume=(...a)=>{if(!ILES.muet)emet(...a);};let gr=77;const al=()=>(gr=(gr*16807)%2147483647)/2147483647;
 const doux=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);},saute=k=>{k=Math.max(0,Math.min(1,k));return k<=0?0:1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2);};   // dépasse un peu, puis se pose
 const dansIle=(q,x,z,e)=>((x-q.x)/(q.a+(e||0)))**2+((z-q.z)/(q.b+(e||0)))**2+bruit(x,z)*.12<1;
 // ---------------------------------------------------------------- le sol, peint case par case comme celui de l'île du joueur
@@ -44,13 +45,13 @@ function phareKK(haut){const m=PHARE_KK,oct=t=>Uint8Array.from(atob(t),c=>c.char
   const G=new THREE.BufferGeometry(),C=new THREE.BufferAttribute(mort.slice(),3);G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('color',C);G.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(m.i)),1));
   const o=new THREE.Mesh(G,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}));o.castShadow=o.receiveShadow=true;o.scale.setScalar(haut/(m.mx[1]-m.mn[1]));let fait=0;
   return {o,k:haut/(m.mx[1]-m.mn[1]),peint(v){if(Math.abs(v-fait)<.004)return;fait=v;for(let i=0;i<vif.length;i++)C.array[i]=mort[i]+(vif[i]-mort[i])*v;C.needsUpdate=true;}};}
-ILES.phareKK=true;const FEU_KK=3.6;   // hauteur de la lampe dans le modèle
-function phare(x,z){const G0=new THREE.Group();G0.position.set(x,0,z);S.add(G0);const kk=phareKK(11);G0.add(kk.o);const g=new THREE.Group();G0.add(g);cyl(g,2.4,2.7,.5,M.pierre,0,.25,0);const c=[mt(0x9d978c),mt(0x857f76)];for(let i=0;i<5;i++)cyl(g,1.12-i*.12,1.24-i*.12,1.5,c[i%2],0,1.25+i*1.5,0);cyl(g,1,1,.18,M.sombre,0,8.1,0);const lampe=mt(0x4a4e55,{emissive:0});cyl(g,.42,.42,1,lampe,0,8.7,0);maille(g,new THREE.ConeGeometry(.75,.8,16),M.sombre,0,9.6,0);
-  const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));h.position.set(0,8.7,0);h.scale.set(5,5,1);G0.add(h);
+const FEU_KK=3.6;   // hauteur de la lampe dans le modèle
+function phare(x,z){const G0=new THREE.Group();G0.position.set(x,0,z);S.add(G0);const kk=phareKK(11),y=FEU_KK*kk.k;G0.add(kk.o);
+  const h=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));h.position.set(0,y,0);h.scale.set(5,5,1);G0.add(h);
   const cf=document.createElement('canvas');cf.width=4;cf.height=64;const gf=cf.getContext('2d'),dg=gf.createLinearGradient(0,0,0,64);dg.addColorStop(0,'#fff');dg.addColorStop(.35,'#777');dg.addColorStop(1,'#000');gf.fillStyle=dg;gf.fillRect(0,0,4,64);const tf=new THREE.CanvasTexture(cf);
-  const F=new THREE.Group();F.position.y=8.7;G0.add(F);for(const s of [0,Math.PI]){const e=new THREE.Mesh(new THREE.ConeGeometry(2.1,26,20,1,true).translate(0,-13,0).rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({color:0xfff6cc,alphaMap:tf,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));e.rotation.y=s;F.add(e);}
-  let v=0,f=0;const A=[couleur(0x9d978c),couleur(0x857f76)],B=[couleur(0xf3efe5),couleur(0xc4493a)];
-  MOUV.push(dt=>{const K=ILES.phareKK;kk.o.visible=K;g.visible=!K;h.position.y=F.position.y=K?FEU_KK*kk.k:8.7;v+=((ILES.etape>0?1:0)-v)*Math.min(1,dt*1.2);kk.peint(v);f+=((ILES.contrats.phares&&ILES.etape>0?1:0)-f)*Math.min(1,dt*1.5);c.forEach((m,i)=>m.color.copy(A[i]).lerp(B[i],v));lampe.emissive.setRGB(1*v,.72*v,.25*v);h.material.opacity=v*(.75+.25*Math.sin(temps*2));F.rotation.y+=dt*.7;F.visible=f>.02;F.children.forEach(e=>e.material.opacity=f*.42);});}
+  const F=new THREE.Group();F.position.y=y;G0.add(F);for(const s of [0,Math.PI]){const e=new THREE.Mesh(new THREE.ConeGeometry(2.1,26,20,1,true).translate(0,-13,0).rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({color:0xfff6cc,alphaMap:tf,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));e.rotation.y=s;F.add(e);}
+  let v=0,f=0;
+  MOUV.push(dt=>{v+=((ILES.etape>0?1:0)-v)*Math.min(1,dt*1.2);kk.peint(v);f+=((ILES.contrats.phares&&ILES.etape>0?1:0)-f)*Math.min(1,dt*1.5);h.material.opacity=v*(.75+.25*Math.sin(temps*2));F.rotation.y+=dt*.7;F.visible=f>.02;F.children.forEach(e=>e.material.opacity=f*.42);});}
 function moulin(x,z,ry,retard){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);const mur=mt(0x9b9488),toit=mt(0x6f665c),toile=M.toile.clone();cyl(g,1.15,1.75,4.6,mur,0,2.3,0,10);maille(g,new THREE.ConeGeometry(1.45,1.5,10),toit,0,5.3,0);boiteM(g,.8,1.3,.2,M.bois,0,.65,1.66);cyl(g,.16,.16,1.1,M.bois,0,4.5,1.45).rotation.x=Math.PI/2;
   const p=new THREE.Group();p.position.set(0,4.5,2);g.add(p);const ailes=[];for(let i=0;i<4;i++){const a=new THREE.Group();a.rotation.z=i*Math.PI/2+.35;boiteM(a,.13,3.9,.1,M.bois,0,1.95,0);const t=boiteM(a,.85,2.9,.04,toile,.46,2.3,0);ailes.push(t);p.add(a);}
   let v=0,w=0;const a=[couleur(0x9b9488),couleur(0x6f665c),couleur(0x9a8f78)],b=[couleur(0xf2ecdd),couleur(0xb5523a),couleur(0xf6ecd2)];
@@ -71,7 +72,7 @@ const SILLAGE=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opaci
 function navire(k,long,route,ph,v,si,feu){const o=clone(k),b=boite(o),s=long/Math.max(b.max.z-b.min.z,b.max.x-b.min.x);o.scale.setScalar(s);const bb=boite(o),larg=bb.max.x-bb.min.x;o.position.set(-(bb.max.x+bb.min.x)/2,-bb.min.y-(bb.max.y-bb.min.y)*.04,-(bb.max.z+bb.min.z)/2);
   const g=new THREE.Group();g.add(o);const t=new THREE.BufferGeometry();t.setAttribute('position',new THREE.Float32BufferAttribute([0,.02,long*.4,-larg*.95,.02,-long*1.1,-larg*.45,.02,-long*.8,0,.02,long*.4,larg*.45,.02,-long*.8,larg*.95,.02,-long*1.1],3));const w=new THREE.Mesh(t,SILLAGE);w.material.side=THREE.DoubleSide;g.add(w);S.add(g);
   let u=ph,vis=0;const r=al()*6;let fu=0;MOUV.push(dt=>{vis=Math.max(0,Math.min(1,vis+(si()?dt:-dt)*.5));g.visible=vis>0;u=(u+dt*v/route.L)%1;if(!vis)return;const p=route.getPointAt(u),q=route.getTangentAt(u);g.position.set(p.x,.06+Math.sin(temps*1.2+r)*.04,p.z);g.rotation.set(0,Math.atan2(q.x,q.z),Math.sin(temps*.9+r)*.03);g.scale.setScalar(Math.max(.01,saute(vis)));
-    if(feu&&vue.dist>30&&(fu-=dt)<0){fu=.7;emet(new THREE.Vector3(p.x-q.x*long*.12,bb.max.y-bb.min.y+.3,p.z-q.z*long*.12),'#dfe3e6',.7);}});return g;}
+    if(feu&&vue.dist>30&&(fu-=dt)<0){fu=.7;fume(new THREE.Vector3(p.x-q.x*long*.12,bb.max.y-bb.min.y+.3,p.z-q.z*long*.12),'#dfe3e6',.7);}});return g;}
 function mouettes(x,z,si){const g=new THREE.Group();S.add(g);const L=[];const t=new THREE.BufferGeometry();t.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.12,0,0,-.12,.62,0,-.05],3));t.computeVertexNormals();const m=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
   for(let i=0;i<5;i++){const o=new THREE.Group(),a=new THREE.Mesh(t,m),b=new THREE.Mesh(t,m);b.scale.x=-1;o.add(a,b);g.add(o);L.push({o,a,b,r:2.5+al()*4,h:4+al()*4,p:al()*6,v:.5+al()*.4});}
   MOUV.push(()=>{g.visible=si();if(!g.visible)return;for(const q of L){const a=temps*q.v+q.p;q.o.position.set(x+Math.cos(a)*q.r,q.h+Math.sin(a*2.3)*.5,z+Math.sin(a)*q.r);q.o.rotation.y=-a;const f=Math.sin(temps*7+q.p)*.5*(Math.sin(temps*.7+q.p)>-.2?1:.15);q.a.rotation.z=f;q.b.rotation.z=-f;}});}
@@ -94,12 +95,15 @@ function construit(){ILES.pret=true;const I=ILES.L;I.ville.rues=RUES.ville;I.vil
   mouettes(124,-9,p1);mouettes(104,-15,p2);mouettes(19,-6,p3);
   dirigeable(0xc4493a,()=>ILES.contrats.dirig||ILES.etape>2,3.9,0,20);dirigeable(0x3f6fb0,()=>ILES.contrats.dirig&&ILES.etape>2,.7,6,25);}
 let der=0;
-function vit(dt){if(!ILES.pret)construit();
+function vit(dt){
+  // une partie rouverte retrouve ses îles telles qu'elles étaient : tout ce qui est déjà réveillé se met en place d'un coup
+  if(!ILES.pret){if(!window.__usine11)return;construit();if(ILES.suit){ILES.suit(true);ILES.muet=true;for(let i=0;i<110;i++)vit(.1);ILES.muet=false;}}
+  if(ILES.suit)ILES.suit();
   for(const p of POUSSES){const ok=p.si();if(ok)p.at=(p.at||0)+dt;else p.at=0;p.k=Math.max(0,Math.min(1,p.k+(ok&&p.at>p.r?dt:ok?0:-dt)*1.4));p.o.visible=p.k>0;p.o.scale.setScalar(Math.max(.01,saute(p.k)));if(p.ruine)p.ruine.visible=p.k<.35;
-    if(p.k==1&&p.o.userData.feu&&vue.dist>30&&al()<dt*.5)emet(new THREE.Vector3(...p.o.userData.feu),'#e4e2dc',.5);}
+    if(p.k==1&&p.o.userData.feu&&vue.dist>30&&al()<dt*.5)fume(new THREE.Vector3(...p.o.userData.feu),'#e4e2dc',.5);}
   // le sol mort est terne ; il reverdit avec sa population
   for(const k in ILES.L){const q=ILES.L[k],v=q.c?!!ILES.contrats[q.c]:ILES.etape>=q.des;q.v=q.v==null?+v:q.v+(v-q.v)*Math.min(1,dt*.8);q.sol.color.setRGB(.5+.5*q.v,.46+.54*q.v,.46+.5*q.v);}
   for(const f of MOUV)f(dt);}
 const mb=majBateaux;majBateaux=function(dt){mb(dt);vit(Math.min(.1,dt));};
-ILES.routes=()=>({A:courbe(VENT),B:courbe(INV)});ILES.dans=(x,z,e)=>Object.keys(ILES.L).find(k=>dansIle(ILES.L[k],x,z,e));
+ILES.deja=()=>POUSSES.filter(p=>p.k==1).length+' sur '+POUSSES.length;ILES.routes=()=>({A:courbe(VENT),B:courbe(INV)});ILES.dans=(x,z,e)=>Object.keys(ILES.L).find(k=>dansIle(ILES.L[k],x,z,e));
 }
