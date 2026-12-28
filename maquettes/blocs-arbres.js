@@ -36,24 +36,26 @@ function geoFeuillage(t, x, z) {
   for (let i = 0; i < k.length; i += 3) { const [r, v, b] = [k[i], k[i + 1], k[i + 2]], u = t === ID.feuilles && v > r && v > b; C.setXYZ(i / 3, l(u ? r + (50 + a * 60) * v / 160 : r), l(u ? v * (1.02 + a * .12) : v), l(u ? b * (.62 + a * .3) : b)); } return g;
 }
 /* il tombe à l'opposé du héros, ou sur le côté le plus dégagé */
-function sensChute(a) {
-  const r = Math.atan2(a.x + .5 - J.p.x, a.z + .5 - J.p.z); let mieux = r, moins = 1e9; for (const d of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8]) { let n = Math.abs(d) * .4; for (let q = 1; q <= a.n + 2; q++) if (plein2(Math.floor(a.x + .5 + Math.sin(r + d) * q), a.bas + 1, Math.floor(a.z + .5 + Math.cos(r + d) * q))) n++; if (n < moins) { moins = n; mieux = r + d; } } return mieux;
+function sensChute(a, p) {
+  const r = Math.atan2(a.x + .5 - p.x, a.z + .5 - p.z); let mieux = r, moins = 1e9; for (const d of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8]) { let n = Math.abs(d) * .4; for (let q = 1; q <= a.n + 2; q++) if (plein2(Math.floor(a.x + .5 + Math.sin(r + d) * q), a.bas + 1, Math.floor(a.z + .5 + Math.cos(r + d) * q))) n++; if (n < moins) { moins = n; mieux = r + d; } } return mieux;
 }
-function abattre(a) {
-  const r = sensChute(a), g = new THREE.Group(), g2 = new THREE.Group(), m4 = new THREE.Matrix4(); g.position.set(a.x + .5 + Math.sin(r) * .45, a.bas, a.z + .5 + Math.cos(r) * .45); g.rotation.y = r; g2.rotation.order = 'XYZ'; g.add(g2); const corps2 = new THREE.Group(); corps2.rotation.y = -r; g2.add(corps2);
+/* qui : l'habitant qui l'abat ; le bois va dans son panier */
+function abattre(a, qui = null) {
+  const r = sensChute(a, qui ? qui.p : J.p), g = new THREE.Group(), g2 = new THREE.Group(), m4 = new THREE.Matrix4(); g.position.set(a.x + .5 + Math.sin(r) * .45, a.bas, a.z + .5 + Math.cos(r) * .45); g.rotation.y = r; g2.rotation.order = 'XYZ'; g.add(g2); const corps2 = new THREE.Group(); corps2.rotation.y = -r; g2.add(corps2);
   const pose2 = (geo, l) => { const m = new THREE.InstancedMesh(geo, matP, l.length); l.forEach(([x, y, z], i) => m.setMatrixAt(i, m4.makeTranslation(x + .5 - g.position.x, y + .5 - a.bas, z + .5 - g.position.z))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; corps2.add(m); };
   pose2(geoBloc(ID.tronc), Array.from({ length: a.n }, (_, j) => [a.x, a.bas + j, a.z])); for (const t of [ID.feuilles, ID.givre]) { const l = a.f.filter(f => f[3] === t); if (l.length) pose2(geoFeuillage(t, a.x, a.z), l); }
-  for (let j = 0; j < a.n; j++) mettre(a.x, a.bas + j, a.z, 0, false); for (const [x, y, z] of a.f) mettre(x, y, z, 0, false); eclairer(a.x, a.z, 1); refaire(a.x, a.z); scene.add(g); chutes.push({ g, g2, a, r, t: 0, v: .22, q: 0, posee: 0 }); stats.casses += a.n + a.f.length;
-  bruitage(300, .5, .5, .8); bruitage(900, .25, .3); vibrer([12, 40, 20]); eclats(a.x, a.bas, a.z, ID.tronc, 10, 1);
+  for (let j = 0; j < a.n; j++) mettre(a.x, a.bas + j, a.z, 0, false); for (const [x, y, z] of a.f) mettre(x, y, z, 0, false); eclairer(a.x, a.z, 1); refaire(a.x, a.z); scene.add(g); chutes.push({ g, g2, a, r, t: 0, v: .22, q: 0, posee: 0, qui }); const fort = qui ? Math.max(0, 1 - loinG() / 18) : 1;
+  if (fort) { bruitage(300, .5, .5 * fort, .8); bruitage(900, .25, .3 * fort); } if (!qui) { stats.casses += a.n + a.f.length; vibrer([12, 40, 20]); } eclats(a.x, a.bas, a.z, ID.tronc, 10, 1);
 }
 function finChute(c) {
+  if (c.qui) { const g = gens; gens = c.qui; if (habitants.includes(gens)) { mettreP(ID.tronc, c.a.n + enPlus()); if (Math.random() < .3) mettreP(ID.pousse, 1); } gens = g; return oterChute(c); }
   const { a } = c, neige = a.f.some(f => f[3] === ID.givre), n = 1 + (Math.random() < .4 ? 1 : 0), f = Math.ceil(a.f.length / 3); ajouter(ID.tronc, a.n); if (f) ajouter(neige ? ID.givre : ID.feuilles, f); ajouter(ID.pousse, n); barre(); dire(`+ ${a.n} bois, ${f ? f + (neige ? ' feuillage enneigé, ' : ' feuillage, ') : ''}${n} pousse${n > 1 ? 's' : ''}`, 2.2); bruitage(1100, .07, .3);
   const v = (t, k, q) => { const m = new THREE.Mesh(geoBloc(t), matP); m.userData = { t: -k * .06, x: c.g.position.x + Math.sin(c.r) * q, y: a.bas + .5, z: c.g.position.z + Math.cos(c.r) * q }; m.visible = false; scene.add(m); envols.push(m); }; for (let j = 0; j < a.n; j++) v(ID.tronc, j, j + .5); v(ID.pousse, a.n, a.n + 1); oterChute(c);
 }
 function oterChute(c) { scene.remove(c.g); c.g.traverse(o => { if (o.isInstancedMesh) { if (o.geometry !== geoBloc(ID.tronc)) o.geometry.dispose(); o.dispose(); } }); chutes.splice(chutes.indexOf(c), 1); ombreSale = true; }
 function majChutes(dt) {
   for (const c of [...chutes]) {
-    c.t += dt; ombreSale = true; if (!c.posee) { c.v += (.5 + 4.4 * Math.sin(c.q)) * dt; c.q += c.v * dt; if (c.q >= 1.5) { c.q = 1.5; c.posee = c.t; secousse = Math.max(secousse, .22); bruitage(110, .35, .9, .7); bruitage(500, .3, .4); vibrer(35); for (let j = 1; j < c.a.n + 3; j++) eclats(c.g.position.x + Math.sin(c.r) * j - .5, c.a.bas + .1, c.g.position.z + Math.cos(c.r) * j - .5, j < c.a.n ? ID.tronc : ID.feuilles, 6, 1); } c.g2.rotation.x = c.q; }
+    c.t += dt; ombreSale = true; if (!c.posee) { c.v += (.5 + 4.4 * Math.sin(c.q)) * dt; c.q += c.v * dt; if (c.q >= 1.5) { c.q = 1.5; c.posee = c.t; const d = Math.hypot(J.p.x - c.a.x, J.p.z - c.a.z), fort = c.qui ? Math.max(0, 1 - d / 18) : 1; if (d < 7) secousse = Math.max(secousse, .22); if (fort) { bruitage(110, .35, .9 * fort, .7); bruitage(500, .3, .4 * fort); } if (!c.qui) vibrer(35); for (let j = 1; j < c.a.n + 3; j++) eclats(c.g.position.x + Math.sin(c.r) * j - .5, c.a.bas + .1, c.g.position.z + Math.cos(c.r) * j - .5, j < c.a.n ? ID.tronc : ID.feuilles, 6, 1); } c.g2.rotation.x = c.q; }
     else { const u = c.t - c.posee; c.g2.rotation.x = 1.5 - .09 * Math.sin(Math.min(1, u / .22) * Math.PI); if (u > .42) { const k = Math.max(.01, 1 - (u - .42) / .16); c.g2.scale.setScalar(k); if (u > .58) finChute(c); } }
   }
 }

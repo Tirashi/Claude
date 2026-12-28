@@ -20,7 +20,7 @@ const AIDE_SAC = ' Le sac garde tout ce que tu ramasses et remplit la barre du b
 let fiche = null, pris = null, tire = null, tireT = 0, sousMain = 0, dernierBonus = '', portraits = [];   // fiche : panneau ouvert { type, i, x, y, z } ; pris : place choisie d'un toucher ; tire : objet qu'on fait glisser ; sousMain : dernière sorte montrée
 
 /* ---------- les objets ---------- */
-const plat = t => t ? B[t].plat : null, legume = t => t ? B[t].legume : null, unique = t => t === ID.houe || t === ID.graines, aPlace = t => !!ou(t) || poche.includes(null) || !legume(t) && rang.indexOf(null) > 0, aPanneau = t => t === ID.coffre || t === ID.marmite || t === ID.etabli;
+const plat = t => t ? B[t].plat : null, legume = t => t ? B[t].legume : null, unique = t => t === ID.houe || t === ID.graines, aPlace = t => !!ou(t) || poche.includes(null) || !legume(t) && rang.indexOf(null) > 0, aPanneau = t => t === ID.coffre || t === ID.marmite || t === ID.etabli || t === ID.panneau;
 for (const [l, k] of [[LEGUMES, 'legume'], [PLATS, 'plat']]) l.k = k;
 function declarerObjets() { for (const l of [LEGUMES, PLATS]) for (const o of l) { o.id = ID[o.cle] = B.length; B.push({ cle: o.cle, nom: o.nom[0].toUpperCase() + o.nom.slice(1), p: 1, outil: 1, [l.k]: o }); } }   // ni les légumes ni les plats ne se posent dans le monde
 /* chaque sorte n'a qu'une place : dans la barre (rang, la première est à la pioche) ou dans le sac (poche) */
@@ -93,7 +93,7 @@ function ouvrir(c) {
   if (c.t === ID.lit) return dormir(c);
   if (c.t === ID.auge) return remplirAuge(c);
   if (c.t === ID.marmite) { const m = marmites.get(idx(c.x, c.y, c.z)); if (m && m.r && m.t >= CUISSON) { relacher(); tourner(c); bruitage(1500, .1, .3); vibrer(14); return prendrePlat(m); } }
-  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); }
+  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : c.t === ID.panneau ? 'panneau' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); }
 }
 function ouvrirFiche(type, c) { if (etat !== 'jeu') return; oublier(); relacher(); coup = -1; but = null; if (c) tourner(c); etat = 'fiche'; pris = null; sousMain = 0; fiche = { type, ...(c ? { x: c.x, y: c.y, z: c.z, i: idx(c.x, c.y, c.z) } : {}) }; libre(); $('dire').classList.remove('on'); $('fiche').hidden = false; document.body.classList.add('panneau'); dessinerFiche(); legende(); }
 function fermerFiche() { if (!fiche) return; finTirer(); fiche = pris = null; note = ''; clearTimeout(noteT); $('fiche').hidden = true; document.body.classList.remove('panneau'); etat = 'jeu'; relacher(); barre(); if (vue === 'A') capturer(); }
@@ -102,7 +102,7 @@ const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche u
 /* panneau ouvert, les messages s'écrivent dans sa ligne d'aide */
 let note = '', noteT = 0;
 function noter(t, s) { const e = $('fiche').querySelector('.quoi'); note = t; if (e) { e.textContent = t; e.classList.add('note'); } clearTimeout(noteT); noteT = setTimeout(() => { note = ''; dessinerAide(); }, s * 1000); }
-function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'carte' ? 'Elle se dévoile en marchant' : fiche.type === 'etabli' ? aideEtabli() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
+function dessinerAide() { const e = fiche && $('fiche').querySelector('.quoi'); if (!e) return; const m = fiche.type === 'cuisine' && marmites.get(fiche.i); e.classList.toggle('note', !!note); e.innerHTML = note || (fiche.type === 'pieces' ? aideCarnet() : fiche.type === 'carte' ? 'Elle se dévoile en marchant' : fiche.type === 'etabli' ? aideEtabli() : fiche.type === 'metier' || fiche.type === 'panneau' ? aidePanneau() : fiche.type === 'cuisine' ? m && m.r ? `<b>${m.r.nom}</b> : ça mijote…` : 'Choisis un plat : les légumes viennent de ton sac' : legendeDe(sousMain)); }
 function montrer(t) { if (t === sousMain) return; sousMain = t; dessinerAide(); }
 /* une case : z et i disent sa place ; vide, elle reste une cible */
 function place(z, i) {
@@ -120,6 +120,8 @@ function dessinerFiche() {
   else if (fiche.type === 'carte') { titre = 'Carte'; corps = ficheCarte(); }
   else if (fiche.type === 'pieces') { titre = 'Pièces'; corps = carnet(); }
   else if (fiche.type === 'etabli') { titre = 'Établi'; corps = ficheEtabli(); }
+  else if (fiche.type === 'metier') { corps = ficheMetier(); titre = 'Métier'; }
+  else if (fiche.type === 'panneau') { titre = titrePanneau(); corps = fichePanneau(); }
   else if (fiche.type === 'coffre') { const plein = (coffres.get(fiche.i) || []).some(Boolean); titre = 'Coffre'; corps = `<div class="corps"><div class="gauche">${grilleDe('coffre', COFFRE)}${plein ? '<button class="bouton" data-fait="tout">Tout prendre</button>' : '<button class="bouton doux" data-fait="ramasser">Ramasser le coffre</button>'}</div><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
   else {
     const m = marmites.get(fiche.i); titre = 'Marmite';
@@ -162,7 +164,7 @@ function lacherObjet(e) {
 function toucherCase(p) { if (pris) { const de = pris; return apres(deposer(de, p), p); } if (p.z === 'bouche') return dire('Fais glisser un plat jusqu’ici', 1.6); if (!contenu(p)) return; if (fiche.type === 'coffre') return apres(envoyer(p)); pris = p; montrer(contenu(p).t); dessinerFiche(); }
 function clicFiche(e) {
   if (!fiche) return; if (e.target === $('fiche')) return performance.now() - tireT < 60 ? undefined : fermerFiche(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.recette) return cuisiner(PLATS[+d.recette]);
+  if (d.recette) return cuisiner(PLATS[+d.recette]); if (d.habite || d.metier) return clicHab(d);
   if (d.fabrique) return fabriquerObjet(); if (d.onglet) return choisirOnglet(+d.onglet); if (d.recette2) return choisirRecette(+d.recette2); if (d.fois) return void changerFois(d.fois);
   if (d.equip) return direEquip(d.equip); if (d.z) return e.detail ? undefined : toucherCase(placeDe(b));   // au clavier ; doigt et souris passent par lacherObjet (Chrome avale le clic qui suit un glissement)
   if (d.fait === 'fermer') fermerFiche();

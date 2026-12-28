@@ -14,7 +14,7 @@ const RECETTES = [
     [{ dos: 1, dit: 'Neuf places de plus' }, 1, { feuilles: 8, tronc: 2 }], [{ dos: 2, dit: 'Encore neuf places de plus' }, 1, { laine: 4, argent: 3 }], ['etabli', 1, { tronc: 4, pierre: 2 }]]],
   ['Ferme', 'cloture', [['cloture', 4, { tronc: 2 }], ['portillon', 1, { tronc: 2 }], ['auge', 1, { tronc: 3 }], ['foin', 2, { ble: 3 }], ['seau', 1, { tronc: 1, cuivre: 2 }]]],
   ['Blocs', 'briques', [['briques', 4, { terre: 2, sable: 2 }], ['taille', 4, { pierre: 4 }], ['verre', 4, { sable: 4 }], ['caisse', 2, { tronc: 3 }], ['coffre', 1, { tronc: 4, cuivre: 1 }], ['marmite', 1, { cuivre: 5, pierre: 2 }], ['dynamite', 2, { gravier: 3, sable: 2 }]]],
-  ['Meubles', 'chaise', [['porte', 1, { tronc: 2 }], ['lit', 1, { tronc: 2, feuilles: 3 }], ['table', 1, { tronc: 2 }], ['chaise', 2, { tronc: 2 }], ['commode', 1, { tronc: 3 }], ['biblio', 1, { tronc: 3, feuilles: 2 }], ['fauteuil', 1, { tronc: 2, laine: 2 }], ['tapis', 1, { laine: 2 }]]],
+  ['Meubles', 'chaise', [['porte', 1, { tronc: 2 }], ['lit', 1, { tronc: 2, feuilles: 3 }], ['table', 1, { tronc: 2 }], ['chaise', 2, { tronc: 2 }], ['commode', 1, { tronc: 3 }], ['biblio', 1, { tronc: 3, feuilles: 2 }], ['fauteuil', 1, { tronc: 2, laine: 2 }], ['tapis', 1, { laine: 2 }], ['panneau', 1, { tronc: 2 }]]],
   ['Lumières', 'lanterne', [['torche', 4, { tronc: 1, feuilles: 1 }], ['lanterne', 2, { cuivre: 2, verre: 1 }], ['lampadaire', 1, { tronc: 1, cuivre: 1, verre: 1 }], ['lampe', 2, { or: 1, verre: 1 }]]]];
 
 /* ---------- ce qu'on a : le sac, puis les coffres à moins de dix pas de l'établi ---------- */
@@ -55,4 +55,4 @@ function ficheEtabli() {
   return `<div class="onglets">${RECETTES.map(([nom, img], i) => `<button data-onglet="${i}" aria-pressed="${i === onglet}"><img src="${i ? icones[ID[img]] : iconesPioche[3]}" alt=""><span>${nom}</span></button>`).join('')}</div><div class="defile recettes">${RECETTES[onglet][2].map(carte).join('')}${onglet ? '' : '<div class="feu"><button class="bouton doux" data-fait="ramasser">Ramasser l’établi</button></div>'}</div>
     <div class="combien"><img src="${P ? P.img : icones[ID[q]]}" alt=""><strong>${P ? P.nom : B[ID[q]].nom}</strong><span class="pas">${b(-1, '−', 'Moins', fois <= 1)}<output>${n * fois}</output>${b(1, '+', 'Plus', fois >= max)}${b('max', 'Max', 'Autant que possible', fois >= max)}</span><button class="bouton${max ? '' : ' non'}" data-fabrique="1">Fabriquer</button></div>`;
 }
-const AIDE_ETABLI = ' À l’établi, le bois, la pierre et le minerai deviennent des outils, des blocs et des meubles ; il se sert aussi dans les coffres proches, donc dans ce que Gaspard rapporte.';
+const AIDE_ETABLI = ' À l’établi, le bois, la pierre et le minerai deviennent des outils, des blocs et des meubles ; il se sert aussi dans les coffres proches, donc dans ce que les habitants rapportent.';

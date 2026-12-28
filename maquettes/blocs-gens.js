@@ -13,10 +13,10 @@ const SOUHAITS_MINEUR = [
   ['atelier', 'Je rapporte du minerai, mais il nous faudrait un atelier pour en faire quelque chose !', 'dynamite', 4], ['taverne', 'Après la mine, rien ne vaut une taverne. Tu nous en ferais une ?', 'argent', 6], ['dortoir', 'Un grand dortoir pour toute l’équipe, ce serait chouette !', 'or', 4]];
 const MERCI = ['Merci ! C’est exactement ce que je voulais.', 'Oh, c’est magnifique ! Merci !', 'Tu bâtis drôlement bien. Merci !'];
 const complete = p => !p.manque.length && [...p.cases].length >= MINI, exauce = cle => { const t = TYPES.find(t => t.cle === cle); return [...pieces.values()].some(p => complete(p) && t.faut.every(([l, n]) => compte(p.n, l) >= n)); };
-/* qui vient, dans l'ordre d'arrivée ; travail : ce qu'il fait le jour, avant de se reposer */
+/* qui vient, dans l'ordre d'arrivée ; son métier au départ, ce qu'il aime, et ses étoiles (voir blocs-metiers.js) */
 const PROFILS = [
-  { nom: 'Basile', kit: 'gens', chapeau: /Hat/, souhaits: SOUHAITS, bonjour: 'Merci pour le lit !', porte: 'ma récolte', charge: 'ses légumes', travail: () => nombreP() >= PANIER ? ranger() : cuisinerG() || Math.random() < .75 && jardiner() || ranger() },
-  { nom: 'Gaspard', kit: 'mineur', chapeau: /helmet/, souhaits: SOUHAITS_MINEUR, bonjour: 'Je suis mineur. Un bon lit, un filon, et je suis heureux !', porte: 'mon minerai', charge: 'son minerai', travail: () => { const v = gens.vider; gens.vider = false; return v && ranger() || nombreP() >= SACOCHE && ranger() || miner() || ranger(); } }];
+  { nom: 'Basile', kit: 'gens', chapeau: /Hat/, souhaits: SOUHAITS, bonjour: 'Merci pour le lit !', metier: 'culture', gout: 'culture', notes: { culture: 3, mine: 1, bois: 1, elevage: 2 } },
+  { nom: 'Gaspard', kit: 'mineur', chapeau: /helmet/, souhaits: SOUHAITS_MINEUR, bonjour: 'Je suis mineur. Un bon lit, un filon, et je suis heureux !', metier: 'mine', gout: 'mine', notes: { culture: 1, mine: 3, bois: 2, elevage: 1 } }];
 const souhait = () => gens && gens.souhaits.find(s => !gens.faits.has(s[0])) || null;
 
 /* ---------- marcher : cases où l'on tient debout, et le plus court chemin ---------- */
@@ -40,7 +40,7 @@ function meublesDe(...cles) { const l = []; for (const p of pieces.values()) if 
 /* ---------- arriver ---------- */
 const memeLit = m => idx(m[0], m[1], m[2]), litsLibres = () => meublesDe('lit').filter(m => memeLit(m) !== litJoueur && !habitants.some(h => h.lit === memeLit(m)));
 /* son lit à lui ; s'il a disparu, un autre qui n'est à personne */
-function monLit() { const m = meublesDe('lit').find(m => memeLit(m) === gens.lit) || litsLibres()[0] || null; gens.lit = m ? memeLit(m) : -1; return m; }
+function monLit() { const q = gens.maison > -1 && litDuPanneau(gens); if (q) { gens.lit = memeLit(q); return q; } const m = meublesDe('lit').find(m => memeLit(m) === gens.lit) || litsLibres()[0] || null; gens.lit = m ? memeLit(m) : -1; return m; }
 function accueillir() {
   const profil = PROFILS.find(p => !habitants.some(h => h.nom === p.nom)); if (!profil || habitants.length && (nuitVoulue || !habitants.every(h => h.connu))) return false; if (!habitants.length && !litsLibres().length) litJoueur = -1;
   for (const h of habitants) { gens = h; monLit(); }
@@ -48,7 +48,7 @@ function accueillir() {
     const v = [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (!v) continue; const dedansP = new Set([...pieces.values()].flatMap(p => [...p.cases])), l = parcourir(v).filter(([a, b, c]) => !dedansP.has(a + c * L) && ciel[idx(a, b + 1, c)] > 12), loin = l.filter(([a, , c]) => Math.hypot(a - x, c - z) > 8 && Math.hypot(a - J.p.x, c - J.p.z) > 3), d = loin[0] || l[l.length - 1]; if (!d) continue;
     const kit = KIT[profil.kit], s = corps(kit, [new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true })]), g = new THREE.Group(), o = heros.getObjectByName('ombre').clone(); g.add(s.g, o); scene.add(g);
     const e = document.createElement('button'), n = PROFILS.indexOf(profil); e.className = 'bulle'; e.id = n ? 'bulle' + (n + 1) : 'bulle'; e.hidden = true; $('bulles').append(e); s.actes.Frappe = s.mixer.clipAction(gestes.Frappe.getClip()); s.actes.Frappe.timeScale = CYCLE / PIOCHE; s.actes.Walking_A.timeScale = MARCHE / FOULEES.Walking_A; s.actes.Running_A.timeScale = MARCHE * 1.8 / FOULEES.Running_A;
-    const h = gens = { ...s, ...profil, icone: icones[-1 - n], bulle: e, html: '', lit: idx(x, y, z), chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(kit).findIndex(k => profil.chapeau.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, suite: null, panier: new Map(), taches: 0, faim: .7, plats: 0, mange: 0, tenu: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; habitants.push(gens); e.onclick = () => { gens = h; loinG() > 5 ? dire('Approche-toi pour lui parler', 1.4) : parler(); }; g.position.copy(gens.p); gesteG('Idle_A');
+    const h = gens = { ...s, ...profil, icone: icones[-1 - n], bulle: e, xp: notesDe(profil.notes), maison: -1, rien: false, html: '', lit: idx(x, y, z), chapeau: s.g.children.filter(o => o.isSkinnedMesh)[Object.keys(kit).findIndex(k => profil.chapeau.test(k))], g, ombre: o, p: V(d[0] + .5, d[1], d[2] + .5), face: 0, geste: '', chemin: [], fin: null, suite: null, panier: new Map(), taches: 0, faim: .7, plats: 0, mange: 0, tenu: null, etat: 'attend', t: 0, salut: 0, parle: 0, dit: '', faits: new Set(), coeurs: 0, connu: false, verif: 1 }; habitants.push(gens); e.onclick = () => { gens = h; loinG() > 5 ? dire('Approche-toi pour lui parler', 1.4) : parler(); }; g.position.copy(gens.p); gesteG('Idle_A');
     annoncer('Un habitant arrive', gens.nom); allerA(voisinG(x, y, z), () => attendre(2)); return true;
   }
   return false;
@@ -74,7 +74,7 @@ function seLever() { const [x, y, z] = gens.pose.retour; gens.p.set(x + .5, y, z
 function replacer() { const [x, y, z] = ouG(); let b = null, bd = 1e9; for (let j = -8; j <= 4; j++) for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const d = Math.hypot(i, j * .6, k); if (d < bd && debout(x + i, y + j, z + k)) { bd = d; b = [x + i, y + j, z + k]; } } if (!b) { eclats(x, y, z, ID.feuilles, 12); partir(); return false; } gens.p.set(b[0] + .5, b[1], b[2] + .5); gens.chemin = []; return true; }
 function seCoucher() { gens.vider = nombreP() > 0; const m = monLit(); if (m && allerA(voisinG(...m), () => sInstaller(m, 'dort', 1e9))) return; gens.sansLit = true; attendre(6); }
 function sOccuper() {
-  if (nuitVoulue) { tenirG(null); return seCoucher(); } gens.sansLit = false; if (gens.travail()) return; tenirG(null); const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil').filter(m => !prisG(m))), ma = gens.kit === 'gens' && tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
+  if (nuitVoulue) { tenirG(null); return seCoucher(); } gens.sansLit = false; const v = gens.vider; gens.vider = false; if (v && ranger() || METIERS[gens.metier].travail()) return; tenirG(null); const l = [], tire = a => a.sort(() => Math.random() - .5)[0], ch = tire(meublesDe('chaise', 'fauteuil').filter(m => !prisG(m))), ma = gens.metier === 'culture' && tire(meublesDe('marmite')), bi = tire(meublesDe('biblio'));
   if (ch) l.push(() => allerA(voisinG(...ch), () => sInstaller(ch, 'assis', 10 + Math.random() * 8))); if (ma) l.push(() => allerA(voisinG(...ma), () => { attendre(6, 'Working_A'); versG(ma[0], ma[2]); })); if (bi) l.push(() => allerA(voisinG(...bi), () => { attendre(6, 'Interact'); versG(bi[0], bi[2]); }));
   l.push(flaner, flaner); while (l.length) if (l.splice(Math.floor(Math.random() * l.length), 1)[0]()) return; attendre(3);
 }
@@ -99,19 +99,19 @@ function jardiner() {
 }
 const continuer = () => { if (!jardiner() && !ranger()) sOccuper(); };
 function travailler(veut) {
-  const p = terreG(...ouG(), veut); if (!p) return continuer(); versG(p.x, p.z); const i = idx(p.x, p.y, p.z), cueille = veut === aCueillir, geste = cueille ? 'PickUp' : 'Interact', fort = Math.max(0, 1 - loinG() / 16);
-  attendre(.55, geste, () => {
+  const p = terreG(...ouG(), veut); if (!p) return continuer(); versG(p.x, p.z); const i = idx(p.x, p.y, p.z), cueille = veut === aCueillir, geste = cueille ? 'PickUp' : 'Interact', fort = Math.max(0, 1 - loinG() / 16), k = vif();
+  attendre(.55 / k, geste, () => {
     if (cultures.get(i) !== p || !veut(p, i)) return continuer();
-    if (cueille) { const l = LEGUMES[p.k]; gens.panier.set(l.id, (gens.panier.get(l.id) || 0) + l.n); feuillage(p, 6); envoler(p, gens.p); semer(p, p.k); bruitage(700, .1, .3 * fort + .001); }
+    if (cueille) { const l = LEGUMES[p.k]; gens.panier.set(l.id, (gens.panier.get(l.id) || 0) + l.n + enPlus()); feuillage(p, 6); envoler(p, gens.p); semer(p, p.k); bruitage(700, .1, .3 * fort + .001); }
     else { arrosees.set(i, GOUTTE); M[i] = ID.mouille; salir(p.x, p.z); eclats(p.x, p.y + 1, p.z, ID.fauteuil, 9, .6); bruitage(1100, .3, .25 * fort + .001); }
-    attendre(.6, geste, continuer);
+    gagner('culture'); attendre(.6 / k, geste, continuer);
   });
 }
 /* le coffre le plus proche où il reste de la place */
 const placeC = (c, t) => { const i = c.findIndex(q => q && q.t === t); return i < 0 ? c.indexOf(null) : i; };
 function ranger() {
   const plein = nombreP() >= SACOCHE; if (!nombreP()) { gens.sansCoffre = false; return false; } const pretC = (x, y, z) => { const c = lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z)); return c && [...gens.panier.keys()].some(t => placeC(c, t) >= 0) ? c : null; };
-  const autour = (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => pretC(...q)); let ok = false; for (const r of [false, true]) { dansRangs = r; ok = ok || allerA((x, y, z) => !!autour(x, y, z), () => { const q = autour(...ouG()); if (!q) return attendre(1); versG(q[0], q[2]); attendre(.6, 'Interact', () => { if (plein && gens.kit === 'mineur') gens.repos = REPOS; deposerG(q, pretC(...q)); }); }); } dansRangs = false; gens.sansCoffre = !ok; if (ok) tenirG([...gens.panier.keys()][0]); return ok;
+  const autour = (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => pretC(...q)); let ok = false; for (const r of [false, true]) { dansRangs = r; ok = ok || allerA((x, y, z) => !!autour(x, y, z), () => { const q = autour(...ouG()); if (!q) return attendre(1); versG(q[0], q[2]); attendre(.6, 'Interact', () => { if (plein && gens.metier !== 'culture') gens.repos = REPOS; deposerG(q, pretC(...q)); }); }); } dansRangs = false; gens.sansCoffre = !ok; if (ok) tenirG([...gens.panier.keys()][0]); return ok;
 }
 function deposerG([x, y, z], c) {
   if (!c) return attendre(1); if (fiche && fiche.i === idx(x, y, z)) return attendre(1, 'Idle_A', () => deposerG([x, y, z], lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z))));   // le joueur regarde dedans : il attend
@@ -122,7 +122,7 @@ const listeG = l => l.map(([t, n]) => `<i><img src="${icones[t]}" alt="${B[t].no
 /* ce qu'il a en main : le seau, un légume ou rien */
 function tenirG(quoi) {
   if (gens.enMain === quoi) return; gens.enMain = quoi; const o = gens.os.find(b => b.name === 'handslotr'); if (gens.tenu) gens.tenu.parent.remove(gens.tenu); gens.tenu = gens.surTable = null; if (!quoi) return;
-  if (quoi === 'pioche') { const m = gens.tenu = new THREE.Mesh(geoPioche, matP); m.scale.setScalar(.42); m.rotation.set(-.25, 1.75, .25); m.position.set(0, -.1, 0); o.add(m); return; }
+  if (quoi === 'pioche' || quoi === 'hache') { const m = gens.tenu = new THREE.Mesh(quoi === 'hache' ? geosHache[0] : geoPioche, matP); m.scale.setScalar(.42); m.rotation.set(-.25, 1.75, .25); m.position.set(0, -.1, 0); o.add(m); return; }
   const g = quoi === 'seau' ? geos.seau || (geos.seau = geoKit(KIT.seau, KIT.seau.k)) : geos[quoi] || geoBloc(quoi); gens.tenu = new THREE.Mesh(g, matP); g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(V()), k = (quoi === 'seau' ? .62 : .5) / Math.max(q.x, q.y, q.z); gens.taille = k; gens.tenu.scale.setScalar(k); o.add(gens.tenu);
 }
 
@@ -136,13 +136,13 @@ function filonA(x, y, z) {
 }
 function miner() {
   if (nuitVoulue || gens.repos > 0 || nombreP() >= SACOCHE) return false;
-  if (!allerA((...q) => !!filonA(...q), piocher, DEHORS)) { gens.sansFilon = true; gens.repos = REPOS; return false; } gens.sansFilon = false; tenirG('pioche'); return true;
+  if (!allerA((...q) => !!filonA(...q), piocher, DEHORS)) return riendutout(); gens.rien = false; tenirG('pioche'); return true;
 }
 function piocher() {
-  const q = filonA(...ouG()); if (!q) return attendre(.5); const t = lire(...q), [x, y, z] = q; tenirG('pioche'); versG(x, z); let n = Math.ceil(B[t].s / .28) + 1;
+  const q = filonA(...ouG()); if (!q) return attendre(.5); const t = lire(...q), [x, y, z] = q; tenirG('pioche'); versG(x, z); let n = Math.max(2, Math.round((Math.ceil(B[t].s / .28) + 1) / vif()));
   const coupG = () => {
     if (lire(x, y, z) !== t) return attendre(.4); const fort = Math.max(0, 1 - loinG() / 16), pres = loinG() < 24; if (fort) bruitage(timbre(t), .09, .35 * fort); if (--n > 0) { if (pres) eclats(x, y, z, t, 4, .8); return attendre(PIOCHE, 'Frappe', coupG); }
-    if (pres) eclats(x, y, z, t, 12); if (fort) bruitage(timbre(t) * .7, .18, .45 * fort); mettre(x, y, z, 0); gens.panier.set(t, (gens.panier.get(t) || 0) + 1); gens.mines = (gens.mines || 0) + 1; attendre(.35);
+    if (pres) eclats(x, y, z, t, 12); if (fort) bruitage(timbre(t) * .7, .18, .45 * fort); mettre(x, y, z, 0); mettreP(t, 1 + enPlus()); gagner('mine', 2); gens.mines = (gens.mines || 0) + 1; attendre(.35);
   };
   attendre(PIOCHE * IMPACT / CYCLE, 'Frappe', coupG);
 }
@@ -172,7 +172,7 @@ function mijoter([x, y, z], r) {
   const m = marmiteLibre(x, y, z); if (!m || Object.entries(r.faut).some(([k, n]) => (gens.panier.get(ID[k]) || 0) < n)) return attendre(1); versG(x, z);
   for (const [k, n] of Object.entries(r.faut)) { const t = ID[k], q = gens.panier.get(t) - n; if (q) gens.panier.set(t, q); else gens.panier.delete(t); }
   allumer(m, r, true); tenirG(null); eclats(x, y + .5, z, ID.lampe, 6, .7); if (loinG() < 14) bruitage(900, .25, .3); if (fiche && fiche.i === idx(x, y, z)) dessinerFiche();
-  attendre(CUISSON + .2, 'Working_A', () => { if (marmites.get(idx(x, y, z)) !== m || m.r !== r) { gens.faim = 0; return attendre(1); } if (m.t < CUISSON) return attendre(1); m.r = null; m.t = 0; gens.faim = 0; if (fiche && fiche.i === idx(x, y, z)) dessinerFiche(); gens.plats++; servir(r); });
+  attendre(CUISSON + .2, 'Working_A', () => { if (marmites.get(idx(x, y, z)) !== m || m.r !== r) { gens.faim = 0; return attendre(1); } if (m.t < CUISSON) return attendre(1); m.r = null; m.t = 0; gens.faim = 0; if (fiche && fiche.i === idx(x, y, z)) dessinerFiche(); gens.plats++; gagner('culture', 2); servir(r); });
 }
 /* un plat sur deux est pour lui : il le mange assis, à table de préférence ; l'autre va au coffre */
 function servir(r) {
@@ -201,18 +201,20 @@ function sousDoigt(sx, sy) {
   const o = cam.position, c = gens.p.clone().setY(gens.p.y + 1), n = Math.ceil(o.distanceTo(c) / .2); for (let i = 1; i < n - 2; i++) { const q = o.clone().lerp(c, i / n); if (solide(q.x, q.y, q.z)) return false; } return true;
 }
 function parler() {
-  if (gens.etat === 'dort') return direG('Zzz…', 2.5); const s = souhait(), t = s && TYPES.find(t => t.cle === s[0]); let m = gens.sansLit ? 'Je n’ai plus de lit… Tu m’en referais un ?' : s ? s[1] : 'Je ne manque de rien. On est bien, ici !'; if (!gens.connu) { gens.connu = true; m = `Bonjour ! Moi, c’est ${gens.nom}. ${gens.bonjour} ` + m; }
-  else if (gens.sansFilon && !gens.sansLit && (gens.tour = !gens.tour) && !nombreP()) { gens.arret = gens.etat === 'assis' ? 0 : 5; tinter(520, 0, .12); return direG('Je ne vois plus de filon. Creuse une galerie, et j’irai y jeter un œil !', 6, `<i><img src="${icones[0]}" alt="Creuser"></i>`); }
+  if (gens.etat === 'dort') return direG('Zzz…', 2.5); if (enDiscussion(gens)) return ouvrirMetier(); const s = souhait(), t = s && TYPES.find(t => t.cle === s[0]); let m = gens.sansLit ? 'Je n’ai plus de lit… Tu m’en referais un ?' : s ? s[1] : 'Je ne manque de rien. On est bien, ici !'; if (!gens.connu) { gens.connu = true; m = `Bonjour ! Moi, c’est ${gens.nom}. ${gens.bonjour} ` + m; }
+  else if (gens.rien && !gens.sansLit && (gens.tour = !gens.tour) && !nombreP()) { gens.arret = gens.etat === 'assis' ? 0 : 6; tinter(520, 0, .12); const q = METIERS[gens.metier]; direG(q.vide, 6, `<i><img src="${q.img()}" alt="${q.nom}"></i>`); gens.cause = true; return; }
   const pour = [...gens.panier].filter(([k]) => plat(k)); if (pour.length) { for (const [k, n] of pour) { ajouter(k, n); gens.panier.delete(k); } tenirG(null); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG('Tiens, je l’ai cuisiné pour toi !', 6, listeG(pour)); }
-  if (gens.sansCoffre && nombreP()) { const l = [...gens.panier]; for (const [k, n] of l) ajouter(k, n); gens.panier.clear(); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG(`Tiens, ${gens.porte} ! Avec un coffre, je rangerais tout moi-même.`, 6, listeG(l)); }
-  direG(m, 7, t && !gens.sansLit ? t.faut.map(([l, n]) => `<i><img src="${icones[ID[l[0]]]}" alt="${B[ID[l[0]]].nom}">× ${n}</i>`).join('') : ''); if (gens.etat !== 'assis') gens.arret = 5; tinter(520, 0, .12); tinter(620, .1, .16); vibrer(8);
+  if (gens.sansCoffre && nombreP()) { const l = [...gens.panier]; for (const [k, n] of l) ajouter(k, n); gens.panier.clear(); gens.sansCoffre = false; barre(); tinter(520, 0, .12); return direG(`Tiens, ${METIERS[gens.metier].porte} ! Avec un coffre, je rangerais tout moi-même.`, 6, listeG(l)); }
+  direG(m, 7, t && !gens.sansLit ? t.faut.map(([l, n]) => `<i><img src="${icones[ID[l[0]]]}" alt="${B[ID[l[0]]].nom}">× ${n}</i>`).join('') : ''); gens.cause = true; if (gens.etat !== 'assis') gens.arret = 7; tinter(520, 0, .12); tinter(620, .1, .16); vibrer(8);
 }
-function direG(t, s, plus = '') { gens.dit = `<span>${t}</span>${plus && `<span class="veut">${plus}</span>`}`; gens.parle = s; }
+/* juste après sa réponse, la même touche ouvre la fiche de son métier */
+const enDiscussion = h => !!h && h.parle > 0 && h.cause;
+function direG(t, s, plus = '') { gens.cause = false; gens.dit = `<span>${t}</span>${plus && `<span class="veut">${plus}</span>`}`; gens.parle = s; }
 function remercier(s) {
   gens.faits.add(s[0]); gens.coeurs++; ajouter(ID[s[2]], s[3]); barre(); direG(`${MERCI[gens.coeurs % 3]}`, 6, `<i><img src="${icones[ID[s[2]]]}" alt="${B[ID[s[2]]].nom}">+ ${s[3]}</i>`); if (gens.etat !== 'assis' && gens.etat !== 'dort') { gens.arret = 3.2; gens.fete = 2.6; }
   [784, 988, 1175].forEach((f, i) => tinter(f, .1 + i * .1, .35)); vibrer([15, 50, 30]);
 }
-const aideUn = () => ` <b>${gens.nom}</b> : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}${gens.sansCoffre ? ` Il cherche un coffre pour ${gens.charge}.` : ''}`;
+const aideUn = () => ` <b>${gens.nom}</b>, ${METIERS[gens.metier].nom.toLowerCase()} : ${gens.coeurs ? '♥'.repeat(gens.coeurs) + ' ' : ''}${gens.sansLit ? 'il n’a plus de lit.' : souhait() ? `il aimerait ${TYPES.find(t => t.cle === souhait()[0]).un}.` : 'il ne manque de rien.'}${gens.sansCoffre ? ` Il cherche un coffre pour ${METIERS[gens.metier].charge}.` : ''}`;
 const aideGens = () => { if (!habitants.length) return ' <b>Habitant</b> : pose un lit dans une pièce fermée et éclairée, et quelqu’un viendra s’installer.'; const g = gens, t = habitants.map(h => { gens = h; return aideUn(); }).join(''); gens = g; return t + (habitants.length === 1 ? habitants[0].connu ? ' Un lit de plus, et quelqu’un d’autre viendra.' : ' Va lui parler !' : ''); };
 
 /* ---------- à chaque image ---------- */

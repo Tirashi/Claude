@@ -38,11 +38,11 @@ function tourDe(t, { x, y, z }) {
 }
 const porteur = (x, y, z) => { const t = lire(x, y, z); return !!opaque[t] || t === ID.verre; };
 const refusMeuble = (t, p) => B[t].mural ? tourDe(t, p) < 0 ? 'Il faut un mur à côté' : '' : !porteur(p.x, p.y - 1, p.z) ? 'Il faut le poser par terre' : p.sous ? 'Place-le devant toi' : tourDe(t, p) < 0 ? B[t].ext === 1 ? 'Il faut deux cases de haut' : 'Il faut deux cases libres' : '';
-function installerMeuble(x, y, z, t, r) { const i = idx(x, y, z), s = suiteDe(t, r, x, y, z); tours.set(i, r); if (s) { const j = idx(...s); M[j] = B[t].passe ? ID.suiteP : ID.suite; suites.set(j, i); salir(s[0], s[2]); } if (t === ID.porte || t === ID.portillon) mettrePorte(x, y, z, r, t); }
+function installerMeuble(x, y, z, t, r) { const i = idx(x, y, z), s = suiteDe(t, r, x, y, z); tours.set(i, r); if (s) { const j = idx(...s); M[j] = B[t].passe ? ID.suiteP : ID.suite; suites.set(j, i); salir(s[0], s[2]); } if (t === ID.porte || t === ID.portillon) mettrePorte(x, y, z, r, t); else if (t === ID.panneau) mettrePanneau(x, y, z, r); }
 /* le mur d'une torche disparaît : elle revient dans le sac */
 function decrocher(x, y, z) { for (let r = 0; r < 4; r++) { const [a, c] = recul(r), u = x - a, w = z - c; if (B[lire(u, y, w)]?.mural && tours.get(idx(u, y, w)) === r) { ajouter(lire(u, y, w)); mettre(u, y, w, 0, false); } } }
 /* appelé par « mettre » avant tout changement de case */
-function quitter(x, y, z) { const i = idx(x, y, z), t = M[i]; if (!meuble(t) || !tours.has(i)) return; const s = suiteDe(t, tours.get(i), x, y, z); tours.delete(i); if (s) { const j = idx(...s); M[j] = 0; suites.delete(j); salir(s[0], s[2]); } const p = portes.get(i); if (p) { scene.remove(p.g); p.m.material.dispose(); portes.delete(i); } }
+function quitter(x, y, z) { const i = idx(x, y, z), t = M[i]; if (!meuble(t) || !tours.has(i)) return; const s = suiteDe(t, tours.get(i), x, y, z); tours.delete(i); oterPanneau(i); if (s) { const j = idx(...s); M[j] = 0; suites.delete(j); salir(s[0], s[2]); } const p = portes.get(i); if (p) { scene.remove(p.g); p.m.material.dispose(); portes.delete(i); } }
 function viderMeubles() { for (const p of portes.values()) { scene.remove(p.g); p.m.material.dispose(); } for (const m of [tours, suites, portes, pieces]) m.clear(); aVoir.length = 0; ici = null; }
 function orienterFantome(p) { const f = meuble(choix), r = f && p ? tourDe(choix, p) : 0; fantome.rotation.y = Math.max(0, r) * QUART; if (f && p && refusMeuble(choix, p)) fantome.material.color.set(0xff5a3c); }
 
