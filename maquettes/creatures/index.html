@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Éleveur de créatures</title>
+<meta name="claude:search" content="Maquette jouable d'un jeu d'élevage de créatures en 3D : on choisit deux parents, on fait éclore un œuf et le petit mélange vraiment leurs corps, leurs couleurs et leurs gènes cachés. Trois ambiances : clairière, album illustré, nuit luisante.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#d9c08a}
+body{--p:#fffaf0ee;--i:#33291c;--d:#7a6a52;--a:#b4541f;--ai:#fff;--l:#33291c1f;font:500 15px/1.35 Outfit,system-ui,sans-serif;color:var(--i);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body[data-t=album]{--p:#fffffff2;--i:#2b2440;--d:#6d6585;--a:#e2456b;--l:#2b244022}
+body[data-t=nuit]{--p:#0d1730e6;--i:#e6f1ff;--d:#9fb3d3;--a:#63f0c8;--ai:#07231d;--l:#ffffff24}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:fixed;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:560px;margin:auto}
+header>*{pointer-events:auto}.amb{display:flex;background:var(--p);border-radius:14px;padding:4px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:11px;touch-action:manipulation}button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.amb button{flex:1;min-height:40px}.amb button[aria-pressed=true]{background:var(--a);color:var(--ai);font-weight:650}
+#cmd{background:var(--p);border-radius:14px;padding:9px 13px;align-self:flex-start;max-width:100%}#cmd b{font-weight:650}#cmd small{display:block;color:var(--d);font-size:13px}
+#fps{align-self:flex-end;font-size:13px;background:var(--p);border-radius:9px;padding:2px 8px;color:var(--d);margin-top:-2px}
+#bas{position:fixed;inset:auto 0 0;margin:auto;max-width:560px;background:var(--p);border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:52%;overflow:auto}
+h1{font-size:21px;line-height:1.15;margin:0;font-weight:700}p{margin:3px 0 0;color:var(--d)}
+.liste{display:flex;gap:9px;overflow-x:auto;margin:11px -14px 0;padding:3px 14px 5px;scrollbar-width:none}.liste::-webkit-scrollbar{display:none}
+.v{flex:0 0 82px;padding:0 0 5px;background:var(--l);border-radius:15px;text-align:center;font-size:14px;line-height:1.2;overflow:hidden;box-shadow:inset 0 0 0 2px transparent}.v[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--a);font-weight:650}.v img{display:block;width:82px;height:76px;object-fit:cover}
+.go{width:100%;min-height:52px;background:var(--a);color:var(--ai);font-weight:700;font-size:17px;border-radius:15px;margin-top:10px}.go:disabled{opacity:.45}
+.deux{display:flex;gap:9px}.deux .go+.go{background:var(--l);color:var(--i)}
+ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}li{border-top:1px solid var(--l);padding-top:5px;line-height:1.22}li small{display:block;color:var(--d);font-size:13px}li.s{color:var(--a);font-weight:650}li.s small{color:inherit;font-weight:500}
+#att{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#d9c08a;color:#33291c;font-size:18px;padding:24px}
+@media(min-width:900px){#bas{left:auto;right:24px;bottom:24px;margin:0;width:400px;border-radius:22px;max-height:70%}header{margin:0;left:24px;right:auto;width:400px}}
+</style></head><body data-t="clairiere">
+<canvas id="c"></canvas>
+<header><div class="amb" role="group" aria-label="Ambiance"><button data-a="clairiere">Clairière</button><button data-a="album">Album</button><button data-a="nuit">Nuit</button></div><div id="cmd"></div><div id="fps"></div></header>
+<section id="bas" hidden></section><div id="att">Les créatures arrivent…</div>
+<script type="module" src="jeu.js"></script></body></html>

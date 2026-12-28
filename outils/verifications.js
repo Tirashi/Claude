@@ -32,8 +32,17 @@ const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
 // 1. syntaxe : vm.Script compile sans exécuter
 let n = 0;
 const compile = (code, where) => { n++; try { new vm.Script(code, { filename: where }); } catch (e) { bad(`syntaxe ${where} : ${e.message}`); } };
+// modules ES : ceux que charge une page (<script type="module" src>) et ceux qu'ils importent ; analysés par node --check
+const modules = new Set(), suivre = f => {
+  if (modules.has(f) || !fs.existsSync(path.join(ROOT, f))) return; modules.add(f);
+  for (const m of read(f).matchAll(/\b(?:from|import)\s*\(?["'](\.{1,2}\/[^"']+\.js)["']/g)) suivre(path.posix.join(path.posix.dirname(f), m[1]));
+};
+for (const f of files.filter(f => f.endsWith('.html')))
+  for (const m of read(f).matchAll(/<script\s[^>]*>/g)) { const src = /type="module"/.test(m[0]) && m[0].match(/\ssrc="(?!https?:|\/\/)([^"?]+)/); if (src) suivre(path.posix.join(path.posix.dirname(f), src[1])); }
+const compileModule = f => { n++; try { execFileSync(process.execPath, ['--input-type=module', '--check'], { input: read(f), stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { bad(`syntaxe ${f} (module) : ${String(e.stderr).split('\n').find(l => /Error/.test(l)) || e.message}`); } };
 for (const f of files) {
-  if (f.endsWith('.js')) compile(read(f), f);
+  if (modules.has(f)) compileModule(f);
+  else if (f.endsWith('.js')) compile(read(f), f);
   else if (f.endsWith('.html')) {
     const re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g; let m;
     while ((m = re.exec(read(f)))) {
