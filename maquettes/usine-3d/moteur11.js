@@ -769,7 +769,7 @@ function majAscenseur(b,u,dt){const E=u.etapes,fini=phaseFinie(),p=fini?1:avance
   // phase 3 : la tour monte avec les livraisons, la tête se pose quand tout y est
   const N=E.haute.length,h=P.phase.fin3?N:no==2?Math.floor(avancePhase()*(N-1)):0;b.tHaute=b.tHaute==null?h:Math.min(h,b.tHaute+dt*.8);
   E.haute.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tHaute-i));g.visible=k>0;g.position.y=g.userData.y-(1-lisse(k))*(i<N-1?3.4:-9);});
-  b.tTour=fini?(b.tTour||0)+dt:0;E.tour.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tTour/1.6-i));g.visible=k>0;g.position.y=10.8+i*3.55-(1-lisse(k))*3.4;});}
+  b.tTour=!fini?0:b.tTour==null?99:b.tTour+dt;E.tour.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tTour/1.6-i));g.visible=k>0;g.position.y=10.8+i*3.55-(1-lisse(k))*3.4;});}
 const VERT=new THREE.Color(0x4dff88),ORANGE=new THREE.Color(0xffa030),ROUGE=new THREE.Color(0xff4030);
 function majForeuse(b,u,dt){const F=u.foret,k=b.k,va=b.actif;b.regime=(b.regime||0)+((va?k:0)-(b.regime||0))*Math.min(1,dt*2);
   F.rot.rotation.y-=dt*b.regime*5;b.tFor=((b.tFor==null?b.x*.7:b.tFor)+dt*b.regime)%6;const t=b.tFor;F.tete.position.y=t<4?.55-1.0*lisse(t/4):-.45+1.0*lisse((t-4)/2);   // 4 s de forage, 2 s de remontée

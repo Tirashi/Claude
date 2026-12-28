@@ -1,8 +1,8 @@
 'use strict';
 /* iles-page.js : les réglages de la maquette des îles (usine-3d-iles.html). Rien de ceci n'ira dans le jeu. */
 {
-const E=[['Avant','La mer est vide'],['Fondations','Le phare et les barques'],['Ancrage','Le village et les voiliers'],['Tour','La ville, le port, le paquebot']],
- DIT=['La mer est vide, les îles voisines sont mortes.','Les fondations tiennent : le phare se rallume, les barques sortent.','La tour est ancrée : le village se repeuple, voiliers et cargos passent.','La tour est debout : la ville revit, un paquebot et un dirigeable passent.'],
+const E=[['Avant','La mer est vide'],['Fondations','Le phare et les barques'],['Ancrage','Le village et les voiliers'],['Tour','La ville, le port, le dirigeable']],
+ DIT=['La mer est vide, les îles voisines sont mortes.','Les fondations tiennent : le phare se rallume, les barques sortent.','La tour est ancrée : le village se repeuple, voiliers et cargos passent.','La tour est debout : la ville revit, un dirigeable passe.'],
  C={moulins:['Moulins','Les moulins se remettent à tourner.'],phares:['Phares','Le phare balaie la mer.'],dirig:['Dirigeables','Un dirigeable traverse le ciel.'],pont:['Pont','Le pont se referme entre le village et la ville.']},
  V={jeu:['Ton usine',{x:96,z:52,dist:88,yaw:.1,pitch:.78}],iles:['Les îles',{x:92,z:-8,dist:112,yaw:.05,pitch:.6}],village:['Le village',{x:106,z:-27,dist:50,yaw:.2,pitch:.55}],phare:['Le phare',{x:135,z:-20,dist:50,yaw:.15,pitch:.5}],moulins:['Les moulins',{x:174,z:-24,dist:58,yaw:-.15,pitch:.55}],loin:['Tout voir',{x:100,z:28,dist:225,yaw:.1,pitch:.72}],sud:['La baie',{x:112,z:140,dist:95,yaw:-.1,pitch:.7}]};
 let vol=null;const va=k=>{vol={de:Object.assign({},vue),a:V[k][1],t:0};},dit=t=>el('dit').textContent=t;

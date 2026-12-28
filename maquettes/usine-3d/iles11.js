@@ -4,7 +4,7 @@
    Dans le jeu, iles-jeu.js fait suivre la partie (ILES.suit) ; dans la maquette, ce sont les boutons de iles-page.js.
    Chargé juste après moteur11.js : il ajoute ses modèles à la liste, et se construit à la première image. */
 PACKS.sb='city-kit-suburban';LISTE.sb=['a','b','h','i','k','r'].map(l=>'building-type-'+l);
-LISTE.wc.push('boat-sail-a','boat-sail-b','ship-ocean-liner-small','ship-cargo-b','boat-fishing-small');LISTE.ck.push('van');
+LISTE.wc.push('boat-sail-a','boat-sail-b','ship-cargo-b','boat-fishing-small');LISTE.ck.push('van');
 const ILES={etape:0,contrats:{},vite:1,pret:false,
   // cx, cz, demi-largeurs ; dès : l'étape qui la réveille
   L:{ville:{x:18,z:-24,a:30,b:15,des:3},village:{x:103,z:-31,a:23,b:13,des:2},phare:{x:137,z:-14,a:7,b:5.5,des:1},moulins:{x:178,z:-25,a:20,b:11,c:'moulins'}}};
@@ -91,7 +91,7 @@ function construit(){ILES.pret=true;const I=ILES.L;I.ville.rues=RUES.ville;I.vil
   const A=courbe(VENT),B=courbe(INV),p1=depuis(1),p2=depuis(2),p3=depuis(3);
   for(const [x,z,rx,rz,ph,si] of [[124,-7,6,2.6,0,p1],[92,-10,6,3,.5,p1],[137,150,5,9,.2,p1],[60,-11,5,3,.7,p2],[92,150,5,8,.6,p2]]){const l=[];for(let i=0;i<8;i++){const a=-i/8*6.283;l.push([x+Math.cos(a)*rx,z+Math.sin(a)*rz]);}navire('wc:boat-fishing-small',2.6,courbe(l),ph,.55,si);}
   navire('wc:boat-sail-a',4.6,A,.06,1.5,p2);navire('wc:boat-sail-b',4.6,A,.13,1.35,p2);navire('wc:boat-sail-a',4.6,A,.6,1.5,p2);navire('wc:ship-cargo-b',12,B,.86,2,p2,1);navire('wc:ship-cargo-b',12,B,.35,2,p2,1);
-  navire('wc:boat-sail-b',4.6,A,.22,1.4,p3);navire('wc:ship-ocean-liner-small',17,B,.74,2.2,p3,1);navire('wc:ship-cargo-b',12,A,.5,1.9,p3,1);
+  navire('wc:boat-sail-b',4.6,A,.22,1.4,p3);navire('wc:ship-cargo-b',12,A,.5,1.9,p3,1);
   mouettes(124,-9,p1);mouettes(104,-15,p2);mouettes(19,-6,p3);
   dirigeable(0xc4493a,()=>ILES.contrats.dirig||ILES.etape>2,3.9,0,20);dirigeable(0x3f6fb0,()=>ILES.contrats.dirig&&ILES.etape>2,.7,6,25);}
 let der=0;
