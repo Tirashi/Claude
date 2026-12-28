@@ -3,10 +3,12 @@
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
   {id:'avalider',nom:'À vérifier',l:[// attendent l'avis de l'utilisateur : les y mettre dès l'ébauche (<id>-bloc), les passer dans « Validés » quand il dit oui. 5e champ : quoi regarder
-    ['ressources-bloc','Les huit ressources','—','Ébauche du 28/12. Les huit nouvelles marchandises sur un tapis du jeu, à leur vraie taille, avec derrière l\'icône que chacune donnera dans les menus : c\'est la photo de son modèle.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les huit icônes : aucune ne doit se confondre avec une autre','les deux paquets : même mallette, seuls la couleur et l\'emblème changent (les paquets III à VI suivraient)']],
+    ['paquets-bloc','Paquets de recherche : A, B, C','—','Trois propositions lumineuses, dans l\'ordre des icônes : A noyau, B cristal, C cellule ; à chaque fois le paquet I (rouge) puis le II (bleu). Le bouton Jour / Soir montre l\'effet la nuit.',['de loin, lequel se repère tout de suite au milieu des autres marchandises ?','les icônes au-dessus : ce sont celles des menus','la nuit, avec le bouton Jour']],
+    ['paqueta-bloc','Paquet A : le noyau en orbite','—','Une bille de lumière tenue par trois griffes, avec ses orbites : une pour le paquet I, deux pour le II, et ainsi de suite jusqu\'au VI. Un clin d\'œil à l\'ascenseur orbital.'],
+    ['paquetb-bloc','Paquet B : le cristal','—','Un cristal lumineux serti dans une monture. Un cristal pour le paquet I, deux pour le II : la grappe grossit à chaque palier.'],
+    ['paquetc-bloc','Paquet C : la cellule','—','Un tube de lumière entre deux embouts, protégé par trois montants. Une bague blanche pour le paquet I, deux pour le II.'],
+    ['ressources-bloc','Les huit ressources','—','Ébauche du 28/12. Les huit nouvelles marchandises sur un tapis du jeu, à leur vraie taille, avec derrière l\'icône que chacune donnera dans les menus : c\'est la photo de son modèle.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les huit icônes : aucune ne doit se confondre avec une autre','les deux mallettes seront remplacées par le paquet lumineux que tu choisis']],
     ['r-engrenage-bloc','Engrenage','—','Ébauche. Une roue dentée à bras, percée en son centre. Dix dents, comme la pièce taillée dans l\'assembleuse I.'],
-    ['r-paquet1-bloc','Paquet de recherche I','—','Ébauche. Une mallette rouge fermée par deux fermoirs. L\'emblème montre sa recette : deux engrenages.'],
-    ['r-paquet2-bloc','Paquet de recherche II','—','Ébauche. La même mallette en bleu. L\'emblème est une puce : le paquet de l\'électricité.'],
     ['r-silice-bloc','Sable siliceux','—','Ébauche. Un tas de sable clair dans la caissette jaune des minerais, avec quelques grains de quartz. Dans les menus, le tas est montré sans sa caissette, comme pour les autres minerais.'],
     ['r-verre-bloc','Verre','—','Ébauche. Trois vitres debout dans un râtelier : à plat, elles ressembleraient aux plaques de fer. Le verre est opaque, pour rester léger quand il y en a des centaines.'],
     ['r-circuit-bloc','Circuit imprimé','—','Ébauche. Une carte verte : une grosse puce, trois condensateurs bleus, des pistes et un peigne de contacts dorés.'],
@@ -164,10 +166,10 @@ let cat=Math.max(0,CATS.findIndex(c=>c.l.length)),idx=0,ens=false,soir=false,cou
   // exploitation forestière : un tour de 9,6 s. La grue prend une grume sur le tas et la pose sur les rouleaux ; la scie la coupe en trois billots, qui passent le rideau du sas
   // aire de stockage : l'écran du toit montre la ressource (photo du modèle 3D, comme les icônes du jeu), les jauges suivent le remplissage ; 12 s par ressource
   const STOCK={RES:['lcuivre','beton','moteur'],tx:{},
-    photo(sc){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.setClearColor(0,0);
+    photo(sc,lueur){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.setClearColor(0,0);
       const s=new T.Scene(),m=sc.clone(true);s.add(new T.HemisphereLight(0xdfefff,0x55606a,1.2),m);const d=new T.DirectionalLight(0xfff1dc,2.4);d.position.set(3,6,4);s.add(d);
       const b=new T.Box3().setFromObject(m),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3()),q=Math.max(z.x,z.y,z.z),k=new T.PerspectiveCamera(20,1,.01,100);k.position.set(c.x+q*1.55,c.y+q*1.75,c.z+q*1.9);k.lookAt(c);r.render(s,k);
-      const e=document.createElement('canvas');e.width=e.height=256;const x=e.getContext('2d');x.fillStyle='#1d2228';x.fillRect(0,0,256,256);x.strokeStyle='#5fd4ff';x.lineWidth=8;x.strokeRect(8,8,240,240);x.drawImage(r.domElement,14,14,228,228);
+      const e=document.createElement('canvas');e.width=e.height=256;const x=e.getContext('2d');x.fillStyle='#1d2228';x.fillRect(0,0,256,256);x.strokeStyle='#5fd4ff';x.lineWidth=8;x.strokeRect(8,8,240,240);if(lueur){const g=x.createRadialGradient(128,120,20,128,120,118);g.addColorStop(0,lueur);g.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=.75;x.fillStyle=g;x.fillRect(12,12,232,232);x.globalAlpha=1}x.drawImage(r.domElement,14,14,228,228);
       r.dispose();if(r.forceContextLoss)r.forceContextLoss();const t=new T.CanvasTexture(e);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t},
     async prep(o,ok){const cs=await Promise.all(this.RES.map(r=>this.tx[r]?null:charge('r-'+r).catch(()=>null)));if(!ok())return null;this.RES.forEach((r,i)=>{if(cs[i])this.tx[r]=this.photo(cs[i])});
       const m=new T.Mesh(new T.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),new T.MeshBasicMaterial({toneMapped:false}));m.position.y=2.03;o.add(m);let j=null;o.traverse(n=>{if(n.name==='JaugeS')j=n});return{m,j}},
@@ -203,14 +205,15 @@ let cat=Math.max(0,CATS.findIndex(c=>c.l.length)),idx=0,ens=false,soir=false,cou
     pose(V,t){const v=1.5;V.tx.offset.x=-(t*v)%1;V.it.forEach((w,i)=>{const haut=i<8,L=haut?6.9:4.9,n=haut?8:5,s=((t*v+(haut?i:(i-8)%5)*L/n+(haut?0:i>12?.8:.35))%L+L)%L,x=s-2.45;if(haut){const e=.25,ha=this.h(x+e),hb=this.h(x-e);w.position.set(x,.778+Math.max(this.h(x),(ha+hb)/2),0);w.rotation.set(0,0,Math.atan((ha-hb)/(2*e)))}else{w.position.set(i>12?2:0,.778,x);w.rotation.set(0,-Math.PI/2,0)}
       w.scale.setScalar(Math.max(.001,Math.min(1,s*4,(L-s)*4)))})}};
   // les huit ressources (28/12) : sept cases de tapis en marche, à la taille qu'elles auront dans le jeu ; derrière, leurs icônes (photos des modèles)
-  const RES8={N:['engrenage','paquet1','paquet2','silice','verre','circuit','aimant','batterie'],L:7,
-    prep(o,ok){const V={it:[],tx:TAPIS.bande('rgba(235,185,70,.75)')};[...o.children].forEach(c=>o.remove(c));const b=new T.Mesh(new T.BoxGeometry(this.L,.02,.76),new T.MeshStandardMaterial({map:V.tx,roughness:.85}));{const u=b.geometry.attributes.uv,p=b.geometry.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i),p.getZ(i)/.76+.5)}
+  const RES8={L:7,LU:{1:'#ff3a1c',2:'#1f7dff'},
+    prep(o,N,ok){const V={N,it:[],ha:[],tx:TAPIS.bande('rgba(235,185,70,.75)')};[...o.children].forEach(c=>o.remove(c));const b=new T.Mesh(new T.BoxGeometry(this.L,.02,.76),new T.MeshStandardMaterial({map:V.tx,roughness:.85}));{const u=b.geometry.attributes.uv,p=b.geometry.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i),p.getZ(i)/.76+.5)}
       b.position.y=.765;b.receiveShadow=true;V.tx.anisotropy=8;o.add(b);
-      Promise.all(['tapis','tapis-pied',...this.N.map(n=>'r-'+n+'-bloc'),'i-silice-bloc'].map(charge)).then(([d,p,...Q])=>{if(!ok())return;const met=(q,x)=>{const c=q.clone(true);c.position.set(x,0,0);o.add(c)};for(let x=-3;x<=3;x++){met(d,x);if(x%2)met(p,x)}
-        this.N.forEach((n,i)=>{const c=Q[i].clone(true),w=new T.Group(),bx=new T.Box3().setFromObject(c),z=bx.getSize(new T.Vector3()),k=(n==='silice'?.66:.46)/Math.max(z.x,z.y,z.z),m0=bx.getCenter(new T.Vector3());c.scale.multiplyScalar(k);c.position.set(-m0.x*k,-bx.min.y*k,-m0.z*k);w.add(c);o.add(w);V.it.push(w);
-          const ic=new T.Sprite(new T.SpriteMaterial({map:STOCK.photo(n==='silice'?Q[8]:Q[i]),toneMapped:false}));ic.scale.set(.78,.78,1);ic.position.set(-3.02+i*.863,1.85,0);o.add(ic)});
+      Promise.all(['tapis','tapis-pied',...N.map(n=>'r-'+n+'-bloc'),'i-silice-bloc'].map(charge)).then(([d,p,...Q])=>{if(!ok())return;const met=(q,x)=>{const c=q.clone(true);c.position.set(x,0,0);o.add(c)};for(let x=-3;x<=3;x++){met(d,x);if(x%2)met(p,x)}
+        N.forEach((n,i)=>{const lu=/^paquet\d[abc]$/.test(n)?this.LU[n[6]]:null,c=Q[i].clone(true),w=new T.Group(),bx=new T.Box3().setFromObject(c),z=bx.getSize(new T.Vector3()),k=(n==='silice'?.66:.46)/Math.max(z.x,z.y,z.z),m0=bx.getCenter(new T.Vector3());c.scale.multiplyScalar(k);c.position.set(-m0.x*k,-bx.min.y*k,-m0.z*k);w.add(c);o.add(w);V.it.push(w);
+          if(lu){const h=new T.Sprite(new T.SpriteMaterial({map:fumTex,color:new T.Color(lu).convertSRGBToLinear(),transparent:true,depthWrite:false,toneMapped:false}));h.position.y=.27;h.userData.i=i;w.add(h);V.ha.push(h)}
+          const ic=new T.Sprite(new T.SpriteMaterial({map:STOCK.photo(n==='silice'?Q[N.length]:Q[i],lu),toneMapped:false}));ic.scale.set(.78,.78,1);ic.position.set((i-(N.length-1)/2)*Math.min(1,6.9/N.length),1.85,0);o.add(ic)});
         courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);O.dist*=.62;O.cd=O.dist;O.min=O.dist*.12;ombres(bb)}).catch(()=>{});return V},
-    pose(V,t){V.tx.offset.x=-(t*.75)%1;const E=this.L/8;V.it.forEach((w,i)=>{const s=((t*.75+(i+.5)*E)%this.L+this.L)%this.L;w.position.set(s-this.L/2,.778,0);w.scale.setScalar(Math.max(.001,Math.min(1,(s-.05)*4,(this.L-.05-s)*4)))})}};
+    pose(V,t){V.tx.offset.x=-(t*.75)%1;const E=this.L/V.N.length;V.ha.forEach(h=>{const k=.5+.5*Math.sin(t*2.2+h.userData.i);h.scale.setScalar(.95+.15*k);h.material.opacity=.62+.25*k});V.it.forEach((w,i)=>{const s=((t*.75+(i+.5)*E)%this.L+this.L)%this.L;w.position.set(s-this.L/2,.778,0);w.scale.setScalar(Math.max(.001,Math.min(1,(s-.05)*4,(this.L-.05-s)*4)))})}};
   // tapis : une ligne de onze cases en S, faite des quatre pièces ; la bande est un seul ruban fermé qui défile, les marchandises suivent l'axe
   const TAPIS={L:[4,Math.PI/4,1,Math.PI/4,4],tot:9+Math.PI/2,
     axe(s){const q=Math.PI/4,L=this.L;let a;if(s<L[0])return[-3.5+s,-1,1,0];s-=L[0];if(s<q){a=s*2;return[.5+.5*Math.sin(a),-.5-.5*Math.cos(a),Math.cos(a),Math.sin(a)]}s-=q;if(s<1)return[1,-.5+s,0,1];s-=1;
@@ -325,7 +328,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     boites.push(new T.Box3().setFromObject(o));
     if(/^(fusionneur|separateur|fusionneur3?-bloc)$/.test(ids[i])&&!ens)ANIM.push(['noeud',o,NOEUD.prep(o,ids[i][0]==='f',()=>tok===jeton,ids[i]==='fusionneur-bloc')]);
     if(ids[i]==='source'&&!ens){const A=SOURCE_ANIM(T,[o],(p,f)=>puff(p,f?.5:.4));o.parent.add(A.g);ANIM.push(['source',o,A])}
-    if(ids[i]==='ressources-bloc'&&!ens)ANIM.push(['res8',o,RES8.prep(o,()=>tok===jeton)]);
+    if(/^(ressources|paquets)-bloc$/.test(ids[i])&&!ens)ANIM.push(['res8',o,RES8.prep(o,ids[i][0]==='p'?['paquet1a','paquet2a','engrenage','paquet1b','paquet2b','circuit','paquet1c','paquet2c']:['engrenage','paquet1','paquet2','silice','verre','circuit','aimant','batterie'],()=>tok===jeton)]);
     if(ids[i]==='passage'&&!ens)ANIM.push(['pont',o,PONT.prep(o,()=>tok===jeton)]);
     if(ids[i]==='tapis'&&!ens)ANIM.push(['tapis',o,TAPIS.prep(o,()=>tok===jeton)]);
     if(/^drone(2?-bloc)?$/.test(ids[i])&&!ens){const V=DRO.prep(o,()=>tok===jeton);ANIM.push(['drone',o,V])}
