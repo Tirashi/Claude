@@ -31,7 +31,7 @@ const Sauve = (() => {
     parId.forEach((j, i) => { const o = i * 12, x = d.getUint8(o), e = x & 7; j.casse = !!(x & 8); j.p.set(d.getInt16(o + 2) / 1000, d.getInt16(o + 4) / 1000, d.getInt16(o + 6) / 1000); j.q.set(d.getInt8(o + 8), d.getInt8(o + 9), d.getInt8(o + 10), d.getInt8(o + 11)).normalize();
       if (e === 2) { const c = casiers[j.s]; c.n++; placer(j); pose(j, c, false, true); j.rebond = 0; } else if (e === 1) { j.etat = 'sac'; j.qui = 0; } else { corps(j, j.p, j.q); placer(j); if (e === 4) eveil.push(j); } });
     mouv.clear(); sac = P.sac.map(i => parId[i]).filter(j => j && j.etat === 'sac'); tenir(parId[P.tenu] && sac.includes(parId[P.tenu]) ? parId[P.tenu] : sac[0]); eveil.forEach(eveille);
-    Quetes.lire(P.hab); Or.lire(P.or); chrono = P.ch; niv = P.niv.slice(); recharge = P.rech.slice(); Object.assign(stats, P.stats); casiers.forEach(etiquette); Sons.niveau(poses / total);
+    Quetes.lire(P.hab); Or.lire(P.or); chrono = P.ch; niv = P.niv.slice(); while (niv.length < 5) niv.push(0); recharge = P.rech.slice(); Object.assign(stats, P.stats); casiers.forEach(etiquette); Sons.niveau(poses / total);
     installer(k, S[0].X0); J.p.set(P.p[0], P.p[1], P.p[2]); J.b.setTranslation(J.p, true); J.yaw = P.p[3]; J.pitch = P.p[4]; cam.position.copy(J.p); S.forEach(D => { D.vuT = 1.4; }); return true;
   }
   function finie() { if (Net.role !== 'invite' && !Net.sansGarde) effacer(cle); const c = cle + (grande ? 4 : 1), avant = carnet.temps[c]; carnet.fins[cle] = (carnet.fins[cle] || 0) + 1; const t = Math.round(chrono); if (!avant || t < avant) carnet.temps[c] = t; ecrire('carnet', carnet); return avant && t < avant; }

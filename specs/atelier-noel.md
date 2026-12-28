@@ -77,6 +77,12 @@ Demandes de l'utilisateur : séparer la tenue, le vrai bonnet du pack à la plac
 - **Commandes** : fenêtre ouverte par le bouton « Commandes » des Paramètres (accueil et pause), liste du clavier et de la souris ou liste des gestes au doigt selon l'appareil. Plus aucune aide permanente à l'écran, ni sur PC ni sur téléphone.
 - **Tutoriel** (`tuto.js`, `Tuto`) : une pièce presque vide, trois jouets, cinq étapes à faire vraiment, étoiles sur ce qu'il faut toucher, « Passer » (Entrée). Il s'ouvre avant la toute première partie solo puis la partie demandée commence ; il ne s'impose pas à qui a déjà rangé des jouets, ni à plusieurs (une ligne indique alors où sont les commandes). Fait ou passé : `atelier.tuto`. Rien de ce qu'on y fait n'est gardé (compteurs remis, partie en cours intacte).
 
+## Session 11 (28/12, v242) : le pouvoir « Flair »
+- Idée de l'utilisateur : « une jauge qui se remplit jusqu'au moment où le chat va faire une bêtise ».
+- **Toujours actif, sans touche ni recharge**, gagné à 15 % des jouets (54 dans la pièce seule, entre l'Aimant et À vos places). Jauge jaune, orange dès 80 %, étiquette rouge « Bêtise ! » pendant qu'il y va. Une caresse la vide. Au-dessus des pouvoirs sur PC, en haut à côté des rayons sur téléphone (cachée tant que le pouvoir n'est pas gagné).
+- **Le chat suit la jauge** : à l'heure dite il laisse ce qu'il faisait (avant, il finissait sa sieste, jusqu'à 45 s de retard). Mesuré sur 10 minutes : départ en moins d'une seconde, jouet poussé 7 à 11 s après. Rythme inchangé (85 à 140 s). Aucun casier possible : « il guette… » jusqu'à une occasion ; au-delà de 97 % de jouets rangés : « il restera sage ».
+- **À plusieurs** : l'hôte envoie la jauge avec la place du chat (8e nombre), `VERSION` 11 ; si l'hôte part, elle reprend où elle en était. Anciennes parties gardées : complétées à la relecture.
+
 ## Session 7 (25/12, v238) : le jouet doré
 Fichier `atelier-noel/or.js`.
 - **Un par partie**, dans les trois modes : il tombe pendant que les jouets se déversent, donc les suivants l'enfouissent. Dans la maison, la pièce est tirée au sort. On tire d'abord parmi ceux qui manquent à la vitrine. De près (moins de 5 m), des éclats montent du tas au-dessus de lui.
