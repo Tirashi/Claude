@@ -275,7 +275,7 @@ function placeZone(x0,y0,x1,y1,free){if(zoneWhy(x0,y0,x1,y1))return null;
   for(let r=y0;r<=y1;r+=12)for(let x=x0+4;x<=x1;x+=6)z.lamps.push([x,r+(r+1<=y1?1.95:1)]);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(R.has(x+','+y)||z.lots.some(l=>x>=l.x&&x<l.x+6&&y>=l.y&&y<l.y+5))continue;if(hash(x*1.7,y*2.3)<.3)z.trees.push([x+.5,y+.5])}
   S.zones.push(z);S.zver++;S.ver++;if(!free)sfx('plan');return z}
-function removeZone(z){for(const l of z.lots)if(l.b){const b=S.b.find(q=>q.id===l.b);if(b)removeB(b,true)}
+function removeZone(z){for(const l of z.lots)if(l.b){const b=parId(l.b);if(b)removeB(b,true)}
   for(let y=z.y;y<z.y+z.h;y++)for(let x=z.x;x<z.x+z.w;x++){const c=cell(x,y);c.zone=null;c.road=false}
   S.zones.splice(S.zones.indexOf(z),1);S.zver++;S.ver++;sfx('rm')}
 const zoneAt=(x,y)=>{const c=cell(x,y);return c&&c.zone?S.zones.find(z=>z.id===c.zone):null};
@@ -408,15 +408,22 @@ const winter=()=>S.season===3;
 const HEAT=[1,.8,2,3.6],FOOD=2.4;// par immeuble et par minute
 
 /* ---------- électricité ---------- */
-function power(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
+// 28/12 : le réseau (liaisons, qui est relié, qui est couvert) n'est refait que si on bâtit, démolit, ou si une source s'arrête ;
+// à chaque pas, on ne refait que l'addition des kW
+let RES_EL={};// v : S.ver, b : S.b, n : nombre de bâtiments, s : sources arrêtées
+function power(){let sig='';for(const b of S.b)if(PROD[b.k]&&!b.staff)sig+=b.id+',';
+  if(RES_EL.v!==S.ver||RES_EL.b!==S.b||RES_EL.n!==S.b.length||RES_EL.s!==sig){reseauEl();RES_EL={v:S.ver,b:S.b,n:S.b.length,s:sig,src:S.b.filter(b=>PROD[b.k]),dem:S.b.filter(b=>!PROD[b.k]&&K[b.k].kw)}}
+  let sup=0,dem=0;for(const b of RES_EL.src)if(b.staff){b.kwP=PROD[b.k](b);sup+=b.kwP}
+  for(const b of RES_EL.dem)if(b.cov&&b.staff)dem+=kwOf(b);
+  S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}
+// un bâtiment par son numéro, sans parcourir toute l'usine
+let PARID={};function parId(id){if(PARID.v!==S.ver||PARID.b!==S.b||PARID.n!==S.b.length){const m=new Map();for(const b of S.b)m.set(b.id,b);PARID={v:S.ver,b:S.b,n:S.b.length,m}}return PARID.m.get(id)}
+function reseauEl(){const nodes=S.b.filter(isNet);const on=new Set(),links=[];
   nodes.filter(b=>PROD[b.k]&&b.staff).forEach(b=>on.add(b));
   for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=ctr(nodes[i]),c=ctr(nodes[j]);if(Math.hypot(a.x-c.x,a.y-c.y)<=netLink(nodes[i],nodes[j]))links.push([nodes[i],nodes[j]])}
   let ch=true;while(ch){ch=false;for(const[a,b]of links){if(on.has(a)!==on.has(b)){on.add(a);on.add(b);ch=true}}}
-  S.links=links;S.nodes=nodes;S.on=on;let sup=0,dem=0;
-  for(const b of S.b){if(PROD[b.k]){b.cov=true;if(b.staff){b.kwP=PROD[b.k](b);sup+=b.kwP}continue}
-    const kw=kwOf(b);if(!kw){b.cov=true;continue}
-    b.cov=nodes.some(n=>{if(!on.has(n))return false;const c=ctr(n);return footDist(b,c.x,c.y)<=PW[n.k].cov});if(b.cov&&b.staff)dem+=kw}
-  S.pw={sup,dem,r:dem?Math.min(1,sup/dem):1,load:sup?Math.min(1,dem/sup):0}}
+  S.links=links;S.nodes=nodes;S.on=on;const L=[...on].map(n=>[ctr(n),PW[n.k].cov]);
+  for(const b of S.b)b.cov=PROD[b.k]||!K[b.k].kw?true:L.some(([c,r])=>footDist(b,c.x,c.y)<=r)}
 
 /* ---------- livraisons et navire ---------- */
 const DOCK=PORTX+11;// le navire s'amarre au milieu du terminal

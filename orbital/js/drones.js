@@ -38,7 +38,7 @@ if(window.FUSEE){
     if(t.res&&t.res!==it||t.n>=TL.cap)return false;t.res=it;t.n++;if(t.ra)cnt(t.ra,it);return true})(accept);
   removeB=(f=>function(b,q){const tour=b&&b.k==='tour'&&S.b.includes(b),res=tour&&b.res,n=tour?b.n||0:0;const r=f(b,q);
     if(tour&&!S.b.includes(b)){if(res&&n)S.st[res]=(S.st[res]||0)+n;
-      S.tv=S.tv.filter(v=>{if(v.h===b.id){if(v.load&&v.r)S.st[v.r]=(S.st[v.r]||0)+v.load;const o=S.b.find(x=>x.id===v.src);if(o&&v.st==='aller')o.resv=Math.max(0,(o.resv||0)-v.take);return false}return true});
+      S.tv=S.tv.filter(v=>{if(v.h===b.id){if(v.load&&v.r)S.st[v.r]=(S.st[v.r]||0)+v.load;const o=parId(v.src);if(o&&v.st==='aller')o.resv=Math.max(0,(o.resv||0)-v.take);return false}return true});
       for(const v of S.tv)if(v.src===b.id&&v.st!=='retour'){v.st='retour';v.take=0}}return r})(removeB);
   // les bras d'amarrage (17/12) : le vaisseau-cargo s'accroche par le dos sous un bras, sur un côté du haut de la tour
   // (modèle Blender : pince à z = ±1,5, son bas à 4,26 ; la pince du cargo est à 0,71 au-dessus de son origine)
@@ -63,7 +63,7 @@ if(window.FUSEE){
       while(vols(b).length<TL.n){const i=vols(b).length,p=tPad(b,i);S.tv.push({id:++S.nid,h:b.id,pad:i,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',load:0,r:null,take:0})}
       if(b.mode==='demande'&&b.res&&b.n>0&&push(b,b.res))b.n--;
       b.work=b.mode==='demande'?vols(b).some(v=>v.st!=='dock'):b.n>0}
-    for(const v of S.tv){const h=S.b.find(b=>b.id===v.h);if(!h)continue;const hp=tPad(h,v.pad);if(v.st==='retour'){if(v.app!==h.id)v.app=0;if(v.vise!==h.id)v.vise=0;if(v.att!==h.id)v.att=0}
+    for(const v of S.tv){const h=parId(v.h);if(!h)continue;const hp=tPad(h,v.pad);if(v.st==='retour'){if(v.app!==h.id)v.app=0;if(v.vise!==h.id)v.vise=0;if(v.att!==h.id)v.att=0}
       const voler=(p,arr,yf)=>{const dx=p.x-v.x,dz=p.z-v.z,L=Math.hypot(dx,dz),s=TL.v*dt;v.y+=((L<3?p.y:Math.max(TL.alt,p.y))-v.y)*Math.min(1,dt*(L<3?3:1.6));
         const ya=yf!==undefined?yf:L>.3?Math.atan2(dz,dx):v.yaw;v.yaw+=wrapA(ya-v.yaw)*Math.min(1,dt*5);
         if(L<=s){v.x=p.x;v.z=p.z;if(Math.abs(v.y-p.y)<.15){v.y=p.y;arr()}}else{const k=Math.min(1,(v.y-p.y)/2+.35);v.x+=dx/L*s*k;v.z+=dz/L*s*k}};
@@ -84,8 +84,8 @@ if(window.FUSEE){
         for(const o of S.b){if(o.k!=='tour'||o===h||o.mode!=='offre'||o.res!==h.res)continue;const dispo=(o.n||0)-(o.resv||0);if(dispo<1)continue;const oc=ctr(o);
           const sc=Math.min(dispo,TL.lot)*10-Math.hypot(oc.x-hc.x,oc.y-hc.y)*.05;if(sc>bs){bs=sc;best=o}}
         if(!best)continue;v.take=Math.min(TL.lot,veut,(best.n||0)-(best.resv||0));best.resv=(best.resv||0)+v.take;v.src=best.id;v.st='aller';v.r=h.res;v.pq=v.pad;partir(h);continue}
-      if(v.st==='aller'){const o=S.b.find(b=>b.id===v.src);if(!o||o.res!==v.r){v.st='retour';v.take=0;continue}amarrer(o,()=>{v.st='charge';v.t=TL.charge});continue}
-      if(v.st==='charge'){const o=S.b.find(b=>b.id===v.src);if(!o){v.st='retour';v.take=0;continue}v.t-=dt;const e=elv(o,quai(v,o));if(v.t>0||e.h<EH-.02||!e.c)continue;
+      if(v.st==='aller'){const o=parId(v.src);if(!o||o.res!==v.r){v.st='retour';v.take=0;continue}amarrer(o,()=>{v.st='charge';v.t=TL.charge});continue}
+      if(v.st==='charge'){const o=parId(v.src);if(!o){v.st='retour';v.take=0;continue}v.t-=dt;const e=elv(o,quai(v,o));if(v.t>0||e.h<EH-.02||!e.c)continue;
         e.c=0;const n=Math.min(v.take,o.n||0);o.n-=n;o.resv=Math.max(0,(o.resv||0)-v.take);v.load=n;v.take=0;v.st='retour';partir(o);continue}
       if(v.st==='retour')amarrer(h,()=>{if(v.load){v.st='depose';v.t=.15}else v.st='dock'});
       else if(v.st==='depose'){v.x=hp.x;v.y=hp.y;v.z=hp.z;v.yaw=hp.yaw;v.t-=dt;const e=elv(h,v.pad);if(v.t>0||e.h<EH-.14||e.c)continue;e.c=1;e.r=v.r;{if(h.res===v.r&&h.mode==='demande'){h.n+=v.load;S.ev.push({r:v.r,id:h.id})}else S.st[v.r]=(S.st[v.r]||0)+v.load}v.load=0;v.st='dock'}}}
@@ -98,7 +98,7 @@ if(window.FUSEE){
   cdStep=(f=>function(dt){
     for(const b of S.b)if(b.k==='depot'&&b.drn&&(b.niv||1)>=2){let n=S.cd.filter(d=>d.h===b.id).length;
       while(n<H2.n){const p=padPos(b,n);S.cd.push({id:++S.nid,h:b.id,pad:n,x:p.x,y:p.y,z:p.z,yaw:-b.d*Math.PI/2,st:'dock',task:[],ti:0});n++}}
-    for(const d of S.cd){const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);
+    for(const d of S.cd){const h=parId(d.h);if(!h)continue;const hc=ctr(h);
       if(d.st==='dock'){d.idle=(d.idle||0)+dt;if(!d.iw)d.iw=alea(RONDE.att);
         if(d.idle>d.iw&&!S.atk){d.st='ronde';d.rt=alea(RONDE.duree);d.rr=alea(RONDE.r);d.alt=alea(RONDE.alt);d.sens=Math.random()<.5?-1:1;d.ra=Math.atan2(d.z-hc.y,d.x-hc.x);d.iw=0;d.idle=0}continue}
       d.idle=0;if(d.st!=='ronde')continue;
@@ -161,7 +161,7 @@ if(window.FUSEE){
             q.box={set visible(x){if(q.ct)q.ct.visible=x}};q.box.material={color:{set:c=>q.mats.forEach(m=>m.color.set(c).convertSRGBToLinear())}};return q}
           const q=FZHOOK.mkCD();q.g.scale.setScalar(.72);q.beam.visible=false;
           q.box=new T.Mesh(new T.BoxGeometry(.62,.46,.62),new T.MeshStandardMaterial({color:0xc4823e,roughness:.7}));q.box.position.y=-.55;q.g.add(q.box);return q})());i++;
-        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge'&&v.st!=='depose';if(v.st==='dock'){const h=S.b.find(b=>b.id===v.h);if(h&&(h.mode!=='demande'||occupe(h,v.pad,v)))p.g.visible=false}/* une tour en offre laisse ses bras libres aux visiteurs */p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?(p.cargo?-.06:-.15):0;
+        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge'&&v.st!=='depose';if(v.st==='dock'){const h=parId(v.h);if(h&&(h.mode!=='demande'||occupe(h,v.pad,v)))p.g.visible=false}/* une tour en offre laisse ses bras libres aux visiteurs */p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?(p.cargo?-.06:-.15):0;
         p.R.forEach((r,k)=>r.rotation.y=v.st==='dock'?k:t*45+k);if(p.cr)p.cr.visible=false;p.box.visible=!!v.load;
         if(v.load&&p.boxR!==v.r){p.boxR=v.r;p.box.material.color.set(teinte(v.r))}}
       for(;i<this.tvP.length;i++)this.tvP[i].g.visible=false;

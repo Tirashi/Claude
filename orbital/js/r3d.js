@@ -904,7 +904,7 @@ function R3D(){
   const bxOf=b=>{const o=BR.get(b.id);if(o&&o.box)return o.box;return null};
 
   /* ---- boucle de rendu ---- */
-  const dmy=new T.Object3D(),FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere(),FV=new T.Vector3();let beltK='',fc=0,mapv=-1,tierV=-1,zv=-1,linkKey='',stuckV=-1,stuckT=0,tutoN=-1;
+  const dmy=new T.Object3D(),FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere(),FV=new T.Vector3();let beltK='',fc=0,mapv=-1,tierV=-1,zv=-1,linkKey='',lkL=null,lkS='',stuckV=-1,stuckT=0,tutoN=-1;
   function draw(dt,t){
     if(S.mapv!==mapv){mapv=S.mapv;buildGrid();if(S.col)paintBase();terrTex.needsUpdate=true}
     if(S.ver!==bVer){bVer=S.ver;syncBuildings();buildBelts();buildRocks();stuckV=S.stuckV}
@@ -913,7 +913,7 @@ function R3D(){
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
-    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on)+':'+!!(window.B3D&&B3D.sc&&B3D.sc.poteau);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
+    if(S.links!==lkL){lkL=S.links;lkS=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')}const lk=lkS+':'+BR.size+':'+(window.B3D&&B3D.on)+':'+!!(window.B3D&&B3D.sc&&B3D.sc.poteau);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
     updCam();
     snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});
@@ -950,7 +950,7 @@ function R3D(){
     for(const p of PUFFS)if(p.a>0){const e=p.e;p.a-=dt/e.life;const age=1-p.a,sz=e.s0+(e.s1-e.s0)*Math.sqrt(age);p.s.scale.set(sz,sz,1);p.s.position.y+=dt*e.vy*(1-age*.6);p.s.position.x+=dt*p.vx;
       p.s.material.opacity=Math.max(0,Math.min(age*5,1)*(1-age))*.75;const dk=e.dark||0;if(dk)p.s.material.color.setScalar(1-dk*(1-age*.5));if(p.a<=0)p.s.visible=false}
     // icônes « +1 » quand une marchandise entre à l'entrepôt, au port ou au magasin
-    const now=performance.now();for(const ev of S.ev){const lt=lastFloat.get(ev.id)||0;if(now-lt<280)continue;lastFloat.set(ev.id,now);const b=S.b.find(q=>q.id===ev.id);const f=FLOATS.find(f=>f.a<=0);if(!b||!f)continue;
+    const now=performance.now();for(const ev of S.ev){const lt=lastFloat.get(ev.id)||0;if(now-lt<280)continue;lastFloat.set(ev.id,now);const b=parId(ev.id);const f=FLOATS.find(f=>f.a<=0);if(!b||!f)continue;
       const c=ctr(b);f.a=1;f.s.visible=true;f.s.material.map=resT(ev.r);f.s.material.needsUpdate=true;f.x=c.x+(Math.random()-.5)*b.fw*.5;f.z=c.y+(Math.random()-.5)*b.fh*.5;f.y0=b.k==='port'?6:b.k==='depot'?6.5:4}
     S.ev.length=0;
     for(const f of FLOATS)if(f.a>0){f.a-=dt/1.3;const age=1-f.a,k=Math.min(2.2,cam.dist*.014);f.s.position.set(f.x,f.y0+age*3,f.z);f.s.scale.set(k,k,1);f.s.material.opacity=Math.min(1,f.a*2.5);if(f.a<=0)f.s.visible=false}
@@ -1002,11 +1002,11 @@ function R3D(){
     if(HK&&HK.draw)HK.draw(dt,t,{burst,vapeur,cam,camera});
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
     // les pièces mobiles de tous les bâtiments à l'écran (avec une marge, pour l'ombre de ceux qui sont juste à côté), puis les sprites
-    LOTS.debut();for(const o of BR.values()){if(!o.L)continue;const c=ctr(o.b);FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+17;if(!LOIN.has(o.b.k)&&!FR.intersectsSphere(FS))continue;
-      if(o.anim?!o.gel||!o.maj:!o.maj||(fc+o.b.id)%8===0){o.maj=true;o.g.updateMatrixWorld(true)}LOTS.ajoute(o)}LOTS.fin();
+    LOTS.debut();for(const o of BR.values()){if(!o.L)continue;const c=ctr(o.b);FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+17;if(!LOIN.has(o.b.k)&&!FR.intersectsSphere(FS)){o.g.visible=false;continue}
+      if(o.anim?!o.gel||!o.maj:!o.maj||(fc+o.b.id)%8===0){o.maj=true;o.reste=LOTS.maj(o.g,false)}o.g.visible=o.reste;LOTS.ajoute(o)}LOTS.fin();
     for(const k in BI)BI[k].visible=BI[k].count>0;for(const k in IT)IT[k].visible=IT[k].count>0;for(const k in ITL)ITL[k].visible=ITL[k].count>0;
     camera.updateMatrixWorld();LOTS.sprites(camera);
-    ren.render(scene,camera)}
+    LOTS.rendu=true;try{ren.render(scene,camera)}finally{LOTS.rendu=false}}
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (passage entre modèles Blender et écrits en code, pour déboguer)
   function refaire(b){const o=BR.get(b.id);if(!o)return;uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}

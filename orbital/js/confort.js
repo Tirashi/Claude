@@ -205,7 +205,7 @@ body:not([data-v="p"]) #tools #clip{display:none!important}/* 16/12 : caché d'e
       draw(dt,t,o){if(base3.draw)base3.draw(dt,t,o);n++;const now=performance.now();if(now-t0>1000){fps=Math.round(n*1000/(now-t0));n=0;t0=now;bt.querySelector('.kk').textContent=fps+' i/s';
           // résolution automatique (15/12, la carte graphique limite) : sous 28 i/s, la finesse baisse par pas jusqu'aux deux tiers du réglage ;
           // au-dessus de 45 i/s, elle remonte. Changée au plus une fois par seconde, sans toucher au reste du réglage
-          const pr=Math.min(devicePixelRatio||1,Q[qi][2]),lo=pr*.67;let v=prD;if(window.AH_FIXE)v=pr;else if(fps<28&&prD>lo+.01)v=Math.max(lo,prD-.1);else if(fps>45&&prD<pr-.01)v=Math.min(pr,prD+.1);
+          const pr=Math.min(devicePixelRatio||1,Q[qi][2]),lo=pr*.67;let v=prD;if(window.AH_FIXE)v=pr;else if(fps<28&&prD>lo+.01&&CF.mes&&CF.mes.fr-CF.mes.sim-CF.mes.dr>8)v=Math.max(lo,prD-.1);else if(fps>45&&prD<pr-.01)v=Math.min(pr,prD+.1);
           if(v!==prD&&R){prD=v;window.AH_PRD=v;R.ren.setPixelRatio(v);R.ren.setSize(innerWidth,innerHeight)}}
 }})}
 }

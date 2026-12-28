@@ -7,7 +7,18 @@
      dessinés ensemble, un dessin par image et par réglage, du plus loin au plus proche.
    À charger AVANT r3d.js. */
 const LOTS={T:null,sc:null,monde:null,P:new Map(),FEU:new Map(),SP:[],G:new Map(),im:0,
-  init(T,sc,monde){this.T=T;this.sc=sc;this.monde=monde},
+  init(T,sc,monde){this.T=T;this.sc=sc;this.monde=monde;
+    // pendant le dessin, les positions de la scène sont tenues par suivre() (Three.js r128 refait toujours tout) ; ailleurs, comme d'habitude
+    const f=T.Object3D.prototype.updateMatrixWorld;sc.updateMatrixWorld=function(force){if(LOTS.rendu)LOTS.suivre(this,false);else f.call(this,force)}},
+  rendu:false,
+  // n a-t-il bougé depuis la dernière fois ? refait sa matrice si oui
+  bouge(n){if(!n.matrixAutoUpdate)return true;const p=n.position,q=n.quaternion,s=n.scale,c=n._ma;
+    if(c&&n._par===n.parent&&!n.matrixWorldNeedsUpdate&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q.x&&c[4]===q.y&&c[5]===q.z&&c[6]===q.w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z)return false;
+    n._par=n.parent;const d=c||(n._ma=new Float64Array(10));d[0]=p.x;d[1]=p.y;d[2]=p.z;d[3]=q.x;d[4]=q.y;d[5]=q.z;d[6]=q.w;d[7]=s.x;d[8]=s.y;d[9]=s.z;n.updateMatrix();return true},
+  monde1(n){if(n.parent)n.matrixWorld.multiplyMatrices(n.parent.matrixWorld,n.matrix);else n.matrixWorld.copy(n.matrix);n.matrixWorldNeedsUpdate=false},
+  // toute la scène, sauf les bâtiments mis en commun (maj s'en charge) et ce qui est masqué (rattrapé quand il reparaît)
+  suivre(n,sale){if(n._lot)return;if(!n.visible){if(sale)n._retard=true;return}if(n._retard){n._retard=false;sale=true}
+    if(n.isCamera){n.updateMatrixWorld(true);return}if(this.bouge(n))sale=true;if(sale)this.monde1(n);const C=n.children;for(let i=0;i<C.length;i++)this.suivre(C[i],sale)},
   // ---- pièces des bâtiments ----
   SEULS:new Set(['site','port']),// uniques sur la carte : rien à partager
   pieces(o){const T=this.T;if(this.SEULS.has(o.b.k))return;const L=[],dansIG=new Set(),reste=[];
@@ -16,8 +27,12 @@ const LOTS={T:null,sc:null,monde:null,P:new Map(),FEU:new Map(),SP:[],G:new Map(
     o.g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||dansIG.has(m)||m.userData.solo||Array.isArray(m.material)||!m.material||m.material.transparent||m.renderOrder||m.layers.mask!==1||
       Object.prototype.hasOwnProperty.call(m,'onBeforeRender')||m.matrixWorld.determinant()<0)return;m.layers.set(31);L.push(m)});
     o.L=L.map(m=>({m,ma:null,ei:-1,q:null}));
-    // les matrices d'un bâtiment ne sont recalculées que par poser(), quand il est à l'écran et que son animation a tourné
-    const f=T.Object3D.prototype.updateMatrixWorld;o.g.updateMatrixWorld=function(force){if(force)f.call(this,true)}},
+    o.g._lot=true},// ses positions ne sont plus tenues que par maj(), quand il est à l'écran et que son animation a tourné
+  // les matrices d'un bâtiment, sans refaire celles des pièces qui n'ont pas bougé depuis la dernière fois ; rend vrai s'il reste
+  // dedans quelque chose à dessiner à part (verre, pastille, lumière) : sinon le bâtiment est masqué, le moteur ne le parcourt plus
+  maj(n,sale){let reste=(n.isMesh||n.isSprite||n.isLine||n.isPoints||n.isLight)&&(n.layers.mask&1)!==0;
+    if(this.bouge(n))sale=true;if(sale)this.monde1(n);
+    const C=n.children;for(let i=0;i<C.length;i++)if(this.maj(C[i],sale))reste=true;return reste},
   lot(m,ma){const k=m.geometry.uuid+ma.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':'');let q=this.P.get(k);if(!q){q={g:m.geometry,ma,cs:m.castShadow,rs:m.receiveShadow,n:0,cap:0,im:null,vu:0};this.P.set(k,q)}return q},
   // lampes qui clignotent : chaque bâtiment a sa matière, mais seulement quelques niveaux de lumière ; une matière partagée par niveau
   feu(m){const b=m.userData.mb,ma=m.material,v=Math.round(ma.emissiveIntensity*20)/20,k=b.uuid+'|'+ma.color.getHex()+'|'+ma.emissive.getHex()+'|'+v;let f=this.FEU.get(k);

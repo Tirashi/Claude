@@ -100,12 +100,14 @@ function fuseeStep(dt){if(!S.gh)return;
   defStep(dt);siteStep(dt)}
 
 /* ---- drones de construction : un plan (ou une file de tapis) à la fois, puis les réparations quand la zone est sûre ---- */
+let ABIM={};// les bâtiments abîmés, relevés une fois par pas pour tous les drones
+function abimes(){if(ABIM.t!==S.time||ABIM.b!==S.b)ABIM={t:S.time,b:S.b,L:S.b.filter(b=>b.hp!==undefined&&b.hp<hpMax(b))};return ABIM.L}
 function nextTask(d,hc){let best=null,bd=1e9;
   for(const g of S.gh){if(g.st!=='att')continue;const gx=g.x+g.fw/2,gz=g.y+g.fh/2;if(Math.hypot(gx-hc.x,gz-hc.y)>DRN.range+.5)continue;const L=Math.hypot(gx-d.x,gz-d.z);if(L<bd){bd=L;best=g}}
   if(best){const L=[best];best.st='as';
     if(fzPetit(best.k)){let cur=best;while(L.length<16){let nb=null,nd=5.5;for(const g of S.gh){if(g.st!=='att'||!fzPetit(g.k))continue;const q=Math.hypot(g.x-cur.x,g.y-cur.y);if(q<nd&&Math.hypot(g.x+.5-hc.x,g.y+.5-hc.y)<=DRN.range+.5){nd=q;nb=g}}if(!nb)break;nb.st='as';L.push(nb);cur=nb}}
     return L}
-  let rb=null;bd=1e9;for(const b of S.b){if(b.hp===undefined||b.hp>=hpMax(b)||b.rep)continue;const c=ctr(b);if(Math.hypot(c.x-hc.x,c.y-hc.y)>DRN.range||fzDanger(c.x,c.y))continue;const L=Math.hypot(c.x-d.x,c.y-d.z);if(L<bd){bd=L;rb=b}}
+  let rb=null;bd=1e9;for(const b of abimes()){if(!S.b.includes(b)||b.hp===undefined||b.hp>=hpMax(b)||b.rep)continue;const c=ctr(b);if(Math.hypot(c.x-hc.x,c.y-hc.y)>DRN.range||fzDanger(c.x,c.y))continue;const L=Math.hypot(c.x-d.x,c.y-d.z);if(L<bd){bd=L;rb=b}}
   if(rb){rb.rep=d.id;return[{rep:1,b:rb}]}
   // abattre : les cases marquées les plus proches, par lots voisins
   let ab=null;bd=1e9;for(const a of S.ab){if(a.st!=='att'||Math.hypot(a.x+.5-hc.x,a.y+.5-hc.y)>DRN.range+.5)continue;const L=Math.hypot(a.x+.5-d.x,a.y+.5-d.z);if(L<bd){bd=L;ab=a}}
@@ -118,7 +120,7 @@ const buildT=g=>fzPetit(g.k)?DRN.belt:clamp(.5+.04*g.fw*g.fh,.6,2.6);
 const auDessus=(d,h,hc)=>Math.max(Math.abs(d.x-hc.x),Math.abs(d.z-hc.y))>3.4||d.y>((h.niv||1)>=2?5.2:3.7);
 function cdStep(dt){
   for(const d of S.cd){if(d.st==='ronde')continue;// au repos, en l'air (drones.js)
-    const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
+    const h=parId(d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
     const suite=()=>{d.ti++;if(d.ti<d.task.length){d.st='go';return}if(d.load){d.task=[];d.st='back';return}const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}else{d.task=[];d.st='back'}};
     if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go';h.mv=(h.mv||0)+1}continue}
     if(d.st==='back'){const p=padPos(h,d.pad),dx=p.x-d.x,dz=p.z-d.z,L=Math.hypot(dx,dz),v=DRN.v*dt;d.y+=((L<2.5?p.y:DRN.alt)-d.y)*Math.min(1,dt*3);
@@ -189,7 +191,7 @@ function sabStep(dt){
     if(r.st==='fuite'){r.z+=SABK.v*dt;r.ph+=dt*SABK.v*3.2;r.yaw=Math.PI/2;if(r.z>r.lz+5){r.st='parti';if(S.atk)S.atk.fuite++}continue}
     // 15/12 : leur mission est de faire tomber la signature ; une fois tombée sous le but, ils retournent à la barge
     if(S.atk&&S.atk.sigBut&&S.sig<=S.atk.sigBut&&r.st!=='retraite'){r.st='retraite';r.tgt=null;if(!S.atk.repli){S.atk.repli=1;toast('La signature est tombée : les robots ont rempli leur mission et retournent vers la mer.','warn')}continue}
-    let b=r.tgt&&S.b.find(q=>q.id===r.tgt);
+    let b=r.tgt&&parId(r.tgt);
     if(!b||b.broken){b=fzCible(r);if(!b){r.st='retraite';r.tgt=null;continue}r.tgt=b.id;r.st='marche'}
     if(r.st==='attaque'){if(footDist(b,r.x,r.z)>1.9){r.st='marche';continue}if(b.hp===undefined)b.hp=hpMax(b);b.hp-=SABK.dps*dt;r.cut=1;r.ph+=dt*2;
       const c=ctr(b),ya=Math.atan2(c.y-r.z,c.x-r.x);r.yaw+=((ya-r.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);
