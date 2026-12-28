@@ -580,3 +580,6 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 
 ## 28/12 — La taverne : maquette des menus
 - Trois directions pour les menus et les réserves restantes ([maquette](https://claude.ai/artifact/43r4qe65eDqfsCcr3spXqk)) : A « garde-manger » choisie et programmée (v244, [détail](taverne.md)).
+
+## 28/12 — Les trois âges : vitrine des modèles
+- Idée de RTS façon *Age of Empires* ramenée à trois âges ; inventaire 3D par âge et critique ([cdc](ages.md)). Leçon : Ultimate Fantasy RTS, déjà dans une maquette de 2026-10, contient deux âges complets ; fouiller aussi les anciennes maquettes.

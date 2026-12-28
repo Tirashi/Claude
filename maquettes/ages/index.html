@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrine des trois âges</title>
+<meta name="claude:search" content="Vitrine 3D des modèles disponibles pour un jeu de stratégie en temps réel façon Age of Empires : bâtiments, remparts, soldats animés, engins et bateaux, rangés par âge (bois, châteaux, poudre), à la même échelle, avec une critique de ce qui est faisable. On choisit un âge, on tourne la vue et on touche un modèle pour l'agrandir.">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14201a);--ink:light-dark(#17211b,#eef3ea);--doux:light-dark(#526057,#a9b8ab);--case:light-dark(#dfe9cf,#22352a);--rouge:light-dark(#b01f2e,#ff8a8f);--trait:light-dark(#c9d5bd,#33483a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}header{padding-block:18px 12px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:800}h2{font-size:30px;line-height:1.1;margin:44px 0 8px;font-weight:800}h3{font-size:21px;margin:28px 0 10px}p{max-width:68ch;margin:8px 0}
+nav{display:flex;gap:6px}button{font:inherit;color:inherit;cursor:pointer}nav button{min-height:46px;padding:0 18px;border:0;border-radius:6px;background:var(--case);font-weight:700}nav button[aria-pressed=true]{background:var(--rouge);color:light-dark(#fff,#14201a)}
+button:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+#scene{position:relative;height:min(64vh,620px);background:#a9d3e6;overflow:hidden}#scene canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#noms span{position:absolute;left:0;top:0;padding:1px 7px;border-radius:4px;background:#17211bcc;color:#fff;font-size:14px;white-space:nowrap;pointer-events:none}#noms .f{background:#fff;color:#17211b;font-weight:800;font-size:16px}
+#att{position:absolute;inset:0;display:grid;place-content:center;color:#17211b;font-weight:700;font-size:19px}#aide{position:absolute;right:10px;bottom:8px;color:#17211b;font-size:14px;background:#ffffffb8;border-radius:4px;padding:2px 8px}
+#tout{position:absolute;left:10px;bottom:8px;min-height:44px;border:0;border-radius:6px;padding:0 14px;background:#fff;color:#17211b;font-weight:700}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}.g button,.g div.v{border:0;border-radius:6px;background:var(--case);padding:0 0 8px;text-align:left;line-height:1.2;overflow:hidden;font-size:15px;display:block;width:100%}
+.g img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.g b,.g i,.g small{display:block;padding:0 9px;font-style:normal}.g small{color:var(--doux);font-size:13px}.g i{color:var(--rouge);font-size:13px;font-weight:700;margin-top:3px}.g div.v{background:none;outline:2px dashed var(--trait);outline-offset:-2px;padding-top:12px;min-height:100px}
+table{border-collapse:collapse;width:100%;margin:12px 0}td,th{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--trait);vertical-align:top}th:first-child{width:9em}td:nth-child(2){font-weight:800;width:8em}.n{color:var(--rouge)}
+.d{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:4px 44px}li{margin:6px 0}ul{padding-left:20px}footer{margin:44px 0 30px;color:var(--doux);font-size:15px}a{color:inherit}
+@media(max-width:600px){#aide{display:none}tr{display:grid;padding:8px 0;border-bottom:1px solid var(--trait)}td,th{border:0;padding:1px 0}thead{display:none}}
+</style></head><body>
+<header><h1>Vitrine des trois âges</h1><nav id="ages"></nav></header>
+<div id="scene"><canvas id="c"></canvas><div id="noms"></div><div id="att">Chargement des modèles…</div><button id="tout">Tout voir</button><span id="aide">Glisser : tourner · Molette ou pincer : zoom</span></div>
+<main><div id="liste"></div>
+<section><h2>Faisable à trois âges, si on accepte un jeu cartoon</h2>
+<p>Les bâtiments et les deux premières armées tiennent la route. La cavalerie, la marine et l’armée de la Poudre sont trop maigres pour un jeu qui voudrait s’appuyer dessus. Les époques suivantes (guerres mondiales, moderne) sont à écarter.</p>
+<table><thead><tr><th>Sujet</th><th>Avis</th><th>Pourquoi</th></tr></thead><tbody>
+<tr><td>Changer d’âge</td><td>Oui, le point fort</td><td>Bois brun, puis pierre à toits rouges, puis grosses tours grises : on reconnaît l’âge de loin. Quaternius a trois niveaux pour la plupart des bâtiments, avec les murs assortis.</td></tr>
+<tr><td>Armées du Bois et des Châteaux</td><td>Oui</td><td>Treize unités différentes à pied, civils compris. Elles partagent le même squelette, donc les mêmes animations de marche, de coup et de tir.</td></tr>
+<tr><td>Mélange des packs</td><td>Oui, à trier</td><td>Quaternius et KayKit vont bien ensemble. Les remparts orange et mauve de Kenney jurent : on a mieux ailleurs, autant s’en passer. Ses engins et ses navires passent, avec un bois à foncer.</td></tr>
+<tr><td>Couleurs des camps</td><td>Oui, avec du travail</td><td>Les toits se recolorent facilement. Les soldats n’existent qu’en une seule couleur : le fusilier bleu prouve qu’on peut les teinter, mais il faut régler chaque personnage.</td></tr>
+<tr><td>Engins de siège</td><td>Oui</td><td>Catapultes, trébuchet et bélier ont un bras ou un tronc séparé, donc animables par le code. Aucune animation n’est fournie.</td></tr>
+<tr><td>Armée de la Poudre</td><td class="n">Tout juste</td><td>Un seul vrai soldat, décliné. Le milicien et le tirailleur dépannent. Le sapeur et le tireur camouflé sont hors époque.</td></tr>
+<tr><td>Architecture de la Poudre</td><td class="n">Tout juste</td><td>C’est un bourg médiéval plus riche. Seuls la tour à canon et les canons disent « poudre ».</td></tr>
+<tr><td>Cavalerie</td><td class="n">Pas en l’état</td><td>Le cavalier est un collage : pas de selle, jambes dans le cheval, aucun coup donné à cheval. Le cheval, réaliste et anguleux, détonne avec le cavalier.</td></tr>
+<tr><td>Combat naval</td><td class="n">Non</td><td>Aucun navire de guerre au Bois, un seul aux Châteaux, puis quatre silhouettes presque identiques. Assez pour du transport et de la pêche.</td></tr>
+<tr><td>Ton historique sérieux</td><td class="n">Non</td><td>Grosses têtes, casque d’ours, soldat de plomb : on est plus près d’un jeu de figurines que d’<i>Age of Empires</i>.</td></tr></tbody></table>
+<div class="d"><div><h3>Ce que je garderais</h3><ul><li>Quaternius pour les bâtiments et les murs des deux premiers âges.</li><li>KayKit pour tous les personnages et pour la ville du troisième âge.</li><li>Kenney seulement pour les engins, les barques et les grands navires, repeints.</li><li>Un ton assumé de figurines : le soldat de plomb devient alors un atout.</li></ul></div>
+<div><h3>Ce que je couperais ou ferais à la main</h3><ul><li>Pas de combat naval dans la première version.</li><li>Pas de cavalerie, ou un vrai cheval cartoon avec une pose de cavalier, faits dans Blender.</li><li>Deux ou trois chapeaux et vestes pour étoffer l’armée de la Poudre.</li><li>À mesurer avant de promettre de grandes batailles : un soldat compte 5 000 à 9 000 triangles, il faudra des versions allégées.</li></ul></div></div></section>
+<footer>Modèles CC0 : <a href="https://kaylousberg.itch.io/kaykit-complete">The Complete KayKit</a> (Kay Lousberg), <a href="https://quaternius.com/packs/ultimatefantasyrts.html">Ultimate Fantasy RTS</a> et <a href="https://quaternius.itch.io/lowpoly-animated-animals">LowPoly Animated Animals</a> (Quaternius), <a href="https://opengameart.org/content/pirate-kit">Pirate Kit</a>, <a href="https://opengameart.org/content/castle-kit">Castle Kit</a> et <a href="https://opengameart.org/content/watercraft-kit">Watercraft Kit</a> (Kenney). Pour les bâtiments Quaternius, le chiffre est le niveau : le pack en a trois, le deuxième n’est pas montré.</footer></main>
+<script type="module" src="vitrine.js"></script></body></html>
