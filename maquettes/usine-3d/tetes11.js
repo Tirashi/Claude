@@ -1,15 +1,17 @@
 'use strict';
-/* tetes11.js : deux stations spatiales possibles en haut de l'ascenseur (maquette du 28/12). Repère : y = 0 au sommet du mât, large de 3,6 cases ; tout ce qui descend
+/* tetes11.js : la station spatiale en haut de l'ascenseur. « lisse » est celle du jeu ; « modules » reste pour la maquette du 28/12 (usine-3d-tour.html). Repère : y = 0 au sommet du mât, large de 3,6 cases ; tout ce qui descend
    le long du mât a un y négatif. Chaque tête rend un groupe ; userData.vie(dt) l'anime. Ce qui ne bouge pas est fondu en un dessin par couleur. */
 const TETES={};
-for(const k of ['craft_cargoA','craft_speederA'])if(!LISTE.sk.includes(k))LISTE.sk.push(k);
+LISTE.sk.push('craft_speederA');
 {
 const TAU=Math.PI*2,pol=(r,a,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
 const tore=(o,R_,r,y,m,seg,arc)=>{const n=_om(o,new THREE.TorusGeometry(R_,r,6,seg||36,arc||TAU),m,0,y,0);n.rotation.x=-Math.PI/2;return n;};
 // fond tout ce qui est fixe : une seule forme par matière
 function fond(g){g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),par=new Map(),ote=[];
   (function va(o){for(const e of o.children){if(e.userData.bouge)continue;if(e.isMesh&&!e.material.transparent)ote.push(e);va(e);}})(g);
-  for(const e of ote){let q=e.geometry.index?e.geometry.toNonIndexed():e.geometry.clone();q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,e.matrixWorld));const L=par.get(e.material)||[];L.push(q);par.set(e.material,L);}
+  for(const e of ote){let q=e.geometry.index?e.geometry.toNonIndexed():e.geometry.clone();const M=new THREE.Matrix4().multiplyMatrices(inv,e.matrixWorld);q.applyMatrix4(M);
+    if(M.determinant()<0)for(const k in q.attributes){const {array:A,itemSize:t}=q.attributes[k];for(let i=0;i<A.length;i+=3*t)for(let j=0;j<t;j++){const v=A[i+t+j];A[i+t+j]=A[i+2*t+j];A[i+2*t+j]=v;}}   // pièce en miroir : on retourne ses faces
+    const L=par.get(e.material)||[];L.push(q);par.set(e.material,L);}
   for(const e of ote)e.parent.remove(e);
   for(const [m,L] of par){const n=L.reduce((a,q)=>a+q.attributes.position.count,0),f=new THREE.BufferGeometry();for(const [k,t] of [['position',3],['normal',3],['uv',2]]){const A=new Float32Array(n*t);let i=0;for(const q of L){if(q.attributes[k])A.set(q.attributes[k].array,i);i+=q.attributes.position.count*t;}f.setAttribute(k,new THREE.BufferAttribute(A,t));}
     const x=new THREE.Mesh(f,m);x.castShadow=x.receiveShadow=true;g.add(x);}return g;}
@@ -48,11 +50,11 @@ TETES.modules=function(){const g=new THREE.Group(),F=[];cabines(g,F,-17.6);col(g
   cy(g,1.5,3.2,0,5.5,0,CO.clair,1.5,20);cy(g,1.62,.2,0,6.1,0,CO.jaune,1.62,20);module(g,0,7,3,'z',1,3.2);module(g,0,7,-3,'z',1,3.2);
   aile(g,1.4,7.6,0,3,3.6,1);aile(g,-1.4,7.6,0,3,3.6,-1);ronde(g,F,1,14.5,.22);
   cy(g,1.75,.3,0,8.7,0,CO.jaune,1.75,20);cy(g,1.5,.9,0,9,0,VITRE,1.05,12);cy(g,1.1,.25,0,9.9,0,CO.clair,.9,12);cy(g,.1,2.8,0,10.1,0,CO.fonce,.05);cy(g,.24,.36,0,12.8,0,LAMPE,.24,8);lueur(g,0xffc46a,3.4,0,13,0);
-  vaisseau(g,'satelliteDish_large',2,0,8,3.1,0);vaisseau(g,'craft_cargoA',2.6,0,6.1,-6.4,0);vaisseau(g,'craft_speederA',2.4,0,6.3,6.2,Math.PI);
+  vaisseau(g,'satelliteDish_large',2,0,8,3.1,0);vaisseau(g,'craft_speederA',2.4,0,6.1,-6.4,0);vaisseau(g,'craft_speederA',2.4,0,6.3,6.2,Math.PI);
   feux(g,F,[[9.9,7.9,0],[-9.9,7.9,0],[0,8.2,-4.6]]);return fini(g,F);};
 
 // ---------------------------------------------------------------- 2 : la station lisse, un seul grand anneau habité
-TETES.lisse=function(){const g=new THREE.Group(),F=[];cabines(g,F,-17.6);col(g);
+TETES.lisse=function(nu){const g=new THREE.Group(),F=[];if(!nu)cabines(g,F,-17.6);col(g);
   const L=(o,P,m,s)=>_om(o,new THREE.LatheGeometry(P.map(p=>new THREE.Vector2(...p)),s||40),m,0,0,0);
   L(g,[[3.5,0],[3.9,.9],[3.9,1.5]],CO.clair);cy(g,3.86,.8,0,1.5,0,VITRE,3.6,40);L(g,[[3.66,2.3],[3.3,3.3],[2.4,4.2],[1.3,4.7]],CO.clair);tore(g,3.94,.14,1.42,CO.jaune,40);cy(g,1.5,.35,0,4.6,0,CO.jaune,1.4,20);cy(g,1.15,1.1,0,4.95,0,VITRE,.8,16);cy(g,.85,.25,0,6.05,0,CO.clair,.6,16);cy(g,.12,3.6,0,6.2,0,CO.fonce,.04);cy(g,.24,.36,0,9.6,0,LAMPE,.24,8);lueur(g,0xffc46a,3.6,0,9.8,0);
   // l'anneau : une coque blanche, un bandeau vitré continu dehors, un toit de verre par-dessus des jardins
@@ -62,7 +64,7 @@ TETES.lisse=function(){const g=new THREE.Group(),F=[];cabines(g,F,-17.6);col(g);
     const [X,,Z]=pol(R_+1.57,a+TAU/48,0);bx(q,.12,.54,.12,X,.09,Z,CO.clair,-a);entre(q,pol(R_-.85,a,1.1),pol(R_+.85,a,1.1),.05,CO.acier);}
   for(let i=0;i<3;i++){const a=i*TAU/3+TAU/24;entre(q,pol(3.4,a,0),pol(R_-1.4,a,0),.62,CO.clair,14);for(const r of [4.3,7.6])entre(q,pol(r,a,0),pol(r+.3,a,0),.74,CO.jaune,14);const [x,,z]=pol(6.1,a,0);bx(q,2.6,.3,.5,x,.5,z,VITRE,-a);}
   fond(q);F.push(dt=>{q.rotation.y+=dt*.06;});
-  ronde(g,F,4,15.5,.2);
+  if(!nu)ronde(g,F,4,15.5,.2);
   // deux ailes solaires au-dessus de l'anneau
   for(const s of [-1,1]){entre(g,[s*1.2,4.6,0],[s*3,5.4,0],.22,CO.clair);aile(g,s*2.8,5.5,0,2,3.2,s);}
   feux(g,F,[[8.7,5.8,0],[-8.7,5.8,0]]);return fini(g,F);};

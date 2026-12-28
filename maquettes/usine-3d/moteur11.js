@@ -668,10 +668,8 @@ function teinte(o,col){o.traverse(m=>{if(!m.isMesh||!m.material.map)return;const
   m.material=TEINTES[k];});return o;}
 const PADS=[-2.6,0,2.6],PLACES=[];for(let y=0;y<3;y++)for(let j=0;j<4;j++)for(let i=0;i<2;i++)PLACES.push([-3.45+i*1.0,y*.55,-3.35+j*.98]);
 const DECK=2.62;   // hauteur du pont d'envol des tours logistiques
-// la tête de la tour : là où s'accrochera le câble
-function modeleTete(){const t=new THREE.Group();t.add(pose('sk:platform_large',11,11,0,0,0),pose('sk:hangar_smallA',3.6,3.6,-2.4,.3,-2.4),pose('sk:satelliteDish_large',4,4,2.6,.3,2.6),pose('sk:machine_generatorLarge',3,3,2.8,.3,-2.6),pose('sk:structure_detailed',2.6,2.6,-2.4,.3,2.6));
-  for(const [x,z] of [[5,5],[-5,5],[5,-5],[-5,-5]]){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_HALO,color:0xffc46a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,.5,z);m.scale.set(3,3,1);t.add(m);}
-  return t;}
+// la tête de la tour : la station à anneau (tetes11.js) ; nu : sans cabines ni navette, pour l'icône
+function modeleTete(nu){return TETES.lisse(nu);}
 const EQUIPE_BAT={
   separ(o){o.add(modeleNoeud('separ'));},fusion_t(o){o.add(modeleNoeud('fusion_t'));},
   // foreuse : un trépan d'engrenages empilés qui descend dans le gisement en tournant, sous un chevalement
@@ -766,10 +764,14 @@ function majPort(b,u,dt){const k=portActif()?1:0;b.tPort=(b.tPort||0)+dt*k;const
 function majAscenseur(b,u,dt){const E=u.etapes,fini=phaseFinie(),p=fini?1:avancePhase();E.pieds.forEach((g,i)=>g.visible=p>=(i+1)*.27);E.halo.forEach(g=>g.visible=p>=.95);for(const g of E.haut)g.visible=false;
   u.halo6[0].emissiveIntensity=fini?.5+.35*Math.sin(temps*1.6):0;
   const no=P.phase.no||0;for(let i=1;i<3;i++){const m=u.halo6[i],ok=i<no||!!P.phase.fin3;m.emissiveIntensity=ok?.5+.35*Math.sin(temps*1.6+i):i==no?avancePhase()*.3:0;if(ok&&!m.livre){m.livre=1;m.color.copy(u.halo6[0].color);}}
-  // phase 3 : la tour monte avec les livraisons, la tête se pose quand tout y est
+  // phase 3 : la tour monte avec les livraisons, la station descend du ciel quand tout y est
   const N=E.haute.length,h=P.phase.fin3?N:no==2?Math.floor(avancePhase()*(N-1)):0;b.tHaute=b.tHaute==null?h:Math.min(h,b.tHaute+dt*.8);
   E.haute.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tHaute-i));g.visible=k>0;g.position.y=g.userData.y-(1-lisse(k))*(i<N-1?3.4:-9);});
-  b.tTour=!fini?0:b.tTour==null?99:b.tTour+dt;E.tour.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tTour/1.6-i));g.visible=k>0;g.position.y=10.8+i*3.55-(1-lisse(k))*3.4;});}
+  b.tTour=!fini?0:b.tTour==null?99:b.tTour+dt;E.tour.forEach((g,i)=>{const k=Math.max(0,Math.min(1,b.tTour/1.6-i));g.visible=k>0;g.position.y=10.8+i*3.55-(1-lisse(k))*3.4;});
+  const t=E.haute[N-1];if(t.visible){if(t.userData.vie)t.userData.vie(dt);if(geneTete(b,t))t.visible=false;}}
+// vue de près, la station passerait entre la caméra et l'usine : on l'efface tant qu'elle gêne
+const _gA=new THREE.Vector3(),_gB=new THREE.Vector3(),_gL=new THREE.Line3();
+function geneTete(b,t){if(vue.dist>110||(vue.y||0)>5)return b.gene=false;t.getWorldPosition(_gA);_gL.start.copy(cam.position);_gL.end.set(vue.x,0,vue.z);_gL.closestPointToPoint(_gA,true,_gB);return b.gene=_gB.distanceTo(_gA)<(b.gene?17:14);}
 const VERT=new THREE.Color(0x4dff88),ORANGE=new THREE.Color(0xffa030),ROUGE=new THREE.Color(0xff4030);
 function majForeuse(b,u,dt){const F=u.foret,k=b.k,va=b.actif;b.regime=(b.regime||0)+((va?k:0)-(b.regime||0))*Math.min(1,dt*2);
   F.rot.rotation.y-=dt*b.regime*5;b.tFor=((b.tFor==null?b.x*.7:b.tFor)+dt*b.regime)%6;const t=b.tFor;F.tete.position.y=t<4?.55-1.0*lisse(t/4):-.45+1.0*lisse((t-4)/2);   // 4 s de forage, 2 s de remontée
