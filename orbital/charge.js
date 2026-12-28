@@ -10,7 +10,7 @@
     ...['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton'].map(r=>'r-'+r)];
   const RELIEF=new Set(["source","fusionneur","separateur","separateur-plateau","tapis","tapis-virage","tapis-pied","tapis-bout","tapis-moteur","tapis-rampe","tapis-haut","passage","drone","foreuse","forestiere","fonderie","cimenterie","assembleuse1","assembleuse","eolienne","poteau","pylone","hangar","hangar2","tourlog","cargo","port","navire","mineuranium","batteries","stockage","extracteurterres","centralebois","pompe","vapeur","ascenseur","acierie","fourarc","geothermie","puits","raffinerie","fabricateur","enrichisseur","fission","fusion","laboratoire"]);// ceux qui ont -n.jpg et -r.jpg
   const SCRIPTS=['ile','sim','plan','groupes','r3d','style','refuge','beton','debut','fusee','modeles3d','ressenti','confort','gisements','recherche','deblocage','drones','energie','ascenseur','palier2','port','source','palier34','palier56',
-    'ui','qol','menu','bandeau','raccourcis','sauvegarde','passage'];
+    'ui','qol','menu','bandeau','raccourcis','sauvegarde','passage','essai'];
   window.ILE=true;window.CALE=[45,50];window.ECHELLE=2;window.REFUGE=true;window.BETON=true;window.DEBUT=true;window.FUSEE=true;window.RESSENTI=true;window.CONFORT=true;window.GIS_A=true;
   window.B3D={sc:{},on:true,ok:false};
   const el=document.createElement('div');el.id='b3dCharge';document.body.appendChild(el);

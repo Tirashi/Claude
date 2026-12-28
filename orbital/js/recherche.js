@@ -53,7 +53,6 @@ if(window.FUSEE){
   // les recherches déjà faites (sauvegarde, grande usine) : on repart des valeurs de base et on rejoue leurs effets
   function rejouer(){S.labMax=RCH.max0;DRN.v=BASE0.drn;DRN.range=BASE0.rng;CANON.range=BASE0.can;WIND.sillage=BASE0.sil;S.tech.asm2=false;S.tech.cuivre=false;
     for(const t of TECHS)if(S.rch.done[t.id]&&t.fait)t.fait();S.ver++;try{buildTools();updTools()}catch(e){}}
-  if(typeof grandeUsine==='function')grandeUsine=(f=>function(){const n=f();S.rch.done.cuivre=true;rejouer();return n})(grandeUsine);
 
   // ---- l'empilage : un laboratoire posé sur un autre lui ajoute un étage ----
   const labSous=(k,x,y,d)=>{if(k!=='lab')return null;const[fw,fh]=dims(k,d);for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const c=cell(x+i,y+j);if(c&&c.b&&c.b.k==='lab'&&!c.b.gh)return c.b}return null};

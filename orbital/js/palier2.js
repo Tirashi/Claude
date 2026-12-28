@@ -99,7 +99,6 @@ if(window.FUSEE){
   EN.sol.cost={plaque:2,beton:1};// les panneaux solaires du palier 1, sans cuivre
   newGame=(f=>function(){f();for(const t of['verre','moteur','batterie'])S.tech[t]=false})(newGame);
   {const r0=AH_RCH.rejouer;AH_RCH.rejouer=function(){for(const t of['verre','moteur','batterie'])S.tech[t]=false;return r0()}}
-  if(typeof grandeUsine==='function')grandeUsine=(f=>function(){const n=f();S.rch.done.verre=S.rch.done.asm2=true;AH_RCH.rejouer();return n})(grandeUsine);
 
   // ---- 3D : les objets sur les tapis, et le banc de batteries écrit en code ----
   const base=window.R3HOOK||{};

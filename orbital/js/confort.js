@@ -165,12 +165,12 @@ body:not([data-v="p"]) #tools #clip{display:none!important}/* 16/12 : caché d'e
           else seg(ax,az,bx,bz,AL.mg,.7)}}})}
   // 8. Mesure (retour du 14/12) : F9 ou un clic sur le compteur d'images affiche ce que coûte chaque image : simulation, préparation
   //    du rendu (processeur), attente de la carte graphique, dessins et triangles, et ce qu'il y a sur la carte
-  {const M={on:false,sim:0,dr:0,fr:0,n:0,last:performance.now(),acc:{sim:0,dr:0,fr:0,n:0}};CF.mes=M;
+  {const M={on:false,sim:0,dr:0,fr:0,n:0,last:performance.now(),acc:{sim:0,dr:0,fr:0,n:0}};CF.mes=M;CF.gpu=()=>gpu();
     const el=document.createElement('div');el.id='mesure';el.hidden=true;document.body.appendChild(el);
     const st=document.createElement('style');st.textContent='#mesure{position:fixed;right:12px;top:150px;z-index:30;background:rgba(12,16,20,.86);color:#dfe7ee;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px 11px;border-radius:6px;pointer-events:none;white-space:pre}#mesure b{color:#f2b431}#qual .kk{cursor:pointer}';document.head.appendChild(st);
     const bas=()=>{if(typeof R3==='undefined'||!R3||!R3.draw||R3._mes){setTimeout(bas,300);return}R3._mes=1;const d0=R3.draw;
-      R3.draw=function(dt,t){const a=performance.now();const r=d0.apply(this,arguments);M.acc.dr+=performance.now()-a;return r};
-      step=(f=>function(dt){const a=performance.now();const r=f(dt);M.acc.sim+=performance.now()-a;return r})(step);
+      R3.draw=function(dt,t){const a=performance.now();const r=d0.apply(this,arguments);const e=performance.now()-a;M.acc.dr+=e;if(M.tot)M.tot.dr+=e;return r};
+      step=(f=>function(dt){const a=performance.now();const r=f(dt);const e=performance.now()-a;M.acc.sim+=e;if(M.tot)M.tot.sim+=e;return r})(step);
       (function boucle(now){const A=M.acc;A.fr+=now-M.last;A.n++;M.last=now;
         if(A.fr>=1000){const k=1/A.n;M.sim=A.sim*k;M.dr=A.dr*k;M.fr=A.fr*k;A.sim=A.dr=A.fr=0;A.n=0;if(M.on)montre()}requestAnimationFrame(boucle)})(performance.now())};
     setTimeout(bas,500);
@@ -205,7 +205,7 @@ body:not([data-v="p"]) #tools #clip{display:none!important}/* 16/12 : caché d'e
       draw(dt,t,o){if(base3.draw)base3.draw(dt,t,o);n++;const now=performance.now();if(now-t0>1000){fps=Math.round(n*1000/(now-t0));n=0;t0=now;bt.querySelector('.kk').textContent=fps+' i/s';
           // résolution automatique (15/12, la carte graphique limite) : sous 28 i/s, la finesse baisse par pas jusqu'aux deux tiers du réglage ;
           // au-dessus de 45 i/s, elle remonte. Changée au plus une fois par seconde, sans toucher au reste du réglage
-          const pr=Math.min(devicePixelRatio||1,Q[qi][2]),lo=pr*.67;let v=prD;if(fps<28&&prD>lo+.01)v=Math.max(lo,prD-.1);else if(fps>45&&prD<pr-.01)v=Math.min(pr,prD+.1);
+          const pr=Math.min(devicePixelRatio||1,Q[qi][2]),lo=pr*.67;let v=prD;if(window.AH_FIXE)v=pr;else if(fps<28&&prD>lo+.01)v=Math.max(lo,prD-.1);else if(fps>45&&prD<pr-.01)v=Math.min(pr,prD+.1);
           if(v!==prD&&R){prD=v;window.AH_PRD=v;R.ren.setPixelRatio(v);R.ren.setSize(innerWidth,innerHeight)}}
 }})}
 }

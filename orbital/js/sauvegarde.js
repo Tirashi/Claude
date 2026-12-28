@@ -25,9 +25,9 @@
   // copie de secours : la partie trouvée au lancement, mise de côté juste avant que cette session écrive par-dessus la première fois
   let secours=false;
   function copier(){if(secours)return;secours=true;try{const t=localStorage.getItem(CLE);if(t&&JSON.parse(t).b.length)localStorage.setItem(SEC,t)}catch(e){console.warn('copie de secours',e)}}
-  function sauver(){if(!S||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;copier();try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
+  function sauver(){if(!S||S.essai||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;copier();try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
   const lire=(cle=CLE)=>{try{return JSON.parse(localStorage.getItem(cle)||'null')}catch(e){return null}};
-  window.AH_EFFACER=()=>{localStorage.removeItem(CLE);localStorage.removeItem(SEC);arret=true};let arret=false;
+  window.AH_EFFACER=()=>{if(S&&S.essai){arret=true;return}/* l'essai de charge ne touche pas à la vraie partie */localStorage.removeItem(CLE);localStorage.removeItem(SEC);arret=true};let arret=false;
   setInterval(()=>{if(!arret&&!S.paused)sauver()},30000);
   addEventListener('beforeunload',()=>{if(!arret)sauver()});
   addEventListener('visibilitychange',()=>{if(document.hidden&&!arret)sauver()});
