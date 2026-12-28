@@ -7,10 +7,11 @@ const REGLES = {
   remontes: { n: 10, rangs: 2, yeux: 1.5, ht: 1.6, ray: .28, v: 3.5, court: 1.35, saut: 3.4, portee: 2.7, hotte: [4, 6, 9, 12], t: 'Les jouets remontés', d: "Quelqu'un a remonté les clés : les jouets se réveillent et filent quand on court. Il faut les attraper et finir leur casier pour qu'ils s'endorment.", k: 'Le plus surprenant' },
   petit: { n: 5, rangs: 1, yeux: .46, ht: .54, ray: .13, v: 2.15, court: 3, saut: 3.3, portee: 1.25, hotte: [2, 3, 4, 5], t: 'Haut comme un jouet', d: "On est un lutin de 50 cm : on escalade les étagères, on porte peu de jouets, et on lance le reste vers le bon casier.", k: 'Le plus physique' },
 };
+const FLAIR = { n: 'Flair', a: [.15] };   // toujours actif : la jauge des bêtises du chat (Chat.jauge)
 const HOTTE = { a: [.07, .28, .5] }; // parts rangées où la hotte s'agrandit
 /* a : part rangée où le pouvoir arrive, puis où sa recharge raccourcit ; r : recharge à chaque niveau (s) */
 const POUV = [{ n: 'Grelot', d: 'montre les mêmes jouets', a: [.04, .16, .38, .62], r: [20, 16, 12, 8] }, { n: 'Aimant', d: 'attire les mêmes jouets', a: [.1, .24, .46, .72], r: [36, 27, 19, 12] }, { n: 'À vos places', d: 'la hotte se range seule', a: [.2, .31, .54, .82], r: [60, 45, 32, 20] }];
-let suit, cam, rendu, monde, S = [], groupes = [], etageres = [], grande = true, NS = 96, base = 1, jouets = [], casiers = [], J, regle, cle = '', etat = 'charge', temps = 0, chrono = 0, sac = [], sel = -1, cible = null, poses = 0, total = 0, suite = 0, tSuite = 0, etoiles, cles, icones = [], eclats, surligne, cadre, enMain, souris = 1, capture = false, repli = false, appui = null, tAppui = 0, reveilT = 0, recharge = [0, 0, 0], niv = [0, 0, 0, 0], tenu = null, grelot = 0, grelotG = -1, stats, msgT = 0, planTitre = 0;
+let suit, cam, rendu, monde, S = [], groupes = [], etageres = [], grande = true, NS = 96, base = 1, jouets = [], casiers = [], J, regle, cle = '', etat = 'charge', temps = 0, chrono = 0, sac = [], sel = -1, cible = null, poses = 0, total = 0, suite = 0, tSuite = 0, etoiles, cles, icones = [], eclats, surligne, cadre, enMain, souris = 1, capture = false, repli = false, appui = null, tAppui = 0, reveilT = 0, recharge = [0, 0, 0], niv = [0, 0, 0, 0, 0], tenu = null, grelot = 0, grelotG = -1, stats, msgT = 0, planTitre = 0;
 const touches = {}, mouse = { x: 0, y: 0 };
 const m4 = new THREE.Matrix4(), o3 = new THREE.Object3D(), HAUT = V(0, 1, 0), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), dirV = V(), tv = V(), tv2 = V();
 const GR = (m, f) => (m << 16) | f, G_FIXE = 1, G_JOUET = 2, G_JOUEUR = 4;
@@ -119,7 +120,7 @@ let parId = [];   // les jouets par numéro, le même chez tous les joueurs
 const eveilles = new Set(), mouv = new Set();   // jouets remontés ; jouets en train de voler ou de rebondir
 function repandre(k) {
   Fin.nettoyer(); Tuto.nettoyer();
-  cle = k; regle = REGLES[k]; jouets.forEach(j => { libere(j); retirer(j); }); jouets = []; mouv.clear(); sac = []; sel = -1; cible = null; poses = 0; chrono = 0; suite = 0; recharge = [0, 0, 0]; niv = [0, 0, 0, 0]; tenu = null; grelot = 0; reveilT = 6; etoiles.count = 0; cles.count = 0; stats = { lancers: 0, loin: 0, attrapes: 0, enfuis: 0, repares: 0 }; Quetes.vider(); Or.vider();
+  cle = k; regle = REGLES[k]; jouets.forEach(j => { libere(j); retirer(j); }); jouets = []; mouv.clear(); sac = []; sel = -1; cible = null; poses = 0; chrono = 0; suite = 0; recharge = [0, 0, 0]; niv = [0, 0, 0, 0, 0]; tenu = null; grelot = 0; reveilT = 6; etoiles.count = 0; cles.count = 0; stats = { lancers: 0, loin: 0, attrapes: 0, enfuis: 0, repares: 0 }; Quetes.vider(); Or.vider();
   // un jouet sur cinq est tombé dans une autre pièce que la sienne (toujours la même pour une sorte)
   const file = []; for (let i = 0; i < NS; i++) for (let n = 0; n < regle.n; n++) file.push({ s: i, n, id: i * regle.n + n, p: V(), q: new THREE.Quaternion(), M: new THREE.Matrix4(), sa: -1, loin: false, etat: 'attente', dep: grande ? (SORTES[i].salle + (n % 5 === 4 ? 1 + i % 3 : 0)) % 4 : 0 });
   parId = file.slice();
@@ -220,7 +221,7 @@ const tenir = j => { tenu = j || null; sel = j ? j.s : -1; };
 const seuil = (P, k) => Math.ceil((k ? total : base) * P.a[k] - 1e-6);
 // un niveau gagné ne se perd pas, même si un jouet s'échappe d'un casier
 function progres() {
-  [...POUV, HOTTE].forEach((P, i) => { const av = niv[i]; while (niv[i] < P.a.length && poses >= seuil(P, niv[i])) niv[i]++; if (niv[i] === av) return; hudSale = true; if (P === HOTTE) { Sons.jouer('grelot'); return dire(`La hotte s'agrandit : ${places()} places`, 3.5); } const r = P.r[niv[i] - 1]; recharge[i] = Math.min(recharge[i], r); Sons.jouer('grelot'); dire(av ? `${P.n} se recharge plus vite : ${r} s` : `Nouveau pouvoir, touche ${i + 1} : ${P.n}`, 3.5); });
+  [...POUV, HOTTE, FLAIR].forEach((P, i) => { const av = niv[i]; while (niv[i] < P.a.length && poses >= seuil(P, niv[i])) niv[i]++; if (niv[i] === av) return; hudSale = true; if (P === HOTTE) { Sons.jouer('grelot'); return dire(`La hotte s'agrandit : ${places()} places`, 3.5); } if (P === FLAIR) { Sons.jouer('grelot'); return dire('Nouveau pouvoir : Flair, tu sens venir les bêtises du chat', 4); } const r = P.r[niv[i] - 1]; recharge[i] = Math.min(recharge[i], r); Sons.jouer('grelot'); dire(av ? `${P.n} se recharge plus vite : ${r} s` : `Nouveau pouvoir, touche ${i + 1} : ${P.n}`, 3.5); });
 }
 const mur = (o, p) => { const d = tv.copy(p).sub(o), l = d.length(); return !!monde.castRay(new RAPIER.Ray(o, d.multiplyScalar(1 / l)), l, true, undefined, GR(0xffff, G_FIXE)); };   // un mur entre les deux ?
 function viser() {
@@ -348,11 +349,18 @@ function reperes() {
 /* ---------- affichage ---------- */
 function etiquette(c) { const E = c.e, g = E.toile.getContext('2d'), y = c.i * 72, plein = c.plein, fini = plein >= c.dus && c.dus; g.fillStyle = fini ? '#f6bd4b' : '#fff2da'; g.fillRect(0, y, 512, 72); g.fillStyle = '#7d4526'; g.fillRect(0, y, 512, 4); g.fillRect(0, y + 68, 512, 4); g.fillStyle = '#2a1610'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = "700 42px 'Baloo 2',sans-serif"; g.fillText(c.s.pl[0].toUpperCase() + c.s.pl.slice(1), 18, y + 40, 360); g.textAlign = 'right'; g.fillText(`${plein}/${c.dus}`, 494, y + 40); E.tex.needsUpdate = true; }
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
+/* le pouvoir Flair : une jauge qui se remplit jusqu'à la prochaine bêtise du chat */
+let hFlair = '';
+function flair(tout) {
+  const q = Chat.jauge(), m = niv[4] ? 0 : Math.max(1, seuil(FLAIR, 0) - poses), e = m ? 'loin' : q < 0 ? 'sage' : q > 100 ? 'la' : q >= 80 ? 'chaud' : '', t = m ? `dans ${m} jouets` : q < 0 ? 'il restera sage' : q > 100 ? 'Bêtise !' : q >= 100 ? 'il guette…' : '', k = e + t + q; if (k === hFlair && !tout) return; hFlair = k;
+  const f = $('flair'); f.className = e; f.querySelector('span').textContent = t; f.querySelector('s').style.width = borne(q, 0, 100) + '%';
+}
 let hCle = '', hSec = -1, hPouv = '';
 function hud(tout) {
   const q = cible && (cible.chat ? Chat.texte() : cible.f ? Fin.texte() : cible.o || cible.v ? Or.texte(cible) : !cible.j && !cible.c ? Quetes.texte(cible) : cible.j ? [SORTES[cible.j.s].n, cible.j.casse ? 'Cassé ! À porter aux lutins de l’atelier' : cible.j.eveil ? 'Remonté ! Clic : l’attraper' : grande && SORTES[cible.j.s].salle !== ici ? 'À ranger ailleurs : ' + SALLES[SORTES[cible.j.s].salle].n.toLowerCase() : ''] : [`Casier des ${cible.c.s.pl}`, cible.c.n >= cible.c.dus ? 'Complet' : enSac(cible.c.s.i) ? `Maintiens le clic : en ranger ${enSac(cible.c.s.i)}` : 'Aucun dans la hotte']), k = q ? q.join('|') : ''; if (k !== hCle) { hCle = k; $('quoi').textContent = q ? q[0] : ''; if (q && q[1]) { const s = document.createElement('small'); s.textContent = q[1]; $('quoi').append(s); } $('mire').className = q && (!cible.c || enSac(cible.c.s.i)) ? 'oui' : ''; }
   if (Fin.en) { Fin.compte(); return; }
   const pv = POUV.map((p, i) => niv[i] + (niv[i] ? 'r' + Math.ceil(recharge[i]) : 'x' + poses)).join(); if (pv !== hPouv || tout) { hPouv = pv; $('pouv').innerHTML = POUV.map((p, i) => { const m = niv[i] ? 0 : seuil(p, 0) - poses, r = Math.ceil(recharge[i]); return `<div class="${m <= 0 && !r ? 'ok' : ''}"><kbd>${i + 1}</kbd>${p.n}${m > 0 ? '' : `<i>${p.a.map((_, k) => `<u class="${k < niv[i] ? 'on' : ''}"></u>`).join('')}</i>`}<span>${m > 0 ? `dans ${m} jouets` : r ? `${r} s` : p.d}</span></div>`; }).join(''); }
+  flair(tout);
   if ((chrono | 0) !== hSec || hudSale || tout) { hSec = chrono | 0; $('total').innerHTML = `${poses}/${total}<small>${mmss(chrono)}</small>`; }
   if (!hudSale && !tout) return; hudSale = false;
   const ligne = (n, a, t, cl = '') => `<div class="${cl}"><span>${n}</span><span>${a}/${t}</span><u><i style="width:${a / t * 100}%"></i></u></div>`, som = (a, b) => { let n = 0; for (let i = a; i < b; i++) n += casiers[i].plein; return n; };

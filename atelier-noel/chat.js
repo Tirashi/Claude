@@ -5,7 +5,7 @@
 'use strict';
 const Chat = (() => {
   const NOMS = ['dort', 'assis', 'marche', 'guette'], ECHC = 1.25, SOL = .02, invite = () => Net.role === 'invite', hasard = (a, b) => a + Math.random() * (b - a), un = l => l[Math.random() * l.length | 0];
-  let file = [], tFait = 0, tBetise = 0, tRonron = 0, but = null, corpsC = null, mondeC = null, sage = false, dit1 = false, betise = null, vit = 0, neufs = 0;
+  let file = [], tFait = 0, tBetise = 0, tRonron = 0, but = null, corpsC = null, mondeC = null, sage = false, dit1 = false, betise = null, vit = 0, neufs = 0, tMax = 100, jaugeVue = 0;
   const C = () => S[0].chat, tour = a => Math.atan2(Math.sin(a), Math.cos(a)), v1 = V(), v2 = V();
 
   /* ---------- son corps : il pousse les jouets, et les joueurs passent à travers ---------- */
@@ -61,13 +61,19 @@ const Chat = (() => {
   function crier(n) { entendre(n, 7); if (Net.role) Net.tous({ t: 'chat', n }); }
   function entendre(n, loin) { const d = C().g.position.distanceTo(J.p); if (d < loin && !Fin.dehors) Sons.jouer(n, 1 - d / loin * .8); }
   function choisir() {
-    if (tBetise <= 0) { tBetise = hasard(85, 140); if (faireBetise()) return; }
     const r = Math.random(); if (r < .3) dormir(); else if (r < .6) visiter(); else if (r < .88) jouerAvec(); else percher(); if (!file.length) tFait = 3;
   }
 
+  /* ---------- la jauge du pouvoir « Flair » : 0 à 100 avant la prochaine bêtise, 101 quand il la fait, -1 quand il n'en fera plus ---------- */
+  const minuter = s => { tBetise = tMax = s; };
+  const jauge = () => invite() ? jaugeVue : poses > total * .97 ? -1 : betise ? 101 : Math.round(borne(1 - tBetise / tMax, 0, 1) * 100);
+
   /* ---------- jouer la file ---------- */
   function agirChat(dt) {
-    const c = C(), g = c.g, e = file[0]; vit = 0; tBetise -= dt; if (!e) { if ((tFait -= dt) < 0) { tFait = hasard(1, 4); choisir(); } return; }
+    const c = C(), g = c.g, e = file[0]; vit = 0; tBetise -= dt;
+    // l'heure de la bêtise : il laisse là ce qu'il faisait, pour que la jauge dise vrai ; si aucun casier ne s'y prête, il guette une occasion
+    if (tBetise <= 0 && !betise && !(e && e.saut)) { if (faireBetise()) { minuter(hasard(85, 140)); return; } tBetise = 2; tMax = 1e3; }
+    if (!e) { betise = null; if ((tFait -= dt) < 0) { tFait = hasard(1, 4); choisir(); } return; }
     if (e.faire) { file.shift(); e.faire(); return; }
     if (!e.vu) { e.vu = true; e.t = 0; e.p0 = g.position.clone(); if (e.f) e.f(); if (e.pose) c.pose = e.pose; if (e.aller) e.l = chemin(g.position, e.aller).concat(e.aller); }
     e.t += dt; const vers = (a, k = 9) => { g.rotation.y += tour(a - g.rotation.y) * Math.min(1, dt * k); };
@@ -92,7 +98,7 @@ const Chat = (() => {
     if (C().joie > 1.6) return; const b = betise; joie(); if (invite()) { Net.versHote({ t: 'caresse' }); dire('Rrrrr…', 1.6); return; } apaiser(0); if (Net.role) Net.tous({ t: 'chat', q: 0 });
     dire(b ? 'Pris sur le fait ! Il oublie sa bêtise.' : sage ? 'Rrrrr…' : 'Il ronronne. Il restera sage un moment.', b || !sage ? 2.4 : 1.6); sage = true; }
   function apaiser(n) {   // chez l'hôte : il oublie ses bêtises ; éveillé, il s'assoit puis suit le lutin
-    tBetise = Math.max(tBetise, 150); if (Fin.en) return; const c = C(), O = n ? Net.autres.get(n) : J; betise = null; if (c.pose === 'dort' || (file[0] && file[0].saut)) { if (file[0] && file[0].saut) file.length = 1; return; }
+    minuter(Math.max(tBetise, 150)); if (Fin.en) return; const c = C(), O = n ? Net.autres.get(n) : J; betise = null; if (c.pose === 'dort' || (file[0] && file[0].saut)) { if (file[0] && file[0].saut) file.length = 1; return; }
     file = [pose('assis', 3.2, { face: 1 }), ...enBas(), { faire: () => { if (O && O.p && Math.random() < .6) visiter(O); } }]; }
   function deLaPart(A) { if (!Fin.en || Fin.m.phase !== 'photo') { joie(); apaiser(A.n); Net.tous({ t: 'chat', q: A.n }); } }
   function recu(m) { if (m.n) return entendre(m.n, 7); if (m.q !== Net.moi) joie(); }
@@ -115,10 +121,10 @@ const Chat = (() => {
 
   /* ---------- débuts et suites ---------- */
   function coucher() { const c = C(); if (!c) return; file = []; but = null; betise = null; vit = 0; c.joie = 0; c.pose = 'dort'; S[0].scene.add(c.g); c.g.visible = true; c.g.position.copy(feu(0)); c.g.rotation.set(0, .6, 0); S[0].bouge = true; for (const e of COEURS) if (e.m) { e.t = 0; e.m.visible = false; } }
-  function nouveau() { coucher(); corpsMaj(C().g.position, .6); tFait = hasard(12, 22); tBetise = hasard(75, 110); sage = dit1 = false; }
+  function nouveau() { coucher(); corpsMaj(C().g.position, .6); tFait = hasard(12, 22); minuter(hasard(75, 110)); sage = dit1 = false; }
   function pourFin() { coucher(); C().pose = 'assis'; }
-  function relever() { file = []; betise = null; but = null; tFait = 2; tBetise = hasard(60, 100); if (!Fin.en) file = enBas(); }   // l'hôte est parti : c'est moi qui le mène, d'où qu'il soit
-  const r2 = x => Math.round(x * 100) / 100, etatC = () => { const c = C(), p = c.g.position; return [r2(p.x), r2(p.y), r2(p.z), r2(c.g.rotation.y), NOMS.indexOf(c.pose), r2(vit), c.tape > 0 ? 1 : 0]; };
-  function suivre(l) { if (Fin.en || !Array.isArray(l) || l.length < 6 || !C()) return; const [x, y, z, a, n, v, t] = l.map(Number); if (![x, y, z, a, v].every(Number.isFinite)) return; const neuf = !but; but = { p: V(x, y, z), a, n: NOMS[n] || 'assis', v }; if (neuf) { C().g.position.copy(but.p); C().g.rotation.y = a; } if (t && !(C().tape > 0)) C().tape = .45; }
-  return { ECH: ECHC, nouveau, coucher, pourFin, relever, image, viser, texte, caresser, deLaPart, recu, etat: etatC, suivre, tombe, betise: faireBetise, dormir, visiter, jouer: jouerAvec, percher, chemin, pres, get file() { return file; }, get prepare() { return !!betise; } };
+  function relever() { file = []; betise = null; but = null; tFait = 2; minuter(hasard(85, 140)); tBetise *= 1 - borne(jaugeVue, 0, 90) / 100; if (!Fin.en) file = enBas(); }   // l'hôte est parti : c'est moi qui le mène, d'où qu'il soit
+  const r2 = x => Math.round(x * 100) / 100, etatC = () => { const c = C(), p = c.g.position; return [r2(p.x), r2(p.y), r2(p.z), r2(c.g.rotation.y), NOMS.indexOf(c.pose), r2(vit), c.tape > 0 ? 1 : 0, jauge()]; };
+  function suivre(l) { if (Fin.en || !Array.isArray(l) || l.length < 6 || !C()) return; const [x, y, z, a, n, v, t, q] = l.map(Number); if (Number.isFinite(q)) jaugeVue = q; if (![x, y, z, a, v].every(Number.isFinite)) return; const neuf = !but; but = { p: V(x, y, z), a, n: NOMS[n] || 'assis', v }; if (neuf) { C().g.position.copy(but.p); C().g.rotation.y = a; } if (t && !(C().tape > 0)) C().tape = .45; }
+  return { ECH: ECHC, nouveau, coucher, pourFin, relever, image, viser, texte, caresser, deLaPart, recu, etat: etatC, suivre, tombe, betise: faireBetise, dormir, visiter, jouer: jouerAvec, percher, chemin, pres, jauge, minuter, get file() { return file; }, get prepare() { return !!betise; } };
 })();
