@@ -35,5 +35,9 @@ Ajouter des tables sans renforcer la cuisine fait fuir les clients (22 perdus au
 - **Chope de bière** de KayKit à la place de la tasse.
 - Les tavernes d'avant (chambre toute faite) sont converties à l'ouverture.
 
+## Menus et réserves (28/12) : maquette à juger
+Demande : « revoir l'UI des menus et mieux indiquer ce qu'il reste en ressources ». Constat : réserves visibles dans le seul onglet Marché, jamais le soir ; cartes coupées sur le côté.
+[Maquette 2](https://claude.ai/artifact/43r4qe65eDqfsCcr3spXqk) (`maquettes/taverne-menus.html`, assemblée par `outils/taverne/menus.py`) : **A garde-manger** (bandeau de réserves permanent, onglets à images, deux colonnes), **B dans la salle** (nombre sur chaque caisse, gros boutons, liste qui s'ouvre), **C ardoise** (compté en plats restants). Une cuisson = 2 portions.
+
 ## Ensuite (à choisir)
 Plus de recettes, de meubles et de travaux, un étage pour les chambres, d'autres personnages pour les joueurs, des clients particuliers, la foire en vrai, l'équilibrage après essai (trop d'or dès le 5e jour).

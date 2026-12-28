@@ -576,3 +576,6 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 ## 27/12 — La taverne : colombages, chambres dessinées, plan de travail
 - Murs de Kenney (Fantasy Town Kit) mêlés aux modèles KayKit : aplats de couleur proches, une recoloration de la palette suffit (`outils/taverne/murs.py`). Leçon : **regarder l'inventaire des packs avant de modéliser soi-même**.
 - Chambres à cloisons libres et à niveaux, plan de travail, chope ; détail dans [`taverne.md`](taverne.md). Essais ajoutés au simulateur (cloisons, chambres, plan de travail, ancienne sauvegarde) et à `essai.cjs` (tracé au doigt).
+
+## 28/12 — La taverne : maquette des menus
+- Trois directions pour les menus et les réserves restantes, [à juger](https://claude.ai/artifact/43r4qe65eDqfsCcr3spXqk) ; rien de changé dans le jeu ([détail](taverne.md)).
