@@ -17,7 +17,7 @@ const propre = n => n.replace(/[\s]/g, '_').replace(/[\[\]\.:\/]/g, ''), mix = [
 function unite(k) {
   const [n, d, g, geste, o = {}] = UNITES[k], G = new T.Group(), c = T.clone(P[n]), E = .17; G.add(c);
   if (o.teinte) c.traverse(x => { if (x.isMesh) x.material = teinter(x.material, o.teinte); });
-  const main = (os, a) => { if (!a) return; const s = c.getObjectByName(propre(os)), w = M.k[a].clone(); w.position.set(0, 0, 0); if (/^(axe|sword)/.test(a)) w.rotation.y = Math.PI; s.add(w); }; main('handslot.r', d); main('handslot.l', g);
+  const main = (os, a) => { if (!a) return; const s = c.getObjectByName(propre(os)), w = M.k[a].clone(); w.position.set(0, 0, 0); if (/^(axe|sword)/.test(a)) w.rotation.y = Math.PI; if (/^bow/.test(a)) w.rotation.z = Math.PI; s.add(w); }; main('handslot.r', d); main('handslot.l', g);
   const m = new T.AnimationMixer(c), clip = gestes.find(a => a.name === geste); m.clipAction(clip).play(); m.update(clip.duration * .35); mix.push(m); c.scale.setScalar(E);
   if (o.cheval) { const h = T.clone(cheval.scene), corps = []; h.updateMatrixWorld(true); h.traverse(x => { if (x.isSkinnedMesh) { x.skeleton.update(); corps.push(x); } }); const b = new T.Box3(); corps.forEach(x => { x.computeBoundingBox(); b.union(x.boundingBox.clone().applyMatrix4(x.matrixWorld)); }); const s = .56 / (b.max.y - b.min.y); h.scale.multiplyScalar(s); const hg = new T.Group(); hg.add(h); hg.position.y = -b.min.y * s; G.add(hg); const hm = new T.AnimationMixer(h); hm.clipAction(cheval.animations.find(a => /Idle/.test(a.name))).play(); hm.update(.1); mix.push(hm); c.position.set(0, .25, -.03); c.scale.setScalar(.15); }
   return G; }

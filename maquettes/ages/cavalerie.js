@@ -43,13 +43,13 @@ const TYPES = {
   chevalier: { nom: 'Chevalier', p: 'Knight', ch: 'cheval-caparacon', d: 'lance', g: 'shield_badge_color', att: ['Melee_1H_Attack_Stab'], garde: 'Idle_A', lance: 1 },
   archer: { nom: 'Archère montée', p: 'Ranger', ch: 'cheval-leger', g: 'bow_withString', att: ['Ranged_Bow_Draw', 'Ranged_Bow_Aiming_Idle', 'Ranged_Bow_Release'], garde: 'Idle_A', main: 'r', deux: 1 },
   dragon: { nom: 'Dragon', p: 'ToySoldier', ch: 'cheval-guerre', d: 'ToySoldier_Rifle', att: ['Ranged_2H_Aiming', 'Ranged_2H_Shoot'], garde: 'Idle_A', main: 'l', deux: 1 } };
-const attache = (c, os, a) => { if (!a) return null; const w = armes[a].clone(); w.position.set(0, 0, 0); if (/^sword/.test(a)) w.rotation.y = Math.PI; c.getObjectByName(os).add(w); return w; };
+const attache = (c, os, a) => { if (!a) return null; const w = armes[a].clone(); w.position.set(0, 0, 0); if (/^sword/.test(a)) w.rotation.y = Math.PI; if (/^bow/.test(a)) w.rotation.z = Math.PI; c.getObjectByName(os).add(w); return w; };
 class Cavalier {
   constructor(type) {
     const t = this.t = TYPES[type], h = this.h = T.clone(G[t.ch].scene), c = this.c = T.clone(G['p-' + t.p].scene); this.o = new T.Group(); this.o.add(h);
     const hanche = c.getObjectByName('hips'); for (const s of 'lr') { c.getObjectByName('lowerleg' + s).position.y = .31; c.getObjectByName('foot' + s).position.y = .30; } this.jambes = poser(c, [['l', JAMBE], ['r', JAMBE]]); this.renes = t.main ? poser(c, [[t.main, BRAS.renes]]) : []; this.arme = attache(c, 'handslotr', t.d); attache(c, 'handslotl', t.g);
     if (t.lance) { this.bas = poser(c, [['r', BRAS.lance]]); this.levee = poser(c, [['r', BRAS.haute]]); }
-    this.spine = c.getObjectByName('spine'); this.siege = V(0, .19, -.12); c.position.copy(this.siege); h.getObjectByName('corps').add(c); hanche.position.set(0, .406, 0);
+    this.spine = c.getObjectByName('spine'); this.avant = [this.spine, ...this.renes.map(x => x[0])].map(o => [o, o.quaternion.clone()]); this.siege = V(0, .19, -.12); c.position.copy(this.siege); h.getObjectByName('corps').add(c); hanche.position.set(0, .406, 0);
     this.mh = new T.AnimationMixer(h); this.mc = new T.AnimationMixer(c); this.ah = {}; this.ac = {}; this.decal = Math.random(); this.k = 0;
   }
   jouer(m, act, nom, cl, fondu, boucle = true) { let a = act[nom]; if (!a) { a = act[nom] = m.clipAction(cl); } if (act.en === a && boucle) return a; a.reset(); a.setLoop(boucle ? T.LoopRepeat : T.LoopOnce); a.clampWhenFinished = !boucle; if (act.en && act.en !== a) act.en.crossFadeTo(a.play(), fondu); else a.play(); act.en = a; return a; }
@@ -59,8 +59,10 @@ class Cavalier {
   }
   suite() { const t = this.t, sans = t.lance ? 'r' : this.combat && t.deux ? '' : t.main; this.sans = sans; const n = this.combat && !t.lance ? t.att[this.i % t.att.length] : t.garde, seul = this.combat && !t.lance; this.fin = seul ? (n.includes('Aiming') ? .7 : clip(n).duration) : 1e9; this.jouer(this.mc, this.ac, n + sans, haut(n, sans), .15, !seul); this.te = 0; if (seul && /Shoot$|Release/.test(n)) this.tir = n.includes('Shoot') ? .06 : .12; }
   maj(dt) {
+    for (const [o, q] of this.avant) o.quaternion.copy(q); // le mixeur n'écrit que ce qui change : sans cela, nos retouches s'accumulent
     this.mh.update(dt); this.mc.update(dt); this.te += dt; if (this.te > this.fin) { this.i++; this.suite(); }
     if (this.tir !== undefined && this.te > this.tir) { this.tir = undefined; tirer(this); }
+    for (const [o, q] of this.avant) q.copy(o.quaternion);
     for (const [o, q] of this.jambes) o.quaternion.copy(q); if (this.sans === this.t.main) for (const [o, q] of this.renes) o.quaternion.copy(q);
     const vite = this.g === 'galop' || this.g === 'charge'; this.k += ((vite ? 1 : 0) - this.k) * Math.min(1, dt * 6); this.spine.rotateX(.24 * this.k + (this.g === 'cabre' ? .3 : 0));
     if (this.t.lance) { const b = this.combat ? 1 : 0; this.l = (this.l ?? b) + (b - (this.l ?? b)) * Math.min(1, dt * 7); const pique = this.g === 'attaque' ? Math.max(0, Math.sin((this.te * 1.4 + this.decal) * 6.28)) ** 3 : 0; this.bas.forEach(([o, q], i) => o.quaternion.copy(this.levee[i][1]).slerp(q, this.l * (1 - pique * .8)));
