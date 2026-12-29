@@ -18,6 +18,8 @@ export const TENUES = {
   lance: { repos: [vers([-.12, .98, .12]), O()], charge: [vers([-.03, .06, 1]), O()] },
   halberd: { repos: [penche(base(v(0, 0, -1), v(0, 1, 0), v(1, 0, 0)), .06, .06), O(0, .2, 0)], charge: [base(v(0, 1, 0), v(0, 0, 1), v(1, 0, 0)), O(0, .1, 0)] },
   ToySoldier_Rifle: { repos: [penche(base(v(-1, 0, 0), v(0, 0, 1), v(0, 1, 0)), .02, .16), O()], charge: [new T.Quaternion(), O()] },
+  crossbow_2handed: { repos: [penche(base(v(-1, 0, 0), v(0, 0, 1), v(0, 1, 0)), .02, .16), O()] },
+  spear_A: { repos: [penche(new T.Quaternion(), .05, .07), O(0, .2, 0)] }, druid_staff: { repos: [penche(new T.Quaternion(), .04, .06), O(0, .1, 0)] }, pitchfork: { repos: [penche(new T.Quaternion(), .05, .08), O(0, .1, 0)] },
   bow_withString: { repos: [penche(base(v(0, 0, 1), v(1, 0, 0), v(0, 1, 0)), .25, -.12), O()] },
   shield_badge_color: { repos: [base(v(.5, 0, -.87), v(0, 1, 0), v(.87, 0, .5)), O(0, 0, .2)] },
 };

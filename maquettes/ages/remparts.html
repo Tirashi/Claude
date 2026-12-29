@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Tours et remparts</title>
+<meta name="claude:search" content="Maquette jouable en 3D pour un jeu de stratégie : des soldats de style figurine montent sur les remparts et dans les tours, les tireurs y gagnent de la portée, puis repoussent un assaut avec échelles, bélier et catapulte. Une deuxième vue range les 21 classes par rôle.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;background:#1a3024;color:#f4f1e4;font:16px/1.4 Outfit,system-ui,sans-serif;color-scheme:dark;overflow:hidden;display:flex;flex-direction:column}
+#haut{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 14px;background:#1a3024}
+h1{font-size:21px;line-height:1.1;margin:0;font-weight:700}
+.g{display:flex;flex-wrap:wrap;gap:6px}.fin{margin-left:auto}
+button{font:inherit;font-weight:500;min-height:42px;padding:0 14px;border:0;border-radius:10px;background:#34553f;color:#fff;cursor:pointer}
+button:hover{background:#40684d}button[aria-pressed=true]{background:#f2c14e;color:#22301f}button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+#assaut{background:#c8452f;font-weight:600}#assaut:hover:not(:disabled){background:#dc5740}
+#scene{position:relative;flex:1;min-height:0;background:#b9dcea;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#etape{position:absolute;left:14px;top:12px;max-width:min(430px,calc(100% - 28px));background:#1d3326eb;border-radius:12px;padding:10px 14px;pointer-events:none}#etape b{display:block;font-size:17px}#etape:empty{display:none}
+#mot{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#f2c14e;color:#22301f;font-weight:600;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}#mot.on{opacity:1}
+#portee{position:absolute;left:0;top:0;background:#fff;color:#1d3326;border-radius:9px;padding:3px 10px;font-weight:600;font-size:14px;white-space:nowrap;pointer-events:none}
+#cadre{position:absolute;border:2px solid #fff;background:#ffffff2e;pointer-events:none}
+#bilan{position:absolute;inset:0;margin:auto;width:min(460px,calc(100% - 28px));height:max-content;background:#1d3326f5;border-radius:16px;padding:20px 24px}#bilan h2{margin:0 0 8px;font-size:26px}#bilan dl{display:grid;grid-template-columns:1fr auto;gap:6px 20px;margin:0 0 16px}#bilan dd{margin:0;font-weight:600;text-align:right}
+#bas{background:#1a3024;padding:8px 14px 10px;min-height:66px}#bas .g{flex-wrap:nowrap;overflow-x:auto}
+#troupes button{display:grid;text-align:left;padding:5px 12px;line-height:1.2;min-width:112px;flex:none}#troupes small{font-size:13px;opacity:.85}
+#noms span{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap}#noms .r{font-weight:700;font-size:19px;color:#1d3326}#noms .u{background:#1d3326d9;color:#fff;padding:1px 8px;border-radius:8px;font-size:13px;font-weight:500}
+#fiche{position:absolute;right:14px;top:12px;width:min(330px,calc(100% - 28px));background:#1d3326f2;border-radius:14px;padding:14px 18px}#fiche h2{margin:0;font-size:22px}#fiche p{margin:4px 0}#fiche dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0 0}#fiche dt{color:#c9dcc4}#fiche dd{margin:0;font-weight:500}
+[hidden]{display:none!important}
+@media(max-width:700px){h1{width:100%;font-size:18px}#haut{padding:6px 10px;gap:6px}button{padding:0 10px;min-height:40px;font-size:15px}.fin{margin-left:0}#noms .u{display:none}#noms .r{font-size:15px}#etape{font-size:14px;padding:7px 11px}#etape b{font-size:15px}#fiche{top:auto;bottom:10px;right:10px;left:10px;width:auto}}
+</style></head><body>
+<div id="haut"><h1>Tours et remparts</h1><div class="g" id="vues"></div><div class="g" id="cameras"></div><div class="g fin" id="actions"></div></div>
+<div id="scene"><canvas id="c" aria-label="Rempart défendu en 3D"></canvas><div id="noms"></div><div id="portee" hidden></div><div id="cadre" hidden></div><div id="etape" role="status">Chargement…</div><div id="mot" role="status"></div><div id="fiche" hidden></div><div id="bilan" hidden></div></div>
+<div id="bas"><div class="g" id="troupes"></div></div>
+<script type="module" src="remparts.js"></script></body></html>

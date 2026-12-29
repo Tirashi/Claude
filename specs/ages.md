@@ -22,9 +22,18 @@ Mesuré sur les modèles (un soldat fait 0,39 de haut à la même échelle) :
 
 Pour monter : l'échelle de KayKit (`ladder`) à poser contre le rempart ; un vrai escalier de pierre serait à faire.
 
-Règles proposées, à valider : portée +25 % sur un rempart, +50 % en haut d'une tour ; tirs reçus d'en bas affaiblis ; la mêlée monte aussi, pour repousser ceux qui escaladent ; cavaliers et engins restent en bas ; si le mur tombe, ses occupants tombent avec.
+Règles **validées** le 29/12 (« on peaufinera plus tard ») : portée +25 % sur un rempart, +50 % en haut d'une tour ; tirs reçus d'en bas affaiblis ; la mêlée monte aussi, pour repousser ceux qui escaladent ; cavaliers et engins restent en bas ; si le mur tombe, ses occupants tombent avec.
 
-## Classes proposées (29/12, à valider)
+### Maquette jouable (29/12)
+`maquettes/ages/remparts.html`, [artefact](https://claude.ai/artifact/XAMbnqoDo2tv3MtL5TLyXX), à juger. Deux vues : le rempart (18 soldats à placer, un assaut de 17 : échelles, bélier, catapulte) et les 21 classes par rôle avec leur fiche.
+- **Fichiers** : `classes.js` (valeurs), `unites.js` (personnages et cavaliers, partagé avec l'essai de cavalerie), `soldat.js` (à pied, monté ou engin : même langage `pose` / `attaquer` / `maj`), `remparts.js` (lieux, trajets, combat, ordres). Modèles : `outils/ages/remparts.py`.
+- **Trajets** : un petit graphe de lieux (cour, dehors, trois pans, deux tours) reliés par échelles, portes de tour, grande porte et brèches. Un passage commencé doit se finir, sinon un trajet recalculé fait demi-tour sans cesse.
+- **Escalade** : pas de geste KayKit ; `Crawling` redressé de 90°, arme rangée dans le dos.
+- **Règles ajoutées en cours de route, à valider** : au sol, le mur cache tout (il faut monter pour tirer) ; le parapet cache le second rang ; dégâts reçus d'en bas × 0,4 ; sur une échelle × 1,8 ; cinq places par tour.
+- **Équilibre mesuré** (3 assauts par cas) : rempart garni et chevaliers envoyés sur la catapulte, 1 perte ; rempart garni sans s'occuper de la catapulte, 10 à 13 pertes ; tout le monde dans la cour, aucune perte. Rester en bas reste donc trop avantageux ici : il faudra que laisser entrer l'ennemi coûte (bâtiments détruits).
+- **Contrôle** : `remparts-capture.cjs` (scènes et planches de face, côtés, dos, isométrique), `remparts-bilan.cjs` (assauts joués seuls), `remparts-artefact.py`.
+
+## Classes (29/12, validées)
 Sans âges : une découverte **ajoute** une unité, l'ancienne garde son utilité (prix, vitesse de formation).
 | Rôle | Unités, de la plus simple à la plus avancée | Fort contre |
 |---|---|---|
@@ -35,7 +44,7 @@ Sans âges : une découverte **ajoute** une unité, l'ancienne garde son utilit�
 | Siège | bélier, catapulte, trébuchet, canon | murs et tours |
 | Soutien | paysan, druide, moine, sapeur (répare, mine les murs) | — |
 
-Modèle à faire : le lanceur de cailloux (homme des cavernes KayKit et geste `Throw`, déjà dans le pack ; caillou à ajouter). Tout le reste existe.
+Le lanceur de cailloux est fait (homme des cavernes, Mystery Monthly série 5, geste `Throw`, caillou du Medieval Hexagon Pack) : tous les modèles existent.
 
 ## Vitrine (28/12)
 `maquettes/ages/`, [artefact](https://claude.ai/artifact/71zz11XqoYKve3pnWJZoBi), à juger. Trois âges, cinq familles (bâtiments, défenses, armée, engins, bateaux), tout à la même échelle ; modèles manquants montrés en pointillé.
