@@ -583,3 +583,6 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 
 ## 28/12 — Les trois âges : vitrine des modèles
 - Idée de RTS façon *Age of Empires* ramenée à trois âges ; inventaire 3D par âge et critique ([cdc](ages.md)). Leçon : Ultimate Fantasy RTS, déjà dans une maquette de 2026-10, contient deux âges complets ; fouiller aussi les anciennes maquettes.
+
+## 29/12 — Les trois âges : essai de cavalerie
+- Cheval KayKit articulé dans Blender et quatre cavaliers ([maquette](https://claude.ai/artifact/KZNTBHNWcw5tVSATAuHLfM), [détail](ages.md)). Leçon : un modèle d'un bloc s'articule bien par script si on le coupe d'abord aux genoux et aux épaules.

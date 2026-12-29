@@ -13,7 +13,15 @@ RTS pour PC façon *Age of Empires*, idée de l'utilisateur du 28/12. Demande de
 - Poudre : Medieval Hexagon Pack (KayKit), tour à canon ; fort et navires du Pirate Kit (Kenney).
 - Personnages : KayKit, même squelette ; armes posées dans `handslot.r` / `handslot.l`, échelle 0,17.
 
-## Critique
+## Cavalerie (29/12)
+`maquettes/ages/cavalerie.html`, [artefact](https://claude.ai/artifact/KZNTBHNWcw5tVSATAuHLfM), à juger. Idée de l'utilisateur : partir du cheval du Medieval Hexagon Pack (KayKit), d'un bloc, sans yeux ni articulations.
+- **Monture** : `outils/ages/cheval.py` (bpy 5.3) élargit la tête, allonge les jambes de 30 %, ajoute yeux, oreilles, crinière, sabots, selle et bride, 11 os et cinq gestes (Attente, Pas, Galop, Cabre, Chute). Trois équipements : `cheval-leger`, `cheval-guerre`, `cheval-caparacon`. Une seule texture, 1 500 à 2 200 triangles. Le caparaçon et le chanfrein sont une copie gonflée du corps : ils suivent les jambes sans réglage.
+- **Cavaliers** : éclaireur, chevalier (lance de joute faite maison), archère montée, dragon. Le personnage est attaché à l'os `corps` ; jambes posées par le code (direction de chaque os), haut du corps joué par les gestes KayKit filtrés. Tout autre personnage KayKit peut donc monter en selle.
+- **Pièges** : jambes KayKit trop courtes, allongées dans la page (`lowerleg` et `foot`) ; lance orientée par rapport au cheval, pas à la main ; joues du soldat épargnées par la teinte (luminosité < 0,57).
+- **Charge** : 40 cavaliers = 770 000 triangles et 480 appels de dessin, ombres comprises ; images par seconde à lire sur le PC de l'utilisateur. Modèles à alléger pour de grandes armées.
+- Fabriquer : `cheval.py`, `cavalerie.py` (gestes et armes), `cavalerie-capture.cjs`, `cavalerie-artefact.py`.
+
+## Critique (28/12, avant l'essai de cavalerie)
 - **Oui** : changement d'âge lisible, armées à pied des deux premiers âges, engins (bras séparés, à animer par le code), mélange Quaternius et KayKit.
 - **Tout juste** : armée de la Poudre (un seul vrai soldat, décliné), architecture de la Poudre (bourg médiéval avec canons).
 - **Non en l'état** : cavalerie (collage cheval Quaternius et personnage KayKit), combat naval, ton historique sérieux. Remparts de Kenney à écarter (orange et mauve).
