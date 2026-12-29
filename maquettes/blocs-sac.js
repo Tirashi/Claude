@@ -93,10 +93,11 @@ function majBonus(dt) { let s = ''; for (const b in bonus) if (bonus[b] > 0) { b
 
 /* ---------- le panneau ---------- */
 function ouvrir(c) {
+  if (aTemple(c.t)) return toucherTemple(c);
   if (c.t === ID.lit) return dormir(c);
   if (c.t === ID.auge) return remplirAuge(c);
   if (c.t === ID.marmite) { const m = marmites.get(idx(c.x, c.y, c.z)); if (m && m.r && m.t >= CUISSON) { relacher(); tourner(c); bruitage(1500, .1, .3); vibrer(14); return prendrePlat(m); } }
-  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : c.t === ID.panneau ? 'panneau' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); fragmentDe(idx(c.x, c.y, c.z)); }
+  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : c.t === ID.panneau ? 'panneau' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); fragmentDe(idx(c.x, c.y, c.z)); coffreTemple(idx(c.x, c.y, c.z)); }
 }
 function ouvrirFiche(type, c) { if (etat !== 'jeu') return; oublier(); relacher(); coup = -1; but = null; if (c) tourner(c); etat = 'fiche'; pris = null; sousMain = 0; fiche = { type, ...(c ? { x: c.x, y: c.y, z: c.z, i: idx(c.x, c.y, c.z) } : {}) }; libre(); $('dire').classList.remove('on'); $('fiche').hidden = false; document.body.classList.add('panneau'); dessinerFiche(); legende(); }
 function fermerFiche() { if (!fiche) return; finTirer(); fiche = pris = null; note = ''; clearTimeout(noteT); $('fiche').hidden = true; document.body.classList.remove('panneau'); etat = 'jeu'; relacher(); barre(); if (vue === 'A') capturer(); }
@@ -114,9 +115,9 @@ function place(z, i) {
 }
 const grilleDe = (z, n) => `<div class="cases ${z}">${Array.from({ length: n }, (_, i) => place(z, i)).join('')}</div>`;
 /* ce que le héros porte sur lui : les trois outils, qui sortent tout seuls, et le sac à dos */
-const POUR = { pioche: 'devant la roche', hache: 'devant le bois', pelle: 'devant la terre et le sable' };
-function equipement() { const c = (k, nom, img, vide2) => `<button class="porte${vide2 ? ' vide2' : ''}" data-equip="${k}" aria-label="${nom}"><img src="${img}" alt="" draggable="false"></button>`; return `<div class="equip">${Object.keys(OUTILS).map(k => { const [o, img] = OUTILS[k](); return c(k, o.nom, img); }).join('')}${c('dos', DOS[dos].nom, iconesDos[dos || 1], !dos)}</div>`; }
-function direEquip(k) { vibrer(6); dire(k === 'dos' ? dos ? `${DOS[dos].nom} : ${poche.length} places${dos < 2 ? ', l’établi en fait un plus grand' : ''}` : `${poche.length} places. Fabrique un sac à dos à l’établi pour porter plus` : `${OUTILS[k]()[0].nom} : sort toute seule ${POUR[k]}`, 3); }
+const POUR = { pioche: 'devant la roche', hache: 'devant le bois', pelle: 'devant la terre et le sable', epee: 'devant un ennemi' };
+function equipement() { const c = (k, nom, img, vide2) => `<button class="porte${vide2 ? ' vide2' : ''}" data-equip="${k}" aria-label="${nom}"><img src="${img}" alt="" draggable="false"></button>`; return `<div class="equip">${Object.keys(OUTILS).map(k => { const [o, img] = OUTILS[k](); return c(k, o.nom, img, k === 'epee' && !epee); }).join('')}${c('dos', DOS[dos].nom, iconesDos[dos || 1], !dos)}</div>`; }
+function direEquip(k) { vibrer(6); dire(k === 'dos' ? dos ? `${DOS[dos].nom} : ${poche.length} places${dos < 2 ? ', l’établi en fait un plus grand' : ''}` : `${poche.length} places. Fabrique un sac à dos à l’établi pour porter plus` : k === 'epee' && !epee ? 'Pas encore d’épée : l’établi en fait une avec du bois et du cuivre' : `${OUTILS[k]()[0].nom} : sort toute seule ${POUR[k]}`, 3); }
 function dessinerFiche() {
   if (!fiche) return; const e = $('fiche').firstElementChild, y = (e.querySelector('.defile') || {}).scrollTop || 0; let titre, corps;
   if (fiche.type === 'sac') { titre = 'Sac'; corps = `<div class="corps"><button class="heros" data-z="bouche" data-i="0" aria-label="Manger"><img src="${portraits[dos ? 1 : 0]}" alt="" draggable="false"><span>Dépose un plat ici pour le manger</span></button>${equipement()}<div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }

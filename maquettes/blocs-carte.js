@@ -1,7 +1,7 @@
 /* La carte de la maquette « Île en blocs » : elle se dévoile en marchant, et montre où l'on est, le départ, son lit et les lieux découverts.
    Chargé avant blocs.js, dont il utilise les fonctions (rien n'est lancé ici). */
 'use strict';
-const VUE_C = 26, AIDE_CARTE = ' Carte : elle se dévoile en marchant. Cinq lieux secrets, chacun avec son coffre, sont cachés sur l’île.'; let exploree = null;   // exploree : cases déjà vues de près
+const VUE_C = 26, AIDE_CARTE = ' Carte : elle se dévoile en marchant. Six lieux secrets, chacun avec son coffre, sont cachés sur l’île.'; let exploree = null;   // exploree : cases déjà vues de près
 function debutCarte() { exploree = exploree || new Uint8Array(COL); exploree.fill(0); explorerCarte(Math.floor(depart.x), Math.floor(depart.z)); }
 function explorerCarte(x, z) { for (let k = -VUE_C; k <= VUE_C; k++) for (let i = -VUE_C; i <= VUE_C; i++) if (dedans(x + i, 0, z + k) && i * i + k * k < VUE_C * VUE_C) exploree[x + i + (z + k) * L] = 1; }
 /* une case par point : la couleur du dessus, plus claire en hauteur ; ombre des pentes */

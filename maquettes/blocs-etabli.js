@@ -6,11 +6,12 @@ const PIOCHES = [{ nom: 'Pioche', force: 1 }, { nom: 'Pioche de cuivre', force: 
 let pioche = 0, onglet = 0;
 function prendrePioche(n) { pioche = n; prendreOutil('pioche'); }
 const outilDe = q => q.pioche ? { nom: PIOCHES[q.pioche].nom, quoi: 'Ta pioche', img: iconesPioche[q.pioche], n: q.pioche, ai: pioche, prendre: prendrePioche } : q.hache ? { nom: HACHES[q.hache].nom, quoi: 'Ta hache', img: iconesHache[q.hache], n: q.hache, ai: hache, prendre: prendreHache }
-  : q.pelle ? { nom: PELLES[q.pelle].nom, quoi: 'Ta pelle', img: iconesPelle[q.pelle], n: q.pelle, ai: pelle, prendre: prendrePelle } : q.dos ? { nom: DOS[q.dos].nom, quoi: 'Ton sac', img: iconesDos[q.dos], n: q.dos, ai: dos, prendre: porterSac } : null;
+  : q.pelle ? { nom: PELLES[q.pelle].nom, quoi: 'Ta pelle', img: iconesPelle[q.pelle], n: q.pelle, ai: pelle, prendre: prendrePelle } : q.epee ? { nom: EPEES[q.epee].nom, quoi: 'Ton épée', img: iconesEpee[q.epee], n: q.epee, ai: epee, prendre: prendreEpee } : q.dos ? { nom: DOS[q.dos].nom, quoi: 'Ton sac', img: iconesDos[q.dos], n: q.dos, ai: dos, prendre: porterSac } : null;
 /* [ce qu'on fabrique, combien, ce qu'il faut] ; { pioche }, { hache }, { pelle } ou { dos } : un équipement, qu'on ne fabrique qu'une fois */
 const RECETTES = [
   ['Outils', 'or', [[{ pioche: 1, dit: 'Casse la roche une fois et demie plus vite' }, 1, { tronc: 2, cuivre: 5 }], [{ hache: 1, dit: 'Un arbre en trois coups' }, 1, { tronc: 3, cuivre: 3 }], [{ pioche: 2, dit: 'Casse la roche deux fois plus vite' }, 1, { tronc: 2, argent: 5 }], [{ hache: 2, dit: 'Un arbre en deux coups' }, 1, { tronc: 3, argent: 3 }],
     [{ pioche: 3, dit: 'Toute la roche en un seul coup' }, 1, { tronc: 2, or: 5 }], [{ hache: 3, dit: 'Un arbre en un seul coup' }, 1, { tronc: 3, or: 3 }], [{ pelle: 1, dit: 'Terre et sable en un seul coup' }, 1, { tronc: 2, cuivre: 3 }], [{ pelle: 2, dit: 'Gravier compris, en un seul coup' }, 1, { tronc: 2, argent: 3 }],
+    [{ epee: 1, dit: 'Un squelette en deux coups' }, 1, { tronc: 2, cuivre: 4 }], [{ epee: 2, dit: 'Encore plus forte contre les gardiens' }, 1, { tronc: 2, argent: 4 }],
     [{ dos: 1, dit: 'Neuf places de plus' }, 1, { feuilles: 8, tronc: 2 }], [{ dos: 2, dit: 'Encore neuf places de plus' }, 1, { laine: 4, argent: 3 }], ['etabli', 1, { tronc: 4, pierre: 2 }]]],
   ['Ferme', 'cloture', [['cloture', 4, { tronc: 2 }], ['portillon', 1, { tronc: 2 }], ['auge', 1, { tronc: 3 }], ['foin', 2, { ble: 3 }], ['seau', 1, { tronc: 1, cuivre: 2 }]]],
   ['Blocs', 'briques', [['briques', 4, { terre: 2, sable: 2 }], ['taille', 4, { pierre: 4 }], ['verre', 4, { sable: 4 }], ['caisse', 2, { tronc: 3 }], ['coffre', 1, { tronc: 4, cuivre: 1 }], ['marmite', 1, { cuivre: 5, pierre: 2 }], ['dynamite', 2, { gravier: 3, sable: 2 }]]],

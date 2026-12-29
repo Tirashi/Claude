@@ -168,8 +168,17 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **À reprendre, par ordre conseillé** : 1. ~~poser en marchant~~ ; 2. ~~pièces reconnues~~ (ci-dessous) ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
 - Sources : magicgameworld.com (touches), gamefaqs et gamesradar (poser, pièces), rpgsite.net et digitalchumps.com (versions PC, caméra), pcgamer.com (villageois).
 
+## Ennemis et temple (29/12, à essayer)
+Demande de l'utilisateur : « quelques ennemis », et surtout des temples à la Zelda, aux blocs incassables.
+- **Ennemis** (`maquettes/blocs-ennemis.js`, modèles de KayKit) : la nuit, deux squelettes au plus (trois dès le 3e jour) sortent dans le noir, à plus de 11 cases du héros, des lits et des habitants ; la lumière (7 et plus : torche, lanterne) les arrête, le matin les efface. Quatre autres gardent des grottes (mine, cristal, lave). Ils ne visent que le héros, jamais les habitants, les bêtes ni les constructions, et ne font rien en mode construction. Menu : « Ennemis : quelques-uns / aucun ».
+- **Se battre** : le bouton jaune devient « Frapper » près d'un ennemi (F ou clic gauche sur PC), visée assistée en diorama. **Épées** à l'établi (cuivre, argent), sorties toutes seules ; sans épée, l'outil fait l'affaire. Un cœur tombe une fois sur deux.
+- **Le temple oublié** (`maquettes/blocs-temple.js`, 6e lieu secret, un par île) : pavillon en surface, escalier, quatre salles de 9 × 9 et un trésor, en **pierre sacrée** : ni pioche, ni dynamite, ni pose, ni seau. A : trois squelettes ; B : deux blocs bleus à pousser sur deux dalles (neuf poussées au plus court, bloc vert pour recommencer) ; C : pierres sur la lave, coffre et clé ; D : le gardien (bouclier levé sauf pendant son coup et juste après ; il le relève après trois coups reçus), puis un raccourci vers la sortie. Trésor : un cœur de plus, l'épée du temple, or et cristaux. Avec « Aucun » ennemi, les salles A et D sont ouvertes.
+- **Placement** : `prevoirTemple` avant les arbres, `batirTemple` avant `atteignable()`, qui vérifie son entrée et que les cinq autres coffres restent accessibles malgré les galeries coupées. Trouvé sur 14 îles essayées sur 14, en 0 ou 1 nouvel essai.
+- Fabrication des modèles : `outils/blocs-maquette/ennemis.py` → `blocs-donnees2.js` (à charger après `blocs-donnees.js`).
+- Leçons : les scripts partagent leurs noms ; la vérification sûre des doublons est `node --check` sur tous les fichiers mis bout à bout. Dans un essai, ne pas dessiner l'image à chaque pas (cent fois plus lent).
+
 ## Cœurs et plats (29/12, à essayer)
-- **Trois cœurs**, comptés par demis (`maquettes/blocs-coeurs.js`), sous la pastille du jour. Pas d'ennemis (à décider).
+- **Trois cœurs**, comptés par demis (`maquettes/blocs-coeurs.js`), sous la pastille du jour.
 - **Dangers** : chute (rien jusqu'à 4 blocs, un demi-cœur à 5, puis un demi par bloc ; le foin et l'eau amortissent), lave (un cœur, puis retour au dernier sol sûr au lieu du départ), dynamite à moins de 4,5 blocs (un demi à un cœur et demi), manque d'air (12 s, montrées en bulles, puis un demi-cœur toutes les 2 s).
 - **À zéro** : écran noir, réveil près de son lit s'il existe encore, sinon au départ. Cœurs pleins, sac gardé.
 - **Plats** : chacun rend des cœurs en plus de son bonus (salade et purée 1 ; soupe et velouté 1,5 ; poêlée, omelette et potage 2 ; lait un demi), indiqués dans la marmite et le sac. Dormir les rend tous. **Festin de l'île** (8e recette, assemblée avec les modèles du pack) : tous les cœurs et les trois bonus ; les habitants ne le cuisinent pas.

@@ -17,7 +17,7 @@ function prendreHache(n) { hache = n; prendreOutil('hache'); }
 function prendrePelle(n) { pelle = n; prendreOutil('pelle'); }
 /* la hache devant le bois, la pelle devant la terre, la pioche devant le reste ; devant le vide on garde ce qu'on a */
 function majOutil(dt) {
-  if (etat !== 'jeu' || choix || fiche || plan && TACTILE || (outilT -= dt) > 0 && !but) return; outilT = .1;
+  if (etat !== 'jeu' || choix || fiche || combat || plan && TACTILE || (outilT -= dt) > 0 && !but) return; outilT = .1;
   const c = but || (vue === 'A' ? TACTILE ? null : viserS() : TACTILE || agit ? cibleTape() : viserS()); if (!c || c.loin || !c.t || c.t < 2) return; const q = outilPour(c.t); if (q !== enMain) prendreOutil(q);
 }
 

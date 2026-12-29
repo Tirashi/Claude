@@ -150,3 +150,7 @@
 @media(prefers-reduced-motion:reduce){#vies.bas svg,#vies.mieux{animation:none}}
 .recette .coeurs{margin-left:5px}
 @media(orientation:portrait){#jeu #bonus{flex-direction:column;align-items:flex-start;gap:4px}#jeu #bonus span{margin-top:0;height:32px}}
+/* la vie du gardien du temple */
+#jauge{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(60vw,340px);padding:5px 12px 9px;border:3px solid #8a4a3a;border-radius:15px;background:#fff8e4;color:#6d3a2d;text-align:center;pointer-events:none}#jauge[hidden]{display:none}
+#jauge b{display:block;font-size:15px;margin-bottom:3px}#jauge i{display:block;height:11px;border-radius:6px;background:#ecd9bd;overflow:hidden}#jauge s{display:block;height:100%;width:100%;background:#ec4a4f;transition:width .2s}
+@media(orientation:portrait){#jauge{bottom:auto;top:calc(258px + env(safe-area-inset-top))}}

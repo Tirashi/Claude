@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 29/12 : Île en blocs, ennemis et temple
+- Squelettes la nuit et dans des grottes, épées, menu pour les enlever ; un temple souterrain par île (combat, blocs à pousser, lave et clé, gardien, trésor), murs incassables. Détails et leçons : [cdc](ile-en-blocs.md).
+
 ## 26/12 : vérification locale allégée
 - `outils/verifications.js` lançait 20 simulateurs l'un après l'autre (près de 3 minutes de calcul). Demande de l'utilisateur : en local, seulement ceux des jeux modifiés depuis le dernier push (~5 s sans jeu modifié) ; tout, quatre à la fois (~1 min), dans la CI, avec `--tout` ou si un fichier partagé change.
 

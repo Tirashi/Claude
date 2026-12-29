@@ -40,7 +40,7 @@ function souffler(x, y, z) { const d = Math.hypot(J.p.x - x - .5, J.p.y + .8 - y
 function defaillir() { evanoui = .001; plan = verrou = ligne = null; oublier(); relacher(); coup = -1; but = null; etat = 'dodo'; $('noir').className = 'on'; }
 /* devant son lit s'il existe encore, sinon au départ */
 function reveiller() {
-  const i = litJoueur, [x, y, z] = i > -1 ? caseG(i) : [0, 0, 0], v = i > -1 && M[i] === ID.lit && [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (v) { J.p.set(v[0] + .5, v[1] + .0005, v[2] + .5); J.v.set(0, 0, 0); camB.cible.copy(J.p); } else renaitre(); vie = vieMax; air = AIR; sauf = 2; yAvant = hautV = J.p.y; return v;
+  const i = litJoueur, [x, y, z] = i > -1 ? caseG(i) : [0, 0, 0], v = i > -1 && M[i] === ID.lit && [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , c]) => [x + a, y, z + c]).find(c => debout(...c)); if (v) { J.p.set(v[0] + .5, v[1] + .0005, v[2] + .5); J.v.set(0, 0, 0); camB.cible.copy(J.p); } else renaitre(); renvoyerEnnemis(); vie = vieMax; air = AIR; sauf = 2; yAvant = hautV = J.p.y; return v;
 }
 function majVie(dt) {
   if (evanoui) { const a = evanoui; evanoui += dt; if (a < 1.1 && evanoui >= 1.1) { const v = reveiller(); $('noir').className = ''; dire(v ? 'Tu te réveilles près de ton lit. Rien n’est perdu !' : 'Tu te réveilles au départ. Rien n’est perdu !', 3.5); } if (evanoui > 1.7) { evanoui = 0; if (etat === 'dodo') etat = 'jeu'; boutons(); } }

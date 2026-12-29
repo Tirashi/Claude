@@ -169,6 +169,7 @@ function remplirTrou(l, c) {
   tHumide = 0; tourner({ ...c, y }); changerSeau(ID.seauEau, ID.seau); [520, 420, 330].forEach((f, i) => setTimeout(() => bruitage(f, .2, .35), i * 90)); vibrer(16); dire(`Trou rempli : la terre retournée reste humide à ${EAU} cases autour`, 2.4); return true;
 }
 function seauSur(c, muet) {
+  if (c && sacree(c.x, c.y, c.z)) { if (!muet) dire('Pas dans le temple', 1.4); return false; }
   const non = t => { if (!muet) dire(t, 1.8); return false; }, eau = c && c.t === 1 ? c : eauVers(c);
   if (choix === ID.seau) { if (!eau) return non('Va au bord de l’eau pour le remplir, ou vers une vache qui a du lait'); tourner(eau); changerSeau(ID.seau, ID.seauEau); eclats(eau.x, eau.y + .7, eau.z, ID.fauteuil, 8, .6); bruitage(800, .3, .4); vibrer(12); dire('Seau rempli : arrose le potager, ou vide-le dans un trou', 2.2); return true; }
   if (c && c.t > 1 && !estLabour(c.t)) { let y = c.y + 1; while (lire(c.x, y, c.z) === 1) y++; const t = trouSur(c.x, y, c.z); if (t) return remplirTrou(t, { ...c, y: y - 1 }); }   // un trou profond se remplit étage par étage

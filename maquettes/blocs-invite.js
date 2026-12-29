@@ -3,9 +3,9 @@
 'use strict';
 let invite = null, inviteHtml = '';   // invite : { h } un habitant, ou { o } une case ; k : la touche
 /* ce que fait le bouton : k = la sorte de bloc, ou un nombre négatif pour un habitant */
-const verbe = (k, pret) => VERBES_B[k] ? VERBES_B[k] : k < 0 ? enDiscussion(gens) ? 'Métier' : 'Parler' : pret ? 'Prendre' : k === ID.lit ? 'Dormir' : k === ID.etabli ? 'Créer' : k === ID.marmite ? 'Cuisiner' : k === ID.auge ? 'Remplir' : k === ID.panneau ? 'Lire' : 'Ouvrir';
+const verbe = (k, pret) => VERBES_B[k] ? VERBES_B[k] : aTemple(k) ? VERBES_T()[k] : k < 0 ? enDiscussion(gens) ? 'Métier' : 'Parler' : pret ? 'Prendre' : k === ID.lit ? 'Dormir' : k === ID.etabli ? 'Créer' : k === ID.marmite ? 'Cuisiner' : k === ID.auge ? 'Remplir' : k === ID.panneau ? 'Lire' : 'Ouvrir';
 function chercherInvite() {
-  if (etat !== 'jeu' || plan || ligne) return null; const f = TACTILE ? 'doigt_tap' : 'f', bon = (c, k) => { const o = c && !c.loin && principal(c); return aOuvrir(o) ? { o, k } : null; };
+  if (etat !== 'jeu' || plan || ligne || proie) return null; const f = TACTILE ? 'doigt_tap' : 'f', bon = (c, k) => { const o = c && !c.loin && principal(c); return aOuvrir(o) ? { o, k } : null; };
   if (vue === 'A') return gensSous(innerWidth / 2, innerHeight / 2) ? { h: gens, k: f } : beteSous(innerWidth / 2, innerHeight / 2) ? { b: bete, k: f } : bon(viser(innerWidth / 2, innerHeight / 2), f);
   if (gensDevant()) return { h: gens, k: f }; if (beteDevant()) return { b: bete, k: f }; const d = bon(cibleTape(), f); if (d || TACTILE) return d;
   return gensSous(souris.x, souris.y) ? { h: gens, k: 'souris_right' } : beteSous(souris.x, souris.y) ? { b: bete, k: 'souris_right' } : bon(viserS(), 'souris_right');   // sur ordinateur, ce que montre la souris s'ouvre aussi au clic droit

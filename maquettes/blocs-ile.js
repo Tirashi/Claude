@@ -2,12 +2,12 @@
    Chargé avant blocs.js, dont il utilise les fonctions (rien n'est lancé ici). Tout sort de la graine de l'île : même graine, même île. */
 'use strict';
 const PRAIRIE = 0, FORET = 1, MARAIS = 2, PLAGE = 3, MONT = 4;
-const REGIONS = [['La prairie', 'herbe'], ['La forêt', 'feuilles'], ['Le marais aux champignons', 'rouge'], ['La plage aux palmiers', 'sable'], ['La montagne', 'neige']], SECRETS = 5, REPOUSSE = 240;   // secondes avant qu'un champignon cueilli revienne
+const REGIONS = [['La prairie', 'herbe'], ['La forêt', 'feuilles'], ['Le marais aux champignons', 'rouge'], ['La plage aux palmiers', 'sable'], ['La montagne', 'neige']], SECRETS = 6, REPOUSSE = 240;   // secondes avant qu'un champignon cueilli revienne
 const lieux = [], tresors = new Map(), champs = []; let biome = null, lieuT = 0;   // lieux : { nom, img, x, y, z, vu, secret, r } ; tresors : coffre → contenu ; champs : où poussent les champignons { x, y, z, t }
 const BUTINS = { cristal: [['cristal', 12], ['argent', 8]], lac: [['or', 8], ['lanterne', 4], ['laine', 4]], ruine: [['taille', 24], ['biblio', 2], ['or', 4]], mine: [['dynamite', 8], ['cuivre', 12], ['or', 5]] };
 
 function creer(g, essai = 0) {
-  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); viderPanneaux(); viderArbres(); viderBetes(); debutJour(); debutVie(); const R = hasard(g), h = new Int8Array(COL); biome = biome || new Uint8Array(COL); M.fill(0); eauN.fill(0); coupe = H; lieux.length = champs.length = 0; tresors.clear();
+  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); viderPanneaux(); viderArbres(); viderBetes(); viderEnnemis(); viderTemple(); debutJour(); debutVie(); const R = hasard(g), h = new Int8Array(COL); biome = biome || new Uint8Array(COL); M.fill(0); eauN.fill(0); coupe = H; lieux.length = champs.length = 0; tresors.clear();
   const a0 = R() * 6.28, sens = R() < .5 ? 1 : -1, loin = (a, d) => [CX + Math.cos(a) * d, CX + Math.sin(a) * d], [mx, mz] = loin(a0, 44), [fx, fz] = loin(a0 + sens * 1.95, 46), [sx, sz] = loin(a0 - sens * 1.95, 46), [bx, bz] = loin(a0 + 3.14, 62), px = Math.round(CX - Math.cos(a0) * 8), pz = Math.round(CX - Math.sin(a0) * 8), PLAINE = MER + 2;
   const creux = (x, y, z) => { if (dedans(x, y, z) && y > 0 && M[idx(x, y, z)] > 1) M[idx(x, y, z)] = 0; }, met = (x, y, z, t) => { if (dedans(x, y, z)) M[idx(x, y, z)] = t; }, haut = (x, z) => dedans(Math.round(x), 0, Math.round(z)) ? h[Math.round(x) + Math.round(z) * L] : 0, doux = t => t * t * (3 - 2 * t);
   /* le relief et les régions */
@@ -58,6 +58,7 @@ function creer(g, essai = 0) {
   { let c = null, bd = 99; for (let n = 0; n < 1500; n++) { const x = 8 + Math.floor(R() * (L - 16)), z = 8 + Math.floor(R() * (L - 16)), s = haut(x, z); if (biome[x + z * L] !== FORET || s < MER + 1 || s > 14 || !loinDe(x, z, 18) || c1 && Math.hypot(x - c1[0], z - c1[1]) < 16) continue; let e2 = 0; for (let i = -6; i <= 6; i += 2) for (let k = -5; k <= 5; k++) e2 = Math.max(e2, Math.abs(haut(x + i, z + k) - s)); if (e2 < bd) { bd = e2; c = [x, s, z]; } if (bd < 2) break; }
     if (c) { const [x, s, z] = c; for (let i = -5; i <= 5; i++) for (let k = -4; k <= 4; k++) { for (let j = s + 1; j < s + 7; j++) met(x + i, j, z + k, 0); for (let j = s - 3; j < s; j++) if (lire(x + i, j, z + k) < 2) met(x + i, j, z + k, ID.terre); met(x + i, s, z + k, Math.abs(i) < 5 && Math.abs(k) < 4 && h3(i + x, 8, k + z) < .62 ? ID.taille : ID.herbe); h[x + i + (z + k) * L] = s; const bord = Math.abs(i) === 4 && Math.abs(k) < 4 || Math.abs(k) === 3 && Math.abs(i) < 5; if (!bord || k === 3 && Math.abs(i) < 2) continue; const coin = Math.abs(i) === 4 && Math.abs(k) === 3, n = coin ? 4 : Math.floor(h3(x + i, 9, z + k) * 3.6); for (let j = 1; j <= n; j++) met(x + i, s + j, z + k, h3(x + i, j + 20, z + k) < .7 ? ID.taille : ID.briques); }
       coffre(x, s + 1, z - 1, 'ruine'); for (const i of [-2, 2]) { met(x + i, s + 1, z - 1, ID.taille); met(x + i, s + 2, z - 1, ID.lanterne); } secret('La ruine oubliée', 'taille', x, s + 1, z); pris.push([x, z, 8.5]); } }
+  prevoirTemple(R, haut, pris, px, pz);
   /* arbres, palmiers, champignons géants, et quelques objets posés dans l'herbe */
   const arbre = (i, s, k, f, t) => { const m = (a, b, c) => { if (dedans(a, b, c) && !M[idx(a, b, c)]) M[idx(a, b, c)] = f; }; for (let j = 1; j <= t; j++) met(i, s + j, k, ID.tronc); for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let j = 0; j < 2; j++) if (!(a && c && (j || R() < .3))) m(i + a, s + t + j, k + c); m(i, s + t + 2, k); };
   const palmier = (i, s, k, t) => { for (let j = 1; j <= t; j++) met(i, s + j, k, ID.tronc); for (const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (!lire(i + a, s + t + 1, k + c)) met(i + a, s + t + 1, k + c, ID.feuilles); for (const [a, c] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!lire(i + a, s + t, k + c)) met(i + a, s + t, k + c, ID.feuilles); };
@@ -70,13 +71,15 @@ function creer(g, essai = 0) {
   for (let n = 0; n < 4000 && champs.length < 34; n++) { const x = Math.floor(R() * L), z = Math.floor(R() * L), s = h[x + z * L], b = biome[x + z * L]; if (b !== MARAIS && (b !== FORET || R() < .6) || s < MER - 1 || lire(x, s, z) !== ID.herbe || lire(x, s + 1, z) || champs.some(c => Math.hypot(c.x - x, c.z - z) < 4)) continue; champs.push({ x, y: s + 1, z, t: 0 }); }
   for (const [k, x, z] of [[FORET, fx, fz], [MARAIS, sx, sz], [PLAGE, bx, bz], [MONT, mx, mz]]) lieux.push({ nom: REGIONS[k][0], img: REGIONS[k][1], x, z, b: k, vu: false });
   planter(px, PLAINE, pz);
+  batirTemple(h);
   if (essai < 20 && (lieux.filter(q => q.secret).length < SECRETS || !atteignable())) return creer(g + 1000, essai + 1);
-  creer.essais = essai; garnirCoffres(); placerBetes(); eclairer(); debutCarte(); for (const m of morceaux) m.sale = true;
+  creer.essais = essai; garnirCoffres(); garnirTemple(); placerNids(); placerBetes(); eclairer(); debutCarte(); for (const m of morceaux) m.sale = true;
 }
 /* tous les coffres se rejoignent-ils à pied depuis le départ, en montant d'un bloc au plus et sans creuser ? */
 function atteignable() {
-  const f = [Math.floor(depart.x), Math.floor(depart.y), Math.floor(depart.z)], vu = new Uint8Array(COL * H), libre = (x, y, z) => M[idx(x, y, z)] < 2 && (y + 1 >= H || M[idx(x, y + 1, z)] < 2); let n = 0; for (let i = 0; i < M.length; i++) if (M[i] === ID.coffre) n++;
-  while (f.length) { const z = f.pop(), y = f.pop(), x = f.pop(); for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) { const i = x + a, k = z + c; if (!dedans(i, y, k)) continue; if (M[idx(i, y, k)] === ID.coffre && !vu[idx(i, y, k)]) { vu[idx(i, y, k)] = 1; if (!--n) return true; } for (let j = Math.min(H - 1, y + 1); j > 0; j--) { if (!libre(i, j, k)) { if (j <= y) break; continue; } const s = M[idx(i, j - 1, k)]; if (s === ID.lave) break; if (s > 1 || M[idx(i, j, k)] === 1) { const q = idx(i, j, k); if (!vu[q]) { vu[q] = 1; f.push(i, j, k); } break; } } } }
+  const f = [Math.floor(depart.x), Math.floor(depart.y), Math.floor(depart.z)], vu = new Uint8Array(COL * H), libre = (x, y, z) => M[idx(x, y, z)] < 2 && (y + 1 >= H || M[idx(x, y + 1, z)] < 2); let n = 0; for (let i = 0; i < M.length; i++) if (M[i] === ID.coffre) n++; const but2 = temple ? idx(temple.entree[0], temple.entree[2], temple.entree[1]) : -1; if (temple) n--;   // ses deux coffres sont derrière des portes : on vérifie seulement son entrée
+  
+  while (f.length) { const z = f.pop(), y = f.pop(), x = f.pop(); for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) { const i = x + a, k = z + c; if (!dedans(i, y, k)) continue; if (M[idx(i, y, k)] === ID.coffre && !vu[idx(i, y, k)]) { vu[idx(i, y, k)] = 1; if (!--n) return true; } for (let j = Math.min(H - 1, y + 1); j > 0; j--) { if (!libre(i, j, k)) { if (j <= y) break; continue; } const s = M[idx(i, j - 1, k)]; if (s === ID.lave) break; if (s > 1 || M[idx(i, j, k)] === 1) { const q = idx(i, j, k); if (!vu[q]) { vu[q] = 1; if (q === but2 && !--n) return true; f.push(i, j, k); } break; } } } }
   return false;
 }
 

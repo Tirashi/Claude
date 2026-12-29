@@ -44,14 +44,14 @@ function montrerJour() {
   $('jour').className = n ? 'nuit' : ''; $('jour').innerHTML = `<svg viewBox="0 0 44 26"><path d="M6 21A16 14 0 0 1 38 21"/><path d="M2 23.500H42"/>${n ? `<g transform="translate(${x} ${y})"><path class="astre" d="M2-6A6 6 0 1 0 6 2 5 5 0 0 1 2-6z"/></g>` : `<circle class="astre" cx="${x}" cy="${y}" r="5.500"/>`}</svg>Jour ${jour}`; $('jour').setAttribute('aria-label', `Jour ${jour}, ${n ? 'nuit' : 'journée'}`); $('m-nuit').textContent = n ? 'Passer au matin' : 'Passer à la nuit';
 }
 /* ---------- dormir : un lit s'utilise la nuit, au même bouton qu'un coffre ---------- */
-const litPret = c => !!c && c.t === ID.lit && !!nuitVoulue, aOuvrir = c => !!c && (aPanneau(c.t) || litPret(c) || augePrete(c));
+const litPret = c => !!c && c.t === ID.lit && !!nuitVoulue, aOuvrir = c => !!c && (aPanneau(c.t) || aTemple(c.t) || litPret(c) || augePrete(c));
 function dormir(c) {
   if (etat !== 'jeu' || dodo) return; const h = habitants.find(h => h.lit === idx(c.x, c.y, c.z)); if (h) return dire(`C’est le lit de ${h.nom} : il t’en faut un autre`, 2.5); litJoueur = idx(c.x, c.y, c.z);
   oublier(); relacher(); coup = -1; but = null; etat = 'dodo'; dodo = .001; vers = null; $('noir').className = 'on'; bruitage(300, .5, .25); vibrer(12);
 }
 function dormirEncore(dt) {
   const avantN = dodo < SOMMEIL * .5; dodo += dt;
-  if (avantN && dodo >= SOMMEIL * .5) { const s = (1 - heure) * (rythme || 480); avancer((MATIN - heure + 1) % 1); for (const [i, p] of cultures) p.t = Math.min(1, p.t + s / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); vieillirPousses(s); vieillirBetes(s); for (const m of marmites.values()) if (m.r) m.t += s; for (const h of habitants) h.faim = 1; vie = vieMax; $('noir').className = ''; }
+  if (avantN && dodo >= SOMMEIL * .5) { const s = (1 - heure) * (rythme || 480); avancer((MATIN - heure + 1) % 1); for (const [i, p] of cultures) p.t = Math.min(1, p.t + s / POUSSE / (M[i] === ID.mouille ? 1 : SEC)); vieillirPousses(s); vieillirBetes(s); for (const m of marmites.values()) if (m.r) m.t += s; for (const h of habitants) h.faim = 1; vie = vieMax; for (const e of [...ennemis]) if (e.nuit) oterEnnemi(e); $('noir').className = ''; }
   if (dodo >= SOMMEIL) { dodo = 0; if (etat === 'dodo') etat = 'jeu'; dire(`Jour ${jour} : bien dormi !`, 3); tinter(520, 0, .12); tinter(780, .14, .2); }
 }
 const AIDE_JOUR = ' Le jour et la nuit s’enchaînent. La nuit, tape sur un lit pour dormir jusqu’au matin : le potager pousse pendant ce temps, et tes cœurs reviennent.';
