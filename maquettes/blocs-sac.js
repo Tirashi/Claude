@@ -121,7 +121,7 @@ function dessinerFiche() {
   else if (fiche.type === 'pieces') { titre = 'Pièces'; corps = carnet(); }
   else if (fiche.type === 'etabli') { titre = 'Établi'; corps = ficheEtabli(); }
   else if (fiche.type === 'metier') { corps = ficheMetier(); titre = 'Métier'; }
-  else if (fiche.type === 'panneau') { titre = titrePanneau(); corps = fichePanneau(); }
+  else if (fiche.type === 'panneau') { titre = 'Panneau'; corps = fichePanneau(); }
   else if (fiche.type === 'coffre') { const plein = (coffres.get(fiche.i) || []).some(Boolean); titre = 'Coffre'; corps = `<div class="corps"><div class="gauche">${grilleDe('coffre', COFFRE)}${plein ? '<button class="bouton" data-fait="tout">Tout prendre</button>' : '<button class="bouton doux" data-fait="ramasser">Ramasser le coffre</button>'}</div><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
   else {
     const m = marmites.get(fiche.i); titre = 'Marmite';

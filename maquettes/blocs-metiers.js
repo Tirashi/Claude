@@ -120,8 +120,7 @@ function carteHab(h, i) {
 }
 function fichePanneau() { return `<div class="defile habs">${habitants.length ? habitants.map(h => carteHab(h, fiche.i)).join('') : '<p class="vide">Personne pour l’instant. Un lit dans une pièce fermée et éclairée fera venir un habitant.</p>'}<div class="feu"><button class="bouton doux" data-fait="ramasser">Ramasser le panneau</button></div></div>`; }
 const ficheMetier = () => `<div class="defile habs">${carteHab(fiche.h || (fiche.h = gens))}</div>`;
-const titrePanneau = () => { const l = habitantsDe(fiche.i).map(h => h.nom), p = maisonDe(fiche.i); return l.length ? `Chez ${l.join(' et ')}` : p ? 'Maison libre' : 'Panneau'; };
-function aidePanneau() { if (fiche.type === 'metier') return 'Choisis son métier. Il apprend deux fois plus vite celui qu’il aime ♥'; const p = maisonDe(fiche.i), n = litsMaison(p).filter(m => memeLit(m) !== litJoueur).length; return p ? `${n} lit${n > 1 ? 's' : ''} pour les habitants. Choisis qui loge ici, et son métier` : 'Pose-le à côté d’une pièce fermée et éclairée, avec un lit'; }
+function aidePanneau() { if (fiche.type === 'metier') return 'Choisis son métier. Il apprend deux fois plus vite celui qu’il aime ♥'; const p = maisonDe(fiche.i), n = litsMaison(p).filter(m => memeLit(m) !== litJoueur).length; const l = habitantsDe(fiche.i).map(h => h.nom).join(' et '); return p ? `${l ? `<b>Chez ${l}</b> : ` : '<b>Maison libre</b> : '}${n} lit${n > 1 ? 's' : ''} pour les habitants` : 'Pose-le à côté d’une pièce fermée et éclairée, avec un lit'; }
 function ouvrirMetier() { gens.parle = 0; vibrer(8); bruitage(1100, .05, .25); ouvrirFiche('metier'); }
 function clicHab(d) {
   const h = habitants[+(d.habite || d.hab)]; if (!h) return; if (d.habite) { const i = fiche.i; if (loger(h, i)) { bruitage(1100, .06, .3); vibrer(12); dessinerFiche(); dire(h.maison === i ? `${h.nom} habite ici` : `${h.nom} n’est plus attaché à cette maison`, 1.8); } return; }

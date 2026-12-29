@@ -168,13 +168,20 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **À reprendre, par ordre conseillé** : 1. ~~poser en marchant~~ ; 2. ~~pièces reconnues~~ (ci-dessous) ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
 - Sources : magicgameworld.com (touches), gamefaqs et gamesradar (poser, pièces), rpgsite.net et digitalchumps.com (versions PC, caméra), pcgamer.com (villageois).
 
+## Métiers et panneaux (29/12, à essayer)
+- **Métiers** (`maquettes/blocs-metiers.js`) : fermier (potager et cuisine), mineur, bûcheron, éleveur. Chaque habitant a quatre notes de 1 à 5 étoiles et un goût (♥) ; les points viennent en travaillant, doublés dans ce qu'il aime (`SEUILS`), et l'étoile change sa vitesse (`VIVACITE`) ; dès 4 étoiles, il rapporte parfois un objet de plus. Au départ rien ne change : Basile fermier et Gaspard mineur, 3 étoiles chacun.
+- **Choisir** : lui parler, puis la même touche pendant qu'il répond (« Métier ») ; ou au panneau.
+- **Bûcheron** : arbres de l'île seulement (jamais ce que le joueur a posé), replante chaque fois, bois au coffre. **Éleveur** : bêtes apprivoisées seulement ; ramasse œufs et champignons, tond, trait (seau vide pris au coffre), remplit l'auge (foin, puis blé, puis légumes s'il en reste plus de 8 au coffre).
+- **Panneau** (établi, Meubles, 2 bois ; `sign` du Nature Kit de Kenney, recoloré) : vaut pour la pièce complète avec lit la plus proche, à 4 cases. On y choisit qui loge là ; un lit par personne, celui du joueur mis à part. Sa planche montre les portraits. Panneau retiré ou habitant sans panneau : il garde son lit. On passe à travers, pour ne jamais bloquer une porte.
+- Limite : si personne n'est fermier, personne ne cuisine.
+
 ## Pistes (à valider)
 - **Multijoueur** : faisable en reprenant la liaison de L'atelier en pagaille (`atelier-noel/reseau.js` : code, WebRTC, relais chiffré, relève de l'hôte). Ce fichier est mêlé aux jouets : en sortir la partie liaison dans `commun/`. À envoyer : la graine de l'île, la liste des cases changées, puis chaque bloc et les positions. L'hôte tranche (un bloc ne se ramasse qu'une fois). À prévoir dès le début du jeu : toute modification du monde passe par une seule fonction (`mettre`). Commencer à 2, viser 4.
 - **Cultures en 3D plutôt qu'en sprites** (essai fait, voir « Potager ») : le bundle KayKit acheté a carotte, laitue, tomate, oignon, pomme de terre, champignon (Restaurant Bits), parcelle de terre (`dirt_plot`), carotte et laitue (Mystery Series 6), citrouilles (Halloween Bits) ; pas de blé vu. Stades : pousse commune faite à la main, plant moyen, légume mûr. Dessin en `InstancedMesh`.
 
 - **À réfléchir (demandes du 27/12, rien de programmé)**, dans l'ordre conseillé :
   1. ✅ **Grande île** (27/12, section plus haut).
-  2. **Maisons et métiers** : un **panneau** à poser devant une maison, on y choisit qui l'habite ; un habitant sans panneau garde son lit. Trois ou quatre notes de 1 à 5 étoiles (culture, mine, bois, élevage), un goût marqué par personne, qui montent en travaillant ; le métier se choisit en parlant ou au panneau.
+  2. ✅ **Maisons et métiers** (29/12, section « Métiers et panneaux »).
   3. **Cœurs** : 3 au départ, par demi-cœur ; ils ne servent que s'il y a un danger (chute, noyade, ennemis à décider). Les plats rendent des cœurs. Cœur de plus : 4 fragments cachés dans les secrets souterrains, ou un repas de fête cuisiné la première fois.
   - Idées de Claude : lit et couvertures en laine teinte, pêche, gratitude des habitants qui débloque des recettes, plans de maison à remplir, chien de berger, moulin et pain, carte de l'île qui se dessine, fête quand une pièce rare est finie.
 

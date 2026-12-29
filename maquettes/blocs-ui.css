@@ -137,3 +137,4 @@
 .metier[aria-pressed=true]{background:#dff0c4;border-color:#5f9f2f;box-shadow:inset 0 -4px 0 #b9d88f}
 .etoiles{display:flex;gap:1px}.etoiles svg{width:17px;height:17px;fill:#e2cdac}.etoiles .oui{fill:#f0a21c}
 .progres{height:8px;margin:8px 4px 0;border-radius:6px;background:#e6cfa8;overflow:hidden}.progres i{display:block;height:100%;background:#7cc66a;border-radius:6px}
+.pc #fiche .t-metier,.pc #fiche .t-panneau{max-height:calc(100% - 58px);margin-bottom:58px}
