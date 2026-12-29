@@ -1,6 +1,6 @@
 # La taverne — cahier des charges
 
-**Statut (27/12)** : maquette 1 validée ; **session 1 faite** dans `taverne/` (démo). Nom provisoire. Artefact (solo) : https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1
+**Statut (29/12)** : maquettes validées ; **session 2 faite** dans `taverne/` (démo) : le soir se joue à la première personne. À essayer. Nom provisoire. Artefact (solo) : https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1
 
 ## L'idée (de l'utilisateur, 26/12)
 Jeu de gestion **multijoueur** : on tient une taverne. On place tables, chaises, chambres… ; on gère la cuisine, avec des ingrédients simples au début puis des recettes un peu plus compliquées ; on débloque des agrandissements, on aménage plus de chambres et la partie restauration ; petit potager pour que la matière première coûte moins cher.
@@ -43,7 +43,7 @@ Demande : « revoir l'UI des menus et mieux indiquer ce qu'il reste en ressource
 - panneau du matin : Marché en premier, onglets à images, deux colonnes ; la caméra recule pour garder toute la salle. PC et téléphone couché : panneau à gauche de la salle.
 - Leçon : un bandeau opaque sur toute la largeur fait disparaître le bas du canvas dans Chromium (d'où ses coins ronds).
 
-## Maquette à la première personne (29/12), à juger : `maquettes/taverne-3d/` ([artefact](https://claude.ai/artifact/8GNxYDgVvom9U9AAtkbdW4))
+## Maquette à la première personne (29/12), validée : `maquettes/taverne-3d/` ([artefact](https://claude.ai/artifact/8GNxYDgVvom9U9AAtkbdW4))
 Retour de l'utilisateur : « pas très fun comme ça », et l'idée de jouer à la première personne avec les commandes de L'atelier en pagaille. Constat partagé : on donne des ordres, on ne joue pas ; les gestes doivent devenir le jeu (« totalement comme ça que j'imaginais la chose »).
 - **Une soirée de 3 min 30, seul**, PC et téléphone couché. Le vrai jeu n'a pas bougé.
 - **Gestes** : tirer la bière en restant appuyé (mousse parfaite de 78 à 100 %, déborde à 115 % et fait une flaque) ; faire glisser une chope sur le comptoir ou la lancer (force selon la durée, trajectoire annoncée), le client l'attrape s'il l'attendait ; jeter deux ingrédients dans une marmite (deux carottes = soupe, avec une viande = ragoût), 9 s de cuisson, 3 portions, brûlé 40 s après et à racler ; vaisselle sale à jeter dans le baquet.
@@ -51,6 +51,21 @@ Retour de l'utilisateur : « pas très fun comme ça », et l'idée de jouer à 
 - Commandes visibles de loin (bulle et anneau de patience au-dessus des têtes, ramenées au bord de l'écran quand on leur tourne le dos).
 - Prévu ensuite si c'est validé : à plusieurs (se lancer les plats), le matin gardé en vue de dessus.
 - Technique : `monde.js` (salle, modèles ; la mousse de la chope de KayKit est séparée du modèle pour montrer le niveau), `jeu.js` (physique maison : sphères contre boîtes, sans bibliothèque). Essai : `outils/taverne/essai-3d.cjs`. Artefact : `outils/taverne/artefact-3d.py`.
+
+## Session 2 (29/12) : le vrai jeu à la première personne
+Demande : « Refais tout le jeu comme ça », avec des personnages bien assis, un balai, un plateau à débloquer et une autre cheminée.
+- **Le matin** reste vu du dessus, avec les menus « garde-manger » ; un bouton **Visiter** permet de marcher dans sa salle. **Le soir** se joue de l'intérieur (souris et clavier, ou deux pouces, téléphone couché). La maquette ci-dessus donne les gestes et les accidents.
+- **Salle** agrandie : 13 × 13 cases, 18 avec l'aile. La cuisine et le comptoir (quatre tabourets) sont fixes ; on aménage le reste.
+- **Assise** mesurée sur chaque modèle : le bassin est posé sur le tabouret, face à la table ; les jambes et les bras sont animés séparément, on peut donc manger, boire ou râler assis. Le dormeur est couché sur son oreiller.
+- **Balai** (KayKit) dans le coin à droite : une tache part en un passage, contre plusieurs secondes à la main. On ne porte rien d'autre avec lui.
+- **Plateau** (40 po) : quatre choses au lieu de deux ; une chute fait tout tomber. Autres travaux : cuisine (vaisselle, 35 po), 2e marmite (60), four (105), parcelle (12), aile (150).
+- **Cheminée** : KayKit n'en vend pas de toute faite ; elle est montée avec sa niche de pierre, ses piliers et son chaudron. Le four est la même, sur le mur de gauche.
+- **À plusieurs** : on se lance les plats, un collègue les attrape en vol. L'hôte tranche chaque geste ; chacun calcule ses propres pas. Messages version 3 : tout le monde doit avoir la même version.
+- **Lise** sert, cuisine et débarrasse comme un joueur.
+- **Bilan** : mousses parfaites, services au vol, casse, bagarreurs, glissades, taches laissées.
+- Les tavernes d'avant sont gardées (or, réputation, jour) ; leurs meubles, cloisons et travaux sont remboursés, le plan ayant changé.
+- Équilibrage au simulateur : environ 85 à 125 po par soir à un joueur, 140 à 240 à deux, 180 à 340 à trois.
+- Vérifié ici : soirée au clavier et au doigt, trois appareils simulés en direct et par relais, départ de l'hôte en pleine soirée. **Pas vérifié : la fluidité et les commandes sur de vrais appareils.**
 
 ## Ensuite (à choisir)
 Plus de recettes, de meubles et de travaux, un étage pour les chambres, d'autres personnages pour les joueurs, des clients particuliers, la foire en vrai, l'équilibrage après essai (trop d'or dès le 5e jour).

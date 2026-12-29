@@ -2,7 +2,7 @@
    Unités : la salle fait 13 sur 10,5 ; un personnage mesure 1,5. Le fond (cuisine) est en z = 0, la porte en z = 10,5. */
 import * as T from '../../lib/three-r188.js';
 export { T };
-const { PI, random, max, min } = Math, MODELES = '../../taverne/modeles/';
+const { PI, random, max, min } = Math, MODELES = '../../taverne/modeles/', CHEMINEE = './modeles/';
 export const TACTILE = matchMedia('(pointer:coarse)').matches || /[?&]tactile/.test(location.search);
 export const rendu = new T.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true, powerPreference: 'high-performance' });
 rendu.toneMapping = T.ACESFilmicToneMapping; rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap;
@@ -93,7 +93,7 @@ export class Perso { constructor(n) { this.nom = n; this.g = T.clone(PERSO[n].sc
 // ---------- petites photos pour les bulles ----------
 export const PHOTO = {}; function photos() { const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(112, 112); r.toneMapping = T.ACESFilmicToneMapping; const s = new T.Scene(), l = new T.DirectionalLight('#fff', 2.6), c = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); l.position.set(-2, 5, 4); s.add(l, new T.HemisphereLight('#fff', '#d8b890', 2.4));
   for (const [n, o] of Object.entries({ biere: { t: 'chope', f: 1 }, soupe: { t: 'bol', c: 'soupe' }, ragout: { t: 'bol', c: 'ragout' }, carotte: { t: 'carotte' }, viande: { t: 'viande' } })) { const g = objet(o); s.add(g); g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(g), m = b.getCenter(new T.Vector3()), q = max(...b.getSize(new T.Vector3()).toArray()) * .58; Object.assign(c, { left: -q, right: q, top: q, bottom: -q }); c.position.set(m.x + 5, m.y + 6, m.z + 9); c.lookAt(m); c.updateProjectionMatrix(); r.render(s, c); PHOTO[n] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); }
-export async function charger(avance) { const l = new T.GLTFLoader(), N = [...CLIENTS, 'mouvements', 'murs', 'cheminee', 'decor']; let n = 0; const G = await Promise.all(N.map(k => l.loadAsync(MODELES + k + '.glb').then(g => { avance(++n / N.length); return g; }))); CLIENTS.forEach((k, i) => { PERSO[k] = G[i]; }); for (const g of G.slice(-3)) g.scene.traverse(o => { if (o.isMesh) D[o.name] = o; }); for (const a of G.at(-4).animations) CLIPS[a.name] = a; batir(); photos(); }
+export async function charger(avance) { const l = new T.GLTFLoader(), N = [...CLIENTS, 'mouvements', 'murs', 'cheminee', 'decor']; let n = 0; const G = await Promise.all(N.map(k => l.loadAsync((k === 'cheminee' ? CHEMINEE : MODELES) + k + '.glb').then(g => { avance(++n / N.length); return g; }))); CLIENTS.forEach((k, i) => { PERSO[k] = G[i]; }); for (const g of G.slice(-3)) g.scene.traverse(o => { if (o.isMesh) D[o.name] = o; }); for (const a of G.at(-4).animations) CLIPS[a.name] = a; batir(); photos(); }
 
 // ---------- éclats, éclaboussures, fumée : un seul lot de petits cubes ----------
 const NB = 220, grains = []; let lot; const oG = new T.Object3D(), cG = new T.Color();

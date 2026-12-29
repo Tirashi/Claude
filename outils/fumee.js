@@ -138,8 +138,8 @@ const shots = process.argv[2];
       await p.waitForFunction(() => window.Taverne, null, { timeout: 60000 });
       const r = await p.evaluate(() => {
         const $ = s => document.querySelector(s); $('#b-suite').click(); $('#n-qui [data-v=lise]').click(); $('#b-creer').click(); const J = Taverne.J, f = Taverne.faire; if (J.joueurs.length !== 2) return 'Lise n’est pas là';
-        if (!f('achete', 'cidre', 5) || !f('pose', 'deco', 8, 9, false) || J.or !== 26) return 'achat ou meuble refusé : ' + J.or + ' po'; if (f('achete', 'cidre', -9) || f('pose', 'table', 8, 9, false) || f('toString')) return 'un ordre interdit est accepté';
-        J.or += 90; if (!f('murs', [140, 141, 142, 443, 463, 483], 1) || !f('murs', [463], 2) || !f('pose', 'lit', 0, 7, 0) || !f('pose', 'chaise', 1, 7, 0) || J.chambres().length !== 1) return 'la chambre dessinée n’est pas reconnue'; $('#ouvrir').click(); if (J.phase !== 'soir') return 'la taverne n’ouvre pas'; J.qui(0).bot = true; for (let i = 0; i < 9000 && J.phase === 'soir'; i++) J.pas(1 / 30); if (J.phase !== 'bilan' || J.bilan.servis < 5) return 'soirée : ' + J.phase + ' ' + J.bilan.servis; J.qui(0).bot = false;
+        if (!f('achete', 'biere', 5) || !f('pose', 'deco', 12, 9, 0) || J.or !== 26) return 'achat ou meuble refusé : ' + J.or + ' po'; if (f('achete', 'biere', -9) || f('pose', 'table', 12, 9, 0) || f('toString')) return 'un ordre interdit est accepté';
+        J.or += 90; J.chambreType(0, 10); if (J.chambres().length !== 1) return 'la chambre dessinée n’est pas reconnue'; $('#ouvrir').click(); if (J.phase !== 'soir') return 'la taverne n’ouvre pas'; J.qui(0).bot = true; for (let i = 0; i < 9000 && J.phase === 'soir'; i++) J.pas(1 / 30); if (J.phase !== 'bilan' || J.bilan.servis < 5) return 'soirée : ' + J.phase + ' ' + J.bilan.servis; J.qui(0).bot = false;
         if (!f('pret') || J.jour !== 2) return 'pas de lendemain'; const or = J.or; $('#b-pause').click(); $('#b-quitter').click(); $('#b-suite').click(); return Taverne.J.jour === 2 && Taverne.J.or === or ? 'ok' : 'taverne mal gardée : jour ' + Taverne.J.jour;
       });
       if (r !== 'ok') errs.push('La taverne : ' + r);

@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 29/12 : La taverne à la première personne (v245)
+« Refais tout le jeu comme ça » : le soir se joue de l'intérieur (bière à tirer, chopes à lancer, bagarreurs, balai, plateau à débloquer), le matin reste vu du dessus ; clients rassis, cheminée refaite avec des pièces KayKit ([cdc](taverne.md), session 2). À essayer sur PC et téléphone couché, puis à plusieurs.
+
 ## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
 - « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.
