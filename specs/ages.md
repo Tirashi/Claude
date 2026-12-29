@@ -5,6 +5,7 @@ RTS pour PC façon *Age of Empires*, idée de l'utilisateur du 28/12. Demande de
 ## Décisions
 - 28/12 : portée réduite à ce qu'on a déjà, soit **trois âges** : Bois, Châteaux, Poudre.
 - 28/12 : **pas de gameplay** avant d'avoir jugé si les modèles donnent quelque chose de propre. La maquette est donc un simple inventaire par âge, avec une critique.
+- 29/12, avis sur la vitrine : pas convaincant en l'état, **le manque de cavalerie gêne vraiment**. Piste de l'utilisateur, à confirmer : **plus d'âges**, une recherche à la *Civilization* ; lanceurs de cailloux et fusiliers peuvent alors se côtoyer.
 
 ## Vitrine (28/12)
 `maquettes/ages/`, [artefact](https://claude.ai/artifact/71zz11XqoYKve3pnWJZoBi), à juger. Trois âges, cinq familles (bâtiments, défenses, armée, engins, bateaux), tout à la même échelle ; modèles manquants montrés en pointillé.
