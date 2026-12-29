@@ -1,5 +1,6 @@
 // Essai de cavalerie (specs/ages.md) : la monture de outils/ages/cheval.py et les personnages KayKit en selle.
 import * as T from '../../lib/three-r188.js';
+import { prendre, TENUES, BRAS } from './equipement.js';
 const $ = i => document.getElementById(i), cv = $('c'), R = new T.WebGLRenderer({ canvas: cv, antialias: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
 const L = new T.GLTFLoader(), calme = matchMedia('(prefers-reduced-motion:reduce)').matches, V = (...a) => new T.Vector3(...a);
 
@@ -23,7 +24,6 @@ function camp(o, h) { o.traverse(x => { if (!x.isMesh) return; x.userData.m ??= 
 
 // --- Pose de selle : direction de chaque os (Y local) dans le repère du personnage, z = avant
 const JAMBE = { upperleg: [.74, -.50, .45], lowerleg: [.10, -.98, -.17], foot: [.10, -.22, .97] };
-const BRAS = { renes: { upperarm: [.30, -.82, .48], lowerarm: [-.38, -.12, .92] }, lance: { upperarm: [.42, -.86, -.28], lowerarm: [-.05, -.10, .99] }, haute: { upperarm: [.50, -.80, .32], lowerarm: [.10, .30, .95] } };
 function poser(rig, cotes) { // rend [os, quaternion local] ; rig en pose de repos
   const out = []; rig.updateMatrixWorld(true); const q0 = rig.getWorldQuaternion(new T.Quaternion()).invert();
   for (const [membre, dirs] of cotes) for (const [nom, d] of Object.entries(dirs)) {
@@ -33,23 +33,37 @@ function poser(rig, cotes) { // rend [os, quaternion local] ; rig en pose de rep
   }
   return out;
 }
-// Clips réduits au haut du corps ; sans les bras posés à la main
+// Clips réduits au haut du corps
 const clip = n => G['gestes-cavalerie'].animations.find(a => a.name === n), caches = {};
-function haut(n, sans) { const k = n + sans; return caches[k] ??= (() => { const c = clip(n).clone(); c.name = k; c.tracks = c.tracks.filter(t => /^(spine|chest|head|upperarm|lowerarm|wrist|hand)/.test(t.name) && !/\.(position|scale)$/.test(t.name) && !(sans && new RegExp('^(upperarm|lowerarm|wrist|hand)' + sans + '\\.').test(t.name))); return c; })(); }
+const haut = n => caches[n] ??= (() => { const c = clip(n).clone(); c.name = n + ' haut'; c.tracks = c.tracks.filter(t => /^(spine|chest|head|upperarm|lowerarm|wrist|hand)/.test(t.name) && !/\.(position|scale)$/.test(t.name));
+  const h = clip(n).tracks.find(t => t.name === 'hips.quaternion'), s = c.tracks.find(t => t.name === 'spine.quaternion'); // le bassin est tenu par la selle : sa rotation passe dans le buste
+  if (h && s) { const N = Math.max(2, Math.ceil(c.duration * 30) + 1), ih = h.createInterpolant(), is = s.createInterpolant(), te = [], va = [], q = new T.Quaternion(), r = new T.Quaternion(); for (let i = 0; i < N; i++) { const x = c.duration * i / (N - 1); q.fromArray(ih.evaluate(x)).multiply(r.fromArray(is.evaluate(x))); te.push(x); va.push(q.x, q.y, q.z, q.w); } c.tracks[c.tracks.indexOf(s)] = new T.QuaternionKeyframeTrack('spine.quaternion', te, va); }
+  return c; })();
+// Bras et armes tenus à la main, mêlés aux gestes. Le mixeur n'écrit que ce qui change : on lui rend sa valeur avant chaque image.
+class Porteur {
+  porter(c, p) { this.c = c; this.poses = {}; this.membres = {}; this.armes = [];
+    const os = ['upperarm', 'lowerarm']; for (const s of 'lr') { const L_ = os.map(o => c.getObjectByName(o + s)), rep = L_.map(o => o.quaternion.clone()); this.poses[s] = {}; for (const n in BRAS) { this.poses[s][n] = poser(c, [[s, BRAS[n]]]).map(x => x[1]); L_.forEach((o, i) => o.quaternion.copy(rep[i])); } c.updateMatrixWorld(true); this.membres[s] = { os: L_, p: 0, q: rep.map(q => q.clone()) }; }
+    this.spine = c.getObjectByName('spine'); this.avant = [this.spine, ...this.membres.l.os, ...this.membres.r.os].map(o => [o, o.quaternion.clone()]);
+    for (const [s, a] of [['r', p.d], ['l', p.g]]) if (a) { const w = prendre(armes[a].clone(), a); c.getObjectByName('handslot' + s).add(w); this.armes.push({ w, t: TENUES[a] || {}, q0: w.quaternion.clone(), p0: w.position.clone(), p: 0, q: new T.Quaternion(), o: V() }); if (s === 'r') this.arme = w; } }
+  tenir(bras, tenue) { this.bras = bras; this.tenue = tenue; } // { l: pose, r: pose }, 'repos' | 'charge' | null = selon le geste
+  rendre() { for (const [o, q] of this.avant) o.quaternion.copy(q); }
+  retoucher(dt, pique = 0) { for (const [o, q] of this.avant) q.copy(o.quaternion); const k = 1 - Math.exp(-dt * 9);
+    for (const s of 'lr') { const m = this.membres[s], n = this.bras[s]; if (n) this.poses[s][n].forEach((q, i) => m.p < .02 ? m.q[i].copy(q) : m.q[i].slerp(q, k)); m.p += ((n ? 1 : 0) - m.p) * k; m.os.forEach((o, i) => { Q.copy(m.q[i]); if (pique && s === 'r') Q.slerp(this.poses.r.pointe[i], pique); o.quaternion.slerp(Q, m.p); }); }
+    for (const a of this.armes) { const t = a.t[this.tenue] || (this.tenue && a.t.repos && !a.t.charge ? a.t.repos : null); if (t) { if (a.p < .02) { a.q.copy(t[0]); a.o.copy(t[1]); } else { a.q.slerp(t[0], k); a.o.lerp(t[1], k); } } a.p += ((t ? 1 : 0) - a.p) * k; if (a.p < .01) { a.w.quaternion.copy(a.q0); a.w.position.copy(a.p0); continue; }
+      a.w.parent.updateWorldMatrix(true, false); this.c.getWorldQuaternion(Q); a.w.parent.getWorldQuaternion(Q2).invert(); Q2.multiply(Q).multiply(a.q); a.w.quaternion.copy(a.q0).slerp(Q2, a.p); P2.copy(a.o).applyQuaternion(Q2); a.w.position.copy(a.p0).lerp(P2, a.p); } }
+}
+const Q = new T.Quaternion(), Q2 = new T.Quaternion(), P2 = V();
 
 // --- Cavaliers
-const TYPES = {
-  eclaireur: { nom: 'Éclaireur', p: 'Rogue_Hooded', ch: 'cheval-leger', d: 'sword_1handed', att: ['Melee_1H_Attack_Slice_Diagonal'], garde: 'Idle_A', main: 'l' },
-  chevalier: { nom: 'Chevalier', p: 'Knight', ch: 'cheval-caparacon', d: 'lance', g: 'shield_badge_color', att: ['Melee_1H_Attack_Stab'], garde: 'Idle_A', lance: 1 },
-  archer: { nom: 'Archère montée', p: 'Ranger', ch: 'cheval-leger', g: 'bow_withString', att: ['Ranged_Bow_Draw', 'Ranged_Bow_Aiming_Idle', 'Ranged_Bow_Release'], garde: 'Idle_A', main: 'r', deux: 1 },
-  dragon: { nom: 'Dragon', p: 'ToySoldier', ch: 'cheval-guerre', d: 'ToySoldier_Rifle', att: ['Ranged_2H_Aiming', 'Ranged_2H_Shoot'], garde: 'Idle_A', main: 'l', deux: 1 } };
-const attache = (c, os, a) => { if (!a) return null; const w = armes[a].clone(); w.position.set(0, 0, 0); if (/^sword/.test(a)) w.rotation.y = Math.PI; if (/^bow/.test(a)) w.rotation.z = Math.PI; c.getObjectByName(os).add(w); return w; };
-class Cavalier {
+const TYPES = { // repos et combat : bras posés à la main ; un bras absent suit le geste
+  eclaireur: { nom: 'Éclaireur', p: 'Rogue_Hooded', ch: 'cheval-leger', d: 'sword_1handed', att: ['Melee_1H_Attack_Slice_Diagonal'], repos: { l: 'renes' }, combat: { l: 'renes' } },
+  chevalier: { nom: 'Chevalier', p: 'Knight', ch: 'cheval-caparacon', d: 'lance', g: 'shield_badge_color', lance: 1, repos: { l: 'bouclier', r: 'porte' }, combat: { l: 'bouclier', r: 'lance' } },
+  archer: { nom: 'Archère montée', p: 'Ranger', ch: 'cheval-leger', g: 'bow_withString', att: ['Ranged_Bow_Draw', 'Ranged_Bow_Aiming_Idle', 'Ranged_Bow_Release'], repos: { r: 'renes', l: 'arc' }, combat: {} },
+  dragon: { nom: 'Dragon', p: 'ToySoldier', ch: 'cheval-guerre', d: 'ToySoldier_Rifle', att: ['Ranged_2H_Aiming', 'Ranged_2H_Shoot'], repos: { l: 'renes', r: 'porte' }, combat: {} } };
+class Cavalier extends Porteur {
   constructor(type) {
-    const t = this.t = TYPES[type], h = this.h = T.clone(G[t.ch].scene), c = this.c = T.clone(G['p-' + t.p].scene); this.o = new T.Group(); this.o.add(h);
-    const hanche = c.getObjectByName('hips'); for (const s of 'lr') { c.getObjectByName('lowerleg' + s).position.y = .31; c.getObjectByName('foot' + s).position.y = .30; } this.jambes = poser(c, [['l', JAMBE], ['r', JAMBE]]); this.renes = t.main ? poser(c, [[t.main, BRAS.renes]]) : []; this.arme = attache(c, 'handslotr', t.d); attache(c, 'handslotl', t.g);
-    if (t.lance) { this.bas = poser(c, [['r', BRAS.lance]]); this.levee = poser(c, [['r', BRAS.haute]]); }
-    this.spine = c.getObjectByName('spine'); this.avant = [this.spine, ...this.renes.map(x => x[0])].map(o => [o, o.quaternion.clone()]); this.siege = V(0, .19, -.12); c.position.copy(this.siege); h.getObjectByName('corps').add(c); hanche.position.set(0, .406, 0);
+    super(); const t = this.t = TYPES[type], h = this.h = T.clone(G[t.ch].scene), c = T.clone(G['p-' + t.p].scene); this.o = new T.Group(); this.o.add(h);
+    const hanche = c.getObjectByName('hips'); for (const s of 'lr') { c.getObjectByName('lowerleg' + s).position.y = .31; c.getObjectByName('foot' + s).position.y = .30; } this.porter(c, t); this.jambes = poser(c, [['l', JAMBE], ['r', JAMBE]]); this.siege = V(0, .19, -.12); c.position.copy(this.siege); h.getObjectByName('corps').add(c); hanche.position.set(0, .406, 0);
     this.mh = new T.AnimationMixer(h); this.mc = new T.AnimationMixer(c); this.ah = {}; this.ac = {}; this.decal = Math.random(); this.k = 0;
   }
   jouer(m, act, nom, cl, fondu, boucle = true) { let a = act[nom]; if (!a) { a = act[nom] = m.clipAction(cl); } if (act.en === a && boucle) return a; a.reset(); a.setLoop(boucle ? T.LoopRepeat : T.LoopOnce); a.clampWhenFinished = !boucle; if (act.en && act.en !== a) act.en.crossFadeTo(a.play(), fondu); else a.play(); act.en = a; return a; }
@@ -57,22 +71,20 @@ class Cavalier {
     this.g = g; const t = this.t, al = { attente: 'Attente', pas: 'Pas', galop: 'Galop', attaque: 'Attente', charge: 'Galop', cabre: 'Cabre', chute: 'Chute' }[g], A = this.jouer(this.mh, this.ah, al, G[t.ch].animations.find(a => a.name === al), .25, g !== 'chute');
     if (g !== 'chute' && sync !== false) A.time = this.decal * A.getClip().duration * (g === 'cabre' ? .12 : 1); this.combat = g === 'attaque' || g === 'charge'; this.i = 0; this.suite();
   }
-  suite() { const t = this.t, sans = t.lance ? 'r' : this.combat && t.deux ? '' : t.main; this.sans = sans; const n = this.combat && !t.lance ? t.att[this.i % t.att.length] : t.garde, seul = this.combat && !t.lance; this.fin = seul ? (n.includes('Aiming') ? .7 : clip(n).duration) : 1e9; this.jouer(this.mc, this.ac, n + sans, haut(n, sans), .15, !seul); this.te = 0; if (seul && /Shoot$|Release/.test(n)) this.tir = n.includes('Shoot') ? .06 : .12; }
+  suite() { const t = this.t, seul = this.combat && !t.lance, n = seul ? t.att[this.i % t.att.length] : 'Idle_A'; this.tenir(this.combat ? t.combat : t.repos, this.combat ? (t.lance ? 'charge' : null) : 'repos');
+    this.fin = seul ? (n.includes('Aiming') ? .7 : clip(n).duration) : 1e9; this.jouer(this.mc, this.ac, n, haut(n), .15, !seul); this.te = 0; if (seul && /Shoot$|Release/.test(n)) this.tir = n.includes('Shoot') ? .06 : .12; }
   maj(dt) {
-    for (const [o, q] of this.avant) o.quaternion.copy(q); // le mixeur n'écrit que ce qui change : sans cela, nos retouches s'accumulent
-    this.mh.update(dt); this.mc.update(dt); this.te += dt; if (this.te > this.fin) { this.i++; this.suite(); }
-    if (this.tir !== undefined && this.te > this.tir) { this.tir = undefined; tirer(this); }
-    for (const [o, q] of this.avant) q.copy(o.quaternion);
-    for (const [o, q] of this.jambes) o.quaternion.copy(q); if (this.sans === this.t.main) for (const [o, q] of this.renes) o.quaternion.copy(q);
+    this.rendre(); this.mh.update(dt); this.mc.update(dt); this.te += dt; if (this.te > this.fin) { this.i++; this.suite(); }
+    for (const [o, q] of this.jambes) o.quaternion.copy(q);
+    this.retoucher(dt, this.t.lance && this.g === 'attaque' ? Math.max(0, Math.sin((this.te * 1.4 + this.decal) * 6.28)) ** 3 : 0);
     const vite = this.g === 'galop' || this.g === 'charge'; this.k += ((vite ? 1 : 0) - this.k) * Math.min(1, dt * 6); this.spine.rotateX(.24 * this.k + (this.g === 'cabre' ? .3 : 0));
-    if (this.t.lance) { const b = this.combat ? 1 : 0; this.l = (this.l ?? b) + (b - (this.l ?? b)) * Math.min(1, dt * 7); const pique = this.g === 'attaque' ? Math.max(0, Math.sin((this.te * 1.4 + this.decal) * 6.28)) ** 3 : 0; this.bas.forEach(([o, q], i) => o.quaternion.copy(this.levee[i][1]).slerp(q, this.l * (1 - pique * .8)));
-      const w = this.arme; w.parent.updateWorldMatrix(true, false); const c = this.c; Q.copy(c.getWorldQuaternion(Q2)); w.parent.getWorldQuaternion(Q2).invert(); D3.set(-.34, .93, .12).lerp(D4, this.l).normalize(); w.quaternion.setFromUnitVectors(Z1, D3).premultiply(Q).premultiply(Q2); }
+    if (this.tir !== undefined && this.te > this.tir) { this.tir = undefined; tirer(this); }
   }
 }
-const Q = new T.Quaternion(), Q2 = new T.Quaternion(), D3 = V(), D4 = V(.05, -.07, 1), Z1 = V(0, 0, 1);
-class Fantassin { constructor(p, d, g, att, nom) { this.nom = nom; this.att = att; this.o = this.c = T.clone(G['p-' + p].scene); attache(this.c, 'handslotr', d); attache(this.c, 'handslotl', g); this.mc = new T.AnimationMixer(this.c); this.ac = {}; }
-  geste(g) { const n = { attente: 'Idle_A', cabre: 'Idle_A', pas: 'Walking_A', galop: 'Running_A', charge: 'Running_A', attaque: this.att, chute: 'Death_A' }[g]; Cavalier.prototype.jouer.call(this, this.mc, this.ac, n, clip(n), .2, g !== 'chute'); }
-  maj(dt) { this.mc.update(dt); } }
+class Fantassin extends Porteur { constructor(p, d, g, att, nom, long) { super(); this.nom = nom; this.att = att; this.long = long; this.o = T.clone(G['p-' + p].scene); this.porter(this.o, { d, g }); this.mc = new T.AnimationMixer(this.c); this.ac = {}; this.tenir({}, null); }
+  geste(g) { const n = { attente: 'Idle_A', cabre: 'Idle_A', pas: 'Walking_A', galop: 'Running_A', charge: 'Running_A', attaque: this.att, chute: 'Death_A' }[g]; Cavalier.prototype.jouer.call(this, this.mc, this.ac, n, clip(n), .2, g !== 'chute');
+    if (this.long && g !== 'attaque' && g !== 'chute') g === 'charge' ? this.tenir({ l: 'appui', r: 'hanche' }, 'charge') : this.tenir({ r: 'porte' }, 'repos'); else this.tenir({}, null); }
+  maj(dt) { this.rendre(); this.mc.update(dt); this.retoucher(dt); } }
 
 // --- Décor : une prairie qui défile sous les sabots
 const S = new T.Scene(); S.background = new T.Color(0xb9dcea); S.fog = new T.Fog(0xb9dcea, 45, 120);
@@ -92,8 +104,7 @@ function effets(dt, vit) { for (let i = bouffees.length; i--;) { const e = bouff
   for (let i = fleches.length; i--;) { const e = fleches[i]; e.t += dt; e.f.position.z += e.v * dt; e.f.position.y -= e.t * 4 * dt; e.f.rotation.x = e.t * .15; if (e.t > 1.2) { S.remove(e.f); fleches.splice(i, 1); } } }
 
 // --- Groupes
-const cavaliers = Object.keys(TYPES).map((k, i) => { const c = new Cavalier(k); c.o.position.set(-6 + i * 3.1, 0, 0); return c; }), pietons = [['Barbarian', 0, 0, 'Melee_1H_Attack_Chop', 'Guerrier'], ['Knight', 'halberd', 0, 'Melee_2H_Attack_Stab', 'Hallebardier'], ['ToySoldier', 'ToySoldier_Rifle', 0, 'Ranged_2H_Shoot', 'Fusilier']].map((a, i) => { const f = new Fantassin(...a); f.o.position.set(5.9 + i * 1.6, 0, .5); return f; });
-pietons[0].c.getObjectByName('handslotr').add(armes.sword_1handed.clone()); pietons[0].c.getObjectByName('handslotr').children.at(-1).rotation.y = Math.PI; pietons[0].c.getObjectByName('handslotr').children.at(-1).position.set(0, 0, 0);
+const cavaliers = Object.keys(TYPES).map((k, i) => { const c = new Cavalier(k); c.o.position.set(-6 + i * 3.1, 0, 0); return c; }), pietons = [['Barbarian', 'sword_1handed', 0, 'Melee_1H_Attack_Chop', 'Guerrier'], ['Knight', 'halberd', 0, 'Melee_2H_Attack_Stab', 'Hallebardier', 1], ['ToySoldier', 'ToySoldier_Rifle', 0, 'Ranged_2H_Shoot', 'Fusilier', 1]].map((a, i) => { const f = new Fantassin(...a); f.o.position.set(5.9 + i * 1.6, 0, .5); return f; });
 const parade = new T.Group(); parade.add(...cavaliers.map(c => c.o), ...pietons.map(f => f.o)); S.add(parade); let escadron = null, E40 = [];
 function creerEscadron() { escadron = new T.Group(); const O = ['chevalier', 'chevalier', 'eclaireur', 'dragon', 'archer']; for (let r = 0; r < 5; r++) for (let i = 0; i < 8; i++) { const c = new Cavalier(O[r]); c.o.position.set((i - 3.5) * 2.7 + (r % 2) * .8, 0, 9 - r * 4.6 + (Math.random() - .5)); E40.push(c); escadron.add(c.o); } S.add(escadron); }
 
@@ -120,4 +131,4 @@ function boucle(t) { const brut = Math.max(0, t - t0), dt = Math.min(.05, brut /
 function pas(dt) { vit += ((VIT[geste] || 0) - vit) * Math.min(1, dt * 5); avance += vit * dt; defiler(); for (const c of actifs()) { c.maj(dt); if (vit > 5 && c.h && Math.random() < dt * 5) bouffee(v.copy(c.o.position).add(V((Math.random() - .5) * .8, .1, -1)).clone(), V((Math.random() - .5) * .6, .7, 0), mP, .16 + Math.random() * .12, .7); } effets(dt, vit);
   const k = 1 - Math.exp(-dt * 6); vue.c.lerp(but.c, k); for (const q of ['a', 'h', 'r']) vue[q] += (but[q] - vue[q]) * k; cam.position.set(Math.sin(vue.a) * Math.cos(vue.h), Math.sin(vue.h), Math.cos(vue.a) * Math.cos(vue.h)).multiplyScalar(vue.r).add(vue.c); cam.position.y = Math.max(.25, cam.position.y); cam.lookAt(vue.c);
   const w = cv.clientWidth, h = cv.clientHeight; for (const { x, o, y } of noms) { v.copy(o.position).setY(y).project(cam); const on = mode === 'groupe' && w > 700 && geste !== 'chute' && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; x.style.display = on ? '' : 'none'; if (on) x.style.transform = `translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px) translate(-50%,-50%)`; } }
-new ResizeObserver(taille).observe($('scene')); taille(); voir('groupe'); Object.assign(vue, { a: but.a, h: but.h, r: but.r }); vue.c.copy(but.c); $('att').remove(); window.cavalerie = { agir, voir, pas, rendre: () => R.render(S, cam), but, vue, cavaliers, S, R }; requestAnimationFrame(boucle);
+new ResizeObserver(taille).observe($('scene')); taille(); voir('groupe'); Object.assign(vue, { a: but.a, h: but.h, r: but.r }); vue.c.copy(but.c); $('att').remove(); window.cavalerie = { agir, voir, pas, rendre: () => R.render(S, cam), but, vue, cavaliers, pietons, S, R }; requestAnimationFrame(boucle);
