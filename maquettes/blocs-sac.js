@@ -4,19 +4,20 @@
    Un coffre et une marmite s'ouvrent au lieu de se casser ; ils se ramassent depuis leur panneau, une fois vides. */
 'use strict';
 const PLATS = [
-  { cle: 'soupe', nom: 'Soupe du potager', faut: { carotte: 2, patate: 1, oignon: 1 }, bonus: ['pioche'], teinte: '#d8642e' },
-  { cle: 'salade', nom: 'Salade de tomates', faut: { laitue: 1, tomate: 2 }, bonus: ['course'], teinte: '#8fc24a' },
-  { cle: 'puree', nom: 'Purée', faut: { patate: 2 }, bonus: ['saut'], teinte: '#efc35a' },
-  { cle: 'veloute', nom: 'Velouté de citrouille', faut: { citrouille: 1, oignon: 1 }, bonus: ['pioche', 'saut'], teinte: '#f08a24' },
-  { cle: 'poelee', nom: 'Poêlée de légumes', faut: { carotte: 2, tomate: 2, oignon: 1 }, bonus: ['pioche', 'course'], teinte: '#e0602c' },
-  { cle: 'omelette', nom: 'Omelette aux champignons', faut: { oeuf: 2, champignon: 1 }, bonus: ['pioche', 'course'], teinte: '#ffd34a' },
-  { cle: 'potage', nom: 'Potage au lait', faut: { patate: 2, seauLait: 1 }, bonus: ['saut', 'course'], teinte: '#f6ead0' }];
+  { cle: 'soupe', nom: 'Soupe du potager', faut: { carotte: 2, patate: 1, oignon: 1 }, bonus: ['pioche'], soin: 3, teinte: '#d8642e' },
+  { cle: 'salade', nom: 'Salade de tomates', faut: { laitue: 1, tomate: 2 }, bonus: ['course'], soin: 2, teinte: '#8fc24a' },
+  { cle: 'puree', nom: 'Purée', faut: { patate: 2 }, bonus: ['saut'], soin: 2, teinte: '#efc35a' },
+  { cle: 'veloute', nom: 'Velouté de citrouille', faut: { citrouille: 1, oignon: 1 }, bonus: ['pioche', 'saut'], soin: 3, teinte: '#f08a24' },
+  { cle: 'poelee', nom: 'Poêlée de légumes', faut: { carotte: 2, tomate: 2, oignon: 1 }, bonus: ['pioche', 'course'], soin: 4, teinte: '#e0602c' },
+  { cle: 'omelette', nom: 'Omelette aux champignons', faut: { oeuf: 2, champignon: 1 }, bonus: ['pioche', 'course'], soin: 4, teinte: '#ffd34a' },
+  { cle: 'potage', nom: 'Potage au lait', faut: { patate: 2, seauLait: 1 }, bonus: ['saut', 'course'], soin: 4, teinte: '#f6ead0' },
+  { cle: 'festin', nom: 'Festin de l’île', faut: { citrouille: 1, tomate: 2, patate: 2, oeuf: 2, champignon: 1 }, bonus: ['pioche', 'course', 'saut'], soin: 99, fete: 1, teinte: '#f3a13a' }];   // soin : demi-cœurs rendus ; fete : le premier donne un cœur de plus, et les habitants ne le cuisinent pas
 const resteSac = t => LEGUMES.some(l => l.id === t) ? 'Les récoltes restent dans le sac' : `${B[t].nom} : à garder dans le sac`;
 /* le sac à dos : neuf places de plus à chaque fois */
 const DOS = [{ nom: 'Pas de sac à dos' }, { nom: 'Sac à dos' }, { nom: 'Grand sac à dos' }], iconesDos = [], POCHES = 18; let dos = 0;
 const EFFETS = { pioche: 'creuser deux fois plus vite', course: 'courir plus vite', saut: 'sauter deux blocs' }, CUISSON = 6, DUREE = 60;   // secondes (temps d'essai)
 const rang = Array(9).fill(null), poche = Array(18).fill(null), COFFRE = 24, coffres = new Map(), marmites = new Map(), bonus = { pioche: 0, course: 0, saut: 0 };   // coffres : case → places { t, n } ou null ; marmites : case → { x, y, z, r, t, g }
-const AIDE_SAC = ' Le sac garde tout ce que tu ramasses et remplit la barre du bas : fais glisser les objets pour les ranger. Touche un coffre ou la marmite pour l’ouvrir : rien ne se casse. Un plat mangé donne un petit bonus.';
+const AIDE_SAC = ' Le sac garde tout ce que tu ramasses et remplit la barre du bas : fais glisser les objets pour les ranger. Touche un coffre ou la marmite pour l’ouvrir : rien ne se casse. Un plat mangé rend des cœurs et donne un petit bonus.';
 let fiche = null, pris = null, tire = null, tireT = 0, sousMain = 0, dernierBonus = '', portraits = [];   // fiche : panneau ouvert { type, i, x, y, z } ; pris : place choisie d'un toucher ; tire : objet qu'on fait glisser ; sousMain : dernière sorte montrée
 
 /* ---------- les objets ---------- */
@@ -40,7 +41,8 @@ function modelesCuisine() {
     puree: [[K.assiette, pose(0, 0, 0)], [K.puree, pose(0, .05, 0, 1.05, .3, 0, 0, 1.5)], ...touffe(4, .13, .035, 1, '#2f8f3a', '#7fd04a', { y: .36, penche: .6 })],
     poelee: [[K.poele, pose(0, 0, 0)], [K.carottes, pose(-.12, .1, .1, .6, .4)], [K.tomates, pose(.16, .1, -.02, .55, 1)], [K.oignons, pose(-.02, .24, -.12, .55, .3, .3)], [K.oignons, pose(-.1, .2, .2, .42, 1, -.3)]],
     omelette: [[K.poele, pose(0, 0, 0)], [teinte(K.puree, 1.25, 1.02, .28), pose(0, .06, 0, 1.12, .3, 0, 0, .55)], ...[[-.16, .12, .2], [.15, .06, 1.6], [.02, -.17, 3]].map(([x, z, a]) => [geoKit(KIT.ferme.champignon, KIT.ferme.champignon.k), pose(x, .3, z, .42, a, .5)]), ...touffe(3, .12, .035, 1, '#2f8f3a', '#7fd04a', { y: .24, penche: .7 })],
-    potage: [[K.bol, pose(0, 0, 0)], [teinte(K.sauce, 1.4, 6.6, 4.4), pose(0, .2, 0, .5)], ...touffe(4, .16, .045, 1.2, '#2f8f3a', '#7fd04a', { y: .23, penche: .7 })] };
+    potage: [[K.bol, pose(0, 0, 0)], [teinte(K.sauce, 1.4, 6.6, 4.4), pose(0, .2, 0, .5)], ...touffe(4, .16, .045, 1.2, '#2f8f3a', '#7fd04a', { y: .23, penche: .7 })],
+    festin: [[K.assiette, pose(0, 0, 0, 1.25)], [LEGUMES.find(l => l.cle === 'citrouille').geo, pose(0, .3, -.06, .62)], [K.puree, pose(-.3, .06, .16, .5, .3)], [K.carottes, pose(.3, .08, .14, .5, .4)], [K.tomates, pose(.02, .1, .34, .46, 1)], [K.oignons, pose(.32, .12, -.2, .42, 1)], [K.feuille, pose(-.34, .1, -.16, .5, 2, .4)]] };
   for (const p of PLATS) { const g = fusion(F[p.cle]); g.computeBoundingBox(); const b = g.boundingBox, q = b.getSize(new THREE.Vector3()), k = 1.05 / Math.max(q.x, q.y, q.z), c = b.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -c.z); g.scale(k, k, k); geos[p.id] = g; }
   for (const l of LEGUMES) geos[l.id] = l.geo;
 }
@@ -85,7 +87,8 @@ function cuisiner(r) {
   if (manque.length) return dire('Il manque : ' + manque.map(([k, n]) => { const l = B[ID[k]].legume || { nom: B[ID[k]].nom.toLowerCase(), pl: B[ID[k]].nom.toLowerCase() }, q = n - nombre(ID[k]); return `${q} ${q > 1 ? l.pl : l.nom}`; }).join(', '), 2);
   for (const [k, n] of Object.entries(r.faut)) { retirer(ID[k], n); if (k === 'seauLait') ajouter(ID.seau, n); } allumer(m, r); bruitage(420, .3, .5); vibrer(12); barre(); dessinerFiche();
 }
-function manger(t) { const p = plat(t); if (!p || !nombre(t)) return; for (const b of p.bonus) bonus[b] = DUREE; const oup = ou(t); retirer(t); if (p.rend) { ajouter(ID[p.rend], 1, oup); if (choix === t && !nombre(t)) { choix = ID[p.rend]; tenir(); } } if (frappe <= 0) frappe = .5; bruitage(900, .12, .5); setTimeout(() => bruitage(700, .12, .5), 130); vibrer(14); barre(); dire(`Miam ! ${maj(p.bonus.map(b => EFFETS[b]).join(' et '))} pendant ${DUREE} s`, 3); }
+const effetsPlat = p => maj(p.bonus.length > 2 ? 'tous les bonus' : p.bonus.map(b => EFFETS[b]).join(' et ')), soinPlat = p => p.soin > 20 ? 'tous tes cœurs' : demis(p.soin);
+function manger(t) { const p = plat(t); if (!p || !nombre(t)) return; const g = guerir(p.soin), fete1 = p.fete && !festin; for (const b of p.bonus) bonus[b] = DUREE; const oup = ou(t); retirer(t); if (p.rend) { ajouter(ID[p.rend], 1, oup); if (choix === t && !nombre(t)) { choix = ID[p.rend]; tenir(); } } if (frappe <= 0) frappe = .5; bruitage(900, .12, .5); setTimeout(() => bruitage(700, .12, .5), 130); vibrer(14); barre(); if (fete1) { festin = true; coeurDePlus('Ton premier festin'); $('dire').classList.remove('on'); } else dire(`Miam ! ${g ? '+ ' + demis(g) + '. ' : ''}${effetsPlat(p)} pendant ${DUREE} s`, 3); }
 function majBonus(dt) { let s = ''; for (const b in bonus) if (bonus[b] > 0) { bonus[b] = Math.max(0, bonus[b] - dt); if (bonus[b]) s += `<span>${{ pioche: 'Pioche', course: 'Course', saut: 'Saut' }[b]} <b>${Math.ceil(bonus[b])}</b></span>`; } if (s !== dernierBonus) { $('bonus').innerHTML = dernierBonus = s; } }
 
 /* ---------- le panneau ---------- */
@@ -93,12 +96,12 @@ function ouvrir(c) {
   if (c.t === ID.lit) return dormir(c);
   if (c.t === ID.auge) return remplirAuge(c);
   if (c.t === ID.marmite) { const m = marmites.get(idx(c.x, c.y, c.z)); if (m && m.r && m.t >= CUISSON) { relacher(); tourner(c); bruitage(1500, .1, .3); vibrer(14); return prendrePlat(m); } }
-  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : c.t === ID.panneau ? 'panneau' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); }
+  ouvrirFiche(c.t === ID.coffre ? 'coffre' : c.t === ID.etabli ? 'etabli' : c.t === ID.panneau ? 'panneau' : 'cuisine', c); if (c.t === ID.coffre) { bruitage(500, .25, .5); eclats(c.x, c.y + .6, c.z, ID.lampe, 6, .7); vibrer(14); fragmentDe(idx(c.x, c.y, c.z)); }
 }
 function ouvrirFiche(type, c) { if (etat !== 'jeu') return; oublier(); relacher(); coup = -1; but = null; if (c) tourner(c); etat = 'fiche'; pris = null; sousMain = 0; fiche = { type, ...(c ? { x: c.x, y: c.y, z: c.z, i: idx(c.x, c.y, c.z) } : {}) }; libre(); $('dire').classList.remove('on'); $('fiche').hidden = false; document.body.classList.add('panneau'); dessinerFiche(); legende(); }
 function fermerFiche() { if (!fiche) return; finTirer(); fiche = pris = null; note = ''; clearTimeout(noteT); $('fiche').hidden = true; document.body.classList.remove('panneau'); etat = 'jeu'; relacher(); barre(); if (vue === 'A') capturer(); }
 const contenu = p => p.z === 'coffre' ? (coffres.get(fiche.i) || [])[p.i] || null : zones[p.z][p.i] ? { t: zones[p.z][p.i], n: nombre(zones[p.z][p.i]) } : null;
-const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche un objet pour l’envoyer de l’autre côté' : 'Fais glisser un objet pour le ranger' : `<b>${B[t].nom}</b>${plat(t) ? ' : ' + plat(t).bonus.map(b => EFFETS[b]).join(' et ') : t === ID.ble ? ' : trois font du foin à l’établi ; les bêtes le mangent aussi à l’auge' : legume(t) ? ' : pour la marmite' : ''}`;
+const legendeDe = t => !t ? fiche.type === 'coffre' ? 'Fais glisser, ou touche un objet pour l’envoyer de l’autre côté' : 'Fais glisser un objet pour le ranger' : `<b>${B[t].nom}</b>${plat(t) ? ` : rend ${soinPlat(plat(t))}. ${effetsPlat(plat(t))}` : t === ID.ble ? ' : trois font du foin à l’établi ; les bêtes le mangent aussi à l’auge' : legume(t) ? ' : pour la marmite' : ''}`;
 /* panneau ouvert, les messages s'écrivent dans sa ligne d'aide */
 let note = '', noteT = 0;
 function noter(t, s) { const e = $('fiche').querySelector('.quoi'); note = t; if (e) { e.textContent = t; e.classList.add('note'); } clearTimeout(noteT); noteT = setTimeout(() => { note = ''; dessinerAide(); }, s * 1000); }
@@ -125,7 +128,7 @@ function dessinerFiche() {
   else if (fiche.type === 'coffre') { const plein = (coffres.get(fiche.i) || []).some(Boolean); titre = 'Coffre'; corps = `<div class="corps"><div class="gauche">${grilleDe('coffre', COFFRE)}${plein ? '<button class="bouton" data-fait="tout">Tout prendre</button>' : '<button class="bouton doux" data-fait="ramasser">Ramasser le coffre</button>'}</div><div class="droite">${grilleDe('poche', poche.length)}${grilleDe('rang', 9)}</div></div>`; }
   else {
     const m = marmites.get(fiche.i); titre = 'Marmite';
-    corps = `<div class="defile recettes">${PLATS.map((r, k) => { const ok = Object.entries(r.faut).every(([q, n]) => nombre(ID[q]) >= n); return `<button class="recette${ok ? '' : ' manque'}" data-recette="${k}"><img src="${icones[r.id]}" alt=""><span><strong>${r.nom}</strong><small>${maj(r.bonus.map(b => EFFETS[b]).join(' et '))}</small><span class="faut">${Object.entries(r.faut).map(([q, n]) => `<span class="${nombre(ID[q]) >= n ? 'bon' : 'non'}"><img src="${icones[ID[q]]}" alt="${B[ID[q]].nom}">${nombre(ID[q])} / ${n}</span>`).join('')}</span></span></button>`; }).join('')}
+    corps = `<div class="defile recettes">${PLATS.map((r, k) => { const ok = Object.entries(r.faut).every(([q, n]) => nombre(ID[q]) >= n); return `<button class="recette${ok ? '' : ' manque'}" data-recette="${k}"><img src="${icones[r.id]}" alt=""><span><strong>${r.nom}</strong>${r.fete ? `<small>${festin ? 'Tous tes cœurs et tous les bonus' : 'Un cœur de plus la première fois'}</small>` : ` <span class="coeurs">${dessinCoeurs(r.soin)}</span><small>${effetsPlat(r)}</small>`}<span class="faut">${Object.entries(r.faut).map(([q, n]) => `<span class="${nombre(ID[q]) >= n ? 'bon' : 'non'}"><img src="${icones[ID[q]]}" alt="${B[ID[q]].nom}">${nombre(ID[q])} / ${n}</span>`).join('')}</span></span></button>`; }).join('')}
       <div class="feu">${m && m.r ? '<div class="jauge"><i></i></div>' : '<button class="bouton doux" data-fait="ramasser">Ramasser la marmite</button>'}</div></div>`;
   }
   e.style.setProperty('--plus', Math.max(fiche.type === 'coffre' ? -.4 : -2, (poche.length - 36) / 9)); e.className = 't-' + fiche.type; e.innerHTML = `<header><h2>${titre}</h2><p class="quoi"></p><button class="fermer" data-fait="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 4l6 6 6-6 2 2-6 6 6 6-2 2-6-6-6 6-2-2 6-6-6-6z"/></svg></button></header>${corps}`; dessinerAide(); const d = e.querySelector('.defile'); if (d) d.scrollTop = y; if (fiche.type === 'carte') dessinerCarte();

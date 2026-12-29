@@ -168,6 +168,14 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **À reprendre, par ordre conseillé** : 1. ~~poser en marchant~~ ; 2. ~~pièces reconnues~~ (ci-dessous) ; 3. un ou deux habitants qui s'en servent ; 4. plans à remplir ; 5. gants pour déplacer un meuble.
 - Sources : magicgameworld.com (touches), gamefaqs et gamesradar (poser, pièces), rpgsite.net et digitalchumps.com (versions PC, caméra), pcgamer.com (villageois).
 
+## Cœurs et plats (29/12, à essayer)
+- **Trois cœurs**, comptés par demis (`maquettes/blocs-coeurs.js`), sous la pastille du jour. Pas d'ennemis (à décider).
+- **Dangers** : chute (rien jusqu'à 4 blocs, un demi-cœur à 5, puis un demi par bloc ; le foin et l'eau amortissent), lave (un cœur, puis retour au dernier sol sûr au lieu du départ), dynamite à moins de 4,5 blocs (un demi à un cœur et demi), manque d'air (12 s, montrées en bulles, puis un demi-cœur toutes les 2 s).
+- **À zéro** : écran noir, réveil près de son lit s'il existe encore, sinon au départ. Cœurs pleins, sac gardé.
+- **Plats** : chacun rend des cœurs en plus de son bonus (salade et purée 1 ; soupe et velouté 1,5 ; poêlée, omelette et potage 2 ; lait un demi), indiqués dans la marmite et le sac. Dormir les rend tous. **Festin de l'île** (8e recette, assemblée avec les modèles du pack) : tous les cœurs et les trois bonus ; les habitants ne le cuisinent pas.
+- **Cœurs de plus** : le premier festin, et quatre fragments (coffres de la grotte de cristal, du lac, de la mine et de la ruine ; compte affiché dans la carte). Cinq cœurs au maximum.
+- Leçon : la chute se mesure depuis le point le plus haut ; un déplacement d'un coup (réveil, retour au départ) la remet à zéro, sinon on se blesse en arrivant.
+
 ## Métiers et panneaux (29/12, à essayer)
 - **Métiers** (`maquettes/blocs-metiers.js`) : fermier (potager et cuisine), mineur, bûcheron, éleveur. Chaque habitant a quatre notes de 1 à 5 étoiles et un goût (♥) ; les points viennent en travaillant, doublés dans ce qu'il aime (`SEUILS`), et l'étoile change sa vitesse (`VIVACITE`) ; dès 4 étoiles, il rapporte parfois un objet de plus. Au départ rien ne change : Basile fermier et Gaspard mineur, 3 étoiles chacun.
 - **Choisir** : lui parler, puis la même touche pendant qu'il répond (« Métier ») ; ou au panneau.
@@ -182,7 +190,7 @@ D'après des guides et des tests lus par extraits (pages bloquées d'ici) : à v
 - **À réfléchir (demandes du 27/12, rien de programmé)**, dans l'ordre conseillé :
   1. ✅ **Grande île** (27/12, section plus haut).
   2. ✅ **Maisons et métiers** (29/12, section « Métiers et panneaux »).
-  3. **Cœurs** : 3 au départ, par demi-cœur ; ils ne servent que s'il y a un danger (chute, noyade, ennemis à décider). Les plats rendent des cœurs. Cœur de plus : 4 fragments cachés dans les secrets souterrains, ou un repas de fête cuisiné la première fois.
+  3. ✅ **Cœurs** (29/12, section « Cœurs et plats »). Idée de départ : 3 au départ, par demi-cœur ; ils ne servent que s'il y a un danger (chute, noyade, ennemis à décider). Les plats rendent des cœurs. Cœur de plus : 4 fragments cachés dans les secrets souterrains, ou un repas de fête cuisiné la première fois.
   - Idées de Claude : lit et couvertures en laine teinte, pêche, gratitude des habitants qui débloque des recettes, plans de maison à remplir, chien de berger, moulin et pain, carte de l'île qui se dessine, fête quand une pièce rare est finie.
 
 ## À décider

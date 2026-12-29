@@ -152,7 +152,7 @@ const FAIM = .27, REPAS = 9;   // part de journée entre deux plats, secondes à
 const autourDe = f => (x, y, z) => [DIR[0], DIR[1], DIR[4], DIR[5]].map(([a, , b]) => [x + a, y, z + b]).find(q => f(...q));
 const dansCoffre = (c, t) => c.reduce((n, q) => n + (q && q.t === t ? q.n : 0), 0), coffreA = (x, y, z) => lire(x, y, z) === ID.coffre && coffres.get(idx(x, y, z)) || null;
 /* les plats possibles avec ce coffre et ce qu'il porte déjà */
-const possibles = c => PLATS.filter(r => !r.faut.seauLait && Object.entries(r.faut).every(([k, n]) => dansCoffre(c, ID[k]) + (gens.panier.get(ID[k]) || 0) >= n));
+const possibles = c => PLATS.filter(r => !r.faut.seauLait && !r.fete && Object.entries(r.faut).every(([k, n]) => dansCoffre(c, ID[k]) + (gens.panier.get(ID[k]) || 0) >= n));
 const marmiteLibre = (x, y, z) => { const m = lire(x, y, z) === ID.marmite && marmites.get(idx(x, y, z)); return m && !m.r ? m : null; };
 function cuisinerG() {
   if (nuitVoulue || gens.faim < 1) return false; gens.faim = .75;   // si ça ne marche pas, il réessaiera plus tard

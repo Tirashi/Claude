@@ -90,7 +90,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
   <div id="mire"></div><div id="croix"><i></i></div>
   <div id="haut"><div id="gauche"><button class="rond" id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v3H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg></button><button class="rond" id="b-sac" aria-label="Sac"></button><button class="rond" id="b-pieces" aria-label="Pièces"><svg viewBox="0 0 24 24"><path d="M12 2l10 9h-3v10H5V11H2zm-2 11v6h4v-6z"/></svg><span></span></button><button class="rond" id="b-carte" aria-label="Carte"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm6 .5v11.300l6 2V7.500z" fill-rule="evenodd"/></svg></button><div id="bonus"></div></div>
     <div class="seg" role="group" aria-label="Vue"><button id="v-a">1re personne</button><button id="v-b">Diorama</button></div></div>
-  <div id="mes"></div><div id="jour" role="img"></div>
+  <div id="mes"></div><div id="jour" role="img"></div><div id="vies" role="img"></div>
   <div id="pouces">
     <button id="defaire2" aria-label="Annuler le dernier bloc" hidden><svg viewBox="0 0 24 24"><path d="M9 4v4h5a6 6 0 0 1 0 12H7v-3h7a3 3 0 0 0 0-6H9v4L3 9.500z"/></svg></button><button id="mur" aria-label="Murs de deux blocs de haut" hidden><svg viewBox="0 0 24 24"><path d="M6 13h12v9H6z"/><path d="M6 2h12v9H6zm2 2v5h8V4z"/></svg></button>
     <button id="haut2" aria-label="Viser plus haut"><svg viewBox="0 0 24 24"><path d="M12 6l8 10H4z"/></svg></button>
@@ -109,7 +109,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 <div id="glisse" hidden></div>
 <div id="dire" role="status"></div>
 <div id="fete" role="status" hidden></div>
-<div id="noir"></div>
+<div id="mal"></div><div id="noir"></div>
 <div id="titre"><div><h1>Île en blocs</h1><p id="etat">L'île se construit…</p></div>
   <div class="choix" id="choix" hidden><button class="gros" id="t-a">1re personne<small>dans les yeux du héros</small></button><button class="gros" id="t-b">Diorama<small>l'île vue de haut</small></button></div></div>
 <div id="menu" hidden><div><h2>Pause</h2><div class="lignes">
@@ -125,6 +125,7 @@ canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-act
 <script src="blocs-pieces.js"></script>
 <script src="blocs-gens.js"></script>
 <script src="blocs-metiers.js"></script>
+<script src="blocs-coeurs.js"></script>
 <script src="blocs-jour.js"></script>
 <script src="blocs-etabli.js"></script>
 <script src="blocs-invite.js"></script>

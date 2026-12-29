@@ -7,7 +7,7 @@ const lieux = [], tresors = new Map(), champs = []; let biome = null, lieuT = 0;
 const BUTINS = { cristal: [['cristal', 12], ['argent', 8]], lac: [['or', 8], ['lanterne', 4], ['laine', 4]], ruine: [['taille', 24], ['biblio', 2], ['or', 4]], mine: [['dynamite', 8], ['cuivre', 12], ['or', 5]] };
 
 function creer(g, essai = 0) {
-  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); viderPanneaux(); viderArbres(); viderBetes(); debutJour(); const R = hasard(g), h = new Int8Array(COL); biome = biome || new Uint8Array(COL); M.fill(0); eauN.fill(0); coupe = H; lieux.length = champs.length = 0; tresors.clear();
+  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); viderPanneaux(); viderArbres(); viderBetes(); debutJour(); debutVie(); const R = hasard(g), h = new Int8Array(COL); biome = biome || new Uint8Array(COL); M.fill(0); eauN.fill(0); coupe = H; lieux.length = champs.length = 0; tresors.clear();
   const a0 = R() * 6.28, sens = R() < .5 ? 1 : -1, loin = (a, d) => [CX + Math.cos(a) * d, CX + Math.sin(a) * d], [mx, mz] = loin(a0, 44), [fx, fz] = loin(a0 + sens * 1.95, 46), [sx, sz] = loin(a0 - sens * 1.95, 46), [bx, bz] = loin(a0 + 3.14, 62), px = Math.round(CX - Math.cos(a0) * 8), pz = Math.round(CX - Math.sin(a0) * 8), PLAINE = MER + 2;
   const creux = (x, y, z) => { if (dedans(x, y, z) && y > 0 && M[idx(x, y, z)] > 1) M[idx(x, y, z)] = 0; }, met = (x, y, z, t) => { if (dedans(x, y, z)) M[idx(x, y, z)] = t; }, haut = (x, z) => dedans(Math.round(x), 0, Math.round(z)) ? h[Math.round(x) + Math.round(z) * L] : 0, doux = t => t * t * (3 - 2 * t);
   /* le relief et les régions */
