@@ -1,5 +1,11 @@
 # Suivi des chantiers (détails)
 
+## 29/12 : Orbital Corp, vues libres allégées et douze ressources en 3D
+- Mesure de l'utilisateur après l'allègement du 28/12 (RX 9060 XT, 2560 × 1260) : large 38 → 83 images/s, moyenne 41 → 113, proche 44 → 144 ; mais 46 en vue libre inclinée (1 856 dessins).
+- **Matières fondues** (`LOTS.uniMat`) : les pièces fixes d'une zone n'ont plus qu'un dessin par texture au lieu d'un par matière (graphite, voyants, lampes…), les cargos deux au lieu de douze ; quartiers d'arbres de 128 cases. Vue inclinée de contrôle : 1 160 → 742 dessins, image identique (écart du même ordre qu'entre deux passages). Reste à mesurer sur le PC de l'utilisateur.
+- **Paquets de recherche** : « Un truc qui brille et qu'on reconnaît directement », forme C choisie (cellule lumineuse) ; série I à VI, une bague de plus par palier, halo visible de très loin en un seul dessin.
+- Dans le jeu : engrenage, silice, verre, circuit, aimant, batterie et les six paquets, sur les tapis, dans les menus (photo du modèle) et dans les assembleuses et le laboratoire. Les six premières n'ont pas été validées une à une : à juger. Marchandises posées sur la bande (elles flottaient un peu).
+
 ## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
 - « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.

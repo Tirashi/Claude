@@ -3,17 +3,8 @@
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
   {id:'avalider',nom:'À vérifier',l:[// attendent l'avis de l'utilisateur : les y mettre dès l'ébauche (<id>-bloc), les passer dans « Validés » quand il dit oui. 5e champ : quoi regarder
-    ['paquets-bloc','Paquets de recherche : A, B, C','—','Trois propositions lumineuses, dans l\'ordre des icônes : A noyau, B cristal, C cellule ; à chaque fois le paquet I (rouge) puis le II (bleu). Le bouton Jour / Soir montre l\'effet la nuit.',['de loin, lequel se repère tout de suite au milieu des autres marchandises ?','les icônes au-dessus : ce sont celles des menus','la nuit, avec le bouton Jour']],
-    ['paqueta-bloc','Paquet A : le noyau en orbite','—','Une bille de lumière tenue par trois griffes, avec ses orbites : une pour le paquet I, deux pour le II, et ainsi de suite jusqu\'au VI. Un clin d\'œil à l\'ascenseur orbital.'],
-    ['paquetb-bloc','Paquet B : le cristal','—','Un cristal lumineux serti dans une monture. Un cristal pour le paquet I, deux pour le II : la grappe grossit à chaque palier.'],
-    ['paquetc-bloc','Paquet C : la cellule','—','Un tube de lumière entre deux embouts, protégé par trois montants. Une bague blanche pour le paquet I, deux pour le II.'],
-    ['ressources-bloc','Les huit ressources','—','Ébauche du 28/12. Les huit nouvelles marchandises sur un tapis du jeu, à leur vraie taille, avec derrière l\'icône que chacune donnera dans les menus : c\'est la photo de son modèle.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les huit icônes : aucune ne doit se confondre avec une autre','les deux mallettes seront remplacées par le paquet lumineux que tu choisis']],
-    ['r-engrenage-bloc','Engrenage','—','Ébauche. Une roue dentée à bras, percée en son centre. Dix dents, comme la pièce taillée dans l\'assembleuse I.'],
-    ['r-silice-bloc','Sable siliceux','—','Ébauche. Un tas de sable clair dans la caissette jaune des minerais, avec quelques grains de quartz. Dans les menus, le tas est montré sans sa caissette, comme pour les autres minerais.'],
-    ['r-verre-bloc','Verre','—','Ébauche. Trois vitres debout dans un râtelier : à plat, elles ressembleraient aux plaques de fer. Le verre est opaque, pour rester léger quand il y en a des centaines.'],
-    ['r-circuit-bloc','Circuit imprimé','—','Ébauche. Une carte verte : une grosse puce, trois condensateurs bleus, des pistes et un peigne de contacts dorés.'],
-    ['r-aimant-bloc','Aimant','—','Ébauche. Un fer à cheval rouge aux pôles d\'acier. Les deux bobines de cuivre viennent de sa recette : un lingot et du fil.'],
-    ['r-batterie-bloc','Batterie','—','Ébauche. Quatre cellules jaunes, les mêmes que dans les baies du banc de batteries, serrées dans un bac et reliées par deux barres de cuivre.'],
+    ['paquets','Paquets de recherche I à VI','—','La cellule lumineuse que tu as choisie, déclinée pour les six paliers et mise dans le jeu le 29/12. La couleur et le nombre de bagues disent le palier : une bague pour le I, six pour le VI. Le VI est blanc, avec des bagues sombres.',['les couleurs des paquets III à VI, que tu n\'as pas encore vues','le rouge du I et l\'orange du V : se confondent-ils ?','la nuit, avec le bouton Jour']],
+    ['ressources','Les huit ressources','—','Mises dans le jeu le 29/12, sur les tapis et dans les menus. Chaque icône est la photo du modèle.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les huit icônes : aucune ne doit se confondre avec une autre']],
   ]},
   {id:'valides',nom:'Validés',l:[// refaits avec la méthode des modèles et acceptés, du plus récent au plus ancien
     ['source','Source chaude','4 × 4','Détaillée le 26/12 et mise dans le jeu. L\'eau monte au-dessus du conduit et s\'éclaircit vers le bord ; des rides passent les rebords et descendent les trois vasques. Chaque petit cordon de pierre marque un ancien niveau de l\'eau. Le geyser jaillit toutes les neuf secondes ; les perles autour de sa bouche sont des éclaboussures séchées. Dans le jeu, seule la centrale géothermique peut se poser dessus.'],
@@ -76,6 +67,19 @@ const CATS=[
     ['r-lingot','Lingot de fer','—','Lingot coulé.'],
     ['r-lcuivre','Lingot de cuivre','—','Lingot brillant.'],
     ['r-plaque','Plaques','—','Tôles en paquet.'],
+    ['r-engrenage','Engrenage','—','Une roue dentée à bras, percée en son centre. Dix dents, comme la pièce taillée dans l\'assembleuse I.'],
+    ['r-silice','Sable siliceux','—','Un tas de sable clair dans la caissette jaune des minerais, avec quelques grains de quartz.'],
+    ['i-silice','Sable siliceux (icône)','—','Le tas sans sa caissette : c\'est lui que montrent les menus.'],
+    ['r-verre','Verre','—','Trois vitres debout dans un râtelier : à plat, elles ressembleraient aux plaques de fer. Le verre est opaque, pour rester léger quand il y en a des centaines.'],
+    ['r-circuit','Circuit imprimé','—','Une carte verte : une grosse puce, trois condensateurs bleus, des pistes et un peigne de contacts dorés.'],
+    ['r-aimant','Aimant','—','Un fer à cheval rouge aux pôles d\'acier. Les deux bobines de cuivre viennent de sa recette : un lingot et du fil.'],
+    ['r-batterie','Batterie','—','Quatre cellules jaunes, les mêmes que dans les baies du banc de batteries, serrées dans un bac et reliées par deux barres de cuivre.'],
+    ['r-paquet1','Paquet de recherche I','—','Un tube de lumière entre deux embouts, protégé par trois montants. Une bague.'],
+    ['r-paquet2','Paquet de recherche II','—','Deux bagues, lumière bleue.'],
+    ['r-paquet3','Paquet de recherche III','—','Trois bagues, lumière verte.'],
+    ['r-paquet4','Paquet de recherche IV','—','Quatre bagues, lumière violette.'],
+    ['r-paquet5','Paquet de recherche V','—','Cinq bagues, lumière orange.'],
+    ['r-paquet6','Paquet de recherche VI','—','Six bagues sombres, lumière blanche.'],
     ['r-fil','Fil de cuivre','—','Bobine.'],
     ['r-moteur','Moteur','—','Moteur électrique sur son socle.'],
     ['r-beton','Béton','—','Parpaings sur une palette.'],
@@ -205,11 +209,11 @@ let cat=Math.max(0,CATS.findIndex(c=>c.l.length)),idx=0,ens=false,soir=false,cou
     pose(V,t){const v=1.5;V.tx.offset.x=-(t*v)%1;V.it.forEach((w,i)=>{const haut=i<8,L=haut?6.9:4.9,n=haut?8:5,s=((t*v+(haut?i:(i-8)%5)*L/n+(haut?0:i>12?.8:.35))%L+L)%L,x=s-2.45;if(haut){const e=.25,ha=this.h(x+e),hb=this.h(x-e);w.position.set(x,.778+Math.max(this.h(x),(ha+hb)/2),0);w.rotation.set(0,0,Math.atan((ha-hb)/(2*e)))}else{w.position.set(i>12?2:0,.778,x);w.rotation.set(0,-Math.PI/2,0)}
       w.scale.setScalar(Math.max(.001,Math.min(1,s*4,(L-s)*4)))})}};
   // les huit ressources (28/12) : sept cases de tapis en marche, à la taille qu'elles auront dans le jeu ; derrière, leurs icônes (photos des modèles)
-  const RES8={L:7,LU:{1:'#ff3a1c',2:'#1f7dff'},
+  const RES8={L:7,LU:{1:'#ff2a1c',2:'#1f7dff',3:'#19d060',4:'#8a3cff',5:'#ffa01a',6:'#cfe4ff'},
     prep(o,N,ok){const V={N,it:[],ha:[],tx:TAPIS.bande('rgba(235,185,70,.75)')};[...o.children].forEach(c=>o.remove(c));const b=new T.Mesh(new T.BoxGeometry(this.L,.02,.76),new T.MeshStandardMaterial({map:V.tx,roughness:.85}));{const u=b.geometry.attributes.uv,p=b.geometry.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i),p.getZ(i)/.76+.5)}
       b.position.y=.765;b.receiveShadow=true;V.tx.anisotropy=8;o.add(b);
-      Promise.all(['tapis','tapis-pied',...N.map(n=>'r-'+n+'-bloc'),'i-silice-bloc'].map(charge)).then(([d,p,...Q])=>{if(!ok())return;const met=(q,x)=>{const c=q.clone(true);c.position.set(x,0,0);o.add(c)};for(let x=-3;x<=3;x++){met(d,x);if(x%2)met(p,x)}
-        N.forEach((n,i)=>{const lu=/^paquet\d[abc]$/.test(n)?this.LU[n[6]]:null,c=Q[i].clone(true),w=new T.Group(),bx=new T.Box3().setFromObject(c),z=bx.getSize(new T.Vector3()),k=(n==='silice'?.66:.46)/Math.max(z.x,z.y,z.z),m0=bx.getCenter(new T.Vector3());c.scale.multiplyScalar(k);c.position.set(-m0.x*k,-bx.min.y*k,-m0.z*k);w.add(c);o.add(w);V.it.push(w);
+      Promise.all(['tapis','tapis-pied',...N.map(n=>'r-'+n),'i-silice'].map(charge)).then(([d,p,...Q])=>{if(!ok())return;const met=(q,x)=>{const c=q.clone(true);c.position.set(x,0,0);o.add(c)};for(let x=-3;x<=3;x++){met(d,x);if(x%2)met(p,x)}
+        N.forEach((n,i)=>{const lu=/^paquet\d$/.test(n)?this.LU[n[6]]:null,c=Q[i].clone(true),w=new T.Group(),bx=new T.Box3().setFromObject(c),z=bx.getSize(new T.Vector3()),k=(n==='silice'?.66:.46)/Math.max(z.x,z.y,z.z),m0=bx.getCenter(new T.Vector3());c.scale.multiplyScalar(k);c.position.set(-m0.x*k,-bx.min.y*k,-m0.z*k);w.add(c);o.add(w);V.it.push(w);
           if(lu){const h=new T.Sprite(new T.SpriteMaterial({map:fumTex,color:new T.Color(lu).convertSRGBToLinear(),transparent:true,depthWrite:false,toneMapped:false}));h.position.y=.27;h.userData.i=i;w.add(h);V.ha.push(h)}
           const ic=new T.Sprite(new T.SpriteMaterial({map:STOCK.photo(n==='silice'?Q[N.length]:Q[i],lu),toneMapped:false}));ic.scale.set(.78,.78,1);ic.position.set((i-(N.length-1)/2)*Math.min(1,6.9/N.length),1.85,0);o.add(ic)});
         courant.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(courant);cadre(bb,true);O.dist*=.62;O.cd=O.dist;O.min=O.dist*.12;ombres(bb)}).catch(()=>{});return V},
@@ -328,7 +332,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     boites.push(new T.Box3().setFromObject(o));
     if(/^(fusionneur|separateur|fusionneur3?-bloc)$/.test(ids[i])&&!ens)ANIM.push(['noeud',o,NOEUD.prep(o,ids[i][0]==='f',()=>tok===jeton,ids[i]==='fusionneur-bloc')]);
     if(ids[i]==='source'&&!ens){const A=SOURCE_ANIM(T,[o],(p,f)=>puff(p,f?.5:.4));o.parent.add(A.g);ANIM.push(['source',o,A])}
-    if(/^(ressources|paquets)-bloc$/.test(ids[i])&&!ens)ANIM.push(['res8',o,RES8.prep(o,ids[i][0]==='p'?['paquet1a','paquet2a','engrenage','paquet1b','paquet2b','circuit','paquet1c','paquet2c']:['engrenage','paquet1','paquet2','silice','verre','circuit','aimant','batterie'],()=>tok===jeton)]);
+    if(/^(ressources|paquets)$/.test(ids[i])&&!ens)ANIM.push(['res8',o,RES8.prep(o,ids[i][0]==='p'?['paquet1','paquet2','paquet3','paquet4','paquet5','paquet6']:['engrenage','paquet1','paquet2','silice','verre','circuit','aimant','batterie'],()=>tok===jeton)]);
     if(ids[i]==='passage'&&!ens)ANIM.push(['pont',o,PONT.prep(o,()=>tok===jeton)]);
     if(ids[i]==='tapis'&&!ens)ANIM.push(['tapis',o,TAPIS.prep(o,()=>tok===jeton)]);
     if(/^drone(2?-bloc)?$/.test(ids[i])&&!ens){const V=DRO.prep(o,()=>tok===jeton);ANIM.push(['drone',o,V])}
@@ -518,7 +522,7 @@ function boucle(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;O.id
         const cap=a0+(a1-a0)*w,r=r0+(r1-r0)*w,yh=1.62,y=H+yh-(yh-yp)*bas-(yh-yd)*pose+MAIN,h=y-YE,d=Math.min(2*L-.01,Math.hypot(r,h)),f=Math.atan2(r,h),q=Math.acos(d/(2*L)),R=V['R'+k];
         R[0].rotation.set(0,cap,0);R[1].rotation.set(0,0,q-f);R[2].rotation.set(0,0,-2*q);R[3].rotation.set(0,0,f+q);return[x+r*Math.cos(cap),y-MAIN-H,z-r*Math.sin(cap)]};
       // la pièce entrée au cycle c suit la recette c>>1 : deux pièces de chaque ; [première matière, deuxième, résultat], chacune [forme, teinte]
-      const n_=Math.floor(tt/4),CU='#d98a4a',GR='#a9b2ba',SU=[[['plaque',GR],['fil',CU],['carte','#2f9a5a']],[['engrenage',GR],['aimant',GR],['moteur',GR]],[['puce','#4a5060'],['poutre','#7f95ad'],['caisse','#2fa06a']],[['plaque',GR],['lingot',CU],['batterie','#e0b23a']],[['tas','#3a3e44'],['bidon','#c98a2a'],['fil','#4a515b']],[['puce','#2e7a6a'],['fil','#7fd8f0'],['puce','#2f4a78']]];
+      const n_=Math.floor(tt/4),CU='#d98a4a',GR='#a9b2ba',SU=[[['plaque',GR],['fil',CU],['carte','#2f9a5a']],[['engrenage',GR],['aimant',GR],['moteur',GR]],[['puce','#4a5060'],['poutre','#7f95ad'],['paquet3','#1fa85a']],[['plaque',GR],['lingot',CU],['batterie','#e0b23a']],[['tas','#3a3e44'],['bidon','#c98a2a'],['fil','#4a515b']],[['puce','#2e7a6a'],['fil','#7fd8f0'],['puce','#2f4a78']]];
       const rec=c=>SU[(Math.max(0,c)>>1)%6],met=(q,e)=>{const cle=e.join();if(q.userData.cle===cle)return;q.userData.cle=cle;while(q.children.length)q.remove(q.children[0]);const g=V.F[e[0]].clone(true);g.visible=true;g.position.set(0,0,0);g.traverse(z=>{if(z.isMesh&&/^metalP/.test(z.material.name)){z.material=z.material.clone();z.material.color.set(e[1]).convertSRGBToLinear();if(e[1]!==CU&&e[1]!==GR)z.material.metalness=.1}});q.add(g)},ht=e=>V.F[e[0]].userData.h;
       const R=rec(n_),RA=u>.6?rec(n_+1):R,RB=u>.72?rec(n_+1):R,R3=rec(n_-1),hA=ht(R[0]),hB=ht(R[1]);met(V.PieceA,RA[0]);met(V.PieceB,RB[1]);met(V.PieceA2,R[0]);met(V.PieceB2,R[1]);met(V.PieceA3,u>.34?R3[2]:R3[0]);met(V.PieceB3,R3[1]);
       const YT=.945,YP=.98,pas=PAS*ss(.77,.95),dou=(i,p,q)=>{const x=ht(R[i]);return x+(ht(rec(n_+1)[i])-x)*ss(p,q)},A=bras('A',.15,-.95,dou(0,.6,.8),YT,YP,ss(.1,.28)-ss(.47,.66),Math.max(1-ss(.02,.1),ss(.88,1)),ss(.28,.36)-ss(.4,.47)),

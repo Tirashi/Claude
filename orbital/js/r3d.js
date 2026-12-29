@@ -603,16 +603,16 @@ function R3D(){
      sommets ; deux pièces de même forme partagent leur géométrie (elles seront instanciées). Chaque soudure n'est calculée qu'une fois :
      le deuxième bâtiment du même type reprend les géométries du premier. */
   const LOIN=new Set(['port','depot','tour','nid']);// navire, drones, cargos, chasseurs : ils quittent leur bâtiment, donc toujours dessinés
-  const MCOUL=new T.MeshStandardMaterial({name:'couleurs',vertexColors:true,roughness:.48,metalness:.14}),SOUDES=new Map(),FORMES=new Map(),UNIQ=new Map();
+  const MCOUL=LOTS.lumiere(new T.MeshStandardMaterial({name:'couleurs',vertexColors:true,roughness:.48,metalness:.14})),SOUDES=new Map(),FORMES=new Map(),UNIQ=new Map();
   const soudable=m=>{const t=m.material;return!!t&&t.isMeshStandardMaterial&&!t.map&&!t.transparent&&!t.vertexColors&&!t.emissive.getHex()&&t.metalness<.5&&!m.userData.dyn&&!m.userData.solo&&!m.children.length};
   function forme(geo){if(UNIQ.has(geo.uuid))return UNIQ.get(geo.uuid);let h=2166136261;const mel=v=>{h=Math.imul(h^v,16777619)};// même forme déjà vue ? on la reprend
     for(const k of['position','color']){const a=geo.attributes[k];if(a)for(let i=0;i<a.count;i++){mel(Math.round(a.getX(i)*2000));mel(Math.round(a.getY(i)*2000));mel(Math.round(a.getZ(i)*2000))}}
     if(geo.index)for(let i=0;i<geo.index.count;i++)mel(geo.index.getX(i));
     const k=h+'|'+geo.attributes.position.count+'|'+(geo.index?geo.index.count:0)+'|'+!!geo.attributes.color;if(!FORMES.has(k))FORMES.set(k,geo);const f=FORMES.get(k);UNIQ.set(geo.uuid,f);return f}
   function souder(list){const key=list.map(m=>m.geometry.uuid+m.material.uuid+m.matrix.elements.map(e=>e.toFixed(3)).join()).join('|');if(SOUDES.has(key))return SOUDES.get(key);
-    const P=[],N=[],C=[];for(const m of list){const q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(),k=m.material.color;q.applyMatrix4(m.matrix);const p=q.attributes.position,n=q.attributes.normal;
-      for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(k.r,k.g,k.b)}q.dispose()}
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('color',new T.Float32BufferAttribute(C,3));
+    const P=[],N=[],C=[],E=[];for(const m of list){const lu=/^paqI/.test(m.material.name)?.7:0;const q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(),k=m.material.color;q.applyMatrix4(m.matrix);const p=q.attributes.position,n=q.attributes.normal;
+      for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(k.r,k.g,k.b);E.push(k.r*lu,k.g*lu,k.b*lu)}q.dispose()}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('color',new T.Float32BufferAttribute(C,3));geo.setAttribute('aLum',new T.Float32BufferAttribute(E,3));
     const f=forme(geo);SOUDES.set(key,f);return f}
   function bake(g,b,anim){const ms=[];g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)ms.push(o)});if(!ms.length)return;
     const snap=()=>{g.updateMatrixWorld(true);return ms.map(m=>{let v=true;for(let o=m;o&&o!==g;o=o.parent)if(!o.visible)v=false;const mt=m.material;
@@ -673,11 +673,11 @@ function R3D(){
     if(!CH.has(ck))CH.set(ck,{items:new Map(),meshes:[],dirty:false});const h=CH.get(ck);h.items.set(o.b.id,list);h.dirty=true;o.ck=ck;LOTS.pieces(o)}
   function uncommit(id,o){const h=o.ck&&CH.get(o.ck);if(!h)return;(h.items.get(id)||[]).forEach(e=>e.geo.dispose());h.items.delete(id);h.dirty=true}
   function rebuildChunks(){for(const h of CH.values()){if(!h.dirty)continue;h.dirty=false;h.meshes.forEach(m=>{world.remove(m);m.geometry.dispose()});h.meshes=[];
-    const groups=new Map();for(const list of h.items.values())for(const e of list){if(!groups.has(e.key))groups.set(e.key,{e,parts:[]});groups.get(e.key).parts.push(e.geo)}
-    for(const{e,parts}of groups.values()){let n=0;parts.forEach(q=>n+=q.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
-      for(const q of parts){const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);N.set(q.attributes.normal.array,o*3);U.set(q.attributes.uv.array,o*2);o+=c}
-      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();
-      const m=new T.Mesh(geo,e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
+    const groups=new Map();for(const list of h.items.values())for(const e of list){const u=LOTS.uniOk(e.mt),k=u?LOTS.uniCle(e.mt)+e.cs+e.rs:e.key;if(!groups.has(k))groups.set(k,{e,u,parts:[],mts:[]});const G=groups.get(k);G.parts.push(e.geo);G.mts.push(e.mt)}
+    for(const{e,parts,u,mts}of groups.values()){let n=0;parts.forEach(q=>n+=q.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),A=u&&{c:new Float32Array(n*3),l:new Float32Array(n*3),r:new Float32Array(n*2)};let o=0;
+      parts.forEach((q,i)=>{const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);N.set(q.attributes.normal.array,o*3);U.set(q.attributes.uv.array,o*2);if(u)LOTS.uniAttr(A,o,c,mts[i]);o+=c})
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();if(u)LOTS.uniGeo(geo,A);
+      const m=new T.Mesh(geo,u?LOTS.uniMat(e.mt):e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
   function syncBuildings(){const seen=new Set();
     for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
       if(BR.has(b.id)&&(BR.get(b.id).niv||1)!==(b.niv||1)){const o=BR.get(b.id);uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}// hangar II (17/12)
@@ -725,9 +725,11 @@ function R3D(){
     obus:(()=>{const a=new T.CylinderGeometry(.09,.09,.3,10).translate(0,-.05,0),b=new T.ConeGeometry(.09,.16,10).translate(0,.18,0),g=new T.BufferGeometry(),P=[],N=[];for(const q of[a.toNonIndexed(),b.toNonIndexed()]){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.rotateZ(Math.PI/2);g.translate(0,.09,0);return g})()};
   const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
-  if(HK&&HK.items)HK.items(RG,RM,{T});// maquette 17 : marchandises faites dans Blender
-  const ITL={},BXL=new T.BoxGeometry(.3,.2,.3);function mkITL(k){const im=new T.InstancedMesh(BXL,new T.MeshStandardMaterial({color:RESCOL[k]||'#9aa3ab',roughness:.8}),3000);im.frustumCulled=false;im.count=0;world.add(im);return im}
+  if(HK&&HK.items)HK.items(RG,RM,{T});// formes des paliers, puis modèles Blender par-dessus
+  if(typeof B3DM!=='undefined')B3DM.marchandises(RG,RM);
+  const ITL={},BXL=new T.BoxGeometry(.3,.2,.3);function mkITL(k){const lu=typeof LUEUR!=='undefined'&&LUEUR[k],im=new T.InstancedMesh(BXL,lu?new T.MeshStandardMaterial({color:C(lu),emissive:C(lu),emissiveIntensity:.6,roughness:.5}):new T.MeshStandardMaterial({color:RESCOL[k]||'#9aa3ab',roughness:.8}),3000);im.frustumCulled=false;im.count=0;world.add(im);return im}
   const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=false;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
+  const HAL=typeof B3DM!=='undefined'&&B3DM.halos?B3DM.halos(world):null;
   IT.poisson.geometry.scale(1.5,.6,.8);
 
   /* ---- quartiers : rues, lots viabilisés, lampadaires, arbres ---- */
@@ -928,7 +930,7 @@ function R3D(){
     for(const b of NODES())if(b.item){const p=beltItemPos(b);FV.set(p.x,BH,p.y);if(!FR.containsPoint(FV))continue;const dx=p.x-cam.tx,dz=p.y-cam.tz,loin=dx*dx+dz*dz>RL2;
       let im=IT[b.item],cn=n;if(loin){im=ITL[b.item]||(ITL[b.item]=mkITL(b.item));nl[b.item]=nl[b.item]||0;cn=nl}if(cn[b.item]>=3000)continue;
       dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,p.t||0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
-    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}
+    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}if(HAL)HAL.maj(IT,ITL);
     // machines : animation et sortie de terre
     const RA=window.AH_ANIM===undefined?45:window.AH_ANIM,RA2=RA*RA;
     for(const o of BR.values()){if(o.b&&o.rise>=1){const c=ctr(o.b),dx=c.x-cam.tx,dz=c.y-cam.tz;FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+3;

@@ -46,6 +46,28 @@ const LOTS={T:null,sc:null,monde:null,P:new Map(),FEU:new Map(),SP:[],G:new Map(
   debut(){this.im++;for(const q of this.P.values())q.n=0},
   fin(){for(const[k,q]of this.P){const im=q.im;if(!im){this.P.delete(k);continue}im.count=q.n;im.visible=q.n>0;if(q.n){q.vu=this.im;im.instanceMatrix.updateRange.count=q.n*16;im.instanceMatrix.needsUpdate=true}
       else if(this.im-q.vu>1200){this.monde.remove(im);im.dispose();q.im=null;this.P.delete(k)}}},
+  // ---- matières fondues (29/12) ----
+  // un bâtiment avait un dessin par matière (mat, métal, voyants bleus, verts, lampes…) et par zone de la carte. Les matières qui partagent la
+  // même texture cuite (ou n'en ont pas) deviennent une seule : couleur, brillance (aRM : rugosité, métal) et lumière (aLum) sont dans les sommets.
+  UNI:new Map(),
+  uniOk(m){return!!m&&m.type==='MeshStandardMaterial'&&!m.transparent&&!m.vertexColors&&!m.flatShading&&!m.emissiveMap&&!m.alphaMap&&typeof B3DM!=='undefined'&&(B3DM.MUS||new Set()).has(m)},
+  uniCle(m){return 'U'+[m.map,m.normalMap,m.roughnessMap,m.metalnessMap].map(t=>t?t.uuid:'').join('|')+m.side},
+  uniMat(m){const k=this.uniCle(m);let u=this.UNI.get(k);if(u)return u;u=m.clone();u.name='fondue';u.vertexColors=true;u.color.setRGB(1,1,1);u.emissive.setRGB(0,0,0);u.emissiveIntensity=1;u.roughness=u.metalness=1;this.lumiere(u,true);this.UNI.set(k,u);return u},
+  // ajoute à une matière la lumière par sommet, et la brillance par sommet si rm
+  lumiere(u,rm){u.onBeforeCompile=q=>{q.vertexShader='attribute vec3 aLum;varying vec3 vLum;'+(rm?'attribute vec2 aRM;varying vec2 vRM;':'')+'\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLum=aLum;'+(rm?'vRM=aRM;':''));
+      q.fragmentShader='varying vec3 vLum;'+(rm?'varying vec2 vRM;':'')+'\n'+q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vLum;')
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(rm?'roughnessFactor*=vRM.x;':'')).replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+(rm?'metalnessFactor*=vRM.y;':''))};
+    u.customProgramCacheKey=()=>'fondue'+(rm?1:0);return u},
+  // remplit les attributs de n sommets à partir de o
+  uniAttr(A,o,n,m){const c=m.color,e=m.emissive,i=m.emissiveIntensity;for(let k=o;k<o+n;k++){A.c[k*3]=c.r;A.c[k*3+1]=c.g;A.c[k*3+2]=c.b;A.l[k*3]=e.r*i;A.l[k*3+1]=e.g*i;A.l[k*3+2]=e.b*i;A.r[k*2]=m.roughness;A.r[k*2+1]=m.metalness}},
+  uniGeo(g,A){const T=this.T;g.setAttribute('color',new T.BufferAttribute(A.c,3));g.setAttribute('aLum',new T.BufferAttribute(A.l,3));g.setAttribute('aRM',new T.BufferAttribute(A.r,2))},
+  // les pièces d'un modèle répété (cargo) : une seule par nœud et par texture
+  fondreNoeud(n){const T=this.T,G=new Map();for(const m of n.children)if(m.isMesh&&!m.children.length&&m.matrixAutoUpdate&&this.uniOk(m.material)){const k=this.uniCle(m.material);if(!G.has(k))G.set(k,[]);G.get(k).push(m)}
+    for(const L of G.values()){if(L.length<2)continue;const Q=L.map(m=>{m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();return g.applyMatrix4(m.matrix)});let t=0;Q.forEach(q=>t+=q.attributes.position.count);
+      const p=new Float32Array(t*3),no=new Float32Array(t*3),u=new Float32Array(t*2),A={c:new Float32Array(t*3),l:new Float32Array(t*3),r:new Float32Array(t*2)};let o=0;
+      Q.forEach((q,i)=>{const c=q.attributes.position.count;p.set(q.attributes.position.array,o*3);no.set(q.attributes.normal.array,o*3);if(q.attributes.uv)u.set(q.attributes.uv.array,o*2);this.uniAttr(A,o,c,L[i].material);o+=c;q.dispose()});
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(no,3));g.setAttribute('uv',new T.BufferAttribute(u,2));this.uniGeo(g,A);
+      const w=new T.Mesh(g,this.uniMat(L[0].material));w.name=L[0].name;L.forEach(m=>n.remove(m));n.add(w)}},
   // ---- sprites ----
   sprite(s){this.SP.push(s);return s},
   groupe(s){const T=this.T,m=s.material,k=m.map.uuid+'|'+m.blending+'|'+m.depthTest+'|'+m.fog+'|'+m.toneMapped+'|'+s.renderOrder;let G=this.G.get(k);if(G)return G;

@@ -11,13 +11,14 @@ const B3DM={
   // copie d'un modèle ; matériaux propres pour ce qui clignote ou change de lueur
   // matériaux de simple couleur mis en commun entre les modèles (chaque fichier avait les siens) : les bâtiments d'une zone se fondent
   // par matériau en bien moins de morceaux, donc moins d'appels de dessin (15/12) ; le corps garde la texture cuite de son modèle
-  MU:new Map(),
+  MU:new Map(),MUS:new Set(),// MUS : les mêmes, pour LOTS.uniOk
   partage(sc){if(sc.userData.partage)return;sc.userData.partage=1;const h=c=>c?c.getHexString():'';
     sc.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||/^(feu|cyan)/.test(m.name))return;
       // le corps (texture cuite) : ses matériaux ne diffèrent que par la brillance ; deux familles suffisent, métal et mat
       const k=m.map?['T',m.map.uuid,m.metalness>=.3,h(m.emissive),m.emissiveIntensity,m.side,m.transparent,m.opacity].join('|'):[m.type,m.name,h(m.color),h(m.emissive),m.emissiveIntensity,m.roughness,m.metalness,m.side,m.transparent,m.opacity,m.vertexColors,m.flatShading].join('|');
-      if(!this.MU.has(k))this.MU.set(k,m);o.material=this.MU.get(k)});
-    const nom=Object.keys(B3D.sc).find(k=>B3D.sc[k]===sc);for(const g of this.SOUDE[nom]||[]){const n=sc.getObjectByName(g);if(n)this.souder(n)}},
+      if(!this.MU.has(k)){this.MU.set(k,m);this.MUS.add(m)}o.material=this.MU.get(k)});
+    const nom=Object.keys(B3D.sc).find(k=>B3D.sc[k]===sc);for(const g of this.SOUDE[nom]||[]){const n=sc.getObjectByName(g);if(n)this.souder(n)}
+    if(nom==='cargo'){const L=[];sc.traverse(o=>{if(!o.isMesh&&o.children.length)L.push(o)});L.forEach(n=>LOTS.fondreNoeud(n))}},
   // 24/12 : les vitres d'une verrière, redessinées une fois au lieu de quinze (les pièces mobiles sont soudées dans bake, r3d.js)
   SOUDE:{geothermie:['Verriere'],fission:['Verriere']},
   souder(n){n.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(n.matrixWorld).invert(),L=[],P=[],N=[],U=[];n.traverse(q=>{if(q.isMesh)L.push(q)});if(L.length<2)return;
@@ -74,12 +75,26 @@ const B3DM={
       const y=ph==='vol'?.85*Math.pow(st.t,2.15):0,sh=(ph==='compte'&&st.t<1.4)||(ph==='vol'&&st.t<3)?.035:0;
       fu.position.set(p0.x+(Math.random()-.5)*sh,p0.y+y,p0.z+(Math.random()-.5)*sh);fu.visible=!(ph==='vol'&&y>330)&&ph!=='fait'}}},
   // un modèle fondu en une seule géométrie (non indexée) et un matériau : pour les objets répétés en masse (InstancedMesh)
-  fusion(nom){const sc=B3D.sc[nom];if(!sc)return null;sc.updateMatrixWorld(true);const P=[],N=[],U=[];let mat=null;
-    sc.traverse(o=>{if(!o.isMesh)return;mat=mat||o.material;let g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();
+  fusion(nom){const sc=B3D.sc[nom];if(!sc)return null;sc.updateMatrixWorld(true);const P=[],N=[],U=[],E=[];let mat=null,lum=false;
+    sc.traverse(o=>{if(!o.isMesh)return;const e=o.material.emissive,i=o.material.emissiveIntensity,eh=e&&e.getHex();if(!mat||!eh&&mat.emissive.getHex())mat=o.material;lum=lum||!!eh;let g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();
       const p=g.attributes.position.array,n=g.attributes.normal.array,u=g.attributes.uv?g.attributes.uv.array:null;
-      for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}for(let i=0;i<p.length/3*2;i++)U.push(u?u[i]:0)});
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+      for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}for(let i=0;i<p.length/3*2;i++)U.push(u?u[i]:0);if(e)for(let k=0;k<p.length;k+=3)E.push(e.r*i,e.g*i,e.b*i)});
+    const g=new THREE.BufferGeometry();if(lum&&E.length===P.length){g.setAttribute('aLum',new THREE.Float32BufferAttribute(E,3));mat=LOTS.lumiere(mat.clone())}// paquets de recherche (29/12)
+   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
     g.computeBoundingBox();return{g,mat}},
+  // marchandises des tapis : les modèles « r-… » remplacent les formes écrites en code, une fois que tous les paliers ont mis les leurs (r3d.js).
+  // Taille : celle de l'ancienne forme, sauf TAILLE ; posées sur la bande (leur milieu est à .12 au-dessus d'elle)
+  TAILLE:{engrenage:.48,silice:.66,verre:.46,circuit:.46,aimant:.46,batterie:.44,paquet1:.5,paquet2:.5,paquet3:.5,paquet4:.5,paquet5:.5,paquet6:.5},
+  marchandises(RG,RM){if(this.icones)this.icones();for(const k in RG){const f=this.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new THREE.Vector3());
+      // caissettes de minerai plus grandes (14/12, encore agrandies le 15/12)
+      RG[k]=this.norme(f.g,this.TAILLE[k]||Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);const b=RG[k].boundingBox;RG[k].translate(0,-.118-b.min.y,0);RM[k]=f.mat}},
+  // halo des paquets de recherche (29/12) : un carré tourné vers la caméra par paquet, tous en un seul dessin ; il se voit d'aussi loin que l'usine
+  halos(world){const T=THREE,c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),h=x.createRadialGradient(32,32,0,32,32,32);for(const[p,a]of[[0,.12],[.2,.2],[.34,.62],[.62,.22],[1,0]])h.addColorStop(p,'rgba(255,255,255,'+a+')');x.fillStyle=h;x.fillRect(0,0,64,64);
+    const mt=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false,opacity:.75}),N=3000,im=new T.InstancedMesh(new T.PlaneGeometry(1,1),mt,N);
+    mt.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,.1,0.,1.);float ech=1.05*max(1.,-mvPosition.z/45.);mvPosition.z+=.4;mvPosition.xy+=position.xy*ech;gl_Position=projectionMatrix*mvPosition;')};
+    im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(N*3),3);im.frustumCulled=false;im.count=0;im.renderOrder=4;im.castShadow=im.receiveShadow=false;im.raycast=()=>{};world.add(im);const C={};for(const k in LUEUR)C[k]=new T.Color(LUEUR[k]).convertSRGBToLinear();
+    return{maj(...L){let n=0;for(const I of L)for(const k in C){const s=I[k];if(!s||!s.count)continue;const m=Math.min(s.count,N-n);im.instanceMatrix.array.set(s.instanceMatrix.array.subarray(0,m*16),n*16);for(let i=0;i<m;i++)C[k].toArray(im.instanceColor.array,(n+i)*3);n+=m}
+      im.count=n;im.visible=n>0;if(n){im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=true}}}},
   // miroir en z d'une géométrie non indexée (les faces gardent leur sens)
   miroirZ(g){const h=g.clone();h.scale(1,1,-1);for(const a of['position','normal','uv']){const at=h.attributes[a],k=at.itemSize,A=at.array;
       for(let t=0;t<at.count;t+=3)for(let c=0;c<k;c++){const i1=(t+1)*k+c,i2=(t+2)*k+c,x=A[i1];A[i1]=A[i2];A[i2]=x}}return h},
@@ -88,9 +103,9 @@ const B3DM={
     const k=taille/(axe==='y'?sz.y:axe==='max'?Math.max(sz.x,sz.y,sz.z):Math.max(sz.x,sz.z));g.translate(-c.x,centrer?-c.y:-b.min.y,-c.z);g.scale(k,k,k);g.computeBoundingBox();return g},
   // arbres : modèle complet près du centre de la vue, version allégée (« -lod », 140 à 340 triangles au lieu de 900 à 1 600) plus loin
   // (retour du 14/12 : 20 images/s, les arbres faisaient 3,4 des 3,5 millions de triangles) ; rayon du détail : window.AH_ARB (réglage de qualité)
-  // des milliers d'objets immobiles répartis en quartiers de 80 cases, chacun avec sa sphère englobante : hors de l'écran, ou hors de la zone
+  // des milliers d'objets immobiles répartis en quartiers de 128 cases (80 avant le 29/12), chacun avec sa sphère englobante : hors de l'écran, ou hors de la zone
   // des ombres, un quartier n'est plus dessiné (23/12 : toute la forêt de l'île l'était à chaque image, 5 des 6,4 millions de triangles)
-  quartiers(T,world,m){const C=80,Q=new Map();return{raz(){for(const q of Q.values())q.n=0},
+  quartiers(T,world,m){const C=128,Q=new Map();return{raz(){for(const q of Q.values())q.n=0},
     mettre(M4){const e=M4.elements,x=Math.floor(e[12]/C),z=Math.floor(e[14]/C),k=x+','+z;let q=Q.get(k);if(!q)Q.set(k,q={x,z,n:0,a:[],im:null});for(let c=0;c<16;c++)q.a[q.n*16+c]=e[c];q.n++},
     finir(ombre){for(const q of Q.values()){if(!q.n){if(q.im)q.im.visible=false;continue}q.a.length=q.n*16;
       if(!q.im||q.im.instanceMatrix.count<q.n){if(q.im){world.remove(q.im);q.im.dispose()}const g=new T.BufferGeometry();for(const a in m.g.attributes)g.setAttribute(a,m.g.attributes[a]);if(m.g.index)g.setIndex(m.g.index);
@@ -138,19 +153,24 @@ const B3DM={
     const s=this.copie(nom);s.updateMatrixWorld(true);const sb=new T.Box3().setFromObject(s),sz=sb.getSize(new T.Vector3()),cz=bx.getSize(new T.Vector3());
     const k=Math.max(cz.x,cz.z)/Math.max(sz.x,sz.z);const inv=new T.Matrix4().copy(par.matrixWorld).invert(),c=bx.getCenter(new T.Vector3()).applyMatrix4(inv),sc=new T.Vector3();par.matrixWorld.decompose(new T.Vector3(),new T.Quaternion(),sc);
     const ks=k/sc.x,sc0=sb.getCenter(new T.Vector3());s.scale.setScalar(ks);s.position.set(c.x-sc0.x*ks,c.y-sc0.y*ks,c.z-sc0.z*ks);par.add(s);return s}};
+const LUEUR={paquet1:'#ff2a1c',paquet2:'#1f7dff',paquet3:'#19d060',paquet4:'#8a3cff',paquet5:'#ffa01a',paquet6:'#cfe4ff'};// halo des paquets de recherche
 if(window.B3D&&B3D.ok){
   // icônes des ressources (16/12, maquette des icônes : direction A) : photos des modèles 3D, prises une fois au démarrage par un petit
   // moteur de rendu à part ; les minerais en tas, sans leur caisse (modèles « i-… »), pour qu'ils se distinguent en petit
-  {const ICO={},NO=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','beton','moteur','obus'];let fait=false;
+  {const ICO={},NO=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','beton','moteur','obus','engrenage','silice','verre','circuit','aimant','batterie','paquet1','paquet2','paquet3','paquet4','paquet5','paquet6'];let fait=false;
     const prendre=()=>{if(fait||!B3D.sc)return;fait=true;let ren=null;try{const T=THREE;ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(128,128);ren.setPixelRatio(1);
       ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.setClearColor(0,0);
       for(const n of NO){const nm=B3D.sc['i-'+n]?'i-'+n:'r-'+n;if(!B3D.sc[nm])continue;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xdfefff,0x55606a,1.2));
         const d=new T.DirectionalLight(0xfff1dc,2.4);d.position.set(3,6,4);sc.add(d);const d2=new T.DirectionalLight(0x9fc8ff,.6);d2.position.set(-4,2,-3);sc.add(d2);
         const s=B3D.sc[nm].clone(true);sc.add(s);const bx=new T.Box3().setFromObject(s),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y,sz.z);
         const cam=new T.PerspectiveCamera(28,1,.01,100);cam.position.set(c.x+r*1.55,c.y+r*1.75,c.z+r*1.9);cam.lookAt(c);ren.render(sc,cam);
-        const cv=document.createElement('canvas');cv.width=cv.height=128;cv.getContext('2d').drawImage(ren.domElement,0,0);ICO[n]=cv}}
+        const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
+        // un paquet de recherche garde sa lueur en petit (29/12)
+        if(LUEUR[n]){const h=x.createRadialGradient(64,64,8,64,64,64);h.addColorStop(0,LUEUR[n]+'e6');h.addColorStop(.55,LUEUR[n]+'73');h.addColorStop(1,LUEUR[n]+'00');x.fillStyle=h;x.fillRect(0,0,128,128)}
+        x.drawImage(ren.domElement,0,0);ICO[n]=cv}}
       catch(e){console.warn('icônes 3D',e)}finally{if(ren){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss()}}};
-    const ic0=iconRes;iconRes=function(c,it,x,y,r){prendre();const im=ICO[it];if(im){const s=r*2.5;c.drawImage(im,x-s/2,y-s/2,s,s);return}return ic0(c,it,x,y,r)}}
+    // posées en dernier : les paliers ajoutent leurs icônes dessinées après ce fichier (29/12)
+    B3DM.icones=()=>{B3DM.icones=null;const ic0=iconRes;iconRes=function(c,it,x,y,r){prendre();const im=ICO[it];if(im){const s=r*2.5;c.drawImage(im,x-s/2,y-s/2,s,s);return}return ic0(c,it,x,y,r)}}}
   {const base=window.R3HOOK||{};
     window.R3HOOK=Object.assign({},base,{
       models(M,H){if(base.models)base.models(M,H);for(const k in B3D_K){const orig=M[k],nom=B3D_K[k];if(!B3D.sc[nom])continue;
@@ -188,9 +208,6 @@ if(window.B3D&&B3D.ok){
               if(sh.end)put('b3d',cx,0,cz,ry,1,1,1);if(pied){const[wx,wz]=toWorld(b.d,.1464,sg*.1464);put('b3p',cx+wx,0,cz+wz,ry+sg*Math.PI/4,1,1,1)}}
             else{put('b3t',cx,0,cz,ry,1,1,1);put((b.stuck?'b3bS':'b3b')+(sh.start?sh.end?'d':'s':sh.end?'e':'')+bmS(b),cx,0,cz,ry,1,1,1);if(pied)put('b3p',cx,0,cz,ry,1,1,1);if(sh.start)put('b3d',cx,0,cz,ry+Math.PI,1,1,1)}
             if(sh.end&&!vir)put('b3m',cx,0,cz,ry,1,1,1);return true}}},
-      // marchandises : modèles « r-… », à la taille des anciennes
-      items(RG,RM,{T}){if(base.items)base.items(RG,RM,{T});for(const k in RG){const f=B3DM.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new T.Vector3());
-        RG[k]=B3DM.norme(f.g,Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);/* caissettes de minerai plus grandes (14/12, encore agrandies le 15/12) */RM[k]=f.mat}},
       // arbres : modèles Blender près de la caméra, arbres écrits en code au loin (plus de 12 000 arbres sur la carte)
       trees(o){if(base.trees)base.trees(o);B3DM.arbres=B3DM.mkArbres(o)},
       // rochers et gisements : un amas par case de roche, un gisement par case de minerai (une sur deux)
@@ -247,13 +264,13 @@ if(window.B3D&&B3D.ok){
   const metal=r=>{const c=TEINTE[r]||'#a9b2ba';return MET[c]||(MET[c]=new THREE.MeshStandardMaterial({color:lin(c),roughness:.35,metalness:.6}))};
   // géométrie d'une forme, dans le repère de son vide : m = le métal (teinte de la recette), a = l'appoint (sa matière)
   function forme(O,nom){if(GEO[nom])return GEO[nom];const v=O['Forme_'+nom];if(!v)return null;const f={};v.updateMatrixWorld(true);const inv=v.matrixWorld.clone().invert();
-    v.traverse(q=>{if(!q.isMesh)return;const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));g.computeBoundingBox();f.h=Math.max(f.h||0,g.boundingBox.max.y);if(/^metalP/.test(q.material.name))f.m=g;else{f.a=g;f.am=q.material}});return GEO[nom]=f}
+    v.traverse(q=>{if(!q.isMesh)return;const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));g.computeBoundingBox();f.h=Math.max(f.h||0,g.boundingBox.max.y);if(/^metalP/.test(q.material.name))f.m=g;else(f.a=f.a||[]).push([g,q.material])});return GEO[nom]=f}
   // une pièce = un seul maillage (24/12) : la forme et ses accessoires soudés, couleurs dans les sommets ; une géométrie par forme et par teinte, gardée
-  const PIE=new Map(),MP=[[.55,.05],[.35,.6]].map(([r,m])=>new THREE.MeshStandardMaterial({name:'piece',vertexColors:true,roughness:r,metalness:m}));
+  const PIE=new Map(),MP=[[.55,.05],[.35,.6]].map(([r,m])=>LOTS.lumiere(new THREE.MeshStandardMaterial({name:'piece',vertexColors:true,roughness:r,metalness:m})));
   function piece1(q,f,mt){const k=f+'|'+mt.color.getHexString();if(q.f===k)return;q.f=k;let e=PIE.get(k);
-    if(!e){const F=GEO[f],P=[],N=[],C=[];for(const[geo,c]of[[F.m,mt.color],[F.a,F.am&&F.am.color]]){if(!geo)continue;const h=geo.index?geo.toNonIndexed():geo,a=h.attributes;
-        for(let i=0;i<a.position.count;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));C.push(c.r,c.g,c.b)}}
-      e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(P,3));e.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));e.setAttribute('color',new THREE.Float32BufferAttribute(C,3));PIE.set(k,e)}
+    if(!e){const F=GEO[f],P=[],N=[],C=[],E=[],pq=/^paquet/.test(f);for(const[geo,c,l]of[[F.m,mt.color,pq],...(F.a||[]).map(([q,m])=>[q,m.color,pq&&/^paq/.test(m.name)])]){if(!geo)continue;const lu=l?.75:0,h=geo.index?geo.toNonIndexed():geo,a=h.attributes;
+        for(let i=0;i<a.position.count;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));C.push(c.r,c.g,c.b);E.push(c.r*lu,c.g*lu,c.b*lu)}}
+      e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(P,3));e.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));e.setAttribute('color',new THREE.Float32BufferAttribute(C,3));e.setAttribute('aLum',new THREE.Float32BufferAttribute(E,3));PIE.set(k,e)}
     q.m.geometry=e;q.m.material=MP[mt.metalness>.3?1:0]}
   const maille=v=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),MP[1]);m.receiveShadow=true;m.userData.dyn=m.userData.solo=1;v.add(m);return m};
   const bt=B3DM.batiment.bind(B3DM);
@@ -280,7 +297,7 @@ if(window.B3D&&B3D.ok){
   const OBJ={lingot:['lingot','#a9b2ba',1],lcuivre:['lingot','#d98a4a',1],acier:['lingot','#7f95ad',1],silicium:['lingot','#5b5f8a',1],plaque:['plaque','#a9b2ba',1],verre:['plaque','#9fe3ef'],
     fil:['fil','#d98a4a',1],fibre:['fil','#4a515b'],cable:['fil','#8a93a0',1],supra:['fil','#7fd8f0'],beton:['bloc','#b4b4ac'],poutre:['poutre','#7f95ad',1],engrenage:['engrenage','#a9b2ba',1],aimant:['aimant','#a9b2ba',1],
     circuit:['carte','#2f9a5a'],semi:['puce','#4a5060'],micro:['puce','#2e7a6a'],processeur:['puce','#2f4a78'],charbon:['tas','#3a3e44'],calcaire:['tas','#d8d2c0'],silice:['tas','#e6d9a8'],terres:['tas','#b07ad8'],
-    resine:['bidon','#c98a2a'],moteur:['moteur','#a9b2ba',1],lineaire:['moteur','#3b6fb0'],batterie:['batterie','#e0b23a'],paquet2:['caisse','#2f74d0'],paquet3:['caisse','#2fa06a'],paquet4:['caisse','#8a4fd0'],paquet5:['caisse','#d8682a'],paquet6:['caisse','#d0d4da']};
+    resine:['bidon','#c98a2a'],moteur:['moteur','#a9b2ba',1],lineaire:['moteur','#3b6fb0'],batterie:['batterie','#e0b23a'],paquet2:['paquet2','#1f7df0'],paquet3:['paquet3','#1fa85a'],paquet4:['paquet4','#8a45e0'],paquet5:['paquet5','#f7a81c'],paquet6:['paquet6','#eef4fb']};
   const mat=o=>{const c=o[1],k=c+(o[2]?'m':'');return MET[k]||(MET[k]=new THREE.MeshStandardMaterial({color:lin(c),roughness:o[2]?.35:.55,metalness:o[2]?.6:.05}))};
   const bt2=B3DM.batiment.bind(B3DM),L=.95,YE=1,MAIN=.3,PAS2=.9,YT=.945,YP=.98,HAUT=1.62;
   B3DM.batiment=function(k,g,b,H){const r=bt2(k,g,b,H);if(k!=='asm'||!r)return r;

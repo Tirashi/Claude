@@ -2439,7 +2439,7 @@ def n_laboratoire():
         g = vide('Carrousel%d' % k, cx, F, 0); L = [secteur(cx, 0, F + .25, [(1.0, 0), (1.0, .035), (.64, .035), (.64, 0)], .02, TT + .0199, 'acierC', 'plateau', 36)]
         for i in range(8):
             a = i * pi / 4; x, z = cx + .82 * math.cos(a), .82 * math.sin(a)
-            L.append(box(.26, .02, .26, x, F + .285, z, 'graphite', 0, 'support', ry=-a)); L.append(box(.2, .19, .2, x, F + .305, z, ('paqI', 'paqII')[i % 2], .02, 'paquet', ry=-a)); L.append(box(.206, .035, .206, x, F + .39, z, 'coque', 0, 'cerclePaquet', ry=-a))
+            L.append(box(.26, .02, .26, x, F + .285, z, 'graphite', 0, 'support', ry=-a)); L += _cellule(i % 2 + 1, x, F + .305, z, .66, ('paqI', 'paqII')[i % 2], True)
         enfant(fondre(L, 'plateauC%d' % k), g)
         L = [box(1.95, h - .19, .02, cx, F + .16, z * 1.54, 'lumBleu', 0, 'vitre') for z in (-1, 1)] + [box(.02, h - .19, 1.4, -.78, F + .16, .6, 'lumBleu', 0, 'vitre')]
         return L
@@ -2505,7 +2505,7 @@ def n_laboratoire():
     # ---- D. cabine du monte-charge et son paquet
     c = vide('Cabine', xs, B + .56, zs)
     enfant(fondre([box(.38, .05, .44, xs, B + .56, zs, 'jaune', .01, 'plateauMC'), box(.38, .04, .44, xs, B + .98, zs, 'jaune', .01, 'cielMC'), box(.18, .06, .2, xs, B + 1.02, zs, 'graphite', .01, 'attache'), *[box(.035, .4, .035, xs + sx * .17, B + .6, zs + sz * .2, 'graphite', 0, 'coinMC') for sx in (-1, 1) for sz in (-1, 1)]], 'cabine'), c)
-    enfant(fondre([box(.22, .21, .22, xs, B + .61, zs, 'paqI', .02, 'paquet'), box(.226, .035, .226, xs, B + .7, zs, 'coque', 0, 'cerclePaquet')], 'paquetMC'), vide('PaquetMC', xs, B + .61, zs))
+    enfant(fondre(_cellule(1, xs, B + .61, zs, .75, 'paqI', True), 'paquetMC'), vide('PaquetMC', xs, B + .61, zs))
 
 FON_P = .32   # pas des moules de la chaîne de coulée (vide Moules)
 FON_X = (.18, .5, .82, 1.14, 1.46)
@@ -2786,6 +2786,10 @@ def n_assembleuse1_bloc():
 ASM_F = ('lingot', 'galette', 'engrenage', 'plat', 'plaque', 'rond', 'fil', 'bloc', 'poutre', 'aimant', 'plateau', 'paquet1')
 
 
+def _cellule(*a):
+    import ressources
+    return ressources.cellule(*a)
+
 def _formes_asm():
     """les pièces de toutes les recettes de l'assembleuse I ; matières : metalP (le jeu lui donne la couleur du métal) et une couleur d'appoint.
        renvoie {nom: fonction(x, y, z) -> liste d'objets} ; au plus deux matières par forme"""
@@ -2806,9 +2810,11 @@ def _formes_asm():
         'fil': lambda x, y, z: [cyl(.13, .13, x, y + .02, z, M_, 18, 0, 'bobineF')] + [cyl(.165, .02, x, y + h, z, 'graphite', 18, 0, 'flasqueF') for h in (0, .15)] + [cyl(.05, .03, x, y + .16, z, 'graphite', 10, 0, 'axeF')],
         'bloc': lambda x, y, z: [box(.17, .11, .38, x, y, z, M_, .01, 'blocF')],
         'poutre': lambda x, y, z: [box(.18, .025, .39, x, y + h, z, M_, 0, 'aileP') for h in (0, .125)] + [box(.03, .1, .385, x, y + .025, z, M_, 0, 'ameP')],
-        'aimant': lambda x, y, z: [box(.08, .06, .16, x + v, y, z - .03, 'rouge', 0, 'brancheA') for v in (-.09, .09)] + [box(.26, .06, .09, x, y, z + .095, 'rouge', .01, 'dosA')] + [box(.08, .06, .07, x + v, y, z - .145, M_, 0, 'poleA') for v in (-.09, .09)],
+        # 29/12 : mêmes silhouettes que les marchandises des tapis (ressources.py) : fer à cheval arrondi, cellule lumineuse
+        'aimant': lambda x, y, z: [prisme([(x + r * math.cos(pi * i / 10), z - .02 + r * math.sin(pi * i / 10)) for r, S in ((.165, range(11)), (.085, range(10, -1, -1))) for i in S], y, y + .075, 'rouge', 'arcA', 0, 'y')]
+            + [box(.08, .075, .1, x + v, y, z - .07, 'rouge', 0, 'brancheA') for v in (-.125, .125)] + [box(.08, .075, .06, x + v, y, z - .15, M_, 0, 'poleA') for v in (-.125, .125)] + [box(.104, .095, .06, x + v, y, z - .07, 'cuivre', 0, 'bobineA') for v in (-.125, .125)],
         'plateau': lambda x, y, z: [box(.32, .05, .32, x, y, z, 'graphite', .008, 'plateauP'), cyl(.09, .04, x, y + .045, z, M_, 14, 0, 'rouesP')],
-        'paquet1': lambda x, y, z: [box(.32, .17, .32, x, y, z, 'paqI', .02, 'caisseP')] + [box(.34, .03, .34, x, y + h, z, M_, 0, 'cerclageP') for h in (.02, .12)],
+        'paquet1': lambda x, y, z: _cellule(1, x, y, z, .8, 'paqI', True),
     }
 
 
@@ -3054,7 +3060,7 @@ def n_assembleuse_bloc():
     _pose_robot('A', RA, X1, yp + .34 + .3, Z); _pose_robot('B', RB, -1.1, 1.75, 1.5)
 
 
-AS2_F = ('lingot', 'plaque', 'fil', 'bloc', 'poutre', 'aimant', 'engrenage', 'carte', 'puce', 'tas', 'bidon', 'moteur', 'batterie', 'caisse')
+AS2_F = ('lingot', 'plaque', 'fil', 'bloc', 'poutre', 'aimant', 'engrenage', 'carte', 'puce', 'tas', 'bidon', 'moteur', 'batterie', 'paquet2', 'paquet3', 'paquet4', 'paquet5', 'paquet6')
 
 
 def _formes_asm2():
@@ -3069,8 +3075,8 @@ def _formes_asm2():
         'tas': tas,
         'bidon': lambda x, y, z: [cyl(.13, .2, x, y, z, M_, 18, .015, 'bidonF')] + [cyl(.137, .02, x, y + h, z, 'graphite', 18, 0, 'cercleB') for h in (.02, .16)] + [cyl(.045, .035, x + .05, y + .195, z, 'graphite', 10, 0, 'bouchonB')],
         'moteur': lambda x, y, z: [cyl(.095, .22, x, y + .1, z - .1, M_, 16, .008, 'statorF', 'z'), cyl(.1, .04, x, y + .1, z + .11, 'graphite', 16, 0, 'flasqueF', 'z'), cyl(.1, .05, x, y + .1, z - .15, 'graphite', 16, 0, 'flasqueF', 'z'), cyl(.025, .08, x, y + .1, z + .15, 'graphite', 8, 0, 'arbreF', 'z'), box(.2, .025, .2, x, y, z, 'graphite', 0, 'semelleF')],
-        'batterie': lambda x, y, z: [box(.32, .15, .24, x, y, z, M_, .012, 'bacF'), box(.33, .03, .25, x, y + .14, z, 'graphite', 0, 'couvercleF')] + [cyl(.028, .035, x + a, y + .165, z, 'graphite', 8, 0, 'borneF') for a in (-.1, .1)],
-        'caisse': lambda x, y, z: [box(.32, .17, .32, x, y, z, M_, .02, 'caisseF')] + [box(.34, .03, .34, x, y + h, z, 'graphite', 0, 'cerclageF') for h in (.02, .12)],
+        'batterie': lambda x, y, z: [box(.29, .05, .29, x, y, z, 'graphite', 0, 'bacF'), box(.29, .03, .29, x, y + .15, z, 'graphite', 0, 'barretteF')] + [cyl(.064, .21, x + a, y + .03, z + b, M_, 12, 0, 'celluleF') for a in (-.068, .068) for b in (-.068, .068)] + [box(.19, .014, .04, x, y + .24, z + b, 'cuivre', 0, 'barreF') for b in (-.068, .068)],
+        **{'paquet%d' % n: (lambda n: lambda x, y, z: _cellule(n, x, y, z, .8, M_, True))(n) for n in range(2, 7)},
     })
     return F
 

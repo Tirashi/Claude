@@ -1,11 +1,11 @@
-# Ressources des paliers 1 et 2 (28/12) : engrenage, paquets de recherche I et II, sable siliceux, verre, circuit, aimant, batterie.
+# Ressources des paliers 1 et 2 (28/12) : engrenage, paquets de recherche (I à VI), sable siliceux, verre, circuit, aimant, batterie.
 # Objets d'environ 0,36 case, vus de loin et par centaines sur les tapis, et photographiés pour les icônes des menus : une silhouette et une
 # couleur propres à chacun, moins de 800 triangles, aucune transparence. Mêmes formes que dans les postes des assembleuses (nb6._formes_asm).
 import math
 from lib import *
 from lib import _obj, _m
 from objets import _caisse
-PAL.update(paqI=('#d64a3a', .4, .05), paqII=('#2f74d0', .4, .05), sableS=('#d3b873', .95), sableF=('#a98f52', .95),
+PAL.update(sableS=('#d3b873', .95), sableF=('#a98f52', .95),
     verreO=('#8fd8e6', .12, .1), verreT=('#4fb3c4', .15, .1), reflet=('#d8f6fb', .1), carteV=('#2f9a5a', .5), carteF=('#1f6e40', .55),
     aimantR=('#c8332a', .4, .05), celJ=('#e0b23a', .4, .1), dore=('#e0b050', .35, .3))
 pi = math.pi
@@ -34,26 +34,23 @@ def roue(x, y, z, R, h, dents, m, alesage=True, a0=0, bras=5):
 def r_engrenage(x=0, z=0):
     roue(x, .012, z, .19, .075, 10, 'acierC')
 
-def _mallette(x, z, m):
-    """paquet de recherche : une mallette fermée. Coque à la couleur du paquet, coins et joint graphite, couvercle creusé où est posé l'emblème"""
-    h = .17; w = .19; c = .035; P = [(-w + c, -w), (w - c, -w), (w, -w + c), (w, w - c), (w - c, w), (-w + c, w), (-w, w - c), (-w, -w + c)]
-    P = [(x + a, z + b) for a, b in P]
-    prisme(P, 0, h * .56, m, 'coqueB', .006, 'y'); prisme([((a - x) * .965 + x, (b - z) * .965 + z) for a, b in P], h * .56, h * .64, 'graphite', 'jointM', 0, 'y')
-    prisme(P, h * .64, h, m, 'coqueH', .006, 'y')
-    for s in (-1, 1): box(.05, .07, .02, x + s * .09, h * .42, z + w + .004, 'acierC', .003, 'fermoir')          # deux fermoirs devant, à cheval sur le joint
-    for s in (-1, 1): box(.02, .035, .07, x + s * (w + .004), h * .42, z, 'graphite', .003, 'charniere')
-    cyl(.15, .006, x, h, z, 'coque', 24, 0, 'medaillon'); return h + .006
-def r_paquet1(x=0, z=0):
-    """I : la mécanique ; deux engrenages (sa recette) qui engrènent"""
-    h = _mallette(x, z, 'paqI')
-    roue(x - .042, h, z + .036, .078, .022, 8, 'graphite', bras=0); roue(x + .062, h, z - .052, .06, .022, 6, 'graphite', a0=.2, bras=0)
-def r_paquet2(x=0, z=0):
-    """II : l'électricité ; une puce de circuit et ses pattes (sa recette : circuit + aimant)"""
-    h = _mallette(x, z, 'paqII')
-    box(.13, .024, .13, x, h, z, 'graphite', .004, 'puceP'); box(.06, .008, .06, x, h + .024, z, 'dore', 0, 'coeurP')
-    for k in range(3):
-        o = (k - 1) * .042
-        box(.21, .01, .016, x, h, z + o, 'graphite', 0, 'pattesP'); box(.016, .01, .21, x + o, h, z, 'graphite', 0, 'pattesP')
+# ---- paquets de recherche (forme C choisie le 29/12) : une cellule lumineuse. La couleur ET le nombre de bagues disent le palier, de I à VI.
+PAL.update(lue1=('#e0201a', .3, 0, '#ff0c06', .7), lue2=('#1f7df0', .3, 0, '#0a5cff', .85), lue3=('#1fa85a', .3, 0, '#06d850', .5),
+           lue4=('#8a45e0', .3, 0, '#6a1cff', .85), lue5=('#f7a81c', .3, 0, '#ff8c00', .7), lue6=('#eef4fb', .3, 0, '#c4dcff', .75))
+BAGUES = {1: (0, .026), 2: (.1, .026), 3: (.066, .024), 4: (.05, .02), 5: (.041, .013), 6: (.034, .009)}      # pas et hauteur des bagues
+def cellule(n, x=0, y=0, z=0, k=1, L=None, leger=False):
+    """tube de lumière entre deux embouts à six pans, trois montants, n bagues (blanches ; graphite sur le VI, qui est blanc). k : échelle ;
+       leger : version réduite portée par les machines (assembleuses, laboratoire). Rend la liste des pièces"""
+    L = L or 'lue%d' % n; O = []; hexa = lambda r: [(x + a * k, z + b * k) for a, b in rond(r, 6)]; bv = 0 if leger else .008; seg = 12 if leger else 16
+    O += [prisme(hexa(.14), y, y + .055 * k, 'graphite', 'embout', bv, 'y'), prisme(hexa(.14), y + .3 * k, y + .345 * k, 'graphite', 'embout', bv, 'y')]
+    O.append(cyl(.088 * k, .25 * k, x, y + .053 * k, z, L, seg, 0, 'tubeC', ouvert=True))
+    if not leger:
+        for h in (.053, .29): O.append(cyl(.101, .012, x, y + h, z, 'acierC', 12, 0, 'collier'))                       # colliers d'acier qui serrent le tube
+        O.append(prisme(hexa(.1), y + .343, y + .352, 'acierC', 'plaque', 0, 'y')); O.append(cyl(.045, .026, x, y + .35, z, 'coque', 10, .004, 'borneP'))   # contact du dessus
+    for i in range(3): a = i * 2 * pi / 3 + pi / 6; O.append(box(.022 * k, .25 * k, .03 * k, x + .112 * k * math.cos(a), y + .053 * k, z + .112 * k * math.sin(a), 'acierC', 0, 'montant', ry=-a))
+    pas, e = BAGUES[n]
+    for i in range(n): O.append(cyl(.099 * k, e * k, x, y + (.178 + (i - (n - 1) / 2) * pas - e / 2) * k, z, 'graphite' if n == 6 else 'coque', seg, 0, 'bague'))
+    return O
 
 def _tas_sable(x, z, y0, rx, rz, H, seed, nom='sable'):
     """tas de sable : un cône adouci, un peu irrégulier, avec son talus"""
@@ -105,7 +102,7 @@ def r_aimant(x=0, z=0):
     prisme(P, y, y + h, 'aimantR', 'arcA', .004, 'y'); m = (Re + Ri) / 2; e = Re - Ri
     for s in (-1, 1):
         box(e, h, .1, x + s * m, y, z - zc - .05, 'aimantR', 0, 'brancheA'); box(e, h, .065, x + s * m, y, z - zc - .1325, 'acierC', .004, 'poleA')
-        box(e + .024, h + .024, .062, x + s * m, y - .012, z - zc - .052, 'cuivreFil', .008, 'bobineA')
+        box(e + .024, h + .016, .062, x + s * m, y - .007, z - zc - .052, 'cuivreFil', .008, 'bobineA')
         for k in (-1, 0, 1): box(e + .032, h + .032, .012, x + s * m, y - .012, z - zc - .052 + k * .02, 'cuivre', .003, 'spireA')
 
 def r_batterie(x=0, z=0):
@@ -113,64 +110,17 @@ def r_batterie(x=0, z=0):
     box(.3, .06, .3, x, 0, z, 'graphite', .01, 'bacB')
     for a in (-1, 1):
         for b in (-1, 1):
-            cyl(.066, .235, x + a * .071, .03, z + b * .071, 'celJ', 14, .008, 'celluleB'); cyl(.024, .025, x + a * .071, .262, z + b * .071, 'acierC', 8, 0, 'borneB')
+            cyl(.066, .235, x + a * .071, .03, z + b * .071, 'celJ', 14, .008, 'celluleB'); cyl(.024, .017, x + a * .071, .262, z + b * .071, 'acierC', 8, 0, 'borneB')
     box(.3, .035, .3, x, .165, z, 'graphite', .008, 'barretteB')
     for b in (-1, 1): box(.2, .014, .045, x, .274, z + b * .071, 'cuivre', .003, 'barreCu')
     for a, m in ((-.078, 'rouge'), (.078, 'noir')): cyl(.018, .035, x + a, .287, z + .071 * (1 if a > 0 else -1), m, 8, 0, 'poleB')
 
-# ---- paquets de recherche lumineux (retour du 28/12 : « un truc qui brille et qu'on reconnaît directement »), trois propositions.
-# Dans chacune, la couleur ET un nombre disent le palier : orbites, cristaux ou bagues ; les paquets III à VI continuent la série.
-PAL.update(lueI=('#e8351c', .3, 0, '#ff2408', .75), lueIc=('#ffd9b0', .3, 0, '#ffb070', 1.6), lueIf=('#d8301c', .3, 0, '#d01a08', .8),
-           lueII=('#1f7df0', .3, 0, '#0a5cff', .85), lueIIc=('#d5f0ff', .3, 0, '#8fd4ff', 1.6), lueIIf=('#1f62d0', .3, 0, '#0c48c8', .8))
-def _lu(n): return ('lueI', 'lueII')[n - 1]
-def _anneau(R, r, x, y, z, incl, tour_, m, nom):
-    """orbite : tore incliné de incl autour de x, puis tourné de tour_ autour de la verticale"""
-    o = tore(R, r, x, y, z, m, 28, 5, nom); o.rotation_euler = (incl, 0, tour_); return o
-def paq_noyau(n, x=0, z=0):
-    """A, le noyau en orbite : une bille de lumière tenue par trois griffes, une orbite par palier, avec son satellite"""
-    y = .235; L = _lu(n)
-    prisme([(x + a, z + b) for a, b in rond(.125, 8, pi / 8)], 0, .035, 'graphite', 'socleN', .006, 'y'); cyl(.075, .03, x, .035, z, 'coque', 12, .004, 'embaseN', r2=.05)
-    sphere(.105, x, y, z, L, 14, 9, 'noyau')
-    for k in range(3):
-        a = k * 2 * pi / 3 + .5; c, s = math.cos(a), math.sin(a)
-        poutre((x + c * .06, .05, z + s * .06), (x + c * .108, y - .055, z + s * .108), .018, .022, 'graphite', 'griffe')
-    for k in range(n):
-        inc = (.42, -.95)[k]; t = (.5, .5)[k]; _anneau(.175, .0095, x, y, z, inc, t, 'coque', 'orbite')
-        # le satellite est sur l'orbite : point (R, 0) tourné comme elle, un quart de tour plus loin pour la seconde
-        q = (.3, 2.6)[k]; v = Matrix.Rotation(t, 3, 'Z') @ Matrix.Rotation(inc, 3, 'X') @ Vector((.175 * math.cos(q), .175 * math.sin(q), 0))
-        sphere(.024, x + v.x, y + v.z, z - v.y, L + 'c', 8, 6, 'satellite')
-def _cristal(x, y, z, r, h, L, incl=0, vers=0, seg=6):
-    """aiguille à six pans et pointe, tons alternés d'un pan à l'autre pour que les arêtes se lisent malgré la lumière"""
-    dx, dz = math.sin(incl) * math.cos(vers), math.sin(incl) * math.sin(vers); lots = {}
-    def P(i, rr, hh): a = i * 2 * pi / seg + .26; return (x + rr * math.cos(a) + dx * hh, y + hh, z + rr * math.sin(a) + dz * hh)
-    for i in range(seg):
-        m = L + ('', 'f', 'c')[i % 3] ; bm = lots.setdefault(m, bmesh.new())
-        b0, b1, t0, t1 = P(i, r * .8, 0), P(i + 1, r * .8, 0), P(i, r, h * .68), P(i + 1, r, h * .68); s_ = P(0, 0, h)
-        bm.faces.new([bm.verts.new(G(*p)) for p in (b1, b0, t0, t1)]); m2 = L + ('c', '', 'f')[i % 3]; bm2 = lots.setdefault(m2, bmesh.new())
-        bm2.faces.new([bm2.verts.new(G(*p)) for p in (t1, t0, s_)])
-    for m, bm in lots.items(): _obj(bm, 'cristal', _m(m))
-def paq_cristal(n, x=0, z=0):
-    """B, le cristal de données : un cristal par palier, serti dans une monture à quatre griffes"""
-    L = _lu(n); prisme([(x + a, z + b) for a, b in rond(.165, 6)], 0, .05, 'graphite', 'monture', .008, 'y'); prisme([(x + a, z + b) for a, b in rond(.13, 6)], .05, .085, 'coque', 'sertissure', .005, 'y')
-    if n == 1: _cristal(x, .08, z, .092, .32, L)
-    else: _cristal(x - .035, .08, z - .01, .078, .32, L, .1, pi); _cristal(x + .06, .08, z + .025, .06, .225, L, .3, .3)
-    for k in range(3): a = k * 2 * pi / 3 + pi / 6; box(.03, .075, .045, x + .135 * math.cos(a), .04, z + .135 * math.sin(a), 'acierC', .004, 'griffeC', ry=-a)
-def paq_fiole(n, x=0, z=0):
-    """C, la cellule lumineuse : un tube de lumière entre deux embouts, trois montants, une bague par palier"""
-    L = _lu(n); prisme([(x + a, z + b) for a, b in rond(.14, 6)], 0, .055, 'graphite', 'embout', .008, 'y'); prisme([(x + a, z + b) for a, b in rond(.14, 6)], .3, .345, 'graphite', 'embout', .008, 'y')
-    cyl(.088, .25, x, .053, z, L, 16, 0, 'tubeC'); cyl(.05, .03, x, .345, z, 'coque', 10, .004, 'poignee')
-    for k in range(3): a = k * 2 * pi / 3 + pi / 6; box(.02, .25, .026, x + .112 * math.cos(a), .053, z + .112 * math.sin(a), 'acierC', 0, 'montant', ry=-a)
-    for k in range(n): cyl(.099, .026, x, (.165, .115)[n - 1] + k * .1, z, 'coque', 16, .003, 'bague')
-PROPOS = dict(a=paq_noyau, b=paq_cristal, c=paq_fiole)
-def paire(f): return lambda: (f(1, -.24, 0), f(2, .24, 0))
-
-RESS = dict(engrenage=r_engrenage, paquet1=r_paquet1, paquet2=r_paquet2, silice=r_silice, verre=r_verre, circuit=r_circuit, aimant=r_aimant, batterie=r_batterie)
-def tous():
-    """les huit ensemble : la vitrine remplace ce plateau par un tapis en marche et les huit icônes"""
-    box(1, .02, 1, 0, 0, 0, 'graphite', 0, 'plateauT')
+RESS = dict(engrenage=r_engrenage, silice=r_silice, verre=r_verre, circuit=r_circuit, aimant=r_aimant, batterie=r_batterie)
 _o = dict(taille=256, distance=.1)
-MODELES = {'r-%s-bloc' % k: (f, _o) for k, f in RESS.items()}
-MODELES.update({'i-silice-bloc': (i_silice, _o), 'ressources-bloc': (tous, dict(taille=64, distance=.1)), 'paquets-bloc': (tous, dict(taille=64, distance=.1))})
-for _k, _f in PROPOS.items():
-    MODELES['paquet%s-bloc' % _k] = (paire(_f), _o)
-    for _n in (1, 2): MODELES['r-paquet%d%s-bloc' % (_n, _k)] = ((lambda f, n: lambda: f(n))(_f, _n), _o)
+MODELES = {'r-' + k: (f, _o) for k, f in RESS.items()}
+MODELES['i-silice'] = (i_silice, _o)
+for _n in range(1, 7): MODELES['r-paquet%d' % _n] = ((lambda n: lambda: cellule(n))(_n), _o)
+def tous():
+    """support des deux scènes de la vitrine : elle le remplace par un tapis en marche et ses icônes (hors du jeu)"""
+    box(1, .02, 1, 0, 0, 0, 'graphite', 0, 'plateauT')
+for _n in ('ressources', 'paquets'): MODELES[_n] = (tous, dict(taille=64, distance=.1))
