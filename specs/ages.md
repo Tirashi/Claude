@@ -20,7 +20,7 @@ Mesuré sur les modèles (un soldat fait 0,39 de haut à la même échelle) :
 | Tours à toit | toit fermé | garnison cachée, tir par les fenêtres, ou retirer le toit |
 | Tours à catapulte et à canon | occupées par l'engin | la tour tire seule |
 
-Manque : un escalier ou une échelle pour monter au rempart (seul le mirador a une échelle).
+Pour monter : l'échelle de KayKit (`ladder`) à poser contre le rempart ; un vrai escalier de pierre serait à faire.
 
 Règles proposées, à valider : portée +25 % sur un rempart, +50 % en haut d'une tour ; tirs reçus d'en bas affaiblis ; la mêlée monte aussi, pour repousser ceux qui escaladent ; cavaliers et engins restent en bas ; si le mur tombe, ses occupants tombent avec.
 
