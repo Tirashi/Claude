@@ -43,5 +43,14 @@ Demande : « revoir l'UI des menus et mieux indiquer ce qu'il reste en ressource
 - panneau du matin : Marché en premier, onglets à images, deux colonnes ; la caméra recule pour garder toute la salle. PC et téléphone couché : panneau à gauche de la salle.
 - Leçon : un bandeau opaque sur toute la largeur fait disparaître le bas du canvas dans Chromium (d'où ses coins ronds).
 
+## Maquette à la première personne (29/12), à juger : `maquettes/taverne-3d/` ([artefact](https://claude.ai/artifact/8GNxYDgVvom9U9AAtkbdW4))
+Retour de l'utilisateur : « pas très fun comme ça », et l'idée de jouer à la première personne avec les commandes de L'atelier en pagaille. Constat partagé : on donne des ordres, on ne joue pas ; les gestes doivent devenir le jeu (« totalement comme ça que j'imaginais la chose »).
+- **Une soirée de 3 min 30, seul**, PC et téléphone couché. Le vrai jeu n'a pas bougé.
+- **Gestes** : tirer la bière en restant appuyé (mousse parfaite de 78 à 100 %, déborde à 115 % et fait une flaque) ; faire glisser une chope sur le comptoir ou la lancer (force selon la durée, trajectoire annoncée), le client l'attrape s'il l'attendait ; jeter deux ingrédients dans une marmite (deux carottes = soupe, avec une viande = ragoût), 9 s de cuisson, 3 portions, brûlé 40 s après et à racler ; vaisselle sale à jeter dans le baquet.
+- **Accidents** : vaisselle cassée, flaques (courir dessus = chute, les mains se vident ; les clients glissent aussi ; on les essuie), client fâché qui devient bagarreur : il renverse, lance des chopes, on l'attrape à mains vides et on le jette par la porte.
+- Commandes visibles de loin (bulle et anneau de patience au-dessus des têtes, ramenées au bord de l'écran quand on leur tourne le dos).
+- Prévu ensuite si c'est validé : à plusieurs (se lancer les plats), le matin gardé en vue de dessus.
+- Technique : `monde.js` (salle, modèles ; la mousse de la chope de KayKit est séparée du modèle pour montrer le niveau), `jeu.js` (physique maison : sphères contre boîtes, sans bibliothèque). Essai : `outils/taverne/essai-3d.cjs`. Artefact : `outils/taverne/artefact-3d.py`.
+
 ## Ensuite (à choisir)
 Plus de recettes, de meubles et de travaux, un étage pour les chambres, d'autres personnages pour les joueurs, des clients particuliers, la foire en vrai, l'équilibrage après essai (trop d'or dès le 5e jour).

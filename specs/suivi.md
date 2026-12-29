@@ -579,4 +579,5 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - Chambres à cloisons libres et à niveaux, plan de travail, chope ; détail dans [`taverne.md`](taverne.md). Essais ajoutés au simulateur (cloisons, chambres, plan de travail, ancienne sauvegarde) et à `essai.cjs` (tracé au doigt).
 
 ## 28/12 — La taverne : maquette des menus
+- 29/12, « pas très fun comme ça » : [maquette à la première personne](https://claude.ai/artifact/8GNxYDgVvom9U9AAtkbdW4), une soirée seul, gestes à la main ([détail](taverne.md)).
 - Trois directions pour les menus et les réserves restantes ([maquette](https://claude.ai/artifact/43r4qe65eDqfsCcr3spXqk)) : A « garde-manger » choisie et programmée (v244, [détail](taverne.md)).
