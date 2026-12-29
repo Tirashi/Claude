@@ -1,6 +1,6 @@
 // Une unité à l'écran, quelle que soit sa classe : soldat à pied, cavalier ou engin (specs/ages.md). Même langage pour tous : pose(), attaquer(), maj().
 import * as T from '../../lib/three-r188.js';
-import { G, armes, clip, camp, Fantassin, Cavalier } from './unites.js';
+import { G, armes, clip, camp, Fantassin, Cavalier, LANCE } from './unites.js';
 import { CLASSES } from './classes.js';
 const V = (...a) => new T.Vector3(...a), Q = new T.Quaternion(), Q2 = new T.Quaternion(), HAUT = V(0, 1, 0);
 const boite = o => { const b = new T.Box3(); o.updateMatrixWorld(true); const i = o.matrixWorld.clone().invert(); o.traverse(x => { if (x.isMesh) { x.geometry.computeBoundingBox(); b.union(x.geometry.boundingBox.clone().applyMatrix4(i.clone().multiply(x.matrixWorld))); } }); return b; };
@@ -24,7 +24,7 @@ class Pied extends Fantassin {
 }
 class Monte extends Cavalier { constructor(k) { super(CLASSES[k].cheval); this.cl = CLASSES[k]; this.pose('repos'); }
   pose(p) { if (this.p === p) return; this.p = p; this.geste({ repos: 'attente', marche: 'pas', course: 'galop', combat: 'attente', charge: 'charge', mort: 'chute', joie: 'cabre' }[p] || 'attente'); }
-  attaquer(coup) { this.coup = coup; if (this.p !== 'attaque') { this.p = 'attaque'; this.geste('attaque'); } this.ta = this.cl.por ? 1e9 : .35; }
+  attaquer(coup) { this.coup = coup; if (this.p !== 'attaque') { this.p = 'attaque'; this.geste('attaque'); } this.boucleCoup = false; this.coupT = 0; this.ta = this.cl.por ? 1e9 : this.t.lance ? LANCE.touche : .35; }
   maj(dt) { super.maj(dt); if (this.ta !== undefined && (this.ta -= dt) <= 0) { this.ta = undefined; this.coup?.(this); } }
   bouche(v) { return (this.armes[0]?.w || this.c).getWorldPosition(v); } }
 Cavalier.tirer = c => c.coup?.(c);

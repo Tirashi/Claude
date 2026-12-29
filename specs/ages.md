@@ -8,6 +8,12 @@ RTS pour PC façon *Age of Empires*, idée de l'utilisateur du 28/12. Demande de
 - 29/12, avis sur la vitrine : pas convaincant en l'état, **le manque de cavalerie gêne vraiment**. Piste de l'utilisateur, à confirmer : **plus d'âges**, une recherche à la *Civilization* ; lanceurs de cailloux et fusiliers peuvent alors se côtoyer.
 - 29/12 : **cavalerie validée** (« ça me va bien comme ça »).
 - 29/12, demande de l'utilisateur : **les unités montent dans les tours et sur les remparts, sauf les chevaux** ; les combattants à distance y gagnent un **bonus de portée**.
+- 29/12, essai des remparts : « ça me plaît bien », aucune latence sur le Pixel 9a. **Le joueur commande des petits bataillons**, façon *La Bataille pour la Terre du Milieu 2*. L'arbre de recherche sans âges est à préparer.
+
+## Bataillons (29/12, principe voulu par l'utilisateur, chiffres à valider)
+- On forme, choisit et envoie un bataillon entier : 8 soldats à pied, 4 cavaliers, 1 engin. Les soins, l'expérience et les ordres vont au bataillon.
+- Des améliorations s'achètent **par bataillon** une fois découvertes : lames forgées, armures lourdes, flèches enflammées, porte-étendard (qui complète peu à peu un bataillon réduit).
+- À revoir alors : cinq places par tour, donc un bataillon de tir occupe une tour et déborde sur le mur.
 
 ## Tours et remparts (29/12)
 Mesuré sur les modèles (un soldat fait 0,39 de haut à la même échelle) :
@@ -32,6 +38,15 @@ Règles **validées** le 29/12 (« on peaufinera plus tard ») : portée +25 % s
 - **Règles ajoutées en cours de route, à valider** : au sol, le mur cache tout (il faut monter pour tirer) ; le parapet cache le second rang ; dégâts reçus d'en bas × 0,4 ; sur une échelle × 1,8 ; cinq places par tour.
 - **Équilibre mesuré** (3 assauts par cas) : rempart garni et chevaliers envoyés sur la catapulte, 1 perte ; rempart garni sans s'occuper de la catapulte, 10 à 13 pertes ; tout le monde dans la cour, aucune perte. Rester en bas reste donc trop avantageux ici : il faudra que laisser entrer l'ennemi coûte (bâtiments détruits).
 - **Contrôle** : `remparts-capture.cjs` (scènes et planches de face, côtés, dos, isométrique), `remparts-bilan.cjs` (assauts joués seuls), `remparts-artefact.py`.
+
+## Recherche sans âges (29/12, proposition à juger)
+`maquettes/ages/recherche.html`, [artefact](https://claude.ai/artifact/TqJrR5n51oRvTygT6qfE16). On compose un plan, on déplace la minute de la partie, on voit l'armée disponible.
+- **30 découvertes** en six colonnes de prix (60, 120, 210, 340, 540, 780 de savoir), sept branches. Pas d'âge : une découverte demande une ou deux autres découvertes, souvent d'une autre branche. Les 18 unités absentes au départ y sont toutes ; paysan, lanceur de cailloux et guerrier sont là dès le début.
+- **Savoir** : 60 par minute au Forum, +30 avec la bibliothèque (Écriture), +40 avec l'Université. Une recherche à la fois.
+- **Coup de pouce** : une action de jeu liée à chaque découverte retire 30 % de son prix (abattre 3 ennemis à coups de cailloux pour l'Archerie).
+- **Durées calculées** (sans / avec tous les coups de pouce) : tout l'arbre 65 / 46 min ; plan Cavalerie jusqu'aux dragons 40 / 28 ; Forteresse 27 / 19 ; Assaut 38 / 27 ; Poudre jusqu'aux canons 31 / 22 ; Croisade 22 / 16. Une partie de 35 à 40 min couvre donc la moitié de l'arbre : il faut choisir.
+- **Fichiers** : `recherche-donnees.js` (l'arbre, sans écran, réutilisable par le jeu et un simulateur), `recherche.js`, vignettes rendues depuis les modèles (`outils/ages/recherche-images.cjs`), `recherche-capture.cjs`, `recherche-artefact.py`.
+- **Modèles provisoires** : bibliothèque (maison KayKit), université (temple Quaternius, autre style), à refaire.
 
 ## Classes (29/12, validées)
 Sans âges : une découverte **ajoute** une unité, l'ancienne garde son utilité (prix, vitesse de formation).
@@ -59,6 +74,7 @@ Le lanceur de cailloux est fait (homme des cavernes, Mystery Monthly série 5, g
 - **Pièges** : jambes KayKit trop courtes, allongées dans la page (`lowerleg` et `foot`) ; joues du soldat épargnées par la teinte (luminosité < 0,57).
 - Retours du 29/12 corrigés : arcs à l'envers (tournés d'un demi-tour autour de `z`), dragon qui faisait une galipette. Cause : le mixeur de Three.js n'écrit un os que si sa valeur change ; une rotation ajoutée après lui s'accumule. Remettre l'os à sa valeur du mixeur avant chaque mise à jour.
 - **Équipement** (29/12, contrôle demandé par l'utilisateur) : `maquettes/ages/equipement.js`, commun aux deux pages : prise de chaque arme (`prendre`), tenues au repos et en charge (`TENUES`), bras posés (`BRAS`). La main n'est pas tournée pareil dans les gestes d'épée et de tir : un fusil n'est juste qu'avec un geste de tir ou une tenue. En selle, la rotation du bassin est reportée dans le buste, sinon le tir part de travers.
+- **Coup de lance** (refait le 29/12, « on ne voit presque pas les coups ») : `coupLance` dans `unites.js` ; bras ramené, puis lance jetée 0,62 en avant de la main, buste et cheval qui suivent, traînée claire, éclat et recul du soldat touché. Le dégât tombe quand la pointe arrive (0,46 s). `outils/ages/film.cjs` montre une attaque image par image.
 - **À chaque nouveau personnage ou arme** : regarder les planches de contrôle (face, côtés, dos, isométrique), `outils/ages/planche.cjs` et `planche-vitrine.cjs`.
 - **Charge** : 40 cavaliers = 770 000 triangles et 480 appels de dessin, ombres comprises ; images par seconde à lire sur le PC de l'utilisateur. Modèles à alléger pour de grandes armées.
 - Fabriquer : `cheval.py`, `cavalerie.py` (gestes et armes), `cavalerie-capture.cjs`, `cavalerie-artefact.py`.

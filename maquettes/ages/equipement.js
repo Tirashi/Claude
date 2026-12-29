@@ -26,6 +26,6 @@ export const TENUES = {
 // Bras posés à la main : direction de chaque os, x vers l'extérieur du corps
 export const BRAS = {
   renes: { upperarm: [.30, -.82, .48], lowerarm: [-.38, -.12, .92] }, porte: { upperarm: [.76, -.60, .24], lowerarm: [.58, .02, .81] },
-  lance: { upperarm: [.80, -.55, -.22], lowerarm: [.16, -.22, .96] }, pointe: { upperarm: [.72, -.40, .56], lowerarm: [.05, -.05, 1] },
+  lance: { upperarm: [.80, -.55, -.22], lowerarm: [.16, -.22, .96] }, pointe: { upperarm: [.42, -.24, .88], lowerarm: [.02, -.10, 1] }, arme: { upperarm: [.62, -.30, -.72], lowerarm: [.20, -.34, .92] },
   bouclier: { upperarm: [.72, -.66, .20], lowerarm: [.30, .10, .95] }, arc: { upperarm: [.66, -.70, .28], lowerarm: [.40, -.25, .88] },
   hanche: { upperarm: [.55, -.72, -.42], lowerarm: [.05, -.12, .99] }, appui: { upperarm: [-.05, -.62, .78], lowerarm: [-.62, .12, .78] } };

@@ -48,11 +48,17 @@ export class Porteur {
   tenir(bras, tenue) { this.bras = bras; this.tenue = tenue; } // { l: pose, r: pose }, 'repos' | 'charge' | null = selon le geste
   rendre() { for (const [o, q] of this.avant) o.quaternion.copy(q); }
   retoucher(dt, pique = 0) { for (const [o, q] of this.avant) q.copy(o.quaternion); const k = 1 - Math.exp(-dt * 9);
-    for (const s of 'lr') { const m = this.membres[s], n = this.bras[s]; if (n) this.poses[s][n].forEach((q, i) => m.p < .02 ? m.q[i].copy(q) : m.q[i].slerp(q, k)); m.p += ((n ? 1 : 0) - m.p) * k; m.os.forEach((o, i) => { Q.copy(m.q[i]); if (pique && s === 'r') Q.slerp(this.poses.r.pointe[i], pique); o.quaternion.slerp(Q, m.p); }); }
+    for (const s of 'lr') { const m = this.membres[s], n = this.bras[s]; if (n) this.poses[s][n].forEach((q, i) => m.p < .02 ? m.q[i].copy(q) : m.q[i].slerp(q, k)); m.p += ((n ? 1 : 0) - m.p) * k; m.os.forEach((o, i) => { Q.copy(m.q[i]); if (pique && s === 'r') Q.slerp(this.poses.r[pique > 0 ? 'pointe' : 'arme'][i], Math.abs(pique)); o.quaternion.slerp(Q, m.p); }); }
     for (const a of this.armes) { const t = a.t[this.tenue] || (this.tenue && a.t.repos && !a.t.charge ? a.t.repos : null); if (t) { if (a.p < .02) { a.q.copy(t[0]); a.o.copy(t[1]); } else { a.q.slerp(t[0], k); a.o.lerp(t[1], k); } } a.p += ((t ? 1 : 0) - a.p) * k; if (a.p < .01) { a.w.quaternion.copy(a.q0); a.w.position.copy(a.p0); continue; }
-      a.w.parent.updateWorldMatrix(true, false); this.c.getWorldQuaternion(Q); a.w.parent.getWorldQuaternion(Q2).invert(); Q2.multiply(Q).multiply(a.q); a.w.quaternion.copy(a.q0).slerp(Q2, a.p); P2.copy(a.o).applyQuaternion(Q2); a.w.position.copy(a.p0).lerp(P2, a.p); } }
+      a.w.parent.updateWorldMatrix(true, false); this.c.getWorldQuaternion(Q); a.w.parent.getWorldQuaternion(Q2).invert(); Q2.multiply(Q).multiply(a.q); a.w.quaternion.copy(a.q0).slerp(Q2, a.p); P2.copy(a.o); if (pique && a.w === this.arme) { P2.z += pique * .62; Q2.multiply(Q.setFromAxisAngle(X, .16 * Math.min(1, 1 - Math.abs(1 - pique) * .6))); } P2.applyQuaternion(Q2); a.w.position.copy(a.p0).lerp(P2, a.p); } }
 }
-const Q = new T.Quaternion(), Q2 = new T.Quaternion(), P2 = V();
+const X = V(1, 0, 0), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P2 = V();
+
+// --- Coup de lance : -1 = bras ramené derrière, 1 = lance jetée en avant. Le cheval et le buste suivent, une traînée marque la pointe.
+export const LANCE = { touche: .46, duree: 1.3 };
+const doux = x => x * x * (3 - 2 * x), COUP = [[0, 0], [.34, -1], [.46, 1], [.66, 1], [1.15, 0]];
+function coupLance(t) { for (let i = 1; i < COUP.length; i++) if (t < COUP[i][0]) { const [a, x] = COUP[i - 1], [b, y] = COUP[i]; return x + (y - x) * doux((t - a) / (b - a)); } return 0; }
+const gTr = new T.CylinderGeometry(.03, .17, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -.5);
 
 // --- Cavaliers
 export const TYPES = { // repos et combat : bras posés à la main ; un bras absent suit le geste
@@ -64,20 +70,23 @@ export class Cavalier extends Porteur {
   constructor(type) {
     super(); const t = this.t = TYPES[type], h = this.h = T.clone(G[t.ch].scene), c = T.clone(G['p-' + t.p].scene); this.o = new T.Group(); this.o.add(h);
     const hanche = c.getObjectByName('hips'); for (const s of 'lr') { c.getObjectByName('lowerleg' + s).position.y = .31; c.getObjectByName('foot' + s).position.y = .30; } this.porter(c, t); this.jambes = poser(c, [['l', JAMBE], ['r', JAMBE]]); this.siege = V(0, .19, -.12); c.position.copy(this.siege); h.getObjectByName('corps').add(c); hanche.position.set(0, .406, 0);
-    this.mh = new T.AnimationMixer(h); this.mc = new T.AnimationMixer(c); this.ah = {}; this.ac = {}; this.decal = Math.random(); this.k = 0;
+    this.mh = new T.AnimationMixer(h); this.mc = new T.AnimationMixer(c); this.ah = {}; this.ac = {}; this.decal = Math.random(); this.k = 0; this.pique = 0; this.coupT = 9;
+    if (t.lance) { const b = new T.Box3().setFromObject(armes.lance); this.trainee = new T.Mesh(gTr, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); this.trainee.position.z = b.max.z; this.trainee.visible = false; this.arme.add(this.trainee); }
   }
   jouer(m, act, nom, cl, fondu, boucle = true) { let a = act[nom]; if (!a) { a = act[nom] = m.clipAction(cl); } if (act.en === a && boucle) return a; a.reset(); a.setLoop(boucle ? T.LoopRepeat : T.LoopOnce); a.clampWhenFinished = !boucle; if (act.en && act.en !== a) act.en.crossFadeTo(a.play(), fondu); else a.play(); act.en = a; return a; }
   geste(g, sync) { // allure du cheval et haut du corps
     this.g = g; const t = this.t, al = { attente: 'Attente', pas: 'Pas', galop: 'Galop', attaque: 'Attente', charge: 'Galop', cabre: 'Cabre', chute: 'Chute' }[g], A = this.jouer(this.mh, this.ah, al, G[t.ch].animations.find(a => a.name === al), .25, g !== 'chute');
-    if (g !== 'chute' && sync !== false) A.time = this.decal * A.getClip().duration * (g === 'cabre' ? .12 : 1); this.combat = g === 'attaque' || g === 'charge'; this.i = 0; this.suite();
+    if (g !== 'chute' && sync !== false) A.time = this.decal * A.getClip().duration * (g === 'cabre' ? .12 : 1); this.boucleCoup = true; if (g === 'attaque') this.coupT = -this.decal; this.combat = g === 'attaque' || g === 'charge'; this.i = 0; this.suite();
   }
   suite() { const t = this.t, seul = this.combat && !t.lance, n = seul ? t.att[this.i % t.att.length] : 'Idle_A'; this.tenir(this.combat ? t.combat : t.repos, this.combat ? (t.lance ? 'charge' : null) : 'repos');
     this.fin = seul ? (n.includes('Aiming') ? .7 : clip(n).duration) : 1e9; this.jouer(this.mc, this.ac, n, haut(n), .15, !seul); this.te = 0; if (seul && /Shoot$|Release/.test(n)) this.tir = n.includes('Shoot') ? .06 : .12; }
   maj(dt) {
     this.rendre(); this.mh.update(dt); this.mc.update(dt); this.te += dt; if (this.te > this.fin) { this.i++; this.suite(); }
     for (const [o, q] of this.jambes) o.quaternion.copy(q);
-    this.retoucher(dt, this.t.lance && this.g === 'attaque' ? Math.max(0, Math.sin((this.te * 1.4 + this.decal) * 6.28)) ** 3 : 0);
-    const vite = this.g === 'galop' || this.g === 'charge'; this.k += ((vite ? 1 : 0) - this.k) * Math.min(1, dt * 6); this.spine.rotateX(.24 * this.k + (this.g === 'cabre' ? .3 : 0));
+    if (this.t.lance) { this.coupT += dt; if (this.g !== 'attaque') this.coupT = 9; else if (this.boucleCoup && this.coupT > LANCE.duree + .25) this.coupT = 0; const p0 = this.pique, but = coupLance(this.coupT); this.pique += (but - p0) * (1 - Math.exp(-dt * 45)); if (Math.abs(this.pique) < .002) this.pique = 0; const v = Math.max(0, (this.pique - p0) / Math.max(dt, .001)); this.lueur = Math.max((this.lueur || 0) - dt * 5, Math.min(1, v / 9)); this.trainee.visible = this.lueur > .02; this.trainee.material.opacity = this.lueur * .75; this.trainee.scale.set(1, 1, 1.9);
+      this.h.position.z = this.pique > 0 ? this.pique * .55 : this.pique * .3; this.h.rotation.x = this.pique < 0 ? this.pique * .1 : this.pique * .045; }
+    this.retoucher(dt, this.pique);
+    const vite = this.g === 'galop' || this.g === 'charge'; this.k += ((vite ? 1 : 0) - this.k) * Math.min(1, dt * 6); this.spine.rotateX(.24 * this.k + (this.g === 'cabre' ? .3 : 0) + (this.pique > 0 ? .34 : .2) * this.pique); if (this.pique) this.spine.rotateY(.55 * this.pique);
     if (this.tir !== undefined && this.te > this.tir) { this.tir = undefined; Cavalier.tirer?.(this); }
   }
 }

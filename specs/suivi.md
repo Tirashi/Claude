@@ -589,3 +589,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 
 ## 29/12 — Les trois âges : tours, remparts et classes
 - Classes et règles de hauteur validées, puis [maquette jouable](https://claude.ai/artifact/XAMbnqoDo2tv3MtL5TLyXX) ([détail](ages.md)). Leçon : **faire jouer l'ordinateur tout seul** avant de montrer un combat ; monter au rempart coûtait plus de soldats que de rester en bas, invisible sur les captures.
+- Retour : ça plaît, petits bataillons voulus, coups de lance invisibles. Coup de lance refait, puis [arbre de recherche sans âges](https://claude.ai/artifact/TqJrR5n51oRvTygT6qfE16) ([détail](ages.md)). Leçon : une animation d'arme se juge en film (six images de la même attaque), pas sur une pose.
