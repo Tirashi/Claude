@@ -1,4 +1,13 @@
 # La Dernière Lanterne — notes pour Claude
+
+## État
+- **Statut** : 💤 en sommeil (30/12)
+- **Où on en est** : histoire complète, journal, scène bonus, quêtes et donjon facultatif (27/11) ; démo.
+- **Attend ton avis** : l'histoire entière, sur le téléphone.
+- **Prochaine étape** : sons, sortie de démo, transfert `LUDO1-`.
+- **Liens** : [cahier des charges](../specs/rpg.md)
+
+## Notes
 RPG au tour par tour en HD-2D, premier jeu du moteur `moteur-rpg/` (`window.MoteurRPG`, qui ne sait rien du jeu : voir [`moteur-rpg/CLAUDE.md`](../moteur-rpg/CLAUDE.md)). Cahier des charges : [`specs/rpg.md`](../specs/rpg.md) (détails et historique en fin de fichier).
 - `jeu.js` : branche le moteur aux données (titre, 3 emplacements, nom, boucle d'affichage).
 - `donnees/` : `base.js` (classes, héros, objets, monstres, départ, légende des cartes, style), `cartes.js` (cartes en lettres), `combat.js` (équipement, talents, rencontres), `evenements.js` (dialogues), `tuiles.js` (fabriqué par `outils/lanterne-tuiles.py`, ne pas modifier à la main).

@@ -1,4 +1,13 @@
 # La taverne : notes pour Claude
+
+## État
+- **Statut** : 🔨 en construction (30/12)
+- **Où on en est** : tout le jeu refait à la première personne (v245) : matin vu du dessus, soir de l'intérieur.
+- **Attend ton avis** : essai sur PC et téléphone couché, puis à plusieurs.
+- **Prochaine étape** : selon l'essai, puis plus de contenu.
+- **Liens** : [cahier des charges](../specs/taverne.md) · [artefact](https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1)
+
+## Notes
 Taverne à 1–4 joueurs, téléphone et PC ([cahier des charges](../specs/taverne.md)). Démo. Modules ES, Three.js r188. Matin vu du dessus, soir à la première personne.
 - `plan.js` (mesures), `regles.js` (matin, travaux, bilan), `soir.js` (physique, clients, gestes, Lise) : sans affichage, tournent sous Node. Tout ordre passe par `J.fais(i, quoi, [args])`, **vérifié** (il peut venir d'un invité) ; gestes du soir : `J.fais(i, 'geste', [nom, …])`. `J.fond` / `J.vite` décrivent la partie (réseau, sauvegarde, relève). Joueurs : 0 hôte, 1–3 invités, 9 Lise (`j.bot`). `J.moi` = mon numéro.
 - `scene.js` (bâtiment, meubles, `Perso`, photos ; caméras `cam` et `oeil`), `soiree.js` (vue première personne), `jeu.js` (menus, matin, liaison ; test : `window.Taverne`), `sons.js`, `reseau.js` (`Net`).

@@ -10,6 +10,8 @@ description: Republier l'artefact claude.ai d'un jeu de la Ludothèque au même 
 3. Publier avec `url` = le même lien et `file_path` = la copie. Ne pas passer `icon` (on garde celui de l'artefact).
 4. Donner le lien à l'utilisateur.
 
+Pas republiés depuis le retour au menu (dont Escadrille !) : le faire à leur prochaine vraie modification.
+
 Un jeu sans lien ci-dessous : demander le lien à l'utilisateur avant d'en créer un nouveau. Un nouveau lien d'artefact s'ajoute dans ce tableau.
 
 | Jeu | Lien |

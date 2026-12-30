@@ -1,4 +1,13 @@
 # Armateur des étoiles — notes pour Claude
+
+## État
+- **Statut** : 💤 en sommeil (30/12)
+- **Où on en est** : sessions 1 à 5 : flotte, Ingénierie, pirates, prestige Horizon, sons (28/11) ; démo.
+- **Attend ton avis** : le jeu, sur téléphone et PC.
+- **Prochaine étape** : super-navire si besoin, nouvelles coques.
+- **Liens** : [cahier des charges](../specs/flotte-du-bureau.md) · [artefact](https://claude.ai/artifact/G8fypxapvG7eFT7PaSvrzU)
+
+## Notes
 Incrémental de flotte spatiale qu'on regarde (inspiré de *Desk Space*). Cahier des charges : [`specs/flotte-du-bureau.md`](../specs/flotte-du-bureau.md). Démo.
 - Scripts classiques, `window.Flotte` : `regles.js` (`F.R` : tous les nombres), `monde.js`, `flotte.js` (`F.Sim`), `pirates.js`, `sauvegarde.js`, `sprites.js` (4 sprites Relief), `carte.js` (rendu, caméra), `son.js` (sons et musique), `interface.js` (fenêtres), `jeu.js` (boucle ; objet de test `F.Jeu`).
 - **Monde en cercles** (unité = rayon zone 4 ÷ 1,22), la vue aplatit (`V.tilt`) ; zoom ≥ `V.seuil` (1,15, monte si le dessin dépasse 14 ms) : sprites Relief teintés (4 variantes), sinon points.

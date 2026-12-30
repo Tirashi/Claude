@@ -1,4 +1,13 @@
 # Terres franches — notes pour Claude
+
+## État
+- **Statut** : 💤 en sommeil (30/12)
+- **Où on en est** : ères 1 et 2 finies, carte de la forêt de l'ère 3 faite (13/11) ; démo.
+- **Attend ton avis** : l'ère 2, sur le téléphone.
+- **Prochaine étape** : ère 3, temps 2 : petite ville, cristaux, bibliothèque, mage, marché ; puis simulateur (Opus).
+- **Liens** : [cahier des charges](../specs/terres-franches.md)
+
+## Notes
 Colonie incrémentale ; ère 1 (campement → village → Charte), puis Lois et nouvelle colonie. Cahier des charges : [`specs/terres-franches.md`](../specs/terres-franches.md).
 - `donnees.js` (`window.TerresDonnees`) : **tous les nombres** ; `ERE2` = ce que la côte change (fusionné par `R.reglages(mods, ere)`).
 - `carte.js` (`window.TerresCarte`, aussi sous Node) : `CARTES[1]` vallée, `[2]` côte, `[3]` forêt (grilles en texte, case = 32 px) ; `LOTS`, `proposer`, `routes(S)`, `postes`. Règles : `CARTE.de(S)` ; écran : carte affichée, `utiliser(n)`.

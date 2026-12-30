@@ -1,5 +1,10 @@
 # Suivi des chantiers (détails)
 
+## 30/12 : nouvelle organisation pour travailler en parallèle
+- Audit du workflow : l'utilisateur mène beaucoup d'essais à la fois, l'organisation doit s'y adapter (pas de limite d'essais, repère de 5 jeux en construction, à resserrer avec l'utilisateur si ça redevient confus).
+- Cinq branches rassemblées (La taverne, Les trois âges, Usine 3D, Île en blocs, Orbital Corp ; v246).
+- État de chaque projet dans son `CLAUDE.md`, `outils/projets.js`, dossier `essais/`, plafond de 20 Ko pour le `CLAUDE.md` de la racine ; ancien texte dans [`suivi/en-cours-2026-12-30.md`](suivi/en-cours-2026-12-30.md).
+
 ## 30/12 : skill `modele-3d`
 - La méthode de l'allumeur de réverbères devient utilisable dans toutes les conversations : installation de Blender 5.3 (`installer.sh`), boîte à outils (`atelier3d.py`), personnage complet à copier (`exemple.py`), contrôle du `.glb` dans Three.js (`voir.cjs`), leçons et guides résumés des Blender Skills (MIT, crédités). Vue par les autres conversations une fois sur main.
 

@@ -1,7 +1,7 @@
 /* Vérifications rapides de toute la Ludothèque, sans navigateur (lancées par la CI GitHub
    à chaque push, et à lancer avant de pousser) :  node outils/verifications.js [--tout]
    1. syntaxe de chaque script (.js et <script> des pages .html, maquettes comprises) ;
-   2. sw.js : chaque fichier de FILES existe ; la version du cache notée dans CLAUDE.md est la bonne ;
+   2. sw.js : chaque fichier de FILES existe ; pas de doublon ;
    3. sécurité : aucune clé secrète Supabase dans le dépôt, le SQL garde MON-CODE ;
    4. menu : les icônes de ICONS (icones.js) font bien 16 lignes de 16 caractères ;
    5. simulateurs, solveurs et tests de règles des jeux (liste SIMULATEURS), quatre à la fois ; en local, seulement
@@ -68,11 +68,16 @@ missing.length ? bad('sw.js : fichiers absents de FILES : ' + missing.join(', ')
 const doublons = list.filter((f, i) => list.indexOf(f) !== i);   // cache.addAll refuse une liste avec deux fois le même fichier : plus rien hors connexion
 if (doublons.length) bad('sw.js : fichiers en double dans FILES : ' + doublons.join(', '));
 const version = sw.match(/const VERSION = "([^"]+)"/)[1];
-read('CLAUDE.md').includes('`' + version + '`') ? ok(`version du cache ${version} notée dans CLAUDE.md`) : bad(`CLAUDE.md ne mentionne pas la version du cache ${version}`);
-for (const f of files.filter(f => /^[a-z0-9-]+\/[a-z0-9-]+\.(html|js|css)$/.test(f) && !/^(maquettes|outils|supabase|specs)\//.test(f)))
+ok(`version du cache : ${version}`);
+// 2 bis. mémoire de Claude : CLAUDE.md de la racine court, état de chaque projet lisible par outils/projets.js
+{ const taille = f => Buffer.byteLength(read(f)), t = taille('CLAUDE.md'), L = require('./projets').projets(), faux = L.filter(p => p.erreur);
+  t > 20480 ? bad(`CLAUDE.md : ${t} octets, 20480 au plus (déplacer l'état des projets dans leur CLAUDE.md)`) : ok(`CLAUDE.md : ${(t / 1024).toFixed(1)} Ko (20 au plus)`);
+  faux.length ? bad('état de projet illisible : ' + faux.map(p => `${p.f} (${p.erreur})`).join(', ')) : ok(`${L.length} projets avec leur état`);
+  const gros = files.filter(f => /^[^/]+\/CLAUDE\.md$|^essais\/.*CLAUDE\.md$/.test(f) && taille(f) > 3072); if (gros.length) console.log('--    plus de 3 Ko, à alléger en reprenant le projet : ' + gros.join(', ')); }
+for (const f of files.filter(f => /^[a-z0-9-]+\/[a-z0-9-]+\.(html|js|css)$/.test(f) && !/^(essais|maquettes|outils|supabase|specs)\//.test(f)))
   if (!list.includes('./' + f)) bad(`sw.js : ${f} n'est pas dans FILES (pas disponible hors connexion)`);
 // chaque script et feuille de style locale d'une page du site : présent et dans FILES
-for (const f of files.filter(f => f.endsWith('.html') && !/^(maquettes|outils|supabase|specs)\//.test(f)))
+for (const f of files.filter(f => f.endsWith('.html') && !/^(essais|maquettes|outils|supabase|specs)\//.test(f)))
   for (const m of read(f).matchAll(/<(?:script src|link rel="stylesheet" href)="(?!https?:|\/\/)([^"]+\.(?:js|css))"/g)) {
     const p = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
     if (!fs.existsSync(path.join(ROOT, p))) bad(`${f} : ${m[1]} n'existe pas`);
@@ -202,7 +207,7 @@ try {
 // 9. classements : jeu + début du nom du tableau (« best », « daily »…), lus dans le code
 {
   const pre = new Map(), idx = read('accueil.js'), ls = read('ludo-scores.js');
-  for (const f of files.filter(f => /\.(html|js)$/.test(f) && !/^(maquettes|outils|lib)\//.test(f) && f !== 'ludo-scores.js'))
+  for (const f of files.filter(f => /\.(html|js)$/.test(f) && !/^(essais|maquettes|outils|lib)\//.test(f) && f !== 'ludo-scores.js'))
     for (const m of read(f).matchAll(/\.submit\(\s*(['"])([a-z]+)\1\s*,\s*(?:(['"`])([A-Za-z]+)|\w+)/g))
       if (m[4]) pre.set(m[2] + ' ' + m[4], f);   // tableau calculé (Calculator : serie/chrono) : non vérifié
   const fiches = files.filter(f => /^[^/]+\/fiche\.js$/.test(f)).map(read).join('\n');   // classements des fiches des jeux

@@ -1,4 +1,13 @@
 # Nebula — notes pour Claude
+
+## État
+- **Statut** : ✅ terminé (30/12)
+- **Où on en est** : jeu complet.
+- **Attend ton avis** : rien.
+- **Prochaine étape** : possible : « l'Empire des étoiles » (Opus).
+- **Liens** : [cahier des charges](../specs/nebula.md)
+
+## Notes
 Rogue-lite tactique spatial. Cahier des charges : [`specs/nebula.md`](../specs/nebula.md) (détails et historique en fin de fichier).
 - `regles.js` : logique pure (combat, IA, carte, comptoir, score, `RUN_V` + `migrate()`), sans DOM ni `localStorage`, aussi chargée par Node ; `// @ts-check` + JSDoc (tsc dans `verifications.js` : garder les typedefs à jour).
 - `evenements.js` : textes des épaves et nébuleuses (données). Moteur de sprites en relief : `commun/vaisseaux.js` (ex-`nebula/vaisseaux.js`, **partagé** avec Escadrille ! et Mineur de l'espace). `sons.js` : bruitages synthétisés. `jeu.js` : affichage, commandes, sauvegarde. `cartouche.jpg` : image de la cartouche. `fiche.js` : ce que l'accueil sait du jeu (cartouche, records, classements, transfert `LUDO1-`).

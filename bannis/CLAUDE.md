@@ -1,5 +1,13 @@
 # Les Bannis (`bannis/`) — notes pour Claude
 
+## État
+- **Statut** : 💤 en sommeil (30/12)
+- **Où on en est** : en paysage, dé d'action, arbre des dés, 14 vagues et sept cercles (29/11, v138) ; démo.
+- **Attend ton avis** : la version aux sept cercles.
+- **Prochaine étape** : équilibrage après l'essai, puis RPG (Opus).
+- **Liens** : [cahier des charges](../specs/bannis.md) · [artefact](https://claude.ai/artifact/XnEsz7CYgnAcRDCfhchcHh)
+
+## Notes
 Autobattler rogue-lite, démo sur l'accueil. Cahier des charges : [`specs/bannis.md`](../specs/bannis.md) (§ 19 à 24 : dés, action, arbre, paysage ; § 29 et 30 : cercles).
 
 ## Fichiers

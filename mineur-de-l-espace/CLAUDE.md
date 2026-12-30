@@ -1,4 +1,13 @@
 # Mineur de l'espace — notes pour Claude
+
+## État
+- **Statut** : ✅ terminé (30/12)
+- **Où on en est** : confirmé sur téléphone et PC (06/11).
+- **Attend ton avis** : rien.
+- **Prochaine étape** : aucune.
+- **Liens** : [cahier des charges](../specs/mineur-de-l-espace.md)
+
+## Notes
 Minage spatial + gestion + auto battler en canvas. Cahier des charges : [`specs/mineur-de-l-espace.md`](../specs/mineur-de-l-espace.md) (détails et historique en fin de fichier).
 - `regles.js` : état JSON, hasard `mdeRng`, préfixe `mde` / `MDE_`, sans dessin ; chargé par `outils/mineur-simulateur.js` (dans `verifications.js`).
 - `jeu.js` : classe `Partie` (vol, quai, panneau, titre, pause, rendu à la résolution de l'écran). `combat.js` : aliens en direct, flottes, escadrille, bataille finale.

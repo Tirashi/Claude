@@ -10,7 +10,7 @@ const { phone } = require('./pw');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-const pages = files.filter(f => f.endsWith('.html') && !/^(maquettes|outils|specs|supabase)\//.test(f));
+const pages = files.filter(f => f.endsWith('.html') && !/^(essais|maquettes|outils|specs|supabase)\//.test(f));
 
 // une page = ses scripts locaux puis ses scripts en ligne, mis bout à bout (on retient d'où vient chaque ligne)
 function assemble(page) {
@@ -34,7 +34,7 @@ function assemble(page) {
   const names = await p.evaluate(() => { const s = new Set(); for (let o = window; o; o = Object.getPrototypeOf(o)) Object.getOwnPropertyNames(o).forEach(n => s.add(n)); return [...s]; });
   await browser.close();
   const globals = Object.fromEntries(names.map(n => [n, 'readonly']));
-  for (const f of files.filter(f => /\.(js|html)$/.test(f) && !/^(maquettes|outils)\//.test(f)))
+  for (const f of files.filter(f => /\.(js|html)$/.test(f) && !/^(essais|maquettes|outils)\//.test(f)))
     for (const m of read(f).matchAll(/window\.([A-Za-z_$][\w$]*)\s*=[^=]/g)) globals[m[1]] = 'writable';
   Object.assign(globals, { THREE: 'readonly', CANNON: 'readonly', module: 'readonly', require: 'readonly' });   // module, require : export des règles pour les tests sous Node
   const analyse = sourceType => new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: { languageOptions: { ecmaVersion: 2023, sourceType, globals }, rules: {

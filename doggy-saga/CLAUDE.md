@@ -1,4 +1,13 @@
 # Doggy Saga — notes pour Claude
+
+## État
+- **Statut** : ✅ terminé (30/12)
+- **Où on en est** : validé.
+- **Attend ton avis** : rien.
+- **Prochaine étape** : aucune.
+- **Liens** : [cahier des charges](../specs/doggy-saga.md)
+
+## Notes
 Trois en ligne façon Candy Crush pour toute la famille. Cahier des charges : [`specs/doggy-saga.md`](../specs/doggy-saga.md) (détails en fin de fichier).
 - Canvas 2D (360 de large, 600 à 820 de haut) + menus HTML (Baloo 2).
 - `regles.js` : logique pure, aussi sous Node (`dogNouvelle`, `dogCoup` règle tout le coup et rend une liste d'événements ; `dogJour(AAAAMMJJ)`).

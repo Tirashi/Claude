@@ -1,4 +1,13 @@
 # Ruines et Artéfacts (dossier temples/) — notes pour Claude
+
+## État
+- **Statut** : 🔨 en construction (30/12)
+- **Où on en est** : la Crypte jouable (6 salles), menus, commandes tactiles et décors refaits le 05/12 ; démo.
+- **Attend ton avis** : la Crypte sur le téléphone ; décider du monde extérieur et des temples 2 et 3.
+- **Prochaine étape** : selon ces décisions.
+- **Liens** : [cahier des charges](../specs/temples.md) · [artefact](https://claude.ai/artifact/EkAxtvhaCPZfwsWvP4wdCm)
+
+## Notes
 Aventure façon Zelda (démo). Cahier des charges : [`specs/temples.md`](../specs/temples.md). Canvas 2D 480 × 432 (10 × 9 cases de 48 px), scripts classiques.
 - `donnees.js` : `window.TEMPLES.crypte`, les salles du temple (grille `gx, gy`, carte de 6 lignes × 8 colonnes, portes `open / shut / lock / boss / exit` sur N S E W, ennemis `[type, colonne, ligne, échelle, pv]`, coffre `{objet, c, r}`). Légende de la carte : `.` sol, `~` eau, `b` pont, `P` sarcophage, `T` torche, `L` levier, `S` pointes. Une porte N ou S fait 2 cases (colonnes 4 et 5), E et W 2 cases (lignes 3 et 4) ; la salle voisine est celle de la case voisine sur la grille.
 - `jeu.js` : moteur (état `P` sauvé dans `temples.partie` à chaque changement de salle, coffre = objet `cle / boom / grandecle`, boomerang qui étourdit et tire le levier, gardien qui charge puis s'assomme contre un mur). `window.Temples` : `etat()`, `entrer(id, côté)`, `tuer()`, `commencer`, `lire`.

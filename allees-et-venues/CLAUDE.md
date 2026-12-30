@@ -1,4 +1,13 @@
 # Allées et Venues : consignes du dossier
+
+## État
+- **Statut** : 🔨 en construction (30/12)
+- **Où on en est** : prototype jouable, 3 cartes à étoiles et carte du jour, retours du 01/12 faits (v167) ; démo.
+- **Attend ton avis** : les quatre lots de retours, sur le téléphone.
+- **Prochaine étape** : selon l'essai.
+- **Liens** : [cahier des charges](../specs/allees-et-venues.md)
+
+## Notes
 Jeu de routes ([cdc](../specs/allees-et-venues.md)). Scripts classiques, pas de build.
 - `index.html` (écrans, barres) ; `style.css` (thèmes `html.sombre`) ; `jeu.js` (carte en canvas, simulation, menus) ; `fiche.js` (accueil, `LUDO1-`).
 - `window.Allees` pour les tests : `demarrer(id, true)`, `demo()` (relie de porte à porte), `etape(dt)`, `etat()`, `chercher`, `geom()`.

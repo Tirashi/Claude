@@ -1,4 +1,13 @@
 # Résistance — notes pour Claude
+
+## État
+- **Statut** : ✅ terminé (30/12)
+- **Où on en est** : validé.
+- **Attend ton avis** : rien.
+- **Prochaine étape** : autres pays, plus tard.
+- **Liens** : [cahier des charges](../specs/resistance.md)
+
+## Notes
 Rogue-lite tactique façon Fire Emblem GBA, repris le 28/10 d'un dépôt fait avec une autre IA. Cahier des charges : [`specs/resistance.md`](../specs/resistance.md) (§ 5 technique, détails en fin de fichier).
 - `js/` : 30 scripts classiques (anciens modules ES). Chacun lit ses dépendances dans `window.Resistance` et y range ce qu'il partage ; **l'ordre des `<script>` de `index.html` suit les dépendances**.
   - `core/` : images (`assets`), chiffres, hasard (`rng`), sauvegarde, vue.

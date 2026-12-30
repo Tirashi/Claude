@@ -1,4 +1,13 @@
 # Écurie miniature — notes pour Claude
+
+## État
+- **Statut** : 💤 en sommeil (30/12)
+- **Où on en est** : gestion, courses 3D, 5 circuits, sons, interface « la télé » (21/11) ; démo.
+- **Attend ton avis** : le jeu, sur le téléphone.
+- **Prochaine étape** : selon l'essai.
+- **Liens** : [cahier des charges](../specs/ecurie.md) · [artefact](https://claude.ai/artifact/6sN4o6Ygus6bqVng2wiqtP)
+
+## Notes
 Gestion d'écurie de course, courses regardées en 3D. Cahier des charges : [`specs/ecurie.md`](../specs/ecurie.md).
 
 ## Fichiers (scripts classiques, dans cet ordre)

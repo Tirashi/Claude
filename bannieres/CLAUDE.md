@@ -1,4 +1,13 @@
 # Bannières — notes pour Claude
+
+## État
+- **Statut** : ✅ terminé (30/12)
+- **Où on en est** : validé.
+- **Attend ton avis** : rien.
+- **Prochaine étape** : aucune.
+- **Liens** : [cahier des charges](../specs/bannieres.md)
+
+## Notes
 Conquête en 3D pour un enfant de 7 ans. Cahier des charges : [`specs/bannieres.md`](../specs/bannieres.md) (détails en fin de fichier).
 - Three.js r128 + `lib/GLTFLoader.js` + `lib/SkeletonUtils.js`. Modèles KayKit (CC0) : `modeles.js` (géométries en base64, atlas en `data:`) et `personnages.js` (GLB en base64, animations), recolorés par seigneur.
 - **Logique pure, aussi sous Node** (`outils/bannieres-simulateur.js`, dans `verifications.js`) : `regles.js` (état JSON, grille de rayon 3 ou 4, hasard `banRng(graine, usage, a, b)`, `banSimuler`, `banResoudre`), `surprises.js`, `ia.js` (`banIaGerer`, `banIaCoup`, `banIaJouer`).
