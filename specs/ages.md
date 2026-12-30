@@ -10,10 +10,19 @@ RTS pour PC façon *Age of Empires*, idée de l'utilisateur du 28/12. Demande de
 - 29/12, demande de l'utilisateur : **les unités montent dans les tours et sur les remparts, sauf les chevaux** ; les combattants à distance y gagnent un **bonus de portée**.
 - 29/12, essai des remparts : « ça me plaît bien », aucune latence sur le Pixel 9a. **Le joueur commande des petits bataillons**, façon *La Bataille pour la Terre du Milieu 2*. L'arbre de recherche sans âges est à préparer.
 
-## Bataillons (29/12, principe voulu par l'utilisateur, chiffres à valider)
-- On forme, choisit et envoie un bataillon entier : 8 soldats à pied, 4 cavaliers, 1 engin. Les soins, l'expérience et les ordres vont au bataillon.
-- Des améliorations s'achètent **par bataillon** une fois découvertes : lames forgées, armures lourdes, flèches enflammées, porte-étendard (qui complète peu à peu un bataillon réduit).
-- À revoir alors : cinq places par tour, donc un bataillon de tir occupe une tour et déborde sur le mur.
+- 30/12 : **pas de coups de pouce** dans la recherche. **Bataillons : plus sûr**, à décider plus tard. Ressources à réfléchir : bois, nourriture, or et pierre envisagés.
+
+## Bataillons (en suspens depuis le 30/12)
+Idée du 29/12 (8 soldats à pied, 4 cavaliers, 1 engin). Autre voie proposée : soldats formés un par un, groupes au clavier qui gardent leur formation, améliorations valables pour toute l'armée. À trancher en essayant.
+
+## Ressources et construction (30/12, propositions à valider)
+- **Quatre ressources** : bois, nourriture, or, pierre. Le fer reste en réserve (modèles prêts), à ajouter seulement si l'armée manque de choix.
+- **Recherche payée avec ces ressources**, sans « savoir » : elle entre en concurrence avec l'armée. Une à la fois ; bibliothèque et université la rendent plus rapide.
+- **Deux dépôts** : grenier (nourriture) et entrepôt (bois, pierre, or). Le compte en haut de l'écran est commun.
+- **Les tas se voient** : vide, petit, moyen, grand, selon la réserve. Un dépôt détruit fait perdre une partie de la réserve : c'est ce qui manque pour que rester derrière ses murs ne suffise pas.
+- **Chaîne courte et facultative** : on dépose du brut, utilisable tout de suite ; un bâtiment de transformation proche en tire davantage (scierie : rondins → planches ; moulin : blé → farine). Pas de blé → farine → pain ni de lingots obligatoires : trop de gestion pour une partie de 35 à 40 min avec combats.
+- **Bâtiments construits dans le temps** par les paysans, plus vite à plusieurs, en quatre étapes visibles ; attaquables pendant le chantier. Ordres de grandeur : maison 15 s, caserne 30 s, tour 40 s, pan de mur 10 s.
+- **Modèles vérifiés** (bundle KayKit) : rondins, planches, blé, farine, tas de nourriture, pépites et lingots d'or et de fer, blocs de pierre, chaque tas en trois tailles ; chantier `building_stage_A` à `C`, échafaudage, ruine, chariot, brouette. Gestes `Chopping`, `Pickaxing`, `Digging`, `Sawing`, `Hammering`, `PickUp`, `Holding_A` à `C`. Manquent : le pain, le grenier et l'entrepôt (à assembler), un animal à élever autre que le cheval n'a pas été cherché.
 
 ## Tours et remparts (29/12)
 Mesuré sur les modèles (un soldat fait 0,39 de haut à la même échelle) :
@@ -42,9 +51,8 @@ Règles **validées** le 29/12 (« on peaufinera plus tard ») : portée +25 % s
 ## Recherche sans âges (29/12, proposition à juger)
 `maquettes/ages/recherche.html`, [artefact](https://claude.ai/artifact/TqJrR5n51oRvTygT6qfE16). On compose un plan, on déplace la minute de la partie, on voit l'armée disponible.
 - **30 découvertes** en six colonnes de prix (60, 120, 210, 340, 540, 780 de savoir), sept branches. Pas d'âge : une découverte demande une ou deux autres découvertes, souvent d'une autre branche. Les 18 unités absentes au départ y sont toutes ; paysan, lanceur de cailloux et guerrier sont là dès le début.
-- **Savoir** : 60 par minute au Forum, +30 avec la bibliothèque (Écriture), +40 avec l'Université. Une recherche à la fois.
-- **Coup de pouce** : une action de jeu liée à chaque découverte retire 30 % de son prix (abattre 3 ennemis à coups de cailloux pour l'Archerie).
-- **Durées calculées** (sans / avec tous les coups de pouce) : tout l'arbre 65 / 46 min ; plan Cavalerie jusqu'aux dragons 40 / 28 ; Forteresse 27 / 19 ; Assaut 38 / 27 ; Poudre jusqu'aux canons 31 / 22 ; Croisade 22 / 16. Une partie de 35 à 40 min couvre donc la moitié de l'arbre : il faut choisir.
+- **Savoir** (à remplacer si la recherche se paie en ressources) : 60 par minute au Forum, +30 avec la bibliothèque (Écriture), +40 avec l'Université. Une recherche à la fois.
+- **Durées calculées** : tout l'arbre 65 min ; plan Cavalerie jusqu'aux dragons 40 ; Assaut 38 ; Poudre jusqu'aux canons 31 ; Forteresse 27 ; Croisade 22. Une partie de 35 à 40 min couvre donc la moitié de l'arbre : il faut choisir.
 - **Fichiers** : `recherche-donnees.js` (l'arbre, sans écran, réutilisable par le jeu et un simulateur), `recherche.js`, vignettes rendues depuis les modèles (`outils/ages/recherche-images.cjs`), `recherche-capture.cjs`, `recherche-artefact.py`.
 - **Modèles provisoires** : bibliothèque (maison KayKit), université (temple Quaternius, autre style), à refaire.
 
@@ -75,6 +83,7 @@ Le lanceur de cailloux est fait (homme des cavernes, Mystery Monthly série 5, g
 - Retours du 29/12 corrigés : arcs à l'envers (tournés d'un demi-tour autour de `z`), dragon qui faisait une galipette. Cause : le mixeur de Three.js n'écrit un os que si sa valeur change ; une rotation ajoutée après lui s'accumule. Remettre l'os à sa valeur du mixeur avant chaque mise à jour.
 - **Équipement** (29/12, contrôle demandé par l'utilisateur) : `maquettes/ages/equipement.js`, commun aux deux pages : prise de chaque arme (`prendre`), tenues au repos et en charge (`TENUES`), bras posés (`BRAS`). La main n'est pas tournée pareil dans les gestes d'épée et de tir : un fusil n'est juste qu'avec un geste de tir ou une tenue. En selle, la rotation du bassin est reportée dans le buste, sinon le tir part de travers.
 - **Coup de lance** (refait le 29/12, « on ne voit presque pas les coups ») : `coupLance` dans `unites.js` ; bras ramené, puis lance jetée 0,62 en avant de la main, buste et cheval qui suivent, traînée claire, éclat et recul du soldat touché. Le dégât tombe quand la pointe arrive (0,46 s). `outils/ages/film.cjs` montre une attaque image par image.
+- **Galipette du chevalier** (30/12, en passant du galop à l'attaque) : le départ décalé du coup donnait un temps négatif, et la courbe du recul partait à −77. Corrigé ; `outils/ages/galipette.cjs` mesure l'inclinaison du cheval et du buste sur tous les enchaînements de gestes.
 - **À chaque nouveau personnage ou arme** : regarder les planches de contrôle (face, côtés, dos, isométrique), `outils/ages/planche.cjs` et `planche-vitrine.cjs`.
 - **Charge** : 40 cavaliers = 770 000 triangles et 480 appels de dessin, ombres comprises ; images par seconde à lire sur le PC de l'utilisateur. Modèles à alléger pour de grandes armées.
 - Fabriquer : `cheval.py`, `cavalerie.py` (gestes et armes), `cavalerie-capture.cjs`, `cavalerie-artefact.py`.

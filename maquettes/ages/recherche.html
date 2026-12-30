@@ -11,7 +11,6 @@ header{grid-area:h;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;p
 .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 button{font:inherit;font-weight:500;min-height:42px;padding:0 14px;border:0;border-radius:10px;background:#34553f;color:#fff;cursor:pointer}button:hover{background:#40684d}button[aria-pressed=true]{background:#f2c14e;color:#22301f}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-label{display:flex;align-items:center;gap:8px;min-height:42px;margin-left:auto;cursor:pointer}label input{width:22px;height:22px;accent-color:#f2c14e}
 #cadre{grid-area:a;overflow:auto;background:#e6dcbd}
 #arbre{position:relative;width:972px;height:594px;margin:10px auto}#arbre svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#a89b74;stroke-width:2}
 #arbre svg .o{stroke:#22301f;stroke-width:4}
@@ -28,9 +27,9 @@ label{display:flex;align-items:center;gap:8px;min-height:42px;margin-left:auto;c
 #frise{position:relative;height:40px;background:#11231a;border-radius:8px;overflow:hidden}#frise button{position:absolute;top:0;bottom:0;min-height:0;padding:0 5px;border-radius:0;border-right:2px solid #11231a;background:var(--b);font-size:13px;text-align:left;white-space:nowrap;overflow:hidden}#frise button.av{opacity:.45}#frise hr{position:absolute;top:0;bottom:0;width:4px;margin:0;border:0;background:#fff;transform:translateX(-2px);pointer-events:none}
 #t{width:100%;height:28px;margin:2px 0;accent-color:#f2c14e;display:block}
 #etat{display:flex;gap:14px;align-items:center}#etat p{margin:0;flex:0 0 235px}#etat b{display:block;font-size:19px}#armee{display:flex;gap:6px;overflow-x:auto}#armee img{width:52px;height:52px;object-fit:contain;background:#e6dcbd;border-radius:9px;flex:none}
-@media(max-width:899px){body{grid-template:none;display:block}h1{width:100%}label{margin-left:0}#arbre{margin:10px}#etat{display:block}#etat p{margin-bottom:6px}#armee{flex-wrap:wrap}}
+@media(max-width:899px){body{grid-template:none;display:block}h1{width:100%}#arbre{margin:10px}#etat{display:block}#etat p{margin-bottom:6px}#armee{flex-wrap:wrap}}
 </style></head><body>
-<header><h1>Arbre de recherche</h1><div class="g" id="voies" aria-label="Plans tout faits"></div><button id="vider">Plan vide</button><label><input type="checkbox" id="coups"> Coups de pouce réussis (−30 %)</label></header>
+<header><h1>Arbre de recherche</h1><div class="g" id="voies" aria-label="Plans tout faits"></div><button id="vider">Plan vide</button></header>
 <div id="cadre"><div id="arbre"><svg aria-hidden="true"></svg></div></div>
 <aside id="fiche" aria-live="polite"></aside>
 <section id="plan"><div id="frise"></div><input type="range" id="t" min="0" max="50" step=".5" value="15" aria-label="Minute de la partie"><div id="etat"><p></p><div id="armee"></div></div></section>

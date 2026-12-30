@@ -57,7 +57,7 @@ const X = V(1, 0, 0), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P2 = V();
 // --- Coup de lance : -1 = bras ramené derrière, 1 = lance jetée en avant. Le cheval et le buste suivent, une traînée marque la pointe.
 export const LANCE = { touche: .46, duree: 1.3 };
 const doux = x => x * x * (3 - 2 * x), COUP = [[0, 0], [.34, -1], [.46, 1], [.66, 1], [1.15, 0]];
-function coupLance(t) { for (let i = 1; i < COUP.length; i++) if (t < COUP[i][0]) { const [a, x] = COUP[i - 1], [b, y] = COUP[i]; return x + (y - x) * doux((t - a) / (b - a)); } return 0; }
+function coupLance(t) { if (t <= 0) return 0; for (let i = 1; i < COUP.length; i++) if (t < COUP[i][0]) { const [a, x] = COUP[i - 1], [b, y] = COUP[i]; return x + (y - x) * doux((t - a) / (b - a)); } return 0; }
 const gTr = new T.CylinderGeometry(.03, .17, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -.5);
 
 // --- Cavaliers
