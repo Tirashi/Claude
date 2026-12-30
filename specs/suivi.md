@@ -587,3 +587,17 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 ## 28/12 — La taverne : maquette des menus
 - 29/12, « pas très fun comme ça » : [maquette à la première personne](https://claude.ai/artifact/8GNxYDgVvom9U9AAtkbdW4), une soirée seul, gestes à la main ([détail](taverne.md)).
 - Trois directions pour les menus et les réserves restantes ([maquette](https://claude.ai/artifact/43r4qe65eDqfsCcr3spXqk)) : A « garde-manger » choisie et programmée (v244, [détail](taverne.md)).
+
+## 28/12 — Les trois âges : vitrine des modèles
+- Idée de RTS façon *Age of Empires* ramenée à trois âges ; inventaire 3D par âge et critique ([cdc](ages.md)). Leçon : Ultimate Fantasy RTS, déjà dans une maquette de 2026-10, contient deux âges complets ; fouiller aussi les anciennes maquettes.
+
+## 29/12 — Les trois âges : essai de cavalerie
+- Cheval KayKit articulé dans Blender et quatre cavaliers ([maquette](https://claude.ai/artifact/KZNTBHNWcw5tVSATAuHLfM), [détail](ages.md)). Leçon : un modèle d'un bloc s'articule bien par script si on le coupe d'abord aux genoux et aux épaules.
+
+## 29/12 — Les trois âges : tours, remparts et classes
+- Classes et règles de hauteur validées, puis [maquette jouable](https://claude.ai/artifact/XAMbnqoDo2tv3MtL5TLyXX) ([détail](ages.md)). Leçon : **faire jouer l'ordinateur tout seul** avant de montrer un combat ; monter au rempart coûtait plus de soldats que de rester en bas, invisible sur les captures.
+- Retour : ça plaît, petits bataillons voulus, coups de lance invisibles. Coup de lance refait, puis [arbre de recherche sans âges](https://claude.ai/artifact/TqJrR5n51oRvTygT6qfE16) ([détail](ages.md)). Leçon : une animation d'arme se juge en film (six images de la même attaque), pas sur une pose.
+
+## 30/12 — Les trois âges : ressources et galipette
+- Coups de pouce retirés de l'arbre, bataillons en suspens, ressources et construction proposées ([détail](ages.md)). Galipette du chevalier corrigée. Leçon : une courbe d'animation doit être bornée des deux côtés, un temps de départ peut être négatif.
+- [Maquette du village](https://claude.ai/artifact/M4o6FzBfvmrixS8GJCBiZY) ([détail](ages.md)) ; recherche payée en ressources. Leçon : **mesurer un bonus par paysan, ouvrier compris** ; la scierie semblait rapporter plus et ne rapportait rien.

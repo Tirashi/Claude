@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Essai de cavalerie</title>
+<meta name="claude:search" content="Essai de cavalerie en 3D pour un jeu de stratégie : quatre cavaliers de style figurine (éclaireur, chevalier, archer monté, dragon) à côté de fantassins. On change l'allure, l'attaque, la couleur du camp et la vue, jusqu'à un escadron de 40 cavaliers avec mesure de fluidité.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#24402f;color:#f4f1e4;font:16px/1.5 Outfit,system-ui,sans-serif;color-scheme:dark}
+#scene{position:relative;height:min(78vh,820px);min-height:430px;background:#b9dcea;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#titre{position:absolute;left:20px;top:14px;color:#1d3326;pointer-events:none}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:700}#titre p{margin:4px 0 0;font-weight:500}
+#noms span{position:absolute;left:0;top:0;background:#1d3326d9;color:#fff;padding:2px 9px;border-radius:9px;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none}
+#att,#ips{position:absolute;right:14px;top:14px;background:#1d3326e6;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px}#ips:empty{display:none}
+nav{display:flex;flex-wrap:wrap;gap:10px 26px;padding:14px 20px;background:#1a3024}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}legend{float:left;padding:0 6px 0 0;font-weight:600;color:#c9dcc4}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#34553f;color:#fff;cursor:pointer}
+button:hover{background:#40684d}button[aria-pressed=true]{background:#f2c14e;color:#22301f}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{max-width:1180px;margin:auto;padding:26px 20px 50px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 44px}
+h2{font-size:23px;margin:0 0 6px}ul{padding-left:20px;margin:0 0 18px}li{margin:5px 0}
+@media(max-width:600px){#scene{height:62vh}nav{padding:12px}button{padding:0 11px}#titre p{display:none}}
+</style></head><body>
+<div id="scene"><canvas id="c" aria-label="Cavaliers en 3D"></canvas><div id="noms"></div><div id="titre"><h1>Essai de cavalerie</h1><p>Glisse pour tourner, molette ou deux doigts pour zoomer</p></div><div id="att" role="status">Chargement…</div><div id="ips" hidden></div></div>
+<nav><fieldset id="gestes"><legend>Geste</legend></fieldset><fieldset id="vues"><legend>Vue</legend></fieldset><fieldset id="camps"><legend>Camp</legend></fieldset></nav>
+<main><section><h2>D’où ça vient</h2><ul><li>Le cheval est celui du Medieval Hexagon Pack de KayKit. À l’origine, c’est un bloc sans yeux ni articulations.</li><li>Retouché dans Blender : tête élargie, jambes allongées, yeux, oreilles, crinière, sabots, selle, bride et étriers.</li><li>Une seule monture articulée, trois équipements : léger, guerre, caparaçon.</li><li>Les cavaliers sont les personnages KayKit, avec une pose de selle et des jambes à peine allongées.</li></ul></section>
+<section><h2>À regarder</h2><ul><li>Le cheval va-t-il bien avec les fantassins ?</li><li>Reconnaît-on chaque cavalier d’assez loin, en vue « Escadron » ?</li><li>Le galop et la charge à la lance donnent-ils envie ?</li><li>Le nombre d’images par seconde s’affiche en vue « Escadron » : 40 cavaliers animés.</li></ul></section></main>
+<script type="module" src="cavalerie.js"></script></body></html>

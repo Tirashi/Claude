@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Arbre de recherche</title>
+<meta name="claude:search" content="Arbre de recherche d'un jeu de stratégie médiéval, façon Civilization et sans âges : 30 découvertes en six colonnes, illustrées par les soldats et bâtiments du jeu. On compose son plan, on déplace une frise du temps et on voit l'armée disponible à chaque minute.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#1a3024;color:#f4f1e4;font:16px/1.4 Outfit,system-ui,sans-serif;color-scheme:dark;min-height:100vh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 300px;grid-template-areas:"h h" "a f" "p p"}
+@media(min-width:900px){body{height:100vh;overflow:hidden}}
+header{grid-area:h;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 14px}h1{font-size:21px;margin:0}
+.g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-weight:500;min-height:42px;padding:0 14px;border:0;border-radius:10px;background:#34553f;color:#fff;cursor:pointer}button:hover{background:#40684d}button[aria-pressed=true]{background:#f2c14e;color:#22301f}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#cadre{grid-area:a;overflow:auto;background:#e6dcbd}
+#arbre{position:relative;width:972px;height:594px;margin:10px auto}#arbre svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#a89b74;stroke-width:2}
+#arbre svg .o{stroke:#22301f;stroke-width:4}
+.c{position:absolute;width:146px;height:56px;min-height:0;padding:0;display:flex;align-items:stretch;text-align:left;background:#fffaf0;color:#22301f;border-radius:10px;overflow:hidden;box-shadow:0 2px 0 #b8ab84}
+.c:hover{background:#fff}.c[aria-pressed=true]{background:#fff;color:#22301f;outline:4px solid #22301f;outline-offset:0}
+.c i{flex:0 0 46px;background:var(--b)}.c i img{width:46px;height:56px;object-fit:contain;display:block}
+.c span{padding:0 2px 0 7px;align-self:center;line-height:1.15;font-size:14px;font-weight:600}.c small{display:block;font-weight:400;font-size:13px;margin-top:2px;color:#5b5a48}
+.c.loin{background:#d8cda9;box-shadow:none}.c.loin i{filter:saturate(.35);opacity:.65}.c.loin span{color:#55523c}
+.c.su{background:#f2c14e;box-shadow:0 2px 0 #b98a1e}.c.su small{color:#4a3a0c}
+#fiche{grid-area:f;overflow:auto;background:#22402f;padding:14px 18px}#fiche h2{margin:0;font-size:25px;line-height:1.1}#fiche h3{margin:14px 0 4px;font-size:15px;color:#cfe0c8;font-weight:500}#fiche p{margin:6px 0}
+#fiche ul{list-style:none;margin:0;padding:0}#fiche li{display:flex;gap:12px;align-items:center;margin:6px 0}#fiche li img{width:64px;height:64px;object-fit:contain;background:#e6dcbd;border-radius:10px;flex:none}#fiche li small{display:block;font-size:13px;color:#cfe0c8}
+#fiche .aj{width:100%;background:#f2c14e;color:#22301f;font-weight:600;margin-top:14px}
+#plan{grid-area:p;padding:10px 14px 12px}
+#frise{position:relative;height:40px;background:#11231a;border-radius:8px;overflow:hidden}#frise button{position:absolute;top:0;bottom:0;min-height:0;padding:0 5px;border-radius:0;border-right:2px solid #11231a;background:var(--b);font-size:13px;text-align:left;white-space:nowrap;overflow:hidden}#frise button.av{opacity:.45}#frise hr{position:absolute;top:0;bottom:0;width:4px;margin:0;border:0;background:#fff;transform:translateX(-2px);pointer-events:none}
+#t{width:100%;height:28px;margin:2px 0;accent-color:#f2c14e;display:block}
+#etat{display:flex;gap:14px;align-items:center}#etat p{margin:0;flex:0 0 235px}#etat b{display:block;font-size:19px}.px{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:600;font-size:17px}.px span{display:flex;align-items:center;gap:5px}.px img{width:30px;height:30px;object-fit:contain}#cout{flex:none}#cout small{display:block;font-size:14px;color:#cfe0c8}#armee{display:flex;gap:6px;overflow-x:auto}#armee img{width:52px;height:52px;object-fit:contain;background:#e6dcbd;border-radius:9px;flex:none}
+@media(max-width:899px){body{grid-template:none;display:block}h1{width:100%}#arbre{margin:10px}#etat{display:block}#etat p,#cout{margin-bottom:8px}#armee{flex-wrap:wrap}}
+</style></head><body>
+<header><h1>Arbre de recherche</h1><div class="g" id="voies" aria-label="Plans tout faits"></div><button id="vider">Plan vide</button></header>
+<div id="cadre"><div id="arbre"><svg aria-hidden="true"></svg></div></div>
+<aside id="fiche" aria-live="polite"></aside>
+<section id="plan"><div id="frise"></div><input type="range" id="t" min="0" max="50" step=".5" value="15" aria-label="Minute de la partie"><div id="etat"><p></p><div id="cout"></div><div id="armee"></div></div></section>
+<script type="module" src="recherche.js"></script></body></html>

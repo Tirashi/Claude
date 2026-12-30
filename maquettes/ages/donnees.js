@@ -1,0 +1,38 @@
+// Ce que contient chaque âge. Une ligne : [nom, source, modèle ou unité, échelle, état, remarque]
+// Sources : q = Quaternius, k = KayKit, p = Pirate Kit, c = Castle Kit, w = Watercraft Kit (Kenney), u = unité composée.
+// États : 2 = prêt, 1 = à retoucher ou mal placé dans l'histoire, 0 = manque (pas de modèle).
+const Q = (n, m, r) => [n, 'q', m, 1, 2, r], K = (n, m, r, e = 2) => [n, 'k', m, 1, e, r];
+const deux = (n, m, r) => [Q(n + ' 1', m + '_Level1', r), Q(n + ' 3', m + '_Level3', r)];
+const quat = a => [...deux('Forum', 'TownCenter_' + a), ...deux('Maison', 'Houses_' + a + '_1'), Q('Maison longue', 'Houses_' + a + '_2_Level3'), ...deux('Caserne', 'Barracks_' + a), ...deux('Archerie', 'Archery_' + a), Q('Marché', 'Market_' + a + '_Level3'), Q('Entrepôt', a === 'FirstAge' ? 'Storage_FirstAge_Leve3' : 'Storage_SecondAge_Level3'), Q('Ferme', `Farm_${a}_Level3+Farm_${a}_Level3_Wheat`), Q('Moulin', 'Windmill_' + a), Q('Port', 'Port_' + a + '_Level3'), Q('Temple', 'Temple_' + a + '_Level3'), Q('Merveille', 'Wonder_' + a + '_Level3')];
+const murs = a => [Q('Mur', 'Wall_' + a), Q('Mur à tours', 'WallTowers_' + a), Q('Porte', 'WallTowers_DoorClosed_' + a), Q('Tour de guet 1', 'WatchTower_' + a + '_Level1'), Q('Tour de guet 3', 'WatchTower_' + a + '_Level3'), Q('Maison forte', 'TowerHouse_' + a)];
+// Unités : personnage, main droite, main gauche, geste, options
+export const UNITES = {
+  paysan: ['Farmer_A', 'pitchfork', 0, 'Digging'], paysanne: ['Farmer_B', 0, 0, 'Walking_A'], hache: ['Barbarian', 'axe_1handed', 'shield_round_barbarian', 'Melee_1H_Attack_Chop'], furie: ['Barbarian', 'axe_2handed', 0, 'Melee_2H_Attack_Chop'],
+  archer: ['Ranger', 0, 'bow_withString', 'Ranged_Bow_Draw'], lancier: ['Rogue', 'spear_A', 0, 'Melee_2H_Attack_Stab'], eclaireur: ['Rogue_Hooded', 'dagger', 0, 'Running_A'], druide: ['Druid', 'druid_staff', 0, 'Ranged_Magic_Raise'],
+  epee: ['Knight', 'sword_1handed', 'shield_badge_color', 'Melee_1H_Attack_Slice_Diagonal'], hallebarde: ['Knight', 'halberd', 0, 'Melee_2H_Attack_Stab'], paladin: ['Paladin_with_Helmet', 'paladin_hammer', 'paladin_shield', 'Melee_1H_Attack_Chop'],
+  arbalete: ['Rogue_Hooded', 'crossbow_2handed', 0, 'Ranged_2H_Shoot'], moine: ['Cleric', 'Cleric_Mace', 0, 'Ranged_Magic_Raise'], cavalier: ['Knight', 'spear_A', 'shield_badge_color', 'Sit_Chair_Idle', { cheval: 1 }],
+  fusilier: ['ToySoldier', 'ToySoldier_Rifle', 0, 'Ranged_2H_Shoot'], fusilierBleu: ['ToySoldier', 'ToySoldier_Rifle', 0, 'Ranged_2H_Aiming', { teinte: 215 }], fusilierVert: ['ToySoldier', 'ToySoldier_Rifle', 0, 'Ranged_2H_Aiming', { teinte: 130 }],
+  clairon: ['ToySoldier', 'ToySoldier_Trumpet', 0, 'Waving'], milicien: ['Farmer_A', 'ToySoldier_Rifle', 0, 'Ranged_2H_Shoot'], mousquetaire: ['Ranger', 'ToySoldier_Rifle', 0, 'Ranged_2H_Aiming'],
+  dragon: ['ToySoldier', 'ToySoldier_Rifle', 0, 'Sit_Chair_Idle', { cheval: 1 }], sapeur: ['Engineer', 'engineer_Wrench', 0, 'Melee_1H_Attack_Chop'], tireur: ['Marksman', 'Marksman_Rifle', 0, 'Ranged_2H_Aiming'] };
+const U = (n, m, e, r) => [n, 'u', m, 1, e, r], non = (n, r) => [n, '', '', 1, 0, r];
+export const AGES = [
+  { id: 'bois', nom: 'Le Bois', familles: [
+    ['Bâtiments', [...quat('FirstAge'), K('Hutte', 'building_tent_blue'), K('Scierie', 'building_lumbermill_blue')]],
+    ['Défenses', [...murs('FirstAge'), K('Palissade', 'fence_wood_straight'), K('Porte de palissade', 'fence_wood_straight_gate'), K('Mirador', 'building_watchtower_blue')]],
+    ['Armée', [U('Paysan', 'paysan', 2), U('Paysanne', 'paysanne', 2), U('Guerrier', 'hache', 2), U('Furie', 'furie', 2), U('Archer', 'archer', 2), U('Lancier', 'lancier', 2), U('Éclaireur', 'eclaireur', 2), U('Druide', 'druide', 2)]],
+    ['Engins', [['Bélier', 'c', 'siege-ram', .45, 2], K('Chariot', 'cart_blue_accent')]],
+    ['Bateaux', [['Barque', 'p', 'boat-row-small', .22, 2], ['Grande barque', 'p', 'boat-row-large', .22, 2], ['Voile de pêche', 'w', 'boat-sail-a', .3, 1, 'Voilier de plaisance : voile à refaire'], non('Navire de guerre', 'Ni drakkar ni galère')]] ] },
+  { id: 'chateaux', nom: 'Les Châteaux', familles: [
+    ['Bâtiments', [...quat('SecondAge'), K('Archerie KayKit', 'building_archeryrange_blue'), K('Écuries', 'building_stables_blue')]],
+    ['Défenses', [...murs('SecondAge'), ['Mur Kenney', 'c', 'wall', .75, 1, 'Pierre orange : à repeindre'], ['Porte Kenney', 'c', 'wall-narrow-gate', .75, 1, 'Pierre orange : à repeindre'], ['Tour carrée', 'c', 'tower-square', .75, 1, 'Pierre orange : à repeindre'], ['Tour à toit', 'c', 'tower-slant-roof', .75, 1, 'Pierre orange : à repeindre'], K('Tour à catapulte', 'building_tower_catapult_blue')]],
+    ['Armée', [U('Homme d’armes', 'epee', 2), U('Hallebardier', 'hallebarde', 2), U('Paladin', 'paladin', 2), U('Arbalétrier', 'arbalete', 2), U('Archer', 'archer', 2), U('Moine', 'moine', 2), non('Chevalier monté', 'Fait depuis : essai de cavalerie')]],
+    ['Engins', [K('Catapulte', 'catapult_blue_accent'), ['Trébuchet', 'c', 'siege-trebuchet', .45, 2], ['Tour de siège', 'c', 'siege-tower', .5, 2], ['Baliste', 'c', 'siege-ballista', .45, 2], K('Chariot marchand', 'cart_merchant_blue_accent')]],
+    ['Bateaux', [K('Nef', 'ship_blue_accent'), non('Transport de troupes', 'La nef devra servir à tout')]] ] },
+  { id: 'poudre', nom: 'La Poudre', familles: [
+    ['Bâtiments', [K('Château', 'building_castle_blue'), K('Hôtel de ville', 'building_townhall_blue'), K('Caserne', 'building_barracks_blue'), K('Église', 'building_church_blue'), K('Maison A', 'building_home_A_blue'), K('Maison B', 'building_home_B_blue'), K('Taverne', 'building_tavern_blue'), K('Marché', 'building_market_blue'), K('Forge', 'building_blacksmith_blue'), K('Atelier', 'building_workshop_blue'), K('Chantier naval', 'building_shipyard_blue'), K('Moulin à vent', 'building_windmill_blue'), K('Moulin à eau', 'building_watermill_blue'), K('Mine', 'building_mine_blue'), K('Chantier', 'building_stage_C'), K('Ruine', 'building_destroyed'),
+      K('Immeuble A', 'building_A', 'Années 1900 : trop moderne', 1), K('Immeuble G', 'building_G', 'Années 1900 : trop moderne', 1)]],
+    ['Défenses', [K('Rempart', 'wall_straight'), K('Porte', 'wall_straight_gate'), K('Tour ronde', 'building_tower_A_blue'), K('Tour à toit', 'building_tower_B_blue'), K('Tour à canon', 'building_tower_cannon_blue'), ['Mur de fort', 'p', 'castle-wall', .25, 1, 'Pierre mauve : à repeindre'], ['Porte de fort', 'p', 'castle-gate', .25, 1, 'Pierre mauve : à repeindre'], ['Tour de fort', 'p', 'tower-complete-small', .25, 1, 'Pierre mauve : à repeindre'], ['Grande tour', 'p', 'tower-complete-large', .25, 1, 'Pierre mauve : à repeindre']]],
+    ['Armée', [U('Fusilier', 'fusilier', 2), U('Fusilier bleu', 'fusilierBleu', 2, 'Même modèle, texture teintée'), U('Fusilier vert', 'fusilierVert', 2, 'Même modèle, texture teintée'), U('Clairon', 'clairon', 2), U('Milicien', 'milicien', 1, 'Paysan avec le fusil du soldat'), U('Tirailleur', 'mousquetaire', 1, 'Archère avec le fusil du soldat'), non('Dragon', 'Fait depuis : essai de cavalerie'), U('Sapeur', 'sapeur', 1, 'Tenue moderne'), U('Tireur camouflé', 'tireur', 1, 'XXe siècle : hors époque')]],
+    ['Engins', [K('Canon de siège', 'cannon_blue_accent'), ['Canon de fort', 'p', 'cannon-mobile', .3, 2], ['Canon de marine', 'p', 'cannon', .3, 2], non('Mortier', 'À faire'), non('Attelage', 'Le canon n’a pas de chevaux')]],
+    ['Bateaux', [['Sloop', 'p', 'ship-small', .28, 2], ['Brick', 'p', 'ship-medium', .28, 2], ['Frégate', 'p', 'ship-large', .28, 2], ['Pirate', 'p', 'ship-pirate-large', .28, 2]]] ] } ];
+export const PACKS = { q: 'Quaternius', k: 'KayKit', p: 'Kenney Pirate', c: 'Kenney Castle', w: 'Kenney Watercraft', u: 'KayKit' };
