@@ -10,19 +10,29 @@ RTS pour PC façon *Age of Empires*, idée de l'utilisateur du 28/12. Demande de
 - 29/12, demande de l'utilisateur : **les unités montent dans les tours et sur les remparts, sauf les chevaux** ; les combattants à distance y gagnent un **bonus de portée**.
 - 29/12, essai des remparts : « ça me plaît bien », aucune latence sur le Pixel 9a. **Le joueur commande des petits bataillons**, façon *La Bataille pour la Terre du Milieu 2*. L'arbre de recherche sans âges est à préparer.
 
-- 30/12 : **pas de coups de pouce** dans la recherche. **Bataillons : plus sûr**, à décider plus tard. Ressources à réfléchir : bois, nourriture, or et pierre envisagés.
+- 30/12 : **pas de coups de pouce** dans la recherche. **Bataillons : plus sûr**, à décider plus tard. 
+- 30/12 : **quatre ressources** (bois, nourriture, pierre, or), **recherche payée avec elles**, **transformations facultatives** : validé. Inspiration de l'utilisateur : *Stronghold Crusader*, qui mêle chaînes de production et combat.
 
 ## Bataillons (en suspens depuis le 30/12)
 Idée du 29/12 (8 soldats à pied, 4 cavaliers, 1 engin). Autre voie proposée : soldats formés un par un, groupes au clavier qui gardent leur formation, améliorations valables pour toute l'armée. À trancher en essayant.
 
-## Ressources et construction (30/12, propositions à valider)
+## Ressources et construction (30/12, validé)
 - **Quatre ressources** : bois, nourriture, or, pierre. Le fer reste en réserve (modèles prêts), à ajouter seulement si l'armée manque de choix.
 - **Recherche payée avec ces ressources**, sans « savoir » : elle entre en concurrence avec l'armée. Une à la fois ; bibliothèque et université la rendent plus rapide.
 - **Deux dépôts** : grenier (nourriture) et entrepôt (bois, pierre, or). Le compte en haut de l'écran est commun.
 - **Les tas se voient** : vide, petit, moyen, grand, selon la réserve. Un dépôt détruit fait perdre une partie de la réserve : c'est ce qui manque pour que rester derrière ses murs ne suffise pas.
-- **Chaîne courte et facultative** : on dépose du brut, utilisable tout de suite ; un bâtiment de transformation proche en tire davantage (scierie : rondins → planches ; moulin : blé → farine). Pas de blé → farine → pain ni de lingots obligatoires : trop de gestion pour une partie de 35 à 40 min avec combats.
+- **Chaîne courte et facultative** : on dépose du brut, utilisable tout de suite ; un bâtiment de transformation proche en tire davantage (scierie : rondins → planches ; moulin : blé → farine). La boulangerie (farine → pain) est venue avec l'inspiration de *Stronghold*. Rien d'obligatoire : trop de gestion pour une partie de 35 à 40 min avec combats.
 - **Bâtiments construits dans le temps** par les paysans, plus vite à plusieurs, en quatre étapes visibles ; attaquables pendant le chantier. Ordres de grandeur : maison 15 s, caserne 30 s, tour 40 s, pan de mur 10 s.
 - **Modèles vérifiés** (bundle KayKit) : rondins, planches, blé, farine, tas de nourriture, pépites et lingots d'or et de fer, blocs de pierre, chaque tas en trois tailles ; chantier `building_stage_A` à `C`, échafaudage, ruine, chariot, brouette. Gestes `Chopping`, `Pickaxing`, `Digging`, `Sawing`, `Hammering`, `PickUp`, `Holding_A` à `C`. Manquent : le pain, le grenier et l'entrepôt (à assembler), un animal à élever autre que le cheval n'a pas été cherché.
+
+### Maquette du village (30/12, à juger)
+[Village](https://claude.ai/artifact/M4o6FzBfvmrixS8GJCBiZY) (`maquettes/ages/village.html`, privé ; slug `a27e68ac-f7bb-4ed4-b949-98ab94eb0943`) : huit paysans, forêt, rochers, or, baies ; on règle combien de paysans vont à chaque ressource (− / +), le reste est automatique. Dix bâtiments, bouton « Village avancé » pour tout voir tout de suite, ×3.
+- **Trajets à la *Stronghold*** : charge portée visible (rondin, gerbe, sac, panier de pain, pierre, pépite), charges en attente devant l'atelier, tas de l'entrepôt et du grenier en trois tailles, un tas plein = 150.
+- **Chaînes** : rondin 10 → planches 15 ; blé 10 → farine 15 → pain 22. Un paysan libre devient ouvrier de l'atelier ; la charge va à l'atelier s'il est proche et a de la place, sinon tout droit au dépôt.
+- **Rendement par paysan et par minute, ouvriers compris** (`outils/ages/village-bilan.cjs`) : blé 47, avec moulin 54, avec boulangerie 61 ; bois 48, avec scierie 59. Au premier réglage l'atelier ne rapportait rien : son ouvrier livrait une charge à la fois. Il travaille maintenant par lots de trois.
+- **Chantiers** : prix payé d'avance et rendu si on abandonne, deux paysans au moins, trois étapes et échafaudage.
+- **Fichiers** : `village-donnees.js` (prix, durées, rendements), `village.js`, `paysan.js` ; `outils/ages/village.py` (modèles), `village-capture.cjs`, `village-bilan.cjs`, `village-artefact.py`. Pioche, scie, pain, entrepôt, grenier, champ de blé et buissons sont faits maison.
+- **Pas encore là** : combats, pillage des dépôts, recherche. Contournement des obstacles simple (à refaire avec les remparts).
 
 ## Tours et remparts (29/12)
 Mesuré sur les modèles (un soldat fait 0,39 de haut à la même échelle) :
@@ -50,9 +60,9 @@ Règles **validées** le 29/12 (« on peaufinera plus tard ») : portée +25 % s
 
 ## Recherche sans âges (29/12, proposition à juger)
 `maquettes/ages/recherche.html`, [artefact](https://claude.ai/artifact/TqJrR5n51oRvTygT6qfE16). On compose un plan, on déplace la minute de la partie, on voit l'armée disponible.
-- **30 découvertes** en six colonnes de prix (60, 120, 210, 340, 540, 780 de savoir), sept branches. Pas d'âge : une découverte demande une ou deux autres découvertes, souvent d'une autre branche. Les 18 unités absentes au départ y sont toutes ; paysan, lanceur de cailloux et guerrier sont là dès le début.
-- **Savoir** (à remplacer si la recherche se paie en ressources) : 60 par minute au Forum, +30 avec la bibliothèque (Écriture), +40 avec l'Université. Une recherche à la fois.
-- **Durées calculées** : tout l'arbre 65 min ; plan Cavalerie jusqu'aux dragons 40 ; Assaut 38 ; Poudre jusqu'aux canons 31 ; Forteresse 27 ; Croisade 22. Une partie de 35 à 40 min couvre donc la moitié de l'arbre : il faut choisir.
+- **30 découvertes** en six colonnes de prix (60, 120, 210, 340, 540, 780 ressources en tout), sept branches. Pas d'âge : une découverte demande une ou deux autres découvertes, souvent d'une autre branche. Les 18 unités absentes au départ y sont toutes ; paysan, lanceur de cailloux et guerrier sont là dès le début.
+- **Prix en ressources** (30/12) : chaque branche paie avec les siennes (cavalerie : nourriture et or ; remparts : pierre et bois ; tir : bois et or ; siège : bois, pierre et or) ; la première colonne ne demande que du bois et de la nourriture. La page donne le coût du plan entier.
+- **Durées** : 1 à 6,5 min selon la colonne, une recherche à la fois, +50 % de vitesse avec la bibliothèque et autant avec l'université. Durées réduites, car le prix ralentit déjà. Sans jamais attendre les ressources : tout l'arbre 50 min ; Assaut 27 ; Cavalerie jusqu'aux dragons 26 ; Poudre 21 ; Forteresse 19 ; Croisade 16. À régler avec l'économie réelle.
 - **Fichiers** : `recherche-donnees.js` (l'arbre, sans écran, réutilisable par le jeu et un simulateur), `recherche.js`, vignettes rendues depuis les modèles (`outils/ages/recherche-images.cjs`), `recherche-capture.cjs`, `recherche-artefact.py`.
 - **Modèles provisoires** : bibliothèque (maison KayKit), université (temple Quaternius, autre style), à refaire.
 

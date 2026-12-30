@@ -26,11 +26,11 @@ button{font:inherit;font-weight:500;min-height:42px;padding:0 14px;border:0;bord
 #plan{grid-area:p;padding:10px 14px 12px}
 #frise{position:relative;height:40px;background:#11231a;border-radius:8px;overflow:hidden}#frise button{position:absolute;top:0;bottom:0;min-height:0;padding:0 5px;border-radius:0;border-right:2px solid #11231a;background:var(--b);font-size:13px;text-align:left;white-space:nowrap;overflow:hidden}#frise button.av{opacity:.45}#frise hr{position:absolute;top:0;bottom:0;width:4px;margin:0;border:0;background:#fff;transform:translateX(-2px);pointer-events:none}
 #t{width:100%;height:28px;margin:2px 0;accent-color:#f2c14e;display:block}
-#etat{display:flex;gap:14px;align-items:center}#etat p{margin:0;flex:0 0 235px}#etat b{display:block;font-size:19px}#armee{display:flex;gap:6px;overflow-x:auto}#armee img{width:52px;height:52px;object-fit:contain;background:#e6dcbd;border-radius:9px;flex:none}
-@media(max-width:899px){body{grid-template:none;display:block}h1{width:100%}#arbre{margin:10px}#etat{display:block}#etat p{margin-bottom:6px}#armee{flex-wrap:wrap}}
+#etat{display:flex;gap:14px;align-items:center}#etat p{margin:0;flex:0 0 235px}#etat b{display:block;font-size:19px}.px{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:600;font-size:17px}.px span{display:flex;align-items:center;gap:5px}.px img{width:30px;height:30px;object-fit:contain}#cout{flex:none}#cout small{display:block;font-size:14px;color:#cfe0c8}#armee{display:flex;gap:6px;overflow-x:auto}#armee img{width:52px;height:52px;object-fit:contain;background:#e6dcbd;border-radius:9px;flex:none}
+@media(max-width:899px){body{grid-template:none;display:block}h1{width:100%}#arbre{margin:10px}#etat{display:block}#etat p,#cout{margin-bottom:8px}#armee{flex-wrap:wrap}}
 </style></head><body>
 <header><h1>Arbre de recherche</h1><div class="g" id="voies" aria-label="Plans tout faits"></div><button id="vider">Plan vide</button></header>
 <div id="cadre"><div id="arbre"><svg aria-hidden="true"></svg></div></div>
 <aside id="fiche" aria-live="polite"></aside>
-<section id="plan"><div id="frise"></div><input type="range" id="t" min="0" max="50" step=".5" value="15" aria-label="Minute de la partie"><div id="etat"><p></p><div id="armee"></div></div></section>
+<section id="plan"><div id="frise"></div><input type="range" id="t" min="0" max="50" step=".5" value="15" aria-label="Minute de la partie"><div id="etat"><p></p><div id="cout"></div><div id="armee"></div></div></section>
 <script type="module" src="recherche.js"></script></body></html>

@@ -593,3 +593,4 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 
 ## 30/12 — Les trois âges : ressources et galipette
 - Coups de pouce retirés de l'arbre, bataillons en suspens, ressources et construction proposées ([détail](ages.md)). Galipette du chevalier corrigée. Leçon : une courbe d'animation doit être bornée des deux côtés, un temps de départ peut être négatif.
+- [Maquette du village](https://claude.ai/artifact/M4o6FzBfvmrixS8GJCBiZY) ([détail](ages.md)) ; recherche payée en ressources. Leçon : **mesurer un bonus par paysan, ouvrier compris** ; la scierie semblait rapporter plus et ne rapportait rien.

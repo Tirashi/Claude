@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Le village</title>
+<meta name="claude:search" content="Maquette jouable en 3D d'un village médiéval pour un jeu de stratégie : des paysans coupent, piochent, moissonnent et portent leurs charges, les réserves s'empilent au sol, les bâtiments montent par étapes, et la scierie, le moulin et la boulangerie améliorent le rendement. Inspiré de Stronghold et d'Age of Empires.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:#1a3024;color:#f4f1e4;font:16px/1.35 Outfit,system-ui,sans-serif;color-scheme:dark;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+button{font:inherit;font-weight:500;min-height:42px;padding:0 13px;border:0;border-radius:10px;background:#34553f;color:#fff;cursor:pointer}button:hover:not(:disabled){background:#40684d}button[aria-pressed=true]{background:#f2c14e;color:#22301f}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#haut{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px;align-items:center}.g{display:flex;gap:6px;flex-wrap:wrap}#temps{position:absolute;left:12px;bottom:12px}
+.res{display:flex;align-items:center;gap:8px;background:#e9dfc3;color:#22301f;border-radius:12px;padding:3px 5px 3px 4px;height:52px}.res img{width:44px;height:44px;object-fit:contain}.res b{font-size:20px;line-height:1;min-width:44px;display:block}.res small{font-size:13px;display:block;line-height:1.2}
+.res button{min-height:40px;width:38px;padding:0;font-size:22px;line-height:1;font-weight:600}.res output{min-width:20px;text-align:center;font-weight:700;font-size:18px}
+#scene{position:relative;flex:1;min-height:0;overflow:hidden;background:#b9dcea}canvas{display:block;width:100%;height:100%;touch-action:none}
+#buts{position:absolute;left:12px;top:12px;background:#1d3326eb;border-radius:12px;padding:10px 14px;max-width:290px;pointer-events:none}#buts b{font-size:17px}#buts p{margin:3px 0 0;font-size:15px}
+#mot{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#f2c14e;color:#22301f;font-weight:600;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:80%}#mot.on{opacity:1}
+#fiche{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));background:#1d3326f2;border-radius:14px;padding:14px 16px}#fiche h2{margin:0 0 4px;font-size:22px;line-height:1.1}#fiche p{margin:4px 0}#fiche button{width:100%;margin-top:10px}#fiche .o{background:#f2c14e;color:#22301f;font-weight:600}
+#gains span{position:absolute;left:0;top:0;font-weight:700;font-size:18px;color:#fff;text-shadow:0 1px 3px #14251b,0 0 2px #14251b;pointer-events:none;white-space:nowrap}
+#jauges i{position:absolute;left:-27px;top:0;width:54px;height:9px;border-radius:5px;background:#14251bcc;overflow:hidden;pointer-events:none}#jauges i::after{content:"";display:block;height:100%;width:calc(var(--p)*100%);background:#f2c14e}
+#poser{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}#poser .o{background:#f2c14e;color:#22301f;font-weight:600}
+#menu{display:flex;gap:7px;padding:8px 12px 10px;overflow-x:auto}#menu button{flex:1 0 128px;max-width:150px;height:104px;padding:5px;display:grid;grid-template-rows:52px auto auto;justify-items:center;align-items:center;line-height:1.1;background:#e9dfc3;color:#22301f}#menu button:hover:not(:disabled){background:#fbf3dc}#menu button[aria-pressed=true]{background:#f2c14e}#menu .v{height:52px}#menu small{display:flex;gap:4px;font-size:14px;font-weight:600}#menu small span{display:flex;align-items:center;gap:2px}#menu small img{width:18px;height:18px;object-fit:contain}#menu .non{color:#b3341f}
+@media(max-width:760px){#haut{gap:6px;padding:6px 8px}.res{height:46px;gap:4px;border-radius:10px}.res img{width:30px;height:30px}.res b{font-size:17px;min-width:32px}.res button{width:32px}.res small{display:none}#temps button{padding:0 9px;font-size:14px;min-height:40px}#poser{bottom:62px}#buts{padding:7px 11px;max-width:230px}#buts b{font-size:15px}#buts p{font-size:14px}#fiche{top:auto;bottom:10px;right:10px}}
+</style></head><body>
+<div id="haut"><div class="g" id="res"></div></div>
+<div id="scene"><canvas id="c" aria-label="Village en 3D"></canvas><div id="gains"></div><div id="jauges"></div><div id="buts"><b id="att">Chargement…</b></div><div id="fiche" hidden></div><div class="g" id="temps"></div><div id="poser" hidden></div><div id="mot" role="status"></div></div>
+<div id="menu"></div>
+<script type="module" src="village.js"></script></body></html>
