@@ -31,7 +31,7 @@ function R3D(){
   const C=h=>new T.Color(h).convertSRGBToLinear();
   const hemi=new T.HemisphereLight(0xd4e6ff,0x6a5a40,.95);scene.add(hemi);
   const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(GAL?2048:4096,GAL?2048:4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.03;sun.shadow.camera.near=10;sun.shadow.camera.far=500*ECH;scene.add(sun,sun.target);
-  const world=new T.Group();scene.add(world);if(HK&&HK.init)HK.init({T,scene,hemi,sun,ren,C});
+  const world=new T.Group();scene.add(world);LOTS.init(T,scene,world);if(HK&&HK.init)HK.init({T,scene,hemi,sun,ren,C});
   function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
   const TX={
     clad:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#d9d9d9';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle='#efefef';x.fillRect(i,0,3,h);x.fillStyle='#b0b0b0';x.fillRect(i+3,0,1,h)}for(let k=0;k<26;k++){x.fillStyle='rgba(60,50,40,.05)';x.fillRect(Math.random()*w,Math.random()*h*.5,2+Math.random()*5,h)}}),
@@ -71,7 +71,7 @@ function R3D(){
   const puffTex=canvasTex(128,128,(x,w,h)=>{for(let k=0;k<14;k++){const px=32+Math.random()*64,py=32+Math.random()*64,r=18+Math.random()*26,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}});
   const glowTex=canvasTex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)});
   const PUFFS=[];let EMIT=[];
-  for(let i=0;i<420;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xf6f8fa}));s.visible=false;scene.add(s);PUFFS.push({s,a:0})}
+  for(let i=0;i<420;i++){const s=new T.Sprite(new T.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xf6f8fa}));s.visible=false;PUFFS.push({s:LOTS.sprite(s),a:0})}
   // tache d'ombre douce posée sur l'eau sous un bateau (l'ombre portée tomberait sur le fond, sous l'eau transparente)
   const blobT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
   const blobG=new T.PlaneGeometry(3.6,1.7),blobM=new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,fog:false});
@@ -109,8 +109,8 @@ function R3D(){
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=xs[i],z=zs[j];P[k*3]=x;P[k*3+1]=hAt(x,z);P[k*3+2]=z;U[k*2]=(x-X0)/DW;U[k*2+1]=1-(z-Z0)/DH}
     for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;I.push(a,c,b,b,c,d)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g})();
-  // le sol en pièces de 64 unités, qui partagent les sommets : ce qui sort de l'écran n'est plus dessiné (275 000 triangles d'un bloc, 15/12)
-  {const tm=new T.MeshStandardMaterial({map:terrTex,roughness:.95}),P=tg.attributes.position.array,I=tg.index.array,TQ=64,Q=new Map();
+  // le sol en pièces de 160 unités (64 avant le 30/12 : une centaine de dessins), qui partagent les sommets : ce qui sort de l'écran n'est plus dessiné
+  {const tm=new T.MeshStandardMaterial({map:terrTex,roughness:.95}),P=tg.attributes.position.array,I=tg.index.array,TQ=160,Q=new Map();
     for(let t=0;t<I.length;t+=3){const a=I[t]*3,k=Math.floor(P[a]/TQ)+','+Math.floor(P[a+2]/TQ);if(!Q.has(k))Q.set(k,[]);const q=Q.get(k);q.push(I[t],I[t+1],I[t+2])}
     for(const q of Q.values()){const g=new T.BufferGeometry();for(const n in tg.attributes)g.setAttribute(n,tg.attributes[n]);g.setIndex(q);
       const bx=new T.Box3(),v=new T.Vector3();for(const i of q)bx.expandByPoint(v.fromArray(P,i*3));g.boundingBox=bx;g.boundingSphere=bx.getBoundingSphere(new T.Sphere());
@@ -137,8 +137,8 @@ function R3D(){
     x.putImageData(im,0,0);return new T.CanvasTexture(c)})();
   const foamM=new T.MeshBasicMaterial({map:foamTex,transparent:true,depthWrite:false,opacity:.85});const foam=add(new T.PlaneGeometry(DW,DH),foamM,X0+DW/2,SEA+.03,Z0+DH/2,world,false);foam.rotation.x=-Math.PI/2;
   // le quai
-  box(QX1-QX0,7*ECH+.4,1,(QX0+QX1)/2,-7*ECH,QZ-.5,M.concD);for(let x=QX0+1.5;x<QX1;x+=3){box(.4,1.4,.3,x,-1.2,QZ+.15,M.dark);cyl(.18,.45,x+1.5,0,QZ-.4,M.steelD,world,10)}
-  [QZ-1.6,QZ-.6].forEach(z=>box(QX1-QX0-1,.08,.14,(QX0+QX1)/2,.02,z,M.railL));
+  box(QX1-QX0,7*ECH+(window.AH_PORT?.05:.4),1,(QX0+QX1)/2,-7*ECH,QZ-.5,M.concD);if(!window.AH_PORT)for(let x=QX0+1.5;x<QX1;x+=3){box(.4,1.4,.3,x,-1.2,QZ+.15,M.dark);cyl(.18,.45,x+1.5,0,QZ-.4,M.steelD,world,10)}
+  if(!window.AH_PORT)[QZ-1.6,QZ-.6].forEach(z=>box(QX1-QX0-1,.08,.14,(QX0+QX1)/2,.02,z,M.railL));
 
   /* ---- arbres et rochers ---- */
   const TREES=[];
@@ -599,6 +599,21 @@ function R3D(){
      les pièces animées sont repérées en faisant tourner l'animation sur des états variés : tout ce qui bouge, change
      de matériau, d'opacité ou de visibilité reste à part */
   const PROBE=[{work:true,staff:true,cov:true,snow:0},{work:false,staff:false,cov:false,snow:1},{work:true,staff:true,cov:true,snow:.5},{work:false,staff:true,cov:true,snow:0}];
+  /* soudure des pièces mobiles (24/12) : ce qui bouge ensemble devient un seul maillage, la couleur de chaque matière passant dans les
+     sommets ; deux pièces de même forme partagent leur géométrie (elles seront instanciées). Chaque soudure n'est calculée qu'une fois :
+     le deuxième bâtiment du même type reprend les géométries du premier. */
+  const LOIN=new Set(['port','depot','tour','nid']);// navire, drones, cargos, chasseurs : ils quittent leur bâtiment, donc toujours dessinés
+  const MCOUL=LOTS.lumiere(new T.MeshStandardMaterial({name:'couleurs',vertexColors:true,roughness:.48,metalness:.14})),SOUDES=new Map(),FORMES=new Map(),UNIQ=new Map();
+  const soudable=m=>{const t=m.material;return!!t&&t.isMeshStandardMaterial&&!t.map&&!t.transparent&&!t.vertexColors&&!t.emissive.getHex()&&t.metalness<.5&&!m.userData.dyn&&!m.userData.solo&&!m.children.length};
+  function forme(geo){if(UNIQ.has(geo.uuid))return UNIQ.get(geo.uuid);let h=2166136261;const mel=v=>{h=Math.imul(h^v,16777619)};// même forme déjà vue ? on la reprend
+    for(const k of['position','color']){const a=geo.attributes[k];if(a)for(let i=0;i<a.count;i++){mel(Math.round(a.getX(i)*2000));mel(Math.round(a.getY(i)*2000));mel(Math.round(a.getZ(i)*2000))}}
+    if(geo.index)for(let i=0;i<geo.index.count;i++)mel(geo.index.getX(i));
+    const k=h+'|'+geo.attributes.position.count+'|'+(geo.index?geo.index.count:0)+'|'+!!geo.attributes.color;if(!FORMES.has(k))FORMES.set(k,geo);const f=FORMES.get(k);UNIQ.set(geo.uuid,f);return f}
+  function souder(list){const key=list.map(m=>m.geometry.uuid+m.material.uuid+m.matrix.elements.map(e=>e.toFixed(3)).join()).join('|');if(SOUDES.has(key))return SOUDES.get(key);
+    const P=[],N=[],C=[],E=[];for(const m of list){const lu=/^paqI/.test(m.material.name)?.7:0;const q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(),k=m.material.color;q.applyMatrix4(m.matrix);const p=q.attributes.position,n=q.attributes.normal;
+      for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(k.r,k.g,k.b);E.push(k.r*lu,k.g*lu,k.b*lu)}q.dispose()}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('color',new T.Float32BufferAttribute(C,3));geo.setAttribute('aLum',new T.Float32BufferAttribute(E,3));
+    const f=forme(geo);SOUDES.set(key,f);return f}
   function bake(g,b,anim){const ms=[];g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)ms.push(o)});if(!ms.length)return;
     const snap=()=>{g.updateMatrixWorld(true);return ms.map(m=>{let v=true;for(let o=m;o&&o!==g;o=o.parent)if(!o.visible)v=false;const mt=m.material;
       return m.matrixWorld.elements.map(e=>e.toFixed(4)).join(',')+'|'+v+'|'+(mt&&mt.uuid)+'|'+(mt&&mt.opacity)+'|'+(mt&&mt.emissiveIntensity)+'|'+(mt&&mt.color&&mt.color.getHex())})};
@@ -622,8 +637,12 @@ function R3D(){
       for(const q of parts){const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);if(q.attributes.normal)N.set(q.attributes.normal.array,o*3);if(q.attributes.uv)U.set(q.attributes.uv.array,o*2);o+=c;q.dispose()}
       const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));
       const mesh=new T.Mesh(geo,G.mt);mesh.castShadow=G.cs;mesh.receiveShadow=G.rs;mesh.userData.st=1;g.add(mesh);G.list.forEach(([m])=>m.parent.remove(m))}
-    // les pièces qui bougent avec leur groupe (tête de foreuse, chariot…) : fusionnées dans ce groupe, par matériau
-    const mg=new Map();for(const m of ms){const mt=m.material;if(!dyn.has(m)||ldyn.has(m)||m.parent===g||!m.parent||Array.isArray(mt)||!mt||mt.transparent||!m.visible||m.matrix.determinant()<0)continue;
+    // les pièces qui bougent avec leur groupe (tête de foreuse, chariot…) : soudées en une seule, toutes couleurs confondues (24/12)
+    const mc=new Map(),pris=new Set();for(const m of ms){if(!dyn.has(m)||ldyn.has(m)||mchg.has(m)||m.parent===g||!m.parent||!m.visible||m.matrix.determinant()<0||!soudable(m))continue;
+      if(!mc.has(m.parent))mc.set(m.parent,[]);mc.get(m.parent).push(m)}
+    for(const[par,L]of mc){if(L.length<2)continue;const mesh=new T.Mesh(souder(L),MCOUL);mesh.castShadow=L.some(m=>m.castShadow);mesh.receiveShadow=true;L.forEach(m=>{pris.add(m);par.remove(m)});par.add(mesh)}
+    // le reste (matières brillantes ou lumineuses) : par matériau
+    const mg=new Map();for(const m of ms){const mt=m.material;if(pris.has(m)||!dyn.has(m)||ldyn.has(m)||m.parent===g||!m.parent||Array.isArray(mt)||!mt||mt.transparent||!m.visible||m.matrix.determinant()<0)continue;
       const key=m.parent.uuid+mt.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':'');if(!mg.has(key))mg.set(key,{par:m.parent,mt,cs:m.castShadow,rs:m.receiveShadow,list:[]});mg.get(key).list.push(m)}
     for(const G of mg.values()){if(G.list.length<2)continue;let n=0;const parts=G.list.map(m=>{const q=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone());q.applyMatrix4(m.matrix);if(!q.attributes.uv)q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));n+=q.attributes.position.count;return q});
       const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
@@ -634,41 +653,58 @@ function R3D(){
     const bb=new T.Box3(),sz=new T.Vector3();g.traverse(m=>{if(m.isMesh&&!m.userData.st&&m.castShadow){bb.setFromObject(m).getSize(sz);if(Math.max(sz.x,sz.y,sz.z)<1.2)m.castShadow=false}})
     // les pièces mobiles de même forme et de même matière dans un même groupe : un seul maillage instancié,
     // recopié à chaque image depuis les pièces d'origine (gardées invisibles pour que l'animation les pilote)
-    const ig=new Map();g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.userData.st||mchg.has(m)||Array.isArray(m.material)||!m.parent)return;
+    g.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!m.userData.st&&!m.userData.solo&&!mchg.has(m)&&m.geometry.attributes.position)m.geometry=forme(m.geometry)});
+    const ig=new Map();g.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.userData.st||mchg.has(m)||m.userData.solo/* sa géométrie change (assembleuse I) */||Array.isArray(m.material)||!m.parent)return;
       const key=m.material.uuid+m.geometry.uuid;if(!ig.has(key))ig.set(key,[]);ig.get(key).push(m)});
-    const out=[];for(const list of ig.values()){if(list.length<2)continue;const m=list[0],im=new T.InstancedMesh(m.geometry,m.material,list.length);
-      im.castShadow=list.some(q=>q.castShadow);im.receiveShadow=m.receiveShadow;im.frustumCulled=false;g.add(im);list.forEach(q=>q.layers.set(31));out.push({im,list})}
+    // hors de l'écran, une usine ne doit plus être dessinée : les pièces instanciées ont une sphère qui entoure tout le bâtiment (24/12 ; avant, elles
+    // étaient dessinées partout sur l'île). La géométrie est une enveloppe : ses attributs, donc la mémoire de la carte graphique, restent partagés
+    let sph=null;const enveloppe=q=>{if(!sph)sph=new T.Box3().setFromObject(g).applyMatrix4(inv).expandByScalar(1).getBoundingSphere(new T.Sphere());if(b.k==='site'){sph.center.y=130;sph.radius=155}// le grimpeur de l'ascenseur monte à 260 m
+     
+      const e=new T.BufferGeometry();for(const k in q.attributes)e.setAttribute(k,q.attributes[k]);if(q.index)e.setIndex(q.index);e.boundingSphere=sph.clone();return e};
+    const out=[];for(const list of ig.values()){if(list.length<2)continue;const m=list[0],im=new T.InstancedMesh(enveloppe(m.geometry),m.material,list.length);
+      im.castShadow=list.some(q=>q.castShadow);im.receiveShadow=m.receiveShadow;im.frustumCulled=!LOIN.has(b.k);/* three r128 le met à faux */g.add(im);list.forEach(q=>q.layers.set(31));out.push({im,list})}
     return out}
-  /* ---- les pièces immobiles de tous les bâtiments posés sont regroupées par zone de la carte (CHK × CHK cases) :
+  /* ---- les pièces immobiles de l'ascenseur et du port (LOTS.SEULS) sont regroupées par zone de la carte (CHK × CHK cases) :
      un maillage par matériau et par zone, refait seulement quand un bâtiment de la zone apparaît ou disparaît ---- */
   const CHK=64,CH=new Map(),GI=new T.Matrix4(),GM=new T.Matrix4();
+  // les pièces fixes d'une liste {geo,mt} fondues en une géométrie (u : matières fondues, voir LOTS.uniMat)
+  function fondreFixes(L,u){let n=0;L.forEach(e=>n+=e.geo.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),A=u&&{c:new Float32Array(n*3),l:new Float32Array(n*3),r:new Float32Array(n*2)};let o=0;
+    for(const{geo,mt}of L){const c=geo.attributes.position.count;P.set(geo.attributes.position.array,o*3);N.set(geo.attributes.normal.array,o*3);U.set(geo.attributes.uv.array,o*2);if(u)LOTS.uniAttr(A,o,c,mt);o+=c}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.computeBoundingSphere();if(u)LOTS.uniGeo(g,A);return g}
+  // un seul exemplaire des pièces fixes par type de bâtiment (30/12) : deux bâtiments aux pièces identiques partagent leur géométrie, dessinée
+  // en un lot pour toute la carte (LOTS.ajoute). Avant : une copie par bâtiment, un dessin par type et par zone de 64 cases.
+  const TYPES=new Map(),empr=(a,h)=>{for(let i=0;i<a.length;i++)h=(Math.imul(h,31)+Math.round(a[i]*1e3))|0;return h};
+  function fixes(o,L){let k=o.b.k;for(const m of L){m.updateMatrix();const at=m.geometry.attributes;k+='|'+m.material.uuid+(+m.castShadow)+(+m.receiveShadow)+at.position.count+':'+empr(at.uv.array,empr(at.position.array,empr(m.matrix.elements,7)))}
+    let P=TYPES.get(k);if(!P){const G=new Map();for(const m of L){const u=LOTS.uniOk(m.material),q=(u?LOTS.uniCle(m.material):m.material.uuid)+(+m.castShadow)+(+m.receiveShadow);if(!G.has(q))G.set(q,{u,m,l:[]});G.get(q).l.push({geo:m.geometry.clone().applyMatrix4(m.matrix),mt:m.material})}
+      P=[...G.values()].map(({u,m,l})=>{const w=new T.Mesh(fondreFixes(l,u),u?LOTS.uniMat(m.material):m.material);w.castShadow=m.castShadow;w.receiveShadow=m.receiveShadow;l.forEach(e=>e.geo.dispose());return w});TYPES.set(k,P)}
+    for(const m of L){m.geometry.dispose();o.g.remove(m)}
+    return P.map(w=>({m:{geometry:w.geometry,material:w.material,castShadow:w.castShadow,receiveShadow:w.receiveShadow,visible:true,parent:null,userData:{},matrixWorld:o.g.matrixWorld.clone()},ma:null,ei:-1,q:null}))}
   function commit(o){const g=o.g;g.updateMatrixWorld(true);o.box=new T.Box3().setFromObject(g).expandByScalar(.1);if(GAL)return;
+    if(!LOTS.SEULS.has(o.b.k)){const F=fixes(o,g.children.filter(m=>m.userData.st));LOTS.pieces(o);o.L.push(...F);return}
     const c=ctr(o.b),ck=Math.floor(c.x/CHK)+','+Math.floor(c.y/CHK),list=[];
     for(const m of[...g.children])if(m.userData.st){const geo=m.geometry;geo.applyMatrix4(m.matrixWorld);list.push({key:m.material.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':''),mt:m.material,cs:m.castShadow,rs:m.receiveShadow,geo});g.remove(m)}
-    if(!CH.has(ck))CH.set(ck,{items:new Map(),meshes:[],dirty:false});const h=CH.get(ck);h.items.set(o.b.id,list);h.dirty=true;o.ck=ck}
+    if(!CH.has(ck))CH.set(ck,{items:new Map(),meshes:[],dirty:false});const h=CH.get(ck);h.items.set(o.b.id,list);h.dirty=true;o.ck=ck;LOTS.pieces(o)}
   function uncommit(id,o){const h=o.ck&&CH.get(o.ck);if(!h)return;(h.items.get(id)||[]).forEach(e=>e.geo.dispose());h.items.delete(id);h.dirty=true}
   function rebuildChunks(){for(const h of CH.values()){if(!h.dirty)continue;h.dirty=false;h.meshes.forEach(m=>{world.remove(m);m.geometry.dispose()});h.meshes=[];
-    const groups=new Map();for(const list of h.items.values())for(const e of list){if(!groups.has(e.key))groups.set(e.key,{e,parts:[]});groups.get(e.key).parts.push(e.geo)}
-    for(const{e,parts}of groups.values()){let n=0;parts.forEach(q=>n+=q.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
-      for(const q of parts){const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);N.set(q.attributes.normal.array,o*3);U.set(q.attributes.uv.array,o*2);o+=c}
-      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();
-      const m=new T.Mesh(geo,e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
+    const groups=new Map();for(const list of h.items.values())for(const e of list){const u=LOTS.uniOk(e.mt),k=u?LOTS.uniCle(e.mt)+e.cs+e.rs:e.key;if(!groups.has(k))groups.set(k,{e,u,parts:[],mts:[]});const G=groups.get(k);G.parts.push(e.geo);G.mts.push(e.mt)}
+    for(const{e,parts,u,mts}of groups.values()){const geo=fondreFixes(parts.map((geo,i)=>({geo,mt:mts[i]})),u);
+      const m=new T.Mesh(geo,u?LOTS.uniMat(e.mt):e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
   function syncBuildings(){const seen=new Set();
     for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
-      // un passage change de modèle quand un voisin rejoint ou quitte son pont (16/12)
-      if(b.k==='cross'&&BR.has(b.id)&&typeof crossSeg==='function'){const o=BR.get(b.id),sg=crossSeg(b);if(o.seg!==undefined&&o.seg!==sg){uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}}
       if(BR.has(b.id)&&(BR.get(b.id).niv||1)!==(b.niv||1)){const o=BR.get(b.id);uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}// hangar II (17/12)
-      if(!BR.has(b.id)){const o=mkBuilding(b);if(b.k==='cross'&&typeof crossSeg==='function')o.seg=crossSeg(b);o.niv=b.niv||1;BR.set(b.id,o)}}
+      if(!BR.has(b.id)){const o=mkBuilding(b);o.niv=b.niv||1;BR.set(b.id,o)}}
     for(const[id,o]of BR)if(!seen.has(id)){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(id)}
     firstSync=false}
   const DUST={life:1.4,s0:.5,s1:2.4,vy:.5,dust:1};
+  // une bouffée de vapeur hors bâtiment (sources chaudes) : e = {s0,s1,vy,life}
+  function vapeur(v,e){const p=PUFFS.find(p=>p.a<=0);if(!p)return;p.a=1;p.e=e;p.s.visible=true;p.s.position.copy(v);p.vx=.25+Math.random()*.3;p.s.material.color.set('#f6f8fa')}
   function burst(x,y,z){const p=PUFFS.find(p=>p.a<=0);if(!p)return;p.a=1;p.e=DUST;p.s.visible=true;p.s.position.set(x,y,z);p.vx=(Math.random()-.5)*1.5;p.s.material.color.set('#c9b79c')}
 
   /* ---- tapis : droits (une case) ou en virage (quart de couronne), arrêtés quand ils sont bouchés ---- */
   const BH=.78,CROSS_UP=.32,CROSS_DN=.28;
   function arcGeo(sg,r0,r1,y0,y1,top){const P=[],U=[],N=10,C=[.5,sg*.5],pt=(r,f)=>{const a=Math.PI+sg*f*Math.PI/2;return[C[0]+r*Math.cos(a),C[1]+r*Math.sin(a)]};
     const q=(a,b,c,d,ua,ub,uc,ud)=>{P.push(...a,...b,...c,...a,...c,...d);U.push(...ua,...ub,...uc,...ua,...uc,...ud)};
-    for(let i=0;i<N;i++){const f0=i/N,f1=(i+1)/N,[a0,b0]=pt(r0,f0),[a1,b1]=pt(r1,f0),[a2,b2]=pt(r1,f1),[a3,b3]=pt(r0,f1),u0=f0*.79,u1=f1*.79;
+    for(let i=0;i<N;i++){const f0=i/N,f1=(i+1)/N,[a0,b0]=pt(r0,f0),[a1,b1]=pt(r1,f0),[a2,b2]=pt(r1,f1),[a3,b3]=pt(r0,f1),u0=f0,u1=f1;
       if(top)q([a0,y1,b0],[a1,y1,b1],[a2,y1,b2],[a3,y1,b3],[u0,0],[u0,1],[u1,1],[u1,0]);
       if(y0<y1){q([a0,y0,b0],[a0,y1,b0],[a3,y1,b3],[a3,y0,b3],[0,0],[0,1],[1,1],[1,0]);q([a1,y0,b1],[a2,y0,b2],[a2,y1,b2],[a1,y1,b1],[0,0],[1,0],[1,1],[0,1])}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.computeVertexNormals();return g}
@@ -680,27 +716,31 @@ function R3D(){
       const pa=[...a.attributes.position.array,...b.attributes.position.array],ua=[...a.attributes.uv.array,...b.attributes.uv.array];g.setAttribute('position',new T.Float32BufferAttribute(pa,3));g.setAttribute('uv',new T.Float32BufferAttribute(ua,2));g.computeVertexNormals();return g})(),rm];
     BP['ct'+r]=[arcGeo(sg,.13,.87,0,BH-.01,true),DS(M.belt)];BP['ctS'+r]=[BP['ct'+r][0],DS(M.beltS)]}
   const BXH=HK&&HK.belts?HK.belts(BP,{T,BH,arcGeo}):null;
-  for(const mk of[2,3]){BP['topm'+mk]=[BP.top[0],M['belt'+mk]];for(const r of[1,3]){BP['ct'+r+'m'+mk]=[BP['ct'+r][0],DS(M['belt'+mk])];if(BP['b3c'+r])BP['b3c'+r+'m'+mk]=[BP['b3c'+r][0],BP['ct'+r+'m'+mk][1]]}}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
+  for(const mk of[2,3]){BP['topm'+mk]=[BP.top[0],M['belt'+mk]];for(const r of[1,3]){BP['ct'+r+'m'+mk]=[BP['ct'+r][0],DS(M['belt'+mk])];if(BP['b3c'+r])BP['b3c'+r+'m'+mk]=[BP['b3c'+r][0],BP['ct'+r+'m'+mk][1]];if(BP['b3ce'+r])BP['b3ce'+r+'m'+mk]=[BP['b3ce'+r][0],BP['ct'+r+'m'+mk][1]]}
+    for(const f of['','e','s','d','u','v','h'])if(BP['b3b'+f])BP['b3b'+f+'m'+mk]=[BP['b3b'+f][0],M['belt'+mk]]}// maquette 17 : châssis des tapis faits dans Blender (la bande qui défile reste celle du jeu)
   const BI={};let bCap=0;
-  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr|b3c)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
+  function ensureBelts(n){if(n<=bCap)return;bCap=Math.max(256,n*2);for(const k in BP){if(BI[k])world.remove(BI[k]);const per=k==='rail'||k==='leg'?2:1;const im=new T.InstancedMesh(BP[k][0],BP[k][1],bCap*per);im.castShadow=!/^(top|ct|rail|leg|cr)/.test(k);// les rebords, les pieds et la bande ne portent plus d'ombre (performances, 14/12)
     im.receiveShadow=true;im.frustumCulled=false;im.count=0;world.add(im);BI[k]=im}}
-  function buildBelts(){const L=S.b.filter(b=>b.k==='belt');ensureBelts(L.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
+  function buildBelts(){const L=S.b.filter(b=>b.k==='belt'),C=BXH&&BXH.pont?S.b.filter(b=>b.k==='cross'):[];ensureBelts(L.length+C.length);const o=new T.Object3D(),n={};for(const k in BP)n[k]=0;
     const put=(k,x,y,z,ry,sx,sy,sz)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(sx,sy,sz);o.updateMatrix();BI[k].setMatrixAt(n[k]++,o.matrix)};
     for(const b of L){const sh=beltShape(b),cx=b.x+.5,cz=b.y+.5,ry=-b.d*Math.PI/2,lx=D[b.d][1],lz=-D[b.d][0];
       const bx=BXH&&BXH.put(put,b,sh,cx,cz,ry);
       if(sh.rel===1||sh.rel===3){if(!bx){put('cf'+sh.rel,cx,0,cz,ry,1,1,1);put('cr'+sh.rel,cx,0,cz,ry,1,1,1);put((b.stuck?'ctS':'ct')+sh.rel+bmS(b),cx,0,cz,ry,1,1,1)}}
-      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07)}put((b.stuck?'topS':'top')+bmS(b),cx,BH-.02,cz,ry,1,1,1)}
+      else{if(!bx){put('frame',cx,BH-.26,cz,ry,1,.22,.92);for(const sd of[-1,1])put('rail',cx+lx*.43*sd,BH+.01,cz+lz*.43*sd,ry,1,.09,.07);put((b.stuck?'topS':'top')+bmS(b),cx,BH-.02,cz,ry,1,1,1)}}
       if(!bx&&(b.x+b.y)%2===0){const ax=D[b.d][1],az=-D[b.d][0];for(const sd of[-1,1])put('leg',cx+ax*.36*sd,(BH-.37)/2,cz+az*.36*sd,0,.12,BH-.37,.12)}}
-    for(const k in BI){BI[k].count=n[k];BI[k].instanceMatrix.needsUpdate=true}}
+    for(const b of C)BXH.pont(put,b);// les deux bandes des passages
+    for(const k in BI){BI[k].count=n[k];if(n[k]){const im=BI[k].instanceMatrix;im.updateRange.count=n[k]*16;im.needsUpdate=true}}}
   // marchandises
   const RG={calcaire:new T.DodecahedronGeometry(.2),beton:new T.BoxGeometry(.46,.24,.3),fer:new T.DodecahedronGeometry(.2),cuivre:new T.DodecahedronGeometry(.2),charbon:new T.DodecahedronGeometry(.2),bois:(()=>{const g=new T.CylinderGeometry(.13,.13,.62,7);g.rotateZ(Math.PI/2);return g})(),
     lingot:new T.BoxGeometry(.5,.16,.26),lcuivre:new T.BoxGeometry(.5,.16,.26),plaque:new T.BoxGeometry(.56,.08,.46),fil:(()=>{const g=new T.CylinderGeometry(.2,.2,.32,12);g.rotateX(Math.PI/2);return g})(),moteur:new T.BoxGeometry(.42,.3,.34),poisson:new T.SphereGeometry(.2,8,6),
     obus:(()=>{const a=new T.CylinderGeometry(.09,.09,.3,10).translate(0,-.05,0),b=new T.ConeGeometry(.09,.16,10).translate(0,.18,0),g=new T.BufferGeometry(),P=[],N=[];for(const q of[a.toNonIndexed(),b.toNonIndexed()]){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.rotateZ(Math.PI/2);g.translate(0,.09,0);return g})()};
   const RM={calcaire:mat('#d6d1c2',{roughness:.95}),beton:mat('#9c9d98',{roughness:.95}),fer:mat('#a5532e',{roughness:.9}),cuivre:mat('#b8743e',{roughness:.6,metalness:.3}),charbon:mat('#25282d',{roughness:.4,metalness:.3}),bois:mat('#a87a44',{roughness:.9}),lingot:mat('#b8c2cc',{roughness:.35,metalness:.8}),
     lcuivre:mat('#d98a4a',{roughness:.3,metalness:.8}),plaque:mat('#c6ced6',{roughness:.3,metalness:.8}),fil:M.copper,moteur:mat('#4d5b68',{roughness:.45,metalness:.6}),poisson:mat('#8fb8d0',{roughness:.4,metalness:.2}),obus:mat('#c9952e',{roughness:.35,metalness:.75})};
-  if(HK&&HK.items)HK.items(RG,RM,{T});// maquette 17 : marchandises faites dans Blender
-  const ITL={},BXL=new T.BoxGeometry(.3,.2,.3);function mkITL(k){const im=new T.InstancedMesh(BXL,new T.MeshStandardMaterial({color:RESCOL[k]||'#9aa3ab',roughness:.8}),3000);im.frustumCulled=false;im.count=0;world.add(im);return im}
+  if(HK&&HK.items)HK.items(RG,RM,{T});// formes des paliers, puis modèles Blender par-dessus
+  if(typeof B3DM!=='undefined')B3DM.marchandises(RG,RM);
+  const ITL={},BXL=new T.BoxGeometry(.3,.2,.3);function mkITL(k){const lu=typeof LUEUR!=='undefined'&&LUEUR[k],im=new T.InstancedMesh(BXL,lu?new T.MeshStandardMaterial({color:C(lu),emissive:C(lu),emissiveIntensity:.6,roughness:.5}):new T.MeshStandardMaterial({color:RESCOL[k]||'#9aa3ab',roughness:.8}),3000);im.frustumCulled=false;im.count=0;world.add(im);return im}
   const IT={};for(const k in RG){IT[k]=new T.InstancedMesh(RG[k],RM[k],3000);IT[k].castShadow=false;IT[k].frustumCulled=false;IT[k].count=0;world.add(IT[k])}
+  const HAL=typeof B3DM!=='undefined'&&B3DM.halos?B3DM.halos(world):null;
   IT.poisson.geometry.scale(1.5,.6,.8);
 
   /* ---- quartiers : rues, lots viabilisés, lampadaires, arbres ---- */
@@ -732,7 +772,7 @@ function R3D(){
     if(t>=3){[[px+20.4,pz+1.6],[px+20.4,pz+3.6]].forEach(([x,z])=>{cyl(.95,3.4,x,.1,z,M.tank,portG,24);add(SPH,M.tank,x,3.5,z,portG).scale.set(.95,.4,.95);cyl(.98,.06,x,1.8,z,M.steel,portG,24)})}
     if(t>=4){const gx=QX0+5;[[-3,QZ-1.6],[3,QZ-1.6]].forEach(([a,z])=>{box(.6,11,.6,gx+a,0,z,M.blue,portG);box(.6,11,.6,gx+a,0,z+1.2,M.blue,portG)});box(7,1,1.8,gx,11,QZ-1,M.blue,portG);box(1.2,1.4,16,gx,11.8,QZ+5,M.blue,portG)}}
   // maquette 17 : la cale où le navire a débarqué le hangar et les caisses du départ (plus de terminal ni de navire)
-  function buildCale(){if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];const xc=(QX0+QX1)/2,w=QX1-QX0-1.2;
+  function buildCale(){if(portG)world.remove(portG);portG=new T.Group();world.add(portG);LOADERS=[];if(window.AH_PORT)return;/* le terminal du port occupe la cale (24/12) */const xc=(QX0+QX1)/2,w=QX1-QX0-1.2;
     obox([xc,0,QZ-.2],[xc,SEA-1.2,QZ+5.5],w,.35,M.concD,portG);// la rampe qui descend dans l'eau
     [-1,1].forEach(s=>{obox([xc+s*(w/2+.15),.25,QZ-.2],[xc+s*(w/2+.15),SEA-.9,QZ+5.5],.3,.5,M.conc,portG);box(.36,.1,1.6,xc+s*(w/2-.1),.02,QZ-1.2,M.yellow,portG)});
     for(let k=0;k<6;k++)box(w*.9,.03,.12,xc,.02-k*.01,QZ-.5-k*.5,M.dark,portG);// stries d'arrêt avant la rampe
@@ -777,14 +817,16 @@ function R3D(){
 
   /* ---- électricité : fils et zones ---- */
   const wireM=new T.LineBasicMaterial({color:0x22262b});let wires=null;
-  const zoneGeo=new T.CircleGeometry(1,48);zoneGeo.rotateX(-Math.PI/2);const zones=[];
+  const zoneGeo=new T.CircleGeometry(1,48);zoneGeo.rotateX(-Math.PI/2);
   const mkZone=()=>{const z=new T.Mesh(zoneGeo,new T.MeshBasicMaterial({color:0xffd15c,transparent:true,opacity:.13,depthWrite:false,toneMapped:false,fog:false}));z.visible=false;z.renderOrder=4;scene.add(z);const e=new T.Mesh(new T.RingGeometry(.985,1,96),z.material.clone());e.rotation.x=-Math.PI/2;e.position.y=.01;e.material.opacity=.85;z.add(e);return z};
-  for(let i=0;i<60;i++)zones.push(mkZone());
+  // les ronds des poteaux et pylônes : deux dessins en tout (27/12 ; avant, deux par rond, 60 ronds au plus)
+  const ZN=400,zoneL=[[zoneGeo,.13,4],[new T.RingGeometry(.985,1,96).rotateX(-Math.PI/2).translate(0,.01,0),.85,4]].map(([g,op,ro])=>{const im=new T.InstancedMesh(g,new T.MeshBasicMaterial({transparent:true,opacity:op,depthWrite:false,toneMapped:false,fog:false}),ZN);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(ZN*3),3);im.count=0;im.visible=false;im.frustumCulled=false;im.renderOrder=ro;im.raycast=()=>{};scene.add(im);return im}),zoneM=new T.Matrix4(),zoneC=new T.Color();
   const gCov=mkZone(),gLink=new T.Mesh(new T.RingGeometry(.993,1,128),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false,toneMapped:false,fog:false}));gLink.rotation.x=-Math.PI/2;gLink.renderOrder=5;scene.add(gLink);gLink.visible=false;
   const gLines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7cff9a,depthTest:false,transparent:true}));gLines.renderOrder=11;scene.add(gLines);
-  const topOf=n=>{const c=ctr(n);if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){// poteau fait dans Blender, posé à l'échelle du jeu : isolateurs en (0, 4.12, ±0.42) dans son repère (semifutur.py), tournés avec le poteau
-      // 16/12 : calcul direct ; avant, on lisait la boîte du modèle dans la scène, fausse tant qu'il n'était pas chargé ou qu'il était caché (fils à côté des isolateurs)
-      if(window.B3D&&B3D.on&&!n.vueCode&&B3D.sc&&B3D.sc.poteau){const a=-(n.d||0)*Math.PI/2,sx=Math.sin(a)*.42,sz=Math.cos(a)*.42;return[[c.x-sx,4.12,c.y-sz],[c.x+sx,4.12,c.y+sz]]}
+  // poteaux et pylônes Blender (26/12) : isolateurs en (0, y, ±z) dans leur repère (nb6.PO6), la traverse tournée en travers de la ligne (AXE : angle de chacun)
+  const AXE=new Map(),ISO={pole:[4.12,.42,'poteau'],hv:[6.42,1.05,'pylone']};
+  const topOf=n=>{const c=ctr(n),I=ISO[n.k];if(I&&window.B3D&&B3D.on&&!n.vueCode&&B3D.sc&&B3D.sc[I[2]]){const a=AXE.get(n.id)||0,sx=Math.sin(a)*I[1],sz=Math.cos(a)*I[1];return[[c.x-sx,I[0],c.y-sz],[c.x+sx,I[0],c.y+sz]]}
+    if(n.k==='hv')return[[c.x,7.4,c.y-1.45],[c.x,7.4,c.y+1.45]];if(n.k==='pole'){
       return[[c.x,4.3,c.y-.62],[c.x,4.3,c.y+.62]]}const o=BR.get(n.id);const v=new T.Vector3(-1.4,6.3,-.9);if(o)o.g.localToWorld(v);return[[v.x,v.y,v.z],[v.x,v.y,v.z]]};
   let wiresStale=false,wiresT=0;
   function buildWires(){wiresStale=false;if(wires)world.remove(wires);wires=null;const pts=[];
@@ -796,13 +838,19 @@ function R3D(){
     // avant, le fil allait du premier au troisième en passant à côté du deuxième)
     const pp=(S.links||[]).filter(([a,b])=>isPole(a)&&isPole(b)).map(([a,b])=>{const c1=ctr(a),c2=ctr(b);return[a,b,Math.hypot(c1.x-c2.x,c1.y-c2.y)]}).sort((u,v)=>u[2]-v[2]);
     const par=new Map(),rac=n=>{while(par.has(n)&&par.get(n)!==n)n=par.get(n);return n};
-    for(const[a,b]of pp){const ra=rac(a),rb=rac(b);if(ra===rb)continue;par.set(ra,rb);const A=topOf(a),B=topOf(b);for(let s=0;s<2;s++)seg(A[s],B[s],.8)}
+    const li=[],VS=new Map(),vers=(a,b)=>{const p=ctr(a),q=ctr(b),l=Math.hypot(q.x-p.x,q.y-p.y)||1;if(!VS.has(a.id))VS.set(a.id,[]);VS.get(a.id).push([(q.x-p.x)/l,(q.y-p.y)/l])};
+    for(const[a,b]of pp){const ra=rac(a),rb=rac(b);if(ra===rb)continue;par.set(ra,rb);li.push([a,b]);vers(a,b);vers(b,a)}
+    // direction de la ligne à chaque poteau : un câble, le sien ; deux, la bissectrice du coude ; davantage, la moyenne des axes
+    AXE.clear();for(const[id,V]of VS){let x,z;if(V.length===1)[x,z]=V[0];else if(V.length===2){x=V[0][0]-V[1][0];z=V[0][1]-V[1][1]}
+      else{let c=0,s=0;for(const[u,v]of V){c+=u*u-v*v;s+=2*u*v}const h=Math.hypot(c,s)<.05?Math.atan2(V[0][1],V[0][0]):Math.atan2(s,c)/2;x=Math.cos(h);z=Math.sin(h)}AXE.set(id,-Math.atan2(z,x))}
+    const e2=(p,q)=>(p[0]-q[0])**2+(p[2]-q[2])**2;
+    for(const[a,b]of li){const A=topOf(a),B=topOf(b),X=e2(A[0],B[1])+e2(A[1],B[0])<e2(A[0],B[0])+e2(A[1],B[1])?1:0;/* les deux câbles ne se croisent pas */for(let s=0;s<2;s++)seg(A[s],B[X?1-s:s],.8)}
     for(const[a,b]of S.links||[]){const pa=isPole(a),pb=isPole(b);
       if(pa&&pb)continue;
       if(!pa&&!pb)continue;const pr=pa?b:a,po=pa?a:b,c1=ctr(pr),c2=ctr(po),d=Math.hypot(c1.x-c2.x,c1.y-c2.y);
       const cur=best.get(pr);if(!cur||d<cur.d)best.set(pr,{po,d})}
-    for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T0=topOf(po)[0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
-      r=Math.min(pr.fw||2,pr.fh||2)*.5,e=[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}
+    for(const[pr,{po}]of best){const c=ctr(pr),q=ctr(po),T2=topOf(po),d0=(T2[0][0]-c.x)**2+(T2[0][2]-c.y)**2,d1=(T2[1][0]-c.x)**2+(T2[1][2]-c.y)**2,T0=T2[d1<d0?1:0],dx=q.x-c.x,dz=q.y-c.y,L=Math.hypot(dx,dz)||1,
+      r=Math.min(pr.fw||2,pr.fh||2)*.5,e=(PW[pr.k].mat&&PW[pr.k].mat(pr))||[c.x+dx/L*r,1.1,c.y+dz/L*r];seg(T0,e,.35)}// PW[…].mat : point d'accroche en haut du mât (batteries, champ solaire)
     if(pts.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));wires=new T.LineSegments(g,wireM);world.add(wires)}}
 
   /* ---- pictogrammes d'état, étiquettes de débit, icônes qui montent ---- */
@@ -812,9 +860,9 @@ function R3D(){
     else if(k==='staff'){x.beginPath();x.arc(32,22,7,0,7);x.fill();x.beginPath();x.moveTo(19,50);x.quadraticCurveTo(32,26,45,50);x.fill()}
     else if(k==='block'){x.fillRect(19,29,26,7)}else if(k.startsWith('wait:')){x.fillStyle='#fff';x.beginPath();x.arc(32,32,20,0,7);x.fill();iconRes(x,k.slice(5),32,32,26)}else{x.font='800 34px Outfit,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('…',32,26)}
     return icoTex[k]=new T.CanvasTexture(c)}
-  const ICS=[];for(let i=0;i<160;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=9;scene.add(s);ICS.push(s)}
+  const ICS=[];for(let i=0;i<160;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=9;ICS.push(LOTS.sprite(s))}
   const resTex={};function resT(r){if(resTex[r])return resTex[r];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(20,26,32,.85)';x.beginPath();x.arc(32,32,29,0,7);x.fill();x.strokeStyle='#8fdc9a';x.lineWidth=3;x.stroke();iconRes(x,r,32,32,20);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return resTex[r]=t}
-  const FLOATS=[];for(let i=0;i<48;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=12;scene.add(s);FLOATS.push({s,a:0})}
+  const FLOATS=[];for(let i=0;i<48;i++){const s=new T.Sprite(new T.SpriteMaterial({depthTest:false,transparent:true,fog:false}));s.visible=false;s.renderOrder=12;FLOATS.push({s:LOTS.sprite(s),a:0})}
   const lastFloat=new Map();
   const LABS=new Map();
   function label(b){let L=LABS.get(b.id);if(!L){const c=document.createElement('canvas');c.width=256;c.height=128;const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true,fog:false}));sp.renderOrder=10;scene.add(sp);L={c,tx,sp,key:''};LABS.set(b.id,L)}return L}
@@ -858,7 +906,7 @@ function R3D(){
   function updCam(){const cp=Math.cos(cam.pitch);const ty=cam.ty||0;camera.position.set(cam.tx+Math.sin(cam.yaw)*cp*cam.dist,ty+Math.sin(cam.pitch)*cam.dist,cam.tz+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(cam.tx,ty,cam.tz);camera.updateMatrixWorld();
     const s=Math.max(50,cam.dist*.75);sun.position.set(cam.tx+.55*200,.8*200,cam.tz+.35*200);sun.target.position.set(cam.tx,0,cam.tz);Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s});sun.shadow.camera.updateProjectionMatrix()}
   function resize(){ren.setPixelRatio(Math.min(devicePixelRatio||1,GAL?2:1.5));ren.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-  const ray=new T.Raycaster(),ndc=new T.Vector2(),gp=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
+  const ray=new T.Raycaster();ray.layers.enable(31);const ndc=new T.Vector2(),gp=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
   function pick(cx,cy){if(cx<0)return null;updCam();ndc.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(gp,hit)?{x:hit.x,y:hit.z}:null}
   // le bâtiment sous le curseur, à la forme exacte (un pylône se vise par ses poutres)
   function pickB(cx,cy){if(cx<0)return null;updCam();ndc.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);ray.setFromCamera(ndc,camera);let best=null,bd=1e9;
@@ -869,7 +917,7 @@ function R3D(){
   const bxOf=b=>{const o=BR.get(b.id);if(o&&o.box)return o.box;return null};
 
   /* ---- boucle de rendu ---- */
-  const dmy=new T.Object3D(),FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere(),FV=new T.Vector3();let beltK='',fc=0,mapv=-1,tierV=-1,zv=-1,linkKey='',stuckV=-1,stuckT=0,tutoN=-1;
+  const dmy=new T.Object3D(),FR=new T.Frustum(),FM=new T.Matrix4(),FS=new T.Sphere(),FV=new T.Vector3();let beltK='',fc=0,mapv=-1,tierV=-1,zv=-1,linkKey='',lkL=null,lkS='',stuckV=-1,stuckT=0,tutoN=-1;
   function draw(dt,t){
     if(S.mapv!==mapv){mapv=S.mapv;buildGrid();if(S.col)paintBase();terrTex.needsUpdate=true}
     if(S.ver!==bVer){bVer=S.ver;syncBuildings();buildBelts();buildRocks();stuckV=S.stuckV}
@@ -878,7 +926,7 @@ function R3D(){
     if(S.zver!==zv){zv=S.zver;buildZones()}
     if(TUTO.length!==tutoN){tutoN=TUTO.length;buildTuto()}
     if(S.tier!==tierV){tierV=S.tier;buildPort();buildShip()}
-    const lk=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')+':'+BR.size+':'+(window.B3D&&B3D.on)+':'+!!(window.B3D&&B3D.sc&&B3D.sc.poteau);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
+    if(S.links!==lkL){lkL=S.links;lkS=(S.links||[]).map(([a,b])=>a.id+'-'+b.id).join(',')}const lk=lkS+':'+BR.size+':'+(window.B3D&&B3D.on)+':'+!!(window.B3D&&B3D.sc&&B3D.sc.poteau);if(lk!==linkKey){linkKey=lk;buildWires()}else if(wiresStale&&(wiresT+=dt)>1){wiresT=0;buildWires()}
     updCam();
     snowM.opacity=S.snow*.9;snowMesh.visible=S.snow>.01;foamM.opacity=(.7+.15*Math.sin(t*.8))*(1-S.snow*.4);seaM.color.copy(C('#1d5566')).lerp(C('#4f7484'),S.snow*.6);
     hemi.intensity=.95-S.snow*.1;sun.color.copy(C('#fff1dc')).lerp(C('#e4ecff'),S.snow);scene.fog.color.copy(C('#bfd4e6')).lerp(C('#dfe7ee'),S.snow);document.body.dataset.s=S.snow>.5?'hiver':'';if(HK&&HK.frame)HK.frame({hemi,sun,scene,C,t,cam,ren});
@@ -892,12 +940,12 @@ function R3D(){
     const RL=window.AH_OBJL===undefined?40:window.AH_OBJL,RL2=RL*RL,nl={};for(const k in ITL)nl[k]=0;
     for(const b of NODES())if(b.item){const p=beltItemPos(b);FV.set(p.x,BH,p.y);if(!FR.containsPoint(FV))continue;const dx=p.x-cam.tx,dz=p.y-cam.tz,loin=dx*dx+dz*dz>RL2;
       let im=IT[b.item],cn=n;if(loin){im=ITL[b.item]||(ITL[b.item]=mkITL(b.item));nl[b.item]=nl[b.item]||0;cn=nl}if(cn[b.item]>=3000)continue;
-      dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
-    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}
+      dmy.position.set(p.x,BH+.12+(p.h||0),p.y);dmy.rotation.set(0,p.a,p.t||0);dmy.updateMatrix();im.setMatrixAt(cn[b.item]++,dmy.matrix)}
+    for(const k in IT){IT[k].count=n[k];IT[k].instanceMatrix.needsUpdate=true}for(const k in ITL){ITL[k].count=nl[k]||0;ITL[k].instanceMatrix.needsUpdate=true}if(HAL)HAL.maj(IT,ITL);
     // machines : animation et sortie de terre
     const RA=window.AH_ANIM===undefined?45:window.AH_ANIM,RA2=RA*RA;
     for(const o of BR.values()){if(o.b&&o.rise>=1){const c=ctr(o.b),dx=c.x-cam.tx,dz=c.y-cam.tz;FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+3;
-        o.adt=(o.adt||0)+dt;if(!FR.intersectsSphere(FS))continue;if(dx*dx+dz*dz>RA2&&(fc+o.b.id)%4)continue}
+        o.adt=(o.adt||0)+dt;o.gel=true;if(!FR.intersectsSphere(FS))continue;if(dx*dx+dz*dz>RA2&&(fc+o.b.id)%4)continue}o.gel=false;
       const dtA=o.b&&o.adt?o.adt:dt;o.adt=0;
       if(o.rise<1){o.rise=Math.min(1,o.rise+dt/.55);const f=o.rise,e=1+2.2*Math.pow(f-1,3)+1.2*Math.pow(f-1,2);o.g.scale.set(1,Math.max(.02,e),1);o.box=null;if(o.rise>=1){o.g.scale.set(1,1,1);commit(o)}}if(o.anim)o.anim(dtA,t);if(o.IG.length){o.g.updateMatrixWorld(true);GI.copy(o.g.matrixWorld).invert();for(const{im,list}of o.IG){let n=0;for(const q of list){let v=true;for(let a=q;a&&a!==o.g;a=a.parent)if(!a.visible){v=false;break}if(v){GM.multiplyMatrices(GI,q.matrixWorld);im.setMatrixAt(n++,GM)}}im.count=n;im.instanceMatrix.needsUpdate=true}}}rebuildChunks();
     // chargeurs et navire
@@ -915,14 +963,14 @@ function R3D(){
     for(const p of PUFFS)if(p.a>0){const e=p.e;p.a-=dt/e.life;const age=1-p.a,sz=e.s0+(e.s1-e.s0)*Math.sqrt(age);p.s.scale.set(sz,sz,1);p.s.position.y+=dt*e.vy*(1-age*.6);p.s.position.x+=dt*p.vx;
       p.s.material.opacity=Math.max(0,Math.min(age*5,1)*(1-age))*.75;const dk=e.dark||0;if(dk)p.s.material.color.setScalar(1-dk*(1-age*.5));if(p.a<=0)p.s.visible=false}
     // icônes « +1 » quand une marchandise entre à l'entrepôt, au port ou au magasin
-    const now=performance.now();for(const ev of S.ev){const lt=lastFloat.get(ev.id)||0;if(now-lt<280)continue;lastFloat.set(ev.id,now);const b=S.b.find(q=>q.id===ev.id);const f=FLOATS.find(f=>f.a<=0);if(!b||!f)continue;
+    const now=performance.now();for(const ev of S.ev){const lt=lastFloat.get(ev.id)||0;if(now-lt<280)continue;lastFloat.set(ev.id,now);const b=parId(ev.id);const f=FLOATS.find(f=>f.a<=0);if(!b||!f)continue;
       const c=ctr(b);f.a=1;f.s.visible=true;f.s.material.map=resT(ev.r);f.s.material.needsUpdate=true;f.x=c.x+(Math.random()-.5)*b.fw*.5;f.z=c.y+(Math.random()-.5)*b.fh*.5;f.y0=b.k==='port'?6:b.k==='depot'?6.5:4}
     S.ev.length=0;
     for(const f of FLOATS)if(f.a>0){f.a-=dt/1.3;const age=1-f.a,k=Math.min(2.2,cam.dist*.014);f.s.position.set(f.x,f.y0+age*3,f.z);f.s.scale.set(k,k,1);f.s.material.opacity=Math.min(1,f.a*2.5);if(f.a<=0)f.s.visible=false}
     // zones électriques (et portée du pylône ou de la centrale qu'on va poser)
     const showE=S.ov==='e'||isNet({k:S.tool});let zi=0;
-    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=zones.length)break;const z=zones[zi++],c=ctr(nd);z.visible=true;z.position.set(c.x,.08,c.y);const r=PW[nd.k].cov+(PROD[nd.k]&&nd.k!=='wind'?nd.fw/2:.5);z.scale.set(r,1,r);z.material.color.set(S.on.has(nd)?0xffd15c:0xff8a70);z.children[0].material.color.copy(z.material.color)}
-    for(;zi<zones.length;zi++)zones[zi].visible=false;
+    if(showE&&S.nodes)for(const nd of S.nodes){if(zi>=ZN)break;const c=ctr(nd),r=PW[nd.k].cov+(PROD[nd.k]&&nd.k!=='wind'?nd.fw/2:.5);zoneM.makeScale(r,1,r).setPosition(c.x,.08,c.y);zoneC.set(S.on.has(nd)?0xffd15c:0xff8a70);for(const im of zoneL){im.setMatrixAt(zi,zoneM);im.setColorAt(zi,zoneC)}zi++}
+    for(const im of zoneL){im.count=zi;im.visible=zi>0;if(zi){im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}}
     gCov.visible=gLink.visible=false;gLines.visible=false;
     // pictogrammes et étiquettes
     let ii=0;const showR=S.ov==='r';const seen=new Set();
@@ -964,12 +1012,19 @@ function R3D(){
     if(S.sel&&S.b.includes(S.sel)){const b=S.sel,bx=bxOf(b);selBox.visible=true;if(bx){bx.getSize(selBox.scale).addScalar(.3);bx.getCenter(selBox.position)}else{const h=isNode(b)?1:5;selBox.scale.set(b.fw+.25,h,b.fh+.25);selBox.position.set(b.x+b.fw/2,h/2,b.y+b.fh/2)}}else selBox.visible=false;
     if(tutoI){tutoI.visible=tutoL.visible=S.tuto;const k=Math.min(1.9,cam.dist*.016);tutoL.scale.set(k*7.5,k,1);tutoL.position.y=2+k}tutoM.opacity=.55+.35*Math.sin(t*4);
     // l'ombre portée n'est recalculée qu'une image sur trois, ou tout de suite si la caméra a bougé
-    if(HK&&HK.draw)HK.draw(dt,t,{burst,cam,camera});
+    if(HK&&HK.draw)HK.draw(dt,t,{burst,vapeur,cam,camera});
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
-    ren.render(scene,camera)}
+    // les pièces mobiles de tous les bâtiments à l'écran (avec une marge, pour l'ombre de ceux qui sont juste à côté), puis les sprites
+    LOTS.debut();for(const o of BR.values()){if(!o.L)continue;const c=ctr(o.b);FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+17;if(!LOIN.has(o.b.k)&&!FR.intersectsSphere(FS)){o.g.visible=false;continue}
+      if(o.anim?!o.gel||!o.maj:!o.maj||(fc+o.b.id)%8===0){o.maj=true;o.reste=LOTS.maj(o.g,false);if(o.reste)o.cp=LOTS.coupes(o.g,[])}o.g.visible=o.reste;LOTS.ajoute(o)}LOTS.fin();
+    for(const k in BI)BI[k].visible=BI[k].count>0;for(const k in IT)IT[k].visible=IT[k].count>0;for(const k in ITL)ITL[k].visible=ITL[k].count>0;
+    camera.updateMatrixWorld();LOTS.sprites(camera);
+    for(const o of BR.values())if(o.cp&&o.reste&&o.g.visible)LOTS.elaguer(o.cp);
+    LOTS.rendu=true;try{ren.render(scene,camera)}finally{LOTS.rendu=false;LOTS.rendre()}}
   if(HK&&HK.world)HK.world(world);
-  // rebuild : refait tous les bâtiments (maquette 17, touche M : modèles Blender ou écrits en code)
+  // rebuild : refait tous les bâtiments (passage entre modèles Blender et écrits en code, pour déboguer)
+  function refaire(b){const o=BR.get(b.id);if(!o)return;uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}
   function rebuild(){for(const[id,o]of BR){uncommit(id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e))}BR.clear();firstSync=true;syncBuildings()}
-  return{el,resize,pick,pickB,draw,cam,couper,project,camera,scene,world,BR,rebuild,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
+  return{el,resize,pick,pickB,draw,AXE,cam,couper,project,camera,scene,world,BR,rebuild,refaire,info:()=>ren.info.render,dispose(){ren.dispose();if(ren.forceContextLoss)ren.forceContextLoss();el.remove()}}}
 // coin haut-gauche d'une empreinte centrée sous le curseur
 function anchor(k,p,d){const[fw,fh]=dims(k,d);return{x:Math.floor(p.x-fw/2+.5),y:Math.floor(p.y-fh/2+.5)}}

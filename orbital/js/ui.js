@@ -81,7 +81,7 @@ function updInsp(){
     else if(b.k==='depot')h+=RES.filter(r=>r!=='poisson').map(r=>L(RN[r],Math.floor(S.st[r]))).join('')+`<div class="tip">Le poisson et le charbon des habitants vont au <b>marché aux vivres</b>, pas ici.</div>`;
     else if(b.k==='port'){h+=L('Niveau',S.tier+' / 4')+`<p>${PORTN[S.tier-1]}.</p>`;const Lv=LIVRAISONS[S.liv];if(Lv)h+=Object.entries(Lv.need).map(([r,n])=>L(RN[r]+' à bord',Math.floor(S.hold[r]||0)+' / '+n,(S.hold[r]||0)>=n?'ok':'')).join('');
       h+=`<div class="tip">Le port ne prend que ce que demande la livraison en cours : le reste attend sur les tapis. Un <b>séparateur</b> en amont envoie le surplus ailleurs (à l'entrepôt, par exemple).</div>`}
-    else if(b.k==='belt')h+=L('Transporte',b.item?rn(b.item):'rien')+(S.bmkMax>1?L('Niveau','Mark '+['','I','II','III'][b.mk||1]):'')+L('Débit maximum',Math.round(BELTV[b.mk||1]*60)+' / min')+(b.stuck?`<div class="st bad">Bouché : la suite ne prend plus rien</div>`:'');
+    else if(b.k==='belt')h+=L('Transporte',b.item?rn(b.item):'rien')+(S.bmkMax>1?L('Niveau','Mark '+['','I','II','III'][b.mk||1]):'')+L('Débit maximum',Math.round(BELTV[b.mk||1]*60)+' / min')+(b.stuck?`<div class="st bad">Bouché : la suite ne prend plus rien</div>`:'')+PASSAGE.info(b);
     else if(b.k==='merge'||b.k==='split')h+=L('Contient',b.item?rn(b.item):'rien')+(b.stuck?`<div class="st bad">Bouché</div>`:'')+`<p class="small">R pour le tourner.</p>`;
     else if(b.k==='house'){const z=S.zones.find(z=>z.id===b.zone);h+=L('Ouvriers logés','8')+L('Poisson',nf(FOOD)+' / min',z&&z.food?'ok':'bad')+L('Charbon (chauffage)',HEAT[S.season].toFixed(1).replace('.',',')+' / min',z&&z.heat?'ok':'bad');
       h+=`<div class="st ${S.happy>=.75?'ok':'bad'}">${S.happy>=.75?'Le village est content : tout le monde travaille.':S.happy>=.45?'Le village grogne : un quart des ouvriers reste chez soi.':'Le village souffre : la moitié des ouvriers reste chez soi.'}</div>`}
@@ -158,9 +158,9 @@ function copySel(){const l=selList();if(!l.length){toast('Sélectionne d\'abord 
   toast(l.length+' pièces copiées. Ctrl+V pour les coller.','ok');updClip()}
 function startPaste(){if(!S.clip){toast('Rien à coller : copie d\'abord une sélection (Ctrl+C).','warn');return}if(S.view!=='p')setView('p');S.paste=true;S.tool=null;S.selR=null;updClip()}
 function rotClip(){const c=S.clip.map(p=>{const[fw,fh]=dims(p.k,p.d);return{k:p.k,d:(p.d+1)%4,du:p.du===undefined?undefined:(p.du+1)%4,dx:-p.dy-fh,dy:p.dx}});const mx=Math.min(...c.map(p=>p.dx)),my=Math.min(...c.map(p=>p.dy));S.clip=c.map(p=>({...p,dx:p.dx-mx,dy:p.dy-my}))}
-function pasteAt(x,y){let ok=0,ko=0;const order=[...S.clip].sort((a,b)=>isNode(a)-isNode(b));for(const p of order){if(place(p.k,x+p.dx,y+p.dy,p.d,false,true,p.du))ok++;else ko++}
+function pasteAt(x,y){let ok=0,ko=0;const order=[...S.clip].sort((a,b)=>rangPose(a)-rangPose(b)).map(p=>({...p,x:x+p.dx,y:y+p.dy}));PASSAGE.avec(order,()=>{for(const p of order){if(place(p.k,p.x,p.y,p.d,false,true,p.du))ok++;else ko++}});
   if(ok)sfx('plan');else sfx('non');toast(ok+' pièces posées'+(ko?', '+ko+' impossibles (place prise, terrain ou ressources)':'')+'.',ko?'warn':'ok')}
-function delSel(){const l=selList();l.forEach(b=>removeB(b,true));if(l.length){sfx('rm');toast(l.length+' pièces démolies (prix rendu).')}S.selR=null;updClip()}
+function delSel(){const l=selList();PASSAGE.lot(()=>l.forEach(b=>removeB(b,true)));if(l.length){sfx('rm');toast(l.length+' pièces démolies (prix rendu).')}S.selR=null;updClip()}
 function updClip(){const n=selList().length;$('#cpy').disabled=!n;$('#pst').disabled=!S.clip;$('#cpy').textContent=n?'Copier '+n+' pièces · Ctrl+C':'Copier · Ctrl+C';$('#pst').textContent=S.paste?'Pose en cours · Échap':S.clip?'Coller '+S.clip.length+' pièces · Ctrl+V':'Coller · Ctrl+V'}
 // la barre d'aide ne montre que les touches utiles à ce qu'on est en train de faire (rien quand on regarde)
 let hintKey=null;
@@ -199,18 +199,23 @@ function beltPath(x0,y0,x1,y1,axis){if(x0===x1&&y0===y1)return[[x0,y0,S.rot]];co
   for(let i=0;i<pts.length-1;i++){const[a,b]=pts[i],[c,e]=pts[i+1];pts[i][2]=c>a?0:c<a?2:e>b?1:3}
   // lot D5 : le tapis du niveau choisi (S.bmk) ; tracer sur un tapis d'un niveau plus bas l'améliore
   const mk=S.bmk||1,bc=BMKC[mk],bud=Object.assign({},S.st),pay=c=>{const e=Object.entries(c);if(!e.every(([r,n])=>(bud[r]||0)>=n))return false;for(const[r,n]of e)bud[r]-=n;return true};
+  // les croisements du tracé (26/12) : passage.js choisit qui monte sur le pont, ou refuse s'il manque une case droite pour les rampes
+  const PX=PASSAGE.trace(pts);
   return pts.map(([x,y,d],i)=>{const ex=bAt(x,y);let ok,cr=false;
-    if(ex&&ex.k==='belt'){cr=crossHere(pts,i,ex);ok=cr?pay(K.cross.cost):(ex.mk||1)<mk?pay(bc):true}
+    if(ex&&ex.k==='belt'){cr=crossHere(pts,i,ex)?PX.get(x+','+y)||'non':false;ok=cr?cr!=='non'&&pay(K.cross.cost):ex.d!==d&&PASSAGE.gene([{k:'belt',x,y,d}])?false:(ex.mk||1)<mk?pay(bc):true}
     else ok=!why('belt',x,y,d)&&pay(bc);return[x,y,d,ok,cr]})}
 // le tracé traverse ce tapis tout droit et en travers : on pose un passage au lieu de le détourner
 const crossHere=(pts,i,ex)=>i>0&&i<pts.length-1&&pts[i-1][2]===pts[i][2]&&ex.d%2!==pts[i][2]%2;
-function layBelts(path){let n=0,ko=0,turned=0,cr=0,up=0;const mk=S.bmk||1;for(const[x,y,d,ok,cross]of path){const ex=bAt(x,y);
-    if(ex&&ex.k==='belt'){if(cross){if(place('cross',x,y,d,false,true,ex.d))cr++;else ko++;continue}if(ex.d!==d){ex.d=d;turned++;S.ver++}
+function layBelts(path){let n=0,ko=0,turned=0,cr=0,up=0,serre=0;const mk=S.bmk||1,X=path.filter(p=>p[4]&&p[4]!=='non').map(p=>p[4]);
+  PASSAGE.avec(X,()=>{for(const[x,y,d,ok,cross]of path){const ex=bAt(x,y);if(cross)continue;
+    if(ex&&ex.k==='belt'){if(ex.d!==d){if(PASSAGE.gene([{k:'belt',x,y,d}])){ko++;serre++;continue}ex.d=d;turned++;S.ver++}
       if((ex.mk||1)<mk){if(ok&&Object.entries(BMKC[mk]).every(([r,q])=>(S.st[r]||0)>=q)){for(const[r,q]of Object.entries(BMKC[ex.mk||1]))S.st[r]+=q;for(const[r,q]of Object.entries(BMKC[mk]))S.st[r]-=q;ex.mk=mk;up++;S.ver++}else ko++}continue}
-    if(place('belt',x,y,d,false,true))n++;else ko++}
+    if(place('belt',x,y,d,false,true))n++;else{ko++;if(PASSAGE.gene([{k:'belt',x,y,d}]))serre++}}
+    // les ponts à la fin : leurs rampes sont là
+    for(const[x,y,,,cross]of path)if(cross){if(cross!=='non'&&place('cross',x,y,cross.d,false,true,cross.du))cr++;else{ko++;if(cross==='non')serre++}}});
   if(up){toast(up+' case'+(up>1?'s':'')+' de tapis amélioré'+(up>1?'es':'')+' en Mark '+['','I','II','III'][mk]+' ('+Math.round(BELTV[mk]*60)+' / min).','ok');if(!n)sfx('tapis')}
-  if(n||turned||cr)sfx('tapis');if(n||cr)thud(.5);if(cr)toast(cr>1?cr+' passages posés : les tapis se croisent sans se mélanger.':'Passage posé : ce tapis enjambe l\'autre, chacun garde sa direction.','ok');
-  if(ko)toast(ko+' cases impossibles'+(S.st.bois<.5?' : plus de bois':' (place prise, terrain ou ressources)')+'.','warn')}
+  if(n||turned||cr)sfx('tapis');if(n||cr)thud(.5);if(cr)toast(cr>1?cr+' passages posés : les tapis se croisent sans se mélanger.':X[0].inv?'Passage posé : pas la place de monter sur ce tracé, c\'est l\'autre tapis qui enjambe.':'Passage posé : ce tapis enjambe l\'autre, chacun garde sa direction.','ok');
+  if(serre)toast('Passage impossible : '+PASSAGE.REGLE+'.','warn');else if(ko)toast(ko+' cases impossibles'+(S.st.bois<.5?' : plus de bois':' (place prise, terrain ou ressources)')+'.','warn')}
 
 /* ---------- entrées ---------- */
 // Maj + glisser : une rangée de bâtiments identiques, collés et alignés sur l'axe dominant du geste

@@ -25,9 +25,9 @@
   // copie de secours : la partie trouvée au lancement, mise de côté juste avant que cette session écrive par-dessus la première fois
   let secours=false;
   function copier(){if(secours)return;secours=true;try{const t=localStorage.getItem(CLE);if(t&&JSON.parse(t).b.length)localStorage.setItem(SEC,t)}catch(e){console.warn('copie de secours',e)}}
-  function sauver(){if(!S||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;copier();try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
+  function sauver(){if(!S||S.essai||S.over||!charge&&!S.b.some(b=>b.k==='depot'))return;copier();try{localStorage.setItem(CLE,JSON.stringify(etat()));derniere=Date.now()}catch(e){console.warn('sauvegarde',e)}}
   const lire=(cle=CLE)=>{try{return JSON.parse(localStorage.getItem(cle)||'null')}catch(e){return null}};
-  window.AH_EFFACER=()=>{localStorage.removeItem(CLE);localStorage.removeItem(SEC);arret=true};let arret=false;
+  window.AH_EFFACER=()=>{if(S&&S.essai){arret=true;return}/* l'essai de charge ne touche pas à la vraie partie */localStorage.removeItem(CLE);localStorage.removeItem(SEC);arret=true};let arret=false;
   setInterval(()=>{if(!arret&&!S.paused)sauver()},30000);
   addEventListener('beforeunload',()=>{if(!arret)sauver()});
   addEventListener('visibilitychange',()=>{if(document.hidden&&!arret)sauver()});
@@ -38,7 +38,8 @@
     console.warn('reprise : reposé malgré « '+why(k,x,y,d)+' »',k,x,y);return mkB(k,x,y,d,du)}
   // rend le nombre de bâtiments qui n'ont pas pu être reposés (0 si tout est revenu)
   function charger(P){
-    copier();let perdus=0;
+    copier();let perdus=0;const sousPort=window.AH_PORT?AH_PORT.liberer(P):0;// le terminal agrandi le 24/12
+    if(sousPort)setTimeout(()=>toast('Le port va maintenant jusqu\'au quai : '+sousPort+' bâtiment'+(sousPort>1?'s':'')+' qui s\'y trouvai'+(sousPort>1?'en':'')+'t '+(sousPort>1?'ont':'a')+' été démonté'+(sousPort>1?'s':'')+' et remboursé'+(sousPort>1?'s':'')+'.','warn'),1500);
     // d'abord les recherches et les recettes gagnées : sans elles, les bâtiments débloqués seraient refusés (22/12)
     if(window.AH_RCH)AH_RCH.charger(P.rch);if(P.port)for(const a of P.port.gagne||[])S.tech['alt_'+a]=true;
     // on vide la carte (sauf le site de lancement), puis on repose tout tel quel
@@ -49,11 +50,13 @@
     if(P.dep&&K.depot)K.depot.cost=P.dep;if(P.srcs)S.srcs=P.srcs;// les sources chaudes avant les bâtiments (la géothermie s'y pose)
     // ni portée des drones ni ordre des hangars pendant la reprise (le port est sauvegardé avant le premier hangar)
     const lib=S.fz&&S.fz.free;if(S.fz)S.fz.free=true;
+    PASSAGE.libre=true;// les règles du passage ne refusent rien à une partie d'avant elles
     try{for(const[k,x,y,d,du,rec,res,n,inv,hno,et,niv,mode,xt,en]of P.b){if(!K[k]){perdus++;continue}const b=avecX(k,xt,()=>reposer(k,x,y,d,du));if(!b){perdus++;console.warn('reprise : perdu',k,x,y);continue}if(en){b.e=en[0];b.fuel=en[1]}if(xt&&xt.mk)b.mk=xt.mk;
       if(rec!==undefined)b.rec=rec;if(res!==undefined&&res!==null)b.res=res;if(n!==undefined&&n!==null)b.n=n;if(inv)b.inv=inv;if(hno)b.hno=hno;if(et)b.et=et;if(niv)b.niv=niv;if(mode){b.mode=mode;b.resv=0}}}finally{if(S.fz)S.fz.free=lib}
     // les plans en attente : leur prix est déjà dans les stocks sauvegardés
     const st0=Object.assign({},S.st);for(const r in S.st)S.st[r]=1e9;
     for(const[k,x,y,d,du,rec,xt]of P.gh){if(!K[k])continue;const m0=S.bmk;if(xt&&xt.mk)S.bmk=xt.mk;const g=avecX(k,xt,()=>place(k,x,y,d,false,true,du));S.bmk=m0;if(!g){perdus++;console.warn('reprise : plan perdu',k,x,y)}else if(rec!==undefined)g.rec=rec}
+    PASSAGE.libre=false;PASSAGE.reprise();
     if(S.cond){S.cond=new Set(P.cond||[]);S.condV=(S.condV||0)+1}
     for(const r in st0)S.st[r]=0;Object.assign(S.st,P.st);
     for(const[x,y]of P.ab){const c=cell(x,y);if(c&&c.t==='foret'&&!c.cut){c.cut=true;S.ab.push({ab:1,x,y,c,st:'att',p:0})}}

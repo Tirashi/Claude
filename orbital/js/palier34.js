@@ -105,7 +105,8 @@ if(window.FUSEE){
   const nappe=(x,y,fw,fh)=>{let n=0;for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const f=IL&&IL.futAt(x+i+.5,y+j+.5);if(f&&f[0]==='petrole'&&f[1]<.5)n++}return n};
   why=(f=>function(k,x,y,d){const w=f(k,x,y,d);if(w||k==='rm'||!K[k])return w;const[fw,fh]=dims(k,d),src=surSource(x,y,fw,fh);
     if(k==='geo'){if(![...src.values()].some(n=>n>=12))return'à poser sur une source chaude (elles fument, il y en a '+(S.srcs||[]).length+' sur l\'île)';return null}
-    if(src.size&&!isNode({k})&&!isPole({k})&&k!=='cond')return'une source chaude est là : réservée à la centrale géothermique';
+    // rien d'autre sur une source, tapis et poteaux compris (26/12 : elle a du relief) ; une partie d'avant garde ce qui y était
+    if(src.size&&!PASSAGE.libre)return'une source chaude est là : réservée à la centrale géothermique';
     if(k==='puits'&&nappe(x,y,fw,fh)<fw*fh/2)return'il faut au moins la moitié de l\'empreinte sur une nappe de pétrole';
     return null})(why);
 
@@ -128,6 +129,7 @@ if(window.FUSEE){
 
   // les conduites du pétrole : energie.js (eauStep) compte les puits et les raffineries reliés
 
+  const VAPS={s0:.35,s1:1.5,vy:.75,life:3.6},VAPG={s0:.4,s1:1.9,vy:1.1,life:3};// vapeur du bassin, du geyser
   // ---- 3D : objets sur les tapis, sources chaudes, balancier du puits ----
   const base=window.R3HOOK||{};
   window.R3HOOK=Object.assign({},base,{
@@ -144,8 +146,12 @@ if(window.FUSEE){
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!S||!S.srcs||!window.B3D||!B3D.sc.source)return;
       const Wd=typeof R3!=='undefined'&&R3&&R3.world;if(!Wd)return;
       if(this.srcK!==S.srcs||this.srcW!==Wd){this.srcK=S.srcs;if(this.srcG&&this.srcG.parent)this.srcG.parent.remove(this.srcG);this.srcW=Wd;const g=new THREE.Group();this.srcG=g;Wd.add(g);
-        this.srcM=S.srcs.map(s=>{const m=B3DM.copie('source');m.position.set(s.x+2,0,s.y+2);g.add(m);return m});this.srcV=-1}
-      if(this.srcV!==S.ver){this.srcV=S.ver;S.srcs.forEach((s,i)=>{const c=cell(s.x+1,s.y+1);this.srcM[i].visible=!(c&&c.b&&c.b.k==='geo')})}
+        this.srcM=S.srcs.map(s=>{const m=B3DM.copie('source');m.position.set(s.x+2,0,s.y+2);g.add(m);return m});this.srcV=-1;
+        this.srcA=SOURCE_ANIM(THREE,this.srcM,(p,fort)=>o.vapeur(p,fort?VAPG:VAPS));g.add(this.srcA.g)}
+      // cachée sous la centrale ; aplatie si une partie d'avant le 26/12 y avait posé des tapis ou des poteaux
+      if(this.srcV!==S.ver){this.srcV=S.ver;this.srcE=S.srcs.map((s,i)=>{const c=cell(s.x+1,s.y+1),geo=c&&c.b&&c.b.k==='geo';let pris=false;for(let j=0;j<4;j++)for(let k=0;k<4;k++){const q=cell(s.x+k,s.y+j);if(q&&q.b)pris=true}
+          const m=this.srcM[i];m.visible=!geo;m.scale.y=pris&&!geo?.12:1;m.updateMatrix();return geo||pris?0:1})}
+      const cam=o.cam;this.srcA.anim(Math.min(dt,.1),i=>{if(!this.srcE[i])return 0;const s=S.srcs[i];return cam&&Math.hypot(cam.tx-s.x-2,cam.tz-s.y-2)+cam.dist*.6>70?1:2})
       }});
   // le balancier et les manivelles du puits
   if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k!=='puits'||!r)return r;

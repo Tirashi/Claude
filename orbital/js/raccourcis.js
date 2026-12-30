@@ -71,9 +71,9 @@
   if(typeof ghostCancel==='function')ghostCancel=(f=>function(g){const avant=S.gh.includes(g);const r=f(g);if(avant)noter({t:'demolir',...fiche(g)});return r})(ghostCancel);
   function defaire(e){
     if(e.t==='pose'){const o=e.o;if(o.gh&&!o.gone&&S.gh.includes(o)){ghostCancel(o);return true}
-      const b=S.b.includes(o)?o:(()=>{const c=cell(e.x,e.y),x=c&&c.b;return x&&x.k===e.k&&x.x===e.x&&x.y===e.y?x:null})();if(b){removeB(b,true);return true}return false}
+      const b=S.b.includes(o)?o:(()=>{const c=cell(e.x,e.y),x=c&&c.b;return x&&x.k===e.k&&x.x===e.x&&x.y===e.y?x:null})();if(b){if(b.k==='cross'&&b.sous)PASSAGE.retirer(b);else removeB(b,true);return true}return false}
     const o=place(e.k,e.x,e.y,e.d,false,true,e.du);if(o&&e.rec!==undefined)o.rec=e.rec;return!!o}
-  function inverser(g){capt=[];let ok=0;try{for(let i=g.length-1;i>=0;i--)if(defaire(g[i]))ok++}finally{const r=capt;capt=null;S.ver++;if(S.ghv!==undefined)S.ghv++;return{r,ok}}}
+  function inverser(g){capt=[];let ok=0;try{PASSAGE.lot(()=>{for(let i=g.length-1;i>=0;i--)if(defaire(g[i]))ok++})}finally{const r=capt;capt=null;S.ver++;if(S.ghv!==undefined)S.ghv++;return{r,ok}}}
   function annuler(){const g=U.pop();if(!g){toast('Rien à annuler.');return}const{r,ok}=inverser(g);if(r.length)R.push(r);
     toast(ok?'Annulé ('+ok+' élément'+(ok>1?'s':'')+'). Ctrl+Y pour refaire.':'Impossible d\'annuler : la place a changé ou il manque de quoi payer.',ok?'ok':'warn');sfx(ok?'rm':'non')}
   function refaire(){const g=R.pop();if(!g){toast('Rien à refaire.');return}const{r,ok}=inverser(g);if(r.length)U.push(r);

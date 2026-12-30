@@ -1,7 +1,7 @@
 /* ======================================================================
    palier56.js (Orbital Corp, lot 5 du 19/12) : les paliers 5 (« Les grimpeurs ») et 6 (« La station »).
    Palier 5, ouvert par la phase 4 (le câble) :
-   - Uranium : deux gisements dans les cols des montagnes du nord ; la mine d'uranium (modèle de la foreuse) s'y pose
+   - Uranium : deux gisements dans les cols des montagnes du nord ; la mine d'uranium s'y pose
      (au moins la moitié de l'empreinte sur le gisement peint) et sort 10 uranium / min.
    - Enrichisseur (5 × 5) : 2 uranium + 4 eau (par une conduite qui le touche) → 1 combustible, 5 / min.
    - Centrale à fission (7 × 7) : 1 combustible toutes les 12 s et de l'eau (120 / min, une pompe) : 300 kW.
@@ -10,7 +10,7 @@
      + 1 câble tressé). Le fabricateur a maintenant une recette au choix dans sa fiche (RFAB).
    - Phase 5 : 50 grimpeurs, 800 câbles tressés, 300 batteries.
    Palier 6, ouvert par la phase 5 :
-   - Terres rares : seulement sur l'île au large ; l'extracteur (modèle de la foreuse) sort 10 terres rares / min.
+   - Terres rares : seulement sur l'île au large ; l'extracteur sort 10 terres rares / min.
    - Supraconducteur (assembleuse II : 1 terres rares + 2 lingots de cuivre), processeur (assembleuse II : 2 micros + 1
      supraconducteur), paquet VI (1 processeur + 1 supraconducteur), module de station (fabricateur : 6 poutres + 4 verres
      + 2 processeurs), cœur de fusion (fabricateur : 6 supraconducteurs + 4 processeurs + 8 aciers).
@@ -54,7 +54,7 @@ if(window.FUSEE){
     fission:'<path d="M3 21h18"/><path d="M5 21v-7a4 4 0 0 1 8 0v7"/><path d="M15 21c1-3 1-7 0-10h5c-1 3-1 7 0 10"/>',
     fusion:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'});
   Object.assign(LBL,{minu:'MINE D\'URANIUM',mint:'TERRES RARES',enrich:'ENRICHISSEUR',fission:'FISSION',fusion:'FUSION'});
-  if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{minu:'foreuse',mint:'foreuse',enrich:'enrichisseur',fission:'fission',fusion:'fusion'});
+  if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{minu:'mineuranium',mint:'extracteurterres',enrich:'enrichisseur',fission:'fission',fusion:'fusion'});
 
   // ---- recettes : assembleuse II et fabricateur ----
   Object.assign(RASM,{
@@ -161,11 +161,11 @@ if(window.FUSEE){
     return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?9:0)-w)*Math.min(1,dt*.8);tt+=dt*w/9;   // les rotors ralentissent doucement à l'arrêt
       TP.forEach((n,i)=>{n.rotation.y+=dt*w*(1+i%3*.07)});if(pi){const u=(tt*.8)%1;pi.position.y=P0-.12*(u<.25?u/.25:u<.5?1:Math.max(0,1-(u-.5)/.5))}}})}}
 
-  // foreuse (et mine d'uranium, extracteur de terres rares) : la tête descend en 6 s et remonte en 2, les mottes glissent sur le tapis ;
+  // foreuse : la tête descend en 6 s et remonte en 2, les mottes glissent sur le tapis ;
   // le minerai (matière minFer des vides « Minerai… ») prend la couleur du gisement ; une matière par ressource, partagée entre les foreuses
-  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),TEINTE={fer:'#6c7f94',charbon:'#26292e',cuivre:'#c0703a',calcaire:'#d8d0bc',silice:'#e6d196',uranium:'#7fbf3a',terres:'#b07ad8'},MT={},CRAN=1.3/5,PENTE=.4/1.3;
-    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='drill'&&k!=='minu'&&k!=='mint')return r;
-      const V={},res=k==='minu'?'uranium':k==='mint'?'terres':b.res;
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),TEINTE={fer:'#6c7f94',charbon:'#26292e',cuivre:'#c0703a',calcaire:'#d8d0bc',silice:'#e6d196'},MT={},CRAN=1.3/5,PENTE=.4/1.3;
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='drill')return r;
+      const V={},res=b.res;
       g.traverse(n=>{if(/^(Forage|MineraiTapis|MineraiBac)$/.test(n.name)){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}
         if(/^Minerai/.test(n.name)&&TEINTE[res])n.traverse(q=>{if(q.isMesh){if(!MT[res]){MT[res]=q.material.clone();MT[res].name='minerai-'+res;MT[res].color.set(TEINTE[res]).convertSRGBToLinear();if(res!=='fer'&&res!=='cuivre')MT[res].metalness=0}q.material=MT[res]}})});
       if(!V.Forage)return r;const a0=r.anim;let tc=(b.x*7+b.y*13)%8;// chaque foreuse a son propre temps
@@ -173,6 +173,179 @@ if(window.FUSEE){
         const m=V.MineraiTapis;if(m){m.position.x=m.userData.p0.x+d;m.position.y=m.userData.p0.y-d*PENTE}if(V.MineraiBac)V.MineraiBac.rotation.y=tc*1.2};
       pose();
       return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if(b.work){tc+=dt;pose()}}})}}
+
+  // centrale à vapeur : le charbon traverse le foyer en 30 s sur la grille mobile (noir, braise, cendre), puis tombe dans la benne ;
+  // sans combustible, les flammes tombent, la grille et la turbine s'arrêtent et les braises redeviennent noires.
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),VX=2.8/30,FG=new Map();let verre=null,flamme=null,braise=null;
+    // flamme : dégradé du jaune (pied) au rouge éteint (pointe), en lumière ajoutée
+    const degrade=g=>{if(FG.has(g))return FG.get(g);const q=g.clone(),P=q.attributes.position,C=[];q.computeBoundingBox();const y0=q.boundingBox.min.y,h=q.boundingBox.max.y-y0||1;
+      for(let i=0;i<P.count;i++){const u=(P.getY(i)-y0)/h;C.push(1-.75*u*u,.62*(1-u)*(1-u)+.05,.16*(1-u)**3)}q.setAttribute('color',new THREE.Float32BufferAttribute(C,3));FG.set(g,q);return q};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='vapeur')return r;
+      const V={};g.traverse(n=>{if(/^(GrainF|GrilleF|FlammeF\d|Turbine|Verriere)$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1}});if(!V.GrainF||!V.GrilleF)return r;
+      if(V.Verriere)V.Verriere.traverse(q=>{if(!q.isMesh)return;if(!verre){verre=q.material.clone();verre.name='verriereV';verre.transparent=true;verre.opacity=.1;verre.depthWrite=false}q.material=verre;q.castShadow=false});
+      const FL=[0,1,2,3,4].map(i=>V['FlammeF'+i]).filter(Boolean);
+      FL.forEach(f=>f.traverse(q=>{if(!q.isMesh)return;flamme=flamme||new THREE.MeshBasicMaterial({name:'flammeV',vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending});q.geometry=degrade(q.geometry);q.material=flamme;q.castShadow=q.receiveShadow=false}));
+      V.GrainF.traverse(n=>{if(n.name==='BraiseF')n.traverse(q=>{if(!q.isMesh)return;braise=braise||new THREE.MeshStandardMaterial({name:'braiseV',color:0x1c0502,roughness:1,emissive:0xd81a02,emissiveIntensity:.75,flatShading:true});q.material=braise;q.castShadow=false})});
+      const G=[V.GrainF];for(let i=1;i<30;i++){const c=V.GrainF.clone(true);V.GrainF.parent.add(c);c.userData.dyn=1;c.rotation.y=i*1.3;G.push(c)}
+      const N=G.map(c=>['NoirF','BraiseF','CendreF'].map(q=>c.getObjectByName(q))),a0=r.anim,ph=(b.x*7+b.y*13)%30||0;let tc=ph,p=0;
+      const pose=t=>{V.GrilleF.position.x=(tc*VX)%.2;G.forEach((c,i)=>{const u=(tc+i)%31.6,l=i%3,q=Math.max(0,u-30);c.position.set(-1.78+Math.min(u,30)*VX+q*.42,.79-q*.07-Math.max(0,q-1.3)*1.2,[.02,-.5,-1.02][l]+(i%5-2)*.04);
+          const e=u<6.5+l?0:u<23.5+l*1.3?(p>.08?1:0):2;N[i].forEach((o,j)=>{if(o)o.visible=j===e})});
+        FL.forEach((f,i)=>{f.visible=p>.08;f.scale.set(1+.1*Math.sin(t*5+i*2),p*(.95+.25*Math.sin(t*7.3+i*1.7)+.14*Math.sin(t*13+i)),1)})};pose(0);
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);const v=b.work!==false&&b.staff!==false?Math.min(1,(b.kwP||0)/EN.vapeur.kw):0;p+=(v-p)*Math.min(1,dt*.6);if(p<.004&&v===0){if(p===0)return;p=0}
+        tc+=dt*p;if(V.Turbine)V.Turbine.rotation.x+=dt*7*p;pose(t)}})}}
+
+  // mine d'uranium : une benne toutes les 6 s (10 / min) ; elle monte, bascule dans la trémie, redescend. h = hauteur au-dessus de la
+  // pose du fichier ; une fois par tour, un minerai pauvre passe sous le portique et il est poussé dans le bac de rebut.
+  // extracteur de terres rares : la roue, le tapis montant et le tambour magnétique ralentissent doucement à l'arrêt.
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),NOMS=/^(SkipU|EtrierU|ChargeU|CableU|MoletteU|TreuilU|MineraiU|PoussoirU|RebutU|RoueT|TambourM|MotteT|GrainT)$/;
+    const ss=(u,p,q)=>{const x=Math.max(0,Math.min(1,(u-p)/(q-p)));return x*x*(3-2*x)};
+    // trajets des minerais [secondes, x, y, z] : chaque morceau suit le sien du début à la fin, puis disparaît caché (caisson, bac, fosse)
+    const TRAJ=(o,P,t)=>{const n=P.length;o.visible=t>=0&&t<P[n-1][0];if(!o.visible)return;let i=1;while(t>P[i][0])i++;const a=P[i-1],b=P[i],f=(t-a[0])/(b[0]-a[0]);o.position.set(a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f)},
+      ARC=(t0,a0,a1,v,z)=>{const L=[],n=Math.ceil(Math.abs(a1-a0)/15);for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180;L.push([t0+Math.abs(a1-a0)*i/n*Math.PI/180/v,.64+.36*Math.cos(a),1.56+.36*Math.sin(a),z])}return L},
+      TU=[[0,-.08,1.46,.5],[.22,-.08,1.08,.5],[3.76,1.16,1.08,.5]],
+      TR=[[0,-.08,1.46,.5],[.22,-.08,1.08,.5],[2.79,.82,1.08,.5],[3.15,.82,1.08,.73],[3.3,.82,1.02,.8],[3.75,.82,.82,1.2],[4,.82,.68,1.4]],
+      TM=[[0,-.95,1.7,.76],[.35,-.95,1.6,.44],[.5,-.93,1.59,.32],[3.6,.32,2.16,.32]],
+      TG=[...TM,...ARC(3.85,105,-35,1.1,.38),[6.38,1.16,1.24,.45]],TS=[...TM,...ARC(3.85,125,185,2.1,.36),[4.6,.28,1.15,.34],[5.4,-.24,.58,.4],[5.6,-.42,.32,.54]],
+      COPIES=(o,n)=>{const L=[o];for(let i=1;i<n;i++){const c=o.clone(true);o.parent.add(c);c.userData.dyn=1;c.rotation.y=i*1.3;L.push(c)}return L};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='minu'&&k!=='mint')return r;
+      const V={};g.traverse(n=>{if(NOMS.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      if(!(k==='minu'?V.SkipU:V.RoueT))return r;const a0=r.anim,p=(n,a)=>V[n].userData.p0[a];let tc=(b.x*7+b.y*13)%6,w=0;
+      const MU=V.MineraiU?COPIES(V.MineraiU,5):0,GT=V.GrainT?COPIES(V.GrainT,4):0,ST=V.MotteT?COPIES(V.MotteT,4):0;
+      const pose=k==='minu'?()=>{const u=tc%6,h=-.95+3.2*(ss(u,0,2.2)-ss(u,3.4,5.4)),bas=ss(u,2.2,2.7)-ss(u,3,3.4);
+          for(const n of['SkipU','EtrierU'])V[n].position.y=p(n,'y')+h;V.SkipU.rotation.z=-1.95*bas;V.ChargeU.visible=u<2.6||u>5.6;
+          V.CableU.scale.y=(4.25-1.2-h)/3.05;V.MoletteU.rotation.x=-h/.42;V.TreuilU.rotation.x=-h/.26;MU.forEach((o,i)=>TRAJ(o,TU,(tc+i+1)%6));
+          TRAJ(V.RebutU,TR,u);V.PoussoirU.position.z=p('PoussoirU','z')+.3*(ss(u,2.79,3.15)-ss(u,3.25,3.8))}
+        :()=>{V.RoueT.rotation.z=tc*.7;V.TambourM.rotation.z=-tc*1.1;GT.forEach((o,i)=>TRAJ(o,TG,(tc+i*1.6)%6.4));ST.forEach((o,i)=>TRAJ(o,TS,(tc+i*1.6+.8)%6.4))};
+      pose();
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;pose()}}})}}
+
+  // exploitation forestière (25/12) : un tour de 9,6 s, même mouvement que dans la vitrine (FORET). La grue prend une grume sur le tas et la
+  // pose sur les rouleaux ; la scie la coupe en trois billots, qui passent le rideau du sas. Tout ralentit doucement à l'arrêt.
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);
+    const poseF=(V,t)=>{const u=((t%9.6)+9.6)%9.6,s=(a,b)=>{const x=Math.max(0,Math.min(1,(u-a)/(b-a)));return x*x*(3-2*x)},R=.95,
+        f=Math.PI*(s(1,3.2)-s(5.6,8)),h=1.25*(s(.3,1)-s(3.2,4.1)+s(4.5,5.5)-s(8,9.3))+.085*(s(3.2,4.1)-s(4.5,5.5)),o=.6*(s(0,.3)-s(4.1,4.4));
+      V.GrueF.rotation.y=f;V.GrappinF.rotation.y=-f;V.GrappinF.position.y=V.GrappinF.userData.p0.y+h;V.MachF0.rotation.x=o;V.MachF1.rotation.x=-o;
+      V.BrasS.rotation.x=-.373*(s(1.2,1.55)-s(1.6,1.9)+s(2.4,2.75)-s(2.8,3.1));
+      const a=.95*s(.5,1.15),b=.4*s(2,2.4),D=[a+1.025*s(1.9,2.7),a+b+1.025*s(3.1,3.9),a+b+.4*s(3.3,3.7)+1.025*s(3.6,4.35)];
+      for(let i=0;i<3;i++){const q=V['Billot'+i],p=q.userData.p0;if(u<4.4)q.position.set(p.x+D[i],p.y,p.z);else q.position.set(p.x+R*Math.sin(f),p.y+h,p.z-R+R*Math.cos(f))}};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='saw')return r;const V={};
+      g.traverse(n=>{if(/^(GrueF|GrappinF|MachF[01]|BrasS|LameF|Billot[012])$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      if(!V.GrueF||!V.Billot2)return r;const a0=r.anim;let tc=((b.x||0)*7+(b.y||0)*13)%9.6,w=0;poseF(V,tc);
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);w+=((b.work?1:0)-w)*Math.min(1,dt*1.5);if(w>.004){tc+=dt*w;poseF(V,tc);V.LameF.rotation.x-=dt*14*w}}})}}
+
+  // hangars (25/12) : les casiers se remplissent selon le stock commun, partagé entre les hangars ; le transtockeur fait un tour (9 s, même mouvement
+  // que HANGAR dans la vitrine) quand une pièce entre ou quand un drone part (b.mv, compté dans sim.js, fusee.js et drones.js), puis revient au sas
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),SEUIL=[40,300,800,2000];
+    const poseH=(V,t)=>{const N=((Math.floor(t/9)%3)+3)%3,u=((t%9)+9)%9,s=(a,b)=>{const x=Math.max(0,Math.min(1,(u-a)/(b-a)));return x*x*(3-2*x)},C=[0,1,2].map(i=>V['CaisseM'+i]),A=C[N].userData.p0,B=C[(N+1)%3].userData.p0,xi=1.75,xo=-1.65,ya=.95,z=.02;
+      const x=xi+(A.x-xi)*s(.7,2.1)+(B.x-A.x)*s(3.5,4.6)+(xo-B.x)*s(5.8,7)+(xi-xo)*s(7.6,8.9),y=ya+(A.y-ya)*s(.7,2.1)+(B.y-A.y)*s(3.5,4.6)+(ya-B.y)*s(5.8,7)+.03*s(.7,2.1)-.06*s(2.8,3)+.06*s(5.1,5.3)-.03*s(5.8,7),f=(A.z-z)*(s(2.2,2.8)-s(3,3.5)+s(4.6,5.1)-s(5.3,5.8));
+      V.TranslH.position.x=V.TranslH.userData.p0.x+x-xi;V.NacelleH.position.y=V.NacelleH.userData.p0.y+y-ya;V.FourcheH.position.z=V.FourcheH.userData.p0.z+f;for(const c of C)c.position.copy(c.userData.p0);
+      if(u<3)C[N].position.set(x+.7*(1-s(0,.7)),u>2.2?Math.max(y,A.y):y,z+f);const c=C[(N+1)%3];if(u>7.55)c.position.set(xo-.75,ya,z);else if(u>5.1)c.position.set(x-.75*s(7,7.5),u<5.8?Math.max(y,B.y):y,z+f)};
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='depot')return r;const V={};
+      g.traverse(n=>{if(/^(TranslH|NacelleH|FourcheH|CaisseM[012]|StockH[1-4])$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      if(!V.TranslH||!V.CaisseM2)return r;const a0=r.anim;let tc=0,on=false,vu=b.mv||0,ts=0,nv=-1;
+      const range=()=>{let s=0,h=0;for(const q in S.st)s+=S.st[q]||0;for(const q of S.b)if(q.k==='depot')h++;s/=h||1;
+        let n=SEUIL.filter(q=>s>=q).length;if(nv>n&&s>SEUIL[nv-1]*.9)n=nv;/* pas de va-et-vient autour d'un seuil */if(n===nv)return;nv=n;for(let i=1;i<5;i++)if(V['StockH'+i])V['StockH'+i].visible=i<=n};
+      poseH(V,0);range();
+      return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);if((ts+=dt)>.5){ts=0;range()}if(!dt)return;
+        if(!on){if((b.mv||0)===vu)return;on=true;vu=b.mv}
+        const n=Math.floor(tc/9);tc+=dt;if(Math.floor(tc/9)>n){if((b.mv||0)===vu){on=false;tc=(n+1)*9%27}else vu=b.mv}poseH(V,tc)}})}}
+
+  // tour logistique (26/12) : élévateurs et volets suivent les cargos (b.el, tenu par drones.js), la jauge du mât montre ce que la tour contient (0 à 200).
+  // Les conteneurs du modèle sont retirés : le jeu dessine les siens, à la couleur de la ressource
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM);
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(!r||k!=='tour')return r;const V={},X=[];
+      g.traverse(n=>{if(/^ContT[01]$/.test(n.name))X.push(n);else if(/^(Elev[01]|VoletT[0-3]|JaugeT)$/.test(n.name)&&!V[n.name]){V[n.name]=n;n.userData.dyn=1;n.userData.p0=n.position.clone()}});
+      X.forEach(n=>n.parent.remove(n));if(!V.Elev1||!V.JaugeT)return r;const a0=r.anim;let j=-1;
+      const pose=dt=>{const q=Math.max(.004,Math.min(1,(b.n||0)/200));j=j<0?q:j+(q-j)*Math.min(1,dt*3);V.JaugeT.scale.y=j;
+        for(let i=0;i<2;i++){const e=b.el&&b.el[i]||{h:0,o:0},o=e.o*e.o*(3-2*e.o)*.66;V['Elev'+i].position.y=V['Elev'+i].userData.p0.y+e.h;
+          V['VoletT'+2*i].position.x=V['VoletT'+2*i].userData.p0.x-o;V['VoletT'+(2*i+1)].position.x=V['VoletT'+(2*i+1)].userData.p0.x+o}};
+      pose(0);return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);pose(dt)}})}}
+
+  // aire de stockage (26/12) : l'écran du toit montre l'icône de ce qu'elle contient, les deux jauges avancent avec le remplissage. L'icône était dessinée par le
+  // fichier des chasseurs, pas repris quand la défense a été mise de côté (19/12). Aires posées en nombre : un seul dessin par ressource, un seul pour toutes les jauges
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),base=window.R3HOOK||{},EY=2.03,JX=-1.15,JY=1.985;// mesures de nb6.SK6
+    B3DM.batiment=function(k,g,b,H){const r=bt(k,g,b,H);if(k==='stock'){const X=[];g.traverse(n=>{if(n.name==='JaugeS')X.push(n)});X.forEach(n=>n.parent.remove(n))}return r};
+    const E={sc:null,ecr:new Map(),jau:null,vu:new Map()};window.AH_STK=E;
+    window.R3HOOK=Object.assign({},base,{init(o){if(base.init)base.init(o);E.sc=o.scene;E.ecr.clear();E.jau=null;E.vu.clear()},
+      draw(dt,t,o){if(base.draw)base.draw(dt,t,o);const T=THREE;if(!E.sc||typeof R3==='undefined'||!R3||!R3.BR)return;
+        const lot=(m,n,geo,mat)=>{if(m&&m.instanceMatrix.count>=n)return m;if(m)E.sc.remove(m);const q=new T.InstancedMesh(m?m.geometry:geo(),m?m.material:mat(),Math.max(16,n*2));q.frustumCulled=false;q.count=0;E.sc.add(q);return q};
+        const L=[],par={};if(window.B3D&&B3D.on&&B3D.sc&&B3D.sc.stockage)for(const b of S.b){if(b.k!=='stock'||b.vueCode)continue;const q=R3.BR.get(b.id);if(!q||q.rise<1||!b.res||!(b.n>0))continue;L.push([b,q.g]);par[b.res]=(par[b.res]||0)+1}
+        const O=E.o||(E.o=new T.Object3D()),yc=o.cam.yaw,Q=Math.PI/2,ids=new Set();
+        for(const r in par)E.ecr.set(r,lot(E.ecr.get(r),par[r],()=>new T.PlaneGeometry(1.5,1.5).rotateX(-Q),()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+          x.fillStyle='#1d2228';x.fillRect(0,0,128,128);x.strokeStyle='#5fd4ff';x.lineWidth=4;x.strokeRect(4,4,120,120);
+          // l'icône est recadrée au plus près : les photos des objets n'ont pas toutes les mêmes marges
+          const k=document.createElement('canvas');k.width=k.height=256;const y=k.getContext('2d');iconRes(y,r,128,128,80);const D=y.getImageData(0,0,256,256).data;let x0=256,y0=256,x1=0,y1=0;
+          for(let j=0;j<256;j++)for(let i=0;i<256;i++)if(D[(j*256+i)*4+3]>40){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+          if(x1>x0&&y1>y0){const w=x1-x0+1,h=y1-y0+1,z=104/Math.max(w,h);x.imageSmoothingQuality='high';x.drawImage(k,x0,y0,w,h,64-w*z/2,64-h*z/2,w*z,h*z)}const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=8;return new T.MeshBasicMaterial({map:tx,toneMapped:false})}));
+        if(L.length)E.jau=lot(E.jau,L.length,()=>{let m=null;const n=B3D.sc.stockage.getObjectByName('JaugeS');n.updateMatrixWorld(true);n.traverse(q=>{if(q.isMesh)m=q});E.jm=m.material;
+          return m.geometry.clone().applyMatrix4(new T.Matrix4().copy(n.matrixWorld).invert().multiply(m.matrixWorld))},()=>E.jm);
+        const nb={};let j=0;for(const[b,g]of L){ids.add(b.id);let v=E.vu.get(b.id);const f=Math.min(1,b.n/SCAP);if(!v)E.vu.set(b.id,v={f,a:null});v.f+=(f-v.f)*Math.min(1,dt*3);
+          // l'icône reste à l'endroit pour la caméra : quart de tour le plus proche, changé seulement passé 52° d'écart
+          const e=v.a===null?9:Math.abs(Math.atan2(Math.sin(yc-v.a),Math.cos(yc-v.a)));if(e>.91)v.a=Math.round(yc/Q)*Q;
+          O.scale.set(1,1,1);O.position.set(g.position.x,g.position.y+EY,g.position.z);O.rotation.set(0,v.a,0);O.updateMatrix();const im=E.ecr.get(b.res),i=nb[b.res]=(nb[b.res]||0)+1;im.setMatrixAt(i-1,O.matrix);
+          const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);O.position.set(g.position.x+JX*c,g.position.y+JY,g.position.z-JX*s);O.rotation.set(0,g.rotation.y,0);O.scale.x=Math.max(.004,v.f);O.updateMatrix();E.jau.setMatrixAt(j++,O.matrix)}
+        for(const[r,im]of E.ecr){im.count=nb[r]||0;im.visible=im.count>0;im.instanceMatrix.needsUpdate=true}if(E.jau){E.jau.count=j;E.jau.visible=j>0;E.jau.instanceMatrix.needsUpdate=true}
+        for(const id of E.vu.keys())if(!ids.has(id))E.vu.delete(id)}})}
+
+  // poteaux et pylônes (26/12) : posés par centaines, dessinés en une fois chacun, tournés selon la ligne (R3.AXE, calculé avec les câbles). L'anneau du transformateur
+  // est bleu quand le courant arrive, orange s'il est faible, éteint sinon. Seuls ceux qui sont à l'écran (ombre comprise) sont dessinés
+  if(typeof B3DM!=='undefined'){const bt=B3DM.batiment.bind(B3DM),base=window.R3HOOK||{},NOM={pole:'poteau',hv:'pylone'},E={sc:null,L:{}};window.AH_POT=E;let inv=null;
+    const pieces=k=>{if(E.L[k])return E.L[k];const T=THREE,sc=B3D.sc[NOM[k]].clone(true),P={},lum=(n,c)=>{const o=sc.getObjectByName(n);if(!o)return;o.updateMatrixWorld(true);let m=null;o.traverse(q=>{if(q.isMesh)m=q});P[n]={g:m.geometry.clone().applyMatrix4(m.matrixWorld),mt:new T.MeshBasicMaterial({color:c})};o.parent.remove(o)};
+        sc.updateMatrixWorld(true);lum('LueurE',0xffffff);lum('BaliseE',0xff4a3a);const M=new Map();sc.traverse(q=>{if(!q.isMesh)return;if(!M.has(q.material))M.set(q.material,[]);M.get(q.material).push(q)});let i=0;
+        for(const[mt,L]of M)for(const q of L)P['c'+i++]={g:q.geometry.clone().applyMatrix4(q.matrixWorld),mt,ombre:true};return E.L[k]={P,im:{},cap:0}};
+    // le bâtiment lui-même ne garde que des formes invisibles, pour le viser à la souris et l'encadrer
+    B3DM.batiment=function(k,g,b,H){if(!NOM[k]||!B3D.sc[NOM[k]])return bt(k,g,b,H);if(!inv)inv=new THREE.MeshBasicMaterial({transparent:true,opacity:0});const vis=new THREE.Group();vis.name='ViseE';g.add(vis);
+      const P=pieces(k).P;for(const n in P){const m=new THREE.Mesh(P[n].g,inv);m.visible=false;m.userData.solo=1;m.userData.dyn=1;vis.add(m)}g.userData.vis=vis;return{}};
+    const BL=[new THREE.Color(0x3aa8ff),new THREE.Color(0xff9a2e),new THREE.Color(0x2a3440)].map(c=>c.convertSRGBToLinear()),O=new THREE.Object3D(),F=new THREE.Frustum(),FM=new THREE.Matrix4(),SP=new THREE.Sphere();
+    window.R3HOOK=Object.assign({},base,{init(o){if(base.init)base.init(o);E.sc=o.scene;E.L={}},
+      draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!E.sc||typeof R3==='undefined'||!R3||!R3.BR)return;const T=THREE,on=window.B3D&&B3D.on;
+        o.camera.updateMatrixWorld();FM.multiplyMatrices(o.camera.projectionMatrix,o.camera.matrixWorldInverse);F.setFromProjectionMatrix(FM);const V={pole:[],hv:[]};
+        if(on)for(const b of S.b){if(!NOM[b.k])continue;const q=R3.BR.get(b.id);if(!q||!q.g.userData.vis)continue;SP.center.set(q.g.position.x,3.5,q.g.position.z);SP.radius=b.k==='hv'?11:7;if(F.intersectsSphere(SP))V[b.k].push([b,q.g])}
+        const etat=b=>!S.on||!S.on.has(b)||!S.pw||!(S.pw.sup>0)?2:S.pw.r<.999?1:0;E.nb={};
+        for(const k in V){const L=V[k],n=L.length;E.nb[k]=n;if(!n&&!E.L[k])continue;const D=pieces(k);
+          if(D.cap<n){D.cap=Math.max(32,n*2);for(const p in D.P){if(D.im[p]){E.sc.remove(D.im[p]);if(D.im[p].dispose)D.im[p].dispose()}const im=D.im[p]=new T.InstancedMesh(D.P[p].g,D.P[p].mt,D.cap);im.frustumCulled=false;im.castShadow=im.receiveShadow=!!D.P[p].ombre;if(p==='LueurE')im.setColorAt(0,BL[0]);E.sc.add(im)}}
+          for(let i=0;i<n;i++){const[b,g]=L[i],a=R3.AXE.has(b.id)?R3.AXE.get(b.id):g.rotation.y;const v=g.userData.vis;if(v.rotation.y!==a-g.rotation.y)v.rotation.y=a-g.rotation.y;
+            O.position.copy(g.position);O.rotation.set(0,a,0);O.scale.copy(g.scale);O.updateMatrix();for(const p in D.im)D.im[p].setMatrixAt(i,O.matrix);D.im.LueurE.setColorAt(i,BL[etat(b)])}
+          for(const p in D.im){const im=D.im[p];im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}})}
+
+  // plateaux des séparateurs (26/12) : dessinés en une fois. Tapis d'arrivée de niveau I ou II : le plateau pivote avec chaque marchandise (il est symétrique, un demi-tour
+  // vaut zéro) ; niveau III : il tourne sans s'arrêter tant que ça passe, et ralentit quand c'est bouché ou vide
+  if(typeof FZHOOK!=='undefined'){const dessin=FZHOOK.draw,P={sc:null,im:null,cap:0,f:null,m:new WeakMap(),L:[],v:-1,o:null};window.AH_PLA=P;
+    FZHOOK.draw=function(dt,t,o){dessin.call(this,dt,t,o);if(!this.T||!window.B3D||!B3D.sc||!B3D.sc['separateur-plateau'])return;const T=THREE;if(P.sc!==this.scene){P.sc=this.scene;P.cap=0;P.im=null}
+      if(P.v!==S.ver||P.S!==S){P.v=S.ver;P.S=S;P.L=S.b.filter(b=>b.k==='split')}const n=P.L.length;if(!n||!B3D.on){if(P.im)P.im.count=0;return}
+      P.f=P.f||B3DM.fusion('separateur-plateau');P.o=P.o||new T.Object3D();
+      if(P.cap<n){P.cap=Math.max(32,n*2);if(P.im){P.sc.remove(P.im);if(P.im.dispose)P.im.dispose()}P.im=new T.InstancedMesh(P.f.g,P.f.mat,P.cap);P.im.frustumCulled=false;P.im.receiveShadow=true;P.sc.add(P.im)}
+      const PI=Math.PI;let k=0;for(const b of P.L){let m=P.m.get(b);if(!m)P.m.set(b,m={a:0,w:0});const e=bAt(b.x-D[b.d][0],b.y-D[b.d][1]),mk=e&&e.k==='belt'?e.mk||1:e&&isNode(e)?S.bmkMax||1:1,va=b.item&&!b.stuck;
+        if(!S.paused){const d=dt*(S.speed||1);m.w+=((mk>2&&va?BELTV[3]*PI*2/3:0)-m.w)*Math.min(1,d*(va?6:2.5));
+          if(m.w>.4)m.a-=m.w*d;else{const s=b.item&&b.p>=.35?splitOut(b):-1,r=s<0?0:(s-b.d+4)%4,q=r===1?-PI/2:r===3?PI/2:0;let g=(((q-m.a+PI/2)%PI)+PI)%PI-PI/2;const vx=8*BELTV[mk]/1.5*d;m.a+=Math.max(-vx,Math.min(vx,g))}}
+        const br=typeof R3!=='undefined'&&R3&&R3.BR&&R3.BR.get(b.id);if(br&&br.rise<1)continue;P.o.position.set(b.x+.5,0,b.y+.5);P.o.rotation.y=-b.d*PI/2+m.a;P.o.updateMatrix();P.im.setMatrixAt(k++,P.o.matrix)}
+      P.im.count=k;P.im.instanceMatrix.needsUpdate=true}}
+  // drones de construction (26/12) : dessinés en une fois par pièce, quel que soit leur nombre. La caisse voyage dans la pince jusqu'à la fin du chantier, les rondins d'un arbre
+  // abattu au retour ; le rayon part de la tête, sous le nez, qui se tourne vers le chantier. Sans le modèle : le drone écrit en code (fusee.js)
+  if(typeof FZHOOK!=='undefined'){const dessin=FZHOOK.draw,D={sc:null,P:null,cap:0,m:new WeakMap()};window.AH_DRC=D;const NOMS=['Helice0','Helice1','Helice2','Helice3','DoigtD0','DoigtD1','TeteD','CaisseD','RondinsD'],OMBRE=/^(corps|Helice|CaisseD|RondinsD)/;
+    const prep=()=>{const T=THREE,sc=B3D.sc.drone.clone(true),P=[],piece=(nom,m,inv)=>P.push({nom,g:m.geometry.clone().applyMatrix4(inv?inv.clone().multiply(m.matrixWorld):m.matrixWorld),mt:m.material,im:null});sc.updateMatrixWorld(true);D.p0={};
+      for(const n of NOMS){const o=sc.getObjectByName(n);if(!o)continue;o.updateMatrixWorld(true);D.p0[n]=new T.Vector3().setFromMatrixPosition(o.matrixWorld);const inv=new T.Matrix4().makeTranslation(-D.p0[n].x,-D.p0[n].y,-D.p0[n].z);o.traverse(q=>{if(q.isMesh)piece(n,q,inv)});o.parent.remove(o)}
+      sc.traverse(q=>{if(q.isMesh)piece('corps',q)});P.push({nom:'jauge',g:new T.BoxGeometry(.18,.006,.034).translate(.09,0,0),mt:new T.MeshBasicMaterial({color:new T.Color(0x35b4ff).convertSRGBToLinear()}),im:null});D.p0.jauge=new T.Vector3(-.18,.74,0);return P};
+    let A=null;
+    FZHOOK.draw=function(dt,t,o){dessin.call(this,dt,t,o);if(!this.T||!window.B3D||!B3D.sc||!B3D.sc.drone)return;const T=THREE,n=S.cd.length;
+      if(D.sc!==this.scene){D.sc=this.scene;D.cap=0;if(D.P)for(const p of D.P)p.im=null}if(!D.P)D.P=prep();
+      if(!A)A={M:new T.Matrix4(),L:new T.Matrix4(),W:new T.Matrix4(),q:new T.Quaternion(),q1:new T.Quaternion(),e:new T.Euler(0,0,0,'YXZ'),v:new T.Vector3(),b:new T.Vector3(),u:new T.Vector3(1,1,1),bas:new T.Vector3(0,-1,0)};
+      if(!D.cap||D.cap<n){D.cap=Math.max(16,n*2);for(const p of D.P){if(p.im){D.sc.remove(p.im);if(p.im.dispose)p.im.dispose()}p.im=new T.InstancedMesh(p.g,p.mt,D.cap);p.im.frustumCulled=false;p.im.castShadow=OMBRE.test(p.nom);p.im.receiveShadow=p.nom!=='jauge';D.sc.add(p.im)}}
+      const N={},par={};for(const p of D.P){N[p.nom]=0;(par[p.nom]=par[p.nom]||[]).push(p)}
+      const met=(nom,W)=>{const L=par[nom];if(!L)return;for(const p of L)p.im.setMatrixAt(N[nom],W);N[nom]++};
+      for(let i=0;i<n;i++){const d=S.cd[i],h=this.cdP[i];if(!h)continue;h.g.visible=false;let m=D.m.get(d);if(!m)D.m.set(d,m={r:0,a:i*1.7,p:1,b:.4+.6*((i*.37)%1),inc:0,ta:new T.Quaternion()});
+        const g=d.task&&d.task[d.ti],vol=d.st!=='dock',bois=d.load>0,caisse=!bois&&(d.st==='go'||d.st==='work')&&!!g&&!!g.gh,k=Math.min(1,dt*5);
+        m.r+=((vol?1:0)-m.r)*Math.min(1,dt*3);m.a+=dt*42*m.r;m.p+=((caisse||bois?0:.5)-m.p)*k;m.b=Math.max(.12,Math.min(1,m.b+dt*(vol?-.012:.09)));m.inc+=(h.g.rotation.z-m.inc)*k;
+        // l'origine du modèle est au sol, celle du jeu au ventre du drone (0,24 au-dessus de l'aire)
+        A.v.copy(h.g.position);A.v.y-=.24;A.e.set(0,h.g.rotation.y,m.inc);A.q.setFromEuler(A.e);A.M.compose(A.v,A.q,A.u);met('corps',A.M);
+        const mob=(nom,q,s)=>{const c=D.p0[nom];if(!c)return;A.L.compose(c,q,s||A.u);A.W.multiplyMatrices(A.M,A.L);met(nom,A.W)};
+        for(let r=0;r<4;r++)mob('Helice'+r,A.q1.setFromAxisAngle(A.v.set(0,1,0),(r===0||r===3?1:-1)*(m.a+r)));
+        mob('DoigtD0',A.q1.setFromAxisAngle(A.v.set(1,0,0),-m.p));mob('DoigtD1',A.q1.setFromAxisAngle(A.v,m.p));A.q1.identity();if(caisse)mob('CaisseD',A.q1);if(bois)mob('RondinsD',A.q1);mob('jauge',A.q1,A.v.set(m.b,1,1));
+        // la tête vise le bout du rayon, et le rayon part de la buse
+        const R=h.beam,vis=D.p0.TeteD;if(R.visible&&vis){A.b.set(0,0,R.scale.z).applyQuaternion(R.quaternion).add(R.position);A.L.copy(A.M).invert();A.v.copy(A.b).applyMatrix4(A.L).sub(vis).normalize();A.q1.setFromUnitVectors(A.bas,A.v);m.ta.slerp(A.q1,Math.min(1,dt*10));
+          A.v.set(0,-.13,0).applyQuaternion(m.ta).add(vis).applyMatrix4(A.M);R.position.copy(A.v);R.lookAt(A.b);R.scale.z=A.v.distanceTo(A.b)}else m.ta.slerp(A.q1.identity(),Math.min(1,dt*4));
+        mob('TeteD',m.ta)}
+      for(const p of D.P){p.im.count=N[p.nom];p.im.visible=N[p.nom]>0;p.im.instanceMatrix.needsUpdate=true}D.nb=N}}
 
   // ---- icônes de secours ----
   iconRes=(f=>function(c,it,x,y,r){if(!OBJ56[it]&&it!=='paquet5'&&it!=='paquet6')return f(c,it,x,y,r);c.save();c.translate(x,y);const R_=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*r,b*r,w*r,h*r)},O=(a,b,s,col)=>{c.fillStyle=col;c.beginPath();c.arc(a*r,b*r,s*r,0,7);c.fill()};

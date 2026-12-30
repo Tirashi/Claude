@@ -9,7 +9,7 @@
       (une fiche, une source du réseau) ; 1 kW par panneau.
    5. Tapis Mark II (180 / min) et III (360 / min) : reprendre l'outil Tapis change de niveau ; tracer sur un tapis
       d'un niveau plus bas l'améliore sur place. Fusionneurs, séparateurs et passages suivent le meilleur niveau cherché.
-   Chargé après drones.js, avant ui.js. Modèles Blender : centralebois, pompe, vapeur, panneau.
+   Chargé après drones.js, avant ui.js. Modèles Blender : centralebois, pompe, vapeur, et pour le champ panneau, solcoffret, solmat, solrobot.
    ====================================================================== */
 const EN={genb:{kw:10,f:4},vapeur:{kw:60,f:5,eau:60},pompe:{eau:120,kw:3},sol:{kw:1,cost:{plaque:2,fil:3}},cond:{cost:{lingot:.5}},solMax:40};
 const SOL={w:6,h:5};// taille du champ solaire en cours de pose (K.solaire lit ces valeurs)
@@ -58,13 +58,12 @@ if(window.FUSEE){
     cond:'<path d="M3 9h11a3 3 0 0 1 3 3v9"/><path d="M3 15h7a1 1 0 0 1 1 1v5"/><path d="M6 7v10M14 7v4"/>'});
   Object.assign(LBL,{genb:'CENTRALE A BOIS',vapeur:'CENTRALE A VAPEUR',solaire:'CHAMP SOLAIRE',pompe:'POMPE',cond:'CONDUITE'});
   if(typeof B3D_K!=='undefined')Object.assign(B3D_K,{genb:'centralebois',vapeur:'vapeur',pompe:'pompe'});
-  // 18/12 : l'ancienne centrale au charbon (sans eau) quitte le menu ; la centrale à bois la remplace dès le départ (touche G,
-  // étape 6 du tutoriel), la centrale à vapeur (charbon + eau) vient ensuite. Une centrale au charbon d'une vieille partie reste.
-  {const c=CATS.find(c=>c.id==='ene');if(c)c.ks=c.ks.filter(k=>k!=='gen');
-    const i=TOOLS.findIndex(t=>t.k==='gen');if(i>=0)TOOLS.splice(i,1);const t=TOOLS.find(t=>t.k==='genb');if(t)t.key='G';
-    delete K.genb.tech;K.genb.desc=K.genb.desc.replace('la centrale au charbon','la centrale à vapeur');
+  // 24/12 : les centrales qui brûlent quelque chose (charbon, bois, vapeur) ne se construisent plus (concept v3 : vent et soleil,
+  // géothermie, fission, fusion) ; celles d'une vieille partie restent et marchent encore. La touche G est libre.
+  {const HORS=['gen','genb','vapeur'],c=CATS.find(c=>c.id==='ene');if(c)c.ks=c.ks.filter(k=>!HORS.includes(k));
+    for(const k of HORS){const i=TOOLS.findIndex(t=>t.k===k);if(i>=0)TOOLS.splice(i,1)}
     if(typeof TECHS!=='undefined'){const j=TECHS.findIndex(t=>t.id==='bois');if(j>=0)TECHS.splice(j,1)}
-    pickTool=(f=>function(k){if(k==='gen'){toast('La centrale au charbon n\'est plus construite : centrale à bois (G), puis centrale à vapeur.','warn');sfx('non');return}return f(k)})(pickTool)}
+    pickTool=(f=>function(k){if(HORS.includes(k)){toast(K[k].nom+' : ne se construit plus. Le courant vient du vent et du soleil, puis de la géothermie.','warn');sfx('non');return}return f(k)})(pickTool)}
 
   // ---- la pompe se tourne vers l'eau ; rien de lourd sur une conduite ----
   const eauIci=(x,y)=>{const c=cell(x,y);return!!c&&c.t==='mer'};
@@ -145,10 +144,10 @@ if(window.FUSEE){
   updHud=(f=>function(){f.apply(this,arguments);if(S.tool==='pompe'&&S.hover&&typeof anchor==='function'){const a=anchor('pompe',S.hover,0),r=pompeDir(a.x,a.y,3,3);if(r.n>0)S.rot=r.d}if(S.tool==='cond'&&!dragC)S.cprev=S.hover?condPath(S.hover.x,S.hover.y,S.hover.x,S.hover.y):null;else if(S.tool!=='cond')S.cprev=null})(updHud);
 
   // ---- fiches ----
-  RINSP.pompe=(b,L)=>{const r=S.eauN&&S.eauN.lien.get(b),reliees=r>=0?S.b.filter(q=>q.k==='vapeur'&&S.eauN.lien.get(q)===r).length:0;
-    let h=L('Débit',Math.round(b.eauD||0)+' / '+EN.pompe.eau+' eau / min',b.eauQ>0?'ok':'bad')+L('Conduite',r>=0?'reliée':'aucune',r>=0?'ok':'bad')+L('Centrales reliées',reliees);
+  RINSP.pompe=(b,L)=>{const r=S.eauN&&S.eauN.lien.get(b),reliees=r>=0?S.b.filter(q=>['vapeur','enrich','fission','fusion'].includes(q.k)&&S.eauN.lien.get(q)===r).length:0;// 24/12 : tout ce qui boit de l'eau, pas seulement la vapeur
+    let h=L('Débit',Math.round(b.eauD||0)+' / '+EN.pompe.eau+' eau / min',b.eauQ>0?'ok':'bad')+L('Conduite',r>=0?'reliée':'aucune',r>=0?'ok':'bad')+L('Bâtiments alimentés',reliees);
     h+=`<div class="st ${b.work?'ok':'bad'}">${!b.cov?'Pas de courant : poteau à moins de 7 cases':r<0?'Pose une conduite qui touche la pompe':!reliees?'Rien ne boit au bout de la conduite':S.pw.r<.999?'Courant faible : elle pompe moins':'Pompe'}</div>`;
-    return h+`<div class="tip">Une pompe donne ${EN.pompe.eau} d'eau par minute : de quoi faire tourner ${EN.pompe.eau/EN.vapeur.eau} centrales à vapeur. La conduite peut passer sous les tapis et les poteaux.</div>`};
+    return h+`<div class="tip">Une pompe donne ${EN.pompe.eau} d'eau par minute : de quoi refroidir une centrale à fission ; il en faut deux pour une centrale à fusion. La conduite peut passer sous les tapis et les poteaux.</div>`};
   RINSP.solaire=(b,L)=>{const n=solN(b.fw,b.fh),on=S.on&&S.on.has(b);return L('Taille',b.fw+' × '+b.fh+' cases')+L('Panneaux',n)+L('Puissance',n*EN.sol.kw+' kW')+
     `<div class="st ${on?'ok':'bad'}">${on?'Relié au réseau':'Pas relié : un poteau à moins de 12 cases de son bord'}</div><div class="tip">Le solaire ne brûle rien et trahit peu l'usine, mais il prend de la place : ${EN.sol.kw} kW pour 6 cases.</div>`};
 
@@ -160,14 +159,43 @@ if(window.FUSEE){
       const b3=(k,nom,code)=>{M[k]=(g,b)=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc[nom]&&!b.vueCode&&typeof B3DM!=='undefined'?B3DM.batiment(k,g,b,H):code(g,b)};
       b3('genb','centralebois',(g,b)=>{slab(g,5,5);box(3,1.3,3,.2,.16,0,coque,g);box(3.06,.12,3.06,.2,1.2,0,ora,g);box(1.2,.14,.06,.2,.7,1.52,fen,g);cyl(.3,2.6,.95,1.46,.7,coque,g,16);for(let k=0;k<3;k++)cyl(.1,1.4,-.5+k*.0,.28+k*.18,1.95-k*.1,mat('#8a5a30',{roughness:.9}),g,8);return{}});
       b3('pompe','pompe',(g,b)=>{slab(g,3,3);box(1.5,.9,1.3,.2,.16,0,coque,g);box(1.56,.1,1.36,.2,.85,0,blu,g);cyl(.2,1.6,-1.55,-1,0,mat('#a8b2b8',{roughness:.4,metalness:.6}),g,12);return{}});
+      // pompe faite dans Blender (24/12) : le tamis et les deux arbres tournent quand elle travaille ; le tuyau de prise part de la bride arrière,
+      // court à demi enterré (il passe sous les bâtiments et les tapis), suit la plage et finit dans l'eau par une crépine sous une bouée
+      const aci=mat('#a8b2b8',{roughness:.4,metalness:.5}),jau=mat('#e0a92c',{roughness:.5});
+      const priseMer=(g,b)=>{const T=THREE,X0=b.x+b.fw/2,Z0=b.y+b.fh/2,th=-b.d*Math.PI/2,co=Math.cos(th),si=Math.sin(th),sol=(x,z)=>hAt(X0+x*co+z*si,Z0-x*si+z*co);
+        // la rangée (milieu, sinon les voisines) où l'eau est assez profonde le plus tôt
+        let R=0,fin=6;{let best=99;for(const z of[0,-1,1])for(let t=2;t<16;t+=.25)if(sol(-t,z)<SEA-.4){if(t+Math.abs(z)*.6<best){best=t+Math.abs(z)*.6;R=z;fin=t+.8}break}}
+        const lat=t=>{const u=Math.max(0,Math.min(1,(t-2)/1.6));return R*u*u*(3-2*u)},P=[new T.Vector3(-1.44,.16,0)];
+        for(let t=1.8;t<fin+.01;t+=.4){const z=lat(t);P.push(new T.Vector3(-t,Math.max(sol(-t,z),SEA-.45)+.03,z))}
+        const c=new T.CatmullRomCurve3(P),add=(o,m)=>{const q=new T.Mesh(o,m);q.castShadow=q.receiveShadow=true;g.add(q);return q},z1=P[P.length-1];
+        add(new T.TubeGeometry(c,P.length*3,.13,10,false),aci);const L=c.getLength(),n=Math.max(1,Math.round(L/1.5));
+        for(let i=0;i<=n;i++){const u=(i+.25)/(n+.5),o=c.getPointAt(u),q=add(new T.CylinderGeometry(.17,.17,.09,12),blu);q.position.copy(o);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),c.getTangentAt(u))}
+        const cr=add(new T.CylinderGeometry(.24,.24,.36,14),gra);cr.position.set(z1.x-.1,z1.y,z1.z);
+        const bo=add(new T.SphereGeometry(.17,12,8),jau);bo.position.set(z1.x-.1,SEA+.05,z1.z);const ma=add(new T.CylinderGeometry(.02,.02,.4,6),gra);ma.position.set(z1.x-.1,SEA+.35,z1.z)};
+      M.pompe=(f=>function(g,b){const r=f(g,b),N={};g.traverse(n=>{if(/^(TamisP|ArbreP[01])$/.test(n.name)){N[n.name]=n;n.userData.dyn=1}});if(!N.TamisP)return r;
+        if(b.x!==undefined&&S.b.includes(b))priseMer(g,b);const a0=r&&r.anim;let v=0;
+        return Object.assign(r,{anim(dt,t){if(a0)a0.call(r,dt,t);v+=((b.work?1:0)-v)*Math.min(1,dt*1.5);N.TamisP.rotation.z+=dt*.7*v;N.ArbreP0.rotation.y+=dt*9*v;N.ArbreP1.rotation.y+=dt*9*v}})})(M.pompe);
       b3('vapeur','vapeur',(g,b)=>{slab(g,7,7);box(2.4,2.6,2.4,-1.6,.16,0,coque,g);box(2.46,.12,2.46,-1.6,2.3,0,ora,g);cyl(1.3,3.9,1.65,.16,1.75,mat('#b9b7b0',{roughness:.9}),g,24);box(3,1.4,1.9,1.6,.16,-1.85,coque,g);cyl(.35,6.2,-2.5,.4,-2.5,coque,g,16);return{}});
-      // champ solaire : un panneau du modèle Blender par emplacement (InstancedMesh), sinon une table écrite en code
-      let pan=null;const panG=()=>{if(pan)return pan;const f=window.B3D&&B3D.on&&B3D.sc&&B3D.sc.panneau&&typeof B3DM!=='undefined'?B3DM.fusion('panneau'):null;
-        if(f)return pan={g:f.g,m:f.mat};const geo=new T.BoxGeometry(1.7,.06,1.5);geo.rotateX(.49);geo.translate(0,.75,0);return{g:geo,m:mat('#1d3550',{roughness:.25,metalness:.5})}};
-      M.solaire=(g,b)=>{const fw=b.fw||SOL.w,fh=b.fh||SOL.h,P=solPos(fw,fh),p=panG(),im=new T.InstancedMesh(p.g,p.m,Math.max(1,P.length)),o=new T.Object3D();
-        P.forEach(([x,z],i)=>{o.position.set(x,.1,z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.count=P.length;im.castShadow=true;im.receiveShadow=true;g.add(im);
+      // champ solaire (24/12, quatre pièces Blender) : le panneau 2 × 2 répété, un coffret et un robot de nettoyage par rangée, un mât au
+      // coin arrière gauche ; sinon une table écrite en code, tournée comme eux vers le soleil du jeu (+z)
+      const PC={},bl=()=>window.B3D&&B3D.on&&B3D.sc&&B3D.sc.solmat&&typeof B3DM!=='undefined';
+      const piece=nom=>{if(PC[nom])return PC[nom];const f=bl()?B3DM.fusion(nom):null;return f?PC[nom]={g:f.g,m:f.mat}:null};
+      const tableCode=()=>{const geo=new T.BoxGeometry(1.9,.06,1.6);geo.rotateX(.454);geo.translate(0,.8,0);return{g:geo,m:mat('#1d3550',{roughness:.25,metalness:.5})}};
+      PW.vapeur.mat=n=>{if(!(window.B3D&&B3D.on&&B3D.sc&&B3D.sc.vapeur)||n.vueCode)return null;const a=-(n.d||0)*Math.PI/2,c=Math.cos(a),s=Math.sin(a);// mât du réseau, à côté du transformateur : il tourne avec le bâtiment
+        return[n.x+3.5+2.75*c+.1*s,3.54,n.y+3.5-2.75*s+.1*c]};
+      PW.wind.mat=n=>bl()&&!n.vueCode?[n.x+3.2,2.46,n.y+2.83]:null;// éolienne (24/12) : petit mât du réseau, au pied ; le modèle n'est jamais tourné
+      PW.solaire.mat=n=>bl()?[n.x+.22,2.43,n.y+.05]:null;// le câble du réseau arrive en haut du mât
+      M.solaire=(g,b)=>{const fw=b.fw||SOL.w,fh=b.fh||SOL.h,P=solPos(fw,fh),o=new T.Object3D(),y=.08,x0=-fw/2+1,Z=[...new Set(P.map(p=>p[1]))],long=2*Math.floor(fw/2);
+        const pose=(p,L)=>{const im=new T.InstancedMesh(p.g,p.m,Math.max(1,L.length));L.forEach(([x,z],i)=>{o.position.set(x,y,z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.count=L.length;im.castShadow=true;im.receiveShadow=true;g.add(im);return im};
+        pose(piece('panneau')||tableCode(),P);
         const sol=new T.Mesh(new T.BoxGeometry(fw-.1,.08,fh-.1),mat('#8c8a80',{roughness:.95}));sol.position.y=.04;sol.receiveShadow=true;g.add(sol);
-        for(let j=0;j+2<=fh;j+=3){box(.12,1.1,.12,-fw/2+.15,.08,j+1-fh/2,gra,g);glow(g,-fw/2+.15,1.25,j+1-fh/2,.25,0x7cd8ff)}return{}}},
+        if(!Z.length||!piece('solrobot'))return{};
+        pose(piece('solcoffret'),Z.map(z=>[x0,z]));pose(piece('solmat'),[[x0,Z[0]]]);
+        if(Z.length>1){const l=Z[Z.length-1]-Z[0];box(.13,.08,l,-fw/2+.12,y,Z[0]-.74+l/2,gra,g)}// chemin de câbles d'une rangée à l'autre
+        const R=pose(piece('solrobot'),Z.map(z=>[0,z])),bord=-fw/2,l1=x=>Math.max(0,Math.min(1,x)),V=.4,D=long-.56,T1=D/V,cyc=2*T1+16;R.frustumCulled=false;let tc=((b.x||0)*5+(b.y||0)*11)%cyc;
+        // le robot traverse sa rangée, attend 4 s au bout, revient, attend 12 s ; les rangées sont décalées
+        const met=()=>{Z.forEach((z,i)=>{const u=(tc+i*cyc*.37)%cyc,q=l1(u/T1)-l1((u-T1-4)/T1);o.position.set(bord+.2+q*D,y,z);o.updateMatrix();R.setMatrixAt(i,o.matrix)});R.instanceMatrix.needsUpdate=true};met();
+        return{anim(dt){if(!b.work||!dt)return;tc=(tc+dt)%cyc;met()}}}},
     init(o){if(base.init)base.init(o);const T=o.T;this.T=T;this.sc=o.scene;
       const tube=new T.CylinderGeometry(.11,.11,1,10);tube.rotateZ(Math.PI/2);const demi=new T.CylinderGeometry(.11,.11,.5,10);demi.rotateZ(Math.PI/2);
       const mt=new T.MeshStandardMaterial({color:0xb8c2c9,roughness:.35,metalness:.6}),mj=new T.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.3});

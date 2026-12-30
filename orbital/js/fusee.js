@@ -68,7 +68,7 @@ if(FUSEE){
     if(k==='depot'&&!nbHang()){if(why(k,x,y,d))return null;const b=f(k,x,y,d,true,quiet,du);if(b)premierHangar(b);return b}
     const c0=cell(x,y);if(k==='belt'&&c0&&c0.gh&&c0.gh.k==='belt'){if(c0.gh.d!==d){c0.gh.d=d;S.ghv++}return c0.gh}
     if(why(k,x,y,d))return null;
-    const ex=ONBELT.includes(k)&&bAt(x,y);if(ex&&ex.k==='belt'){const r=nodeDir(k,x,y,d);d=r.d;if(du===undefined)du=r.du}
+    const ex=ONBELT.includes(k)&&bAt(x,y);if(ex&&ex.k==='belt'){const r=nodeDir(k,x,y,d,du);d=r.d;if(du===undefined)du=r.du}
     if(!afford(k)){if(!quiet){toast(K[k].nom+' : il manque '+missTxt(k)+'.','warn');sfx('non')}return null}
     for(const[r,n]of Object.entries(K[k].cost))S.st[r]-=n;
     const[fw,fh]=dims(k,d),g={gh:1,id:++S.nid,k,x,y,d,du:k==='cross'?(du===undefined?(d+1)%4:du):du,fw,fh,st:'att',p:0,rec:S.rec1};
@@ -100,12 +100,14 @@ function fuseeStep(dt){if(!S.gh)return;
   defStep(dt);siteStep(dt)}
 
 /* ---- drones de construction : un plan (ou une file de tapis) à la fois, puis les réparations quand la zone est sûre ---- */
+let ABIM={};// les bâtiments abîmés, relevés une fois par pas pour tous les drones
+function abimes(){if(ABIM.t!==S.time||ABIM.b!==S.b)ABIM={t:S.time,b:S.b,L:S.b.filter(b=>b.hp!==undefined&&b.hp<hpMax(b))};return ABIM.L}
 function nextTask(d,hc){let best=null,bd=1e9;
   for(const g of S.gh){if(g.st!=='att')continue;const gx=g.x+g.fw/2,gz=g.y+g.fh/2;if(Math.hypot(gx-hc.x,gz-hc.y)>DRN.range+.5)continue;const L=Math.hypot(gx-d.x,gz-d.z);if(L<bd){bd=L;best=g}}
   if(best){const L=[best];best.st='as';
     if(fzPetit(best.k)){let cur=best;while(L.length<16){let nb=null,nd=5.5;for(const g of S.gh){if(g.st!=='att'||!fzPetit(g.k))continue;const q=Math.hypot(g.x-cur.x,g.y-cur.y);if(q<nd&&Math.hypot(g.x+.5-hc.x,g.y+.5-hc.y)<=DRN.range+.5){nd=q;nb=g}}if(!nb)break;nb.st='as';L.push(nb);cur=nb}}
     return L}
-  let rb=null;bd=1e9;for(const b of S.b){if(b.hp===undefined||b.hp>=hpMax(b)||b.rep)continue;const c=ctr(b);if(Math.hypot(c.x-hc.x,c.y-hc.y)>DRN.range||fzDanger(c.x,c.y))continue;const L=Math.hypot(c.x-d.x,c.y-d.z);if(L<bd){bd=L;rb=b}}
+  let rb=null;bd=1e9;for(const b of abimes()){if(!S.b.includes(b)||b.hp===undefined||b.hp>=hpMax(b)||b.rep)continue;const c=ctr(b);if(Math.hypot(c.x-hc.x,c.y-hc.y)>DRN.range||fzDanger(c.x,c.y))continue;const L=Math.hypot(c.x-d.x,c.y-d.z);if(L<bd){bd=L;rb=b}}
   if(rb){rb.rep=d.id;return[{rep:1,b:rb}]}
   // abattre : les cases marquées les plus proches, par lots voisins
   let ab=null;bd=1e9;for(const a of S.ab){if(a.st!=='att'||Math.hypot(a.x+.5-hc.x,a.y+.5-hc.y)>DRN.range+.5)continue;const L=Math.hypot(a.x+.5-d.x,a.y+.5-d.z);if(L<bd){bd=L;ab=a}}
@@ -114,19 +116,21 @@ function nextTask(d,hc){let best=null,bd=1e9;
 function taskPt(g){if(g.ab)return{x:g.x+.5,z:g.y+.5,y:5.4};if(g.rep){const c=ctr(g.b);return{x:c.x,z:c.y,y:(g.b.k==='wind'?7.6:g.b.k==='gen'?7:5)+.8}}
   return{x:g.x+g.fw/2,z:g.y+g.fh/2,y:fzPetit(g.k)?(PW[g.k]?PW[g.k].top+1.3:1.9):(GH_H[g.k]||4)+1.7}}
 const buildT=g=>fzPetit(g.k)?DRN.belt:clamp(.5+.04*g.fw*g.fh,.6,2.6);
+// un drone qui part d'une aire monte au-dessus des casiers et de la tour avant d'avancer (25/12)
+const auDessus=(d,h,hc)=>Math.max(Math.abs(d.x-hc.x),Math.abs(d.z-hc.y))>3.4||d.y>((h.niv||1)>=2?5.2:3.7);
 function cdStep(dt){
   for(const d of S.cd){if(d.st==='ronde')continue;// au repos, en l'air (drones.js)
-    const h=S.b.find(b=>b.id===d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
+    const h=parId(d.h);if(!h)continue;const hc=ctr(h);d.wk=false;
     const suite=()=>{d.ti++;if(d.ti<d.task.length){d.st='go';return}if(d.load){d.task=[];d.st='back';return}const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}else{d.task=[];d.st='back'}};
-    if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}continue}
+    if(d.st==='dock'){const p=padPos(h,d.pad);d.x=p.x;d.y=p.y;d.z=p.z;const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go';h.mv=(h.mv||0)+1}continue}
     if(d.st==='back'){const p=padPos(h,d.pad),dx=p.x-d.x,dz=p.z-d.z,L=Math.hypot(dx,dz),v=DRN.v*dt;d.y+=((L<2.5?p.y:DRN.alt)-d.y)*Math.min(1,dt*3);
-      if(L<=v){d.x=p.x;d.z=p.z;if(Math.abs(d.y-p.y)<.12){d.y=p.y;d.st='dock';if(d.load){S.st.bois+=d.load;S.ev.push({r:'bois',id:h.id});d.load=0}}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}
+      if(L<=v){d.x=p.x;d.z=p.z;if(Math.abs(d.y-p.y)<.12){d.y=p.y;d.st='dock';if(d.load){S.st.bois+=d.load;h.mv=(h.mv||0)+1;S.ev.push({r:'bois',id:h.id});d.load=0}}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}
       if(L>3&&!d.load){const t=nextTask(d,hc);if(t){d.task=t;d.ti=0;d.st='go'}}continue}
     const g=d.task[d.ti];
     if(!g||g.gone||(g.ab&&!g.c.cut)||(g.rep&&(!S.b.includes(g.b)||g.b.hp>=hpMax(g.b)))){if(g&&g.rep&&g.b)g.b.rep=null;suite();continue}
     if(g.rep&&fzDanger(d.x,d.z)){g.b.rep=null;d.task=[];d.st='back';continue}
     const tp=taskPt(g),dx=tp.x-d.x,dz=tp.z-d.z,L=Math.hypot(dx,dz);
-    if(d.st==='go'){const v=DRN.v*dt;d.y+=((L<4?tp.y:Math.max(DRN.alt,tp.y))-d.y)*Math.min(1,dt*3.5);
+    if(d.st==='go'){const mt=L>1&&!auDessus(d,h,hc),v=mt?0:DRN.v*dt;d.y+=((L<4&&!mt?tp.y:Math.max(DRN.alt,tp.y))-d.y)*Math.min(1,dt*3.5);
       if(L<=v){d.x=tp.x;d.z=tp.z;if(Math.abs(d.y-tp.y)<.5){d.st='work';d.t=0;if(g.gh)g.st='bat'}}else{d.x+=dx/L*v;d.z+=dz/L*v;d.yaw=Math.atan2(dz,dx)}continue}
     // au travail
     d.wk=true;d.y+=(tp.y-d.y)*Math.min(1,dt*4);
@@ -187,7 +191,7 @@ function sabStep(dt){
     if(r.st==='fuite'){r.z+=SABK.v*dt;r.ph+=dt*SABK.v*3.2;r.yaw=Math.PI/2;if(r.z>r.lz+5){r.st='parti';if(S.atk)S.atk.fuite++}continue}
     // 15/12 : leur mission est de faire tomber la signature ; une fois tombée sous le but, ils retournent à la barge
     if(S.atk&&S.atk.sigBut&&S.sig<=S.atk.sigBut&&r.st!=='retraite'){r.st='retraite';r.tgt=null;if(!S.atk.repli){S.atk.repli=1;toast('La signature est tombée : les robots ont rempli leur mission et retournent vers la mer.','warn')}continue}
-    let b=r.tgt&&S.b.find(q=>q.id===r.tgt);
+    let b=r.tgt&&parId(r.tgt);
     if(!b||b.broken){b=fzCible(r);if(!b){r.st='retraite';r.tgt=null;continue}r.tgt=b.id;r.st='marche'}
     if(r.st==='attaque'){if(footDist(b,r.x,r.z)>1.9){r.st='marche';continue}if(b.hp===undefined)b.hp=hpMax(b);b.hp-=SABK.dps*dt;r.cut=1;r.ph+=dt*2;
       const c=ctr(b),ya=Math.atan2(c.y-r.z,c.x-r.x);r.yaw+=((ya-r.yaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);
@@ -370,10 +374,7 @@ if(FUSEE){
   // retour du 14/12 : pour les essais, partir directement de l'usine du tutoriel (étapes 1 à 7 bâties d'un coup), puis reprendre à l'attaque
   tuLire=(f=>function(i){f(i);if(i!==0)return;const a=document.querySelector('#mbox .acts');if(!a||$('#tuusine'))return;
     const b=document.createElement('button');b.id='tuusine';b.textContent='Usine du tutoriel déjà bâtie';b.title='Commencer avec tout ce que le tutoriel fait construire, jusqu\'au laboratoire, puis reprendre à l\'ascenseur';
-    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(TUS.findIndex(u=>u.id==='site'))}
-    // retour du 15/12 : une grande usine sur toute la carte, pour voir la charge (images/s dans F9)
-    const g=document.createElement('button');g.id='tugrande';g.textContent='Grande usine (essai de charge)';g.title='L\'usine du tutoriel, plus des foreuses, fonderies, assembleuses, cimenteries, centrales, éoliennes et hangars sur les gisements de toute la carte';
-    b.after(g);g.onclick=()=>{audioInit();closeModal();const n=usineTuto()+grandeUsine();S.paused=false;toast('Grande usine bâtie : '+n+' bâtiments et tapis. F9 pour mesurer.','ok');tuLire(TUS.findIndex(u=>u.id==='site'))}})(tuLire);
+    a.insertBefore(b,a.firstChild.nextSibling);b.onclick=()=>{audioInit();closeModal();const n=usineTuto();S.paused=false;toast('Usine du tutoriel bâtie : '+n+' bâtiments et tapis.','ok');tuLire(TUS.findIndex(u=>u.id==='site'))}})(tuLire);
 }
 // bâtit d'un coup ce que les étapes 1 à 7 font poser, aux places que la balise aurait conseillées ; renvoie le nombre d'objets posés
 function usineTuto(){const n0=S.b.length;S.fz.free=true;
@@ -403,40 +404,6 @@ function usineTuto(){const n0=S.b.length;S.fz.free=true;
     // les étapes faites comptent comme livrées
     S.recu=Object.assign(S.recu||{},{bois:5,lingot:5,beton:5,charbon:10});
   }finally{S.fz.free=false}
-  S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
-
-// essai de charge (15/12) : sur chaque gisement de la carte, un hangar, des foreuses, leurs usines, des éoliennes et les poteaux ;
-// fer → fonderies → assembleuse → hangar ; cuivre → fonderie → hangar ; calcaire → cimenterie → hangar ; charbon → centrale
-function grandeUsine(){const n0=S.b.length;S.fz.free=true;S.tech.cuivre=true;
-  try{
-    const P=(k,spot,d=0)=>spot?placeRaw(k,spot[0],spot[1],d,true,true):null;
-    const link=(a,b)=>{if(!a||!b)return;for(const o of a.P.outs){const p=route(o.x,o.y,o.d,goalIn(b),{clear:true});
-      if(p){for(const[x,y,d]of p){const c=cell(x,y);if(c.t==='foret'||c.t==='roche'){c.t='herbe';S.mapv++}placeRaw('belt',x,y,d,true,true)}return true}}return false};
-    for(const[t,gx,gy,gr]of BLOBS){if(!['fer','cuivre','charbon','calcaire'].includes(t))continue;
-      // le gisement de départ est déjà exploité par l'usine du tutoriel : on garde les autres
-      if(S.b.some(b=>b.k==='drill'&&Math.hypot(b.x-gx,b.y-gy)<gr+4))continue;
-      const R=Math.ceil(gr)+3,dr=[];for(let i=0;i<3;i++){const d=P('drill',findSpot('drill',gx-2,gy-2,R));if(d)dr.push(d)}if(!dr.length)continue;
-      const ox=gx+gr+7,h=P('depot',findSpot('depot',ox,gy-2,14));
-      const machines=[];
-      // une centrale par gisement de charbon ; le reste du charbon part au hangar
-      if(t==='charbon'){const g=P('gen',findSpot('gen',dr[0].x+6,dr[0].y,10));if(g){g.inv.charbon=6;g.fuel=10;machines.push(g)}
-        dr.forEach((d,i)=>{(i===0&&link(d,g))||link(d,h)})}
-      else{const k=t==='calcaire'?'cim':'smelter',us=[];
-        for(const d of dr){const u=P(k,findSpot(k,d.x+d.fw+4,d.y,10));if(u&&link(d,u)){us.push(u);machines.push(u)}else link(d,h)}
-        let as=null;if(t==='fer'&&us.length>=2){as=P('asm1',findSpot('asm1',us[0].x+us[0].fw+5,us[0].y,12));if(as){machines.push(as);link(as,h)}}
-        us.forEach((u,i)=>{(as&&i<2&&link(u,as))||link(u,h)})}
-      for(let i=0;i<3;i++)P('wind',findSpot('wind',gx,gy-gr-6,12));
-      // le courant : des poteaux depuis l'éolienne la plus proche
-      const nodes=S.b.filter(b=>b.k==='wind'||b.k==='gen').map(b=>{const c=ctr(b);return[c.x,c.y]});
-      for(const m of machines.concat(dr)){if(m.k==='gen')continue;const c=ctr(m);let q=nodes[0];for(const r of nodes)if(Math.hypot(r[0]-c.x,r[1]-c.y)<Math.hypot(q[0]-c.x,q[1]-c.y))q=r;
-        if(!q||Math.hypot(q[0]-c.x,q[1]-c.y)<6)continue;
-        if(Math.hypot(q[0]-c.x,q[1]-c.y)>40){const w=P('wind',findSpot('wind',m.x-4,m.y-4,10));if(w){const cw=ctr(w);nodes.push([cw.x,cw.y]);q=[cw.x,cw.y]}}// pas de poteaux à travers l'île
-        for(const[x,y,ok]of polePath(q[0],q[1],m.x-1,m.y-1))if(ok&&!nodes.some(r=>Math.hypot(r[0]-x,r[1]-y)<5)&&placeRaw('pole',x,y,0,true,true))nodes.push([x,y])}}
-    // 15/12 : tout ce qui a été bâti doit être à portée d'un hangar ; sinon un hangar de plus à côté
-    const sans=new Set();
-    for(let k=0;k<60;k++){const o=S.b.find(b=>b.k!=='depot'&&!sans.has(b)&&!inRange(ctr(b).x,ctr(b).y));if(!o)break;const c=ctr(o);
-      if(!P('depot',findSpot('depot',Math.round(c.x)-2,Math.round(c.y)-2,20))){console.warn('grande usine : pas de hangar possible près de',o.k);sans.add(o)}}
-  }catch(e){console.error('grande usine',e)}finally{S.fz.free=false}
   S.ver++;S.mapv++;S.ghv++;try{buildTools()}catch(e){}return S.b.length-n0}
 
 /* ---------- styles ---------- */
@@ -597,7 +564,7 @@ const FZHOOK={
     // particules : fumée (normale) et lueurs (additives)
     const pc=document.createElement('canvas');pc.width=pc.height=64;{const x=pc.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)}
     const ptx=new T.CanvasTexture(pc);this.P=[];
-    for(let i=0;i<560;i++){const add=i>=420,s=new T.Sprite(new T.SpriteMaterial({map:ptx,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,fog:!add}));s.visible=false;sc.add(s);this.P.push({s,a:0,add})}
+    for(let i=0;i<560;i++){const add=i>=420,s=new T.Sprite(new T.SpriteMaterial({map:ptx,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,fog:!add}));s.visible=false;this.P.push({s:LOTS.sprite(s),a:0,add})}
     this.pl=new T.PointLight(0xff9a3c,0,160,1.4);sc.add(this.pl);
     // marqueur de débarquement
     const lc=document.createElement('canvas');lc.width=420;lc.height=80;{const x=lc.getContext('2d');x.fillStyle='rgba(40,8,6,.88)';H_rr(x,4,4,412,72,12);x.fill();x.strokeStyle='#ff5a4a';x.lineWidth=4;x.stroke();x.fillStyle='#ffb3a8';x.font='800 34px Outfit, Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('DÉBARQUEMENT',210,43)}

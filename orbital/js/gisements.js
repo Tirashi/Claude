@@ -66,7 +66,7 @@ if(window.GIS_MAQ||window.GIS_A){   // GIS_A : la direction A retenue le 14/12, 
       pe.count=np;if(pe.instanceColor)pe.instanceColor.needsUpdate=true;
       // sphère englobante du gisement (15/12) : sans elle, la plaque et les cailloux se rangeaient sur le coin (0,0) de la carte
       if(cells.length){const bx=new T.Box3();cells.forEach(([x,y])=>{bx.expandByPoint(new T.Vector3(x-1,-1,y-1));bx.expandByPoint(new T.Vector3(x+2,2,y+2))});const sp=bx.getBoundingSphere(new T.Sphere());
-        dec.geometry=pl.clone();dec.geometry.boundingSphere=sp.clone();pe.geometry=peb.clone();pe.geometry.boundingSphere=sp.clone()}
+        dec.geometry=pl.clone();dec.geometry.boundingSphere=sp.clone();pe.geometry=peb.clone();pe.geometry.boundingSphere=sp.clone();dec.frustumCulled=pe.frustumCulled=true/* 23/12 : faux par défaut pour un InstancedMesh, tout était dessiné */}
       world.add(dec,pe);GZ.ims.push(dec,pe)}
     // B : grandes roches veinées (modèles Blender « affleurement-… »), une toutes les 6 à 7 cases, sur les cases du milieu des gisements
     if(GZ.dir==='B')for(const ore of ORES()){const f=B3DM.fusion('affleurement-'+ore);if(!f)continue;B3DM.norme(f.g,2.2);

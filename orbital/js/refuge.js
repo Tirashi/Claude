@@ -69,7 +69,7 @@ function droneStep(dt){for(const d of S.drones){if(d.wait>0){d.wait-=dt;continue
       d.y+=(DRONE.alt-d.y)*Math.min(1,dt*1.5);
       if(L<=v){d.x=gx;d.z=gz;if(d.st==='vol'){d.st='descend';d.t=0}else{d.st='parti';if(d.loot)cnt(S.raid.vole,d.loot.r,d.loot.n)}}else{d.x+=dx/L*v;d.z+=dz/L*v}}
     else if(d.st==='descend'){d.y=Math.max(DRONE.low,d.y-dt*6);if(d.y<=DRONE.low){d.st='pille';d.t=0}}
-    else if(d.st==='pille'){if(d.t>=3){const b=S.b.find(b=>b.id===d.tgt);d.loot=vol(b);d.st='repart';d.t=0}}
+    else if(d.st==='pille'){if(d.t>=3){const b=parId(d.tgt);d.loot=vol(b);d.st='repart';d.t=0}}
     else if(d.st==='chute'){d.vy-=dt*14;d.y+=d.vy*dt;if(d.y<=.3){d.st='fini';S.fxq.push({k:'boom',x:d.x,y:.5,z:d.z})}}}
   S.drones=S.drones.filter(d=>d.st!=='parti'&&d.st!=='fini')}
 // ce qu'un drone emporte : du charbon d'abord (sans chauffage, l'hiver tue), puis des lingots, puis du bois
