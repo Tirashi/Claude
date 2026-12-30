@@ -14,7 +14,7 @@ const DEPARTS=[
   ['fin','Début du palier 3','La tour est ancrée, la grande usine tourne : acier et silicium à chercher.'],
   ['acier','Premières poutres','Deux aciéries et l\'assembleuse à poutres nourrissent la tour. Le silicium reste à faire.'],
   ['silicium','Fioles violettes','Four à arc, semi-conducteurs et fioles III : tout le palier 3 est bâti, la tour monte.'],
-  ['tour','Palier 3 terminé','La tour est debout, avec sa tête.'],
+  ['tour','Palier 3 terminé','La tour est debout, avec sa station.'],
   ['tours','Tours logistiques','La grande usine, avec un second hangar et deux tours : l\'une nourrit un pas de tir à l\'ouest.']];
 const aEssai=()=>{try{return !!localStorage.getItem('usine11.essai');}catch(e){return false;}};
 // ---------------------------------------------------------------- entrer et sortir

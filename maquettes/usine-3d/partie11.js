@@ -144,7 +144,7 @@ const VIGN={};
 function vignettes(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(160,160);r.outputEncoding=THREE.sRGBEncoding;
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x887766,.8));const l=new THREE.DirectionalLight(0xffffff,.9);l.position.set(-3,6,4);sc.add(l);const c=new THREE.PerspectiveCamera(28,1,.1,400);
   const prend=(k,o)=>{sc.add(o);const b=boite(o),s=b.getSize(new THREE.Vector3()).length(),ce=b.getCenter(new THREE.Vector3());c.position.set(ce.x+s*.75,ce.y+s*.85,ce.z+s*1.1);c.lookAt(ce);r.render(sc,c);VIGN[k]=r.domElement.toDataURL();sc.remove(o);};
-  for(const [,,ks] of BARRE)for(const k of ks){let o;if(k=='tapis'){o=new THREE.Group();o.add(tapisDroit(1,true,true),new THREE.Mesh(geoBande(3,1),MAT_BANDE));}else if(k=='bras'){o=clone('fk:robot-arm-a');o.getObjectByName('element-b').rotation.x=.5;o.getObjectByName('element-d').rotation.x=1;o=ajuste(o,1,1);}else o=modeleBat(k,2);prend(k,o);}{const o=modeleTete();o.children.filter(q=>q.isSprite).forEach(q=>o.remove(q));prend('tete',o);}
+  for(const [,,ks] of BARRE)for(const k of ks){let o;if(k=='tapis'){o=new THREE.Group();o.add(tapisDroit(1,true,true),new THREE.Mesh(geoBande(3,1),MAT_BANDE));}else if(k=='bras'){o=clone('fk:robot-arm-a');o.getObjectByName('element-b').rotation.x=.5;o.getObjectByName('element-d').rotation.x=1;o=ajuste(o,1,1);}else o=modeleBat(k,2);prend(k,o);}{const o=modeleTete(true);o.children.filter(q=>q.isSprite).forEach(q=>o.remove(q));prend('tete',o);}
   l.intensity=.55;sc.children[0].intensity=.5;   // les marchandises ont des couleurs plus claires
   for(const t in ITEMS){const [g,m]=modeleItem(t);prend('i_'+t,new THREE.Mesh(g,m));}r.dispose();}
 const ico=(t,c)=>`<img class="ico" src="${VIGN['i_'+t]}" alt="${nomItem(t)}" title="${nomItem(t)}">`+(c==null?'':c);
@@ -421,7 +421,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&P&&!fen){const q=e.key
   const t=TOUCHES[/^Digit\d$/.test(e.code)?e.code[5]:k];if(t&&!fen){if(t=='demolir')choisir(outil==t?null:t);else if(ouvert(t)&&!(t=='port'&&bats.some(b=>b.t=='port')))choisir(outil==t?null:t);else message('Pas encore débloqué : '+infoType(t).nom.toLowerCase());}});
 addEventListener('keyup',e=>touches.delete(e.key.toLowerCase()));addEventListener('blur',()=>touches.clear());
 function majClavier(dt){const v=vue.dist*.9*dt,f=[-Math.sin(vue.yaw),-Math.cos(vue.yaw)],r=[Math.cos(vue.yaw),-Math.sin(vue.yaw)],T=k=>touches.has(k);let mx=0,mz=0;if(T('z')||T('w')||T('arrowup'))mz++;if(T('s')||T('arrowdown'))mz--;if(T('q')||T('arrowleft'))mx--;if(T('d')||T('arrowright'))mx++;if(T('a'))vue.yaw+=dt*1.4;if(T('e'))vue.yaw-=dt*1.4;
-  vue.x=Math.max(-5,Math.min(W+5,vue.x+(f[0]*mz+r[0]*mx)*v));vue.z=Math.max(-5,Math.min(H+5,vue.z+(f[1]*mz+r[1]*mx)*v));}
+  vue.x=Math.max(-5,Math.min(W+5,vue.x+(f[0]*mz+r[0]*mx)*v));vue.z=Math.max(-30,Math.min(H+5,vue.z+(f[1]*mz+r[1]*mx)*v));}
 
 // ---------------------------------------------------------------- boucle
 let avant=performance.now(),hudT=0;

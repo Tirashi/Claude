@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 .recs td:nth-child(n+3),.recs th:nth-child(n+3){text-align:left}.recs i{font-style:normal;color:#98a2b3}
 #charge{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:#20242c;z-index:9}
 #sel .deux{display:grid;grid-template-columns:1fr 1fr;gap:0 5px}#sel .deux .recette{padding:5px 6px;font-size:13px;line-height:1.15}#sel .garde.on{background:#f6c445;color:#1c1c22}
-.bts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.lg>div:first-child{min-width:190px}.bts.pt{justify-content:flex-start;padding:0 0 11px}.fcont .bts.pt button{background:rgba(255,255,255,.09);color:#dfe5ee}.lg>button{flex:none}
+.bts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.lg>div:first-child{min-width:190px}.bts.pt{justify-content:flex-start;padding:0 0 11px}.fcont .bts.pt button{background:rgba(255,255,255,.09);color:#dfe5ee}.lg>button{flex:none}.lg input[type=range]{width:200px;height:28px;flex:none;accent-color:#f6c445;cursor:pointer}
 #fen.on~#essai{display:none}#essai{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:54px;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:9px;background:#141821e6;color:#f6c445}#essai button{background:rgba(255,255,255,.12);color:#fff;border-radius:7px;padding:4px 10px}
 @media(max-width:1600px){#stE .sec{display:none}}
 @media(max-width:1320px){#menus .chs{display:none}#menus .lab small{max-width:150px;overflow:hidden;text-overflow:ellipsis}}@media(max-width:1180px){.cartes{grid-template-columns:repeat(3,1fr)}#carte{display:none}#bas{max-width:calc(100vw - 210px)}}@media(max-width:1180px){#outils{flex-wrap:wrap}}
@@ -74,6 +74,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 .grp{margin:14px 0 7px;font-size:15px;color:#f6c445}.am{padding:8px 11px!important}
 #mesure{position:fixed;left:50%;transform:translateX(-50%);top:56px;padding:9px 13px;z-index:8;display:none;width:330px;pointer-events:none;line-height:1.5}#mesure b{color:#f6c445;font-weight:inherit;font-size:16px}#mesure div{display:flex;justify-content:space-between;gap:10px}#mesure div span{color:#aab3c2}#mesure canvas{width:100%;height:44px;display:block;margin:5px 0}#mesure p{margin:5px 0 0}
 .cout .ico{width:17px!important;height:17px!important;vertical-align:-4px!important}
+.fcont button[data-iles],.lg .bts button[data-iles]{background:rgba(255,255,255,.12);color:inherit;border-radius:8px;padding:8px 14px}.fcont button[data-iles]:hover{background:rgba(255,255,255,.22)}.neuf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:#f6c445}.lg .bts button[data-v].on{outline:2px solid #fff;outline-offset:-2px}
 </style></head><body>
 <div id="charge">Chargement de l'île…</div>
 <div id="etiq"></div>
@@ -91,6 +92,9 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 <script src="../lib/GLTFLoader.js"></script>
 <script src="usine-3d/batiments.js"></script>
 <script src="usine-3d/moteur11.js"></script>
+<script src="usine-3d/phare-kaykit.js"></script>
+<script src="usine-3d/iles11.js"></script>
+<script src="usine-3d/tetes11.js"></script>
 <script src="usine-3d/demo11.js"></script>
 <script src="usine-3d/partie11.js"></script>
 <script src="usine-3d/groupe11.js"></script>
@@ -111,4 +115,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;padding:3px 10p
 <script src="usine-3d/essais11.js"></script>
 <script src="usine-3d/dessins11.js"></script>
 <script src="usine-3d/mesure11.js"></script>
+<script src="usine-3d/sons-donnees.js"></script>
+<script src="usine-3d/sons11.js"></script>
+<script src="usine-3d/iles-jeu.js"></script>
 </body></html>
