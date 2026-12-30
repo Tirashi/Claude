@@ -1,5 +1,5 @@
 # Murs de la taverne : Fantasy Town Kit de Kenney (CC0), recoloré pour le style « Grand jour ».
-# python3 murs.py <dossier « Models/GLB format » du kit> <sortie> : murs.glb (enduit crème, bois) et cheminee.glb (pierre chaude)
+# python3 murs.py <dossier « Models/GLB format » du kit> <sortie> : murs.glb (enduit crème, bois) et cheminee.glb (pierre chaude, plus utilisée que par maquettes/taverne-3d)
 import os, shutil, subprocess, sys, tempfile
 if len(sys.argv) > 3:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); from kaykit_tasse import decor; decor(sys.argv[4:], sys.argv[3]); sys.exit()

@@ -3,6 +3,9 @@
 ## 30/12 : skill `modele-3d`
 - La méthode de l'allumeur de réverbères devient utilisable dans toutes les conversations : installation de Blender 5.3 (`installer.sh`), boîte à outils (`atelier3d.py`), personnage complet à copier (`exemple.py`), contrôle du `.glb` dans Three.js (`voir.cjs`), leçons et guides résumés des Blender Skills (MIT, crédités). Vue par les autres conversations une fois sur main.
 
+## 29/12 : La taverne à la première personne (v245)
+« Refais tout le jeu comme ça » : le soir se joue de l'intérieur (bière à tirer, chopes à lancer, bagarreurs, balai, plateau à débloquer), le matin reste vu du dessus ; clients rassis, cheminée refaite avec des pièces KayKit ([cdc](taverne.md), session 2). À essayer sur PC et téléphone couché, puis à plusieurs.
+
 ## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
 - « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.
@@ -582,4 +585,5 @@ Graphismes (07/12) : plein écran, textes empilés, écrasement aplati, gâteau 
 - Chambres à cloisons libres et à niveaux, plan de travail, chope ; détail dans [`taverne.md`](taverne.md). Essais ajoutés au simulateur (cloisons, chambres, plan de travail, ancienne sauvegarde) et à `essai.cjs` (tracé au doigt).
 
 ## 28/12 — La taverne : maquette des menus
+- 29/12, « pas très fun comme ça » : [maquette à la première personne](https://claude.ai/artifact/8GNxYDgVvom9U9AAtkbdW4), une soirée seul, gestes à la main ([détail](taverne.md)).
 - Trois directions pour les menus et les réserves restantes ([maquette](https://claude.ai/artifact/43r4qe65eDqfsCcr3spXqk)) : A « garde-manger » choisie et programmée (v244, [détail](taverne.md)).
