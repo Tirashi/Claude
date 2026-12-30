@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 30/12 : skill `modele-3d`
+- La méthode de l'allumeur de réverbères devient utilisable dans toutes les conversations : installation de Blender 5.3 (`installer.sh`), boîte à outils (`atelier3d.py`), personnage complet à copier (`exemple.py`), contrôle du `.glb` dans Three.js (`voir.cjs`), leçons et guides résumés des Blender Skills (MIT, crédités). Vue par les autres conversations une fois sur main.
+
 ## 29/12 : La taverne à la première personne (v245)
 « Refais tout le jeu comme ça » : le soir se joue de l'intérieur (bière à tirer, chopes à lancer, bagarreurs, balai, plateau à débloquer), le matin reste vu du dessus ; clients rassis, cheminée refaite avec des pièces KayKit ([cdc](taverne.md), session 2). À essayer sur PC et téléphone couché, puis à plusieurs.
 
