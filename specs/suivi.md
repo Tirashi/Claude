@@ -6,6 +6,24 @@
 ## 29/12 : La taverne à la première personne (v245)
 « Refais tout le jeu comme ça » : le soir se joue de l'intérieur (bière à tirer, chopes à lancer, bagarreurs, balai, plateau à débloquer), le matin reste vu du dessus ; clients rassis, cheminée refaite avec des pièces KayKit ([cdc](taverne.md), session 2). À essayer sur PC et téléphone couché, puis à plusieurs.
 
+## 29/12 : Île en blocs, ennemis et temple
+- Squelettes la nuit et dans des grottes, épées, menu pour les enlever ; un temple souterrain par île (combat, blocs à pousser, lave et clé, gardien, trésor), murs incassables. Détails et leçons : [cdc](ile-en-blocs.md).
+
+## 26/12 : vérification locale allégée
+- `outils/verifications.js` lançait 20 simulateurs l'un après l'autre (près de 3 minutes de calcul). Demande de l'utilisateur : en local, seulement ceux des jeux modifiés depuis le dernier push (~5 s sans jeu modifié) ; tout, quatre à la fois (~1 min), dans la CI, avec `--tout` ou si un fichier partagé change.
+
+- 26/12 : meubles, portes et neuf pièces reconnues (carnet, bannière) ; argent qui clignotait corrigé, écarts au pied des marches comblés, porte pleine, torche murale et lanterne de KayKit ; premier habitant, Basile (lit, souhaits, cadeaux), qui aide au potager (récolte, arrosage, coffre) ; jour et nuit qui s'enchaînent, dormir dans un lit ; Basile cuisine (un plat pour lui, un pour le joueur) ; deuxième habitant, Gaspard le mineur (minerai rapporté au coffre, un lit chacun) ; établi pour fabriquer outils, blocs, meubles et lumières ; touche affichée au-dessus des objets utilisables ; à essayer sur le téléphone.
+## 25/12 : Île en blocs, maquette 1
+- 29/12 : cœurs (chute, lave, dynamite, manque d'air), plats qui soignent, festin et fragments cachés ([cdc](ile-en-blocs.md)) ; à essayer.
+- 29/12 : quatre métiers à étoiles (fermier, mineur, bûcheron, éleveur) et panneaux qui disent qui habite une maison ([cdc](ile-en-blocs.md)) ; à essayer.
+- 27/12 : courir, pelle, équipement et sac limité, bêtes et enclos, auge, seau ; glissement des pas et feuilles du potiron corrigés ; [vitrine](https://claude.ai/artifact/SwgR1siZUyz8Cev3HquJig) des modèles faits main, mouton proposé ([cdc](ile-en-blocs.md)) ; à essayer. Vitrine : 18 modèles validés, mouton refait avec les pièces de Cube Pets. Mouton A choisi : dans le jeu, avec la tonte et la laine. Grande île : quatre fois plus de surface, cinq régions, cinq lieux secrets, carte ; confirmée sur le téléphone. Blé (foin), seau vidé dans un trou, 18 bêtes au lieu de 22.
+- 26/12 : sac de départ presque vide, bouton « Remplir le sac (essai) » dans la Pause ; à essayer.
+- 26/12 : hache automatique, arbre qui tombe d'un bloc, pousses à replanter, île de 88 × 88 (64 avant), lumière recalculée sur place ([cdc](ile-en-blocs.md)) ; à essayer.
+- 26/12 : poser en marchant (bouton tenu), murs d'un ou deux blocs de haut ; à essayer sur le téléphone.
+- Petit Minecraft avec KayKit Block Bits : [maquette jouable](https://claude.ai/artifact/7h6aWhn63PBuqw4dowP63Z), première personne ou diorama au choix ([cdc](ile-en-blocs.md)).
+- Retours : diorama préféré, 60 images/s ; bouton « Taper », fissures refaites, construction devant soi ou au curseur, à essayer.
+- 26/12 : construction au téléphone validée ; coup de pioche entier et rapide, commandes PC à la souris ; multijoueur et cultures 3D notés dans le cdc ; puis île agrandie (64 × 64), plaine et potager 3D, surbrillance épaissie puis adoucie, caméra en grotte refaite (roche coupée sombre, caméra qui se relève), validée ; puis sac à neuf places de barre, coffre qui s'ouvre, marmite et cinq plats à bonus ; inventaire en glisser-déposer, interface « douillet » choisie ; joints entre les blocs refermés, touches dessinées de Kenney, recherche sur Dragon Quest Builders.
+
 ## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
 - « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.

@@ -1,0 +1,94 @@
+/* Fabrication de l'île de la maquette « Île en blocs » : relief, régions, lieux secrets, arbres, champignons.
+   Chargé avant blocs.js, dont il utilise les fonctions (rien n'est lancé ici). Tout sort de la graine de l'île : même graine, même île. */
+'use strict';
+const PRAIRIE = 0, FORET = 1, MARAIS = 2, PLAGE = 3, MONT = 4;
+const REGIONS = [['La prairie', 'herbe'], ['La forêt', 'feuilles'], ['Le marais aux champignons', 'rouge'], ['La plage aux palmiers', 'sable'], ['La montagne', 'neige']], SECRETS = 6, REPOUSSE = 240;   // secondes avant qu'un champignon cueilli revienne
+const lieux = [], tresors = new Map(), champs = []; let biome = null, lieuT = 0;   // lieux : { nom, img, x, y, z, vu, secret, r } ; tresors : coffre → contenu ; champs : où poussent les champignons { x, y, z, t }
+const BUTINS = { cristal: [['cristal', 12], ['argent', 8]], lac: [['or', 8], ['lanterne', 4], ['laine', 4]], ruine: [['taille', 24], ['biblio', 2], ['or', 4]], mine: [['dynamite', 8], ['cuivre', 12], ['or', 5]] };
+
+function creer(g, essai = 0) {
+  graineIle = g; viderPotager(); viderCases(); viderMeubles(); viderGens(); viderPanneaux(); viderArbres(); viderBetes(); viderEnnemis(); viderTemple(); debutJour(); debutVie(); const R = hasard(g), h = new Int8Array(COL); biome = biome || new Uint8Array(COL); M.fill(0); eauN.fill(0); coupe = H; lieux.length = champs.length = 0; tresors.clear();
+  const a0 = R() * 6.28, sens = R() < .5 ? 1 : -1, loin = (a, d) => [CX + Math.cos(a) * d, CX + Math.sin(a) * d], [mx, mz] = loin(a0, 44), [fx, fz] = loin(a0 + sens * 1.95, 46), [sx, sz] = loin(a0 - sens * 1.95, 46), [bx, bz] = loin(a0 + 3.14, 62), px = Math.round(CX - Math.cos(a0) * 8), pz = Math.round(CX - Math.sin(a0) * 8), PLAINE = MER + 2;
+  const creux = (x, y, z) => { if (dedans(x, y, z) && y > 0 && M[idx(x, y, z)] > 1) M[idx(x, y, z)] = 0; }, met = (x, y, z, t) => { if (dedans(x, y, z)) M[idx(x, y, z)] = t; }, haut = (x, z) => dedans(Math.round(x), 0, Math.round(z)) ? h[Math.round(x) + Math.round(z) * L] : 0, doux = t => t * t * (3 - 2 * t);
+  /* le relief et les régions */
+  for (let z = 0; z < L; z++) for (let x = 0; x < L; x++) {
+    const i = x + z * L, d = Math.hypot(x - CX + .5, z - CX + .5) / 86 + (bruit(x / 17, 3, z / 17) - .5) * .34 + (bruit(x / 6, 5, z / 6) - .5) * .08, terre = borne((1 - d) * 4.4, 0, 1) * borne((CX - Math.max(Math.abs(x - CX + .5), Math.abs(z - CX + .5))) / 9, 0, 1), flou = (bruit(x / 9, 70, z / 9) - .5) * .4;
+    const w = [0, 1 - Math.hypot(x - fx, z - fz) / 33 + flou, 1 - Math.hypot(x - sx, z - sz) / 26 + flou, 1 - Math.hypot(x - bx, z - bz) / 27 + flou, 1 - Math.hypot(x - mx, z - mz) / 27 + flou * .5]; let b = 0; for (let k = 1; k < 5; k++) if (w[k] > w[b]) b = k; const dm = Math.hypot(x - mx, z - mz) / 28, m = Math.max(0, 1 - dm * dm);
+    let y = 5 + terre * (5.6 + bruit(x / 9, 9, z / 9) * 2.6 + Math.max(0, bruit(x / 15, 60, z / 15) - .45) * 7) + m * terre * (9 + bruit(x / 5, 21, z / 5) * 6);
+    if (b === MARAIS) { const n = bruit(x / 4.5, 12, z / 4.5); y += (borne(y, 0, n < .43 ? MER - 2 : n > .72 ? MER : MER - 1) - y) * doux(borne(w[2] * 5, 0, 1)); } else if (b === PLAGE) y += (Math.min(y, MER + bruit(x / 7, 14, z / 7) * 1.4) - y) * doux(borne(w[3] * 5, 0, 1));
+    y = borne(Math.round(y), 4, 25); const q = borne((21 - Math.hypot(x - px, z - pz)) / 5, 0, 1); if (q) { y = Math.round(y + (PLAINE - y) * q); if (q > .5) b = PRAIRIE; } h[i] = y; biome[i] = b;   // la plaine du départ
+  }
+  for (let z = 0; z < L; z++) for (let x = 0; x < L; x++) {
+    const s = h[x + z * L], b = biome[x + z * L], plage = b === MARAIS ? s < MER - 2 : s <= MER || b === PLAGE && s < MER + 3;
+    for (let y = 0; y < H; y++) {
+      let t = 0;
+      if (y === 0) t = ID.noire; else if (y <= s) {
+        const p = s - y, n = h3(x, y, z), veine = p > 2 || s > 13 ? bruit(x / 2.6, y / 2.6 + 50, z / 2.6) : .5;
+        if (plage) t = p < 3 ? p === 0 && b === PLAGE && s > MER && bruit(x / 4, 31, z / 4) > .7 ? ID.dune : ID.sable : ID.pierre; else if (s > 17) t = p === 0 ? ID.neige : p < 2 ? ID.gravier : ID.pierre; else if (s > 14) t = p === 0 && n < .35 ? ID.herbe : ID.pierre;
+        else t = p === 0 ? (s === MER + 1 && b !== FORET && n < .5 ? ID.dune : ID.herbe) : p < 3 ? ID.terre : ID.pierre;
+        if (t === ID.pierre) { if (veine > .8) t = y < 7 ? ID.or : y < 12 ? ID.argent : ID.cuivre; else if (veine < .15) t = ID.gravier; else if (y < 4 + n * 2) t = ID.noire; }
+        if (y > 2 && p > 2 && s > MER && Math.abs(bruit(x / 8, y / 6, z / 8) - .5) < .07 && Math.abs(bruit(x / 8 + 40, y / 6, z / 8) - .5) < .09) t = 0;
+      } else if (y < MER) t = ID.eau;
+      M[idx(x, y, z)] = t; if (t === ID.eau) eauN[idx(x, y, z)] = 8;
+    }
+  }
+  const boule = (x, y, z, q, ky = 1) => { for (let i = Math.floor(x - q); i <= x + q; i++) for (let k = Math.floor(z - q); k <= z + q; k++) for (let j = Math.floor(y - q); j <= y + q; j++) if (Math.hypot(i - x, (j - y) * ky, k - z) < q) creux(i, j, k); };
+  const coffre = (x, y, z, k) => { met(x, y, z, ID.coffre); if (k) tresors.set(idx(x, y, z), BUTINS[k]); }, secret = (nom, img, x, y, z, r = 6) => lieux.push({ nom, img, x, y, z, r, secret: 1, vu: false });
+  /* une galerie qui descend du sol jusqu'à une salle ; des lampes au sol montrent le chemin */
+  const BAS = 5, descendre = (x, z, a, tourne) => { let y = haut(x, z) + 1.6; for (let n = 0; n < 60 && y > BAS + .5; n++) { boule(x, y, z, 1.75); if (n > 5 && n % 6 === 0) { const i = Math.round(x), k = Math.round(z), j = Math.floor(y - 1.7); if (dedans(i, j, k) && opaque[M[idx(i, j, k)]]) met(i, j, k, ID.lampe); } x += Math.cos(a) * .8; z += Math.sin(a) * .8; if (n > 3) y -= .36; a += n > 6 ? tourne : 0; } return [Math.round(x), Math.round(z)]; };
+  const salle = (x, z, r, ky, sol) => { boule(x, BAS + .5, z, r, ky); for (let i = -r - 1; i <= r + 1; i++) for (let k = -r - 1; k <= r + 1; k++) if (Math.hypot(i, k) < r + .4) for (let j = 1; j < 4; j++) met(x + i, j, z + k, sol(i, j, k)); };
+  /* la grotte de lave : elle s'ouvre au pied de la montagne, du côté du départ */
+  let dx = CX - mx, dz = CX - mz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let r = 12; while (r < 34 && haut(mx + dx * r, mz + dz * r) > 12) r++; const e = V(mx + dx * r, 0, mz + dz * r), y0 = haut(e.x, e.z);
+  { const [x, z] = descendre(e.x, e.z, Math.atan2(-dz, -dx), .085); salle(x, z, 5, 1.6, (i, j, k) => j === 3 && Math.hypot(i - 2, k + 1) < 1.9 ? ID.lave : ID.noire); for (let j = 4; j < 7; j++) creux(x - 2, j, z + 2); coffre(x - 2, 4, z + 2); for (const [i, k] of [[-3, -1], [0, 3], [-1, -3]]) met(x + i, 3, z + k, h3(i, 1, k) < .5 ? ID.or : ID.argent); secret('La grotte de lave', 'lave', x, 4, z); }
+  for (let q = 1; q < 6; q++) for (let s = -1; s < 2; s++) { const i = Math.round(e.x + dx * q - dz * s), k = Math.round(e.z + dz * q + dx * s); for (let j = Math.max(y0, haut(i, k)) + 1; j < y0 + 5; j++) creux(i, j, k); }
+  const D = [Math.round(px + Math.cos(a0) * 7), PLAINE, Math.round(pz + Math.sin(a0) * 7)]; depart.set(D[0] + .5, D[1] + 1, D[2] + .5); depart.yaw = Math.atan2(px - D[0], pz - D[2]);
+  const pris = [[D[0], D[2], 3], [e.x, e.z, 4], [e.x + dx * 4, e.z + dz * 4, 4]], loinDe = (x, z, d) => Math.hypot(x - px, z - pz) > 19 && lieux.every(q => Math.hypot(q.x - x, q.z - z) > d);
+  /* une entrée dont la galerie et la salle restent sous un sol assez haut : jamais sous l'eau */
+  const entree = regions => { for (let n = 0; n < 900; n++) { const x = Math.floor(R() * L), z = Math.floor(R() * L), a = R() * 6.28; if (n < 600 && !regions.includes(biome[x + z * L]) || biome[x + z * L] === MARAIS || haut(x, z) < MER + 1 || haut(x, z) > 14 || !loinDe(x, z, 26)) continue; const u = x + Math.cos(a) * 17, v = z + Math.sin(a) * 17; let bon = loinDe(u, v, 24); for (let q = 2; q < 27 && bon; q += 2) for (const s of [-4, 0, 4]) if (haut(x + Math.cos(a) * q - Math.sin(a) * s, z + Math.sin(a) * q + Math.cos(a) * s) < MER + (q > 8 ? 2 : 1)) bon = false; if (bon) return [x, z, a]; } return null; };
+  const c1 = entree([FORET]); if (c1) { pris.push([c1[0], c1[1], 5]); for (let q = 2; q < 9; q += 2) pris.push([c1[0] + Math.cos(c1[2]) * q, c1[1] + Math.sin(c1[2]) * q, 3]); const [x, z] = descendre(...c1, 0); salle(x, z, 5, 1.6, () => ID.noire); coffre(x, 4, z, 'cristal'); secret('La grotte de cristal', 'cristal', x, 4, z); for (let k = 0; k < 15; k++) { const a = k * 2.4, d = 1.9 + k / 15 * 2.7, i = Math.round(x + Math.cos(a) * d), q = Math.round(z + Math.sin(a) * d); if (Math.cos(a - c1[2]) > -.75 && !lire(i, 4, q) && opaque[lire(i, 3, q)]) met(i, 4, q, ID.cristal); } }
+  const c2 = entree([PRAIRIE, MONT]); if (c2) { pris.push([c2[0], c2[1], 5]); for (let q = 2; q < 9; q += 2) pris.push([c2[0] + Math.cos(c2[2]) * q, c2[1] + Math.sin(c2[2]) * q, 3]); const [x, z] = descendre(...c2, 0); salle(x, z, 7, 2.2, (i, j, k) => { const d = Math.hypot(i, k); return j === 3 && d > 1.6 && d < 5.3 ? ID.eau : j === 2 && d < 5.3 ? ID.sable : j === 3 && d < 1.6 ? ID.sable : ID.pierre; }); for (let i = -6; i < 7; i++) for (let k = -6; k < 7; k++) if (lire(x + i, 3, z + k) === 1) eauN[idx(x + i, 3, z + k)] = 8; coffre(x, 4, z, 'lac'); for (const a of [.6, 2.7, 4.8]) met(Math.round(x + Math.cos(a) * 6), 3, Math.round(z + Math.sin(a) * 6), ID.lampe); met(x + 1, 3, z, ID.lampe); secret('Le lac souterrain', 'eau', x, 4, z, 8); }
+  /* la mine abandonnée : une galerie étayée dans le flanc de la montagne, deux boyaux et du minerai */
+  { const a = Math.atan2(dz, dx) + (R() < .5 ? 1 : -1) * 1.15, u = Math.cos(a), v = Math.sin(a); let q0 = 12; while (q0 < 36 && haut(mx + u * q0, mz + v * q0) > 12) q0++; const yE = Math.max(haut(mx + u * q0, mz + v * q0), MER) + 1, yM = q => yE - borne(Math.floor((q - 1) / 3), 0, 5), en = (q, s) => [Math.round(mx + u * (q0 - q) - v * s), Math.round(mz + v * (q0 - q) + u * s)], MIN = [ID.cuivre, ID.cuivre, ID.argent, ID.or];
+    const sol = (i, y, k, fond) => { if (fond) for (let j = 3; j < 5; j++) if (lire(i, y + j, k) < 2) met(i, y + j, k, ID.pierre); if (lire(i, y - 1, k) < 2 || h3(i, 3, k) < .22) met(i, y - 1, k, ID.tronc); else if (h3(i, 4, k) < .3 && opaque[lire(i, y - 1, k)]) met(i, y - 1, k, ID.gravier); };
+    for (let q = -6; q < 23; q += .5) for (let s = -1; s <= 1; s += .5) { const [i, k] = en(q, s); const y = yM(q); for (let j = 0; j < (q < 1 ? 6 : 3); j++) creux(i, y + j, k); if (q > 0) sol(i, y, k, q > 7); } for (const [q, c] of [[9, 1], [15, -1]]) for (let s = 1; s < 8; s += .5) for (let d = 0; d < 2; d += .5) { const [i, k] = en(q + d, s * c), y = yM(q); for (let j = 0; j < 3; j++) creux(i, y + j, k); sol(i, y, k, 1); }
+    for (const q of [2, 8, 14, 20]) { const y = yM(q); for (const s of [-2, 2]) { const [i, k] = en(q, s); for (let j = 0; j < 3; j++) met(i, y + j, k, ID.tronc); } for (let s = -2; s <= 2; s += .5) { const [i, k] = en(q, s); met(i, y + 3, k, ID.tronc); } }
+    for (let n = 0; n < 60; n++) { const q = 3 + R() * 20, s = R() < .5 ? -2 : 2, [i, k] = en(q, s * (1 + R() * .3)), y = yM(q), j = Math.floor(R() * 3); if (lire(i, y + j, k) === ID.pierre) met(i, y + j, k, MIN[Math.floor(R() * 4)]); }
+    for (const [q, s] of [[4, -1], [13, 1], [9.500, 6], [15.500, -6]]) { const [i, k] = en(q, s), y = yM(Math.floor(q)); if (!lire(i, y, k) && lire(i, y - 1, k) > 1) met(i, y, k, ID.lanterne); } const [i, k] = en(21, 0); coffre(i, yM(21), k, 'mine'); const [i2, k2] = en(11, 0); secret('La mine abandonnée', 'lanterne', i2, yM(11), k2, 9); for (let q = -6; q < 3; q += 2) pris.push([...en(q, 0), 3.5]); }
+  /* la ruine : des murs écroulés autour d'un coffre, dans la forêt */
+  { let c = null, bd = 99; for (let n = 0; n < 1500; n++) { const x = 8 + Math.floor(R() * (L - 16)), z = 8 + Math.floor(R() * (L - 16)), s = haut(x, z); if (biome[x + z * L] !== FORET || s < MER + 1 || s > 14 || !loinDe(x, z, 18) || c1 && Math.hypot(x - c1[0], z - c1[1]) < 16) continue; let e2 = 0; for (let i = -6; i <= 6; i += 2) for (let k = -5; k <= 5; k++) e2 = Math.max(e2, Math.abs(haut(x + i, z + k) - s)); if (e2 < bd) { bd = e2; c = [x, s, z]; } if (bd < 2) break; }
+    if (c) { const [x, s, z] = c; for (let i = -5; i <= 5; i++) for (let k = -4; k <= 4; k++) { for (let j = s + 1; j < s + 7; j++) met(x + i, j, z + k, 0); for (let j = s - 3; j < s; j++) if (lire(x + i, j, z + k) < 2) met(x + i, j, z + k, ID.terre); met(x + i, s, z + k, Math.abs(i) < 5 && Math.abs(k) < 4 && h3(i + x, 8, k + z) < .62 ? ID.taille : ID.herbe); h[x + i + (z + k) * L] = s; const bord = Math.abs(i) === 4 && Math.abs(k) < 4 || Math.abs(k) === 3 && Math.abs(i) < 5; if (!bord || k === 3 && Math.abs(i) < 2) continue; const coin = Math.abs(i) === 4 && Math.abs(k) === 3, n = coin ? 4 : Math.floor(h3(x + i, 9, z + k) * 3.6); for (let j = 1; j <= n; j++) met(x + i, s + j, z + k, h3(x + i, j + 20, z + k) < .7 ? ID.taille : ID.briques); }
+      coffre(x, s + 1, z - 1, 'ruine'); for (const i of [-2, 2]) { met(x + i, s + 1, z - 1, ID.taille); met(x + i, s + 2, z - 1, ID.lanterne); } secret('La ruine oubliée', 'taille', x, s + 1, z); pris.push([x, z, 8.5]); } }
+  prevoirTemple(R, haut, pris, px, pz);
+  /* arbres, palmiers, champignons géants, et quelques objets posés dans l'herbe */
+  const arbre = (i, s, k, f, t) => { const m = (a, b, c) => { if (dedans(a, b, c) && !M[idx(a, b, c)]) M[idx(a, b, c)] = f; }; for (let j = 1; j <= t; j++) met(i, s + j, k, ID.tronc); for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let j = 0; j < 2; j++) if (!(a && c && (j || R() < .3))) m(i + a, s + t + j, k + c); m(i, s + t + 2, k); };
+  const palmier = (i, s, k, t) => { for (let j = 1; j <= t; j++) met(i, s + j, k, ID.tronc); for (const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (!lire(i + a, s + t + 1, k + c)) met(i + a, s + t + 1, k + c, ID.feuilles); for (const [a, c] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) if (!lire(i + a, s + t, k + c)) met(i + a, s + t, k + c, ID.feuilles); };
+  const geant = (i, s, k, t) => { for (let j = 1; j <= t; j++) met(i, s + j, k, ID.blanc); for (let a = -2; a < 3; a++) for (let c = -2; c < 3; c++) { const bord = Math.max(Math.abs(a), Math.abs(c)) === 2; if (Math.abs(a) === 2 && Math.abs(c) === 2) continue; const y = s + t + (bord ? 0 : 1); if (!lire(i + a, y, k + c)) met(i + a, y, k + c, h3(i + a, y, k + c) < .2 ? ID.blanc : ID.rouge); } };
+  const ESPACE = [5.4, 3.8, 5.6, 5.4, 4.4], PART = [.5, 1, .55, .7, .55]; let poses2 = 0;
+  for (let n = 0; n < 7000 && poses2 < 420; n++) {
+    const i = 4 + Math.floor(R() * (L - 8)), k = 4 + Math.floor(R() * (L - 8)), s = h[i + k * L], b = biome[i + k * L], sol = lire(i, s, k); if (sol !== ID.herbe && sol !== ID.neige && !(b === PLAGE && (sol === ID.sable || sol === ID.dune) && s >= MER) || lire(i, s + 1, k) || R() > PART[b] || Math.hypot(i - px, k - pz) < 15 || Math.hypot(i - D[0], k - D[2]) < 13 || pris.some(p => Math.hypot(p[0] - i, p[1] - k) < Math.max(ESPACE[b], p[2] || 0))) continue; pris.push([i, k, 0]); poses2++;
+    if (b === PLAGE) palmier(i, s, k, 4 + Math.floor(R() * 2)); else if (b === MARAIS && s < MER + 1 && R() < .7) geant(i, s, k, 3 + Math.floor(R() * 3)); else if (b !== FORET && R() < .13 && s < 15) met(i, s + 1, k, R() < .5 ? ID.pasteque : ID.foin); else arbre(i, s, k, s > 16 ? ID.givre : ID.feuilles, 3 + Math.floor(R() * (b === FORET ? 3 : 2)));
+  }
+  for (let n = 0; n < 4000 && champs.length < 34; n++) { const x = Math.floor(R() * L), z = Math.floor(R() * L), s = h[x + z * L], b = biome[x + z * L]; if (b !== MARAIS && (b !== FORET || R() < .6) || s < MER - 1 || lire(x, s, z) !== ID.herbe || lire(x, s + 1, z) || champs.some(c => Math.hypot(c.x - x, c.z - z) < 4)) continue; champs.push({ x, y: s + 1, z, t: 0 }); }
+  for (const [k, x, z] of [[FORET, fx, fz], [MARAIS, sx, sz], [PLAGE, bx, bz], [MONT, mx, mz]]) lieux.push({ nom: REGIONS[k][0], img: REGIONS[k][1], x, z, b: k, vu: false });
+  planter(px, PLAINE, pz);
+  batirTemple(h);
+  if (essai < 20 && (lieux.filter(q => q.secret).length < SECRETS || !atteignable())) return creer(g + 1000, essai + 1);
+  creer.essais = essai; garnirCoffres(); garnirTemple(); placerNids(); placerBetes(); eclairer(); debutCarte(); for (const m of morceaux) m.sale = true;
+}
+/* tous les coffres se rejoignent-ils à pied depuis le départ, en montant d'un bloc au plus et sans creuser ? */
+function atteignable() {
+  const f = [Math.floor(depart.x), Math.floor(depart.y), Math.floor(depart.z)], vu = new Uint8Array(COL * H), libre = (x, y, z) => M[idx(x, y, z)] < 2 && (y + 1 >= H || M[idx(x, y + 1, z)] < 2); let n = 0; for (let i = 0; i < M.length; i++) if (M[i] === ID.coffre) n++; const but2 = temple ? idx(temple.entree[0], temple.entree[2], temple.entree[1]) : -1; if (temple) n--;   // ses deux coffres sont derrière des portes : on vérifie seulement son entrée
+  
+  while (f.length) { const z = f.pop(), y = f.pop(), x = f.pop(); for (const [a, , c] of [DIR[0], DIR[1], DIR[4], DIR[5]]) { const i = x + a, k = z + c; if (!dedans(i, y, k)) continue; if (M[idx(i, y, k)] === ID.coffre && !vu[idx(i, y, k)]) { vu[idx(i, y, k)] = 1; if (!--n) return true; } for (let j = Math.min(H - 1, y + 1); j > 0; j--) { if (!libre(i, j, k)) { if (j <= y) break; continue; } const s = M[idx(i, j - 1, k)]; if (s === ID.lave) break; if (s > 1 || M[idx(i, j, k)] === 1) { const q = idx(i, j, k); if (!vu[q]) { vu[q] = 1; if (q === but2 && !--n) return true; f.push(i, j, k); } break; } } } }
+  return false;
+}
+
+/* ---------- se promener : lieux découverts, champignons qui repoussent ---------- */
+function decouvrir(q) {
+  q.vu = true; $('dire').classList.remove('on'); const e = $('fete'), n = lieux.filter(l => l.secret && l.vu).length; e.innerHTML = `<img src="${icones[ID[q.img]] || icones[ID.seauEau]}" alt=""><span><small>${q.secret ? `Lieu secret, ${n} sur ${SECRETS}` : 'Tu découvres'}</small><strong>${q.nom}</strong></span>`; e.hidden = false; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); clearTimeout(feteT); feteT = setTimeout(() => { e.hidden = true; }, 3200); (q.secret ? [523, 659, 784, 1047] : [587, 784]).forEach((f, i) => tinter(f, i * .1, .35)); if (q.secret) vibrer([20, 60, 40]);
+}
+function majLieux(dt) {
+  if (!dt || (lieuT -= dt) > 0) return; lieuT = .5; const x = Math.floor(J.p.x), z = Math.floor(J.p.z); explorerCarte(x, z);
+  for (const c of champs) { if (c.t > 0) { c.t -= .5; continue; } if (c.q && trouvailles.includes(c.q)) continue; if (c.q) { c.q = null; c.t = REPOUSSE; continue; } if (Math.hypot(c.x - x, c.z - z) > 60 || lire(c.x, c.y, c.z) || lire(c.x, c.y - 1, c.z) !== ID.herbe) continue; const n = trouvailles.length; poserParTerre(ID.champignon, 1, V(c.x + .5, c.y, c.z + .5)); if (trouvailles.length > n) (c.q = trouvailles[n]).sauvage = 1; }
+  if ($('fete').hidden) for (const q of lieux) if (!q.vu && (q.secret ? Math.hypot(q.x - x, q.z - z) < q.r && Math.abs(q.y - J.p.y) < 4 : biome[borne(x, 0, L - 1) + borne(z, 0, L - 1) * L] === q.b && lire(x, Math.floor(J.p.y - .1), z) > 1 && J.p.y > MER - 1)) { decouvrir(q); break; }
+}

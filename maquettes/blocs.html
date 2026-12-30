@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Île en blocs</title>
+<meta name="claude:search" content="Maquette jouable d'une petite île en cubes à la Minecraft : marcher, creuser, ramasser et poser des blocs, explorer une grotte. Un bouton passe de la première personne à la vue de haut en diorama. Blocs 3D arrondis et colorés du pack KayKit Block Bits, sur téléphone et ordinateur.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:Baloo;src:url(../polices/baloo2.woff2) format("woff2");font-weight:400 800}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0f0;color:#23303a;font:600 16px/1.35 Baloo,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #ffd35a;outline-offset:2px}
+[hidden]{display:none!important}
+canvas#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#eau{position:fixed;inset:0;background:#1467b06b;pointer-events:none}
+#mire{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;background:linear-gradient(#fff,#fff) 50%/22px 3px no-repeat,linear-gradient(#fff,#fff) 50%/3px 22px no-repeat;filter:drop-shadow(0 0 1px #000a)}
+#rond{position:fixed;width:84px;height:84px;margin:-42px;border-radius:50%;pointer-events:none;background:conic-gradient(#fff var(--p),#0004 0);-webkit-mask:radial-gradient(#0000 32px,#000 33px);mask:radial-gradient(#0000 32px,#000 33px)}
+#haut{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#haut>*{pointer-events:auto}
+.seg{display:flex;background:#fffd;border-radius:14px;padding:3px;box-shadow:0 3px 0 #0002}
+.seg button{background:none;border-radius:11px;padding:0 14px;min-height:42px}
+.seg button[aria-pressed=true]{background:#1f8f55;color:#fff}
+.rond{width:48px;height:48px;border-radius:14px;background:#fffd;box-shadow:0 3px 0 #0002;display:grid;place-items:center}
+.rond svg{width:26px;height:26px;fill:#23303a}
+#mes{position:fixed;top:calc(64px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));font-size:13px;color:#fff;text-shadow:0 1px 2px #000c;pointer-events:none;font-variant-numeric:tabular-nums}
+#dire{position:fixed;left:50%;top:calc(88px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(88vw,520px);width:max-content;text-align:center;background:#14242eda;color:#fff;padding:8px 16px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .25s}
+#dire.on{opacity:1}
+#barre{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 16px);display:flex;gap:4px;padding:5px;background:#14242eb0;border-radius:16px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#barre::-webkit-scrollbar{display:none}
+#barre button{position:relative;flex:none;width:56px;height:56px;border-radius:12px;background:#ffffff26;padding:3px}
+#barre img{width:100%;height:100%;display:block;pointer-events:none}
+#barre b{position:absolute;right:5px;bottom:0;color:#fff;font-size:15px;text-shadow:0 0 3px #000,0 1px 2px #000}
+#barre button[aria-pressed=true]{background:#ffffffe6;box-shadow:inset 0 0 0 3px #ffbe2e}
+#barre button[aria-pressed=true] b{color:#23303a;text-shadow:0 0 3px #fff,0 0 3px #fff}
+#croix{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff8;background:#0002;pointer-events:none;opacity:.55}
+#croix.on{opacity:1}#croix.vite{border-color:#ffbe2e;box-shadow:0 0 0 5px #ffbe2e55}#croix.vite i{background:#ffbe2e}
+#croix i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fffc}
+#pouces{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));display:grid;grid-template-columns:52px 60px 80px;gap:8px 10px;align-items:center;justify-items:center;pointer-events:none}
+#pouces button{pointer-events:auto;touch-action:none;width:52px;height:52px;border-radius:50%;background:#fffd;display:grid;place-items:center;box-shadow:0 3px 0 #0002;padding:0}
+#pouces svg{width:28px;height:28px;fill:#23303a}
+#pouces button[aria-pressed=true]{background:#1f8f55}#pouces button[aria-pressed=true] svg{fill:#fff}
+#pouces button:active,#agir.on{transform:translateY(2px);box-shadow:none}
+#pouces #agir{width:80px;height:80px;background:#ffc53a;box-shadow:0 4px 0 #b87a08;position:relative}
+#agir img{width:58px;height:58px;margin-top:-12px;pointer-events:none}#agir b{position:absolute;bottom:7px;font-size:14px;line-height:1}
+#pouces #saut,#pouces #defaire{width:60px;height:60px}
+#pouces #defaire2{grid-column:2}#pouces #mur{grid-column:3}#mur[aria-pressed=true] path+path{d:path("M6 2h12v9H6z")}
+#pouces.prec button:not(#saut){display:none}
+#semis{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:#14242eb0;border-radius:14px}
+#semis button{width:46px;height:46px;border-radius:10px;background:#ffffff26;padding:3px}
+#semis button[aria-pressed=true]{background:#ffffffe6;box-shadow:inset 0 0 0 3px #ffbe2e}
+#semis img{width:100%;height:100%;display:block;pointer-events:none}
+#barre .vide{position:relative;flex:none;width:56px;height:56px;border-radius:12px;background:#ffffff14}
+#gauche{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+#bonus{display:flex;gap:5px;flex-wrap:wrap}
+#bonus span{height:36px;margin-top:6px;padding:0 11px;border-radius:12px;background:#1f8f55;color:#fff;display:flex;align-items:center;gap:5px;font-size:15px;font-variant-numeric:tabular-nums}
+
+@media(orientation:portrait){#semis{bottom:calc(236px + env(safe-area-inset-bottom))}#bonus{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(84px + env(safe-area-inset-top))}}
+#clavier,#barre i{display:none}
+.pc #pouces{display:none}
+.pc #barre i{display:block;position:absolute;left:5px;top:1px;color:#fff;font-size:13px;font-style:normal;text-shadow:0 0 3px #000,0 1px 2px #000}
+.pc #clavier{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:5px;padding:10px 14px;border-radius:14px;background:#14242eb0;color:#fff;font-size:15px;line-height:1.3;pointer-events:none}
+#clavier b{color:#ffc53a;font-weight:800}
+@media(max-width:900px),(max-height:480px){.pc #clavier{display:none}}
+#titre,#menu{position:fixed;inset:0;display:flex;padding:20px;overflow:auto;touch-action:pan-y}
+#titre{flex-direction:column;justify-content:space-between;align-items:center;text-align:center;color:#fff;background:linear-gradient(#0b5a8a99,#0000 45%,#0000 55%,#0b3a5acc)}
+#titre h1{margin:3vh 0 0;font-size:clamp(40px,9vmin,68px);line-height:1;font-weight:800;text-shadow:0 4px 0 #0b3a5a88}
+#titre p{margin:6px 0 0;text-shadow:0 1px 3px #0009}
+.choix{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:2vh}
+.gros{background:#ffc53a;border-radius:18px;padding:12px 24px;min-height:62px;font-size:20px;font-weight:800;box-shadow:0 5px 0 #b87a08;line-height:1.1}
+.gros small{display:block;font-size:14px;font-weight:600}
+.gros:active{transform:translateY(3px);box-shadow:0 2px 0 #b87a08}
+#menu{background:#0b2a3a99;align-items:center;justify-content:center}
+#menu>div{background:#fff;border-radius:22px;padding:18px 20px;width:min(760px,100%);max-height:100%;overflow:auto;touch-action:pan-y}
+#menu h2{margin:0 0 10px;font-size:26px;line-height:1.1}
+.lignes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.lignes button,.lignes label{background:#e9f2f5;border-radius:12px;min-height:48px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.lignes select{background:#fff;border-radius:8px;min-height:36px;padding:0 6px;font-size:16px}
+#menu p{margin:12px 0 0;font-weight:500;font-size:15px}
+#reprendre{background:#1f8f55;color:#fff}
+@media(max-width:420px){.seg button{padding:0 10px;font-size:15px}#barre button{width:52px;height:52px}}
+@media(max-height:420px){#menu{padding:10px}#menu>div{padding:12px 16px}#menu h2{display:none}#menu p{margin-top:8px;font-size:14px}}
+</style>
+<link rel="stylesheet" href="blocs-ui.css">
+</head>
+<body>
+<canvas id="vue"></canvas>
+<div id="eau" hidden></div>
+<div id="jeu" hidden>
+  <div id="mire"></div><div id="croix"><i></i></div>
+  <div id="haut"><div id="gauche"><button class="rond" id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16v3H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg></button><button class="rond" id="b-sac" aria-label="Sac"></button><button class="rond" id="b-pieces" aria-label="Pièces"><svg viewBox="0 0 24 24"><path d="M12 2l10 9h-3v10H5V11H2zm-2 11v6h4v-6z"/></svg><span></span></button><button class="rond" id="b-carte" aria-label="Carte"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm6 .5v11.300l6 2V7.500z" fill-rule="evenodd"/></svg></button><div id="bonus"></div></div>
+    <div class="seg" role="group" aria-label="Vue"><button id="v-a">1re personne</button><button id="v-b">Diorama</button></div></div>
+  <div id="mes"></div><div id="jour" role="img"></div><div id="vies" role="img"></div>
+  <div id="pouces">
+    <button id="defaire2" aria-label="Annuler le dernier bloc" hidden><svg viewBox="0 0 24 24"><path d="M9 4v4h5a6 6 0 0 1 0 12H7v-3h7a3 3 0 0 0 0-6H9v4L3 9.500z"/></svg></button><button id="mur" aria-label="Murs de deux blocs de haut" hidden><svg viewBox="0 0 24 24"><path d="M6 13h12v9H6z"/><path d="M6 2h12v9H6zm2 2v5h8V4z"/></svg></button>
+    <button id="haut2" aria-label="Viser plus haut"><svg viewBox="0 0 24 24"><path d="M12 6l8 10H4z"/></svg></button>
+    <button id="plan" aria-label="Mode construction"><svg viewBox="0 0 24 24"><path d="M3 3h5v2H5v3H3zM16 3h5v5h-2V5h-3zM3 16h2v3h3v2H3zM19 16h2v5h-5v-2h3zM8 8h8v8H8z"/></svg></button>
+    <button id="zoom" aria-label="Changer le zoom"><svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.200 12.600l5 5 2-2-5-5A7 7 0 0 0 10 3zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></svg></button>
+    <button id="bas2" aria-label="Viser plus bas"><svg viewBox="0 0 24 24"><path d="M12 18L4 8h16z"/></svg></button>
+    <button id="saut" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v8H9v-8H4z"/></svg></button><button id="defaire" aria-label="Annuler le dernier bloc" hidden><svg viewBox="0 0 24 24"><path d="M9 4v4h5a6 6 0 0 1 0 12H7v-3h7a3 3 0 0 0 0-6H9v4L3 9.500z"/></svg></button>
+    <button id="agir"><img alt=""><b></b></button>
+  </div>
+  <div id="semis" hidden></div>
+  <div id="barre"></div><div id="clavier"></div>
+</div>
+<div id="bulles"></div><button id="invite" hidden></button>
+<div id="rond" hidden></div>
+<div id="fiche" hidden><div></div></div>
+<div id="glisse" hidden></div>
+<div id="dire" role="status"></div>
+<div id="fete" role="status" hidden></div>
+<div id="jauge" hidden><b>Le gardien du temple</b><i><s></s></i></div><div id="mal"></div><div id="noir"></div>
+<div id="titre"><div><h1>Île en blocs</h1><p id="etat">L'île se construit…</p></div>
+  <div class="choix" id="choix" hidden><button class="gros" id="t-a">1re personne<small>dans les yeux du héros</small></button><button class="gros" id="t-b">Diorama<small>l'île vue de haut</small></button></div></div>
+<div id="menu" hidden><div><h2>Pause</h2><div class="lignes">
+  <button id="reprendre">Reprendre</button><button id="m-nuit">Passer à la nuit</button><button id="m-ile">Nouvelle île</button><button id="m-sac">Remplir le sac (essai)</button><button id="m-maison">Bâtir une maison vide (essai)</button><button id="m-depart">Revenir au départ</button>
+  <label for="m-jour">Journée<select id="m-jour"><option value="240">Courte (4 min)</option><option value="480" selected>Normale (8 min)</option><option value="1200">Longue (20 min)</option><option value="0">Arrêtée</option></select></label>
+  <label for="m-ennemis">Ennemis<select id="m-ennemis"><option value="1">Quelques-uns</option><option value="0">Aucun</option></select></label>
+  <label for="m-qual">Image<select id="m-qual"><option value="auto">Automatique</option><option value="leger">Légère</option><option value="moyen">Moyenne</option><option value="beau">Belle</option></select></label>
+  </div><p id="aide"></p><p id="releve"></p></div></div>
+<script src="../lib/three.min.js"></script>
+<script src="blocs-donnees.js"></script>
+<script src="blocs-donnees2.js"></script>
+<script src="blocs-touches.js"></script>
+<script src="blocs-potager.js"></script>
+<script src="blocs-sac.js"></script>
+<script src="blocs-pieces.js"></script>
+<script src="blocs-gens.js"></script>
+<script src="blocs-metiers.js"></script>
+<script src="blocs-coeurs.js"></script>
+<script src="blocs-jour.js"></script>
+<script src="blocs-etabli.js"></script>
+<script src="blocs-invite.js"></script>
+<script src="blocs-arbres.js"></script>
+<script src="blocs-betes.js"></script>
+<script src="blocs-ennemis.js"></script>
+<script src="blocs-temple.js"></script>
+<script src="blocs-ile.js"></script>
+<script src="blocs-carte.js"></script>
+<script src="blocs.js"></script>
+</body>
+</html>
