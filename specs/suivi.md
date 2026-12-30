@@ -1,5 +1,8 @@
 # Suivi des chantiers (détails)
 
+## 30/12 : skill `modele-3d`
+- La méthode de l'allumeur de réverbères devient utilisable dans toutes les conversations : installation de Blender 5.3 (`installer.sh`), boîte à outils (`atelier3d.py`), personnage complet à copier (`exemple.py`), contrôle du `.glb` dans Three.js (`voir.cjs`), leçons et guides résumés des Blender Skills (MIT, crédités). Vue par les autres conversations une fois sur main.
+
 ## 24/12 : L'atelier en pagaille, bouton « Reprendre » (v234)
 - « Le bouton reprendre ne fonctionne pas toujours » : sur PC, Chrome refuse la souris pendant plus d'une seconde après Échap ; le jeu repartait sans elle, et ne la redemandait plus après trois refus. Il la redemande maintenant tout seul pendant 2 s. Au doigt : plus de pause pendant la rotation qui suit le plein écran. Essai : `outils/atelier-noel/reprise-essai.js`.
 - v235 : la vraie cause, sans doute. Depuis la v232, un commentaire avalait la fin de `quitter` : après une partie à plusieurs, le jeu se croyait encore invité et « Reprendre » (comme « Jouer ») ne faisait plus rien à l'écran titre.

@@ -31,7 +31,7 @@
 - Forfait : limite hebdomadaire remise à zéro le mercredi à 19 h ; petits chantiers plutôt en fin de semaine.
 
 ## Skills du projet (`.claude/skills/`) et idées
-Lues seulement quand on en a besoin : `ajouter-un-jeu`, `republier-artefact` (**liens des artefacts** et façon de les republier ; un jeu sans lien connu : demander le lien à l'utilisateur avant d'en créer un nouveau), `mettre-a-jour-main`, `packs-itch` (télécharger des packs sur itch.io, compacter des modèles glTF, captures Playwright).
+Lues seulement quand on en a besoin : `ajouter-un-jeu`, `republier-artefact` (**liens des artefacts** et façon de les republier ; un jeu sans lien connu : demander le lien à l'utilisateur avant d'en créer un nouveau), `mettre-a-jour-main`, `packs-itch` (télécharger des packs sur itch.io, compacter des modèles glTF, captures Playwright), `modele-3d` (modèles et personnages 3D faits par script dans Blender 5.3, animés, vérifiés dans Three.js ; la charger pour **tout modèle 3D fait maison**).
 Jeux futurs, maquettes de style et classement des idées par quantité de travail : [`IDEES.md`](IDEES.md).
 
 ## Tenir la documentation à jour
