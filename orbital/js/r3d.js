@@ -109,8 +109,8 @@ function R3D(){
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=xs[i],z=zs[j];P[k*3]=x;P[k*3+1]=hAt(x,z);P[k*3+2]=z;U[k*2]=(x-X0)/DW;U[k*2+1]=1-(z-Z0)/DH}
     for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;I.push(a,c,b,b,c,d)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g})();
-  // le sol en pièces de 64 unités, qui partagent les sommets : ce qui sort de l'écran n'est plus dessiné (275 000 triangles d'un bloc, 15/12)
-  {const tm=new T.MeshStandardMaterial({map:terrTex,roughness:.95}),P=tg.attributes.position.array,I=tg.index.array,TQ=64,Q=new Map();
+  // le sol en pièces de 160 unités (64 avant le 30/12 : une centaine de dessins), qui partagent les sommets : ce qui sort de l'écran n'est plus dessiné
+  {const tm=new T.MeshStandardMaterial({map:terrTex,roughness:.95}),P=tg.attributes.position.array,I=tg.index.array,TQ=160,Q=new Map();
     for(let t=0;t<I.length;t+=3){const a=I[t]*3,k=Math.floor(P[a]/TQ)+','+Math.floor(P[a+2]/TQ);if(!Q.has(k))Q.set(k,[]);const q=Q.get(k);q.push(I[t],I[t+1],I[t+2])}
     for(const q of Q.values()){const g=new T.BufferGeometry();for(const n in tg.attributes)g.setAttribute(n,tg.attributes[n]);g.setIndex(q);
       const bx=new T.Box3(),v=new T.Vector3();for(const i of q)bx.expandByPoint(v.fromArray(P,i*3));g.boundingBox=bx;g.boundingSphere=bx.getBoundingSphere(new T.Sphere());
@@ -664,19 +664,30 @@ function R3D(){
     const out=[];for(const list of ig.values()){if(list.length<2)continue;const m=list[0],im=new T.InstancedMesh(enveloppe(m.geometry),m.material,list.length);
       im.castShadow=list.some(q=>q.castShadow);im.receiveShadow=m.receiveShadow;im.frustumCulled=!LOIN.has(b.k);/* three r128 le met à faux */g.add(im);list.forEach(q=>q.layers.set(31));out.push({im,list})}
     return out}
-  /* ---- les pièces immobiles de tous les bâtiments posés sont regroupées par zone de la carte (CHK × CHK cases) :
+  /* ---- les pièces immobiles de l'ascenseur et du port (LOTS.SEULS) sont regroupées par zone de la carte (CHK × CHK cases) :
      un maillage par matériau et par zone, refait seulement quand un bâtiment de la zone apparaît ou disparaît ---- */
   const CHK=64,CH=new Map(),GI=new T.Matrix4(),GM=new T.Matrix4();
+  // les pièces fixes d'une liste {geo,mt} fondues en une géométrie (u : matières fondues, voir LOTS.uniMat)
+  function fondreFixes(L,u){let n=0;L.forEach(e=>n+=e.geo.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),A=u&&{c:new Float32Array(n*3),l:new Float32Array(n*3),r:new Float32Array(n*2)};let o=0;
+    for(const{geo,mt}of L){const c=geo.attributes.position.count;P.set(geo.attributes.position.array,o*3);N.set(geo.attributes.normal.array,o*3);U.set(geo.attributes.uv.array,o*2);if(u)LOTS.uniAttr(A,o,c,mt);o+=c}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.computeBoundingSphere();if(u)LOTS.uniGeo(g,A);return g}
+  // un seul exemplaire des pièces fixes par type de bâtiment (30/12) : deux bâtiments aux pièces identiques partagent leur géométrie, dessinée
+  // en un lot pour toute la carte (LOTS.ajoute). Avant : une copie par bâtiment, un dessin par type et par zone de 64 cases.
+  const TYPES=new Map(),empr=(a,h)=>{for(let i=0;i<a.length;i++)h=(Math.imul(h,31)+Math.round(a[i]*1e3))|0;return h};
+  function fixes(o,L){let k=o.b.k;for(const m of L){m.updateMatrix();const at=m.geometry.attributes;k+='|'+m.material.uuid+(+m.castShadow)+(+m.receiveShadow)+at.position.count+':'+empr(at.uv.array,empr(at.position.array,empr(m.matrix.elements,7)))}
+    let P=TYPES.get(k);if(!P){const G=new Map();for(const m of L){const u=LOTS.uniOk(m.material),q=(u?LOTS.uniCle(m.material):m.material.uuid)+(+m.castShadow)+(+m.receiveShadow);if(!G.has(q))G.set(q,{u,m,l:[]});G.get(q).l.push({geo:m.geometry.clone().applyMatrix4(m.matrix),mt:m.material})}
+      P=[...G.values()].map(({u,m,l})=>{const w=new T.Mesh(fondreFixes(l,u),u?LOTS.uniMat(m.material):m.material);w.castShadow=m.castShadow;w.receiveShadow=m.receiveShadow;l.forEach(e=>e.geo.dispose());return w});TYPES.set(k,P)}
+    for(const m of L){m.geometry.dispose();o.g.remove(m)}
+    return P.map(w=>({m:{geometry:w.geometry,material:w.material,castShadow:w.castShadow,receiveShadow:w.receiveShadow,visible:true,parent:null,userData:{},matrixWorld:o.g.matrixWorld.clone()},ma:null,ei:-1,q:null}))}
   function commit(o){const g=o.g;g.updateMatrixWorld(true);o.box=new T.Box3().setFromObject(g).expandByScalar(.1);if(GAL)return;
+    if(!LOTS.SEULS.has(o.b.k)){const F=fixes(o,g.children.filter(m=>m.userData.st));LOTS.pieces(o);o.L.push(...F);return}
     const c=ctr(o.b),ck=Math.floor(c.x/CHK)+','+Math.floor(c.y/CHK),list=[];
     for(const m of[...g.children])if(m.userData.st){const geo=m.geometry;geo.applyMatrix4(m.matrixWorld);list.push({key:m.material.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':''),mt:m.material,cs:m.castShadow,rs:m.receiveShadow,geo});g.remove(m)}
     if(!CH.has(ck))CH.set(ck,{items:new Map(),meshes:[],dirty:false});const h=CH.get(ck);h.items.set(o.b.id,list);h.dirty=true;o.ck=ck;LOTS.pieces(o)}
   function uncommit(id,o){const h=o.ck&&CH.get(o.ck);if(!h)return;(h.items.get(id)||[]).forEach(e=>e.geo.dispose());h.items.delete(id);h.dirty=true}
   function rebuildChunks(){for(const h of CH.values()){if(!h.dirty)continue;h.dirty=false;h.meshes.forEach(m=>{world.remove(m);m.geometry.dispose()});h.meshes=[];
     const groups=new Map();for(const list of h.items.values())for(const e of list){const u=LOTS.uniOk(e.mt),k=u?LOTS.uniCle(e.mt)+e.cs+e.rs:e.key;if(!groups.has(k))groups.set(k,{e,u,parts:[],mts:[]});const G=groups.get(k);G.parts.push(e.geo);G.mts.push(e.mt)}
-    for(const{e,parts,u,mts}of groups.values()){let n=0;parts.forEach(q=>n+=q.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),A=u&&{c:new Float32Array(n*3),l:new Float32Array(n*3),r:new Float32Array(n*2)};let o=0;
-      parts.forEach((q,i)=>{const c=q.attributes.position.count;P.set(q.attributes.position.array,o*3);N.set(q.attributes.normal.array,o*3);U.set(q.attributes.uv.array,o*2);if(u)LOTS.uniAttr(A,o,c,mts[i]);o+=c})
-      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));geo.computeBoundingSphere();if(u)LOTS.uniGeo(geo,A);
+    for(const{e,parts,u,mts}of groups.values()){const geo=fondreFixes(parts.map((geo,i)=>({geo,mt:mts[i]})),u);
       const m=new T.Mesh(geo,u?LOTS.uniMat(e.mt):e.mt);m.castShadow=e.cs;m.receiveShadow=e.rs;world.add(m);h.meshes.push(m)}}}
   function syncBuildings(){const seen=new Set();
     for(const b of S.b){if(b.k==='belt')continue;seen.add(b.id);
@@ -1005,10 +1016,11 @@ function R3D(){
     {const ck=camera.matrixWorld.elements.join(',');shF=(shF+1)%(window.AH_SHF||3);ren.shadowMap.needsUpdate=!shF||(ck!==shK&&!window.AH_SHLENT);shK=ck}
     // les pièces mobiles de tous les bâtiments à l'écran (avec une marge, pour l'ombre de ceux qui sont juste à côté), puis les sprites
     LOTS.debut();for(const o of BR.values()){if(!o.L)continue;const c=ctr(o.b);FS.center.set(c.x,2,c.y);FS.radius=Math.max(o.b.fw,o.b.fh)*.75+17;if(!LOIN.has(o.b.k)&&!FR.intersectsSphere(FS)){o.g.visible=false;continue}
-      if(o.anim?!o.gel||!o.maj:!o.maj||(fc+o.b.id)%8===0){o.maj=true;o.reste=LOTS.maj(o.g,false)}o.g.visible=o.reste;LOTS.ajoute(o)}LOTS.fin();
+      if(o.anim?!o.gel||!o.maj:!o.maj||(fc+o.b.id)%8===0){o.maj=true;o.reste=LOTS.maj(o.g,false);if(o.reste)o.cp=LOTS.coupes(o.g,[])}o.g.visible=o.reste;LOTS.ajoute(o)}LOTS.fin();
     for(const k in BI)BI[k].visible=BI[k].count>0;for(const k in IT)IT[k].visible=IT[k].count>0;for(const k in ITL)ITL[k].visible=ITL[k].count>0;
     camera.updateMatrixWorld();LOTS.sprites(camera);
-    LOTS.rendu=true;try{ren.render(scene,camera)}finally{LOTS.rendu=false}}
+    for(const o of BR.values())if(o.cp&&o.reste&&o.g.visible)LOTS.elaguer(o.cp);
+    LOTS.rendu=true;try{ren.render(scene,camera)}finally{LOTS.rendu=false;LOTS.rendre()}}
   if(HK&&HK.world)HK.world(world);
   // rebuild : refait tous les bâtiments (passage entre modèles Blender et écrits en code, pour déboguer)
   function refaire(b){const o=BR.get(b.id);if(!o)return;uncommit(b.id,o);world.remove(o.g);o.extra.forEach(e=>world.remove(e));EMIT=EMIT.filter(e=>!o.em.includes(e));BR.delete(b.id)}

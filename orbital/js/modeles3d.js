@@ -136,8 +136,8 @@ const B3DM={
       const k=n.get(im);if(k>=6000)continue;const s=t==='roche'?.75+hash(x,y)*.45:t==='col'?1+hash(x,y)*.6:.62+hash(y,x)*.3;
       o.position.set(x+.5+(hash(x,y*3)-.5)*.3,t==='roche'||t==='col'?0:-.05*s,y+.5+(hash(x*5,y)-.5)*.3);o.rotation.set(0,hash(y,x*7)*6.28,0);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(k,o.matrix);n.set(im,k+1)}
     for(const[im,k]of n){im.count=k;im.instanceMatrix.needsUpdate=true}rocks.count=0;rocks.instanceMatrix.needsUpdate=true;
-    // les rochers ordinaires en quartiers de 48 cases, chacun sa sphère englobante : hors de l'écran, ils ne sont plus dessinés (190 000 triangles d'un bloc, 15/12)
-    {const R=this.rochT.roche,RQ=48,L=new Map(),M4=new T.Matrix4(),A=R.instanceMatrix.array;
+    // les rochers ordinaires en quartiers de 160 cases (48 avant le 30/12 : 54 dessins pour 140 000 triangles), chacun sa sphère englobante : hors de l'écran, ils ne sont plus dessinés
+    {const R=this.rochT.roche,RQ=160,L=new Map(),M4=new T.Matrix4(),A=R.instanceMatrix.array;
       for(let i=0;i<R.count;i++){M4.fromArray(A,i*16);const k=Math.floor(M4.elements[12]/RQ)+','+Math.floor(M4.elements[14]/RQ);if(!L.has(k))L.set(k,[]);L.get(k).push(i)}
       this.rq=this.rq||new Map();for(const[k,q]of this.rq)if(!L.has(k))q.count=0;
       for(const[k,l]of L){let q=this.rq.get(k);if(!q||q.instanceMatrix.count<l.length){if(q)world.remove(q);const g=new T.BufferGeometry();for(const a in R.geometry.attributes)g.setAttribute(a,R.geometry.attributes[a]);if(R.geometry.index)g.setIndex(R.geometry.index);

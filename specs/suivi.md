@@ -1,5 +1,10 @@
 # Suivi des chantiers (détails)
 
+## 30/12 : Orbital Corp, un exemplaire par type de bâtiment
+- Relevé de l'utilisateur (RX 9060 XT, essai de charge 2) : large 100 images/s (83 la veille), moyenne 126, proche 160 ; vue libre 46 → **56** (1 856 → 1 056 dessins, préparer 18,4 → 14,9 ms). Paquets de recherche I à VI validés.
+- Vue libre reproduite à l'identique (calage de la caméra sur quatre bâtiments de sa capture : 980 dessins, 8,0 M de triangles). Pièces fixes partagées entre bâtiments du même type (`fixes()`, `TYPES`), sol et rochers en pièces de 160 cases, branches sans rien à dessiner sautées au rendu (`LOTS.elaguer`) : **943 → 664 dessins** ; calcul d'une image environ 12,4 → 11 ms ici (mesures bruitées), vue proche inchangée (5,1 ms, +0,6 M de triangles). Gain sur son PC à mesurer.
+- Contrôles : tous les bâtiments avant / après, 22 520 positions, démolition et reconstruction, `logique.js 1 orbital`.
+
 ## 29/12 : Orbital Corp, vues libres allégées et douze ressources en 3D
 - Mesure de l'utilisateur après l'allègement du 28/12 (RX 9060 XT, 2560 × 1260) : large 38 → 83 images/s, moyenne 41 → 113, proche 44 → 144 ; mais 46 en vue libre inclinée (1 856 dessins).
 - **Matières fondues** (`LOTS.uniMat`) : les pièces fixes d'une zone n'ont plus qu'un dessin par texture au lieu d'un par matière (graphite, voyants, lampes…), les cargos deux au lieu de douze ; quartiers d'arbres de 128 cases. Vue inclinée de contrôle : 1 160 → 742 dessins, image identique (écart du même ordre qu'entre deux passages). Reste à mesurer sur le PC de l'utilisateur.

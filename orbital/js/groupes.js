@@ -32,7 +32,12 @@ const LOTS={T:null,sc:null,monde:null,P:new Map(),FEU:new Map(),SP:[],G:new Map(
   // dedans quelque chose à dessiner à part (verre, pastille, lumière) : sinon le bâtiment est masqué, le moteur ne le parcourt plus
   maj(n,sale){let reste=(n.isMesh||n.isSprite||n.isLine||n.isPoints||n.isLight)&&(n.layers.mask&1)!==0;
     if(this.bouge(n))sale=true;if(sale)this.monde1(n);
-    const C=n.children;for(let i=0;i<C.length;i++)if(this.maj(C[i],sale))reste=true;return reste},
+    const C=n.children;for(let i=0;i<C.length;i++)if(this.maj(C[i],sale))reste=true;n._reste=reste;return reste},
+  // dans un bâtiment gardé pour une seule vitre ou une seule pastille, les branches où rien ne se dessine à part sont masquées le temps du rendu :
+  // le moteur ne les parcourt plus (30/12 ; L = ces branches, voir draw)
+  coupes(n,L){const C=n.children;for(let i=0;i<C.length;i++){const c=C[i];if(!c._reste)L.push(c);else if(c.children.length)this.coupes(c,L)}return L},
+  CP:[],elaguer(L){for(let i=0;i<L.length;i++){const n=L[i];if(n.visible){n.visible=false;this.CP.push(n)}}},
+  rendre(){const C=this.CP;for(let i=0;i<C.length;i++)C[i].visible=true;C.length=0},
   lot(m,ma){const k=m.geometry.uuid+ma.uuid+(m.castShadow?'s':'')+(m.receiveShadow?'r':'');let q=this.P.get(k);if(!q){q={g:m.geometry,ma,cs:m.castShadow,rs:m.receiveShadow,n:0,cap:0,im:null,vu:0};this.P.set(k,q)}return q},
   // lampes qui clignotent : chaque bâtiment a sa matière, mais seulement quelques niveaux de lumière ; une matière partagée par niveau
   feu(m){const b=m.userData.mb,ma=m.material,v=Math.round(ma.emissiveIntensity*20)/20,k=b.uuid+'|'+ma.color.getHex()+'|'+ma.emissive.getHex()+'|'+v;let f=this.FEU.get(k);
