@@ -57,7 +57,7 @@ Donne triangles, appels de dessin, taille, point le plus bas, clips, os perdus. 
 
 ## 6. Leçons (retours de l'utilisateur)
 - **Objet tenu dans le bon sens** : une hache avait le tranchant vers le haut. Gros plan de la prise, et de l'objet pendant le geste.
-- **Assis** : mesurer où tombe le bassin dans le clip, puis placer le modèle pour que le bassin soit sur le siège. Vérifier de profil, jambes et table comprises (exemple : `AVANT` et `BASSIN` dans `taverne/soiree.js`).
+- **Assis** : mesurer où tombe le bassin dans le clip, puis placer le modèle pour que le bassin soit sur le siège. Vérifier de profil, jambes et table comprises (clients KayKit de La taverne, `Sit_Chair_Idle` : avancés de 0,29 et descendus de 0,27 par rapport au siège).
 - **Ce qui est accroché suit son os** : flamme sur la torche, yeux dans les orbites. Un repère posé « à peu près » à côté se voit tout de suite.
 - **Pièces qui flottent ou se traversent** : première critique sur les bâtiments. Lancer le contrôle et regarder les attaches de près.
 - **Style** : volumes nets et cohérents entre eux avant les détails ; un modèle seul très fouillé au milieu d'un jeu simple jure.
