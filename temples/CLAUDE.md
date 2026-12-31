@@ -1,10 +1,10 @@
 # Ruines et Artéfacts (dossier temples/) — notes pour Claude
 
 ## État
-- **Statut** : 🔨 en construction (30/12)
-- **Où on en est** : la Crypte jouable (6 salles), menus, commandes tactiles et décors refaits le 05/12 ; démo.
-- **Attend ton avis** : la Crypte sur le téléphone ; décider du monde extérieur et des temples 2 et 3.
-- **Prochaine étape** : selon ces décisions.
+- **Statut** : 💤 en sommeil (31/12), abandonné sous cette forme
+- **Où on en est** : la Crypte jouable (6 salles, 05/12) ne plaît pas à l'utilisateur ; démo encore sur l'accueil.
+- **Attend ton avis** : retirer ou non la démo de l'accueil.
+- **Prochaine étape** : aucune ; piste : le refaire en 3D (nouvel essai, maquette d'abord).
 - **Liens** : [cahier des charges](../specs/temples.md) · [artefact](https://claude.ai/artifact/EkAxtvhaCPZfwsWvP4wdCm)
 
 ## Notes
