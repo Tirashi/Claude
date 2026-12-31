@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<title>Personnages 3D, choix du style</title>
-<meta name="claude:search" content="Maquette 3D interactive : un chevalier et une villageoise animés dans un style héroïque aux textures peintes.">
+<title>Personnages 3D, la base</title>
+<meta name="claude:search" content="Maquette 3D interactive : composer un héros ou une héroïne en choisissant visage, coiffure et barbe, en pied, de près ou en groupe.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:Outfit;src:url(outfit.woff2);font-weight:100 900}
@@ -17,12 +17,18 @@ button[aria-pressed=true]{background:var(--vif);color:var(--nuit);font-weight:70
 button:focus-visible{outline:3px solid #fff;outline-offset:1px}
 #dit{justify-self:center;background:var(--fond);border-radius:10px;padding:5px 12px;font-size:14px;text-align:center}
 #att{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#56718a;font-size:18px;padding:24px}
+.rang{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px;background:var(--fond);border-radius:16px;padding:0 4px 0 12px;pointer-events:auto;backdrop-filter:blur(8px);font-size:14px}
+.rang nav{background:none;padding:4px 0;backdrop-filter:none}.rang[hidden]{display:none}footer{gap:6px}
+#hasard{flex:1.1 1 0}
 </style>
 <script type="importmap">{"imports":{"three":"../../lib/three-r188.js"}}</script>
 </head><body>
-<canvas id="c" aria-label="Le chevalier et le squelette en 3D"></canvas>
-<header><p id="dit"></p></header>
-<footer><nav id="gestes" aria-label="Animation"></nav><nav id="vues" aria-label="Vue"></nav></footer>
+<canvas id="c" aria-label="Le personnage choisi, en 3D"></canvas>
+<header><nav id="vues" aria-label="Vue"></nav><p id="dit" role="status"></p></header>
+<footer id="bas"><nav id="sexes" aria-label="Personnage"></nav>
+<div class="rang"><span>Visage</span><nav id="visages" aria-label="Visage"></nav></div>
+<div class="rang"><span>Cheveux</span><nav id="cheveux" aria-label="Cheveux"></nav></div>
+<div class="rang" id="rbarbe"><span>Barbe</span><nav id="barbes" aria-label="Barbe"></nav></div></footer>
 <div id="att" role="status">Chargement des personnages…</div>
-<script type="module" src="jeu.js"></script>
+<script type="module" src="base.js"></script>
 </body></html>

@@ -142,8 +142,8 @@ TO = np.array([[.36, .48, -.8], [-.8, .6, 0], [.48, .64, .6]])
 def couture(x, c, H, d, l, pas=.012, col=None, larg=.0022):
     """d : écart signé à la ligne de couture (m), l : abscisse le long ; sillon sombre et points clairs en travers"""
     s = np.exp(-(d / larg) ** 2)[:, None]; c = c * (1 - .72 * s); u = l / pas; p = ls(.36, .28, np.abs(u - np.floor(u) - .5)) * ls(.0040, .0029, np.abs(d)); return mix(c, srgb(col) if col else np.clip(c * 0 + srgb('c9b48a'), 0, 1), p[:, None] * .85), H - .003 * s[:, 0] + .0016 * p
-def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=None):
-    """toutes les pièces du personnage -> un .glb à une seule matière et deux textures. dens : densité de texture par pièce ; tex : {pièce: fonction(x, c, H) -> c, H} pour les détails peints"""
+def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=None, BM=.20):
+    """toutes les pièces du personnage -> un .glb à une seule matière et deux textures. dens : densité de texture par pièce ; tex : {pièce: fonction(x, c, H) -> c, H} pour les détails peints ; BM : part de la texture réservée aux mèches ; pièce « _… » : fait de l'ombre mais n'est pas écrite"""
     T0 = time.time(); M = []; rig = ch.a; gau = {}
     for p in h.L:
         if p['V'].shape[0] == 0: continue
@@ -162,6 +162,7 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
     of = np.cumsum([0] + [len(m['V']) for m in M]); VV = np.concatenate([m['V2'] for m in M]); bvh = BVHTree.FromPolygons(VV.tolist(), np.concatenate([m['T'] + o for m, o in zip(M, of) if m['p']['ao']]).tolist()); R = np.random.RandomState(1).normal(size=(14, 3)); R /= np.linalg.norm(R, axis=1)[:, None]
     fait = {}
     for m in M:
+        if m['p']['nom'][0] == '_': m['jum'] = None; continue
         p = m['p']; T, V, N, n = m['T'], m['V2'], m['N'], len(m['V']); base = p['nom'][:-2] if p['c'] < 0 else p['nom']; jum = fait.get((base, len(T), n)) if p['c'] < 0 else None; m['jum'] = jum
         if jum is None:
             ao = np.empty(n)
@@ -174,8 +175,10 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
             E, g = voisin(T, n); q = np.zeros_like(V); np.add.at(q, E[:, 0], V[E[:, 1]]); lg = np.zeros(n); np.add.at(lg, E[:, 0], np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)); m['ao'] = ao; m['cv'] = np.nan_to_num(((V - q / g) * N).sum(1) / (lg / g[:, 0] + 1e-6)); fait[(p['nom'], len(T), n)] = m
     print('occlusion', round(time.time() - T0, 1), 's')
     # dépliage : une seule fois pour les pièces en miroir
-    U = sorted([m for m in M if m['jum'] is None], key=lambda m: m['p']['mat'] == 'meche'); nl = sum(m['p']['mat'] != 'meche' for m in U); tous = U; U = tous[:nl]; of = np.cumsum([0] + [len(m['V']) for m in U]); X = np.concatenate([m['V2'] * dens.get(m['p']['nom'], 1) for m in U]); F = np.concatenate([m['T'] + o for m, o in zip(U, of)]); o = bpy.data.objects.new('uv', bmesh_(X, F)); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0010, area_weight=.2); bpy.ops.object.mode_set(mode='OBJECT'); uv = np.empty(len(F) * 6); o.data.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2); bpy.data.objects.remove(o); U = tous; BM = .20; uv[..., 1] = BM + uv[..., 1] / max(uv[..., 1].max(), 1e-6) * (1 - BM); uv[..., 0] /= max(uv[..., 0].max(), 1e-6)
-    nm = sum(int(m['p']['uv'][:, 0].max()) + 1 for m in U[nl:]); nc = max(1, int(math.sqrt(nm * 3.2))); nr = math.ceil(nm / nc) if nm else 1; k0 = 0
+    U = sorted([m for m in M if m['jum'] is None and m['p']['nom'][0] != '_'], key=lambda m: m['p']['mat'] == 'meche'); nl = sum(m['p']['mat'] != 'meche' for m in U); tous = U; U = tous[:nl]
+    if not nl: F = np.zeros((0, 3), int); uv = np.zeros((0, 3, 2)); BM = 1.
+    else: of = np.cumsum([0] + [len(m['V']) for m in U]); X = np.concatenate([m['V2'] * dens.get(m['p']['nom'], 1) for m in U]); F = np.concatenate([m['T'] + o for m, o in zip(U, of)]); o = bpy.data.objects.new('uv', bmesh_(X, F)); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0010, area_weight=.2); bpy.ops.object.mode_set(mode='OBJECT'); uv = np.empty(len(F) * 6); o.data.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2); bpy.data.objects.remove(o); uv[..., 1] = BM + uv[..., 1] / max(uv[..., 1].max(), 1e-6) * (1 - BM); uv[..., 0] /= max(uv[..., 0].max(), 1e-6)
+    U = tous; nm = sum(int(m['p']['uv'][:, 0].max()) + 1 for m in U[nl:]); nc = max(1, int(math.sqrt(nm * 3.2))); nr = math.ceil(nm / nc) if nm else 1; k0 = 0
     for m in U[nl:]: q = np.asarray(m['p']['uv'], float); j = np.floor(q[:, 0] + 1e-3); k = k0 + j; w = np.stack([(k % nc + .06 + .88 * (q[:, 0] - j)) / nc, (np.floor(k / nc) + .04 + .92 * q[:, 1]) / nr * (BM - .004)], 1); uv = np.concatenate([uv, w[m['T']]]); k0 += int(j.max()) + 1
     print('dépliage', len(uv), 'triangles', round(time.time() - T0, 1), 's')
     tri, ba = rasterise(uv, Z, len(F)); ok = np.nonzero(tri >= 0)[0]; print('remplissage', round(len(ok) / Z / Z, 2)); a = np.zeros((Z * Z, 3), np.float32); orm = np.zeros((Z * Z, 3), np.float32); tf = np.cumsum([0] + [len(m['T']) for m in U])
@@ -197,6 +200,7 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
     # écriture
     rang = {id(m): z for z, m in enumerate(U)}; mor = {}
     for m in M:
+        if m['p']['nom'][0] == '_': continue
         p = m['p']; c = m['T'].ravel(); z = rang[id(m['jum'] or m)]; u = uv[tf[z]:tf[z + 1]]
         if m['jum'] is not None: u = u[:, ::-1]
         su = [d[c] * h.ech_m * ch.E['Head'] for d in (p['morph'] or {}).values()]; Y = np.concatenate([m['V2'][c], m['NC'].reshape(-1, 3), u.reshape(-1, 2) * [1, -1] + [0, 1], m['k'][c], m['w'][c]] + su, 1).astype(np.float32); Y, I = np.unique(np.round(Y, 5), axis=0, return_inverse=True); mor.setdefault(tuple(p['morph'] or ()), []).append((Y, I.ravel()))
@@ -214,7 +218,7 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
         while len(e.b) % 4: e.b += b'\0'
         e.v.append(dict(buffer=0, byteOffset=len(e.b), byteLength=len(q))); e.b += q; IM.append(dict(bufferView=len(e.v) - 1, mimeType='image/jpeg'))
     rac = next(k for k, x in enumerate(L) if x['name'] == 'Armature'); L[rac]['extras'] = dict(hanche=round(ch.hanche, 4), **(extra or {})); print(nt, 'triangles')
-    e.fin(sortie, dict(scene=0, scenes=[dict(nodes=[rac] + co)], nodes=L, meshes=ms, images=IM, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], textures=[dict(source=k, sampler=0) for k in (0, 1)], materials=[dict(name='peinte', pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)))], skins=[dict(joints=[r[i] for i in sk['joints']], inverseBindMatrices=e.acc(ibm, 5126, 'MAT4'))]))
+    e.fin(sortie, dict(scene=0, scenes=[dict(nodes=[rac] + co)], nodes=L, meshes=ms, images=IM, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], textures=[dict(source=k, sampler=0) for k in (0, 1)], materials=[dict(name='peinte', extras=dict(bande=BM), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)))], skins=[dict(joints=[r[i] for i in sk['joints']], inverseBindMatrices=e.acc(ibm, 5126, 'MAT4'))]))
     if os.environ.get('PLANCHE'): Image.fromarray((a * 255).astype(np.uint8)).resize((1024, 1024), 3).save(sortie + '.png')
 def tx_sourcil(coul):
     """couleur unie par poil : à cette taille, ombres et reflets peints font une corde"""
@@ -256,9 +260,9 @@ class Meches(Lamelles):
 class Rubans(Meches):
     """mèches fines et plates, pointues aux deux bouts : elles se fondent les unes dans les autres au lieu de faire des boudins"""
     bo = 0
-    def __init__(s, t, creux=.16): super().__init__(t); s.cr = creux
+    def __init__(s, t, creux=.16, net=False): super().__init__(t); s.cr = creux; s.bt = ([0, .12, .6, .94, 1], [.22, 1, 1, .85, .30]) if net else ([0, .15, .6, .85, 1], [.22, 1, 1, .65, .05])   # net : pointes coupées droit
     def pose(s, P, N, larg, col, teinte, creux=0):
-        P, N = np.array(P), np.array(N); m = len(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; b = np.cross(t, N); b /= np.linalg.norm(b, axis=1)[:, None] + 1e-9; no = np.cross(b, t); no *= np.sign((no * N).sum(1))[:, None]; u = np.linspace(0, 1, m); w = np.asarray(larg) / 2 * np.interp(u, [0, .15, .6, .85, 1], [.22, 1, 1, .65, .05]); k = s.n
+        P, N = np.array(P), np.array(N); m = len(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; b = np.cross(t, N); b /= np.linalg.norm(b, axis=1)[:, None] + 1e-9; no = np.cross(b, t); no *= np.sign((no * N).sum(1))[:, None]; u = np.linspace(0, 1, m); w = np.asarray(larg) / 2 * np.interp(u, *s.bt); k = s.n
         for j in range(m): s.V.append(np.array([P[j] + b[j] * w[j] * q - no[j] * w[j] * abs(q) * s.cr * 2 for q in (-1, 0, 1)])); s.N.append(np.array([no[j] + b[j] * q * .3 for q in (-1, 0, 1)])); s.UV.append(np.stack([s.k + A(.04, .5, .96), np.full(3, u[j])], 1)); s.C.append(np.full(3, teinte))
         for j in range(m - 1): s.T += [f for i in (0, 1) for f in ((k + j * 3 + i, k + j * 3 + 3 + i, k + j * 3 + 4 + i), (k + j * 3 + i, k + j * 3 + 4 + i, k + j * 3 + 1 + i))]
         s.n += m * 3; s.k += 1

@@ -40,7 +40,7 @@ function peinte(o) {   // style E : une seule matière par personnage ; couleurs
   const q = new T.MeshStandardMaterial({ map: o.map, roughnessMap: o.roughnessMap, metalnessMap: o.metalnessMap, bumpMap: o.roughnessMap, bumpScale: 2.2, roughness: 1, metalness: 1, envMapIntensity: .75, side: T.DoubleSide, shadowSide: T.BackSide });   // les mèches sont de simples rubans : visibles des deux côtés
   for (const t of [q.map, q.roughnessMap]) t.anisotropy = 8;
   // les mèches occupent la bande basse de la texture (heroique.py, BM) : elles ne se noircissent qu'à moitié entre elles
-  const lum = T.ShaderChunk.lights_fragment_begin.replace(/\? (getShadow\([^;]*\)) : 1\.0;/g, '? mix( 1.0, $1, vMapUv.y > .8035 ? .3 : 1. ) : 1.0;');
+  const lum = T.ShaderChunk.lights_fragment_begin.replace(/\? (getShadow\([^;]*\)) : 1\.0;/g, '? mix( 1.0, $1, vMapUv.y > ' + (1 - .9825 * (o.userData.bande ?? .2)).toFixed(4) + ' ? .3 : 1. ) : 1.0;');
   q.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', lum).replace('#include <opaque_fragment>', `float nv=clamp(dot(normalize(vViewPosition),normal),0.,1.); outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.45)*pow(1.-nv,2.6)*1.1*smoothstep(-.3,.7,normal.y+.5*normal.x);   // liseré chaud
 #include <opaque_fragment>`); };
   return q;
