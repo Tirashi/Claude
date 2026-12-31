@@ -73,7 +73,7 @@ class Tete:
         ch = srgb(cheveux)
         if barbe: d = s.poil(P); b = mix(b, mix(srgb(base) * A(.45, .42, .43), ch, .8), (barbe * .93 * ls(-.05, .035, d + .02 * bruit(q, 3, 5)))[:, None])
         if not chauve: b = mix(b, ch * (.60 if s.nom == 'f1' else .45), (ls(-.05, .07, s.cuir(P) + .025 * bruit(q, 3, 6)) * (1 - s.masq['ears']) * ls(.0, .02, np.maximum(s.ohaut - .55 - P[:, 2], 1)))[:, None] * .97)
-        y = s.arcade(x); fin = {'f1': .034}.get(s.nom, .052); k = ls(fin, .010, np.abs(P[:, 1] - y)) * ls(.075, .13, x) * ls(.58, .50, x) * (P[:, 2] > .9); return mix(b, ch * .55, ((.80 if s.nom in ('k1', 'f1') else .55) * k)[:, None])
+        y = s.arcade(x); fin = {'f1': .034}.get(s.nom, .052); k = ls(fin, .010 if s.nom in ('k1', 'f1') else .012, np.abs(P[:, 1] - y)) * ls(.075, .13, x) * ls(.58, .50, x) * (P[:, 2] > .9); return mix(b, ch * .55, ((.80 if s.nom in ('k1', 'f1') else .55) * k)[:, None])
     # ---------- lamelles ----------
     def sol(s, p):
         c, n, _, _ = s.bvh.find_nearest(Vector(p)); return np.array(c), np.array(n)
