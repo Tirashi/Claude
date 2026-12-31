@@ -51,9 +51,9 @@ sangle = lambda y, r, z: (lambda P: np.maximum(np.maximum(cap(P, (.089, y - .1, 
 h.champ('sangle', sangle(.175, .056, -.028), (.01, .15, -.11), (.17, .2, .05), .004, CUIR, os='calf_l', tri=240, leger=60, miroir=True, mat='cuir')
 v, t = dome((.089, .545, .010), (.066, .078, .070), 0, 360, 82, 15, 7, rot('y', -90)); h.piece('genouillere', *epaissir(v, t, .007), ACIER, os={'thigh_l': .4, 'calf_l': .6}, tri=999, leger=400, miroir=True, mat='metal', bord=.4)
 # bras : brassards, gants, mains
-bra = lambda P: np.maximum(un(cap(P, (.50, 1.441, -.068), .060, (.70, 1.441, -.066), .043), np.maximum(cap(P, (.50, 1.441, -.068), .066, (.70, 1.441, -.066), .049), np.minimum(np.abs(P[:, 0] - .518), np.abs(P[:, 0] - .692)) - .009), .003), np.maximum(.508 - P[:, 0], P[:, 0] - .702))
+bra = lambda P: np.maximum(un(cap(P, (.50, 1.441, -.068), .058, (.706, 1.441, -.066), .0375), np.maximum(cap(P, (.50, 1.441, -.068), .063, (.706, 1.441, -.066), .0415), np.minimum(np.abs(P[:, 0] - .518), np.abs(P[:, 0] - .706)) - .008), .003), np.maximum(.508 - P[:, 0], P[:, 0] - .722))
 h.champ('brassard', bra, (.48, 1.36, -.14), (.73, 1.52, .01), .0036, CUIR, os='lowerarm_l', tri=1500, leger=150, miroir=True, mat='cuir', bord=.45)
-main_gantee(h, CUIRF, 'cuir')
+from main import MainMH; MainMH(TE, rig, PR).pose(h, CUIRF, 'cuir')
 # épaulières : une coque et deux lames emboîtées, tournées autour de l'axe du bras, chacune glissée sous la précédente
 def lame_ep(nom, prof, u0, u1, os, co, e=.0045, n=30, lg=90):
     v, t = grille(n, len(prof), lambda i, j: A(prof[j][0], 1.4405 + math.sin(math.radians(mix(u0, u1, i / (n - 1)))) * prof[j][1], -.066 + math.cos(math.radians(mix(u0, u1, i / (n - 1)))) * prof[j][1]), False); h.piece(nom, *epaissir(v, t, e), co, os=os, tri=9999, leger=lg, miroir=True, mat='metal', bord=.3)
@@ -71,7 +71,7 @@ def boule_(p, r0, n):
 rivets([((.150, 1.4405 + math.sin(u) * .0955, -.066 + math.cos(u) * .0955), (-.3, math.sin(u), math.cos(u))) for u in np.radians([5, 45, 90, 135, 175])], O1, miroir=True)
 # ---------- épée : manche dans l'axe calculé de la prise ----------
 P0 = PR.H * A(-1, 1, 1)
-lame(h, P0, .084, .95, .026, .0052, 'c6ced8'); poignee(h, P0, PR.r, -.070, .076, CUIRF)
+lame(h, P0, .084, .95, .026, .0052, 'c6ced8'); poignee(h, P0, PR.r, -.070, .087, CUIRF)
 v, t = tuyau([P0 + A(0, y, .083 + .30 * y * y / .1) for y in np.linspace(-.098, .098, 17)], [((.0085 if abs(y) > .09 else .0060 + .004 * (1 - abs(y) / .1)), .0075 + .002 * (abs(y) < .03)) for y in np.linspace(-.098, .098, 17)], 10, (0, 0, 1)); h.piece('garde', v, t, LAITON, os='hand_r', mat='metal', tri=9999, leger=130, bord=.35)
 h.piece('virole', *tourne_z(P0, [(-.074, .0145), (-.073, .0172), (-.068, .0172), (-.066, .0150)]), LAITON, os='hand_r', mat='metal', tri=9999, leger=60)
 v, t = tuyau([P0 + A(x, 0, -.096) for x in (-.0125, -.0115, -.0085, 0, .0085, .0115, .0125)], [.006, .013, .0205, .0235, .0205, .013, .006], 20, (0, 1, 0)); h.piece('pommeau', v, t, LAITON, os='hand_r', mat='metal', tri=9999, leger=90, bord=.3)

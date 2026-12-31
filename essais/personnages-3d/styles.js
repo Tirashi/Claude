@@ -13,11 +13,12 @@ float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y
 float vn(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 vec2 plan(vec3 p, vec3 n){ n=abs(n); return n.x>n.y&&n.x>n.z ? p.zy : n.y>n.z ? p.xz : p.xy; }
 float anneaux(vec2 q, out float trou){ q/=vec2(.0078,.0066); float l=floor(q.y); q.x+=.5*mod(l,2.); vec2 c=fract(q)-.5; float a=abs(length(c*vec2(1.,.86))-.36); vec2 q2=q+vec2(.5,.5); vec2 c2=vec2(fract(q2.x),fract(q2.y))-.5; float b=abs(length(c2*vec2(1.,.86))-.36); float d=min(a,b); trou=smoothstep(.10,.20,d); return sqrt(max(0.,1.-d*d/.0225)); }
+const mat3 TOUR=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);   // bruit tourné : sa trame carrée ne s'aligne plus sur la pièce
 float relief(vec3 p, vec3 n, float fin){
 #if GENRE==1
   return (.00010*vn(p*1500.)+.00016*vn(p*620.))*fin+.00015*vn(p*70.);
 #elif GENRE==2
-  return (.0005*abs(vn(p*420.)-.5)+.0007*abs(vn(p*170.)-.5))*fin+.0016*vn(p*38.);
+  vec3 q=TOUR*p; return (.00045*vn(q*640.)+.0008*sqrt(abs(vn(q*240.)+.5*vn(q.zxy*410.)-.75)))*fin*.75+.0016*vn(p*38.);
 #elif GENRE==3
   vec2 q=plan(p,n)*2094.; return .00022*sin(q.x)*sin(q.y)*fin+.0018*vn(p*vec3(55.,22.,55.));
 #elif GENRE==4
@@ -51,7 +52,7 @@ function matiere(n, style) {
   float tr; anneaux(plan(vR,vRn),tr); diffuseColor.rgb*=mix(mix(.62,1.,.3),mix(1.,.16,tr),fin_);
 #endif
 #if GENRE==2
-  diffuseColor.rgb*=mix(1.,.72+.5*abs(vn(vR*170.)-.5)*2.,uK*.6*fin_);
+  diffuseColor.rgb*=mix(1.,.72+.5*abs(vn(TOUR*vR*240.)-.5)*2.,uK*.6*fin_);
 #endif
 #if GENRE==6
   diffuseColor.rgb*=1.-.35*uK*fin_*smoothstep(.62,.80,vn(vR*150.))-.30*uK*smoothstep(.45,.8,vn(vR*34.));
