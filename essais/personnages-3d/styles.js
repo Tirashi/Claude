@@ -3,6 +3,7 @@
 import * as T from 'three';
 export const STYLES = {
   B: { nom: 'Peint', sous: 'volumes doux, ombres et usure peintes', ciel: '#4f6a83', mil: '#c0a98a', relief: .45 },
+  E: { nom: 'Héroïque', sous: 'proportions héroïques, textures peintes', ciel: '#3f5a6e', mil: '#c2a075', relief: 1 },
   D: { nom: 'Réaliste', sous: 'matières vraies, couleurs sobres, lumière froide', ciel: '#39424c', mil: '#7f8488', relief: 1 }
 };
 const GENRE = { peau: 1, cuir: 2, tissu: 3, metal: 4, cheveux: 5, os: 6, maille: 7, bois: 8, lame: 4, meche: 9, cil: 10 };
@@ -35,6 +36,12 @@ float relief(vec3 p, vec3 n, float fin){
   return 0.;
 #endif
 }`;
+function peinte(o) {   // style E : une seule matière par personnage ; couleurs, plis et usure sont déjà dans la texture
+  const q = new T.MeshStandardMaterial({ map: o.map, roughnessMap: o.roughnessMap, metalnessMap: o.metalnessMap, bumpMap: o.roughnessMap, bumpScale: 2.2, roughness: 1, metalness: 1, envMapIntensity: .75 }); for (const t of [q.map, q.roughnessMap]) t.anisotropy = 8;
+  q.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float nv=clamp(dot(normalize(vViewPosition),normal),0.,1.); outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.45)*pow(1.-nv,2.6)*1.1*smoothstep(-.3,.7,normal.y+.5*normal.x);   // liseré chaud
+#include <opaque_fragment>`); };
+  return q;
+}
 function matiere(n, style) {
   const S = STYLES[style], D = style === 'D', q = new T.MeshStandardMaterial({ vertexColors: true, roughness: RUGO[n] ?? .85, metalness: METAL[n] ?? 0, envMapIntensity: METAL[n] ? (D ? 1.35 : 1.25) : .8 });
   if (n === 'meche' || n === 'cil') { q.map = atlas(); q.side = T.DoubleSide; q.alphaTest = n === 'cil' ? .25 : .38; q.alphaToCoverage = true; q.envMapIntensity = .2; }
@@ -96,7 +103,7 @@ let mecheT; function atlas() { return mecheT ??= (() => { let g = 11; const a = 
       x.strokeStyle = `rgb(${k},${k},${k})`; for (let j = 0, px = x0, py = 1024 - a() * a() * 190; j < 14; j++) { const v = (j + 1) / 14, qx = x0 + (x1 - x0) * v + d * Math.sin(v * 3.1), qy = Math.min(py, 1024 + (fin - 1024) * v); x.lineWidth = Math.max(.7, ep * 1.5 * (1 - v * .75)); x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); px = qx; py = qy; } x.restore(); } }); }); t.anisotropy = 8; return t; })(); }
 export function habille(modele, style) {
   const M = {};
-  modele.traverse(m => { if (!m.isSkinnedMesh) return; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; const n = m.material.name; m.material = M[n] ??= n === 'lumiere' ? new T.MeshBasicMaterial({ vertexColors: true }) : matiere(n, style); m.material.name = n; if (GENRE[n] >= 9) m.castShadow = false; });   // les mèches se noirciraient entre elles
+  modele.traverse(m => { if (!m.isSkinnedMesh) return; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; const n = m.material.name; m.material = M[n] ??= n === 'peinte' ? peinte(m.material) : n === 'lumiere' ? new T.MeshBasicMaterial({ vertexColors: true }) : matiere(n, style); m.material.name = n; if (GENRE[n] >= 9) m.castShadow = false; });   // les mèches se noirciraient entre elles
 }
 function toile(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 let solT = {};

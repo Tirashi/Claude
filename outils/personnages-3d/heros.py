@@ -7,7 +7,10 @@ rig = Rig(sys.argv[1]); D = sys.argv[2]; h = Perso(rig, .17); O = rig.pos; PR = 
 PEAU, CHEV, TISSU, PANT, CUIR, CUIRF, ACIER, LAITON, ROUGE = 'd6a07e', '4a2b1b', '2c5a6d', '443b33', '74472a', '4a2f20', 'a4adb8', 'b98d42', '9c3129'
 # ---------- tête ----------
 from tete import *
-visage = next((x[7:] for x in sys.argv if x.startswith('visage=')), 'h1'); TE = Tete(sys.argv[3], visage); monter(h, TE, PEAU, CHEV); sourcils(TE, h, '4a2c1c'); coiffe_arriere(TE, h, CHEV); barbe_courte(TE, h, '54301d')
+HER = 'heroique' in sys.argv; visage = next((x[7:] for x in sys.argv if x.startswith('visage=')), 'k1' if HER else 'h1'); TE = Tete(sys.argv[3], visage)
+if HER:   # style héroïque : mêmes pièces, corps exagéré, grosses mèches, textures peintes
+    from heroique import *; PEAU, CHEV, TISSU, CUIR, CUIRF, ROUGE = 'c98d6b', '6a3c20', '2f5f78', '8a5226', '58351f', '8f2d28'; C_ = TE.peau(PEAU, CHEV); monter(h, TE, PEAU, CHEV, '6f8fa0'); sourcils_gros(TE, h, '3a1f10'); coiffe_arriere(TE, h, CHEV, fait=lambda q: Meches(q, 1.25, .42), nb_=.42); barbe_grosse(TE, h, '6a3a1c')
+else: monter(h, TE, PEAU, CHEV); sourcils(TE, h, '4a2c1c'); coiffe_arriere(TE, h, CHEV); barbe_courte(TE, h, '54301d')
 if 'tete' in sys.argv: ecrire(D + '/heros-lisse.glb', rig, h.fabrique('lisse'), PR.noeuds()); sys.exit()
 # ---------- corps habillé ----------
 def torse(P, e=0):
@@ -43,10 +46,12 @@ h.champ('sacoche', sac, (-.26, .88, -.03), (-.13, 1.02, .12), .004, CUIR, os='pe
 jam = lambda P: np.maximum(fil(P, [(.088, .93, -.005), (.092, .72, .006), (.089, .54, .004), (.089, .36, -.016)], [.083, .074, .057, .050], .03) + .002 * np.sin(P[:, 1] * 130 + P[:, 0] * 60) * ls(.66, .52, P[:, 1]), np.maximum(P[:, 1] - .72, .34 - P[:, 1]))
 h.champ('jambe', jam, (-.02, .32, -.11), (.20, .98, .11), .005, PANT, tri=1400, miroir=True, mat='tissu')
 def pied(P): d = un(cap(P, (.089, .062, -.052), .040, (.091, .046, .070), .036), ell(P, (.094, .034, .125), (.046, .036, .062)), .03); return un(d, cap(P, (.089, .09, -.034), .044, (.089, .30, -.022), .050), .03)
+if HER:   # grosses bottes : bout rond et haut, semelle épaisse
+    pied0 = pied; pied = lambda P: un(pied0(P) - .007, ell(P, (.093, .042, .118), (.050, .046, .066)), .02)
 def bot(P): d = pied(P); d = un(d, cap(P, (.089, .30, -.020), .057, (.089, .455, -.006), .066), .03); d = un(d, np.maximum(cap(P, (.089, .3, -.012), .070, (.089, .5, -.008), .070), np.abs(P[:, 1] - .435) - .024), .006); return np.maximum(np.maximum(d, P[:, 1] - .462), .012 - P[:, 1])
 def os_botte(V): W = rig.poids(V); return W
 h.champ('botte', bot, (.0, .0, -.12), (.19, .48, .21), .0045, CUIRF, tri=2400, leger=260, os=os_botte, miroir=True, mat='cuir', bord=.4)
-h.champ('semelle', lambda P: np.maximum(pied(P) - .007, np.abs(P[:, 1] - .011) - .011), (.02, -.01, -.13), (.17, .03, .21), .005, '2a1c16', os=os_botte, tri=320, leger=70, miroir=True, bord=.1)
+h.champ('semelle', lambda P: np.maximum(pied(P) - .007, np.abs(P[:, 1] - (.014 if HER else .011)) - (.014 if HER else .011)), (.02, -.01, -.13), (.17, .03, .21), .005, '2a1c16', os=os_botte, tri=320, leger=70, miroir=True, bord=.1)
 sangle = lambda y, r, z: (lambda P: np.maximum(np.maximum(cap(P, (.089, y - .1, z), r, (.089, y + .1, z), r), -cap(P, (.089, y - .1, z), r - .012, (.089, y + .1, z), r - .012)), np.abs(P[:, 1] - y) - .011))
 h.champ('sangle', sangle(.175, .056, -.028), (.01, .15, -.11), (.17, .2, .05), .004, CUIR, os='calf_l', tri=240, leger=60, miroir=True, mat='cuir')
 v, t = dome((.089, .545, .010), (.066, .078, .070), 0, 360, 82, 15, 7, rot('y', -90)); h.piece('genouillere', *epaissir(v, t, .007), ACIER, os={'thigh_l': .4, 'calf_l': .6}, tri=999, leger=400, miroir=True, mat='metal', bord=.4)
@@ -90,5 +95,20 @@ rivets([(dessus(BO[i][0] * .955, BO[i][1] * .955 + .001, .0005), (0, 1, 0)) for 
 v, t = tuyau([dessus(0, .065, y) for y in (-.004, .002, .007, .020, .029, .033)], [.056, .056, .044, .036, .020, .004], 24, (1, 0, 0)); h.piece('umbo', v, t, LAITON, os=W, tri=9999, leger=80, mat='metal', bord=.25)
 xg = PR.H[0]; v, t = tuyau([(xg, 1.520, -.066 - .078), (xg, 1.470, -.066 - .076), (xg, 1.430, -.066 - .068)] + [(xg, PR.H[1], -.066 + z) for z in (-.055, -.02, .02, .042)] + [(xg, 1.430, -.066 + .056), (xg, 1.470, -.066 + .064), (xg, 1.520, -.066 + .066)], [(.010, .004)] * 2 + [(.011, .009)] + [PR.r * .97] * 4 + [(.011, .009)] + [(.010, .004)] * 2, 10, (1, 0, 0)); h.piece('sangle_main', v, t, CUIR, os='hand_l', tri=9999, leger=60, mat='cuir')
 v, t = grille(24, 4, lambda i, j: (.575 + [-.016, -.014, .014, .016][j], 1.452 + math.sin(2 * math.pi * i / 24) * [.069, .071, .071, .069][j], -.067 + math.cos(2 * math.pi * i / 24) * [.064, .066, .066, .064][j])); h.piece('sangle_bras', *epaissir(v, t, .005), CUIR, os=W, tri=9999, leger=60, mat='cuir')
-if __name__ == '__main__':
+def tx_tunique(x, c, H, ph):
+    return couture(x, c, H, np.where(np.abs(x.P[:, 0]) < .2, 1, np.abs(np.abs(x.P[:, 0]) - .36) - .001), np.arctan2(x.P[:, 1] - 1.44, x.P[:, 2] + .066) * .06) if ph else (c, H)
+def tx_jupe(x, c, H, ph):
+    if ph: return couture(x, c, H, x.P[:, 1] - .72, np.arctan2(x.P[:, 0], x.P[:, 2]) * .2)
+    b = ls(.012, .008, np.abs(x.P[:, 1] - .755 - .018 * np.abs(((np.arctan2(x.P[:, 0], x.P[:, 2]) / 6.2832 * 40) % 1) * 2 - 1))); return mix(c * mix(1, .72, ls(.80, .66, x.P[:, 1]))[:, None], srgb('c39a4a'), b[:, None]), H
+def tx_ecu(x, c, H, ph):
+    if not ph: return c, H
+    g = np.zeros(len(x.P)); Q = x.P
+    for k, (a, b_) in enumerate(((.35, .9), (-.6, .5), (.1, -.8), (.8, -.2), (-.25, .15))): u = np.cos(a) * (Q[:, 0] - B[0]) + np.sin(a) * (Q[:, 2] - B[2]) - b_ * .12; v_ = -np.sin(a) * (Q[:, 0] - B[0]) + np.cos(a) * (Q[:, 2] - B[2]); g = np.maximum(g, ls(.0032, .0012, np.abs(u + .004 * np.sin(v_ * 60))) * ls(.10, .06, np.abs(v_ - .03 * k)))
+    return mix(c, srgb('6b4a2c') * .8, (g * (x.N[:, 1] > 0))[:, None]), H - .003 * g
+def tx_botte(x, c, H, ph):
+    y = x.P[:, 1]; a = np.arctan2(x.P[:, 0] - .09, x.P[:, 2] + .03); bout = x.P[:, 2] - .085 - .02 * np.cos((x.P[:, 0] - .09) * 36)
+    if ph: c, H = couture(x, c, H, np.where(y < .12, bout, 1), x.P[:, 0] + y, .009); c, H = couture(x, c, H, np.where(y > .11, np.abs(a) - 1.4, 1) * .06, y); c, H = couture(x, c, H, np.where(y > .11, np.abs(a) - .22, 1) * .06, y, .016, 'b08a58'); return couture(x, c, H, np.where(y < .06, y - .034, 1), a * .07, .010)
+    return mix(c * mix(1, .62, ls(.08, .02, y))[:, None], c * A(.48, .42, .42), (ls(0, .008, bout) * (y < .12))[:, None]), H
+if __name__ == '__main__' and HER: fabrique_peinte(h, Chaine(rig, heros_ech()), f'{D}/chevalier.glb', PR.noeuds(), dens=dict(peau=1.5, oeil=2.2, cils=.5, sourcils=1.5, cuirasse=1.15), tex=dict(botte=tx_botte, tunique=tx_tunique, jupe=tx_jupe, ecu=tx_ecu, croix=tx_ecu))
+elif __name__ == '__main__':
     ecrire(f'{D}/heros-lisse.glb', rig, h.fabrique('lisse'), PR.noeuds())

@@ -6,11 +6,13 @@ from PIL import Image
 ECH = .11; OEIL = A(0, 1.6862, .0940)      # échelle (tête agrandie de 10 %) et point entre les deux yeux dans le personnage
 VISAGES = {   # forme : dosage ; « ~ » = des deux côtés
  'h1': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-averagemuscle-averageweight': 1, 'head/head-rectangular': .35, 'chin/chin-width-incr': .25, 'chin/chin-prominent-incr': .25, 'nose/nose-hump-incr': .30, 'nose/nose-point-width-decr': .45, 'nose/nose-nostrils-width-decr': .35, 'nose/nose-volume-decr': .3, 'nose/nose-scale-horiz-decr': .2, 'cheek/~cheek-volume-decr': .35, 'eyebrows/eyebrows-trans-down': .35, 'eyebrows/eyebrows-trans-forward': .3, 'neck/neck-scale-horiz-incr': .3, 'head/head-age-incr': .22},
+ 'k1': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-maxmuscle-averageweight': 1, 'head/head-square': .45, 'head/head-rectangular': .3, 'cheek/~cheek-bones-incr': .75, 'cheek/~cheek-volume-decr': .75, 'chin/chin-width-incr': .55, 'chin/chin-prominent-incr': .45, 'chin/chin-bones-incr': .5, 'eyebrows/eyebrows-trans-down': .75, 'eyebrows/eyebrows-trans-forward': .8, 'forehead/forehead-trans-backward': .25, 'nose/nose-hump-incr': .4, 'nose/nose-point-width-decr': .3, 'nose/nose-scale-depth-incr': .2, 'head/head-age-incr': .30, 'neck/neck-scale-horiz-incr': .6},
+ 'f1': {'macrodetails/caucasian-female-young': 1, 'macrodetails/universal-female-young-maxmuscle-averageweight': .6, 'macrodetails/universal-female-young-averagemuscle-averageweight': .4, 'cheek/~cheek-bones-incr': .55, 'cheek/~cheek-volume-decr': .45, 'chin/chin-triangle': .35, 'eyes/~eye-scale-incr': .35, 'eyebrows/eyebrows-angle-up': .3, 'eyebrows/eyebrows-trans-up': .3, 'mouth/mouth-angles-up': .45, 'mouth/mouth-upperlip-volume-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .4, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-point-up': .3},
  'h2': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-maxmuscle-averageweight': 1, 'head/head-square': .5, 'chin/chin-width-incr': .5, 'nose/nose-width2-incr': .35, 'forehead/forehead-trans-forward': .2, 'eyebrows/eyebrows-trans-down': .5, 'head/head-age-incr': .5},
  'h3': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-minmuscle-averageweight': 1, 'head/head-oval': .5, 'cheek/~cheek-bones-incr': .25, 'cheek/~cheek-volume-decr': .5, 'nose/nose-point-down': .3, 'chin/chin-triangle': .4}}
 EXPR = {'cligne': {'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}, 'colere': {'browDownLeft': 1.4, 'browDownRight': 1.4, 'eyeSquintLeft': .5, 'eyeSquintRight': .5}}   # à venir : sourire (mouthSmile…), parole (jawOpen…)
 class Tete:
-    def __init__(s, dossier, nom):
+    def __init__(s, dossier, nom, entier=False):
         s.d = dossier + '/mpfb2'; V, UV, G = [], [], {}; g = ''
         for l in open(s.d + '/3dobjs/base.obj'):
             t = l.split()
@@ -30,7 +32,7 @@ class Tete:
             s.X[n] = d
         s.yeux = [s.V[sorted({a[0] for f in G[f'helper-{c}-eye'] for a in f})] for c in 'lr']; s.oc = [A((y[:, 0].min() + y[:, 0].max()) / 2, (y[:, 1].min() + y[:, 1].max()) / 2, y[:, 2].min() + (y[:, 0].max() - y[:, 0].min()) / 2) for y in s.yeux]; s.ro = (s.yeux[0][:, 0].max() - s.yeux[0][:, 0].min()) / 2; s.mi = (s.oc[0] + s.oc[1]) / 2 * A(0, 1, 1)
         # peau de la tête, lissée une fois, avec ses formes d'expression
-        F = [f for f in G['body'] if np.mean([s.V[a[0]][1] for a in f]) > 5.45 and max(abs(s.V[a[0]][0]) for a in f) < 1.05]
+        F = [f for f in G['body'] if entier or np.mean([s.V[a[0]][1] for a in f]) > 5.45 and max(abs(s.V[a[0]][0]) for a in f) < 1.05]
         i = sorted({a[0] for f in F for a in f}); r = {a: k for k, a in enumerate(i)}; Q = [[r[a[0]] for a in f] for f in F]; uv = np.array([s.UV[a[1]] for f in F for a in f])
         s.P, s.T, s.uv, s.N = s.lisse(s.V[i], Q, uv); s.dP = {n: s.lisse(s.V[i] + d[i], Q, uv)[0] - s.P for n, d in s.X.items()}; s.bvh = BVHTree.FromPolygons(s.P.tolist(), s.T.tolist())
         s.masq = {m: s.lit(m) for m in ('lips', 'ears', 'eyelids', 'inside-mouth')}
@@ -97,11 +99,11 @@ def suit(t, n):
     """formes d'expression pour ce qui est posé sur la peau : le déplacement du point de peau le plus proche"""
     if not hasattr(t, 'kd'): t.kd = cKDTree(t.P)
     return lambda V, n: t.dP[n][t.kd.query(V)[1]]
-def coiffe_arriere(t, h, coul, g=4):
+def coiffe_arriere(t, h, coul, g=4, fait=Lamelles, nb_=1):
     """mi-longs, peignés vers l'arrière avec du volume au front, retombant sur la nuque"""
-    r = np.random.RandomState(g); L = Lamelles(t); f = lambda P: t.cuir(P)
+    r = np.random.RandomState(g); L = fait(t); f = lambda P: t.cuir(P)
     for couche, (nb, ha, lg, cols) in enumerate(((420, .03, .27, (0, 0, 1)), (360, .085, .22, (0, 1, 1)), (230, .13, .16, (1, 2, 2)))):
-        for p in t.tirage(lambda P: f(P) - (.0, .03, .06)[couche], nb, g + couche):
+        for p in t.tirage(lambda P: f(P) - (.0, .03, .06)[couche], int(nb * nb_), g + couche):
             a = math.degrees(math.atan2(abs(p[0]), p[2] - .30)); bord = float(f(p[None])[0]); ar = float(ls(95, 150, a)); som = float(ls(7.9, 8.35, p[1])); lon = mix(.95, .46, ar) * (1 + .15 * som) * r.uniform(.8, 1.15); m = 9; pas = lon / (m - 1); q, n0 = t.sol(p); P, N = [], []; dev = r.normal() * .10 + .16 * math.sin(p[0] * 9 + p[1] * 5); lev = float(ls(75, 0, a)) * (1 - ls(.9, .2, p[2]) * .6)
             for k in range(m):
                 u = k / (m - 1); c, n = t.sol(q); hh = ha * min(1, .12 + 2.4 * u) + .16 * lev * math.sin(math.pi * min(1, u * 1.05 + .02)) * (1 - .3 * u) + (.05 + .10 * ar) * u * u; P.append(c + n * hh); N.append(n)
@@ -110,21 +112,21 @@ def coiffe_arriere(t, h, coul, g=4):
                 if abs(q[0]) > .5 and np.linalg.norm(e * A(.6, 1, 1.25)) < .33: q = q + A(0, .030, -.016)
             la = lg * (.62 if bord < .16 else 1) * r.uniform(.8, 1.2) * np.interp(np.linspace(0, 1, m), [0, .15, .6, 1], [.6, 1, 1, .55]); L.pose(P, N, la, (2 if bord < .16 else cols[r.randint(3)]), (.95, 1.25, 1.5)[couche] * (1 + .14 * r.normal()))
     L.piece(h, 'cheveux', coul)
-def barbe_courte(t, h, coul, long=.20, g=7):
-    r = np.random.RandomState(g); L = Lamelles(t); ym = t.bouche[1]
+def barbe_courte(t, h, coul, long=.20, g=7, fait=Lamelles, nb_=1):
+    r = np.random.RandomState(g); L = fait(t); ym = t.bouche[1]
     for couche, (nb, lg) in enumerate(((760, .085), (560, .065))):
-        for p in t.tirage(lambda P: t.poil(P) - .015, nb, g + couche):
+        for p in t.tirage(lambda P: t.poil(P) - .015, int(nb * nb_), g + couche):
             fin = float(ls(.0, .11, t.poil(p[None])[0])); c, n = t.sol(p); x = abs(p[0]); s_ = math.copysign(1, p[0]); mou = p[1] > ym - .01 and x < .34 and p[2] > t.bouche[2] - .25; bas = float(ls(ym + .1, t.menton[1], p[1])); lon = long * (mix(.45, 1.15, bas) if not mou else .75) * r.uniform(.75, 1.2) * mix(.5, 1, fin); m = 5; P, N = [], []; q = c - n * .004; tomb = A(-.25 * p[0], -1, .12 + .25 * bas) if not mou else A(s_ * mix(.35, 1.0, min(1, x / .2)), -.85, .10); dv = r.normal(size=3) * .14
             for k in range(m):
                 P.append(q.copy()); N.append(n); u = k / (m - 1); d = tomb + dv - n * ((tomb + dv) @ n) * (1 - .35 * u) + n * (.34 - .30 * u) * mix(.4, 1, fin); d /= np.linalg.norm(d); q = q + d * lon / (m - 1); c2, n2 = t.sol(q)
                 if (q - c2) @ n2 < .012: q = c2 + n2 * .014
             L.pose(P, N, lg * mix(.5, 1, fin) * r.uniform(.8, 1.2) * np.array([.7, 1, 1, .85, .45]), (3, 2, 3)[r.randint(3)], (1.05, 1.5)[couche] * (1 + .15 * r.normal()), .15)
     L.piece(h, 'barbe', coul)
-def sourcils(t, h, coul, g=11):
-    r = np.random.RandomState(g); L = Lamelles(t)
+def sourcils(t, h, coul, g=11, fait=Lamelles, nb=110):
+    r = np.random.RandomState(g); L = fait(t)
     for c in (1, -1):
-        for i in range(110):
-            u = (i + r.rand()) / 110; x = mix(.115, .52, u); y = float(t.arcade(x)) + r.normal() * .013 * (1.2 - .8 * u) + (-.012 if u < .2 else 0); hit = t.bvh.ray_cast(Vector((x * c, y, 3)), Vector((0, 0, -1)))[0]
+        for i in range(nb):
+            u = (i + r.rand()) / nb; x = mix(.115, .52, u); y = float(t.arcade(x)) + r.normal() * .013 * (1.2 - .8 * u) + (-.012 if u < .2 else 0); hit = t.bvh.ray_cast(Vector((x * c, y, 3)), Vector((0, 0, -1)))[0]
             if hit is None: continue
             q = np.array(hit); P, N = [], []; d = A(c * mix(.45, 1, min(1, u * 2.5)), mix(1.0, .05, min(1, u * 1.7)) - .55 * u, -.2)
             for k in range(4): s0, n = t.sol(q); P.append(s0 + n * (.003 + .010 * math.sin(k / 3 * 2.4))); N.append(n); e = d - n * (d @ n); e /= np.linalg.norm(e); q = s0 + e * .030
@@ -135,12 +137,15 @@ def monter(h, t, base, cheveux, iris='5f7f86', barbe=1):
     def os_t(V):
         W = np.zeros((len(V), len(h.rig.noms))); a = ls(-.035, .010, V[:, 1] - 1.585 + .35 * V[:, 2]); b = ls(1.46, 1.53, V[:, 1]); W[:, h.rig.ix['Head']] = a; W[:, h.rig.ix['neck_01']] = (1 - a) * b; W[:, h.rig.ix['spine_03']] = (1 - a) * (1 - b); return W
     C = t.peau(base, cheveux, barbe); h.piece('peau', t.monde(t.P), t.T, 'ffffff', os=os_t, mat='peau', tri=10 ** 9, bord=0, angle=180, peint=lambda V, b: C, normales=t.N, morph={n: d for n, d in t.dP.items()}, uv=t.uv)
-    n = 32; an = [0, .10, .165, .185, .27, .36, .425, .455, .50, .8, 1.15, 1.6]; ir = srgb(iris); co = [srgb('050404')] * 3 + [ir * .55, ir * 1.25, ir * .95, ir * .50, srgb('2a2624'), srgb('cfc6bd'), srgb('cdc2b8'), srgb('b99a8e'), srgb('9a6a60')]; R = t.ro * ECH * .985; rn = np.random.RandomState(2).rand(n)
+    visage_objets(h, t, iris)
+def visage_objets(h, t, iris='5f7f86', C2=None):
+    """yeux et cils ; C2 : style peint (œil plus sombre en haut, cils épais)"""
+    n = 32; an = [0, .10, .165, .185, .27, .36, .425, .455, .50, .8, 1.15, 1.6]; ir = srgb(iris); co = [srgb('050404')] * 3 + [ir * .55, ir * 1.25, ir * .95, ir * .50, srgb('2a2624'), srgb('cfc6bd'), srgb('cdc2b8'), srgb('b99a8e'), srgb('9a6a60')]; R = t.ro * np.linalg.norm(t.monde(A(1, 0, 0)) - t.monde(A(0, 0, 0))) * .985; rn = np.random.RandomState(2).rand(n)
     for c, o in zip((1, -1), t.oc):
         y = t.monde(o); V, K = [], []; dv = rot('y', c * 1.5)
         for j, a in enumerate(an):
             for i in range(n): u = 2 * math.pi * i / n; e = R * (1 - (.055 * (1 - (a / .455) ** 2) if a < .455 else 0) * .6); V.append(y + dv @ (A(math.sin(a) * math.cos(u), math.sin(a) * math.sin(u), math.cos(a)) * e)); K.append(co[j] * ((.75 + .5 * rn[i]) if 3 <= j <= 5 else 1))
-        T = [q for j in range(len(an) - 1) for i in range(n) for q in ((j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n), (j * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n))]; K = np.array(K); V = np.array(V); N = (V - y) / np.linalg.norm(V - y, axis=1)[:, None]; h.piece('oeil', V, T, 'ffffff', os='Head', mat='oeil', tri=10 ** 9, peint=lambda V, b, K=K: K, bord=0, normales=N)
+        T = [q for j in range(len(an) - 1) for i in range(n) for q in ((j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n), (j * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n))]; K = np.array(K); V = np.array(V); K = K * (ls(1.1, .25, (V - y)[:, 1:2] / R) * .75 + .25) if C2 else K; N = (V - y) / np.linalg.norm(V - y, axis=1)[:, None]; h.piece('oeil', V, T, 'ffffff', os='Head', mat='oeil', tri=10 ** 9, peint=lambda V, b, K=K: K, bord=0, normales=N)
     for c, o in zip('lr', t.oc):
         for k in ('2',):   # ceux du haut ; ceux du bas font des pointes vus de près
             F = t.G[f'helper-{c}-eyelashes-{k}']; i = sorted({a[0] for f in F for a in f}); r = {a: q for q, a in enumerate(i)}; P = t.V[i]; T = [q for f in F for q in ((r[f[0][0]], r[f[1][0]], r[f[2][0]]), (r[f[0][0]], r[f[2][0]], r[f[3][0]]))]; d = np.linalg.norm(P - o, axis=1); d = np.clip((d - d.min()) / (np.ptp(d) + 1e-9), 0, 1); h.piece('cils', t.monde(P), T, '1a100c', os='Head', mat='cil', tri=10 ** 9, bord=0, ao=False, uv=np.stack([.52 + .20 * (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]), .05 + .9 * d], 1), normales=np.tile(A(0, .3, .95), (len(P), 1)), morph={n: t.X[n][i] for n in t.X})

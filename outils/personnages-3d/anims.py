@@ -2,7 +2,7 @@
 Les pistes des doigts sont retirées : la prise est propre à chaque modèle (prise.py) ; les pistes immobiles sont retirées."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
-CLIPS = {1: ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sword_Attack', 'Death01'], 2: ['Idle_Shield_Loop', 'Sword_Regular_Combo', 'Zombie_Idle_Loop', 'Zombie_Walk_Fwd_Loop']}
+CLIPS = {1: ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sword_Attack', 'Death01', 'Punch_Cross'], 2: ['Idle_Shield_Loop', 'Sword_Regular_Combo', 'Zombie_Idle_Loop', 'Zombie_Walk_Fwd_Loop']}
 def qm(a, b): x, y, z, w = a; X, Y, Z, W_ = b; return A(w * X + x * W_ + y * Z - z * Y, w * Y - x * Z + y * W_ + z * X, w * Z + x * Y - y * X + z * W_, w * W_ - x * X - y * Y - z * Z)
 def qmat(m):
     from mathutils import Matrix; q = Matrix(m.tolist()).to_quaternion(); return A(q.x, q.y, q.z, q.w)

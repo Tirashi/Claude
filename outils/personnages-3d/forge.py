@@ -118,7 +118,7 @@ class Rig:
 
 # ---------- pièces ----------
 class Perso:
-    def __init__(s, rig, leger=.2): s.rig = rig; s.L = []; s.leger = leger; bpy.ops.wm.read_factory_settings(use_empty=True)
+    def __init__(s, rig, leger=.2): s.ech_m = .11; s.rig = rig; s.L = []; s.leger = leger; bpy.ops.wm.read_factory_settings(use_empty=True)
     def piece(s, nom, V, T, coul, os=None, mat='mat', tri=600, sym=False, peint=None, angle=45, bord=.25, leger=None, miroir=False, f=None, boite=None, uv=None, normales=None, ao=True, morph=None):
         """uv, normales, morph (formes d'expression {nom: écarts}) : par sommet, pièce jamais allégée ; ao=False : ne fait pas d'ombre peinte (lamelles)"""
         """coul : 'rrggbb' ou fonction (V, base) ; tri : triangles visés ; bord : force de l'usure claire sur les arêtes ; miroir : ajoute l'autre côté"""
