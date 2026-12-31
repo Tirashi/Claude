@@ -2,9 +2,9 @@
 
 ## État
 - **Statut** : 🧪 essai (31/12)
-- **Où on en est** : D « Réaliste » validé (visage, cheveux), puis l'utilisateur a montré une image du genre *Kingdoms of Amalur* : maquette 5, style **E « Héroïque »** (chevalier et villageoise, proportions exagérées, textures peintes).
-- **Attend ton avis** : [E ou D](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX), et la fluidité de la Foule en E.
-- **Prochaine étape** : dans le style retenu, la base du personnage (homme et femme, 3 visages, 3 coupes, 3 barbes).
+- **Où on en est** : style **E « Héroïque »** retenu par l'utilisateur (31/12), D « Réaliste » écarté (ses fichiers restent). Maquette 6 : sourcils poil par poil, pommettes de la femme adoucies, cheveux en mèches fines et tresse.
+- **Attend ton avis** : [visages et cheveux refaits](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX), et la fluidité de la Foule.
+- **Prochaine étape** : la base du personnage en Héroïque (homme et femme, 3 visages, 3 coupes, 3 barbes).
 - **Liens** : [artefact](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX) · fabrication : `outils/personnages-3d/`
 
 ## Demande (31/12)

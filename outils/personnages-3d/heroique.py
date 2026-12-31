@@ -101,6 +101,7 @@ def vn(P, f=1):
     Q = (P * np.asarray(f, float) + 7.3); i = np.floor(Q); u = Q - i; u = u * u * (3 - 2 * u); return map_coordinates(_B, (i + u).T, order=1, mode='grid-wrap')
 def fbm(P, f, n=3): return sum(vn(P * 2 ** k, f) / 2 ** k for k in range(n)) / sum(1 / 2 ** k for k in range(n))
 LUM = un_(A(-.35, .85, .45))
+MODELE = [.85]   # force des ombres peintes sur la peau (plus douce pour la femme)
 class Texels: pass
 def rasterise(uv, Z, sauf=10 ** 9):
     """uv (T, 3, 2) -> numéro de triangle et coordonnées barycentriques par texel"""
@@ -130,7 +131,7 @@ def peindre(x, mat, c):
     elif mat == 'meche':
         u, v = x.uv[:, 0], x.uv[:, 1]; st = .6 * vn(np.stack([u * 9, v * 1.3, x.uv[:, 1] * 0 + x.id * .37], 1)) + .4 * vn(np.stack([u * 26, v * 2.4, x.id * .73], 1)); re = np.exp(-((v - .36 - .10 * st) / .13) ** 2) * ls(-.2, .6, haut); c = c * g3(.42 + .95 * st) * g3(.72 + .38 * v + .55 * re) + g3(re * .05) * A(1, .8, .55); H = .003 * st; r[:] = .62
     elif mat == 'peau':
-        pl = np.interp(haut, [-1, -.4, 0, .25, .5, .8, 1], [.60, .70, .84, .97, 1.10, 1.18, 1.20]); c = c * g3(mix(1, pl, .85)); c = c * mix(A(1.05, .86, .80), A(1, 1, 1), g3(ls(-.5, .4, haut))); H = .0004 * vn(P, 260); c = c * g3(.94 + .12 * fbm(P, 30)); r = .60 - .10 * ls(.4, .9, haut)
+        pl = np.interp(haut, [-1, -.4, 0, .25, .5, .8, 1], [.60, .70, .84, .97, 1.10, 1.18, 1.20]); c = c * g3(mix(1, pl, MODELE[0])); c = c * mix(A(1.05, .86, .80), A(1, 1, 1), g3(ls(-.5, .4, haut))); H = .0004 * vn(P, 260); c = c * g3(.94 + .12 * fbm(P, 30)); r = .60 - .10 * ls(.4, .9, haut)
     elif mat == 'oeil': return c, H, np.full(n, .10), m
     if mat not in ('metal', 'lame', 'meche', 'peau'): c = c * g3(mix(1, .78 + .40 * ls(-.7, .8, haut), torse_ * .8 + .2))
     gr = fbm(P, (34, 10, 34), 2) - .5; te = fbm(P + 5, 7, 2) - .5; c = c * (1 + g3(te) * A(.42, .22, .02) + g3(gr) * .24)   # grandes touches chaudes et froides, coups de brosse
@@ -215,14 +216,19 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
     rac = next(k for k, x in enumerate(L) if x['name'] == 'Armature'); L[rac]['extras'] = dict(hanche=round(ch.hanche, 4), **(extra or {})); print(nt, 'triangles')
     e.fin(sortie, dict(scene=0, scenes=[dict(nodes=[rac] + co)], nodes=L, meshes=ms, images=IM, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], textures=[dict(source=k, sampler=0) for k in (0, 1)], materials=[dict(name='peinte', pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)))], skins=[dict(joints=[r[i] for i in sk['joints']], inverseBindMatrices=e.acc(ibm, 5126, 'MAT4'))]))
     if os.environ.get('PLANCHE'): Image.fromarray((a * 255).astype(np.uint8)).resize((1024, 1024), 3).save(sortie + '.png')
-def sourcils_gros(t, h, coul, l_=1, doux=0):
-    """trois mèches couchées par sourcil"""
-    L = Meches(t, 1, .30)
+def tx_sourcil(coul):
+    """couleur unie par poil : à cette taille, ombres et reflets peints font une corde"""
+    return lambda x, c, H, ph: (srgb(coul) * (.80 + .45 * ((x.id * .618) % 1))[:, None] * (.9 + .2 * x.uv[:, 1])[:, None], H * 0) if ph else (c, H)
+def sourcils_fins(t, h, coul, ep=.034, nb=60, g=4):
+    """poil par poil : dressés près du nez, puis couchés vers la tempe ; ceux du haut et du bas se rejoignent"""
+    L = Rubans(t); r = np.random.RandomState(g); dx = .02
     for c in (1, -1):
-        for x0, x1, dy, l in ((.10, .40, -.012, .088), (.15, .50, .012, .080), (.26, .57, .004, .062)):
-            P, N = [], []
-            for x in np.linspace(x0, x1, 8): q = np.array(t.bvh.ray_cast(Vector((x * c, float(t.arcade(x)) + dy * l_ + doux * (.6 - x) * .09 - doux * .012, 3)), Vector((0, 0, -1)))[0]); s, n = t.sol(q); P.append(s + n * .012); N.append(n)
-            L.pose(P, N, np.full(8, l * l_), 0, 1)
+        for i in range(nb):
+            u = (i + r.rand()) / nb; x = mix(.115, .50, u); v = r.uniform(-1, 1); e = ep * float(np.interp(u, [0, .10, .45, .8, 1], [.70, 1, .85, .45, .12])); y = float(t.arcade(x)) + v * e; pe = float(t.arcade(x + dx) - t.arcade(x)) / dx
+            a = math.atan(pe) + mix(.72, .08, float(ls(0, .30, u))) - v * mix(.10, .22, float(ls(0, .4, u))) + r.normal() * .07; lo = mix(.085, .070, u) * r.uniform(.85, 1.15) * (ep / .034) ** .5; P, N = [], []
+            for k in range(5):
+                w = k / 4; b = a - .35 * w * (1 - u); q = t.bvh.ray_cast(Vector(((x + math.cos(b) * lo * w) * c, y + math.sin(b) * lo * w, 3)), Vector((0, 0, -1)))[0]; q, n = t.sol(np.array(q)); P.append(q + n * (.004 + .010 * math.sin(math.pi * min(1, .15 + w * .8)))); N.append(n)
+            L.pose(P, N, np.full(5, .0165 * r.uniform(.8, 1.2)), 0, 1 + .16 * r.normal())
     L.piece(h, 'sourcils', coul, morph=suit(t, 0))
 def barbe_grosse(t, h, coul, long=.62, g=3):
     """longues mèches qui descendent le long de la mâchoire ; moustache peignée vers les coins"""
@@ -237,6 +243,7 @@ def barbe_grosse(t, h, coul, long=.62, g=3):
 # ---------- cheveux en grosses mèches peintes ----------
 class Meches(Lamelles):
     """même tracé que les lamelles, mais des mèches pleines et effilées"""
+    bo = .15
     def __init__(s, t, gros=2.2, ep=.42): super().__init__(t); s.g = gros; s.ep = ep; s.k = 0
     def pose(s, P, N, larg, col, teinte, creux=0):
         P, N = np.array(P), np.array(N); m = len(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; b = np.cross(t, N); b /= np.linalg.norm(b, axis=1)[:, None] + 1e-9; no = np.cross(b, t); no *= np.sign((no * N).sum(1))[:, None]; u = np.linspace(0, 1, m); w = np.asarray(larg) * s.g / 2 * np.interp(u, [0, .12, .55, .85, 1], [.45, 1, .95, .60, .08]); k = s.n; an = np.radians([0, 55, 125, 180, 270]); q = len(an)
@@ -244,4 +251,14 @@ class Meches(Lamelles):
         for j in range(m - 1): s.T += [f for i in range(q) for f in ((k + j * q + i, k + (j + 1) * q + i, k + (j + 1) * q + (i + 1) % q), (k + j * q + i, k + (j + 1) * q + (i + 1) % q, k + j * q + (i + 1) % q))]
         s.n += m * q; s.k += 1
     def piece(s, h, nom, coul, os='Head', mat='meche', morph=None):
-        V = np.concatenate(s.V); C = np.concatenate(s.C); T = np.array(s.T); a = V[T]; F = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); N = np.concatenate(s.N); T = T[:, ::-1] if (F * N[T].sum(1)).sum() < 0 else T; h.piece(nom, s.t.monde(V), T, coul, os=os, mat=mat, tri=10 ** 9, bord=.15, peint=lambda V, b: b * C[:, None], uv=np.concatenate(s.UV), morph=morph and {n: morph(V, n) for n in s.t.X}, angle=80)
+        V = np.concatenate(s.V); C = np.concatenate(s.C); T = np.array(s.T); a = V[T]; F = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); N = np.concatenate(s.N); T = T[:, ::-1] if (F * N[T].sum(1)).sum() < 0 else T; h.piece(nom, s.t.monde(V), T, coul, os=os, mat=mat, tri=10 ** 9, bord=s.bo, peint=lambda V, b: b * C[:, None], uv=np.concatenate(s.UV), morph=morph and {n: morph(V, n) for n in s.t.X}, angle=80)
+
+class Rubans(Meches):
+    """mèches fines et plates, pointues aux deux bouts : elles se fondent les unes dans les autres au lieu de faire des boudins"""
+    bo = 0
+    def __init__(s, t, creux=.16): super().__init__(t); s.cr = creux
+    def pose(s, P, N, larg, col, teinte, creux=0):
+        P, N = np.array(P), np.array(N); m = len(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; b = np.cross(t, N); b /= np.linalg.norm(b, axis=1)[:, None] + 1e-9; no = np.cross(b, t); no *= np.sign((no * N).sum(1))[:, None]; u = np.linspace(0, 1, m); w = np.asarray(larg) / 2 * np.interp(u, [0, .15, .6, .85, 1], [.22, 1, 1, .65, .05]); k = s.n
+        for j in range(m): s.V.append(np.array([P[j] + b[j] * w[j] * q - no[j] * w[j] * abs(q) * s.cr * 2 for q in (-1, 0, 1)])); s.N.append(np.array([no[j] + b[j] * q * .3 for q in (-1, 0, 1)])); s.UV.append(np.stack([s.k + A(.04, .5, .96), np.full(3, u[j])], 1)); s.C.append(np.full(3, teinte))
+        for j in range(m - 1): s.T += [f for i in (0, 1) for f in ((k + j * 3 + i, k + j * 3 + 3 + i, k + j * 3 + 4 + i), (k + j * 3 + i, k + j * 3 + 4 + i, k + j * 3 + 1 + i))]
+        s.n += m * 3; s.k += 1

@@ -7,12 +7,13 @@ ECH = .11; OEIL = A(0, 1.6862, .0940)      # échelle (tête agrandie de 10 %) e
 VISAGES = {   # forme : dosage ; « ~ » = des deux côtés
  'h1': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-averagemuscle-averageweight': 1, 'head/head-rectangular': .35, 'chin/chin-width-incr': .25, 'chin/chin-prominent-incr': .25, 'nose/nose-hump-incr': .30, 'nose/nose-point-width-decr': .45, 'nose/nose-nostrils-width-decr': .35, 'nose/nose-volume-decr': .3, 'nose/nose-scale-horiz-decr': .2, 'cheek/~cheek-volume-decr': .35, 'eyebrows/eyebrows-trans-down': .35, 'eyebrows/eyebrows-trans-forward': .3, 'neck/neck-scale-horiz-incr': .3, 'head/head-age-incr': .22},
  'k1': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-maxmuscle-averageweight': 1, 'head/head-square': .45, 'head/head-rectangular': .3, 'cheek/~cheek-bones-incr': .75, 'cheek/~cheek-volume-decr': .75, 'chin/chin-width-incr': .55, 'chin/chin-prominent-incr': .45, 'chin/chin-bones-incr': .5, 'eyebrows/eyebrows-trans-down': .75, 'eyebrows/eyebrows-trans-forward': .8, 'forehead/forehead-trans-backward': .25, 'nose/nose-hump-incr': .4, 'nose/nose-point-width-decr': .3, 'nose/nose-scale-depth-incr': .2, 'head/head-age-incr': .30, 'neck/neck-scale-horiz-incr': .6},
- 'f1': {'macrodetails/caucasian-female-young': 1, 'macrodetails/universal-female-young-maxmuscle-averageweight': .6, 'macrodetails/universal-female-young-averagemuscle-averageweight': .4, 'cheek/~cheek-bones-incr': .55, 'cheek/~cheek-volume-decr': .45, 'chin/chin-triangle': .35, 'eyes/~eye-scale-incr': .35, 'eyebrows/eyebrows-angle-up': .3, 'eyebrows/eyebrows-trans-up': .3, 'mouth/mouth-angles-up': .45, 'mouth/mouth-upperlip-volume-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .4, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-point-up': .3},
+ 'f1': {'macrodetails/caucasian-female-young': 1, 'macrodetails/universal-female-young-maxmuscle-averageweight': .25, 'macrodetails/universal-female-young-averagemuscle-averageweight': .75, 'cheek/~cheek-bones-decr': .40, 'cheek/~cheek-volume-incr': .12, 'head/head-oval': .25, 'chin/chin-triangle': .35, 'eyes/~eye-scale-incr': .35, 'eyebrows/eyebrows-angle-up': .3, 'eyebrows/eyebrows-trans-up': .3, 'mouth/mouth-angles-up': .45, 'mouth/mouth-upperlip-volume-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .4, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-point-up': .3},
  'h2': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-maxmuscle-averageweight': 1, 'head/head-square': .5, 'chin/chin-width-incr': .5, 'nose/nose-width2-incr': .35, 'forehead/forehead-trans-forward': .2, 'eyebrows/eyebrows-trans-down': .5, 'head/head-age-incr': .5},
  'h3': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-minmuscle-averageweight': 1, 'head/head-oval': .5, 'cheek/~cheek-bones-incr': .25, 'cheek/~cheek-volume-decr': .5, 'nose/nose-point-down': .3, 'chin/chin-triangle': .4}}
 EXPR = {'cligne': {'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}, 'colere': {'browDownLeft': 1.4, 'browDownRight': 1.4, 'eyeSquintLeft': .5, 'eyeSquintRight': .5}}   # à venir : sourire (mouthSmile…), parole (jawOpen…)
 class Tete:
     def __init__(s, dossier, nom, entier=False):
+        s.nom = nom
         s.d = dossier + '/mpfb2'; V, UV, G = [], [], {}; g = ''
         for l in open(s.d + '/3dobjs/base.obj'):
             t = l.split()
@@ -62,7 +63,7 @@ class Tete:
         return np.minimum(d, np.maximum(np.abs(P[:, 1] - ym) - (.5 * (s.levre[1] - s.levre[0]) * np.sqrt(np.clip(1 - (x / (s.levre[2] * 1.03)) ** 2, 0, 1)) + .004), x - s.levre[2] * 1.0))
     def arcade(s, x):
         """courbe du sourcil : hauteur en fonction de l'écart au milieu"""
-        o = s.oc[0]; return o[1] + np.interp(x, [.10, .20, .32, .42, .54], [.185, .215, .245, .240, .165])
+        o = s.oc[0]; return o[1] + np.interp(x, [.10, .20, .32, .42, .54], dict(k1=[.150, .172, .200, .205, .135], f1=[.190, .222, .256, .256, .185]).get(s.nom, [.185, .215, .245, .240, .165]))
     def peau(s, base, cheveux, barbe=1, chauve=False):
         P = s.P; x = np.abs(P[:, 0]); n = len(P); b = np.tile(srgb(base), (n, 1)); g = lambda c, r, k=1: k * np.exp(-(((np.stack([x, P[:, 1], P[:, 2]], 1) - A(*c)) / r) ** 2).sum(1))[:, None]; o = s.oc[0]; q = P * 11
         b = b * (1 + .10 * bruit(q * .28, 1, 2) + .05 * bruit(q, 1, 3))[:, None]; rouge = srgb(base) * A(1.02, .56, .50)
@@ -71,8 +72,8 @@ class Tete:
         l = ls(.25, .75, s.masq['lips'])[:, None]; b = mix(b, srgb(base) * A(.80, .42, .42) * (1 - .28 * ls(.03, .0, np.abs(P[:, 1] - s.bouche[1])))[:, None], .80 * l); b = mix(b, srgb('4a1d1c'), (.9 * s.masq['inside-mouth'])[:, None])
         ch = srgb(cheveux)
         if barbe: d = s.poil(P); b = mix(b, mix(srgb(base) * A(.45, .42, .43), ch, .8), (barbe * .93 * ls(-.05, .035, d + .02 * bruit(q, 3, 5)))[:, None])
-        if not chauve: b = mix(b, ch * .45, (ls(-.05, .07, s.cuir(P) + .025 * bruit(q, 3, 6)) * (1 - s.masq['ears']) * ls(.0, .02, np.maximum(s.ohaut - .55 - P[:, 2], 1)))[:, None] * .97)
-        y = s.arcade(x); k = ls(.052, .012, np.abs(P[:, 1] - y)) * ls(.075, .13, x) * ls(.58, .50, x) * (P[:, 2] > .9); return mix(b, ch * .55, (.55 * k)[:, None])
+        if not chauve: b = mix(b, ch * (.60 if s.nom == 'f1' else .45), (ls(-.05, .07, s.cuir(P) + .025 * bruit(q, 3, 6)) * (1 - s.masq['ears']) * ls(.0, .02, np.maximum(s.ohaut - .55 - P[:, 2], 1)))[:, None] * .97)
+        y = s.arcade(x); fin = {'f1': .034}.get(s.nom, .052); k = ls(fin, .010, np.abs(P[:, 1] - y)) * ls(.075, .13, x) * ls(.58, .50, x) * (P[:, 2] > .9); return mix(b, ch * .55, ((.80 if s.nom in ('k1', 'f1') else .55) * k)[:, None])
     # ---------- lamelles ----------
     def sol(s, p):
         c, n, _, _ = s.bvh.find_nearest(Vector(p)); return np.array(c), np.array(n)

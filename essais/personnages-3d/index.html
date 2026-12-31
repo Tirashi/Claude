@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Personnages 3D, choix du style</title>
-<meta name="claude:search" content="Maquette 3D interactive : un chevalier et une villageoise animés dans un style héroïque aux textures peintes, à comparer avec un style réaliste (chevalier et squelette).">
+<meta name="claude:search" content="Maquette 3D interactive : un chevalier et une villageoise animés dans un style héroïque aux textures peintes.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:Outfit;src:url(outfit.woff2);font-weight:100 900}
@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:1px}
 <script type="importmap">{"imports":{"three":"../../lib/three-r188.js"}}</script>
 </head><body>
 <canvas id="c" aria-label="Le chevalier et le squelette en 3D"></canvas>
-<header><nav id="styles" aria-label="Style"></nav><p id="dit"></p></header>
+<header><p id="dit"></p></header>
 <footer><nav id="gestes" aria-label="Animation"></nav><nav id="vues" aria-label="Vue"></nav></footer>
 <div id="att" role="status">Chargement des personnages…</div>
 <script type="module" src="jeu.js"></script>

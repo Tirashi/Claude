@@ -47,7 +47,7 @@ function vise() {
 const nomme = () => { $('vues-crane').textContent = E.style === 'E' ? 'Elle' : 'Crâne'; $('vues-visage').textContent = E.style === 'E' ? 'Lui' : 'Visage'; };
 const boutons = (id, cle, d, ordre) => { $(id).innerHTML = Object.entries(d).filter(([k]) => !ordre || ordre.includes(k)).sort(([a], [b]) => ordre ? ordre.indexOf(a) - ordre.indexOf(b) : 0).map(([k, v]) => `<button id="${id}-${k}" data-k="${k}">${cle === 'style' ? k + ' · ' + v.nom : v[0]}</button>`).join(''); const maj = () => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === E[cle])); maj();
   $(id).onclick = e => { const k = e.target.dataset.k; if (!k) return; const avant = E[cle]; E[cle] = k; maj(); if (cle === 'geste') return joue(); if (cle === 'vue') { E.lacet = E.tangage = 0; E.zoom = 1; const g = v => ['jeu', 'foule'].includes(v) ? v : ''; if (g(avant) === g(k)) return; } if (avant !== k) { nomme(); monte(); } }; };
-boutons('styles', 'style', STYLES, ['E', 'D']); boutons('gestes', 'geste', GESTES); boutons('vues', 'vue', VUES); nomme();
+boutons('gestes', 'geste', GESTES); boutons('vues', 'vue', VUES); nomme();
 const doigts = new Map(), ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }; const z = $('c');
 z.onpointerdown = e => { z.setPointerCapture(e.pointerId); doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
 z.onpointermove = e => { const p = doigts.get(e.pointerId); if (!p) return; const av = doigts.size === 2 && ecart(), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (av) E.zoom = Math.max(.3, Math.min(2, E.zoom * av / Math.max(1, ecart()))); else if (doigts.size === 1) { E.lacet -= dx * .008; E.tangage += dy * .006; } };
