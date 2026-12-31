@@ -1,102 +1,13 @@
-"""Le héros de la maquette de style. python heros.py <UAL1.glb> <dossier de sortie> [tete]"""
+"""Le héros de la maquette de style. python heros.py <UAL1.glb> <dossier de sortie> <dossier data du paquet anny> [tete] [visage=h1]"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
 from prise import Prise
 from pieces import *
 rig = Rig(sys.argv[1]); D = sys.argv[2]; h = Perso(rig, .17); O = rig.pos; PR = Prise(rig)
 PEAU, CHEV, TISSU, PANT, CUIR, CUIRF, ACIER, LAITON, ROUGE = 'd6a07e', '4a2b1b', '2c5a6d', '443b33', '74472a', '4a2f20', 'a4adb8', 'b98d42', '9c3129'
-# ---------- tête (repère local : centre du crâne, mètres ; puis agrandie de 10 %) ----------
-C0 = A(0, 1.685, .022); G = 1.1; loc = lambda P: (P - C0) / G; mon = lambda p: C0 + A(*p) * G
-def crane(q):
-    a = np.abs(q[:, 0]); s = np.stack([a, q[:, 1], q[:, 2]], 1)
-    d = ell(q, (0, .035, -.014), (.076, .083, .094)); d = un(d, ell(q, (0, -.025, .018), (.060, .085, .068)), .03)
-    d = un(d, cap(s, (.048, -.055, .0), .017, (.018, -.098, .058), .016), .03); d = un(d, ell(s, (.006, -.100, .066), (.018, .015, .015)), .018)
-    return s, d
-def visage(q):
-    s, d = crane(q)
-    d = un(d, ell(s, (.044, -.018, .056), (.020, .015, .018)), .022)                                   # pommettes
-    d = un(d, cap(s, (.012, .024, .083), .010, (.050, .026, .060), .010), .018)                         # arcades
-    d = moins(d, ell(s, (.031, .002, .094), (.019, .013, .016)), .014)                                 # orbites
-    o = A(.031, .001, .0655); v = s - o; pau = np.linalg.norm(v, axis=1) - .0162                         # paupières, ouverture en amande
-    u = v[:, 0] / .0152; ouv = np.abs(v[:, 1] + .0010 - .0018 * u) - .0058 * (1 - np.clip(u * u, 0, 1.4)); ouv = np.maximum(ouv, -(v[:, 2] - .004))
-    d = un(d, pau, .006); d = moins(d, ouv, .0022)
-    n = un(cap(q, (0, .016, .083), .0085, (0, -.024, .103), .0098), ell(q, (0, -.031, .105), (.0115, .0105, .012)), .008); n = un(n, ell(s, (.0115, -.034, .093), (.0075, .007, .010)), .006)
-    d = un(d, n, .011); d = moins(d, ell(s, (.006, -.0425, .099), (.0035, .003, .005)), .003)
-    d = un(d, ell(q, (0, -.062, .078), (.027, .018, .016)), .012)                                      # museau
-    d = un(d, fil(s, [(0, -.0575, .0935), (.012, -.0580, .0905), (.024, -.0608, .079)], [.0052, .0050, .0022], .003), .004)
-    d = un(d, fil(s, [(0, -.0695, .0915), (.011, -.0688, .0885), (.021, -.0650, .080)], [.0062, .0056, .0025], .003), .004)
-    d = moins(d, fil(s, [(0, -.0632, .1000), (.013, -.0632, .0960), (.0265, -.0618, .0815)], [.0016, .0015, .0010]), .0028)
-    d = moins(d, fil(s, [(.017, -.030, .097), (.027, -.046, .088), (.031, -.060, .076)], [.0022, .0024, .0012]), .007)      # sillon du nez à la bouche
-    d = moins(d, ell(s, (.0745, .016, .050), (.010, .024, .022)), .016)   # tempes
-    return d
-def tete(P):
-    q = loc(P); d = visage(q) * G; c = cap(P, (0, 1.40, -.035), .068, (0, 1.60, -.004), .056); s = np.abs(P[:, 0]); PS = np.stack([s, P[:, 1], P[:, 2]], 1)
-    c = un(c, cap(PS, (.012, 1.44, .035), .012, (.055, 1.62, -.005), .013), .03); c = un(c, ell(P, (0, 1.525, .050), (.014, .017, .013)), .016); return un(d, c, .025)
-def peau_t(V, b):
-    q = loc(V); s = np.abs(q[:, 0]); g = lambda c, r: np.exp(-(((np.stack([s, q[:, 1], q[:, 2]], 1) - A(*c)) / r) ** 2).sum(1))[:, None]
-    ro = srgb('c4634d'); b = mix(b, ro, .38 * g((.045, -.026, .065), .02)); b = mix(b, ro, .38 * g((0, -.033, .112), .015)); b = mix(b, ro, .4 * g((.085, 0, 0), .025))
-    b = mix(b, srgb('3a201a'), (.75 * ls(.0035, .0008, np.abs(np.linalg.norm(np.stack([s, q[:, 1], q[:, 2]], 1) - A(.031, .001, .0655), axis=1) - .0162)) * ls(.0060, .0036, np.abs(q[:, 1] - .0045)) * ls(.0150, .0125, np.abs(s - .031)))[:, None])   # ligne des cils
-    b = mix(b, srgb('8f6a58'), .16 * (ls(-.03, -.07, q[:, 1]) * ls(.02, .05, q[:, 2]))[:, None])
-    lv = ls(.0085, .0055, np.abs(q[:, 1] + .0635)) * ls(.026, .018, s) * ls(.078, .084, q[:, 2]); b = mix(b, srgb('a8503f'), .7 * lv[:, None])
-    return mix(b, srgb('7d4a3c'), .30 * g((.031, .006, .075), .014))
-h.champ('tete', tete, (-.115, 1.40, -.115), (.115, 1.84, .165), .0018 * G, PEAU, os=None, tri=9000, peint=peau_t, mat='peau', bord=.06, leger=1250)
-oreille(h, mon, G, PEAU, lambda V, b: mix(b, srgb('b9604a'), .30))
-for c in (1, -1):   # oeil : anneaux autour du regard, donc une pupille nette même en facettes
-    y = mon((c * .031, .001, .0655)); r = .0150 * G; an = [0, .16, .29, .32, .46, .60, .65, 1.0, 1.5]; co = ['0a0808', '0a0808', '0a0808', '6f8f86', '47727c', '2b4a58', '141d24', 'd9cdbf', 'c9ae9f']
-    V = [y + r * A(math.sin(a) * math.cos(t), math.sin(a) * math.sin(t), math.cos(a)) for a in an for t in np.arange(24) * math.pi / 12]; T = [t for j in range(8) for i in range(24) for t in ((j * 24 + i, (j + 1) * 24 + i, (j + 1) * 24 + (i + 1) % 24), (j * 24 + i, (j + 1) * 24 + (i + 1) % 24, j * 24 + (i + 1) % 24))]
-    K = np.repeat(np.array([srgb(x) for x in co]), 24, 0) * np.where((np.arange(216) % 24 % 2 == 1) & (np.arange(216) // 24 > 2) & (np.arange(216) // 24 < 6), .72, 1)[:, None]; h.piece('oeil', V, T, 'ffffff', os='Head', mat='oeil', tri=9999, leger=9999, peint=lambda V, b, K=K: K, bord=0)
-def pose_sur(L, f, e):
-    P = np.array(L, float); g = np.stack([f(P + d) - f(P - d) for d in np.eye(3) * .001], 1); g /= np.linalg.norm(g, axis=1)[:, None]; return P - g * (f(P) - np.asarray(e))[:, None], g
-# sourcils : petits poils couchés vers la tempe
-rn = np.random.RandomState(5); SO = []
-for c in (1, -1):
-    for i in range(56):
-        t = rn.rand(); x = mix(.0105, .0480, t); y = float(np.interp(t, [0, .35, .72, 1], [.0205, .0250, .0268, .0225])) + rn.normal() * .0014 * (1.15 - .7 * t); z = float(np.interp(x, [.010, .027, .044, .056], [.0945, .0890, .0765, .0610])); d = A(.0085, .0035 * (1 - 1.7 * t) + .001, -.0035 - .006 * t); p = A(x, y, z); ch, _ = pose_sur([p + d * k for k in (-.4, .1, .6, 1.1)], visage, [.0000, .0009, .0012, .0006]); SO.append(([mon(x * A(c, 1, 1)) for x in ch], [.0011, .0018, .0015, .0004], [.0008, .0011, .0009, .0003], (0, .3, 1)))
-meches(h, 'sourcils', SO, CHEV, 5)
-# ---------- cheveux : calotte sombre + mèches fines peignées vers l'arrière ----------
-CC = A(0, .035, -.014); RR = A(.079, .087, .097); hors = lambda q: ell(np.stack([np.abs(q[:, 0]), q[:, 1], q[:, 2]], 1), (.080, -.004, -.010), (.022, .036, .024), rot('y', 24))
-def dirc(v): v = A(*v); return v / np.linalg.norm(v)
-def lisiere(q): return q[:, 2] * .74 - q[:, 1] * .74 + .016 - .028 * ls(.050, .080, np.abs(q[:, 0]))      # ligne du front, tempes en retrait
-def calotte(P): q = loc(P); d = ell(q, CC, RR + .0005); d = np.maximum(np.maximum(d, lisiere(q)), -.050 - .15 * q[:, 2] - q[:, 1]); return moins(d, hors(q), .004) * G
-h.champ('calotte', calotte, mon((-.10, -.08, -.13)), mon((.10, .14, .10)), .003, '3d2317', os='Head', tri=1500, leger=300, mat='cheveux', bord=.05)
-ME = []
-def racine(ph):   # point de la ligne des cheveux dans la direction ph (0 = face, 90 degrés = côté)
-    for e in np.linspace(-.3, 1.3, 220):
-        u = A(math.sin(ph) * math.cos(e), math.sin(e), math.cos(ph) * math.cos(e)); p = CC + u * RR
-        if lisiere(p[None])[0] < .0005 and p[1] > .022 - .010 * abs(math.sin(ph)): return u
-def arc(a, b, t): w = math.acos(np.clip(a @ b, -1, 1)); return (a * math.sin((1 - t) * w) + b * math.sin(t * w)) / math.sin(w)
-def meche(a, m, b, dep, fin, haut, larg, vol, n=9):
-    ch, la, ep = [], [], []; w = rn.normal() * .0022; ph = rn.rand() * 6
-    for k in range(n):
-        f = k / (n - 1); q = dep + (fin - dep) * f; u = arc(a, m, q * 2) if q < .5 else arc(m, b, q * 2 - 1); u = u + .5 * (arc(a, b, q) if m is None else 0); u /= np.linalg.norm(u)
-        p = CC + u * (RR * (1 + vol * math.sin(math.pi * min(1, q * .9 + .04)) ** .8 * (1 - .5 * q)) + haut * min(1, .15 + 2.2 * f) * (1 - .55 * f ** 3)) + A(w * math.sin(f * 4 + ph), 0, 0)
-        e = hors(p[None])[0]
-        if e < .003: p = p + A(-.3 * np.sign(p[0]), .7, -.65) * (.003 - e) * 1.2
-        g = min(1, .35 + 2.6 * f) * (1 - f ** 5 * .88); ch.append(mon(p)); la.append(larg * G * g); ep.append(.0029 * G * g)
-    ME.append((ch, la, ep, tuple(dirc((a + b * .02)))))
-for nb, haut, larg, d0, d1 in ((46, .0014, .0092, 0, 0), (50, .0058, .0074, .04, .22), (46, .0098, .0060, .10, .40)):      # dessus : du front à la nuque
-    for i in range(nb):
-        t = (i + .5) / nb * 2 - 1 + rn.normal() * .015; a = racine(t * 1.22); at = abs(t); m = dirc((t * .98, .95 - .50 * at, -.30)); b = dirc((t * .62, -.95, -.80)); meche(a, m, b, mix(d0, d1, rn.rand()), rn.uniform(.86, 1.0), haut, larg * rn.uniform(.8, 1.15), .100 - .068 * t * t)
-for c in (1, -1):                                                                                                       # côtés : au-dessus puis derrière l'oreille
-    for haut, nb in ((.0010, 20), (.0034, 18)):
-        for i in range(nb):
-            t = (i + rn.rand()) / nb; a = racine(mix(1.16, 1.62, t)); a = dirc(a + A(0, .25 * rn.rand(), 0)); a = a * A(c, 1, 1); m = dirc((c * .92, .34 - .42 * t, -.62)); b = dirc((c * mix(.62, .80, t), -.98, -.62)); meche(a, m, b, .1 * rn.rand(), rn.uniform(.85, 1), haut, .0085, .018)
-meches(h, 'cheveux', ME, CHEV, 5)
-# ---------- barbe : fond ras + touffes, moustache peignée ----------
-def lim(q): return .040 - .085 * ls(.020, .036, q[:, 2]) - .034 * ls(.036, .082, q[:, 2]) + .008 * ls(.012, .0, np.abs(q[:, 0])) * ls(.06, .08, q[:, 2])
-def barbe(P, e=0):
-    q = loc(P); s, d = crane(q); d = d - .0022 - .0062 * ls(.0, -.05, q[:, 1]) - .006 * ls(-.07, -.115, q[:, 1]) - e; d = un(d, ell(q, (0, -.107, .066), (.026, .022, .021)) - e, .012)
-    d = inter(d, q[:, 1] - lim(q), .004); d = inter(d, .0075 - q[:, 2] - .12 * (q[:, 1] + .02), .004); return moins(d, ell(q, (0, -.064, .094), (.0205, .0085, .03)), .003) * G
-h.champ('barbe', barbe, mon((-.09, -.14, -.02)), mon((.09, .05, .115)), .0024, '4d2c1b', os='Head', tri=1900, leger=330, bord=.05, mat='cheveux')
-Vb, Tb = maille(lambda P: barbe(P, .0004), mon((-.09, -.14, -.02)), mon((.09, .05, .115)), .005); Nb = np.stack([barbe(Vb + e) - barbe(Vb - e) for e in np.eye(3) * .002], 1); Nb /= np.linalg.norm(Nb, axis=1)[:, None]; TO = []
-qb = loc(Vb); ok = np.where((Nb[:, 1] < .55) & (qb[:, 2] > .012 + .1 * (qb[:, 1] > -.02) * 0) & (np.abs(lim(qb) - qb[:, 1]) > .004) & ~((np.abs(qb[:, 0]) < .022) & (qb[:, 1] > -.078)))[0]
-for i in rn.permutation(ok)[:300]:
-    p, n = Vb[i], Nb[i]; q = loc(p[None])[0]; bas = ls(.02, -.09, q[1]); d = A(.10 * np.sign(q[0]) * (1 - bas) - q[0] * 2.2 * bas, -1, .25 * bas - .1) + rn.normal(size=3) * .13; d = d - n * (d @ n) * .8; d /= np.linalg.norm(d); l = mix(.010, .021, bas) * G * rn.uniform(.8, 1.2)
-    TO.append(([p - n * .001 - d * l * .35, p + n * .0012 + d * l * .1, p + n * .0016 + d * l * .55, p + n * .0002 + d * l], [.0014, .0030, .0025, .0005], [.0010, .0017, .0014, .0004], tuple(n)))
-for c in (1, -1):
-    for i in range(26):
-        t = rn.rand(); o = A(0, rn.normal() * .0016, rn.normal() * .0008); L = [A(.001 + .010 * t, -.0480, .1015 - .001 * t), A(.011 + .010 * t, -.0503, .0995 - .004 * t), A(.021 + .009 * t, -.0560, .0925 - .006 * t), A(.029 + .008 * t, -.0660, .0825 - .006 * t)]; TO.append(([mon((x + o * (.5 + .5 * k)) * A(c, 1, 1)) for k, x in enumerate(L)], [.0018, .0030, .0026, .0006], [.0014, .0020, .0017, .0005], (0, .5, 1)))
-meches(h, 'touffes', TO, '6b3f26', 5, 9)
+# ---------- tête ----------
+from tete import *
+visage = next((x[7:] for x in sys.argv if x.startswith('visage=')), 'h1'); TE = Tete(sys.argv[3], visage); monter(h, TE, PEAU, CHEV); sourcils(TE, h, '4a2c1c'); coiffe_arriere(TE, h, CHEV); barbe_courte(TE, h, '54301d')
 if 'tete' in sys.argv: ecrire(D + '/heros-lisse.glb', rig, h.fabrique('lisse'), PR.noeuds()); sys.exit()
 # ---------- corps habillé ----------
 def torse(P, e=0):

@@ -5,7 +5,7 @@ const $ = i => document.getElementById(i), V3 = (...a) => new T.Vector3(...a);
 const GESTES = { repos: ['Repos', 'Idle_Shield_Loop', 'Zombie_Idle_Loop'], marche: ['Marche', 'Walk_Loop', 'Zombie_Walk_Fwd_Loop'], course: ['Course', 'Jog_Fwd_Loop', 'Jog_Fwd_Loop'], attaque: ['Attaque', 'Sword_Regular_Combo', 'Sword_Attack'], mort: ['Mort', 'Death01', 'Death01'] };
 // centre (ou décalage depuis un os suivi), demi-hauteur à montrer, demi-largeur, angle, hauteur du regard, os suivi [qui, nom]
 const VUES = { deux: ['Duo', [-.06, .90, 0], 1.12, 1.2, .12, .10], visage: ['Visage', [.0, .09, .05], .24, .21, .42, .04, ['h', 'Head']], main: ['Main', [0, .02, 0], .26, .24, -.5, .15, ['h', 'hand_r']], crane: ['Crâne', [0, .05, .05], .30, .27, -.3, .04, ['o', 'Head']], jeu: ['En jeu', [0, 1.05, .9], 1.5, 1.0, Math.PI + .22, .26], foule: ['Foule', [0, .9, -.9], 1.9, 1.9, .15, .32] };
-const E = { style: 'B', geste: 'repos', vue: 'deux', lacet: 0, tangage: 0, zoom: 1 };
+const E = { style: 'D', geste: 'repos', vue: 'deux', lacet: 0, tangage: 0, zoom: 1 };
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = T.NeutralToneMapping; r.shadowMap.enabled = true;
 const cam = new T.PerspectiveCamera(26, 1, .05, 60), L = new T.GLTFLoader(), cache = {}; let anims, scene, acteurs = [], num = 0;
 const charge = n => cache[n] ??= L.loadAsync(n + '.glb').catch(e => { delete cache[n]; throw e; });
@@ -21,6 +21,12 @@ async function monte() {
   else if (E.vue === 'foule') { pose('h', 0, .7, 0); for (let i = 0; i < 20; i++) { const l = Math.floor(i / 5), c = i % 5; pose('o', (c - 2) * .95 + (l % 2) * .45 - .2, -.5 - l * .95, (c - 2) * -.08, (i * .37) % 1); } large(); }
   else { pose('h', -.5, 0, .12); pose('o', .52, .05, -.2, .3); }
   joue(); $('att').style.display = 'none'; window.PRET = (window.PRET || 0) + 1;
+}
+// paupières et colère : formes d'expression de la tête
+function mimique(a, t, d) {
+  if (a.vis === undefined) { a.vis = []; a.m.traverse(q => q.morphTargetDictionary && a.vis.push(q)); a.cil = t + 1500; a.col = 0; }
+  const mort = E.geste === 'mort' && a.act.time > a.act.getClip().duration * .7; a.col += ((E.geste === 'attaque' ? 1 : 0) - a.col) * Math.min(1, d * 6); if (t > a.cil + 170) a.cil = t + 1800 + Math.random() * 3200;
+  const f = mort ? 1 : t > a.cil ? Math.sin((t - a.cil) / 170 * Math.PI) : 0; for (const q of a.vis) { const D = q.morphTargetDictionary; q.morphTargetInfluences[D.cligne] = f; q.morphTargetInfluences[D.colere] = a.col; }
 }
 function large() { scene.traverse(m => { if (m.isDirectionalLight && m.castShadow) { Object.assign(m.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -3.5, far: 18 }); m.shadow.camera.updateProjectionMatrix(); } }); }
 function libere() { if (!scene) return; const vu = new Set(); scene.traverse(m => { m.isDirectionalLight && m.shadow.map?.dispose(); if (m.isMesh) { vu.add(m.geometry); [m.material].flat().forEach(q => vu.add(q)); m.skeleton?.dispose(); } }); scene.environment?.dispose(); scene.background?.dispose?.(); vu.forEach(q => q.dispose()); }
@@ -38,12 +44,12 @@ function vise() {
 }
 const boutons = (id, cle, d) => { $(id).innerHTML = Object.entries(d).map(([k, v]) => `<button id="${id}-${k}" data-k="${k}">${cle === 'style' ? k + ' · ' + v.nom : v[0]}</button>`).join(''); const maj = () => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === E[cle])); maj();
   $(id).onclick = e => { const k = e.target.dataset.k; if (!k) return; const avant = E[cle]; E[cle] = k; maj(); if (cle === 'geste') return joue(); if (cle === 'vue') { E.lacet = E.tangage = 0; E.zoom = 1; const g = v => ['jeu', 'foule'].includes(v) ? v : ''; if (g(avant) === g(k)) return; } if (avant !== k) monte(); }; };
-boutons('styles', 'style', STYLES); boutons('gestes', 'geste', GESTES); boutons('vues', 'vue', VUES);
+boutons('gestes', 'geste', GESTES); boutons('vues', 'vue', VUES);
 const doigts = new Map(), ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }; const z = $('c');
 z.onpointerdown = e => { z.setPointerCapture(e.pointerId); doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
 z.onpointermove = e => { const p = doigts.get(e.pointerId); if (!p) return; const av = doigts.size === 2 && ecart(), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (av) E.zoom = Math.max(.3, Math.min(2, E.zoom * av / Math.max(1, ecart()))); else if (doigts.size === 1) { E.lacet -= dx * .008; E.tangage += dy * .006; } };
 z.onpointerup = z.onpointercancel = e => doigts.delete(e.pointerId); z.onwheel = e => { e.preventDefault(); E.zoom = Math.max(.3, Math.min(2, E.zoom * Math.exp(e.deltaY * .001))); }; 
 addEventListener('resize', cadre); cadre(); let der = performance.now(), n = 0, t0 = der;
-r.setAnimationLoop(t => { if (!scene) return; const d = Math.min(.05, (t - der) / 1000); der = t; for (const a of acteurs) a.mx.update(d); vise(); r.info.autoReset = true; r.render(scene, cam); n++;
+r.setAnimationLoop(t => { if (!scene) return; const d = Math.min(.05, (t - der) / 1000); der = t; for (const a of acteurs) { a.mx.update(d); if (a.k === 'h') mimique(a, t, d); } vise(); r.info.autoReset = true; r.render(scene, cam); n++;
   if (t - t0 > 1000) { const f = Math.round(n * 1000 / (t - t0)); n = 0; t0 = t; $('dit').textContent = E.vue === 'foule' ? `${acteurs.length} personnages, ${f} images par seconde` : STYLES[E.style].sous; } });
 monte();
