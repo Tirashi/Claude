@@ -80,6 +80,16 @@ def acces(j, b, i):
 def matrice(x):
     a, b, c, d = x.get('rotation', [0, 0, 0, 1]); m = np.eye(4); m[:3, 3] = x.get('translation', [0, 0, 0])
     m[:3, :3] = np.array([[1 - 2 * (b * b + c * c), 2 * (a * b - c * d), 2 * (a * c + b * d)], [2 * (a * b + c * d), 1 - 2 * (a * a + c * c), 2 * (b * c - a * d)], [2 * (a * c - b * d), 2 * (b * c + a * d), 1 - 2 * (a * a + b * b)]]); return m
+def tuyau(ch, r, seg=8, haut=(0, 1, 0), bouts=True):
+    """tube le long d'un chemin ; r par point : rayon ou (le long de « haut », en travers)"""
+    P = np.array(ch, float); n = len(P); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; a = A(*haut); a = a - t[0] * (a @ t[0]); a /= np.linalg.norm(a); V = []
+    for i in range(n):
+        a = a - t[i] * (a @ t[i]); a /= np.linalg.norm(a); b = np.cross(t[i], a); ra, rb = r[i] if np.ndim(r[i]) else (r[i], r[i]); w = np.arange(seg) * 2 * math.pi / seg; V.append(P[i] + np.outer(np.cos(w) * ra, a) + np.outer(np.sin(w) * rb, b))
+    V = np.concatenate(V); T = [t for j in range(n - 1) for i in range(seg) for t in ((j * seg + i, j * seg + (i + 1) % seg, (j + 1) * seg + (i + 1) % seg), (j * seg + i, (j + 1) * seg + (i + 1) % seg, (j + 1) * seg + i))]
+    if bouts: V = np.concatenate([V, [P[0], P[-1]]]); k = n * seg; T += [(k, (i + 1) % seg, i) for i in range(seg)] + [(k + 1, k - seg + i, k - seg + (i + 1) % seg) for i in range(seg)]
+    return V, np.array(T)
+def assemble(L):
+    o = np.cumsum([0] + [len(v) for v, _ in L]); return np.concatenate([v for v, _ in L]), np.concatenate([t + k for (_, t), k in zip(L, o)])
 def dome(c, r, u0, u1, v1, n=14, m=7, R=None, v0=0):
     """calotte autour de l'axe x (pointe vers +x) : u en degrés autour de l'axe (90 = haut), v depuis la pointe"""
     R = np.eye(3) if R is None else R
@@ -128,7 +138,10 @@ class Perso:
             if version == 'facettes' and p['f']:   # on repart du champ avec une grille plus grosse : l'allègement garde mieux les volumes
                 lo, hi, pas = p['boite']; q, t = maille(p['f'], lo, hi, pas * 1.7)
                 if len(t) > p['leger']: V, T = q * [p['c'], 1, 1], t if p['c'] < 0 else t[:, ::-1]; T = T if np.einsum('ij,ij->', V[T[:, 0]] - V.mean(0), np.cross(V[T[:, 1]] - V.mean(0), V[T[:, 2]] - V.mean(0))) > 0 else T[:, ::-1]
-            V, T = allege(V, T, int(p['tri'] if version == 'lisse' else p['leger']), p['sym']); M.append((p, V, T))
+            V, T = allege(V, T, int(p['tri'] if version == 'lisse' else p['leger']), p['sym'])
+            if p['f'] and version == 'lisse':
+                for _ in range(2): q = V * [p['c'], 1, 1]; d = p['f'](q); g = np.stack([p['f'](q + e) - p['f'](q - e) for e in np.eye(3) * .0008], 1); g /= (g ** 2).sum(1)[:, None] ** .5 + 1e-9; m = .7 * p['boite'][2]; q = q - g * np.clip(d, -m, m)[:, None]; V = q * [p['c'], 1, 1]
+            M.append((p, V, T))
         VV = np.concatenate([m[1] for m in M]); of = np.cumsum([0] + [len(m[1]) for m in M]); bvh = BVHTree.FromPolygons(VV.tolist(), np.concatenate([m[2] + o for m, o in zip(M, of)]).tolist())
         r = np.random.RandomState(1); R = r.normal(size=(22, 3)); R /= np.linalg.norm(R, axis=1)[:, None]; S = {}
         for p, V, T in M:
@@ -160,11 +173,11 @@ class Perso:
                 f = np.repeat(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), 3, 0); f /= np.linalg.norm(f, axis=1)[:, None] + 1e-12; NC_ = f
                 g = q[c].reshape(-1, 3, 3).mean(1); g = g * (1 + .10 * (np.random.RandomState(3).rand(len(T), 1) - .5)); Q = np.repeat(g, 3, 0)
             else: Q = q[c]
-            X = np.concatenate([V[c], np.round(NC_, 3), np.clip(Q, 0, 1), np.clip(brut[c], 0, 1), k[c], w[c]], 1).astype(np.float32); X, I = np.unique(np.round(X, 5), axis=0, return_inverse=True); S.setdefault(p['mat'], []).append((X, I.ravel()))
+            X = np.concatenate([V[c], np.round(NC_, 3), np.clip(Q, 0, 1), np.zeros((len(c), 3)), k[c], w[c]], 1).astype(np.float32); X, I = np.unique(np.round(X, 5), axis=0, return_inverse=True); S.setdefault(p['mat'], []).append((X, I.ravel()))
         out = {}
         for m, L in S.items(): of = np.cumsum([0] + [len(x) for x, _ in L]); out[m] = (np.concatenate([x for x, _ in L]), np.concatenate([i + o for (_, i), o in zip(L, of)]))
         print(version, sum(len(i) // 3 for _, i in out.values()), 'triangles |', len(out), 'matières |', round(time.time() - T0, 1), 's'); return out
-MATIERES = {'mat': (.85, 0, 0), 'cuir': (.6, 0, 0), 'peau': (.62, 0, 0), 'metal': (.36, .85, 0), 'oeil': (.15, 0, 0), 'lumiere': (.5, 0, 1)}
+MATIERES = {'mat': (.85, 0, 0), 'cuir': (.6, 0, 0), 'peau': (.62, 0, 0), 'metal': (.36, .85, 0), 'oeil': (.15, 0, 0), 'lumiere': (.5, 0, 1), 'tissu': (.92, 0, 0), 'cheveux': (.55, 0, 0), 'os': (.7, 0, 0), 'maille': (.45, .7, 0), 'bois': (.75, 0, 0), 'dent': (.35, 0, 0), 'lame': (.24, .9, 0)}
 class Ecrit:
     def __init__(s): s.b = bytearray(); s.v = []; s.a = []
     def acc(s, x, ct, ty, norm=False, cible=None, mm=False):
@@ -187,14 +200,17 @@ def noeuds(rig):
         if c: x['children'] = c
         L.append(x)
     return L, r
-def ecrire(chemin, rig, morceaux):
-    e = Ecrit(); L, r = noeuds(rig); sk = rig.j['skins'][0]; J = [r[i] for i in sk['joints']]; ibm = np.stack([np.linalg.inv(rig.monde(i)).T for i in sk['joints']]).reshape(-1, 16).astype(np.float32)
+def ecrire(chemin, rig, morceaux, prise=None):
+    e = Ecrit(); L, r = noeuds(rig)
+    for x in L:
+        if prise and x['name'] in prise: x['rotation'] = prise[x['name']]
+    sk = rig.j['skins'][0]; J = [r[i] for i in sk['joints']]; ibm = np.stack([np.linalg.inv(rig.monde(i)).T for i in sk['joints']]).reshape(-1, 16).astype(np.float32)
     mats = []; prims = []
     for m, (X, I) in morceaux.items():
         rg, me, em = MATIERES[m]; mats.append(dict(name=m, pbrMetallicRoughness=dict(roughnessFactor=rg, metallicFactor=me), **({'emissiveFactor': [1, 1, 1]} if em else {})))
         u8 = lambda c: np.concatenate([np.round(c * 255), np.full((len(c), 1), 255)], 1).astype(np.uint8); w = np.round(X[:, 16:20] * 255).astype(int); w[:, 0] += 255 - w.sum(1)
         u16 = lambda c: np.concatenate([np.round(c * 65535), np.full((len(c), 1), 65535)], 1).astype(np.uint16)
-        prims.append(dict(attributes=dict(POSITION=e.acc(X[:, :3], 5126, 'VEC3', cible=34962, mm=True), NORMAL=e.acc(X[:, 3:6], 5126, 'VEC3', cible=34962), COLOR_0=e.acc(u16(X[:, 6:9]), 5123, 'VEC4', True, 34962), COLOR_1=e.acc(u16(X[:, 9:12]), 5123, 'VEC4', True, 34962),
+        prims.append(dict(attributes=dict(POSITION=e.acc(X[:, :3], 5126, 'VEC3', cible=34962, mm=True), NORMAL=e.acc(X[:, 3:6], 5126, 'VEC3', cible=34962), COLOR_0=e.acc(u16(X[:, 6:9]), 5123, 'VEC4', True, 34962), 
             JOINTS_0=e.acc(X[:, 12:16].astype(np.uint8), 5121, 'VEC4', cible=34962), WEIGHTS_0=e.acc(w.astype(np.uint8), 5121, 'VEC4', True, 34962)), indices=e.acc(I.astype(np.uint16 if len(X) < 65536 else np.uint32), 5123 if len(X) < 65536 else 5125, 'SCALAR', cible=34963), material=len(mats) - 1))
     racine = next(k for k, x in enumerate(L) if x['name'] == 'Armature'); L.append(dict(name='Corps', skin=0, mesh=0))
     e.fin(chemin, dict(scene=0, scenes=[dict(nodes=[racine, len(L) - 1])], nodes=L, meshes=[dict(name='Corps', primitives=prims)], materials=mats, skins=[dict(joints=J, inverseBindMatrices=e.acc(ibm, 5126, 'MAT4'))]))
