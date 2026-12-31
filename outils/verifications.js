@@ -53,6 +53,7 @@ for (const f of files) {
     const re = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/g; let m;
     while ((m = re.exec(read(f)))) {
       const attrs = m[1] || '';
+      if (/type="importmap"/.test(attrs)) { try { JSON.parse(m[2]); } catch (e) { bad(`table d'import de ${f} : ${e.message}`); } continue; }
       if (/\ssrc=/.test(attrs) || /type="(module|application\/(ld\+)?json|text\/plain)"/.test(attrs) || !m[2].trim()) continue;
       compile(m[2], `${f} (script ligne ${read(f).slice(0, m.index).split('\n').length})`);
     }
