@@ -73,6 +73,7 @@ Demande : « Refais tout le jeu comme ça », avec des personnages bien assis, u
 - **Saut** : Espace ou bouton « Sauter », environ 0,8 case. On franchit une flaque en courant sans glisser, on monte sur une table (0,75) ; pas en portant quelqu'un. Vu par les autres (message `m`, champ `s` ; réseau version 4).
 - **Baquet** : cuve ouverte en douves (faite maison), eau en retrait et animée, mousse, bol qui trempe.
 - **Fenêtres** : percées, ouverture élargie (`fenetres()` déforme le modèle Kenney), une de plus au-dessus du baquet.
+- **Cloisons** : jusqu'au plafond le soir (objets et regards ne passent plus par-dessus) ; portes des chambres refaites comme l'entrée, passage libre de 0,8 sur 2,2 (`HC`).
 - **Dehors** : village KayKit Medieval Hexagon (maisons, église, puits, moulin qui tourne, champs, collines, nuages), jardin clos.
 
 ## Ensuite (à choisir)

@@ -6,7 +6,7 @@ import { H, L0, PORTE } from './plan.js';
 import { ING, PLATS, MEUBLES, RYTHMES } from './regles.js';
 const { PI, min, max, hypot, sin, cos, atan2, abs, floor } = Math, borne = (v, a, b) => max(a, min(b, v)), r2 = x => Math.round(x * 100) / 100, num = x => Number.isFinite(+x) ? +x : 0;
 // ---------- le plan de la cuisine ----------
-export const RO = .13, HM = 3.1, HP = 2.5, OUV = [PORTE - .5, PORTE + 1.5], BAR = { x0: 3, x1: 10.2, z0: 3.3, z1: 4.26, y: .9 }, FEUX = [3.4, 5.45], ZF = .84, TONNEAU = 8.45, ETAG = { bol: 6.95, chope: 10.05 }, PLONGE = 11.7;
+export const RO = .13, HM = 3.1, HP = 2.5, HC = 2.2, OUV = [PORTE - .5, PORTE + 1.5], BAR = { x0: 3, x1: 10.2, z0: 3.3, z1: 4.26, y: .9 }, FEUX = [3.4, 5.45], ZF = .84, TONNEAU = 8.45, ETAG = { bol: 6.95, chope: 10.05 }, PLONGE = 11.7;
 export const CAISSES = { carotte: [.8, .5], viande: [1.85, .5], pate: [.5, 4], tomate: [.5, 5.05] }, FOUR = [.55, 2.45], COINS = { balai: [12.68, 2.9], plateau: [12.5, 4.4] };
 export const HT = .75, ASSISE = .47, ASSISEBAR = .62, GARDE = 40, OK = [.78, 1.0], TROP = 1.15, PARTS = 3, VAISSELLE = [[8, 6], [12, 10]], SURFACE = { table: HT, grande: HT, plan: .76, deco: .95 };
 export const SIEGESBAR = [4.2, 5.9, 7.6, 9.3].map(x => ({ x, z: 4.8, dir: PI, sx: x, sy: BAR.y, sz: 4.02, bar: true, h: ASSISEBAR }));
@@ -29,7 +29,7 @@ export function soir(J, K) {
     J.pots.forEach((p, n) => { if (p.four) b(0, 1.05, 0, 1.0, FOUR[1] - .85, FOUR[1] + .85, 'marmite', { n }); else b(FEUX[n] - .9, FEUX[n] + .9, 0, .98, 0, 1.12, 'marmite', { n }); });
     b(TONNEAU - .55, TONNEAU + .55, 0, 1.25, 0, 1.2, 'tonneau'); for (const k in ETAG) b(ETAG[k] - .62, ETAG[k] + .62, 0, .95, 0, .56, 'etagere', { quoi: k }); b(PLONGE - .5, PLONGE + .5, 0, .95, .05, 1.05, 'plonge');
     for (const m of J.meubles) { if (MEUBLES[m.type].plat) continue; const [l, p] = J.taille(m), x = m.x + l / 2, z = m.z + p / 2, d = DEMI[m.type]; b(x - (d || l / 2 - .06), x + (d || l / 2 - .06), 0, HAUT[m.type] || .6, z - (d || p / 2 - .06), z + (d || p / 2 - .06), SURFACE[m.type] ? 'table' : 'meuble', { m }); }
-    for (const k in J.murs) { const [v, x, z] = J.bord(+k), e = .09, w = (a, c, y0, y1) => v ? b(x - e, x + e, y0, y1, z + a, z + c) : b(x + a, x + c, y0, y1, z - e, z + e); if (J.murs[k] === 1) w(0, 1, 0, 2.5); else { w(0, .08, 0, 2.5); w(.92, 1, 0, 2.5); w(0, 1, 2, 2.5); } }
+    for (const k in J.murs) { const [v, x, z] = J.bord(+k), e = .09, w = (a, c, y0, y1) => v ? b(x - e, x + e, y0, y1, z + a, z + c) : b(x + a, x + c, y0, y1, z - e, z + e); if (J.murs[k] === 1) w(0, 1, 0, HM); else { w(0, .1, 0, HM); w(.9, 1, 0, HM); w(0, 1, HC, HM); } }
     return SO; };
   // on les vise, on ne s'y cogne pas
   J.vises = () => Object.entries(ETAG).map(([k, x]) => ({ x0: x - .7, x1: x + .7, y0: .95, y1: k === 'chope' ? 2.4 : 1.95, z0: 0, z1: .6, id: 'etagere', quoi: k }));

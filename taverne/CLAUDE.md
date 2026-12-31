@@ -2,7 +2,7 @@
 
 ## État
 - **Statut** : 🔨 en construction (31/12)
-- **Où on en est** : tout le jeu refait à la première personne (v245) : matin vu du dessus, soir de l'intérieur. Retours d'essai du 31/12 faits (v248) : grande entrée, saut, vraies fenêtres sur un village, baquet ouvert, cartes d'achat.
+- **Où on en est** : tout le jeu refait à la première personne (v245) : matin vu du dessus, soir de l'intérieur. Retours d'essai du 31/12 faits (v249) : grande entrée, portes et cloisons jusqu’au plafond, saut, vraies fenêtres sur un village, baquet ouvert, cartes d'achat.
 - **Attend ton avis** : essai sur PC et téléphone couché, puis à plusieurs.
 - **Prochaine étape** : selon l'essai, puis plus de contenu.
 - **Liens** : [cahier des charges](../specs/taverne.md) · [artefact](https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1)
