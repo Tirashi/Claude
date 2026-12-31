@@ -2,9 +2,9 @@
 
 ## État
 - **Statut** : 🔨 en construction (30/12)
-- **Où on en est** : prototype jouable, 3 cartes à étoiles et carte du jour, retours du 01/12 faits (v167) ; démo.
-- **Attend ton avis** : les quatre lots de retours, sur le téléphone.
-- **Prochaine étape** : selon l'essai.
+- **Où on en est** : prototype jouable, 3 cartes à étoiles et carte du jour ; démo ; essayé par l'utilisateur, « fonctionne bien » (31/12).
+- **Attend ton avis** : rien.
+- **Prochaine étape** : plus tard, une identité plus forte avec un pack d'assets (routes, bâtiments, voitures) : maquette d'abord, 2 ou 3 packs au choix.
 - **Liens** : [cahier des charges](../specs/allees-et-venues.md)
 
 ## Notes

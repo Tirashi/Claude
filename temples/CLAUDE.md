@@ -2,8 +2,8 @@
 
 ## État
 - **Statut** : 💤 en sommeil (31/12), abandonné sous cette forme
-- **Où on en est** : la Crypte jouable (6 salles, 05/12) ne plaît pas à l'utilisateur ; démo encore sur l'accueil.
-- **Attend ton avis** : retirer ou non la démo de l'accueil.
+- **Où on en est** : la Crypte jouable (6 salles, 05/12) ne plaît pas à l'utilisateur ; retirée de l'accueil (v247), page encore ouvrable par son adresse. Pour la remettre : `fiche-retiree.txt` redevient `fiche.js`, puis accueil et `sw.js`.
+- **Attend ton avis** : rien.
 - **Prochaine étape** : aucune ; piste : le refaire en 3D (nouvel essai, maquette d'abord).
 - **Liens** : [cahier des charges](../specs/temples.md) · [artefact](https://claude.ai/artifact/EkAxtvhaCPZfwsWvP4wdCm)
 

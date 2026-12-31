@@ -114,6 +114,7 @@ Pas encore : ombres et nuages vivants, jour et nuit qui font virer la lumière, 
 Le lot 4 change le cœur du plateau : il se fait en dernier, quand le reste est validé sur le téléphone.
 
 ## Reste à faire
+- **Identité plus forte** (souhait de l'utilisateur du 31/12, pour plus tard) : essayer un pack d'assets pour les routes, bâtiments et voitures. Maquette d'abord ; rappel : le pixel art et le rendu plat ont été refusés le 28/11, le relief doux validé.
 0. Régler les embouteillages après essai sur le téléphone (vitesse, nombre de places, longueur de la file, seuils des couleurs).
 1. **Classements** (`ludo-scores.js`) : semaines tenues par carte et carte du jour ; Supabase est injoignable d'ici, tester avec `outils/faux-classements.js` puis sur le téléphone.
 2. Équilibrage sur le téléphone (rythme des maisons, patience, premiers jours).
