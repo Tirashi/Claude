@@ -2,8 +2,8 @@
 
 ## État
 - **Statut** : 🧪 essai (31/12)
-- **Où on en est** : style **E « Héroïque »** retenu par l'utilisateur (31/12), D « Réaliste » écarté (ses fichiers restent). Maquette 6 : sourcils poil par poil, pommettes de la femme adoucies, cheveux en mèches fines et tresse.
-- **Attend ton avis** : [visages et cheveux refaits](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX), et la fluidité de la Foule.
+- **Où on en est** : style **E « Héroïque »** retenu (31/12), D « Réaliste » écarté (fichiers gardés). Maquette 7 : cheveux longs détachés, bottes refaites sur une forme de pied (`bottes.py`).
+- **Attend ton avis** : [cheveux et bottes](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX), et la fluidité de la Foule.
 - **Prochaine étape** : la base du personnage en Héroïque (homme et femme, 3 visages, 3 coupes, 3 barbes).
 - **Liens** : [artefact](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX) · fabrication : `outils/personnages-3d/`
 

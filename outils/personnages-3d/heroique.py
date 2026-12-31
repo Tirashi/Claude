@@ -17,7 +17,7 @@ def place(rig, pos):
 def heros_ech(femme=False):
     """échelle de chaque os (x, y, z, bras en croix) : petite tête, épaules larges, longues jambes, grosses mains et bottes"""
     f = femme; E = {'Head': (.96,) * 3 if f else (.95,) * 3, 'neck_01': (1.0, 1.05, 1.0) if f else (1.16, .94, 1.12), 'spine_03': (1.02, 1.03, 1.02) if f else (1.17, 1.04, 1.10), 'spine_02': (.95, 1.04, .96) if f else (1.05, 1.03, 1.02), 'spine_01': (.92, 1.03, .94) if f else (.98, 1.0, .98), 'pelvis': (1.03, 1, 1.02) if f else (1.03, 1, 1.02)}
-    for k, a, b in (('clavicle', (1.0, 1.0, 1.0), (1.12, 1.08, 1.08)), ('upperarm', (1.0, 1.05, 1.05), (1.02, 1.22, 1.20)), ('lowerarm', (1.02, 1.08, 1.08), (1.03, 1.24, 1.22)), ('hand', (1.12,) * 3, (1.24,) * 3), ('thigh', (1.04, 1.10, 1.04), (1.12, 1.07, 1.14)), ('calf', (1.06, 1.12, 1.06), (1.18, 1.10, 1.18)), ('foot', (1.14,) * 3, (1.26,) * 3), ('ball', (1.14,) * 3, (1.26,) * 3)): E[k + '_l'] = E[k + '_r'] = a if f else b
+    for k, a, b in (('clavicle', (1.0, 1.0, 1.0), (1.12, 1.08, 1.08)), ('upperarm', (1.0, 1.05, 1.05), (1.02, 1.22, 1.20)), ('lowerarm', (1.02, 1.08, 1.08), (1.03, 1.24, 1.22)), ('hand', (1.12,) * 3, (1.24,) * 3), ('thigh', (1.04, 1.10, 1.04), (1.12, 1.07, 1.14)), ('calf', (1.06, 1.12, 1.06), (1.18, 1.10, 1.18)), ('foot', (1.04,) * 3, (1.10,) * 3), ('ball', (1.04,) * 3, (1.10,) * 3)): E[k + '_l'] = E[k + '_r'] = a if f else b
     return E
 class Chaine:
     def __init__(s, rig, E):
