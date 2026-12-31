@@ -3,7 +3,6 @@
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
   {id:'avalider',nom:'À vérifier',l:[// attendent l'avis de l'utilisateur : les y mettre dès l'ébauche (<id>-bloc), les passer dans « Validés » quand il dit oui. 5e champ : quoi regarder
-    ['ressources56','Ressources des paliers 5 et 6','—','Ébauche du 31/12, les dix dernières, pas encore dans le jeu : uranium, terres rares, combustible, câble tressé, moteur linéaire, grimpeur, supraconducteur, processeur, module de station, cœur de fusion. L\'uranium et les terres rares voyagent en caissette, comme les autres minerais ; le grimpeur est celui de l\'ascenseur en petit.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les dix icônes : aucune ne doit se confondre avec une autre','le supraconducteur (câble coupé au cœur bleu) et le moteur linéaire (chariot sur son rail) : est-ce que ça te parle ?']],
   ]},
   {id:'valides',nom:'Validés',l:[// refaits avec la méthode des modèles et acceptés, du plus récent au plus ancien
     ['source','Source chaude','4 × 4','Détaillée le 26/12 et mise dans le jeu. L\'eau monte au-dessus du conduit et s\'éclaircit vers le bord ; des rides passent les rebords et descendent les trois vasques. Chaque petit cordon de pierre marque un ancien niveau de l\'eau. Le geyser jaillit toutes les neuf secondes ; les perles autour de sa bouche sont des éclaboussures séchées. Dans le jeu, seule la centrale géothermique peut se poser dessus.'],
@@ -46,6 +45,7 @@ const CATS=[
     ['fourarc','Four à arc','5 × 5','Refait le 20/12 avec la nouvelle méthode (fiche de fonctionnement, volumes validés, puis détails) : sable et charbon montent par deux galeries couvertes du hall d\'arrivée jusqu\'à la trémie sur son portique ; la cuve cerclée d\'orange reçoit trois électrodes de graphite tenues par des mâchoires de cuivre et des vérins sous la plateforme, qui montent et descendent ; le transformateur les alimente par des barres de cuivre et des câbles souples qui coulissent dans leurs gaines ; la hotte aspire les fumées vers le filtre à manches et sa cheminée ; le silicium coule par la rigole dans la lingotière, que le chariot porte sur ses rails jusque dans le hall de sortie par sa porte ; poste de l\'opérateur devant.'],
   ]},
   {id:'decor',nom:'Décor et ressources',l:[
+    ['ressources56','Ressources des paliers 5 et 6','—','Validées et mises dans le jeu le 31/12 : uranium, terres rares, combustible, câble tressé, moteur linéaire, grimpeur, supraconducteur, processeur, module de station, cœur de fusion.'],
     ['ressources','Ressources des paliers 1 et 2','—','Validées et dans le jeu : engrenage, sable siliceux, verre, circuit, aimant, batterie, avec les paquets I et II.'],
     ['ressources34','Ressources des paliers 3 et 4','—','Validées et mises dans le jeu le 31/12 : acier, poutre, silicium, semi-conducteur, plastique, résine, fibre de carbone, microcontrôleur. Chacune a la forme que sort sa machine.'],
     ['paquets','Les six paquets de recherche','—','Validés le 30/12 : la cellule lumineuse des paliers I à VI. La couleur et le nombre de bagues disent le palier.'],
@@ -135,13 +135,13 @@ const RELIEF=[];let reliefOn=true;
 function majRelief(){for(const m of RELIEF){m.normalMap=reliefOn?m.userData.rel[0]:null;m.roughnessMap=reliefOn?m.userData.rel[1]:null;m.needsUpdate=true}const b=document.getElementById('bRelief');if(b)b.classList.toggle('on',reliefOn)}
 const CACHE={},loader=new T.GLTFLoader(),texL=new T.TextureLoader();
 function charge(id){if(CACHE[id])return CACHE[id];
-  CACHE[id]=new Promise((ok,ko)=>{const tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''));tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
+  CACHE[id]=new Promise((ok,ko)=>{let vue;const image=new Promise(k=>vue=k),tx=texL.load('modeles/'+id+'.jpg'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),vue,undefined,vue);tx.flipY=false;tx.encoding=T.sRGBEncoding;tx.anisotropy=8;
     const rel=typeof MV!=='undefined'&&MV[id+'#r']?['-n','-r'].map(s=>{const t=texL.load('modeles/'+id+s+'.jpg?v='+MV[id]);t.flipY=false;t.anisotropy=4;return t}):null;
     const lire=essai=>loader.load('modeles/'+id+'.json'+(typeof MV!=='undefined'&&MV[id]?'?v='+MV[id]:''),g=>{const sc=g.scene,mats=new Map();
       // la texture cuite (couleur procédurale × occlusion) habille le corps ; les pièces animées gardent leurs couleurs
       sc.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;let corps=false;for(let p=o;p;p=p.parent)if(p.name==='Corps'||p.name==='Hangar')corps=true;
         if(corps&&o.geometry.attributes.uv){let m=mats.get(o.material);if(!m){m=o.material.clone();m.map=tx;m.color.set(0xffffff);if(rel){m.normalMap=rel[0];m.normalScale.set(1,-1);m.roughnessMap=rel[1];m.userData.rel=rel;RELIEF.push(m)}mats.set(o.material,m)}o.material=m}});
-      ok(sc)},undefined,e=>{if(essai<3)return setTimeout(()=>lire(essai+1),600*essai);console.error(id,e);delete CACHE[id];ko(e)});lire(1)});
+      if(/^[ri]-/.test(id))image.then(()=>ok(sc));else ok(sc)/* ressources : on attend leur texture, sinon leur icône (une photo) sort noire (31/12) */},undefined,e=>{if(essai<3)return setTimeout(()=>lire(essai+1),600*essai);console.error(id,e);delete CACHE[id];ko(e)});lire(1)});
   CACHE[id].then(sc=>{PRETS[id]=sc},()=>{});return CACHE[id]}
 // mémoire graphique : seuls les derniers modèles vus y restent ; three.js y remet les autres quand on y revient
 const PRETS={},VUS=[];

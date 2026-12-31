@@ -84,7 +84,7 @@ const B3DM={
     g.computeBoundingBox();return{g,mat}},
   // marchandises des tapis : les modèles « r-… » remplacent les formes écrites en code, une fois que tous les paliers ont mis les leurs (r3d.js).
   // Taille : celle de l'ancienne forme, sauf TAILLE ; posées sur la bande (leur milieu est à .12 au-dessus d'elle)
-  TAILLE:{engrenage:.48,silice:.66,verre:.46,circuit:.46,aimant:.46,batterie:.44,acier:.48,poutre:.5,silicium:.44,semi:.46,plastique:.4,resine:.38,fibre:.46,micro:.44,paquet1:.5,paquet2:.5,paquet3:.5,paquet4:.5,paquet5:.5,paquet6:.5},
+  TAILLE:{engrenage:.48,silice:.66,verre:.46,circuit:.46,aimant:.46,batterie:.44,acier:.48,poutre:.5,silicium:.44,semi:.46,plastique:.4,resine:.38,fibre:.46,micro:.44,uranium:.66,terres:.66,combustible:.46,cable:.46,lineaire:.5,grimpeur:.46,supra:.5,processeur:.46,module:.52,coeur:.48,paquet1:.5,paquet2:.5,paquet3:.5,paquet4:.5,paquet5:.5,paquet6:.5},
   marchandises(RG,RM){if(this.icones)this.icones();for(const k in RG){const f=this.fusion('r-'+k);if(!f)continue;RG[k].computeBoundingBox();const sz=RG[k].boundingBox.getSize(new THREE.Vector3());
       // caissettes de minerai plus grandes (14/12, encore agrandies le 15/12)
       RG[k]=this.norme(f.g,this.TAILLE[k]||Math.max(sz.x,sz.y,sz.z)*(['fer','cuivre','charbon','calcaire','obus'].includes(k)?1.65:1.05),'max',true);const b=RG[k].boundingBox;RG[k].translate(0,-.118-b.min.y,0);RM[k]=f.mat}},
@@ -157,7 +157,7 @@ const LUEUR={paquet1:'#ff2a1c',paquet2:'#1f7dff',paquet3:'#19d060',paquet4:'#8a3
 if(window.B3D&&B3D.ok){
   // icônes des ressources (16/12, maquette des icônes : direction A) : photos des modèles 3D, prises une fois au démarrage par un petit
   // moteur de rendu à part ; les minerais en tas, sans leur caisse (modèles « i-… »), pour qu'ils se distinguent en petit
-  {const ICO={},NO=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','beton','moteur','obus','engrenage','silice','verre','circuit','aimant','batterie','acier','poutre','silicium','semi','plastique','resine','fibre','micro','paquet1','paquet2','paquet3','paquet4','paquet5','paquet6'];let fait=false;
+  {const ICO={},NO=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','beton','moteur','obus','engrenage','silice','verre','circuit','aimant','batterie','acier','poutre','silicium','semi','plastique','resine','fibre','micro','uranium','combustible','cable','lineaire','grimpeur','terres','supra','processeur','module','coeur','paquet1','paquet2','paquet3','paquet4','paquet5','paquet6'];let fait=false;
     const prendre=()=>{if(fait||!B3D.sc)return;fait=true;let ren=null;try{const T=THREE;ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(128,128);ren.setPixelRatio(1);
       ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.setClearColor(0,0);
       for(const n of NO){const nm=B3D.sc['i-'+n]?'i-'+n:'r-'+n;if(!B3D.sc[nm])continue;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xdfefff,0x55606a,1.2));
@@ -295,13 +295,18 @@ if(window.B3D&&B3D.ok){
   /* assembleuse II (n_assembleuse de nb6.py) : deux robots prennent chacun une matière sur sa table et les empilent sur la palette, le convoyeur avance
      d'un pas, la tête de montage les assemble. Même principe que l'assembleuse I pour les formes. Un objet = [forme, teinte, métallique]. */
   const OBJ={lingot:['lingot','#a9b2ba',1],lcuivre:['lingot','#d98a4a',1],acier:['lingot','#56708c',1],silicium:['lingot','#66789a',1],plaque:['plaque','#a9b2ba',1],verre:['plaque','#9fe3ef'],
-    fil:['fil','#d98a4a',1],fibre:['rouleau','#1d2024'],cable:['fil','#8a93a0',1],supra:['fil','#7fd8f0'],beton:['bloc','#b4b4ac'],poutre:['poutre','#b5512f'],engrenage:['engrenage','#a9b2ba',1],aimant:['aimant','#a9b2ba',1],
-    circuit:['carte','#2f9a5a'],semi:['galetteS','#2c3f8f'],micro:['puce','#23877a'],processeur:['puce','#2f4a78'],charbon:['tas','#3a3e44'],calcaire:['tas','#d8d2c0'],silice:['tas','#e6d9a8'],terres:['tas','#b07ad8'],
-    resine:['bidon','#e08a1c'],moteur:['moteur','#a9b2ba',1],lineaire:['moteur','#3b6fb0'],batterie:['batterie','#e0b23a'],paquet2:['paquet2','#1f7df0'],paquet3:['paquet3','#1fa85a'],paquet4:['paquet4','#8a45e0'],paquet5:['paquet5','#f7a81c'],paquet6:['paquet6','#eef4fb']};
-  // deux formes que le modèle n'a pas (31/12) : la galette de semi-conducteur sur son cadre et le rouleau de fibre, comme sur les tapis
+    fil:['fil','#d98a4a',1],fibre:['rouleau','#1d2024'],cable:['corde','#383e47'],supra:['gradins','#e8edf0'],beton:['bloc','#b4b4ac'],poutre:['poutre','#b5512f'],engrenage:['engrenage','#a9b2ba',1],aimant:['aimant','#a9b2ba',1],
+    circuit:['carte','#2f9a5a'],semi:['galetteS','#2c3f8f'],micro:['puce','#23877a'],processeur:['capot','#1f3f8a'],charbon:['tas','#3a3e44'],calcaire:['tas','#d8d2c0'],silice:['tas','#e6d9a8'],terres:['tas','#9a62cc'],
+    resine:['bidon','#e08a1c'],moteur:['moteur','#a9b2ba',1],lineaire:['chariot','#2f6bb8'],batterie:['batterie','#e0b23a'],paquet2:['paquet2','#1f7df0'],paquet3:['paquet3','#1fa85a'],paquet4:['paquet4','#8a45e0'],paquet5:['paquet5','#f7a81c'],paquet6:['paquet6','#eef4fb']};
+  // formes que le modèle n'a pas (31/12), comme sur les tapis : galette de semi-conducteur, rouleau de fibre, câble tressé, supraconducteur, processeur, moteur linéaire
   {const T=THREE,mt=c=>({color:lin(c),name:''}),bt=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z),cy=(r,h)=>new T.CylinderGeometry(r,r,h,16),G=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)G.push([bt(.07,.006,.07,i*.085,.054,j*.085),mt((i+j)%2?'#a86ad8':'#6a7fe0')]);
     GEO.galetteS={h:.057,m:cy(.165,.02).translate(0,.041,0),a:[[bt(.36,.03,.36,0,.015,0),mt('#2b2f35')],...G]};
-    GEO.rouleau={h:.23,m:cy(.115,.3).rotateZ(Math.PI/2).translate(0,.115,0),a:[[cy(.045,.36).rotateZ(Math.PI/2).translate(0,.115,0),mt('#c9a26a')],...[-.1,0,.1].map(x=>[cy(.1165,.045).rotateZ(Math.PI/2).translate(x,.115,0),mt('#79838f')])]}}
+    GEO.rouleau={h:.23,m:cy(.115,.3).rotateZ(Math.PI/2).translate(0,.115,0),a:[[cy(.045,.36).rotateZ(Math.PI/2).translate(0,.115,0),mt('#c9a26a')],...[-.1,0,.1].map(x=>[cy(.1165,.045).rotateZ(Math.PI/2).translate(x,.115,0),mt('#79838f')])]};
+    const to=(R,r,y)=>new T.TorusGeometry(R,r,6,16).rotateX(Math.PI/2).translate(0,y,0),cx=(r,l,x,z=0,y=.105)=>cy(r,l).rotateZ(Math.PI/2).translate(x,y+(z?z[1]:0),z?z[0]:0);
+    GEO.corde={h:.21,m:to(.13,.055,.055),a:[[to(.125,.052,.152),mt('#aab5c2')],...[.5,2.6,4.7].map(q=>[bt(.15,.215,.034,.128,.1075,0).rotateY(q),mt('#e0672a')])]};
+    GEO.gradins={h:.21,m:cx(.105,.18,-.09),a:[[cx(.108,.025,-.12),mt('#2b2f35')],[cx(.085,.07,.03),mt('#2b2f35')],[cx(.068,.07,.09),mt('#c9793a')],[cx(.05,.08,.15),mt('#3cc4f5')]]};
+    GEO.capot={h:.095,m:bt(.36,.03,.36,0,.015,0),a:[[bt(.27,.055,.27,0,.0575,0),mt('#c4ccd4')],[bt(.16,.006,.16,0,.088,0),mt('#ffb020')],[bt(.11,.007,.11,0,.0905,0),mt('#2b2f35')],...[-1,1].flatMap(s=>[-.12,-.04,.04,.12].flatMap(v=>[[bt(.03,.034,.03,v,.016,s*.17),mt('#e0b050')],[bt(.03,.034,.03,s*.17,.016,v),mt('#e0b050')]]))]};
+    GEO.chariot={h:.19,m:bt(.2,.1,.24,.05,.14,0),a:[[bt(.4,.04,.2,0,.02,0),mt('#2b2f35')],...[-.14,-.07,0,.07,.14].map(x=>[bt(.05,.05,.18,x,.065,0),mt('#c9793a')])]}}
   const mat=o=>{const c=o[1],k=c+(o[2]?'m':'');return MET[k]||(MET[k]=new THREE.MeshStandardMaterial({color:lin(c),roughness:o[2]?.35:.55,metalness:o[2]?.6:.05}))};
   const bt2=B3DM.batiment.bind(B3DM),L=.95,YE=1,MAIN=.3,PAS2=.9,YT=.945,YP=.98,HAUT=1.62;
   B3DM.batiment=function(k,g,b,H){const r=bt2(k,g,b,H);if(k!=='asm'||!r)return r;
