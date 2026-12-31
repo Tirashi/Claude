@@ -1,9 +1,9 @@
 # Orbital Corp (`orbital/`) — consignes
 
 ## État
-- **Statut** : 🔨 en construction (30/12)
-- **Où on en est** : six phases jouables jusqu'au bout, tous les modèles refaits, 12 ressources en 3D ; on reste en Three.js r128.
-- **Attend ton avis** : fluidité en vue libre à remesurer sur le PC ; sons à choisir au [banc d'écoute](https://claude.ai/artifact/Udrsvdv5tzww4EaYyRtqcw) ; six premières ressources en 3D.
+- **Statut** : 🔨 en construction (31/12)
+- **Où on en est** : six phases jouables jusqu'au bout, tous les modèles refaits, 12 ressources en 3D (paquets de recherche I à VI **validés** le 30/12), un seul exemplaire des pièces fixes par type de bâtiment ; on reste en Three.js r128.
+- **Attend ton avis** : fluidité en vue libre à remesurer sur le PC (56 images/s avant l'allègement du 30/12) ; sons à choisir au [banc d'écoute](https://claude.ai/artifact/Udrsvdv5tzww4EaYyRtqcw) ; engrenage, sable siliceux, verre, circuit, aimant et batterie en 3D.
 - **Prochaine étape** : 18 ressources encore sans modèle 3D (Opus).
 - **Liens** : [cahier des charges](../specs/avant-l-hiver.md) · [artefact](https://claude.ai/artifact/Q8qTNZSBGsiPwMQC8FMp1G)
 
