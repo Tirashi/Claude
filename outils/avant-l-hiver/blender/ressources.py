@@ -1,4 +1,5 @@
-# Ressources des paliers 1 et 2 (28/12) : engrenage, paquets de recherche (I à VI), sable siliceux, verre, circuit, aimant, batterie.
+# Ressources des paliers 1 et 2 (28/12) : engrenage, paquets de recherche (I à VI), sable siliceux, verre, circuit, aimant, batterie ;
+# des paliers 3 et 4 (31/12) : acier, poutre, silicium, semi-conducteur, plastique, résine, fibre de carbone, microcontrôleur.
 # Objets d'environ 0,36 case, vus de loin et par centaines sur les tapis, et photographiés pour les icônes des menus : une silhouette et une
 # couleur propres à chacun, moins de 800 triangles, aucune transparence. Mêmes formes que dans les postes des assembleuses (nb6._formes_asm).
 import math
@@ -115,7 +116,90 @@ def r_batterie(x=0, z=0):
     for b in (-1, 1): box(.2, .014, .045, x, .274, z + b * .071, 'cuivre', .003, 'barreCu')
     for a, m in ((-.078, 'rouge'), (.078, 'noir')): cyl(.018, .035, x + a, .287, z + .071 * (1 if a > 0 else -1), m, 8, 0, 'poleB')
 
-RESS = dict(engrenage=r_engrenage, silice=r_silice, verre=r_verre, circuit=r_circuit, aimant=r_aimant, batterie=r_batterie)
+# ---- paliers 3 et 4 (31/12) : la forme que sortent les machines (brame de l'aciérie, lingotière du four à arc, bobines et pots de la raffinerie, puce du fabricateur)
+PAL.update(brameA=('#56708c', .5, .25), coupeA=('#a9b8c6', .3, .4), minium=('#b5512f', .6), siliO=('#66789a', .25, .3), siliC=('#b9cbe6', .15, .25),
+    tranW=('#2c3f8f', .15, .4), dieA=('#6a7fe0', .15, .35), dieB=('#a86ad8', .15, .35), plastB=('#f3f1e8', .45), plastJ=('#3f7fc0', .4),
+    resineA=('#e08a1c', .2), resineF=('#b8640c', .3), fibreN=('#17191c', .35, .2), fibreG=('#79838f', .3, .2), microV=('#23877a', .4, .1))
+def r_acier(x=0, z=0):
+    """deux brames empilées, coupées au chalumeau : dessus bleu sombre de calamine, tranches claires"""
+    for s in (-1, 1): box(.045, .03, .27, x + s * .11, 0, z, 'graphite', .004, 'caleA')
+    for y, dx, ry in ((.03, 0, 0), (.115, .012, .07)):
+        box(.4, .08, .22, x + dx, y, z, 'brameA', .012, 'brameR', ry=ry)
+        for s in (-1, 1): box(.008, .062, .195, x + dx + s * .2 * math.cos(ry), y + .009, z - s * .2 * math.sin(ry), 'coupeA', 0, 'coupeR', ry=ry)
+    for a in (-.09, -.05, -.01): box(.02, .003, .1, x + a + .06, .1945, z, 'blanc', 0, 'marqueR', ry=.07)      # repère de coulée peint
+def _ipn(x, y, z, L, h, w, m):
+    box(L, .022, w, x, y, z, m, 0, 'semelle'); box(L, .022, w, x, y + h - .022, z, m, 0, 'semelle'); box(L, h - .044, .024, x, y + .022, z, m, 0, 'ame')
+def r_poutre(x=0, z=0):
+    """trois poutres en I peintes au minium : deux côte à côte, une dessus ; le profil se lit par le bout"""
+    for zz, y in ((-.075, 0), (.075, 0), (0, .15)):
+        _ipn(x, y, z + zz, .46, .15, .135, 'minium')
+        for s in (-1, 1):
+            X = x + s * .2325; box(.004, .018, .131, X, y + .002, z + zz, 'coupeA', 0, 'boutP'); box(.004, .018, .131, X, y + .13, z + zz, 'coupeA', 0, 'boutP'); box(.004, .11, .02, X, y + .02, z + zz, 'coupeA', 0, 'boutP')
+def r_silicium(x=0, z=0):
+    """lingot coulé, dont le dessus s'est figé en grands cristaux miroir"""
+    enveloppe([(x + a * (.19 if y == 0 else .165), y, z + b * (.135 if y == 0 else .11)) for y in (0, .1) for a in (-1, 1) for b in (-1, 1)], 'siliO', 'lingotS', .008)
+    R = rnd(9)
+    for k, (a, b, r, h) in enumerate(((-.1, -.03, .06, .13), (-.02, .035, .07, .17), (.075, -.025, .065, .145), (.12, .05, .045, .09), (-.1, .06, .04, .09), (.02, -.065, .045, .1))):
+        n = 5; an = R.random() * 6; tx, tz = (R.random() - .5) * .07, (R.random() - .5) * .05; P = [(x + a + r * math.cos(an + i * 2 * pi / n), .085, z + b + r * math.sin(an + i * 2 * pi / n)) for i in range(n)]
+        P += [(x + a + tx + r * .55 * math.cos(an + i * 2 * pi / n), .085 + h * .62, z + b + tz + r * .55 * math.sin(an + i * 2 * pi / n)) for i in range(n)] + [(x + a + tx * 1.3, .085 + h, z + b + tz * 1.3)]
+        enveloppe(P, 'siliC' if k % 2 else 'siliO', 'cristalS')
+def r_semi(x=0, z=0):
+    """galette de silicium gravée, irisée, sur son cadre : une grille de puces, deux teintes"""
+    box(.4, .03, .4, x, 0, z, 'graphite', .012, 'cadreW'); couronne(rond(.19, 20), rond(.172, 20), x, .03, z, .022, 'coque', 'anneauW')
+    cyl(.17, .014, x, .03, z, 'tranW', 24, 0, 'galetteW'); c = .056
+    for i in range(-2, 3):
+        for j in range(-2, 3):
+            if abs(i) + abs(j) < 4: box(c - .01, .004, c - .01, x + i * c, .044, z + j * c, 'dieA' if (i + j) % 2 else 'dieB', 0, 'puceW')
+    for a in (-1, 1):
+        for b in (-1, 1): cyl(.018, .012, x + a * .168, .03, z + b * .168, 'dore', 8, 0, 'vissW')
+def r_plastique(x=0, z=0):
+    """bobine blanche debout, celle que forme la presse de la raffinerie : joues bleues ajourées, gros enroulement blanc"""
+    R = .17; y = R
+    cyl(.135, .15, x, y, z - .075, 'plastB', 16, 0, 'enroulement', 'z')
+    for zz in (-.035, .035): cyl(.141, .025, x, y, z + zz - .0125, 'plastB', 16, 0, 'spirePl', 'z')
+    for s in (-1, 1):
+        o = couronne(rond(R, 20), rond(.05, 20), 0, 0, 0, .022, 'plastJ', 'joue'); o.rotation_euler = (pi / 2, 0, 0); o.location = G(x, y, z + (s * .086 - .011)); bpy.context.view_layer.update()
+        for k in range(5): a = k * 2 * pi / 5 + pi / 2; cyl(.026, .004, x + .1 * math.cos(a), y + .1 * math.sin(a), z + (s * .099 - .002), 'plastB', 8, 0, 'ajour', 'z', lisse=False)
+    cyl(.052, .2, x, y, z - .1, 'graphite', 12, 0, 'moyeuPl', 'z', lisse=False)
+def r_resine(x=0, z=0):
+    """pot de résine ambrée à couvercle vissé et anse, celui du plateau tournant de la raffinerie"""
+    cyl(.135, .22, x, 0, z, 'resineA', 18, .012, 'potR', r2=.15)
+    for y, r in ((.012, .142), (.185, .152)): cyl(r, .02, x, y, z, 'resineF', 18, 0, 'cercleR')
+    cyl(.157, .045, x, .215, z, 'coque', 18, .008, 'couvercleR'); cyl(.06, .018, x, .258, z, 'graphite', 12, .004, 'bondeR')
+    for s in (-1, 1): box(.02, .05, .035, x + s * .16, .21, z, 'graphite', 0, 'oreilleR')
+    tube([(x - .165, .245, z), (x - .15, .32, z), (x, .355, z), (x + .15, .32, z), (x + .165, .245, z)], .011, 'graphite', 'anseR', 1)
+def r_fibre(x=0, z=0):
+    """rouleau de tissu de carbone : noir, damier du tissage sur le dessus et le pan déroulé, mandrin de carton clair"""
+    r = .125; y = r + .004; L = .34; n = 16; cyl(r, L, x - L / 2, y, z, 'fibreN', n, 0, 'rouleauF', 'x', lisse=False)
+    cyl(.05, L + .07, x - L / 2 - .035, y, z, 'carton', 12, 0, 'mandrinF', 'x')
+    for s in (-1, 1): cyl(.09, .006, x + s * (L / 2 + .003) - .003, y, z, 'fibreG', 12, 0, 'spireF', 'x')
+    box(L, .012, .15, x, 0, z + .115, 'fibreN', 0, 'panF')
+    e = L / 7
+    for i in range(7):
+        for j in range(3):
+            if (i + j) % 2: box(e, .003, .046, x + (i - 3) * e, .012, z + .075 + j * .046, 'fibreG', 0, 'tissePan')
+    bm = bmesh.new(); q = r + .0045                                              # tissage : un carreau sur deux, posé sur les pans du rouleau
+    for i in range(7):
+        for j in range(10):
+            if (i + j) % 2: continue
+            a0, a1 = [(j + d - 3) * 2 * pi / n for d in (0, 1)]; x0, x1 = x + (i - 3.5) * e, x + (i - 2.5) * e
+            f = bm.faces.new([bm.verts.new(G(X, y + q * math.cos(a), z + q * math.sin(a))) for X, a in ((x0, a0), (x0, a1), (x1, a1), (x1, a0))]); f.normal_update()
+            if f.normal.dot(G(0, math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2))) < 0: f.normal_flip()
+    _obj(bm, 'tisse', _m('fibreG'))
+def r_micro(x=0, z=0):
+    """microcontrôleur : boîtier noir enrobé, pattes dorées sur les quatre côtés, pastille turquoise et repère de la broche 1"""
+    box(.29, .07, .29, x, .03, z, 'noir', .012, 'boitierM'); box(.18, .008, .18, x, .1, z, 'microV', 0, 'pastilleM'); cyl(.014, .006, x - .115, .1, z + .115, 'blanc', 8, 0, 'repereM')
+    for k in range(3): box(.11 - k * .03, .003, .014, x - .02 - k * .015, .108, z - .04 + k * .035, 'blanc', 0, 'marquageM')
+    for s in (-1, 1):
+        for k in range(5):
+            v = (k - 2) * .052
+            for ax in (0, 1):
+                P = lambda u: (x + s * u, z + v) if ax else (x + v, z + s * u)
+                a, b = P(.162); box(.034 if ax else .026, .012, .026 if ax else .034, a, .056, b, 'dore', 0, 'patteM')
+                a, b = P(.186); box(.014 if ax else .026, .068, .026 if ax else .014, a, 0, b, 'dore', 0, 'patteM')
+
+RESS = dict(engrenage=r_engrenage, silice=r_silice, verre=r_verre, circuit=r_circuit, aimant=r_aimant, batterie=r_batterie,
+    acier=r_acier, poutre=r_poutre, silicium=r_silicium, semi=r_semi, plastique=r_plastique, resine=r_resine, fibre=r_fibre, micro=r_micro)
 _o = dict(taille=256, distance=.1)
 MODELES = {'r-' + k: (f, _o) for k, f in RESS.items()}
 MODELES['i-silice'] = (i_silice, _o)
@@ -123,4 +207,4 @@ for _n in range(1, 7): MODELES['r-paquet%d' % _n] = ((lambda n: lambda: cellule(
 def tous():
     """support des deux scènes de la vitrine : elle le remplace par un tapis en marche et ses icônes (hors du jeu)"""
     box(1, .02, 1, 0, 0, 0, 'graphite', 0, 'plateauT')
-for _n in ('ressources', 'paquets'): MODELES[_n] = (tous, dict(taille=64, distance=.1))
+for _n in ('ressources', 'ressources34', 'paquets'): MODELES[_n] = (tous, dict(taille=64, distance=.1))

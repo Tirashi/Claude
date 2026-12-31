@@ -3,8 +3,8 @@
 ## État
 - **Statut** : 🔨 en construction (31/12)
 - **Où on en est** : six phases jouables jusqu'au bout, tous les modèles refaits, 12 ressources en 3D (paquets de recherche I à VI **validés** le 30/12), un seul exemplaire des pièces fixes par type de bâtiment ; on reste en Three.js r128.
-- **Attend ton avis** : fluidité en vue libre à remesurer sur le PC (56 images/s avant l'allègement du 30/12) ; sons à choisir au [banc d'écoute](https://claude.ai/artifact/Udrsvdv5tzww4EaYyRtqcw) ; engrenage, sable siliceux, verre, circuit, aimant et batterie en 3D.
-- **Prochaine étape** : 18 ressources encore sans modèle 3D (Opus).
+- **Attend ton avis** : fluidité en vue libre à remesurer sur le PC (56 images/s avant l'allègement du 30/12) ; sons à choisir au [banc d'écoute](https://claude.ai/artifact/Udrsvdv5tzww4EaYyRtqcw) ; engrenage, sable siliceux, verre, circuit, aimant et batterie en 3D ; huit ressources des paliers 3 et 4 (acier, poutre, silicium, semi-conducteur, plastique, résine, fibre, microcontrôleur) dans la [vitrine](https://claude.ai/artifact/79o3FDvtpfoyQ7DJTJzLoo), pas encore dans le jeu.
+- **Prochaine étape** : après validation, mettre ces huit dans le jeu ; puis les dix ressources des paliers 5 et 6 (Opus).
 - **Liens** : [cahier des charges](../specs/avant-l-hiver.md) · [artefact](https://claude.ai/artifact/Q8qTNZSBGsiPwMQC8FMp1G)
 
 ## Notes

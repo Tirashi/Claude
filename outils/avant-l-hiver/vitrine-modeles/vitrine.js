@@ -3,7 +3,7 @@
 const PENTE_FOREUSE=.4;// dénivelé du tapis de la foreuse (nb6.py : A et Z)
 const CATS=[
   {id:'avalider',nom:'À vérifier',l:[// attendent l'avis de l'utilisateur : les y mettre dès l'ébauche (<id>-bloc), les passer dans « Validés » quand il dit oui. 5e champ : quoi regarder
-    ['paquets','Paquets de recherche I à VI','—','La cellule lumineuse que tu as choisie, déclinée pour les six paliers et mise dans le jeu le 29/12. La couleur et le nombre de bagues disent le palier : une bague pour le I, six pour le VI. Le VI est blanc, avec des bagues sombres.',['les couleurs des paquets III à VI, que tu n\'as pas encore vues','le rouge du I et l\'orange du V : se confondent-ils ?','la nuit, avec le bouton Jour']],
+    ['ressources34','Ressources des paliers 3 et 4','—','Les huit suivantes, faites le 31/12, pas encore dans le jeu : acier, poutre, silicium, semi-conducteur, plastique, résine, fibre de carbone, microcontrôleur. Chacune a la forme que sort sa machine : la brame de l\'aciérie, le lingot coulé du four à arc, la bobine et le pot de la raffinerie, la puce du fabricateur.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les huit icônes : aucune ne doit se confondre avec une autre','le silicium : un lingot sombre hérissé de cristaux, est-ce que ça te parle ?']],
     ['ressources','Les huit ressources','—','Mises dans le jeu le 29/12, sur les tapis et dans les menus. Chaque icône est la photo du modèle.',['chaque marchandise se reconnaît-elle sur le tapis, même de loin ?','les huit icônes : aucune ne doit se confondre avec une autre']],
   ]},
   {id:'valides',nom:'Validés',l:[// refaits avec la méthode des modèles et acceptés, du plus récent au plus ancien
@@ -47,6 +47,7 @@ const CATS=[
     ['fourarc','Four à arc','5 × 5','Refait le 20/12 avec la nouvelle méthode (fiche de fonctionnement, volumes validés, puis détails) : sable et charbon montent par deux galeries couvertes du hall d\'arrivée jusqu\'à la trémie sur son portique ; la cuve cerclée d\'orange reçoit trois électrodes de graphite tenues par des mâchoires de cuivre et des vérins sous la plateforme, qui montent et descendent ; le transformateur les alimente par des barres de cuivre et des câbles souples qui coulissent dans leurs gaines ; la hotte aspire les fumées vers le filtre à manches et sa cheminée ; le silicium coule par la rigole dans la lingotière, que le chariot porte sur ses rails jusque dans le hall de sortie par sa porte ; poste de l\'opérateur devant.'],
   ]},
   {id:'decor',nom:'Décor et ressources',l:[
+    ['paquets','Les six paquets de recherche','—','Validés le 30/12 : la cellule lumineuse des paliers I à VI. La couleur et le nombre de bagues disent le palier.'],
     ['pin','Pin','—','Grand pin aux étages d\'aiguilles irréguliers.'],
     ['pin2','Pin moyen','—','Pin plus trapu.'],
     ['sapin','Jeune sapin','—','Petit conifère dense.'],
@@ -332,7 +333,7 @@ async function montre(){const c=CATS[cat],tok=++jeton;[...$('cats').children].fo
     boites.push(new T.Box3().setFromObject(o));
     if(/^(fusionneur|separateur|fusionneur3?-bloc)$/.test(ids[i])&&!ens)ANIM.push(['noeud',o,NOEUD.prep(o,ids[i][0]==='f',()=>tok===jeton,ids[i]==='fusionneur-bloc')]);
     if(ids[i]==='source'&&!ens){const A=SOURCE_ANIM(T,[o],(p,f)=>puff(p,f?.5:.4));o.parent.add(A.g);ANIM.push(['source',o,A])}
-    if(/^(ressources|paquets)$/.test(ids[i])&&!ens)ANIM.push(['res8',o,RES8.prep(o,ids[i][0]==='p'?['paquet1','paquet2','paquet3','paquet4','paquet5','paquet6']:['engrenage','paquet1','paquet2','silice','verre','circuit','aimant','batterie'],()=>tok===jeton)]);
+    if(/^(ressources|ressources34|paquets)$/.test(ids[i])&&!ens)ANIM.push(['res8',o,RES8.prep(o,ids[i][0]==='p'?['paquet1','paquet2','paquet3','paquet4','paquet5','paquet6']:/34/.test(ids[i])?['acier','poutre','silicium','semi','plastique','resine','fibre','micro']:['engrenage','paquet1','paquet2','silice','verre','circuit','aimant','batterie'],()=>tok===jeton)]);
     if(ids[i]==='passage'&&!ens)ANIM.push(['pont',o,PONT.prep(o,()=>tok===jeton)]);
     if(ids[i]==='tapis'&&!ens)ANIM.push(['tapis',o,TAPIS.prep(o,()=>tok===jeton)]);
     if(/^drone(2?-bloc)?$/.test(ids[i])&&!ens){const V=DRO.prep(o,()=>tok===jeton);ANIM.push(['drone',o,V])}
