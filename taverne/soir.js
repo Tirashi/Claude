@@ -6,7 +6,7 @@ import { H, L0, PORTE } from './plan.js';
 import { ING, PLATS, MEUBLES, RYTHMES } from './regles.js';
 const { PI, min, max, hypot, sin, cos, atan2, abs, floor } = Math, borne = (v, a, b) => max(a, min(b, v)), r2 = x => Math.round(x * 100) / 100, num = x => Number.isFinite(+x) ? +x : 0;
 // ---------- le plan de la cuisine ----------
-export const RO = .13, HM = 3.1, OUV = [PORTE - .3, PORTE + 1.3], BAR = { x0: 3, x1: 10.2, z0: 3.3, z1: 4.26, y: .9 }, FEUX = [3.4, 5.45], ZF = .84, TONNEAU = 8.45, ETAG = { bol: 6.95, chope: 10.05 }, PLONGE = 11.7;
+export const RO = .13, HM = 3.1, HP = 2.5, HC = 2.2, OUV = [PORTE - .5, PORTE + 1.5], BAR = { x0: 3, x1: 10.2, z0: 3.3, z1: 4.26, y: .9 }, FEUX = [3.4, 5.45], ZF = .84, TONNEAU = 8.45, ETAG = { bol: 6.95, chope: 10.05 }, PLONGE = 11.7;
 export const CAISSES = { carotte: [.8, .5], viande: [1.85, .5], pate: [.5, 4], tomate: [.5, 5.05] }, FOUR = [.55, 2.45], COINS = { balai: [12.68, 2.9], plateau: [12.5, 4.4] };
 export const HT = .75, ASSISE = .47, ASSISEBAR = .62, GARDE = 40, OK = [.78, 1.0], TROP = 1.15, PARTS = 3, VAISSELLE = [[8, 6], [12, 10]], SURFACE = { table: HT, grande: HT, plan: .76, deco: .95 };
 export const SIEGESBAR = [4.2, 5.9, 7.6, 9.3].map(x => ({ x, z: 4.8, dir: PI, sx: x, sy: BAR.y, sz: 4.02, bar: true, h: ASSISEBAR }));
@@ -23,13 +23,13 @@ export function soir(J, K) {
   const son = (n, x, z, i) => dit('son', { n, x: r2(x), z: r2(z), i }), mot = (t, x, y, z, c = '') => dit('mot', { t, x: r2(x), y: r2(y), z: r2(z), c }), eclat = (k, x, y, z) => dit('eclat', { k, x: r2(x), y: r2(y), z: r2(z) }), parle = (i, t) => dit('dire', { i, t });
   // ---------- ce qui arrête les objets et les gens ----------
   let SO = null, vueSO = -1; J.solides = () => { if (SO && vueSO === J.vue) return SO; vueSO = J.vue; SO = []; const L = J.large, b = (x0, x1, y0, y1, z0, z1, id, o) => SO.push({ x0, x1, y0, y1, z0, z1, id, ...o }), P = H;
-    b(-1, 0, 0, 9, -1, P + .3); b(L, L + 1, 0, 9, -1, P + .3); b(-1, L + 1, 0, 9, -1, 0); b(-1, OUV[0], 0, 9, P, P + .3); b(OUV[1], L + 1, 0, 9, P, P + .3); b(OUV[0], OUV[1], 2.25, 9, P, P + .3);
+    b(-1, 0, 0, 9, -1, P + .3); b(L, L + 1, 0, 9, -1, P + .3); b(-1, L + 1, 0, 9, -1, 0); b(-1, OUV[0], 0, 9, P, P + .3); b(OUV[1], L + 1, 0, 9, P, P + .3); b(OUV[0], OUV[1], HP, 9, P, P + .3);
     b(BAR.x0, BAR.x1, 0, BAR.y, BAR.z0, BAR.z1, 'bar', { glisse: true });
     for (const k in CAISSES) if (J.four || (k !== 'pate' && k !== 'tomate')) { const [x, z] = CAISSES[k]; b(x - .48, x + .48, 0, .92, z - .48, z + .48, 'caisse', { quoi: k }); }
     J.pots.forEach((p, n) => { if (p.four) b(0, 1.05, 0, 1.0, FOUR[1] - .85, FOUR[1] + .85, 'marmite', { n }); else b(FEUX[n] - .9, FEUX[n] + .9, 0, .98, 0, 1.12, 'marmite', { n }); });
     b(TONNEAU - .55, TONNEAU + .55, 0, 1.25, 0, 1.2, 'tonneau'); for (const k in ETAG) b(ETAG[k] - .62, ETAG[k] + .62, 0, .95, 0, .56, 'etagere', { quoi: k }); b(PLONGE - .5, PLONGE + .5, 0, .95, .05, 1.05, 'plonge');
     for (const m of J.meubles) { if (MEUBLES[m.type].plat) continue; const [l, p] = J.taille(m), x = m.x + l / 2, z = m.z + p / 2, d = DEMI[m.type]; b(x - (d || l / 2 - .06), x + (d || l / 2 - .06), 0, HAUT[m.type] || .6, z - (d || p / 2 - .06), z + (d || p / 2 - .06), SURFACE[m.type] ? 'table' : 'meuble', { m }); }
-    for (const k in J.murs) { const [v, x, z] = J.bord(+k), e = .09, w = (a, c, y0, y1) => v ? b(x - e, x + e, y0, y1, z + a, z + c) : b(x + a, x + c, y0, y1, z - e, z + e); if (J.murs[k] === 1) w(0, 1, 0, 2.5); else { w(0, .08, 0, 2.5); w(.92, 1, 0, 2.5); w(0, 1, 2, 2.5); } }
+    for (const k in J.murs) { const [v, x, z] = J.bord(+k), e = .09, w = (a, c, y0, y1) => v ? b(x - e, x + e, y0, y1, z + a, z + c) : b(x + a, x + c, y0, y1, z - e, z + e); if (J.murs[k] === 1) w(0, 1, 0, HM); else { w(0, .1, 0, HM); w(.9, 1, 0, HM); w(0, 1, HC, HM); } }
     return SO; };
   // on les vise, on ne s'y cogne pas
   J.vises = () => Object.entries(ETAG).map(([k, x]) => ({ x0: x - .7, x1: x + .7, y0: .95, y1: k === 'chope' ? 2.4 : 1.95, z0: 0, z1: .6, id: 'etagere', quoi: k }));
@@ -126,7 +126,7 @@ export function soir(J, K) {
   };
   J.geste = (i, n, ...a) => { const j = qui(i); return J.phase === 'soir' && !!j && typeof n === 'string' && Object.hasOwn(G, n) && !!G[n](j, ...a); };
   // où se trouve un joueur : lui seul le calcule
-  J.situe = (i, m) => { const j = qui(i); if (!j || !m) return; j.x = borne(num(m.x), 0, J.large); j.z = borne(num(m.z), 0, H + 2); j.yaw = num(m.y); j.vise = borne(num(m.i), -1.5, 1.5); j.court = m.c ? 1 : 0; j.va = borne(num(m.v), 0, 6); j.chute = m.h ? 1 : 0; };
+  J.situe = (i, m) => { const j = qui(i); if (!j || !m) return; j.x = borne(num(m.x), 0, J.large); j.z = borne(num(m.z), 0, H + 2); j.yaw = num(m.y); j.vise = borne(num(m.i), -1.5, 1.5); j.court = m.c ? 1 : 0; j.va = borne(num(m.v), 0, 6); j.chute = m.h ? 1 : 0; j.saut = borne(num(m.s), 0, 1.6); };
   // on s'en va : ce qu'on tenait est rangé
   J.vide = j => { for (const o of j.mains) if (ingre(o.t)) J.stock[o.t]++; else if (J.phase === 'soir') J.manques.push([o.t, 1]); if (j.outil && J.phase === 'soir') range(j.outil); j.mains = []; j.outil = null; j.porte = 0; };
   // ---------- ouvrir, faire passer le temps, fermer ----------
@@ -164,13 +164,13 @@ export function soir(J, K) {
   const devant = n => J.pots[n].four ? [1.6, FOUR[1]] : [FEUX[n], 1.6], cote = t => t === 'pate' || t === 'tomate' ? [1.6, CAISSES[t][1]] : [CAISSES[t][0], 1.6];
   // ---------- décrire et remettre la soirée (dix fois par seconde chez l'hôte) ----------
   J.vite = () => ({ d: r2(J.t), n: r2(J.prochain || 0), a: [J.vais.chope, J.vais.bol], p: J.pots.map(p => [p.etat, p.c, p.n, r2(p.t), p.plat]), f: J.flaques.map(f => [f.id, f.x, f.z, f.k, f.r]),
-    j: J.joueurs.map(j => [j.i, r2(j.x), r2(j.z), r2(j.yaw || 0), r2(j.vise || 0), j.mains.map(code), j.outil || 0, j.porte || 0, r2(j.va || 0), j.court ? 1 : 0, j.chute > 0 ? 1 : 0]),
+    j: J.joueurs.map(j => [j.i, r2(j.x), r2(j.z), r2(j.yaw || 0), r2(j.vise || 0), j.mains.map(code), j.outil || 0, j.porte || 0, r2(j.va || 0), j.court ? 1 : 0, j.chute > 0 ? 1 : 0, r2(j.saut || 0)]),
     c: J.clients.map(c => [c.id, r2(c.x), r2(c.z), r2(c.dir), c.veut, c.etat, r2(c.pat), r2(c.y), r2(c.qui), c.lit?.id || 0, r2(c.va || 0), r2(c.fete), r2(c.tete), c.glisse > 0 ? 1 : 0, c.sonne > 0 ? 1 : 0, c.tape > 0 ? 1 : 0, c.s?.cle || 0, c.par || 0, r2(c.dur), r2(c.t || 0)]),
     o: J.obj.map(o => [o.id, ...code(o), r2(o.p.x), r2(o.p.y), r2(o.p.z), r2(o.rot), r2(o.cap), o.client || 0, o.repos ? 1 : 0, o.debout ? 1 : 0]) });
   J.lireVite = v => { J.t = num(v.d); J.prochain = num(v.n); if (v.a) J.vais = { chope: num(v.a[0]), bol: num(v.a[1]) };
     if ((v.p || []).length !== J.pots.length) J.monte(); J.pots.forEach((p, k) => { const w = v.p?.[k]; if (w) Object.assign(p, { etat: ['vide', 'cuit', 'pret', 'brule'].includes(w[0]) ? w[0] : 'vide', c: (w[1] || []).filter(ingre).slice(0, 2), n: num(w[2]), t: num(w[3]), plat: Object.hasOwn(PLATS, w[4]) ? w[4] : null }); });
     J.flaques = (v.f || []).slice(0, 20).filter(f => SALES.includes(f[3])).map(f => ({ id: num(f[0]), x: num(f[1]), z: num(f[2]), k: f[3], r: num(f[4]) }));
-    for (const [i, x, z, yaw, vise, m, ou, po, vv, co, ch] of v.j || []) { const j = qui(i); if (!j) continue; j.mains = (m || []).map(decode).filter(Boolean).slice(0, 4); j.outil = outil(ou) ? ou : null; j.porte = num(po); if (i === J.moi && !J.aPlacer) continue; Object.assign(j, { x: num(x), z: num(z), yaw: num(yaw), vise: num(vise), va: num(vv), court: !!co, chute: num(ch) }); }
+    for (const [i, x, z, yaw, vise, m, ou, po, vv, co, ch, sa] of v.j || []) { const j = qui(i); if (!j) continue; j.mains = (m || []).map(decode).filter(Boolean).slice(0, 4); j.outil = outil(ou) ? ou : null; j.porte = num(po); if (i === J.moi && !J.aPlacer) continue; Object.assign(j, { x: num(x), z: num(z), yaw: num(yaw), vise: num(vise), va: num(vv), court: !!co, chute: num(ch), saut: borne(num(sa), 0, 1.6) }); }
     if (J.aPlacer && v.j?.some(j => j[0] === J.moi)) { J.aPlacer = false; J.replace = true; }
     const P = J.places(), A = new Map(J.clients.map(c => [c.id, c])); J.clients = (v.c || []).slice(0, 40).filter(c => Object.hasOwn(PLATS, c[4]) && ETATS.includes(c[5])).map(([id, x, z, dir, veut, etat, pat, y, q, lit, vv, fete, tete, gl, so, ta, cle, par, dur, t]) => Object.assign(A.get(id) || { coups: 0, evite: 0 }, { id: num(id), x: num(x), z: num(z), dir: num(dir), veut, etat, pat: num(pat), y: num(y), qui: borne(num(q), 0, .99), lit: (lit && J.meubles.find(m => m.id === lit)) || null, va: num(vv), fete: num(fete), tete: num(tete), glisse: gl ? .5 : 0, sonne: so ? .5 : 0, tape: ta ? .3 : 0, s: P.find(s => s.cle === cle) || null, par: num(par), dur: num(dur) || 60, t: num(t) }));
     const O = new Map(J.obj.map(o => [o.id, o])); J.obj = (v.o || []).slice(0, 80).map(a => { const it = decode(a.slice(1, 5)); return it && Object.assign(O.get(a[0]) || { v: { x: 0, y: 0, z: 0 }, air: 0 }, it, { id: num(a[0]), p: { x: num(a[5]), y: num(a[6]), z: num(a[7]) }, rot: num(a[8]), cap: num(a[9]), client: num(a[10]), repos: !!a[11], debout: !!a[12] }); }).filter(Boolean); };
