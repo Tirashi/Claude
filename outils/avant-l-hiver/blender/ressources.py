@@ -1,11 +1,12 @@
 # Ressources des paliers 1 et 2 (28/12) : engrenage, paquets de recherche (I à VI), sable siliceux, verre, circuit, aimant, batterie ;
-# des paliers 3 et 4 (31/12) : acier, poutre, silicium, semi-conducteur, plastique, résine, fibre de carbone, microcontrôleur.
+# des paliers 3 et 4 (31/12) : acier, poutre, silicium, semi-conducteur, plastique, résine, fibre de carbone, microcontrôleur ;
+# des paliers 5 et 6 (31/12) : uranium, combustible, câble, moteur linéaire, grimpeur, terres rares, supraconducteur, processeur, module, cœur.
 # Objets d'environ 0,36 case, vus de loin et par centaines sur les tapis, et photographiés pour les icônes des menus : une silhouette et une
 # couleur propres à chacun, moins de 800 triangles, aucune transparence. Mêmes formes que dans les postes des assembleuses (nb6._formes_asm).
 import math
 from lib import *
 from lib import _obj, _m
-from objets import _caisse
+from objets import _caisse, _morceaux
 PAL.update(sableS=('#d3b873', .95), sableF=('#a98f52', .95),
     verreO=('#8fd8e6', .12, .1), verreT=('#4fb3c4', .15, .1), reflet=('#d8f6fb', .1), carteV=('#2f9a5a', .5), carteF=('#1f6e40', .55),
     aimantR=('#c8332a', .4, .05), celJ=('#e0b23a', .4, .1), dore=('#e0b050', .35, .3))
@@ -198,13 +199,135 @@ def r_micro(x=0, z=0):
                 a, b = P(.162); box(.034 if ax else .026, .012, .026 if ax else .034, a, .056, b, 'dore', 0, 'patteM')
                 a, b = P(.186); box(.014 if ax else .026, .068, .026 if ax else .014, a, 0, b, 'dore', 0, 'patteM')
 
+# ---- paliers 5 et 6 (31/12) : mêmes teintes que les machines (veines de la mine d'uranium et de l'extracteur, grimpeur de l'ascenseur)
+PAL.update(uraR=('#7fbf3a', .6), uraL=('#86d636', .4, 0, '#4fc01a', .3), terR=('#9a62cc', .45, .1), terC=('#d0a0f0', .2, .15), terF=('#6f4a8e', .8),
+    crayon=('#9fb04a', .3, .4), pastV=('#6fe020', .3, 0, '#4fe00a', .75), cabN=('#383e47', .5, .1), cabG=('#aab5c2', .4, .2), linB=('#2f6bb8', .4, .1),
+    gaineS=('#e8edf0', .4), glaceS=('#3cc4f5', .15, .1, '#0fa0ff', .7), sousP=('#1f3f8a', .45), capotP=('#c4ccd4', .25, .5), traitP=('#ffb020', .3, 0, '#ff9000', .8),
+    plasmaR=('#ff6a10', .3, 0, '#ff4a00', .95), panS=('#24489a', .2, .3))
+def _tasU():
+    _morceaux('uraR', 6, 12, .07, 'uraL', .05)
+def _tasT():
+    _morceaux('terF', 6, 21, .062, 'terR', .05)
+    R = rnd(4)
+    for k, (a, b, h) in enumerate(((-.05, .03, .11), (.05, -.02, .13), (.0, .07, .08), (.1, .05, .075), (-.1, -.045, .075))):
+        r = .028; an = R.random() * 6; t = (a * .5, b * .5); P = [(a + r * math.cos(an + i * pi / 2.5), .1, b + r * math.sin(an + i * pi / 2.5)) for i in range(5)]
+        enveloppe(P + [(a + t[0] * .7 + r * .8 * math.cos(an + i * pi / 2.5), .1 + h * .6, b + t[1] * .7 + r * .8 * math.sin(an + i * pi / 2.5)) for i in range(5)] + [(a + t[0], .1 + h, b + t[1])], 'terC', 'cristalT')
+def r_uranium():
+    """caissette de minerai vert, un morceau sur deux luit"""
+    _caisse(); _tasU()
+def i_uranium(): _tasU()
+def r_terres():
+    """caissette de terre violette d'où sortent des cristaux clairs"""
+    _caisse(); _tasT()
+def i_terres(): _tasT()
+def r_combustible(x=0, z=0):
+    """assemblage de combustible debout : neuf crayons entre deux embouts, deux grilles, le vert des pastilles à mi-hauteur"""
+    box(.25, .045, .25, x, 0, z, 'graphite', .008, 'embout'); box(.25, .035, .25, x, .345, z, 'graphite', .008, 'embout')
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            X, Z = x + i * .078, z + j * .078
+            if i or j: cyl(.029, .3, X, .045, Z, 'crayon', 8, 0, 'crayonC'); cyl(.0315, .11, X, .14, Z, 'pastV', 8, 0, 'pastille')
+    for y in (.095, .265):
+        for s in (-1, 1): box(.24, .03, .012, x, y, z + s * .117, 'acierC', 0, 'grille'); box(.012, .03, .222, x + s * .114, y, z, 'acierC', 0, 'grille')
+    for s in (-1, 1): box(.022, .06, .03, x + s * .08, .38, z, 'jaune', 0, 'pied')
+    box(.182, .022, .034, x, .44, z, 'jaune', 0, 'poignee')
+def _tresse(R, r, y, x, z, seg, segp):
+    """anneau de câble : six pans vrillés, un sur trois clair, qui font des brins en hélice continue (seg / 2 multiple de segp)"""
+    def V(i, j): b = (j + i / 2) * 2 * pi / segp; q = R + r * math.cos(b); a = i * 2 * pi / seg; return G(x + q * math.cos(a), y + r * math.sin(b), z + q * math.sin(a))
+    for m, q in (('cabN', 0), ('cabG', 1)):
+        bm = bmesh.new()
+        for i in range(seg):
+            for j in range(segp):
+                if (j % 3 == 0) != bool(q): continue
+                f = bm.faces.new([bm.verts.new(V(*k)) for k in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))]); f.normal_update()
+                c = (i + .5) * 2 * pi / seg; d = f.calc_center_median() - G(x + R * math.cos(c), y, z + R * math.sin(c))
+                if f.normal.dot(d) < 0: f.normal_flip()
+        _obj(bm, 'tresse', _m(m))
+def r_cable(x=0, z=0):
+    """gros câble tressé lové sur deux tours, serré par trois colliers orange"""
+    for R, y in ((.145, .066), (.14, .19)): _tresse(R, .066, y, x, z, 24, 6)
+    for k in range(3):
+        a = k * 2 * pi / 3 + .5; c, s_ = math.cos(a), math.sin(a)
+        L = [(x + rr * c, y, z + rr * s_) for rr, y in ((.217, .0), (.217, .2), (.18, .264), (.108, .264), (.071, .2), (.071, .0))]
+        for p, q in zip(L, L[1:]): poutre(p, q, .034, .012, 'orange', 'collier')
+def r_lineaire(x=0, z=0):
+    """moteur linéaire : rail à bobines de cuivre entre des dents d'acier, et le chariot bleu qui glisse dessus"""
+    box(.48, .045, .23, x, 0, z, 'graphite', .008, 'socleL')
+    for k in range(6): box(.024, .062, .2, x + (k - 2.5) * .086, .045, z, 'acierC', 0, 'dentL')
+    for k in range(5): box(.058, .054, .215, x + (k - 2) * .086, .045, z, 'cuivre', .012, 'bobineL')
+    X = x + .07
+    box(.23, .1, .27, X, .118, z, 'linB', .014, 'chariotL')
+    for s in (-1, 1): box(.21, .062, .024, X, .062, z + s * .124, 'linB', 0, 'joueL')
+    box(.13, .012, .15, X, .218, z, 'graphite', 0, 'plaqueL')
+    for a in (-1, 1):
+        for b in (-1, 1): cyl(.015, .012, X + a * .09, .218, z + b * .105, 'acierC', 6, 0, 'visL')
+    for k in (-1, 0, 1): box(.02, .006, .1, X + k * .035, .23, z, 'blanc', 0, 'marqueL')
+def _demi(x, z, y, P, a0, a1, m, nom, n=7):
+    """coque : profil (rayon, hauteur) fermé, tourné de a0 à a1"""
+    bm = bmesh.new(); L = [[bm.verts.new(G(x + r * math.cos(a0 + (a1 - a0) * i / n), y + h, z + r * math.sin(a0 + (a1 - a0) * i / n))) for r, h in P] for i in range(n + 1)]; k = len(P)
+    for i in range(n):
+        for j in range(k): bm.faces.new((L[i][j], L[i][(j + 1) % k], L[i + 1][(j + 1) % k], L[i + 1][j]))
+    bm.faces.new(L[0]); bm.faces.new(L[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return _obj(bm, nom, _m(m))
+def r_grimpeur(x=0, z=0):
+    """le grimpeur de l'ascenseur en petit : deux coques blanches, bandes jaunes, baie bleue, galets dans la fente, anneau lumineux dessous"""
+    cyl(.2, .022, x, 0, z, 'graphite', 16, 0, 'recepteur'); tore(.185, .012, x, .026, z, 'cyan', 16, 4, 'feuRec')
+    for a in (0, pi):
+        d = .3; a0, a1 = a + d, a + pi - d
+        _demi(x, z, .035, [(.09, 0), (.15, 0), (.185, .04), (.185, .26), (.15, .33), (.09, .35)], a0, a1, 'coque', 'coqueG')
+        for h in (.055, .225): _demi(x, z, .035, [(.17, h), (.192, h), (.192, h + .032), (.17, h + .032)], a0 + .04, a1 - .04, 'jaune', 'bandeG')
+        _demi(x, z, .035, [(.17, .11), (.1895, .11), (.1895, .2), (.17, .2)], a0 + .4, a1 - .4, 'lumBleu', 'baieG', 5)
+        cyl(.016, .03, x, .38, z + (.12 if a == 0 else -.12), 'orange', 8, 0, 'feuG')
+    box(.05, .33, .1, x, .022, z, 'graphite', 0, 'chassisG'); box(.036, .05, .25, x, .17, z, 'graphite', 0, 'traverseG')
+    for s in (-1, 1):
+        for y in (.1, .285): cyl(.05, .05, x + s * .1, y, z - .025, 'graphite', 10, 0, 'galetG', 'z'); cyl(.022, .06, x + s * .1, y, z - .03, 'acierC', 8, 0, 'axeG', 'z')
+def r_supra(x=0, z=0):
+    """câble supraconducteur coupé en gradins : gaine blanche, tresse de cuivre, cœur bleu glacé qui luit"""
+    y = .13
+    cyl(.125, .2, x - .23, y, z, 'gaineS', 18, .008, 'gaineC', 'x')
+    for dx in (-.2, -.075): cyl(.13, .025, x + dx, y, z, 'graphite', 18, 0, 'bagueC', 'x')
+    cyl(.098, .09, x - .03, y, z, 'graphite', 16, 0, 'isolantC', 'x'); cyl(.08, .09, x + .06, y, z, 'cuivre', 14, 0, 'cuivreC', 'x')
+    for k in range(7):
+        a = k * 2 * pi / 6; r = .046 if k < 6 else 0; cyl(.0225, .1, x + .15, y + r * math.cos(a), z + r * math.sin(a), 'glaceS', 8, 0, 'brinC', 'x')
+    cyl(.06, .02, x - .248, y, z, 'glaceS', 12, 0, 'boutC', 'x')
+    for dx in (-.1875, -.0625): box(.04, .03, .2, x + dx, 0, z, 'graphite', 0, 'calC')
+def r_processeur(x=0, z=0):
+    """processeur : substrat bleu bordé de contacts dorés, gros capot d'acier biseauté, carré de lumière ambrée"""
+    box(.4, .03, .4, x, .022, z, 'sousP', .004, 'substrat')
+    for i in range(6):
+        for s in (-1, 1): v = (i - 2.5) * .06; box(.028, .034, .03, x + v, .02, z + s * .188, 'dore', 0, 'contactP'); box(.03, .034, .028, x + s * .188, .02, z + v, 'dore', 0, 'contactP')
+    box(.3, .022, .3, x, 0, z, 'graphite', 0, 'pucesP')
+    q = lambda w, y: [(x + a * w, y, z + b * w) for a in (-1, 1) for b in (-1, 1)]
+    enveloppe(q(.15, .052) + q(.15, .085) + q(.122, .115), 'capotP', 'capot')
+    for s in (-1, 1): box(.17, .005, .018, x, .1145, z + s * .076, 'traitP', 0, 'traitC'); box(.018, .005, .134, x + s * .076, .1145, z, 'traitP', 0, 'traitC')
+    box(.07, .006, .07, x, .1145, z, 'graphite', 0, 'pastilleP'); box(.03, .036, .03, x - .172, .05, z + .15, 'noir', 0, 'condP'); box(.03, .036, .03, x + .172, .05, z - .15, 'noir', 0, 'condP')
+def r_module(x=0, z=0):
+    """module de station couché sur berceaux : cylindre blanc, anneaux d'amarrage, hublots bleus, deux panneaux solaires repliés"""
+    y = .17; r = .125
+    cyl(r, .29, x - .145, y, z, 'coque', 16, 0, 'fut', 'x')
+    for s in (-1, 1):
+        a = x + s * .145; cyl(r if s > 0 else .08, .045, a if s > 0 else a - .045, y, z, 'coqueF', 16, 0, 'cone', 'x', r2=.08 if s > 0 else r)
+        cyl(.085, .035, a + (.045 if s > 0 else -.08), y, z, 'graphite', 16, 0, 'amarrage', 'x'); cyl(.055, .006, a + (.08 if s > 0 else -.086), y, z, 'cyan', 12, 0, 'sas', 'x')
+        cyl(r + .005, .028, x + s * .118 - .014, y, z, 'orange', 16, 0, 'bandeM', 'x'); box(.035, .08, .19, x + s * .085, 0, z, 'graphite', 0, 'berceau')
+        box(.17, .012, .1, x, y + .045, z + s * .165, 'panS', 0, 'panneauM'); box(.17, .012, .1, x, y + .072, z + s * .165, 'panS', 0, 'panneauM'); box(.03, .05, .06, x, y + .04, z + s * .13, 'graphite', 0, 'charniereM')
+    for k in (-1, 0, 1):
+        for s in (-1, 1): cyl(.02, .008, x + k * .062, y + .02, z + (s * .121 - (.004 if s > 0 else .004)), 'lumBleu', 8, 0, 'hublotM', 'z')
+    box(.09, .03, .07, x, y + r - .006, z, 'graphite', 0, 'antenneM'); cyl(.008, .07, x + .02, y + r + .02, z, 'acierC', 6, 0, 'matM')
+def r_coeur(x=0, z=0):
+    """coeur de fusion : anneau de plasma orangé dans six aimants, autour d'une colonne de cuivre"""
+    y = .165; cyl(.21, .03, x, 0, z, 'graphite', 18, .006, 'socleF')
+    tore(.135, .042, x, y, z, 'plasmaR', 24, 8, 'plasmaT'); cyl(.045, .29, x, .02, z, 'cuivre', 10, 0, 'colonneF'); cyl(.062, .025, x, .3, z, 'graphite', 12, 0, 'chapeauF')
+    for k in range(6):
+        a = k * pi / 3 + .26; c, s_ = math.cos(a), math.sin(a); B = lambda w, h, rr, yy, m, d=.04: box(w, h, d, x + rr * c, yy, z + rr * s_, m, 0, 'aimantF', ry=-a)
+        B(.03, .27, .2, .03, 'capotP'); B(.15, .032, .132, .274, 'capotP', .046); B(.042, .1, .2, .115, 'linB', .048)
+
 RESS = dict(engrenage=r_engrenage, silice=r_silice, verre=r_verre, circuit=r_circuit, aimant=r_aimant, batterie=r_batterie,
-    acier=r_acier, poutre=r_poutre, silicium=r_silicium, semi=r_semi, plastique=r_plastique, resine=r_resine, fibre=r_fibre, micro=r_micro)
+    acier=r_acier, poutre=r_poutre, silicium=r_silicium, semi=r_semi, plastique=r_plastique, resine=r_resine, fibre=r_fibre, micro=r_micro,
+    uranium=r_uranium, combustible=r_combustible, cable=r_cable, lineaire=r_lineaire, grimpeur=r_grimpeur, terres=r_terres, supra=r_supra, processeur=r_processeur, module=r_module, coeur=r_coeur)
 _o = dict(taille=256, distance=.1)
 MODELES = {'r-' + k: (f, _o) for k, f in RESS.items()}
-MODELES['i-silice'] = (i_silice, _o)
+MODELES['i-silice'] = (i_silice, _o); MODELES['i-uranium'] = (i_uranium, _o); MODELES['i-terres'] = (i_terres, _o)
 for _n in range(1, 7): MODELES['r-paquet%d' % _n] = ((lambda n: lambda: cellule(n))(_n), _o)
 def tous():
     """support des deux scènes de la vitrine : elle le remplace par un tapis en marche et ses icônes (hors du jeu)"""
     box(1, .02, 1, 0, 0, 0, 'graphite', 0, 'plateauT')
-for _n in ('ressources', 'ressources34', 'paquets'): MODELES[_n] = (tous, dict(taille=64, distance=.1))
+for _n in ('ressources', 'ressources34', 'ressources56', 'paquets'): MODELES[_n] = (tous, dict(taille=64, distance=.1))
