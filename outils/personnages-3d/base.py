@@ -7,7 +7,7 @@ UAL, D, DATA = sys.argv[1:4]
 PEAU = dict(h=('c98d6b', 'd19c7c', 'b67a58'), f=('d49c7c',) * 3); IRIS = dict(h=('6f8fa0', '5f7d4c', '6a4a30'), f=('4f8a5a', '6b4a2e', '5f86a8')); COULEUR = dict(h=('6a3c20', '8a6236', '35261f'), f=('5c3423', '7e4526', '2e211d')); SOURCIL = dict(h=((.036, 70), (.028, 60), (.044, 84)), f=((.021, 54), (.023, 56), (.019, 50))); JOUE = dict(h=.30, f=0)
 def visage(s, n, piece):
     """tête complète : peau (cou et décolleté compris pour la femme), yeux, cils, sourcils"""
-    rig = Rig(UAL); h = Perso(rig, .17); t = Tete(DATA, ('k' if s == 'h' else 'f') + str(n), s == 'f'); ch_, p = '6a3c20' if s == 'h' else '5c3423', PEAU[s][n - 1]; MODELE[0] = .85 if s == 'h' else .55
+    rig = Rig(UAL); h = Perso(rig, .17); t = Tete(DATA, ('k' if s == 'h' else 'f') + str(n), s == 'f'); ch_, p = '6a3c20' if s == 'h' else '5c3423', PEAU[s][n - 1]; MODELE[0] = 1.05 if s == 'h' else .65
     if s == 'h':
         monter(h, t, p, ch_, IRIS[s][n - 1], barbe=JOUE['h']); ch = Chaine(rig, heros_ech())
     else:
@@ -27,7 +27,7 @@ def pose(s, genre, n, piece):
     if genre == 'barbe': pass
     elif s == 'f': (lambda: longue(C, h, rig, col), lambda: queue(C, h, rig, col), lambda: carre(C, h, rig, col))[n - 1]()
     else: (lambda: arriere(C, h, rig, col), lambda: court(C, h, rig, col), lambda: longue(C, h, rig, col, g=12, raie=.06, bas=(6.18, 6.30), alea=.08, p_dev=.30, nuque=.24, onde=(.02, .04), serre=.5, os='Head', recul=.25))[n - 1]()
-    fabrique_peinte(h, Chaine(rig, heros_ech(s == 'f')), f'{D}/{piece}.glb', Z=1024, tex=dict(cheveux=tx_racine(col), barbe=tx_racine(col)), BM=.85)
+    fabrique_peinte(h, Chaine(rig, heros_ech(s == 'f')), f'{D}/{piece}.glb', Z=1024, tex=dict(cheveux=tx_racine(col), barbe=tx_barbe(col)), BM=.85)
 for piece in sys.argv[4:]:
     q, x = piece.split('-'); print('---', piece)
     if q == 'tete': visage(x[0], int(x[1]), piece)

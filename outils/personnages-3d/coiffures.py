@@ -7,6 +7,10 @@ def tx_racine(coul):
         if not ph: return c, H
         v = ((x.id * .618) % 1)[:, None]; c = np.maximum(c, B * (.62 + .20 * v)); return mix(c, B * (1.05 + .35 * v) * (.8 + .4 * vn(np.stack([x.uv[:, 0] * 12, x.uv[:, 1], x.id * .37], 1)))[:, None], (.9 * ls(.30, .04, x.uv[:, 1]))[:, None]), H
     return tx
+def tx_barbe(coul):
+    """poils courts : sans pointe claire, sinon chaque lamelle fait une écaille"""
+    f = tx_racine(coul); B = srgb(coul)
+    return lambda x, c, H, ph: (mix(f(x, c, H, 1)[0], B * (.62 + .55 * ((x.id * .618) % 1))[:, None], .5), H * .5) if ph else (c, H)
 class Coiffeur:
     """surface lissée et sans oreilles sur laquelle coulent les cheveux ; r_ : seuil de la nuque (dm)"""
     def __init__(s, t, V, T):
@@ -31,12 +35,14 @@ def calotte(C, h, coul, morph=None):
 def longue(C, h, rig, coul='5c3423', g=6, raie=.24, bas=(3.7, 4.35), alea=.22, p_dev=.62, nuque=.17, onde=(.045, .085), serre=.60, couches=((190, 0, .27), (230, .035, .20), (190, .065, .12)), os=None, ng=34, rentre=0, L=None, ecrit=True, recul=.8):
     """tombe de chaque côté de la raie ; bas : hauteur des pointes (dos, devant) ; rentre : pointes ramenées vers le cou"""
     t = C.t; sol = C.sol; r = np.random.RandomState(g); L = L or Rubans(t); brins = []
-    def crane(c): return .05 + .15 * float(ls(0, .5, t.cuir(c[None])[0])) * mix(.72, 1, float(ls(0, .30, abs(c[0] - raie) + max(0, .2 - c[2]))))
-    def marge(c): return mix(nuque, crane(c), float(ls(6.2, 6.9, c[1])))   # au-dessus de la peau : le crâne, puis la nuque, puis les habits
+    def crane(c): return .05 + .15 * float(ls(0, .5, t.cuir(c[None])[0])) * mix(.50, 1, float(ls(0, .34, abs(c[0] - raie) + max(0, .2 - c[2]))))
+    def marge(c): return mix(nuque + .10 * float(ls(6.35, 6.05, c[1])), crane(c), float(ls(6.2, 6.9, c[1])))   # au-dessus de la peau : le crâne, puis la nuque, puis les habits
     for couche, (nb, ha, lg) in enumerate(couches):
         def zone(P):
             d = t.cuir(P); haut_ = np.where((P[:, 1] > 7.8) & (P[:, 2] > -.5), .22 - np.abs(P[:, 0] - raie), -1); return np.where(d > .01, 1 if couche == 0 else np.maximum(haut_, .20 - d if couche == 1 else -1), -1)
-        for p in t.tirage(zone, nb, g + couche):
+        rive = [C.sol(A(raie + s_ * .03, 8.4, z))[0] * [0, 1, 1] + A(raie + s_ * .03, 0, 0) for z in np.linspace(-.55, 1.02, 24) for s_ in (1, -1)] if couche == 2 else []   # une raie nette, posée après tout le reste
+        for p in [*t.tirage(zone, nb, g + couche), *rive]:
+            riv = any(p is x for x in rive)
             q, n = sol(p); cote = 1 if p[0] > raie else -1; devant = float(ls(.45, .75, p[2])) * (r.rand() < p_dev); dv = r.normal() * .05; pts, no = [], []; fin = mix(bas[0], bas[1], devant) + r.normal() * alea + (alea * 1.6 if couche == 2 else 0); v = np.zeros(3); H0 = ha + r.uniform(-.008, .012); q = q + n * .01
             for k in range(140):
                 c, n = sol(q); e = q - c; dist = float(np.sign(e @ n) * np.linalg.norm(e)); lib = float(ls(7.05, 6.45, q[1])); H = (marge(c) + H0) * min(1, .12 + k * .13)
@@ -51,19 +57,20 @@ def longue(C, h, rig, coul='5c3423', g=6, raie=.24, bas=(3.7, 4.35), alea=.22, p
                 if rentre: d = d + (A(0, q[1], .25) - q) * rentre * float(ls(fin + .55, fin, q[1]))
                 n_ = max(0., -(d @ n)) if dist < H + .02 else 0; d = un_(d + n * n_); v = un_(mix(d, v, .35 if k else 0)); q = q + v * .055
             if len(pts) < 14: continue
-            brins.append((*reech(pts, no, 17), couche, lg))
-    rassemble(C, L, brins, r, ng, serre, onde)
+            brins.append((*reech(pts, no, 17), 3 if riv else couche, .22 if riv else lg))
+    brins.sort(key=lambda b: b[2] == 3); rassemble(C, L, brins, r, ng, serre, onde)
     if ecrit: L.piece(h, 'cheveux', coul, os=os or os_long(rig))
     print('cheveux', len(brins), 'brins'); return L
 def rassemble(C, L, brins, r, ng, serre, onde, sol_=.13, tons=(.66, .95, 1.16), haut=(6.9, 6.0)):
     """les brins se rassemblent en mèches vers les pointes, et chaque mèche ondule d'un bloc"""
-    X = np.array([np.r_[b[0][10], b[0][16] * .5] for b in brins]); G = [0]; d = np.linalg.norm(X - X[0], axis=1)
+    Y = np.array([np.r_[b[0][10], b[0][16] * .5] for b in brins]); X = Y[:sum(b[2] < 3 for b in brins)]; G = [0]; d = np.linalg.norm(X - X[0], axis=1)
     while len(G) < ng: k = int(d.argmax()); G.append(k); d = np.minimum(d, np.linalg.norm(X - X[k], axis=1))
-    gr = cKDTree(X[G]).query(X)[1]; ph = r.uniform(0, 6.28, ng); amp = r.uniform(*onde, ng)
+    gr = cKDTree(X[G]).query(Y)[1]; ph = r.uniform(0, 6.28, ng); amp = r.uniform(*onde, ng)
     for (P, N, couche, lg), m in zip(brins, gr):
+        couche = couche % 3
         u = np.linspace(0, 1, 17); w = serre * ls(.42, 1, u); P = P + (brins[G[m]][0] - P) * (w * (1 - .25 * couche))[:, None]; b = np.cross(np.gradient(P, axis=0), N); b /= np.linalg.norm(b, axis=1)[:, None] + 1e-9; f = ls(*haut, P[:, 1]); P = P + b * (f * amp[m] * np.sin(-P[:, 1] * 4.6 + ph[m]))[:, None] + N * (f * amp[m] * .6 * np.cos(-P[:, 1] * 4.6 + ph[m]))[:, None]
         for i in range(17):
-            if P[i, 1] < haut[0]: c, n = C.sol(P[i]); h_ = sol_ + .035 * couche; e = (P[i] - c) @ n; P[i] = P[i] + n * max(0, h_ - e)
+            if P[i, 1] < haut[0]: c, n = C.sol(P[i]); h_ = sol_ + .09 * float(ls(6.35, 6.05, c[1])) + .035 * couche; e = (P[i] - c) @ n; P[i] = P[i] + n * max(0, h_ - e)
         L.pose(P, N, np.full(17, lg * r.uniform(.8, 1.2)), 0, tons[couche] * (1 + .11 * r.normal()))
 def carre(C, h, rig, coul):
     """carré à la mâchoire, avec une frange"""
@@ -124,7 +131,7 @@ def barbe(t, h, coul, genre, g=3):
     masque = (lambda P: np.minimum(np.maximum(.30 - np.abs(P[:, 0]), (P[:, 1] > ym - .02) * .05 * (np.abs(P[:, 0]) < .40)), 1) * 1.) if genre == 'bouc' else lambda P: np.ones(len(P))
     for couche, (nb, lg) in enumerate(((330, .125), (330, .095), (170, .060)) if genre != 'bouc' else ((150, .10), (170, .075), (90, .05))):
         for p in t.tirage(lambda P: np.minimum(t.poil(P) - .02, masque(P)), nb, g + couche):
-            c, n = t.sol(p); x = abs(p[0]); s_ = math.copysign(1, p[0]); mou = p[1] > ym - .01 and x < .38 and p[2] > t.bouche[2] - .30; bas = float(ls(ym + .15, me[1], p[1])); av = float(ls(.45, 1.2, p[2])); fin = float(ls(0, .12, t.poil(p[None])[0])); L0 = dict(pleine=.55, longue=1.45, bouc=.50)[genre]; lon = (.36 if mou else mix(.26, L0, bas * av)) * r.uniform(.85, 1.15) * mix(.65, 1, fin); m = 10; q = c + n * .004; P, N = [], []; v = None
+            c, n = t.sol(p); x = abs(p[0]); s_ = math.copysign(1, p[0]); mou = p[1] > ym - .01 and x < .38 and p[2] > t.bouche[2] - .30; bas = float(ls(ym + .15, me[1], p[1])); av = float(ls(.45, 1.2, p[2])); fin = float(ls(0, .12, t.poil(p[None])[0])); L0 = dict(pleine=.55, longue=1.45, bouc=.50)[genre]; lon = (.36 if mou else mix(.26, L0, bas * av)) * r.uniform(.85, 1.15) * mix(.65, 1, fin) * mix(1.35, 1, bas if not mou else 1); m = 10; q = c + n * .004; P, N = [], []; v = None
             if genre == 'longue' and bas * av > .30 and not mou:   # la masse : sort du menton vers l'avant, passe devant l'écharpe et se resserre dans l'anneau
                 e = r.uniform(-1, 1); f = r.uniform(.72, 1.08); y0 = me[1]; pr = float(ls(1.0, 1.35, p[2])); B4 = np.array([c + n * .01, c + n * .06 + A(0, -.16, .10), A(p[0] * 1.05, y0 - .20, 1.50 + .10 * e + .06 * pr), A(p[0] * .85, y0 - .62 * f, 1.79 + .13 * e), A(p[0] * .32, y0 - 1.05 * f, 1.85 + .09 * e), A(p[0] * .30, y0 - 1.42 * f, 1.85 + .07 * e)]); Q, _ = reech(B4, np.tile(A(0, 0, 1), (6, 1)), 13)
                 for _ in range(3): Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
@@ -135,6 +142,6 @@ def barbe(t, h, coul, genre, g=3):
                 elif genre == 'longue': d = mix(A(-.1 * p[0], -1, .30), A(-.4 * p[0], -1, .2), bas * av)
                 else: d = mix(A(0, -1, .40), A(-(.45 if genre == 'pleine' else 1.0) * p[0], -1, .10), bas)
                 f = 1 - .8 * bas * u; d = un_(d - n * (d @ n) * f); v = d if v is None else un_(d + v * .5); q = q + v * lon / (m - 1)
-            w = .05 * math.sin(p[0] * 14 + 1) * bas * np.linspace(0, 1, m); P = np.array(P); P[:, 0] += w; L.pose(P, N, np.full(m, lg * (.75 if mou else 1) * r.uniform(.85, 1.15) * mix(.6, 1, fin)), 0, (.74, .98, 1.18)[couche] * (1 + .12 * r.normal()))
+            w = .05 * math.sin(p[0] * 14 + 1) * bas * np.linspace(0, 1, m); P = np.array(P); P[:, 0] += w; L.pose(P, N, np.full(m, lg * (.75 if mou else mix(.55, 1, bas)) * r.uniform(.85, 1.15) * mix(.6, 1, fin)), 0, mix(1, (.74, .98, 1.18)[couche], mix(.45, 1, bas)) * (1 + .09 * r.normal()))
     L.piece(h, 'barbe', coul)
     if genre == 'longue': o = t.monde(A(0, me[1] - 1.02, 1.855)); v, T = tuyau([o + A(math.cos(a) * .0135, .0015 * math.sin(a), math.sin(a) * .0135) for a in np.linspace(0, 2 * math.pi, 19)], [(.0035, .0065)] * 19, 8, bouts=False); h.piece('anneau', v, T, 'b98d42', os='Head', tri=9999, mat='metal', bord=.5)

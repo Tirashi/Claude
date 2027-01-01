@@ -16,8 +16,8 @@ def place(rig, pos):
     r.pos = {x['name']: r.monde(i)[:3, 3] for i, x in enumerate(N)}; return r
 def heros_ech(femme=False):
     """échelle de chaque os (x, y, z, bras en croix) : petite tête, épaules larges, longues jambes, grosses mains et bottes"""
-    f = femme; E = {'Head': (.96,) * 3 if f else (.95,) * 3, 'neck_01': (1.0, 1.05, 1.0) if f else (1.16, .94, 1.12), 'spine_03': (1.02, 1.03, 1.02) if f else (1.17, 1.04, 1.10), 'spine_02': (.95, 1.04, .96) if f else (1.05, 1.03, 1.02), 'spine_01': (.92, 1.03, .94) if f else (.98, 1.0, .98), 'pelvis': (1.03, 1, 1.02) if f else (1.03, 1, 1.02)}
-    for k, a, b in (('clavicle', (1.0, 1.0, 1.0), (1.12, 1.08, 1.08)), ('upperarm', (1.0, 1.05, 1.05), (1.02, 1.22, 1.20)), ('lowerarm', (1.02, 1.08, 1.08), (1.03, 1.24, 1.22)), ('hand', (1.12,) * 3, (1.24,) * 3), ('thigh', (1.04, 1.10, 1.04), (1.12, 1.07, 1.14)), ('calf', (1.06, 1.12, 1.06), (1.18, 1.10, 1.18)), ('foot', (1.04,) * 3, (1.10,) * 3), ('ball', (1.04,) * 3, (1.10,) * 3)): E[k + '_l'] = E[k + '_r'] = a if f else b
+    f = femme; E = {'Head': (1.0,) * 3 if f else (.99,) * 3, 'neck_01': (1.0, .98, 1.0) if f else (1.18, .92, 1.14), 'spine_03': (1.03, 1.03, 1.04) if f else (1.22, 1.05, 1.14), 'spine_02': (.93, 1.04, .95) if f else (1.04, 1.03, 1.02), 'spine_01': (.89, 1.03, .92) if f else (.95, 1.0, .96), 'pelvis': (1.06, 1, 1.05) if f else (1.03, 1, 1.02)}
+    for k, a, b in (('clavicle', (1.0, 1.0, 1.0), (1.15, 1.10, 1.10)), ('upperarm', (1.0, 1.06, 1.06), (1.02, 1.27, 1.24)), ('lowerarm', (1.02, 1.12, 1.12), (1.03, 1.32, 1.30)), ('hand', (1.16,) * 3, (1.33,) * 3), ('thigh', (1.04, 1.10, 1.04), (1.12, 1.07, 1.14)), ('calf', (1.10, 1.12, 1.10), (1.24, 1.10, 1.24)), ('foot', (1.10,) * 3, (1.20,) * 3), ('ball', (1.10,) * 3, (1.20,) * 3)): E[k + '_l'] = E[k + '_r'] = a if f else b
     return E
 class Chaine:
     def __init__(s, rig, E):
@@ -136,7 +136,7 @@ def peindre(x, mat, c):
     if mat not in ('metal', 'lame', 'meche', 'peau'): c = c * g3(mix(1, .78 + .40 * ls(-.7, .8, haut), torse_ * .8 + .2))
     gr = fbm(P, (34, 10, 34), 2) - .5; te = fbm(P + 5, 7, 2) - .5; c = c * (1 + g3(te) * A(.42, .22, .02) + g3(gr) * .24)   # grandes touches chaudes et froides, coups de brosse
     om = np.clip(x.ao * 1.18, 0, 1) ** 1.25; c = c * mix(A(.26, .17, .21), A(1, 1, 1), g3(om)); us = x.bord * ls(.05, .24, x.cv + .10 * (vn(P, 60) - .5)); c = mix(c, np.clip(c * 1.75 + .035, 0, 1), g3(us)); c = c * g3(1 - .35 * ls(-.05, -.30, x.cv) * (mat != 'meche'))
-    if mat != 'peau': c = mix((c @ A(.25, .65, .10))[:, None] * A(1.04, 1, .92), c, .80)
+    if mat != 'peau': c = mix((c @ A(.25, .65, .10))[:, None] * A(1.04, 1, .92), c, .94)
     return c, H, r, m
 TO = np.array([[.36, .48, -.8], [-.8, .6, 0], [.48, .64, .6]])
 def couture(x, c, H, d, l, pas=.012, col=None, larg=.0022):

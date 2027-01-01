@@ -53,9 +53,10 @@ for a, b in zip(ys, ys[1:]):
 v, T = assemble(L); h.piece('lacet', v, T, 'd9c08a', mat='tissu', tri=9999)
 # bandes de lin sur les avant-bras
 coque('bandes', lambda V: np.minimum(ax(V) - .452, .598 - ax(V)), lambda V: .0045 + .0030 * np.abs(((ax(V) * 62 + np.arctan2(V[:, 1] - 1.3, V[:, 2] + .024) / 6.283) % 1) - .15), 'b39a6e', 1, .003, bord=.7, tri=5000)
+coque('brassard', lambda V: np.minimum(ax(V) - .476, .574 - ax(V)), lambda V: .0125 + .004 * ls(.52, .476, ax(V)), '6e3f22', 2, .004, 'cuir', galon=(.0036, 'c68a34', 'metal'), bord=.5, tri=7000)
 # ---------- jupes ----------
 NJ = 120
-def os_jupe(V): W = np.zeros((len(V), len(rig.noms))); q = .74 * ls(.93, .62, V[:, 1]); l = ls(-.12, .12, V[:, 0]); W[:, rig.ix['pelvis']] = 1 - q; W[:, rig.ix['thigh_l']] = q * l; W[:, rig.ix['thigh_r']] = q * (1 - l); return W
+def os_jupe(V): W = np.zeros((len(V), len(rig.noms))); q = mix(.72, .97, ls(-.04, .06, V[:, 2])) * ls(.95, .76, V[:, 1]); l = ls(-.10, .10, V[:, 0]); W[:, rig.ix['pelvis']] = 1 - q; W[:, rig.ix['thigh_l']] = q * l; W[:, rig.ix['thigh_r']] = q * (1 - l); return W
 def jupe(a, u, bas, e, pl, k):   # a : angle depuis l'avant, u : 0 taille .. 1 ourlet
     y = .968 - (.968 - bas) * u; s = min(1, u * 2.6); rx = mix(.142, .196, s ** .7) + .085 * max(0, u - .3) + e; rz = mix(.094, .128, s ** .7) + .075 * max(0, u - .3) + e; f = pl * u ** .8 * (math.sin(a * k) + .35 * math.sin(a * (k * .5 + 1) + 1)); return A(math.sin(a) * (rx + f), y, -.016 - .010 * s + math.cos(a) * (rz + f))
 v, T = grille(NJ, 11, lambda i, j: jupe(2 * math.pi * i / NJ, j / 10, .455 + .008 * math.sin(i * .9) + .006 * math.sin(i * 2.3), 0, .013, 15)); uvj = np.stack([np.tile(np.arange(NJ) / NJ, 11), np.repeat(np.arange(11) / 10, NJ)], 1); v2, T2 = epaissir(v, T[:, ::-1], .004); h.piece('jupon', v2, T2, 'd9c08c', os=os_jupe, tri=9999, mat='tissu', uv=np.r_[uvj, uvj], bord=.5)
@@ -65,8 +66,10 @@ v, T = grille(NS, 11, surj, False); uvs = np.stack([np.tile(np.arange(NS) / (NS 
 v, T = tuyau([v[j * NS] for j in range(11)] + [v[10 * NS + i] for i in range(1, NS)] + [v[j * NS + NS - 1] for j in range(9, -1, -1)], [(.0052, .0052)] * (NS + 20), 6, (1, 0, .3)); h.piece('ourlet', v, T, 'dcc89c', os=os_jupe, tri=9999, mat='tissu', bord=.5)
 # ---------- écharpe nouée à la taille, bourse ----------
 W_T = {'pelvis': .65, 'spine_01': .35}; L = []
-for k in range(3): L.append(tuyau([A(math.sin(a) * (.150 + .007 * math.sin(a * 3 + k * 2.1)), .962 + .017 * math.cos(a * 2.5 + k * 2.1) + .012 * math.sin(a - .4), -.012 + math.cos(a) * (.106 + .007 * math.sin(a * 3 + k * 2.1))) for a in np.linspace(0, 2 * math.pi, 49)], [(.0165, .010)] * 49, 8, bouts=False))
-v, T = assemble(L); h.piece('echarpe', v, T, PRUNE, os=W_T, tri=9999, mat='tissu')
+from ornements import plaque, gemme, grave, motif, OR
+def ceint(i, j): a = 2 * math.pi * i / 72; t = j / 11; b = .013 * math.sin(math.pi * t) + .0032 * math.sin(t * 17 + 2.2 * math.sin(a * 1.5 + .6)) ; return A(math.sin(a) * (.149 + b), .990 - .058 * t + .010 * math.sin(a - .4), -.012 + math.cos(a) * (.106 + b))
+v, T = grille(72, 12, ceint); v, T = epaissir(v, T[:, ::-1], .006); gemme(h, ceint(0, 5.5) + A(0, 0, .004), (0, 0, 1), .0165, W_T, False, '2f9a5a')
+h.piece('echarpe', v, T, PRUNE, os=W_T, tri=9999, mat='tissu')
 h.champ('noeud_e', lambda P: un(un(ell(P, (.108, .962, .078), (.026, .024, .018)), ell(P, (.133, .972, .066), (.026, .017, .014)), .008), ell(P, (.086, .948, .088), (.022, .016, .013)), .008) + .0015 * np.sin(P[:, 0] * 300 + P[:, 1] * 200), (.04, .91, .03), (.18, 1.01, .12), .003, PRUNE, os=W_T, tri=900, mat='tissu')
 for k, (x, l, z) in enumerate(((.100, .26, .098), (.128, .20, .088))): v, T = grille(7, 12, lambda i, j: A(x + (i - 3) * (.0062 + .0040 * j / 11) + .012 * math.sin(j * .5 + k), .955 - l * j / 11 - .012 * (i % 2) * (j == 11), z + .055 * (j / 11) ** .8 + .006 * math.cos(i * 2.1) + .008 * k), False); h.piece('pan', *epaissir(v, T, .003), PRUNE, os=lambda V: os_jupe(V), tri=9999, mat='tissu', bord=.6)
 h.champ('bourse', lambda P: un(ell(P, (-.176, .885, .030), (.030, .040, .034)), cap(P, (-.168, .925, .030), .013, (-.166, .940, .030), .018), .010) + .0016 * np.sin(np.arctan2(P[:, 0] + .17, P[:, 2] - .03) * 9) * ls(.88, .93, P[:, 1]), (-.23, .83, -.02), (-.12, .97, .09), .0035, CUIR, os='pelvis', tri=900, mat='cuir', bord=.6)
@@ -94,21 +97,23 @@ v, T = tuyau([pe + A(0, -.014, z) for z in (-.002, .001, .004, .0065)], [.011, .
 def tx_peau(x, c, H, phase):
     bas = ls(.878, .872, x.P[:, 1]) * (np.abs(x.P[:, 0]) < .22)
     if phase: return couture(x, c, H, np.where(bas > .5, x.P[:, 0] - .1, 1) + (x.N[:, 2] > 0) * 1, x.P[:, 1])
-    return mix(c, srgb('54392a') * (.8 + .4 * vn(x.P, 30))[:, None], bas[:, None]), H, [(bas, 'tissu')]
+    return mix(c, srgb('54392a') * (.8 + .4 * vn(x.P, 30))[:, None], bas[:, None]), H, [(bas, 'cuir')]
 def tx_jupon(x, c, H, phase):
     if phase: return couture(x, c, H, (x.uv[:, 1] - .955) * .5, x.uv[:, 0] * 1.4)
     b = ls(.42, .50, np.abs((x.uv[:, 0] * 30) % 1 - .5) + .06 * (vn(x.P, 50) - .5)); return mix(srgb('8d3038'), c, b[:, None]), H
 def tx_jupe(x, c, H, phase):
     p = ls(.0, .02, .16 - np.hypot((x.uv[:, 0] - .30) * 4.2, x.uv[:, 1] - .62) + .02 * np.sin(np.arctan2(x.uv[:, 1] - .62, (x.uv[:, 0] - .30) * 4.2) * 5))
     if phase: d = (.16 - np.hypot((x.uv[:, 0] - .30) * 4.2, x.uv[:, 1] - .62) + .02 * np.sin(np.arctan2(x.uv[:, 1] - .62, (x.uv[:, 0] - .30) * 4.2) * 5)) * .28; c, H = couture(x, c, H, d - .004, np.arctan2(x.uv[:, 1] - .62, (x.uv[:, 0] - .30) * 4.2) * .05, .010); return couture(x, c, H, (x.uv[:, 1] - .93) * .4, x.uv[:, 0] * 1.5)
+    m = motif((x.uv[:, 0] * 11) % 1 * 2 - 1, 1 - 2 * (x.uv[:, 1] - .66) / .24) * (p < .05); c = mix(c, srgb('e0b45a'), ls(.3, .7, m)[:, None])
     c = mix(c, c * A(.62, .52, .50), ls(.55, 1.0, x.uv[:, 1] + .3 * (vn(x.P, 22) - .5))[:, None]); return mix(c, srgb('8a7a3a'), p[:, None]), H
 def tx_corset(x, c, H, phase):
     a = np.abs(x.P[:, 0]); pan = ls(.004, -.004, a - .060 - .14 * np.abs(x.P[:, 1] - 1.05)) * (x.P[:, 2] > 0) * (x.P[:, 1] < 1.215)
     if phase:
         c, H = couture(x, c, H, np.where((x.P[:, 2] > 0) & (x.P[:, 1] < 1.2), a - .060 - .14 * np.abs(x.P[:, 1] - 1.05), 1), x.P[:, 1]); g = 1 - np.minimum(np.abs(((x.P[:, 0] + x.P[:, 1]) * 26) % 1 - .5), np.abs(((x.P[:, 0] - x.P[:, 1]) * 26) % 1 - .5)) * 2; k = ls(.80, .97, 1 - (1 - g)) * pan; c = c * (1 - .55 * k + .22 * pan * (1 - g) * 1.4)[:, None]; H = H - .003 * k; return couture(x, c, H, x.uv[:, 0] - .011, x.P[:, 1] + x.P[:, 0])
-    return mix(c, srgb('7b4327'), pan[:, None]), H
+    c, H = mix(c, srgb('7b4327'), pan[:, None]), H; return grave(x, c, H, 0, motif(x.P[:, 0] / .095, (x.P[:, 1] - 1.085) / .125) * (x.N[:, 2] < -.1), 'd0a04a')
+def tx_brassard(x, c, H, ph): return grave(x, c, H, ph, motif((np.abs(x.P[:, 0]) - .525) / .050, np.arctan2(x.P[:, 2] + .024, x.P[:, 1] - 1.3) / 1.1))
 def tx_chemise(x, c, H, phase): return couture(x, c, H, x.uv[:, 0] - .012, x.P[:, 0] + x.P[:, 1] + x.P[:, 2], .009, '9a4a35') if phase else (c * (1 - .22 * ls(.02, .0, x.uv[:, 0]))[:, None], H)
 def tx_bandes(x, c, H, phase):
     f = (np.abs(x.P[:, 0]) * 62 + np.arctan2(x.P[:, 1] - 1.3, x.P[:, 2] + .024) / 6.283) % 1; return (c * (.45 + .62 * ls(0, .16, f) * ls(1.02, .72, f))[:, None], H + .002 * f) if phase else (c, H)
-TEX = dict(cheveux=tx_racine(BRUN), sourcils=tx_sourcil('5a3420'), botte=BO.peint(), peau=tx_peau, jupon=tx_jupon, jupe=tx_jupe, corset=tx_corset, chemise=tx_chemise, bandes=tx_bandes)
-if __name__ == '__main__': fabrique_peinte(h, Chaine(rig, heros_ech(True)), f'{D}/' + ('corps-f' if CORPS else 'villageoise') + '.glb', Repos().noeuds(), dens=dict(peau=1.35, oeil=2.2, cils=.5, cheveux=.9, sourcils=1.5), tex=TEX)
+TEX = dict(cheveux=tx_racine(BRUN), sourcils=tx_sourcil('5a3420'), botte=BO.peint(), peau=tx_peau, jupon=tx_jupon, jupe=tx_jupe, corset=tx_corset, chemise=tx_chemise, bandes=tx_bandes, brassard=tx_brassard)
+if __name__ == '__main__': fabrique_peinte(h, Chaine(rig, heros_ech(True)), f'{D}/' + ('corps-f' if CORPS else 'villageoise') + '.glb', Repos().noeuds(), BM=.01 if CORPS else .20, dens=dict(brassard=1.4, corset=1.2, peau=1.35, oeil=2.2, cils=.5, cheveux=.9, sourcils=1.5), tex=TEX)
