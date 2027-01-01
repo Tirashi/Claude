@@ -15,9 +15,9 @@ def place(rig, pos):
         if x['name'] in pos and i in rig.par and N[rig.par[i]]['name'] in rig.pos: q = N[rig.par[i]]['name']; x['translation'] = (rig.monde(rig.par[i])[:3, :3].T @ (pos[x['name']] - pos.get(q, rig.pos[q]))).tolist()
     r.pos = {x['name']: r.monde(i)[:3, 3] for i, x in enumerate(N)}; return r
 def heros_ech(femme=False):
-    """échelle de chaque os (x, y, z, bras en croix) : petite tête, épaules larges, longues jambes, grosses mains et bottes"""
-    f = femme; E = {'Head': (1.0,) * 3 if f else (.99,) * 3, 'neck_01': (1.0, .98, 1.0) if f else (1.18, .92, 1.14), 'spine_03': (1.04, 1.03, 1.05) if f else (1.27, 1.06, 1.17), 'spine_02': (.93, 1.04, .95) if f else (1.04, 1.03, 1.02), 'spine_01': (.87, 1.03, .91) if f else (.93, 1.0, .95), 'pelvis': (1.06, 1, 1.05) if f else (1.03, 1, 1.02)}
-    for k, a, b in (('clavicle', (1.0, 1.0, 1.0), (1.15, 1.10, 1.10)), ('upperarm', (1.0, 1.06, 1.06), (1.02, 1.34, 1.30)), ('lowerarm', (1.02, 1.12, 1.12), (1.03, 1.40, 1.37)), ('hand', (1.16,) * 3, (1.38,) * 3), ('thigh', (1.04, 1.10, 1.04), (1.12, 1.07, 1.14)), ('calf', (1.10, 1.12, 1.10), (1.24, 1.10, 1.24)), ('foot', (1.10,) * 3, (1.20,) * 3), ('ball', (1.10,) * 3, (1.20,) * 3)): E[k + '_l'] = E[k + '_r'] = a if f else b
+    """échelle de chaque os (x, y, z, bras en croix) : petite tête, longues jambes, mains et bottes un peu fortes. Homme : carrure athlétique, pas plus (trop d'épaules refusé le 01/01)"""
+    f = femme; E = {'Head': (1.0,) * 3 if f else (.99,) * 3, 'neck_01': (1.0, .98, 1.0) if f else (1.08, .98, 1.06), 'spine_03': (1.04, 1.03, 1.05) if f else (1.12, 1.05, 1.08), 'spine_02': (.93, 1.04, .95) if f else (1.05, 1.03, 1.02), 'spine_01': (.87, 1.03, .91) if f else (1.0, 1.0, .99), 'pelvis': (1.06, 1, 1.05) if f else (1.05, 1, 1.04)}
+    for k, a, b in (('clavicle', (1.0, 1.0, 1.0), (1.03, 1.02, 1.03)), ('upperarm', (1.0, 1.06, 1.06), (1.02, 1.13, 1.12)), ('lowerarm', (1.02, 1.12, 1.12), (1.03, 1.20, 1.18)), ('hand', (1.16,) * 3, (1.20,) * 3), ('thigh', (1.04, 1.10, 1.04), (1.10, 1.07, 1.10)), ('calf', (1.10, 1.12, 1.10), (1.16, 1.10, 1.16)), ('foot', (1.10,) * 3, (1.15,) * 3), ('ball', (1.10,) * 3, (1.15,) * 3)): E[k + '_l'] = E[k + '_r'] = a if f else b
     return E
 class Chaine:
     def __init__(s, rig, E):

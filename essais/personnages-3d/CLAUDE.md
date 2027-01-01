@@ -25,7 +25,7 @@ Tester ce qu'on sait faire ; peut-être un **RPG à la troisième personne**, be
 - Changer `heros_ech` oblige à refaire **toutes** les pièces (têtes et coiffures comprises).
 - **Montage** : 5 parties + arme + tête + coiffure + barbe, sur un même squelette. Le fichier `corps` porte la pose des doigts (`mains.repos`, `mains.prise`), le fichier `tete` le plan qui coupe les cheveux sous le chapeau (`coiffe` ; casque = cheveux cachés).
 - **Mélanges** : tout ce qui entre dans une autre partie (pantalon dans la botte, manche dans l'épaule) doit y être plus mince ou refermé. Pas d'arme pour la femme (prise pas encore adaptée). Coiffure et barbe sont faites sur le visage 1 ; les formes `v2`, `v3` les ajustent. Barbe teintée comme les cheveux dans `base.js`. La vue Groupe prend les versions `-loin` de **toutes** les pièces (`alleger.mjs` : tenues .22, têtes .16, coiffures et barbes `.30 formes`) : les refaire à chaque changement.
-- **Proportions** : `heros_ech()` ; les mouvements restent valables, mais la hauteur du bassin se multiplie par `userData.hanche`, sinon les pieds s'enfoncent.
+- **Proportions** : `heros_ech()` ; homme athlétique, sans épaules de colosse (refusé le 01/01 : ça se voyait sous la robe du mage ; juger la carrure **sans armure**) ; les mouvements restent valables, mais la hauteur du bassin se multiplie par `userData.hanche`, sinon les pieds s'enfoncent.
 - **Tête et mains** : anatomie de MakeHuman, jamais en volumes simples (refusé). Cheveux en rubans fins (`Rubans`), jamais en grosses mèches (refusé).
 - **Tenir un objet** : manche centré sur `Prise(...).H`, pose écrite dans le modèle ; `anims.glb` n'a pas de piste de doigts. Garde à plus de 8 cm du centre de la main.
 - À animer : arc, lance, deux mains.

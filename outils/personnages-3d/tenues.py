@@ -54,12 +54,12 @@ if TENUE == 'mage':
     nappe('plastron', 30, 22, lambda a, t: G.pt('tronc', mix(1.435, 1.03, t), mix(-34, 34, a), .013), buste, NUIT, rebord=(0, 0, 0, 0), miroir=False, mat='tissu', bord=.3)
     def rev(a, t): b = 13 + 20 * math.sin(math.pi * min(1, t * .95 + .05)) ** 1.6 + 8 * (1 - t) ** 3; return G.pt('tronc', mix(1.462, 1.035, t), mix(b, b + 44 - 10 * (1 - t) ** 2, a), .019 + .006 * math.sin(math.pi * a))
     nappe('revers', 20, 26, rev, buste, TURQ, rebord=(1, 1, 1, 1), r=.0066, mat='cuir', bord=.4)
-    def pel(a, t): u = math.radians(mix(28, 332, a)); q = (math.sin(u) * mix(.084, .205, t), 1.53 - .05 * t - .16 * t * abs(math.cos(u)) ** 2, -.010 + math.cos(u) * mix(.082, .150, t)); return pose_(q, .026 + .014 * t + .004 * math.sin(a * 46) * t)
+    def pel(a, t): u = math.radians(mix(28, 332, a)); q = (math.sin(u) * mix(.084, .205 if F_ else .190, t), 1.53 - .05 * t - .16 * t * abs(math.cos(u)) ** 2, -.010 + math.cos(u) * mix(.082, .150, t)); return pose_(q, .026 + .014 * t + .004 * math.sin(a * 46) * t)
     nappe('pelerine', 90, 14, pel, lambda V: rig.poids(np.array([pose_(v, .008) for v in V])), NUIT, rebord=(1, 0, 1, 1), r=.0052, miroir=False, mat='tissu', bord=.3)
     def col(a, t): u = math.radians(mix(38, 322, a)); r = mix(.086, .116 + .012 * math.cos(u - math.pi), t ** .8); return A(math.sin(u) * r, 1.500 + .098 * t * mix(.75, 1, abs(math.sin(u / 2))) , .002 + math.cos(u) * r * .98)
     nappe('col', 44, 7, col, {'spine_03': .6, 'neck_01': .4}, VIOLET, rebord=(1, 0, 1, 1), r=.0046, miroir=False, mat='tissu', bord=.4)
-    def jup(a, t, e=0, pl=1, l=.57): u = math.radians(a); r = 1 + .52 * t ** 1.15; f = pl * (.024 * math.sin(u * 11) + .009 * math.sin(u * 5 + 1)) * t ** .8; return A(math.sin(u) * (.176 * r + f + e), .972 - l * t, -.012 + math.cos(u) * (.137 * r + .03 * t + f + e))
-    nappe('jupe_m', 110, 16, lambda a, t: jup(mix(21 + 9 * t, 339 - 9 * t, a), t, 0, 1, .57 + .012 * math.sin(a * 40)), osj, VIOLET, e=.004, rebord=(1, 0, 1, 1), r=.0048, miroir=False, mat='tissu', bord=.3)
+    def jup(a, t, e=0, pl=1, l=.74): u = math.radians(a); r = 1 + .62 * t ** 1.1; f = pl * (.024 * math.sin(u * 11) + .009 * math.sin(u * 5 + 1)) * t ** .8; return A(math.sin(u) * (.176 * r + f + e), .972 - l * t, -.012 + math.cos(u) * (.137 * r + .03 * t + f + e))
+    nappe('jupe_m', 110, 16, lambda a, t: jup(mix(21 + 9 * t, 339 - 9 * t, a), t, 0, 1, .74 + .012 * math.sin(a * 40)), osj, VIOLET, e=.004, rebord=(1, 0, 1, 1), r=.0048, miroir=False, mat='tissu', bord=.3)
     nappe('basque', 90, 7, lambda a, t: jup(mix(30, 330, a), t * .36, .012 + .006 * t, .5) + A(0, -.018 * cr(a * 9 % 1, .16) * t, 0), osj, TURQ, e=.004, rebord=(1, 0, 1, 1), r=.0042, miroir=False, mat='tissu', bord=.3)
     nappe('tablier', 16, 16, lambda a, t: jup(mix(-15, 15, a) * (1 + .15 * t), t * (.80 + .07 * cr(a, .3)), .012, .0) + A(0, 0, .010 * t), osj, NUIT, e=.004, rebord=(1, 0, 1, 1), r=.0046, miroir=False, mat='tissu', bord=.3)
     nappe('ceinture_m', 64, 7, lambda a, t: G.pt('tronc', mix(1.058, .962, t) + .010 * math.cos(math.radians(360 * a)) * -1, 360 * a, .026 + .004 * math.sin(math.pi * t)), W_, CUIR_, e=.006, rebord=(1, 1, 0, 0), r=.0040, ferme=True, miroir=False, mat='cuir', bord=.5)
@@ -74,12 +74,12 @@ if TENUE == 'mage':
         b = G.pt('tronc', .96, an, .040); ax = [b + A(0, y, 0) for y in (-.072, -.066, -.050, -.022, -.008, .012)]; v, T = tuyau(ax, [.007, .0150, .0172, .0150, .0072, .0072], 14, (0, 0, 1)); h.piece('fiole', v, T, co_, os='pelvis', tri=9999, mat='oeil', bord=.2); v, T = tuyau([b + A(0, y, 0) for y in (.008, .010, .024, .026)], [.0078, .0098, .0098, .006], 12, (0, 0, 1)); h.piece('bouchon', v, T, 'a97c46', os='pelvis', tri=9999, mat='bois'); v, T = tuyau([b + A(math.sin(q) * .0170, -.040, math.cos(q) * .0170) for q in np.linspace(0, 6.2832, 21)], [.0026] * 21, 6, bouts=False); h.piece('bouchon', v, T, CUIR_, os='pelvis', tri=9999, mat='cuir')
     PARTS['corps'] = [fini(p) for p in h.L]; h.L = []
     # bras : trois bouffants serrés par des liens, poignet brodé évasé
-    X_ = (.186, .372, .462, .552); HT = (.046, .030, .024)
+    X_ = (.186, .372, .462, .552); HT = (.040, .028, .022) if F_ else (.024, .021, .018)
     def bouf(a, t):
         k = min(2, int(t * 3)); u = t * 3 - k; x = mix(X_[k], X_[k + 1], u); q = math.sin(math.pi * u) ** .62 if 0 < u < 1 else 0; g = a * 2 * math.pi; o = A(x, 1.4405, -.066); return o + A(1, *[mix(.4, 1, min(1, u / .14) ** .6) if k == 0 else 1] * 2) * (G.pt('bras', x, 360 * a, .008 + HT[k] * q * (1 + .16 * math.sin(g * 9 + k * 2 + 3 * u) + .10 * math.sin(g * 4 + k)) - .006 * max(0, -math.sin(g)) * q) - o)   # le haut se referme vers l'os : pas de trou visible à l'épaule
     nappe('bouffant', 72, 34, bouf, None, LILAS, e=.003, rebord=(0, 0, 0, 0), ferme=True, mat='tissu', bord=.35)
     for x in X_[1:3]: nappe('lien_b', 40, 5, lambda a, t: G.pt('bras', x + .013 * (2 * t - 1), 360 * a, .0125 + .003 * math.sin(math.pi * t)), None, CUIR_, e=.004, rebord=(1, 1, 0, 0), r=.0030, ferme=True, mat='cuir')
-    nappe('poignet', 48, 12, lambda a, t: (lambda x, r, u: A(x, 1.4405 + math.sin(u) * r, -.066 + math.cos(u) * r))(mix(.540, .722 + .020 * max(0, math.sin(6.2832 * a)) ** 4, t), float(np.interp(t, [0, .2, .7, 1], [.0625, .0590, .0500, .0600])), 6.2832 * a), 'lowerarm_l', TURQ, e=.005, rebord=(1, 1, 0, 0), r=.0048, ferme=True, mat='cuir', bord=.4)
+    nappe('poignet', 48, 12, lambda a, t: (lambda x, r, u: A(x, 1.4405 + math.sin(u) * r, -.066 + math.cos(u) * r))(mix(.540, .748 + .020 * max(0, math.sin(6.2832 * a)) ** 4, t), float(np.interp(t, [0, .2, .7, 1], [.0625, .0590, .0520, .0640])), 6.2832 * a), 'lowerarm_l', TURQ, e=.005, rebord=(1, 1, 0, 0), r=.0048, ferme=True, mat='cuir', bord=.4)
     gemme(h, (.625, 1.4405 + .0575, -.066), (0, 1, 0), .0115, 'lowerarm_l'); PARTS['bras'] = [fini(p) for p in h.L] + [{**p, 'coul': '54301f'} for p in gant]; h.L = []
     # jambes : pantalon ajusté, sangles à boucle, genouillère de cuir
     pantalon('3a3048')
