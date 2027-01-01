@@ -53,9 +53,10 @@ const ILE_T=window.ILE?(()=>{
   const bosquets=(x,y,dens=.6,f=.09)=>fbmP(x*f,y*f,3)>dens&&hashP(Math.floor(x/3),Math.floor(y/3))>.08;
   const foret=(x,y)=>eIlot(x,y)<-.2?bosquets(x,y,.5,.15):bois(x,y,[[70,170,26],[460,120,22],[300,250,14]])||bosquets(x,y,.66)&&Math.hypot(x-DEPART[0],y-DEPART[1])>16;
   // les gisements : ceux du jeu (fer, charbon, cuivre, calcaire) et ceux des paliers suivants, dessinés au sol mais pas encore exploitables
+  // 01/01 : les trois nappes de pétrole sont sur terre (deux étaient en mer, la troisième à cheval sur la plage et le bord de la carte)
   const DEP=[['fer',205,214,7],['charbon',178,240,6],['calcaire',236,248,5],['fer',300,170,8],['charbon',335,205,7],['cuivre',255,150,7],['calcaire',120,262,7],
     ['cuivre',430,180,9],['calcaire',452,214,5],['fer',470,236,9],['charbon',410,262,8],['charbon',95,120,8],['silice',40,215,10],['silice',92,268,8],['cuivre',350,118,8],
-    ['uranium',150,72,3.5],['uranium',386,70,3.5],['cuivre',90,205,8],['fer',150,140,9],['terres',700,262,8],['petrole',520,290,14],['petrole',300,318,13],['petrole',30,280,12]];
+    ['uranium',150,72,3.5],['uranium',386,70,3.5],['cuivre',90,205,8],['fer',150,140,9],['terres',700,262,8],['petrole',514,227,14],['petrole',302,290,13],['petrole',23,176,12]];
   const JEU=['fer','charbon','cuivre','calcaire','silice'];// Orbital Corp, lot 2 : le sable siliceux (palier 2) s'exploite
   const depots=DEP.filter(d=>JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*1.7]);
   const FUT=DEP.filter(d=>!JEU.includes(d[0])).map(([t,x,y,r])=>[t,x,y,r*(t==='petrole'?1.2:1.7)]);

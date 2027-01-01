@@ -88,7 +88,7 @@ function R3D(){
       const n=vn(xo*.12,zo*.12)*.55+vn(xo*.5,zo*.5)*.3+vn(x*2.2,z*2.2)*.15,sp=hash(px,py);let col;
       const inG=x>=0&&z>=0&&x<W&&z<H,c=inG?S.g[(z|0)*W+(x|0)]:null;
       const fu=IL&&IL.futAt(x,z);
-      if(h<SEA){col=mix([150,146,116],[16,48,58],clamp((SEA-h)/4/ECH));if(fu&&fu[0]==='petrole'&&fu[1]<1){col=mix(col,[14,16,20],clamp((1-fu[1])/2.5)*.85);if(vn(x*.9,z*.9)>.7)col=mix(col,[90,70,110],.35)}}
+      if(h<SEA){col=mix([150,146,116],[16,48,58],clamp((SEA-h)/4/ECH));}
       else if(gr>.55||ho>.5){col=mix([124,106,84],[178,156,122],n);const f=(ho*1.7)%1;if(f<.16)col=mix(col,[88,74,60],.5);if(gr<.3&&ho>.6)col=mix(col,[98,120,60],.75)}
       else if(PORT(x)&&z>QZ-2.2*ECH){col=mix([150,148,140],[176,174,166],n);if(((x-QX0)%4)<.08||((z-QZ)%2+2)%2<.06)col=mix(col,[90,90,90],.5)}
       else if(landD(x,z)<5.6*ECH){col=mix([150,142,124],[192,180,150],n)}
@@ -97,8 +97,10 @@ function R3D(){
         for(const[t,a,b]of[['fer',[132,90,66],[156,114,84]],['charbon',[60,58,56],[88,84,78]],['cuivre',[124,100,72],[160,128,88]],['calcaire',[178,174,160],[214,210,194]],['silice',[214,198,150],[238,226,186]]]){const bd=blobD(t,x-.5,z-.5)/ECH;if(bd<.6){const k=clamp((.6-bd)/1.2);let oc=mix(a,b,n);if(t==='cuivre'&&vn(x*1.3,z*1.3)>.62)oc=mix(oc,[70,160,130],.6);if(t==='fer'&&sp<.2)oc=mix(oc,[96,58,40],.35);col=mix(col,oc,k*.8)}}
         if(c&&c.t==='col')col=mix(col,[150,140,120],.6);
       }
-      if(h>=SEA&&fu&&fu[0]!=='petrole'&&fu[1]<.6){const k=clamp((.6-fu[1])/1.2),P={silice:[[214,198,150],[238,226,186]],uranium:[[92,104,70],[124,140,84]],terres:[[118,84,130],[156,112,170]]}[fu[0]];let oc=mix(P[0],P[1],n);
-          if(fu[0]==='uranium'&&sp<.12)oc=mix(oc,[150,240,90],.7);if(fu[0]==='terres'&&sp>.85)oc=mix(oc,[230,170,255],.6);col=mix(col,oc,k*.85)}
+      if(h>=SEA&&fu&&fu[1]<.6){const k=clamp((.6-fu[1])/1.2),P={silice:[[214,198,150],[238,226,186]],uranium:[[92,104,70],[124,140,84]],terres:[[118,84,130],[156,112,170]],petrole:[[74,60,46],[104,88,66]]}[fu[0]];let oc=mix(P[0],P[1],n);
+          if(fu[0]==='uranium'&&sp<.12)oc=mix(oc,[150,240,90],.7);if(fu[0]==='terres'&&sp>.85)oc=mix(oc,[230,170,255],.6);
+          // nappe de pétrole : terre imbibée, flaques noires au bord irisé
+          if(fu[0]==='petrole'){const f=clamp((IL.fbmP(x*.2+5,z*.2,3)-.41)/.1);oc=mix(oc,[88,80,112],.5*clamp(f*3));oc=mix(oc,[17,18,22],clamp(f*1.5-.35))}col=mix(col,oc,k*.85)}
       if(sp<.07)col=mix(col,[0,0,0],.12);else if(sp>.95)col=mix(col,[255,255,220],.06);
       const k=((py-R[1])*im.width+(px-R[0]))*4;Dd[k]=col[0];Dd[k+1]=col[1];Dd[k+2]=col[2];Dd[k+3]=255}
     g.putImageData(im,R[0],R[1]);if(!r)baseImg=im;else terrTex.needsUpdate=true}

@@ -728,7 +728,7 @@ Fichier `m8/recherche.js` (chargé après `chasse.js`, ou `gisements.js` pour la
 Fichier `m8/drones.js` (chargé après `deblocage.js`, avant `ui.js`), modèles Blender `hangar2` et `tourlog` (`blender/semifutur.py`).
 - **Drones au repos** : un drone de construction posé depuis 8 à 22 s décolle et tourne au-dessus de son hangar (rayon 5 à 9 cases, 8,5 à 11,5 de haut, 18 à 40 s), avec une traînée bleue, puis revient se poser ; dès qu'un plan l'attend, il part de là où il est. Pas de ronde pendant une attaque. Un léger bourdonnement suit le nombre de drones en vol près de la caméra.
 - **Hangar II** (recherche « Hangar II », 40 P-I, après les drones rapides) : bouton dans la fiche d'un hangar (béton 20, lingots 20, plaques 8), amélioration sur place (`b.niv = 2`, même bâtiment, mêmes trappes) : plus haut, second bandeau, quatre aires sur le toit, deux baies éclairées sur les flancs avec un balcon où se pose un drone ; **6 drones**. Le modèle est refait quand le niveau change (`r3d.js`).
-- **Tours logistiques** (recherche « Tours logistiques », 30 P-I, après le cuivre ; touche Y, catégorie Logistique ; 5 × 5, béton 12, lingots 10, plaques 6, 3 kW) : une ressource par tour, en **offre** (trois entrées : arrière et côtés ; garde jusqu'à 200) ou en **demande** (sortie devant). Chaque tour a 2 vaisseaux (le drone, avec une caisse de la couleur de la ressource et une traînée orange) ; ceux d'une tour en demande alimentée vont chercher 20 par voyage dans la tour en offre la mieux garnie, partout sur l'île, à 17 cases / s. Changer de mode ou de ressource rend le contenu au stock des hangars ; démolir aussi. Icône de la ressource au-dessus de la tour (cadre vert : offre, orange : demande).
+- **Tours logistiques** (recherche « Tours logistiques », 30 P-I, après le cuivre ; touche Y, catégorie Logistique ; 5 × 5, béton 12, lingots 10, plaques 6, 3 kW) : une ressource par tour, en **offre** (trois entrées : arrière et côtés ; garde jusqu'à 200) ou en **demande** (sortie devant). Chaque tour a 2 vaisseaux (le drone, avec une caisse de la couleur de la ressource et une traînée orange) ; ceux d'une tour en demande alimentée vont chercher 30 par voyage dans la tour en offre la mieux garnie, partout sur l'île, à 17 cases / s. Changer de mode ou de ressource rend le contenu au stock des hangars ; démolir aussi. Icône de la ressource au-dessus de la tour (cadre vert : offre, orange : demande).
 - Sauvegarde : niveau des hangars, mode des tours (ressource et contenu déjà gardés). Le texte du site de lancement (tutoriel) propose les tours.
 - Pas encore : vaisseaux visés par les pillards (DCA le long des routes), tour longue portée vers l'île du large, plusieurs ressources par tour.
 - **Règle des modèles (17/12, utilisateur)** : même avec l'aspect un peu futuriste, le joueur doit **comprendre ce qu'est un bâtiment et à quoi il sert** ; chaque tuyau relie deux choses visibles, pas de pièce mystérieuse ; simplifier plutôt que surcharger. L'utilisateur peut fournir dessins ou images de référence.
@@ -850,3 +850,18 @@ Plus de charbon ni de bois pour le courant ; le **pétrole** ne sert qu'aux mat�
 - **Comparaison explicite** avec l'image de Nano Banana : lister **au moins trois défauts précis** avant de passer à la suite (si je n'en trouve pas trois, je n'ai pas assez regardé).
 - Plus tard, pour d'autres jeux : l'image vers 3D (Rodin, Tripo, Hunyuan3D) pour les formes organiques (personnages, créatures), le script Python restant pour les machines.
 
+## Pétrole, vaisseaux, équilibrage (01/01)
+- **Nappes de pétrole sur terre** (demande de l'utilisateur) : (514, 227) près de l'ascenseur, (302, 290) au sud, (23, 176) à l'ouest. Deux étaient en mer ; la troisième, à cheval sur la plage et le bord de la carte, ne se voyait pas (le pétrole n'était dessiné que sous l'eau). Dessin au sol : terre brune, flaques noires.
+- **Vol des vaisseaux de la tour logistique** (`VOL` et `TL` dans `drones.js`) : il volait à vitesse constante et parcourait les 2,6 cases de l'accostage en 0,15 s. Il accélère, freine, descend, se présente 0,3 case sous la pince, glisse (1,3 s) puis monte s'accrocher (0,6 s) ; l'inverse au départ. Il s'incline dans les virages et au freinage. Pour garder le débit : 24 cases/s (17 avant) et 30 pièces par voyage (20 avant), soit 176 / min à 54 cases (210 avant) et 109 / min à 200 cases (83 avant).
+- **Équilibrage : à reprendre de l'essai Usine 3D** (idée de l'utilisateur, pas encore décidé). Ses chiffres viennent de vraies parties ([`usine-3d.md`](usine-3d.md)). À comparer :
+
+| | Orbital Corp | Usine 3D |
+|---|---|---|
+| Plaque | 3 lingots → 2, 10 / min | 1 lingot → 1, 15 / min |
+| Engrenage | 2 lingots → 1, 15 / min | 1 lingot → 1, 15 / min |
+| Béton | 2 calcaires → 1, 15 / min | 1 calcaire → 1, 15 / min |
+| Paquet I | 2 engrenages, 10 / min | 1 engrenage, 15 / min |
+| Circuit | 1 plaque + 3 fils, 10 / min | les mêmes, 15 / min |
+| Aimant | 1 lingot + 2 fils, 10 / min | les mêmes, 15 / min |
+| Paquet II | 1 circuit + 1 aimant, 10 / min | les mêmes, 15 / min |
+| Moteur | 2 engrenages + 1 aimant, 5 / min | les mêmes, 7,5 / min |

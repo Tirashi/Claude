@@ -6,13 +6,14 @@
       6 drones (trois aires sur la terrasse, trois sur le toit arrière). Modèle Blender `hangar2`.
    3. Tours logistiques (recherche « Tours logistiques », 5 × 5) : chaque tour traite UNE ressource, en offre (elle reçoit
       par ses trois entrées et garde jusqu'à 200) ou en demande (elle ressort par sa trappe avant). Les tours en demande
-      envoient leurs 2 vaisseaux chercher la ressource dans les tours en offre, n'importe où sur l'île, 20 par voyage.
+      envoient leurs 2 vaisseaux chercher la ressource dans les tours en offre, n'importe où sur l'île, 30 par voyage.
       Modèle Blender `tourlog`.
    Chargé après deblocage.js, avant ui.js.
    ====================================================================== */
 const RONDE={v:5,att:[8,22],duree:[18,40],r:[5,9],alt:[8.5,11.5]};
 const H2={cost:{beton:20,lingot:20,plaque:8},n:6};
-const TL={cap:200,lot:20,n:2,v:17,alt:13,kw:3,charge:.8};
+const TL={cap:200,lot:30,n:2,v:24,alt:13,kw:3,charge:.8};
+const VOL={acc:14,frein:10,glisse:1.3,monte:.6,sous:.3};// vaisseaux : élan, freinage (cases/s²), durées du glissement et de l'accrochage, hauteur d'approche sous la pince
 const TLRES=['bois','fer','cuivre','charbon','calcaire','lingot','lcuivre','plaque','fil','moteur','beton','obus','paquet1','paquet2'];
 const alea=([a,b])=>a+Math.random()*(b-a);
 if(window.FUSEE){
@@ -27,7 +28,7 @@ if(window.FUSEE){
 
   // ---- la tour logistique ----
   K.tour={nom:'Tour logistique',court:'Tour logistique',w:5,h:5,cost:{beton:12,lingot:10,plaque:6},kw:TL.kw,tech:'tours',in:[[1,2],[2,2],[3,2]],out:[[0,2]],
-    desc:'Une ressource au choix (dans sa fiche). En offre, elle reçoit par ses trois entrées et garde jusqu\'à 200 ; en demande, ses 2 vaisseaux vont la chercher dans les tours en offre, n\'importe où sur l\'île (20 par voyage), et elle la ressort par sa trappe avant.'};
+    desc:'Une ressource au choix (dans sa fiche). En offre, elle reçoit par ses trois entrées et garde jusqu\'à 200 ; en demande, ses 2 vaisseaux vont la chercher dans les tours en offre, n\'importe où sur l\'île (30 par voyage), et elle la ressort par sa trappe avant.'};
   TOOLS.splice(TOOLS.findIndex(t=>t.k==='rm'),0,{k:'tour',key:'Y'});
   {const c=CATS.find(c=>c.id==='log');if(c&&!c.ks.includes('tour'))c.ks.splice(c.ks.indexOf('depot'),0,'tour')}
   ICON.tour='<path d="M12 21V9M8 21h8M9 9h6l-1-4h-4z"/><path d="M5 6c2-2 4-3 7-3s5 1 7 3"/><circle cx="12" cy="3" r=".6"/>';LBL.tour='TOUR LOGISTIQUE';
@@ -54,9 +55,10 @@ if(window.FUSEE){
         const d=Math.hypot(v.x-c.x,v.z-c.y);if(d<D){D=d;w={v,c:ch?1:0}}}
       let th=0,to=e.h>.01?1:0;
       if(w){if(e.c!==w.c&&e.h<=.01&&e.o<=.01){e.c=w.c;e.r=w.v.r}
-        if(e.c===w.c&&(w.c||e.o>0||e.h<=.01)){to=1;if(e.o>=.99)th=w.c?(w.v.st==='charge'?EH:EH-EB):EH-.12}}
-      e.o+=Math.max(-dt/.3,Math.min(dt/.3,to-e.o));e.h+=Math.max(-dt*3.6,Math.min(dt*3.6,th-e.h))}}
-  const appr=p=>({x:p.x+p.ox*DKA,y:p.y,z:p.z+p.oz*DKA});
+        if(e.c===w.c&&(w.c||e.o>0||e.h<=.01)){to=1;if(e.o>=.99)th=w.c?(w.v.st==='charge'?EH:EH-EB):w.v.st==='depose'?EH-.12:EH-EB-.15}}// à vide, la fourche attend plus bas que le conteneur qui arrive
+      e.o+=Math.max(-dt/.3,Math.min(dt/.3,to-e.o));const ve=dt*Math.min(3.2,.3+5*Math.abs(th-e.h));e.h+=Math.max(-ve,Math.min(ve,th-e.h))}}
+  const appr=p=>({x:p.x+p.ox*DKA,y:p.y-VOL.sous,z:p.z+p.oz*DKA});
+  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*t*(t*(6*t-15)+10)};
   const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
   function tourStep(dt){if(!S.tv)S.tv=[];for(const b of S.b)if(b.k==='tour')elevStep(b,dt);
     for(const b of S.b){if(b.k!=='tour')continue;tInit(b);
@@ -64,19 +66,30 @@ if(window.FUSEE){
       if(b.mode==='demande'&&b.res&&b.n>0&&push(b,b.res))b.n--;
       b.work=b.mode==='demande'?vols(b).some(v=>v.st!=='dock'):b.n>0}
     for(const v of S.tv){const h=parId(v.h);if(!h)continue;const hp=tPad(h,v.pad);if(v.st==='retour'){if(v.app!==h.id)v.app=0;if(v.vise!==h.id)v.vise=0;if(v.att!==h.id)v.att=0}
-      const voler=(p,arr,yf)=>{const dx=p.x-v.x,dz=p.z-v.z,L=Math.hypot(dx,dz),s=TL.v*dt;v.y+=((L<3?p.y:Math.max(TL.alt,p.y))-v.y)*Math.min(1,dt*(L<3?3:1.6));
-        const ya=yf!==undefined?yf:L>.3?Math.atan2(dz,dx):v.yaw;v.yaw+=wrapA(ya-v.yaw)*Math.min(1,dt*5);
-        if(L<=s){v.x=p.x;v.z=p.z;if(Math.abs(v.y-p.y)<.15){v.y=p.y;arr()}}else{const k=Math.min(1,(v.y-p.y)/2+.35);v.x+=dx/L*s*k;v.z+=dz/L*s*k}};
+      // vol (01/01) : le vaisseau prend et perd son élan, tourne et change d'altitude en douceur ; v.s vitesse, v.w rotation, v.vy montée, v.pi assiette
+      const voler=(p,arr,yf)=>{const dx=p.x-v.x,dz=p.z-v.z,L=Math.hypot(dx,dz),pres=L<7&&yf!==undefined,ya=pres?yf:L>.3?Math.atan2(dz,dx):v.yaw,ey=wrapA(ya-v.yaw),s0=v.s||0;
+        v.w=(v.w||0)+(ey*9-(v.w||0)*6)*dt;v.yaw+=v.w*dt;
+        // l'altitude : croisière au loin, descente sur les 16 dernières cases
+        const q=ease((L-1.5)/15),yt=p.y+(Math.max(TL.alt,p.y)-p.y)*q,dy=yt-v.y;v.vy=(v.vy||0)+Math.max(-14,Math.min(14,dy*9-(v.vy||0)*6))*dt;v.y+=v.vy*dt;
+        // l'allure : freiner à temps, attendre d'être tourné et d'avoir pris un peu de hauteur avant de s'élancer
+        let vt=Math.min(TL.v,Math.sqrt(2*VOL.frein*L)+.12);if(L>7)vt*=(.12+.88*Math.max(0,Math.cos(ey))**2)*Math.min(1,.3+Math.max(0,v.y-p.y)/4);
+        v.s=s0+Math.max(-VOL.frein*1.4*dt,Math.min(VOL.acc*dt,vt-s0));const d=Math.min(L,v.s*dt);if(L>1e-4){v.x+=dx/L*d;v.z+=dz/L*d}
+        v.pi=(v.pi||0)+((pres?0:-.05*v.s/TL.v)-.011*(v.s-s0)/Math.max(dt,1e-3)-(v.pi||0))*Math.min(1,dt*3.5);
+        if(L<.06&&Math.abs(v.y-p.y)<.05&&(yf===undefined||Math.abs(wrapA(yf-v.yaw))<.04))arr()};
+      // manœuvre au bras, chronométrée : de D (où il est) à p ; en arrivant il glisse un peu sous la pince puis monte s'y accrocher, en partant l'inverse
+      const manoeuvre=(p,yaw,entre)=>{const m=v.man||(v.man={t:0,x:v.x,y:v.y,z:v.z,a:v.yaw});m.t+=dt;const u=ease((m.t-(entre?0:VOL.monte*.7))/VOL.glisse),h=ease((m.t-(entre?VOL.glisse*.92:0))/VOL.monte);
+        v.x=m.x+(p.x-m.x)*u;v.z=m.z+(p.z-m.z)*u;v.y=m.y+(p.y-m.y)*h;v.yaw=m.a+wrapA(yaw-m.a)*ease(m.t/.5);v.s=v.w=v.vy=0;v.pi=(v.pi||0)*(1-Math.min(1,dt*3.5));
+        if(m.t<VOL.glisse*(entre?.92:1)+VOL.monte*(entre?1:.7))return false;v.man=null;return true};
       // s'amarrer : descendre à l'écart du bras, puis glisser de côté jusqu'à la pince ; repartir : glisser d'abord vers l'extérieur
       // si le bras est pris (deux tours qui se servent au même endroit), attendre plus haut, à l'écart
       const amarrer=(b,arr)=>{if(v.app!==b.id){if(b.id!==v.h&&v.vise!==b.id&&occupe(b,quai(v,b),v)&&!occupe(b,1-quai(v,b),v))v.pq=1-quai(v,b);
           const i=quai(v,b),p=tPad(b,i),a=appr(p);
           if(v.vise!==b.id){const pris=occupe(b,i,v);if(!pris&&Math.hypot(a.x-v.x,a.z-v.z)<10)v.vise=b.id;v.att=pris?b.id:0;
-            if(pris){const k=1+2.4*S.tv.filter(w=>w!==v&&w.att===b.id&&quai(w,b)===i&&w.id<v.id).length;return voler({x:a.x+p.ox*k,y:TPY+3.4,z:a.z+p.oz*k},()=>{})}}
-          return voler(a,()=>{v.app=b.id;v.vise=0})}
-        const p=tPad(b,quai(v,b));voler(p,()=>{v.app=0;v.yaw=p.yaw;arr()},p.yaw)};
-      const partir=b=>{const p=tPad(b,quai(v,b));v.sort=appr(p);v.sortY=p.yaw;v.app=v.vise=v.att=0;v.part=b.id};
-      if(v.sort&&v.st!=='dock'&&v.st!=='charge'){voler(v.sort,()=>{v.sort=null;v.part=0},v.sortY);continue}
+            if(pris){const k=1+2.4*S.tv.filter(w=>w!==v&&w.att===b.id&&quai(w,b)===i&&w.id<v.id).length;return voler({x:a.x+p.ox*k,y:TPY+3.4,z:a.z+p.oz*k},()=>{},p.yaw)}}
+          return voler(a,()=>{v.app=b.id;v.vise=0;v.man=null},p.yaw)}
+        const p=tPad(b,quai(v,b));if(manoeuvre(p,p.yaw,1)){v.app=0;v.x=p.x;v.y=p.y;v.z=p.z;v.yaw=p.yaw;arr()}};
+      const partir=b=>{const p=tPad(b,quai(v,b));v.sort=appr(p);v.sortY=p.yaw;v.app=v.vise=v.att=0;v.part=b.id;v.man=null};
+      if(v.sort&&v.st!=='dock'&&v.st!=='charge'){if(manoeuvre(v.sort,v.sortY,0)){v.sort=null;v.part=0}continue}
       if(v.st==='dock'){v.x=hp.x;v.y=hp.y;v.z=hp.z;v.yaw=hp.yaw;
         if(h.mode!=='demande'||!h.res||!h.cov||S.pw.r<.05)continue;
         const enVol=vols(h).reduce((s,w)=>s+(w.st!=='dock'?w.take||w.load:0),0),veut=TL.cap-h.n-enVol;if(veut<TL.lot/2)continue;
@@ -151,7 +164,7 @@ if(window.FUSEE){
     draw(dt,t,o){if(base.draw)base.draw(dt,t,o);if(!this.T)return;const T=this.T;
       // traînées des drones en vol (repos et transport)
       if(FZHOOK.T){for(const d of S.cd)if(d.st==='ronde'&&Math.random()<dt*7)FZHOOK.spawn(true,d.x,d.y-.05,d.z,{vx:0,vy:0,life:.9,s0:.28,s1:.04,op:.5,col:0x8fe6ff});
-        for(const v of S.tv||[])if(v.st==='aller'||v.st==='retour')if(Math.random()<dt*8)FZHOOK.spawn(true,v.x-Math.cos(v.yaw)*1.2,v.y+.47,v.z-Math.sin(v.yaw)*1.2,{vx:0,vy:0,life:1.1,s0:.32,s1:.05,op:.5,col:0xffc46b})}
+        for(const v of S.tv||[])if(v.st==='aller'||v.st==='retour')if(Math.random()<dt*(1.5+6.5*(v.s||0)/TL.v))FZHOOK.spawn(true,v.x-Math.cos(v.yaw)*1.2,v.y+.47,v.z-Math.sin(v.yaw)*1.2,{vx:0,vy:0,life:1.1,s0:.32,s1:.05,op:.5,col:0xffc46b})}
       // les vaisseaux : le cargo Blender (17/12 : conteneur de la couleur de la ressource, accroché sous le bras de la tour) ;
       // sans le modèle, l'ancien drone de construction agrandi avec une caisse
       let i=0;for(const v of S.tv||[]){const p=this.tvP[i]||(this.tvP[i]=(()=>{
@@ -161,7 +174,7 @@ if(window.FUSEE){
             q.box={set visible(x){if(q.ct)q.ct.visible=x}};q.box.material={color:{set:c=>q.mats.forEach(m=>m.color.set(c).convertSRGBToLinear())}};return q}
           const q=FZHOOK.mkCD();q.g.scale.setScalar(.72);q.beam.visible=false;
           q.box=new T.Mesh(new T.BoxGeometry(.62,.46,.62),new T.MeshStandardMaterial({color:0xc4823e,roughness:.7}));q.box.position.y=-.55;q.g.add(q.box);return q})());i++;
-        p.g.visible=true;const vol=v.st!=='dock'&&v.st!=='charge'&&v.st!=='depose';if(v.st==='dock'){const h=parId(v.h);if(h&&(h.mode!=='demande'||occupe(h,v.pad,v)))p.g.visible=false}/* une tour en offre laisse ses bras libres aux visiteurs */p.g.position.set(v.x,v.y+(vol?Math.sin(t*2.1+i)*.08:0),v.z);p.g.rotation.y=-v.yaw;p.g.rotation.z=vol?(p.cargo?-.06:-.15):0;
+        p.g.visible=true;if(v.st==='dock'){const h=parId(v.h);if(h&&(h.mode!=='demande'||occupe(h,v.pad,v)))p.g.visible=false}/* une tour en offre laisse ses bras libres aux visiteurs */p.g.position.set(v.x,v.y+Math.sin(t*2.1+i)*.08*Math.min(1,(v.s||0)/3),v.z);p.g.rotation.order='YXZ';p.g.rotation.y=-v.yaw;p.g.rotation.z=(v.pi||0)*(p.cargo?1:2);p.g.rotation.x=Math.max(-.3,Math.min(.3,(v.w||0)*.16*Math.min(1,(v.s||0)/6)));
         p.R.forEach((r,k)=>r.rotation.y=v.st==='dock'?k:t*45+k);if(p.cr)p.cr.visible=false;p.box.visible=!!v.load;
         if(v.load&&p.boxR!==v.r){p.boxR=v.r;p.box.material.color.set(teinte(v.r))}}
       for(;i<this.tvP.length;i++)this.tvP[i].g.visible=false;
