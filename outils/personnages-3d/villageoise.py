@@ -54,6 +54,8 @@ v, T = assemble(L); h.piece('lacet', v, T, 'd9c08a', mat='tissu', tri=9999)
 # bandes de lin sur les avant-bras
 coque('bandes', lambda V: np.minimum(ax(V) - .452, .598 - ax(V)), lambda V: .0045 + .0030 * np.abs(((ax(V) * 62 + np.arctan2(V[:, 1] - 1.3, V[:, 2] + .024) / 6.283) % 1) - .15), 'b39a6e', 1, .003, bord=.7, tri=5000)
 coque('brassard', lambda V: np.minimum(ax(V) - .476, .574 - ax(V)), lambda V: .0125 + .004 * ls(.52, .476, ax(V)), '6e3f22', 2, .004, 'cuir', galon=(.0036, 'c68a34', 'metal'), bord=.5, tri=7000)
+from ornements import spalliere, plaque, gemme, grave, motif, OR
+ba = P0[(ax(P0) > .20) & (ax(P0) < .27) & (P0[:, 1] > 1.1)]; SP = spalliere(h, float((ba[:, 1].max() + ba[:, 1].min()) / 2), float((ba[:, 2].max() + ba[:, 2].min()) / 2), .118, float((ba[:, 1].max() - ba[:, 1].min()) / 2) + .034)
 # ---------- jupes ----------
 NJ = 120
 def os_jupe(V): W = np.zeros((len(V), len(rig.noms))); q = mix(.72, .97, ls(-.04, .06, V[:, 2])) * ls(.95, .76, V[:, 1]); l = ls(-.10, .10, V[:, 0]); W[:, rig.ix['pelvis']] = 1 - q; W[:, rig.ix['thigh_l']] = q * l; W[:, rig.ix['thigh_r']] = q * (1 - l); return W
@@ -66,7 +68,6 @@ v, T = grille(NS, 11, surj, False); uvs = np.stack([np.tile(np.arange(NS) / (NS 
 v, T = tuyau([v[j * NS] for j in range(11)] + [v[10 * NS + i] for i in range(1, NS)] + [v[j * NS + NS - 1] for j in range(9, -1, -1)], [(.0052, .0052)] * (NS + 20), 6, (1, 0, .3)); h.piece('ourlet', v, T, 'dcc89c', os=os_jupe, tri=9999, mat='tissu', bord=.5)
 # ---------- écharpe nouée à la taille, bourse ----------
 W_T = {'pelvis': .65, 'spine_01': .35}; L = []
-from ornements import plaque, gemme, grave, motif, OR
 def ceint(i, j): a = 2 * math.pi * i / 72; t = j / 11; b = .013 * math.sin(math.pi * t) + .0032 * math.sin(t * 17 + 2.2 * math.sin(a * 1.5 + .6)) ; return A(math.sin(a) * (.149 + b), .990 - .058 * t + .010 * math.sin(a - .4), -.012 + math.cos(a) * (.106 + b))
 v, T = grille(72, 12, ceint); v, T = epaissir(v, T[:, ::-1], .006); gemme(h, ceint(0, 5.5) + A(0, 0, .004), (0, 0, 1), .0165, W_T, False, '2f9a5a')
 h.piece('echarpe', v, T, PRUNE, os=W_T, tri=9999, mat='tissu')
@@ -115,5 +116,5 @@ def tx_brassard(x, c, H, ph): return grave(x, c, H, ph, motif((np.abs(x.P[:, 0])
 def tx_chemise(x, c, H, phase): return couture(x, c, H, x.uv[:, 0] - .012, x.P[:, 0] + x.P[:, 1] + x.P[:, 2], .009, '9a4a35') if phase else (c * (1 - .22 * ls(.02, .0, x.uv[:, 0]))[:, None], H)
 def tx_bandes(x, c, H, phase):
     f = (np.abs(x.P[:, 0]) * 62 + np.arctan2(x.P[:, 1] - 1.3, x.P[:, 2] + .024) / 6.283) % 1; return (c * (.45 + .62 * ls(0, .16, f) * ls(1.02, .72, f))[:, None], H + .002 * f) if phase else (c, H)
-TEX = dict(cheveux=tx_racine(BRUN), sourcils=tx_sourcil('5a3420'), botte=BO.peint(), peau=tx_peau, jupon=tx_jupon, jupe=tx_jupe, corset=tx_corset, chemise=tx_chemise, bandes=tx_bandes, brassard=tx_brassard)
+TEX = dict(cheveux=tx_racine(BRUN), sourcils=tx_sourcil('5a3420'), botte=BO.peint(), peau=tx_peau, jupon=tx_jupon, jupe=tx_jupe, corset=tx_corset, chemise=tx_chemise, bandes=tx_bandes, brassard=tx_brassard, **SP)
 if __name__ == '__main__': fabrique_peinte(h, Chaine(rig, heros_ech(True)), f'{D}/' + ('corps-f' if CORPS else 'villageoise') + '.glb', Repos().noeuds(), BM=.01 if CORPS else .20, dens=dict(brassard=1.4, corset=1.2, peau=1.35, oeil=2.2, cils=.5, cheveux=.9, sourcils=1.5), tex=TEX)

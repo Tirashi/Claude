@@ -9,7 +9,7 @@ PEAU, CHEV, TISSU, PANT, CUIR, CUIRF, ACIER, LAITON, ROUGE = 'd6a07e', '4a2b1b',
 from tete import *
 HER = 'heroique' in sys.argv; visage = next((x[7:] for x in sys.argv if x.startswith('visage=')), 'k1' if HER else 'h1'); TE = Tete(sys.argv[3], visage)
 if HER:   # style héroïque : mêmes pièces, corps exagéré, grosses mèches, textures peintes
-    from heroique import *; PEAU, CHEV, TISSU, CUIR, CUIRF, ROUGE = 'c98d6b', '6a3c20', '1f5f7c', '8f5228', '55321b', '962a2a'; LAITON, ACIER = 'c68a34', 'a3acb9'; CORPS = 'corps' in sys.argv; C_ = TE.peau(PEAU, CHEV)
+    from heroique import *; PEAU, CHEV, TISSU, CUIR, CUIRF, ROUGE = 'c98d6b', '6a3c20', '1b6488', '96552a', '55321b', 'a3262c'; LAITON, ACIER = 'cf9236', 'a3acb9'; CORPS = 'corps' in sys.argv; C_ = TE.peau(PEAU, CHEV)
     if not CORPS: monter(h, TE, PEAU, CHEV, '6f8fa0'); sourcils_fins(TE, h, '4a2814', .036, 70); coiffe_arriere(TE, h, CHEV, fait=lambda q: Meches(q, 1.25, .42), nb_=.42); barbe_grosse(TE, h, '6a3a1c')
 else: monter(h, TE, PEAU, CHEV); sourcils(TE, h, '4a2c1c'); coiffe_arriere(TE, h, CHEV); barbe_courte(TE, h, '54301d')
 if 'tete' in sys.argv: ecrire(D + '/heros-lisse.glb', rig, h.fabrique('lisse'), PR.noeuds()); sys.exit()
@@ -107,6 +107,6 @@ def tx_tunique(x, c, H, ph):
 def tx_jupe(x, c, H, ph):
     if ph: return couture(x, c, H, x.P[:, 1] - .72, np.arctan2(x.P[:, 0], x.P[:, 2]) * .2)
     b = ls(.012, .008, np.abs(x.P[:, 1] - .755 - .018 * np.abs(((np.arctan2(x.P[:, 0], x.P[:, 2]) / 6.2832 * 40) % 1) * 2 - 1))); return mix(c * mix(1, .72, ls(.80, .66, x.P[:, 1]))[:, None], srgb('c39a4a'), b[:, None]), H
-if __name__ == '__main__' and HER: fabrique_peinte(h, Chaine(rig, heros_ech()), f'{D}/' + ('corps-h' if CORPS else 'chevalier') + '.glb', PR.noeuds(), BM=.01 if CORPS else .20, dens=dict(peau=1.5, oeil=2.2, cils=.5, sourcils=1.5, cuirasse=1.3, ecu=1.3, ep1=1.35, canon=1.3, greve=1.3, tabard=1.3, jambe=.5, manches=.7, mailles=.7, poignee=.8), tex=dict(sourcils=tx_sourcil('38200f'), botte=BOT.peint(), tunique=tx_tunique, jupe=tx_jupe, ecu=ecu_or(B, EL, EB, EH), **ORNE))
+if __name__ == '__main__' and HER: fabrique_peinte(h, Chaine(rig, heros_ech()), f'{D}/' + ('corps-h' if CORPS else 'chevalier') + '.glb', PR.noeuds(), BM=.01 if CORPS else .20, dens=dict(peau=1.5, oeil=2.2, cils=.5, sourcils=1.5, cuirasse=1.3, ecu=1.3, ep1=1.35, canon=1.3, greve=1.3, tabard=1.3, cape=1.1, jambe=.5, manches=.7, mailles=.7, poignee=.8), tex=dict(sourcils=tx_sourcil('38200f'), botte=BOT.peint(), tunique=tx_tunique, jupe=tx_jupe, ecu=ecu_or(B, EL, EB, EH), **ORNE))
 elif __name__ == '__main__':
     ecrire(f'{D}/heros-lisse.glb', rig, h.fabrique('lisse'), PR.noeuds())

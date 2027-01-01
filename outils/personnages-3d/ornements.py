@@ -1,7 +1,7 @@
 """Armure d'apparat du style héroïque : grandes épaulières, jambières, gantelets, tabard, épée à runes, et l'or gravé (un rinceau dessiné une fois, posé sur chaque pièce). Bras en croix, côté gauche puis miroir."""
 from heroique import *
 from PIL import ImageDraw
-OR, ACIER_, GEMME = 'c68a34', 'a3acb9', '1fa8c8'
+OR, ACIER_, GEMME = 'cf9236', 'a3acb9', '1fa8c8'
 # ---------- rinceau ----------
 def _rinceau(Z=1024):
     """deux étages de volutes feuillues de part et d'autre d'un axe en losanges"""
@@ -49,13 +49,27 @@ def gemme(h, p, n, r, os, miroir=True, coul=GEMME):
     n = un_(A(*n)); p = A(*p); a = (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0); v, T = tuyau([p + n * y * r for y in (-.5, .05, .22, .30, .12)], [r * k for k in (1.5, 1.55, 1.42, 1.18, 1.0)], 22, a); h.piece('chaton', v, T, OR, os=os, tri=9999, miroir=miroir, mat='metal', bord=.4)
     v, T = tuyau([p + n * y * r for y in (.05, .30, .48, .60, .64)], [r * k for k in (1.05, .98, .78, .45, .08)], 18, a); h.piece('gemme', v, T, coul, os=os, tri=9999, miroir=miroir, mat='oeil', bord=0, peint=lambda V, b: b * (.45 + .9 * ls(-.9, .9, (V - p * [np.sign(V[:, 0].mean() + 1e-9) if miroir else 1, 1, 1])[:, 1] / r))[:, None])
 cr = lambda a, s=.11, c=.5: math.exp(-((a - c) / s) ** 2)   # arête
+def spalliere(h, Y, Z, x0, R0):
+    """épaulière de cuir à deux lames bordées d'or, sur la seule épaule gauche (femme)"""
+    def coque(a0, l, r0, po):
+        def f(a, t): u = math.radians(mix(-24, 204, a)); k = cr(a, .14); R = (r0 + .010 * math.sin(math.pi * min(1, t + .05)) + .012 * t ** 3 + .012 * k * t) * math.sqrt(max(.10, 1 - (max(0, .45 - t) / .50) ** 2)); return A(a0 + l * t * (1 + po * k * t), Y + math.sin(u) * R, Z + math.cos(u) * R)
+        return f
+    o1, o2 = {'upperarm_l': .55, 'clavicle_l': .45}, {'upperarm_l': .85, 'clavicle_l': .15}
+    plaque(h, 'sp2', 36, 9, coque(x0 + .070, .095, R0 * .97, .25), o2, '5f3620', miroir=False, mat='cuir', r=.0036, rebord=(1, 0, 0, 0)); plaque(h, 'sp1', 40, 12, coque(x0, .130, R0, .28), o1, '7a4526', miroir=False, mat='cuir', r=.0042, rebord=(1, 0, 0, 0)); gemme(h, (x0 + .062, Y + R0 * 1.10, Z), (-.1, 1, 0), .0125, o1, False, '2f9a5a')
+    return dict(sp1=tx_grille(3, .22, .94), sp2=tx_grille(5, .40, .95))
+def cape(h, rig):
+    """cape courte fendue, agrafée sous les épaulières ; le bas suit un peu les jambes"""
+    def f(a, t): s = 2 * a - 1; l = mix(.135, .250, t ** .7); y = 1.535 - .045 * s * s * (1 - t) - .92 * t + .030 * math.cos(s * 9) * t ** 4; return A(s * l, y, -.158 - .050 * math.sin(math.pi * min(1, t * .75 + .1)) - .055 * t + .075 * s * s * (.6 + .5 * t) + .016 * t * math.cos(s * 13) + .006 * t * math.sin(s * 29))
+    def os(V):
+        W = np.zeros((len(V), len(rig.noms))); y = V[:, 1]; a = ls(1.02, 1.22, y); j = .42 * ls(.98, .66, y); l = ls(-.14, .14, V[:, 0]); W[:, rig.ix['spine_03']] = a; W[:, rig.ix['pelvis']] = (1 - a) * (1 - j); W[:, rig.ix['thigh_l']] = (1 - a) * j * l; W[:, rig.ix['thigh_r']] = (1 - a) * j * (1 - l); return W
+    plaque(h, 'cape', 46, 30, f, os, 'a3262c', .004, rebord=(1, 0, 1, 1), r=.0044, mat='tissu', miroir=False, bord=.2)
 def epaulieres(h):
     def coque(x0, l, r0, ev, u0, u1, po, co=0):
         def f(a, t): u = math.radians(mix(u0, u1, a)); k = cr(a, .13); R = (r0 + .012 * math.sin(math.pi * min(1, t * .95 + .05)) + ev * t ** 3 + .014 * k * (.3 + .7 * t)) * math.sqrt(max(.08, 1 - (max(0, .46 - t) / .50) ** 2) if co else 1); return A(x0 + l * t * (1 + po * k * t), Y0 + math.sin(u) * R, Z0 + math.cos(u) * R)
         return f
     o3, o2, o1 = 'upperarm_l', {'upperarm_l': .85, 'clavicle_l': .15}, {'upperarm_l': .5, 'clavicle_l': .5}
-    plaque(h, 'ep3', 36, 7, coque(.302, .072, .082, .012, -32, 212, .30), o3, r=.0040); plaque(h, 'ep2', 40, 8, coque(.236, .090, .093, .014, -36, 216, .32), o2, r=.0044); plaque(h, 'ep1', 48, 14, coque(.092, .172, .098, .020, -38, 218, .30, 1), o1, e=.006, rebord=(1, 0, 0, 0), r=.0060)
-    gemme(h, (.172, Y0 + .1215, Z0), (-.12, 1, 0), .0170, o1)
+    plaque(h, 'ep3', 36, 7, coque(.300, .078, .088, .016, -32, 212, .30), o3, r=.0040); plaque(h, 'ep2', 40, 8, coque(.232, .098, .101, .019, -36, 216, .32), o2, r=.0044); plaque(h, 'ep1', 48, 14, coque(.084, .184, .108, .028, -38, 218, .30, 1), o1, e=.006, rebord=(1, 0, 0, 0), r=.0060)
+    gemme(h, (.166, Y0 + .1325, Z0), (-.12, 1, 0), .0195, o1)
 def gantelets(h, rig):
     def f(a, t): u = 2 * math.pi * a; k = max(0, math.sin(u)) ** 6; x = .528 - .040 * k * (1 - t) + .180 * t; R = float(np.interp(x, [.48, .53, .575, .64, .70, .715], [.082, .074, .0655, .0545, .0465, .0490])) + .004 * k; return A(x, 1.441 + math.sin(u) * R, -.0665 + math.cos(u) * R)
     plaque(h, 'canon', 48, 12, f, 'lowerarm_l', rebord=(1, 1, 0, 0), ferme=True, r=.0046)
@@ -96,6 +110,8 @@ def tx_lame(P0):
     return tx
 def tx_cuirasse(x, c, H, ph):
     f = np.where(x.N[:, 2] > 0, 1, 0); u = x.P[:, 0] / .165; v = (x.P[:, 1] - 1.235) / .165; m = motif(u, v) * ls(.25, .45, np.abs(x.N[:, 2])); c, H = grave(x, c, H, ph, m); return c, H
+def tx_cape(x, c, H, ph):
+    u, v = x.uv[:, 0], x.uv[:, 1]; m = np.maximum(motif((u - .5) / .36, 1 - 2 * (v - .30) / .46), motif((u * 7) % 1 * 2 - 1, 1 - 2 * (v - .85) / .11)); c = c if ph else c * mix(1.12, .62, v)[:, None]; return grave(x, c, H, ph, m)
 def tx_ecu(B, EL, EB, EH):
     def tx(x, c, H, ph):
         q = x.P[:, 0] - B[0], x.P[:, 2] - B[2]; m = motif(q[0] / (EL * .80), (q[1] + .05) / (EB * .76)) * (x.N[:, 1] > 0); r = np.hypot(q[0] / EL, (q[1] + .06) / EB); c = c if ph else c * (1.25 - .62 * r)[:, None]; return grave(x, c, H, ph, m)
@@ -107,5 +123,5 @@ def armure(h, rig, BOT, jupe, N_J, os_jupe, P0):
         W = np.zeros((len(V), len(rig.noms))); a = ls(1.16, 1.30, V[:, 1]); b = ls(1.14, 1.04, V[:, 1]); W[:, rig.ix['spine_03']] = a; W[:, rig.ix['spine_01']] = b; W[:, rig.ix['spine_02']] = 1 - a - b; return W
     for p in h.L:
         if p['nom'] in ('cuirasse', 'galon'): p['os'] = os_acier
-    epaulieres(h); gantelets(h, rig); jambieres(h, rig, BOT); bassin(h, jupe, N_J, os_jupe); epee(h, P0)
-    return dict(ep1=tx_grille(3, .10, .92), ep2=tx_grille(5, .12, .95), ep3=tx_grille(5, .1, .95), canon=tx_grille(3, .08, .95), greve=tx_grille(1, .05, .95), tassette=tx_grille(1, .03, .95), tabard=tx_grille(1, .30, .93), lame=tx_lame(P0), cuirasse=tx_cuirasse)
+    cape(h, rig); epaulieres(h); gantelets(h, rig); jambieres(h, rig, BOT); bassin(h, jupe, N_J, os_jupe); epee(h, P0)
+    return dict(ep1=tx_grille(3, .10, .92), ep2=tx_grille(5, .12, .95), ep3=tx_grille(5, .1, .95), canon=tx_grille(3, .08, .95), greve=tx_grille(1, .05, .95), tassette=tx_grille(1, .03, .95), tabard=tx_grille(1, .30, .93), lame=tx_lame(P0), cuirasse=tx_cuirasse, cape=tx_cape)

@@ -23,11 +23,11 @@ def pose(s, genre, n, piece):
     def morph(V, k): d, i = kd.query(V, 16); g = np.exp(-(d / (d[:, :1] + .10)) ** 2); return (ec[k][i] * g[:, :, None]).sum(1) / g.sum(1)[:, None] * ls(1.4, .5, d[:, :1]) * (ls(t.menton[1] - .65, t.menton[1] - .15, V[:, 1:2]) if genre == 'barbe' else 1)
     p0 = Rubans.piece; Rubans.piece = lambda s_, h_, nom, coul, **k: p0(s_, h_, nom, coul, **{**k, 'morph': morph}); t.X = ec; col = COULEUR[s][n - 1]
     if genre == 'barbe': col = COULEUR['h'][0]; barbe(t, h, col, ('pleine', 'longue', 'bouc')[n - 1])
-    else: calotte(C, h, col, morph)
+    else: calotte(C, h, col, morph, .10 if s == 'f' and n == 2 else 0)
     if genre == 'barbe': pass
     elif s == 'f': (lambda: longue(C, h, rig, col), lambda: queue(C, h, rig, col), lambda: carre(C, h, rig, col))[n - 1]()
-    else: (lambda: arriere(C, h, rig, col), lambda: court(C, h, rig, col), lambda: longue(C, h, rig, col, g=12, raie=.06, bas=(6.18, 6.30), alea=.08, p_dev=.30, nuque=.24, onde=(.02, .04), serre=.5, os='Head', recul=.25))[n - 1]()
-    fabrique_peinte(h, Chaine(rig, heros_ech(s == 'f')), f'{D}/{piece}.glb', Z=1024, tex=dict(cheveux=tx_racine(col), barbe=tx_barbe(col)), BM=.85)
+    else: (lambda: arriere(C, h, rig, col), lambda: court(C, h, rig, col), lambda: milong(C, h, rig, col))[n - 1]()
+    fabrique_peinte(h, Chaine(rig, heros_ech(s == 'f')), f'{D}/{piece}.glb', Z=1024, tex=dict(cheveux=tx_racine(col), calotte=tx_calotte(col), barbe=tx_barbe(col)), BM=.85)
 for piece in sys.argv[4:]:
     q, x = piece.split('-'); print('---', piece)
     if q == 'tete': visage(x[0], int(x[1]), piece)
