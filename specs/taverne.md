@@ -1,6 +1,6 @@
 # La taverne — cahier des charges
 
-**Statut (29/12)** : maquettes validées ; **session 2 faite** dans `taverne/` (démo) : le soir se joue à la première personne. À essayer. Nom provisoire. Artefact (solo) : https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1
+**Statut (31/12)** : maquettes validées ; **session 2 faite** dans `taverne/` (démo) : le soir se joue à la première personne. À essayer. Nom provisoire. Artefact (solo) : https://claude.ai/artifact/U4m4JfWF61n14RmHsQ1ep1
 
 ## L'idée (de l'utilisateur, 26/12)
 Jeu de gestion **multijoueur** : on tient une taverne. On place tables, chaises, chambres… ; on gère la cuisine, avec des ingrédients simples au début puis des recettes un peu plus compliquées ; on débloque des agrandissements, on aménage plus de chambres et la partie restauration ; petit potager pour que la matière première coûte moins cher.
@@ -66,6 +66,15 @@ Demande : « Refais tout le jeu comme ça », avec des personnages bien assis, u
 - Les tavernes d'avant sont gardées (or, réputation, jour) ; leurs meubles, cloisons et travaux sont remboursés, le plan ayant changé.
 - Équilibrage au simulateur : environ 85 à 125 po par soir à un joueur, 140 à 240 à deux, 180 à 340 à trois.
 - Vérifié ici : soirée au clavier et au doigt, trois appareils simulés en direct et par relais, départ de l'hôte en pleine soirée. **Pas vérifié : la fluidité et les commandes sur de vrais appareils.**
+
+## Retours d'essai (31/12), faits le jour même (v248)
+- **Entrée** : c'était le modèle de porte étiré, bien plus étroit que le passage. Remplacé par un encadrement de poutres de 2 cases de large et 2,5 de haut (`OUV`, `HP`), battants ouverts dehors, bougies.
+- **Cartes d'achat** : hauteur selon le texte ; « Fait » et prix ne dépassent plus (contrôlé dans les essais, tous onglets).
+- **Saut** : Espace ou bouton « Sauter », environ 0,8 case. On franchit une flaque en courant sans glisser, on monte sur une table (0,75) ; pas en portant quelqu'un. Vu par les autres (message `m`, champ `s` ; réseau version 4).
+- **Baquet** : cuve ouverte en douves (faite maison), eau en retrait et animée, mousse, bol qui trempe.
+- **Fenêtres** : percées, ouverture élargie (`fenetres()` déforme le modèle Kenney), une de plus au-dessus du baquet.
+- **Cloisons** : jusqu'au plafond le soir (objets et regards ne passent plus par-dessus) ; portes des chambres refaites comme l'entrée, passage libre de 0,8 sur 2,2 (`HC`).
+- **Dehors** : village KayKit Medieval Hexagon (maisons, église, puits, moulin qui tourne, champs, collines, nuages), jardin clos.
 
 ## Ensuite (à choisir)
 Plus de recettes, de meubles et de travaux, un étage pour les chambres, d'autres personnages pour les joueurs, des clients particuliers, la foire en vrai, l'équilibrage après essai (trop d'or dès le 5e jour).
