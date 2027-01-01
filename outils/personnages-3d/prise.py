@@ -8,8 +8,8 @@ def dseg(H, a, b):
     """distance dans le plan (x, y) de l'axe du manche à la phalange"""
     a, b, h = a[:2], b[:2], H[:2]; t = np.clip((h - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); return np.linalg.norm(h - a - t * (b - a))
 class Prise:
-    def __init__(s, rig, manche=.0145, doigt=.0110, pouce=.0122, paume=.0135, avance=-.020):
-        O = rig.pos; s.rig = rig; s.r = manche; s.H = A(O['middle_01_l'][0] + avance, 1.441 - paume - manche - .0003, -.066); s.M = {}; s.info = []
+    def __init__(s, rig, manche=.0145, doigt=.0110, pouce=.0122, paume=.0135, avance=-.020, axe=None):
+        O = rig.pos; s.rig = rig; s.r = manche; y0, z0 = (1.441, -.066) if axe is None else axe; s.H = A(O['middle_01_l'][0] + avance, y0 - paume - manche - .0003, z0); s.M = {}; s.info = []
         for n in DOIGTS:
             L = [O[f'{n}_0{k}_l'] for k in (1, 2, 3)] + [O[f'{n}_04_leaf_l']]; p = L[0].copy(); tot = 0; an = []
             for i, mx in enumerate((92, 108, 80)):

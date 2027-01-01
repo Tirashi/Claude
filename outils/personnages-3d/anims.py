@@ -1,4 +1,4 @@
-"""Choisit et allège les mouvements de Quaternius (CC0). python anims.py <UAL1.glb> <UAL2.glb> <sortie.glb>
+"""Choisit et allège les mouvements de Quaternius (CC0). python anims.py <UAL1.glb> <UAL2.glb> <sortie.glb> [dossier Rig_Medium de KayKit, pour l'arc]
 Les pistes des doigts sont retirées : la prise est propre à chaque modèle (prise.py) ; les pistes immobiles sont retirées."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
@@ -24,4 +24,10 @@ if __name__ == '__main__':
                 if t.tobytes() not in T: T[t.tobytes()] = e.acc(t.astype(np.float32), 5126, 'SCALAR', mm=True)
                 sa.append(dict(input=T[t.tobytes()], output=e.acc(v.astype(np.float32), 5126, 'VEC3' if q == 'translation' else 'VEC4'))); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=q)))
             AN.append(dict(name=a['name'], channels=ch, samplers=sa)); print(a['name'], len(ch), 'pistes')
+    if len(sys.argv) > 4:
+        import kaykit as K; kay = K.Kay(sys.argv[4] + '/Rig_Medium_CombatRanged.glb')
+        for nom, suite in K.ARC.items():
+            T, Q, B = K.porte(R[1], kay, suite); t = e.acc(T[:, None].astype(np.float32), 5126, 'SCALAR', mm=True); ch, sa = [], []
+            for n, v, q in [(n, v, 'rotation') for n, v in Q.items()] + [('pelvis', B, 'translation')]: sa.append(dict(input=t, output=e.acc(v.astype(np.float32), 5126, 'VEC4' if q == 'rotation' else 'VEC3'))); ch.append(dict(sampler=len(sa) - 1, target=dict(node=ix[n], path=q)))
+            AN.append(dict(name=nom, channels=ch, samplers=sa)); print(nom, round(T[-1], 2), 's')
     e.fin(sys.argv[3], dict(scene=0, scenes=[dict(nodes=[ix['Armature']])], nodes=L, animations=AN))
