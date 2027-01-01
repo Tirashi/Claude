@@ -186,7 +186,7 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
     for z, m in enumerate(U):
         i = ok[cou[z]:cou[z + 1]]; p = m['p']
         if not len(i): continue
-        t = m['T'][tri[i] - tf[z]]; b = ba[i]; ip = lambda v: (v[t] * (b[:, :, None] if v.ndim == 2 else b)).sum(1); x = Texels(); x.P = ip(m['V']) * [p['c'], 1, 1]; x.N = ip(m['N']); x.N /= np.linalg.norm(x.N, axis=1)[:, None] + 1e-9; x.ao = ip(m['ao']); x.cv = ip(m['cv']); x.bord = p['bord']; x.uv = ip(np.asarray(p['uv'], float)) if p['uv'] is not None else np.zeros((len(i), 2)); x.id = np.floor(x.uv[:, 0] + 1e-3); x.uv = np.stack([x.uv[:, 0] - x.id, x.uv[:, 1]], 1) if p['mat'] == 'meche' else x.uv; x.V2 = ip(m['V2'])
+        t = m['T'][tri[i] - tf[z]]; b = ba[i]; VO = p.get('orig', m['V']); ip = lambda v: (v[t] * (b[:, :, None] if v.ndim == 2 else b)).sum(1); x = Texels(); x.P = ip(VO) * [p['c'], 1, 1]; x.N = ip(m['N']); x.N /= np.linalg.norm(x.N, axis=1)[:, None] + 1e-9; x.ao = ip(m['ao']); x.cv = ip(m['cv']); x.bord = p['bord']; x.uv = ip(np.asarray(p['uv'], float)) if p['uv'] is not None else np.zeros((len(i), 2)); x.id = np.floor(x.uv[:, 0] + 1e-3); x.uv = np.stack([x.uv[:, 0] - x.id, x.uv[:, 1]], 1) if p['mat'] == 'meche' else x.uv; x.V2 = ip(m['V2'])
         c = ip(m['C']); f = tex.get(p['nom']); av = f and f(x, c, np.zeros(len(i)), 0); c = av[0] if av else c; mat = p['mat']; mm = av[2] if av and len(av) > 2 else None
         c2, H, r, me = peindre(x, mat, c)
         if mm is not None:   # une autre matière par endroits : (masque, matière)

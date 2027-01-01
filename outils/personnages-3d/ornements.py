@@ -86,7 +86,7 @@ def jambieres(h, rig, BOT):
     plaque(h, 'greve', 36, 16, f, 'calf_l', rebord=(1, 1, 1, 1), r=.0044)
     def g(a, t): k = cr(a, .15); v = 2 * t - 1; y = .548 - v * (.060 + .040 * k); u = math.radians(mix(-98, 98, a)); R = .086 + .017 * k * (1 - .6 * v * v) - .012 * v * v; return A(.090 + math.sin(u) * R, y, .004 + math.cos(u) * R)
     plaque(h, 'genou', 34, 11, g, {'thigh_l': .45, 'calf_l': .55}, rebord=(1, 1, 1, 1), r=.0046); gemme(h, (.090, .548, .1085), (0, 0, 1), .0125, {'thigh_l': .45, 'calf_l': .55})
-    def sab(P): u, X, w, _ = BOT.plan(P); s = (u - .36) * 7.5; return np.maximum(np.maximum(np.maximum(np.maximum((u - 1.012) * BOT.L, P[:, 1] - .070 - .07 * ls(.92, .55, u)), BOT.dessus(P) - .0055 - .0035 * (1 - s % 1) + .0025 * np.exp(-(X / .006) ** 2) * -1), .36 + .02 * np.cos(X * 90) - u), BOT.base(u) + .003 - P[:, 1])
+    def sab(P): u, X, w, _ = BOT.plan(P); s = (u - .36) * 7.5; return np.maximum(np.maximum(np.maximum(np.maximum((u - 1.012) * BOT.L, P[:, 1] - .070 - .07 * ls(.92, .55, u) + .020 * ls(.95, 1.0, u)), BOT.dessus(P) - .0055 - .0035 * (1 - s % 1) + .0025 * np.exp(-(X / .006) ** 2) * -1), .36 + .02 * np.cos(X * 90) - u), BOT.base(u) + .003 - P[:, 1])
     h.champ('soleret', sab, (.0, .0, -.08), (.19, .125, .20), .0036, ACIER_, tri=3600, os=BOT.poids(rig), miroir=True, mat='metal', bord=.55)
 def bassin(h, jupe, N_J, os_jupe):
     J = lambda u, t, e: A(*jupe(u / 360 * N_J, t * 7)) * [1, 1, 1] + A(math.sin(math.radians(u)) * e, 0, math.cos(math.radians(u)) * e)
