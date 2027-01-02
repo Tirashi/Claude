@@ -72,6 +72,9 @@ if TENUE == 'chevalier':
         if p['os'] in ('hand_r',): PARTS['arme'].append(p); continue
         x, y = cx(p); PARTS['bras' if y > 1.3 else 'jambes' if y < .7 else 'corps'].append(p)
     vu = {id(p) for q in PARTS.values() for p in q}; print('non classées :', sorted({p['nom'] for p in L if id(p) not in vu} - {'tunique'}))
+if TENUE == 'rodeur':
+    import rodeur; gant = [p for p in h.L if p['nom'] in ('gant', 'gant_r')]; bottes = [fini(p) for p in h.L if p['nom'] in ('botte', 'semelle', 'botte_r', 'semelle_r')]; tu = [fini(p) for p in h.L if p['nom'] == 'tunique'][0]; h.L = []
+    P_, TEX, DENS = rodeur.fabrique(h, rig, M0, GH, nappe, gemme, pantalon, bottes, gant, fini, part, raide, tu, F_); PARTS.update(P_)
 if TENUE == 'mage':
     gant = [p for p in h.L if p['nom'] in ('gant', 'gant_r')]; bottes = [fini(p) for p in h.L if p['nom'] in ('botte', 'semelle', 'botte_r', 'semelle_r')]; h.L = []; G = GH
     def osj(V):   # derrière, sous le genou, la robe accompagne le mollet qui se replie
@@ -151,6 +154,8 @@ if F_ and TENUE != 'villageois':
     ZONE = {**dict.fromkeys(('tunique', 'tunique2', 'manches', 'cuirasse', 'galon', 'gousset', 'cordon', 'robe', 'pelerine', 'bouffant'), 'epaule'), **dict.fromkeys(('echarpe', 'col'), 'cou'), **dict.fromkeys(('ep1', 'ep2', 'ep3', 'canon', 'lien_b', 'poignet'), 'bras'), 'dos': 'main', 'pantalon': 'hanche', **dict.fromkeys(('botte', 'semelle', 'soleret', 'greve', 'revers_b', 'bout', 'bride'), 'pied'), **dict.fromkeys(('genou', 'genou_m', 'sangle_c', 'boucle_c'), 'jambe')}
     if TENUE == 'chevalier':
         from coffre import Coffre; RE.coffre = Coffre(RE, M0.cof); ZONE.update(dict.fromkeys(('cuirasse', 'cordon', 'plastron', 'pectoral', 'lame1', 'lame2', 'courroie', 'boucle_f', 'rivets_c'), 'coffre'))
+    if TENUE == 'rodeur':
+        from coffre import Coffre, coffre; RE.coffre = Coffre(RE, coffre(M0.torse, arete=0), 0); ZONE.update(dict.fromkeys(('gilet', 'cordon', 'sangle_v', 'bando', 'gaine', 'manche_c', 'garde_c', 'boucle_f', 'ceinture_m'), 'coffre')); ZONE.update(dict.fromkeys(('manche', 'plaque_b'), 'bras')); ZONE.update(dict.fromkeys(('cuissard', 'sangle_c', 'boucle_c', 'genou_m'), 'jambe')); ZONE.update(dict.fromkeys(('boucle_b', 'bride', 'revers_b'), 'pied'))
     for k, L in PARTS.items():
         q = []
         for p in L:
@@ -159,7 +164,7 @@ if F_ and TENUE != 'villageois':
             x, y = cx(p); z = ZONE.get(n) or ('coffre' if TENUE == 'chevalier' and k == 'corps' and n in ('gemme', 'chaton') and y > 1.2 else 'bras' if n in ('gemme', 'chaton') and y > 1.3 else 'jambe' if n in ('gemme', 'chaton') and y < .7 else 'tronc'); q.append(RE.passe(p, z, h))
         def mince(p):   # haut de manche plus mince sous l'épaulière, sinon la maille la perce
             V = p['V'].copy(); k = mix(.84, 1, ls(.235, .30, np.abs(V[:, 0]))); V[:, 1] = GF.ab[0] + (V[:, 1] - GF.ab[0]) * k; V[:, 2] = GF.ab[1] + (V[:, 2] - GF.ab[1]) * k; return {**p, 'V': V}
-        if k == 'bras': q = [mince(p) if p['nom'] in ('manches', 'tunique', 'tunique2') else p for p in q]
+        if k == 'bras': q = [mince(p) if p['nom'].removesuffix('_r') in ('manches', 'tunique', 'tunique2', 'manche') else p for p in q]
         if k == 'corps':
             q = [{**p, 'V': adoucit(p['V'], p['T'], 3)} if p['nom'] == 'cuirasse' else p for p in q]
             for p in q:
@@ -187,6 +192,7 @@ def a_hauteur(a, y, e):
     for _ in range(6): q = coque(a, ph, e); ph += (y - q[1]) / 1.0 * .8
     return ph
 h.L = []; h.rig = rigF; mo = t.monde
+if TENUE == 'rodeur': import rodeur; rodeur.capuche(h, t, C, mo, coque, a_hauteur, rigF, F_); TEX.update(rodeur.TXT); EXTRA['tete'] = dict(coiffe=[0, 0, 0, -1])
 if TENUE == 'chevalier' and 'nasal' not in sys.argv:   # heaume à joues et ailettes (02/01)
     import heaume; heaume.heaume(h, t, C, mo, coque, a_hauteur, rigF, F_); TEX.update(heaume.TX); DENS.update(timbre=1.3, joues=1.3); EXTRA['tete'] = dict(coiffe=[0, 0, 0, -1])
 elif TENUE == 'chevalier':   # premier casque, à nasal et camail : gardé pour plus tard (reserve-casque-nasal-*.glb ; « python tenues.py … chevalier-h tete nasal »)

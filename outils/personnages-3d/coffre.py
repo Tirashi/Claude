@@ -3,10 +3,10 @@
 from ornements import *
 from scipy.ndimage import gaussian_filter
 ARETE = lambda x: .019 * np.maximum(0, 1 - np.abs(x) / .060)
-def coffre(torse):
+def coffre(torse, arete=1):
     def f(P, e=0):
         d = un(torse(P), un(ell(P, (0, 1.30, .004), (.160, .27, .126)), ell(P, (0, 1.17, .000), (.150, .26, .120)), .03) + .07 * ls(1.385, 1.50, P[:, 1]), .05)
-        return d - ARETE(P[:, 0]) * ls(.0, .05, P[:, 2]) * ls(1.47, 1.40, P[:, 1]) - .014 * ls(1.125, 1.05, P[:, 1]) - e
+        return d - arete * ARETE(P[:, 0]) * ls(.0, .05, P[:, 2]) * ls(1.47, 1.40, P[:, 1]) - .014 * ls(1.125, 1.05, P[:, 1]) - e
     return f
 def poser(f, cz=-.012):
     """(angle en degrés, hauteur, écart) -> point du coffre ; 0 = devant"""
@@ -51,7 +51,7 @@ TX = dict(
     pectoral=tx_bord(.24, .125, .0125, lambda u, v: np.maximum(motif((np.abs(u - .5) - .245) / .20, 1 - 2 * (v - .14) / .58), 0), (1, 0, 1, 1)))
 class Coffre:
     """écart entre la peau et l'acier, chez l'homme (lu sur son coffre) et chez la femme (corps enveloppé, sans creux sous ni entre les seins)"""
-    def __init__(s, RE, f):
+    def __init__(s, RE, f, arete=1):
         s.RE = RE; h, g = RE.h, RE.f; Y, R = h.t['tronc']; S = poser(f); n = R.shape[1]; lim = h.cap / np.maximum(np.abs(np.sin(np.arange(n) * 2 * math.pi / n)), .05)
         def ray(i, y):
             cz = float(np.interp(y, *h.cz)); return float(np.linalg.norm(poser(f, cz)(i * 360 / n, y, 0) - A(0, y, cz)))
@@ -67,7 +67,7 @@ class Coffre:
             for i in ok:   # contour tendu autour du buste
                 P = np.stack([np.sin(an), np.cos(an)], 1) * E[i][:, None]; D = np.array([math.cos(b) for b in an]); sup = np.array([(P @ A(math.sin(b), math.cos(b))).max() for b in an]); E[i] = np.maximum(E[i], np.array([min(sup[k] / c for k, c in enumerate(np.cos(an - a)) if c > .2) for a in an]))
             for j in range(n): E[ok, j] = enveloppe(Y[ok], E[ok, j])
-        E = gaussian_filter(E, (1.6, 1.5), mode=('nearest', 'wrap')); w = np.minimum(an, 2 * math.pi - an); s.f = (Y, np.clip(np.maximum(E, R) - R, 0, .08) * ls(1.36, 1.31, Y)[:, None] + .010 * 1.7 * np.maximum(0, 1 - w / .42)[None] * ls(1.345, 1.28, Y)[:, None] + .004)
+        E = gaussian_filter(E, (1.6, 1.5), mode=('nearest', 'wrap')); w = np.minimum(an, 2 * math.pi - an); s.f = (Y, np.clip(np.maximum(E, R) - R, 0, .08) * ls(1.36, 1.31, Y)[:, None] + .017 * arete * np.maximum(0, 1 - w / .42)[None] * ls(1.345, 1.28, Y)[:, None] + .004)
     def lit(s, t, y, a): Y, R = t; q = np.clip((y - Y[0]) / (Y[-1] - Y[0]), 0, 1) * (len(Y) - 1); return map_coordinates(np.c_[R, R[:, :1]], [q, (a / (2 * math.pi) % 1) * R.shape[1]], order=1)
     def __call__(s, P, k=.88):
         y = P[:, 1]; X = s.RE.tronc(P, k); _, z = s.RE.h.centre('tronc', y); _, z2 = s.RE.f.centre('tronc', X[:, 1]); a = np.arctan2(P[:, 0], P[:, 2] - z); r = np.hypot(X[:, 0], X[:, 2] - z2) + s.lit(s.f, X[:, 1], a) - k * s.lit(s.h, y, a); return np.stack([np.sin(a) * r, X[:, 1], z2 + np.cos(a) * r], 1)

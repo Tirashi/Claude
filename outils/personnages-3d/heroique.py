@@ -172,6 +172,7 @@ def fabrique_peinte(h, ch, sortie, prise=None, Z=2048, dens={}, tex={}, extra=No
                     x = bvh.ray_cast(o, Vector(d), .20)[3]
                     if x is not None: s += 1 - x / .20
                 ao[i] = 1 - s / len(R)
+            if 'clair' in p: ao = np.maximum(ao, p['clair'])   # fond d'emmanchure : pas d'ombre de trou
             E, g = voisin(T, n); q = np.zeros_like(V); np.add.at(q, E[:, 0], V[E[:, 1]]); lg = np.zeros(n); np.add.at(lg, E[:, 0], np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)); m['ao'] = ao; m['cv'] = np.nan_to_num(((V - q / g) * N).sum(1) / (lg / g[:, 0] + 1e-6)); fait[(p['nom'], len(T), n)] = m
     print('occlusion', round(time.time() - T0, 1), 's')
     # dépliage : une seule fois pour les pièces en miroir
