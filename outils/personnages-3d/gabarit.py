@@ -60,6 +60,7 @@ def ecarte(p, dessous, e):
     for i, v in enumerate(V):
         q, n, _, l = b.find_nearest(Vector(v), .05)
         if q is not None: d[i] = max(0, e - (v - np.array(q)) @ np.array(n)); N[i] = n
+    kd = cKDTree(V); d = np.array([d[j].max() for j in kd.query_ball_point(V, .011)])   # les deux faces d'un tissu avancent ensemble, sinon elles se croisent
     G = np.stack([d * N[:, k] for k in range(3)], 1); E, g = voisin(p['T'], len(V))
     for _ in range(2): Y = np.zeros_like(G); np.add.at(Y, E[:, 0], G[E[:, 1]]); Y = Y / g; G = np.where((np.linalg.norm(Y, axis=1) > np.linalg.norm(G, axis=1))[:, None], Y, G)
     return {**p, 'V': V + G}

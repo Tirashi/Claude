@@ -30,6 +30,19 @@ if F_:
     FN = [q for f in t.G['body'] for a in [[x[0] for x in f]] for q in ((a[0], a[1], a[2]), (a[0], a[2], a[-1])) if len(set(q)) == 3]; C = Coiffeur.corps(t, co)
     if TENUE != 'villageois': GF = Gabarit(co.P0, FN, (.77, 1.35), (.185, .46), (.09, .81), .150, (1.300, -.022), rigF, 3.5); RE = Report(GH, GF, rig, rigF)
 else: t = M0.TE; C = Coiffeur.tete(t); rigF = rig
+# ---------- épaules : aucune pièce du torse ne laisse de creux quand le bras bouge ----------
+def rotule(r, coul, mat, rg):
+    """boule pleine centrée sur l'articulation, portée par la clavicule : elle ne change pas de forme quand le bras tourne, quels que soient les bras choisis"""
+    c = rg.pos['upperarm_l']; n = len(h.L); h.champ('rotule', lambda P: ell(P, c, (r, r, r)), c - r - .01, c + r + .01, .006, coul, os='clavicle_l', tri=700, mat=mat, miroir=True, bord=.1); L = [fini(p) for p in h.L[n:]]; del h.L[n:]; return L
+def raide(p, k, rg=None):
+    """k : part du poids des bras rendue à la clavicule (pièces qui ne doivent pas suivre le bras)"""
+    rg = rg or rig; o = p['os']
+    def os(V):
+        W = rg.poids(V, o).copy()
+        for c in 'lr':
+            for n in ('upperarm_', 'lowerarm_'): x = W[:, rg.ix[n + c]] * k; W[:, rg.ix[n + c]] -= x; W[:, rg.ix['clavicle_' + c]] += x
+        return W
+    return {**p, 'os': os}
 # ---------- pantalon commun : du bassin au mollet ----------
 def pantalon(coul, q=None):
     f = lambda P: np.maximum(un(leg(P) - .004 + .015 * ls(.475, .43, P[:, 1]) + .002 * np.sin(P[:, 1] * 130 + P[:, 0] * 60) * ls(.66, .52, P[:, 1]), torse(P, .004), .03), np.maximum(P[:, 1] - .965, .33 - P[:, 1])); n = len(h.L); h.champ('pantalon', f, (-.20, .31, -.15), (.20, .985, .16), .006, coul, tri=3400, mat='tissu'); return h.L[n:]
@@ -38,7 +51,18 @@ def pose_gemme(*a, **k): n = len(h.L); gemme(h, *a, **k); return h.L[n:]
 if TENUE == 'chevalier':
     TEX = dict(botte=BOT.peint(), tunique=M0.tx_tunique, jupe=M0.tx_jupe, ecu=M0.ecu_or(M0.B, M0.EL, M0.EB, M0.EH), **M0.ORNE); DENS = dict(cuirasse=1.3, tabard=1.3, cape=1.1, mailles=.7, manches=.7)
     L = [fini(p) for p in h.L]; h.L = []; tu = prend(L, ('tunique',))[0]
-    PARTS['corps'] = [part(tu, lambda V: np.minimum(.222 - np.abs(V[:, 0]), M0.bord_c(V) + .009))] + prend(L, ('jupe', 'ourlet', 'mailles', 'cuirasse', 'galon', 'echarpe', 'ceinture', 'boucle', 'tassette', 'tassette_or', 'tabard', 'tabard_or', 'cape', 'cape_or'))
+    PARTS['corps'] = [part(tu, lambda V: np.minimum(.160 - np.abs(V[:, 0]), M0.bord_c(V) + .009))] + prend(L, ('jupe', 'ourlet', 'mailles', 'cuirasse', 'galon', 'echarpe', 'ceinture', 'boucle', 'tassette', 'tassette_or', 'tabard', 'tabard_or', 'cape', 'cape_or')); 
+    # emmanchure : gousset de mailles qui épouse le corps, et cordon doré posé sur l'arête de la cuirasse
+    acier = next(p for p in PARTS['corps'] if p['nom'] == 'cuirasse')['os']
+    def os_gousset(V):   # le bord suit la cuirasse (buste), la boule suit l'articulation (clavicule)
+        W = acier(V).copy(); u = ls(.160, .205, np.abs(V[:, 0])); W *= (1 - u)[:, None]; i = np.arange(len(V)); W[i, np.where(V[:, 0] > 0, rig.ix['clavicle_l'], rig.ix['clavicle_r'])] += u; return W
+    c_ = rig.pos['upperarm_l']; h.champ('gousset', lambda P: un(ell(P, c_, (.076,) * 3), np.maximum(torse(P, .013), np.maximum(.120 - P[:, 0], -M0.emmanchure(P) - .016)), .01), (.10, 1.28, -.20), (.30, 1.56, .12), .005, '8d939b', tri=1500, mat='maille', os=os_gousset, miroir=True, bord=.1)
+    def arete(th):
+        d = lambda f: A(.262, 1.425, -.06) + .108 * A(-math.cos(f), math.sin(f) * math.cos(th), math.sin(f) * math.sin(th) / .8); a, b = 0., 2.6
+        for _ in range(30): m = (a + b) / 2; a, b = (m, b) if torse(d(m)[None])[0] < .021 else (a, m)
+        return d(a)
+    v, T = tuyau([arete(x) for x in np.linspace(0, 2 * math.pi, 65)], [(.0062, .0062)] * 65, 8, (1, 0, 0), False); h.piece('cordon', v, T, OR, os=acier, tri=9999, mat='metal', miroir=True, bord=.5); PARTS['corps'] += [fini(p) for p in h.L]; h.L = []
+    PARTS['corps'] = [raide(p, 1) if p['nom'] in ('tunique', 'cape', 'cape_or') else p for p in PARTS['corps']]
     PARTS['bras'] = [part(tu, lambda V: V[:, 0] - .200), {**part(tu, lambda V: -.200 - V[:, 0]), 'nom': 'tunique2'}] + prend(L, ('manches', 'ep1', 'ep1_or', 'ep2', 'ep2_or', 'ep3', 'ep3_or', 'canon', 'canon_or', 'gant', 'dos', 'dos_or')); TEX['tunique2'] = TEX['tunique']
     PARTS['jambes'] = [fini(p) for p in pantalon('443b33')] + prend(L, ('greve', 'greve_or', 'genou', 'genou_or')); PARTS['pieds'] = prend(L, ('botte', 'semelle', 'soleret'))
     PARTS['arme'] = prend(L, ('lame', 'poignee', 'virole', 'garde', 'pommeau', 'ecu', 'cercle', 'rivets', 'umbo', 'sangle_main', 'sangle_bras')) + [p for p in L if p['nom'].startswith('poignee') and p['nom'] != 'poignee']
@@ -47,14 +71,23 @@ if TENUE == 'chevalier':
         x, y = cx(p); PARTS['bras' if y > 1.3 else 'jambes' if y < .7 else 'corps'].append(p)
     vu = {id(p) for q in PARTS.values() for p in q}; print('non classées :', sorted({p['nom'] for p in L if id(p) not in vu} - {'tunique'}))
 if TENUE == 'mage':
-    gant = [p for p in h.L if p['nom'] in ('gant', 'gant_r')]; bottes = [fini(p) for p in h.L if p['nom'] in ('botte', 'semelle', 'botte_r', 'semelle_r')]; h.L = []; G = GH; osj = M0.os_jupe; W_ = {'pelvis': .6, 'spine_01': .4}; bu = None
+    gant = [p for p in h.L if p['nom'] in ('gant', 'gant_r')]; bottes = [fini(p) for p in h.L if p['nom'] in ('botte', 'semelle', 'botte_r', 'semelle_r')]; h.L = []; G = GH
+    def osj(V):   # derrière, sous le genou, la robe accompagne le mollet qui se replie
+        W = M0.os_jupe(V).copy(); q = .9 * ls(.56, .36, V[:, 1]) * ls(.03, -.10, V[:, 2])
+        for c in 'lr': x = W[:, rig.ix['thigh_' + c]] * q; W[:, rig.ix['thigh_' + c]] -= x; W[:, rig.ix['calf_' + c]] += x
+        return W
+    W_ = {'pelvis': .6, 'spine_01': .4}; bu = None
     def buste(V):
         W = np.zeros((len(V), len(rig.noms))); a = ls(1.16, 1.30, V[:, 1]); b = ls(1.14, 1.04, V[:, 1]); W[:, rig.ix['spine_03']] = a; W[:, rig.ix['spine_01']] = b; W[:, rig.ix['spine_02']] = 1 - a - b; return W
     n0 = len(h.L); h.champ('robe', lambda P: np.maximum(un(torse(P, .008), manche(P, .008), .03), np.maximum(.93 - P[:, 1], np.maximum(np.abs(P[:, 0]) - .222, .080 - np.linalg.norm((P - A(0, 1.545, .01)) * [1, .8, 1], axis=1)))), (-.24, .90, -.17), (.24, 1.54, .16), .005, VIOLET, mat='tissu', tri=3600)
     nappe('plastron', 30, 22, lambda a, t: G.pt('tronc', mix(1.435, 1.03, t), mix(-34, 34, a), .013), buste, NUIT, rebord=(0, 0, 0, 0), miroir=False, mat='tissu', bord=.3)
     def rev(a, t): b = 13 + 20 * math.sin(math.pi * min(1, t * .95 + .05)) ** 1.6 + 8 * (1 - t) ** 3; return G.pt('tronc', mix(1.462, 1.035, t), mix(b, b + 44 - 10 * (1 - t) ** 2, a), .019 + .006 * math.sin(math.pi * a))
     nappe('revers', 20, 26, rev, buste, TURQ, rebord=(1, 1, 1, 1), r=.0066, mat='cuir', bord=.4)
-    def pel(a, t): u = math.radians(mix(28, 332, a)); q = (math.sin(u) * mix(.084, .205 if F_ else .190, t), 1.53 - .05 * t - .16 * t * abs(math.cos(u)) ** 2, -.010 + math.cos(u) * mix(.082, .150, t)); return pose_(q, .026 + .014 * t + .004 * math.sin(a * 46) * t)
+    def pel_(a, t): u = math.radians(mix(28, 332, a)); q = (math.sin(u) * mix(.084, .205 if F_ else .190, t), 1.53 - .05 * t - .16 * t * abs(math.cos(u)) ** 2, -.010 + math.cos(u) * mix(.082, .150, t)); return pose_(q, .026 + .014 * t + .004 * math.sin(a * 46) * t)
+    pc = {}
+    def pel(a, t):   # moyenne des voisins : sans elle, le tissu se replie sur lui-même au-dessus de l'épaule
+        def q(i, j): k = (round(min(max(i, 0), 1), 5), round(min(max(j, 0), 1), 5)); pc[k] = pc.get(k) if k in pc else pel_(*k); return pc[k]
+        return pose_(sum(w * q(a + i / 89, t + j / 13) for i, j, w in ((0, 0, .2), (2, 0, .15), (-2, 0, .15), (4, 0, .1), (-4, 0, .1), (0, 1, .1), (0, -1, .1), (2, 1, .05), (-2, -1, .05))), .024 + .014 * t) * .35 + .65 * sum(w * q(a + i / 89, t + j / 13) for i, j, w in ((0, 0, .2), (2, 0, .15), (-2, 0, .15), (4, 0, .1), (-4, 0, .1), (0, 1, .1), (0, -1, .1), (2, 1, .05), (-2, -1, .05)))
     nappe('pelerine', 90, 14, pel, lambda V: rig.poids(np.array([pose_(v, .008) for v in V])), NUIT, rebord=(1, 0, 1, 1), r=.0052, miroir=False, mat='tissu', bord=.3)
     def col(a, t): u = math.radians(mix(38, 322, a)); r = mix(.086, .116 + .012 * math.cos(u - math.pi), t ** .8); return A(math.sin(u) * r, 1.500 + .098 * t * mix(.75, 1, abs(math.sin(u / 2))) , .002 + math.cos(u) * r * .98)
     nappe('col', 44, 7, col, {'spine_03': .6, 'neck_01': .4}, VIOLET, rebord=(1, 0, 1, 1), r=.0046, miroir=False, mat='tissu', bord=.4)
@@ -72,7 +105,7 @@ if TENUE == 'mage':
     h.champ('coins', lambda P: np.maximum(boi(P, B_, (.0545, .0685, .0215), .006, R_), .040 - np.minimum(99, np.abs(((P - B_) @ R_)[:, 0]) + np.abs(((P - B_) @ R_)[:, 1]) - .050)), B_ - .10, B_ + .10, .0036, OR, os='pelvis', tri=1200, mat='metal', bord=.5)
     for k, (an, co_) in enumerate(((-62, '2f9a5a'), (-80, 'b8352f'), (-98, '2f78c4'))):
         b = G.pt('tronc', .96, an, .040); ax = [b + A(0, y, 0) for y in (-.072, -.066, -.050, -.022, -.008, .012)]; v, T = tuyau(ax, [.007, .0150, .0172, .0150, .0072, .0072], 14, (0, 0, 1)); h.piece('fiole', v, T, co_, os='pelvis', tri=9999, mat='oeil', bord=.2); v, T = tuyau([b + A(0, y, 0) for y in (.008, .010, .024, .026)], [.0078, .0098, .0098, .006], 12, (0, 0, 1)); h.piece('bouchon', v, T, 'a97c46', os='pelvis', tri=9999, mat='bois'); v, T = tuyau([b + A(math.sin(q) * .0170, -.040, math.cos(q) * .0170) for q in np.linspace(0, 6.2832, 21)], [.0026] * 21, 6, bouts=False); h.piece('bouchon', v, T, CUIR_, os='pelvis', tri=9999, mat='cuir')
-    PARTS['corps'] = [fini(p) for p in h.L]; h.L = []
+    PARTS['corps'] = [raide(p, .75) if p['nom'][:8] == 'pelerine' else p for p in map(fini, h.L)]; h.L = []
     # bras : trois bouffants serrés par des liens, poignet brodé évasé
     X_ = (.186, .372, .462, .552); HT = (.040, .028, .022) if F_ else (.024, .021, .018)
     def bouf(a, t):
@@ -106,24 +139,32 @@ if TENUE == 'villageois':
     TEX = {**M0.TEX}; L = [fini(p) for p in M0.h.L]; x_ = lambda V: np.abs(V[:, 0]); ch = [p for p in L if p['nom'] == 'chemise'][0]; g = [p for p in L if p['nom'] == 'chemise_galon']; pe_ = [p for p in L if p['nom'] == 'peau'][0]
     def ote_uv(p): return p
     W0 = pe_['os'](pe_['V']); kd = cKDTree(pe_['V']); pe_['os'] = lambda V: W0[kd.query(V)[1]]; cP = pe_['peint'](pe_['V'], None); pe_['peint'] = lambda V, b: cP[kd.query(V)[1]]; pe_['morph'] = None; pe_['normales'] = None; pe_['angle'] = 180
-    PARTS['corps'] = [part(ch, lambda V: .166 - x_(V))] + [p for p in g if x_(p['V']).max() < .17] + prend(L, ('corset', 'corset_galon', 'lacet', 'jupon', 'jupe', 'ourlet', 'echarpe', 'noeud_e', 'pan', 'bourse', 'cordon', 'pendentif'))
-    PARTS['bras'] = [part(ch, lambda V: x_(V) - .160)] + [p for p in g if x_(p['V']).max() >= .17] + [part(pe_, lambda V: np.minimum(x_(V) - .17, V[:, 1] - 1.0))] + prend(L, ('bandes', 'brassard', 'brassard_galon', 'sp1', 'sp1_or', 'sp2', 'sp2_or'))
+    PARTS['corps'] = [part(ch, lambda V: .182 - x_(V))] + [p for p in g if x_(p['V']).max() < .17] + prend(L, ('corset', 'corset_galon', 'lacet', 'jupon', 'jupe', 'ourlet', 'echarpe', 'noeud_e', 'pan', 'bourse', 'cordon', 'pendentif'))
+    PARTS['bras'] = [part(ch, lambda V: x_(V) - .160)] + [p for p in g if x_(p['V']).max() >= .17] + [part(pe_, lambda V: np.minimum(x_(V) - .245, V[:, 1] - 1.0))] + prend(L, ('bandes', 'brassard', 'brassard_galon', 'sp1', 'sp1_or', 'sp2', 'sp2_or'))
     PARTS['jambes'] = [part(pe_, lambda V: np.minimum(1.0 - V[:, 1], V[:, 1] - .24))]; PARTS['pieds'] = prend(L, ('botte', 'semelle', 'revers', 'sangles'))
     for p in prend(L, ('gemme', 'chaton')): PARTS['bras' if cx(p)[1] > 1.15 else 'corps'].append(p)
     vu = {p['nom'] for q in PARTS.values() for p in q}; print('non classées :', sorted({p['nom'] for p in L} - vu)); DENS = dict(brassard=1.4, corset=1.2, peau=1.35); h = M0.h
 # ---------- report sur la femme ----------
 if F_ and TENUE != 'villageois':
-    ZONE = {**dict.fromkeys(('tunique', 'tunique2', 'manches', 'cuirasse', 'galon', 'robe', 'pelerine', 'bouffant'), 'epaule'), **dict.fromkeys(('echarpe', 'col'), 'cou'), **dict.fromkeys(('ep1', 'ep2', 'ep3', 'canon', 'lien_b', 'poignet'), 'bras'), 'dos': 'main', 'pantalon': 'hanche', **dict.fromkeys(('botte', 'semelle', 'soleret', 'greve', 'revers_b', 'bout', 'bride'), 'pied'), **dict.fromkeys(('genou', 'genou_m', 'sangle_c', 'boucle_c'), 'jambe')}
+    ZONE = {**dict.fromkeys(('tunique', 'tunique2', 'manches', 'cuirasse', 'galon', 'gousset', 'cordon', 'robe', 'pelerine', 'bouffant'), 'epaule'), **dict.fromkeys(('echarpe', 'col'), 'cou'), **dict.fromkeys(('ep1', 'ep2', 'ep3', 'canon', 'lien_b', 'poignet'), 'bras'), 'dos': 'main', 'pantalon': 'hanche', **dict.fromkeys(('botte', 'semelle', 'soleret', 'greve', 'revers_b', 'bout', 'bride'), 'pied'), **dict.fromkeys(('genou', 'genou_m', 'sangle_c', 'boucle_c'), 'jambe')}
     for k, L in PARTS.items():
         q = []
         for p in L:
             n = p['nom'].removesuffix('_r').removesuffix('_or')
             if n == 'gant': continue
             x, y = cx(p); z = ZONE.get(n) or ('bras' if n in ('gemme', 'chaton') and y > 1.3 else 'jambe' if n in ('gemme', 'chaton') and y < .7 else 'tronc'); q.append(RE.passe(p, z, h))
+        def mince(p):   # haut de manche plus mince sous l'épaulière, sinon la maille la perce
+            V = p['V'].copy(); k = mix(.84, 1, ls(.235, .30, np.abs(V[:, 0]))); V[:, 1] = GF.ab[0] + (V[:, 1] - GF.ab[0]) * k; V[:, 2] = GF.ab[1] + (V[:, 2] - GF.ab[1]) * k; return {**p, 'V': V}
+        if k == 'bras': q = [mince(p) if p['nom'] in ('manches', 'tunique', 'tunique2') else p for p in q]
         if k == 'corps':
+            q = [{**p, 'V': adoucit(p['V'], p['T'], 3)} if p['nom'] == 'cuirasse' else p for p in q]
             for p in q:
                 if p['nom'][:3] == 'col': p['V'] = (p['V'] - A(0, 0, -.025)) * A(1.14, 1, 1.20) + A(0, 0, -.025)   # la place des cheveux
             fond = next(p for p in q if p['nom'] in ('tunique', 'robe')); q = [ecarte(p, fond, {'pelerine': .010, 'pelerine_or': .012, 'revers': .009, 'plastron': .004}[p['nom']]) if p['nom'] in ('pelerine', 'pelerine_or', 'revers', 'plastron') else p for p in q]
+            pl = next((p for p in q if p['nom'] == 'pelerine'), None)
+            if pl:   # sous la pèlerine, la robe bouge avec elle : sinon elle la traverse quand le bras descend
+                V = fond['V']; d, i = cKDTree(pl['V']).query(V, 4); g = 1 / (d + 1e-4); Wp = (pl['os'](pl['V'])[i] * g[:, :, None]).sum(1) / g.sum(1)[:, None]; u = ls(.055, .022, d[:, 0])[:, None]; Wr = mix(fond['os'](V), Wp, u)
+                q = [{**p, 'os': (lambda W: lambda V_: W)(Wr)} if p is fond else p for p in q]
         PARTS[k] = [{**p, 'V': adoucit(p['V'], p['T'], 4)} if p['nom'][:3] == 'dos' and '_or' not in p['nom'] else p for p in q]
     # ses propres mains, gantées
     Q0 = [[a[0] for a in f] for f in t.G['body']]; P0 = co.P0; h.rig = rigF; cg = next((p['coul'] for p in gant), '') if TENUE == 'mage' else '55321b'; cg = '54301f' if TENUE == 'mage' else cg
@@ -172,7 +213,10 @@ if TENUE == 'mage':
     def tx_cone(x, c, H, ph):
         u, v = x.uv[:, 0], x.uv[:, 1]; m = motif((u * 4 + .5) % 1 * 2 - 1, 1 - 2 * (v - .12) / .24); g = np.stack([u * 14, v * 9], 1); i = np.floor(g); al = (np.sin(i @ A(12.9, 78.2)) * 43758.5) % 1; d = g - i - .5; an = np.arctan2(d[:, 1], d[:, 0]); e = ls(.20, .13, np.hypot(d[:, 0], d[:, 1]) * (1 + .45 * np.cos(an * 5))) * (al > .62) * (v > .40) * (v < .92); c = c if ph else c * mix(1.1, .75, v)[:, None]; return grave(x, c, H, ph, np.maximum(m, e))
     TEX.update(cone=tx_cone, aile=tx_bas(14, .52, .95)); ch_ = Chaine(rigF, heros_ech(F_)); W = rigF.poids(np.zeros((1, 3)), 'Head'); z = lambda p: ch_(mo(p)[None], W)[0]; p0, p1, p2 = (z(base_[k] + up * .16) for k in (0, 21, 43)); n = np.cross(p1 - p0, p2 - p0); n = un_(n) * np.sign(n[1]); EXTRA['tete'] = dict(coiffe=[*np.round(n, 5).tolist(), round(float(n @ p0), 5)])
-PARTS['tete'] = h.L
+PARTS['tete'] = h.L; h.L = []
+ro = dict(mage=(.053 if F_ else .069, VIOLET, 'tissu'), villageois=(.043, None, 'peau')).get(TENUE)
+if ro and ro[1] is None: ro = (ro[0], 'fff0cc', 'tissu')   # la chemise, plus claire : l'ombre peinte la fonce
+print('épaule', rigF.pos['upperarm_l'], ro); PARTS['corps'] += rotule(*ro, rigF) if ro else []; h.L = []
 # ---------- écriture : une partie = un fichier ; le corps et le reste de la partie font l'ombre peinte ----------
 class Mains:
     M = {**{f'{d}_0{k}': rot('z', -a * (1 + .18 * i)) for i, d in enumerate(DOIGTS_) for k, a in ((1, 14), (2, 24), (3, 16))}, 'thumb_01': np.eye(3), 'thumb_02': rot('z', -8), 'thumb_03': rot('z', -12)}; rig = rigF; from prise import Prise; noeuds = Prise.noeuds

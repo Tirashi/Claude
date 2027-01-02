@@ -3,7 +3,7 @@
 ## État
 - **Statut** : 🧪 essai (31/12)
 - **Où on en est** : style « Héroïque » et base validés (01/01). **Étape 3, première moitié faite** : tenues en 5 parties mélangeables (chevalier et mage pour les deux sexes, villageoise), page devenue le **vestiaire**. **Essai de l'arc fait** (les deux sexes, avec toutes les tenues), vue « Action ».
-- **Attend ton avis** : [l'arc](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX) (Arme → Arc, puis Action), la nouvelle carrure de l'homme, et la fluidité de la vue Groupe.
+- **Attend ton avis** : les **épaules refaites** (trous signalés le 02/01), [l'arc](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX) (Arme → Arc, puis Action), la nouvelle carrure de l'homme, et la fluidité de la vue Groupe.
 - **Prochaine étape** : rôdeur, barbare, villageois homme (images de référence Amalur : cuir clouté, bandoulière, capuche à bandeau de métal, tunique lacée) ; les autres armes par la même méthode (KayKit : `Melee_2H_*`, `Ranged_Magic_*`, squelettes : `Skeletons_*`).
 - **Liens** : [artefact](https://claude.ai/artifact/PJeTU53e54cYRyyaom7xDX) · fabrication : `outils/personnages-3d/`
 
@@ -22,6 +22,7 @@ Tester ce qu'on sait faire ; peut-être un **RPG à la troisième personne**, be
 
 ## Pièges
 - **Contrôler avec `planche.cjs`** après chaque modèle : 12 vues, zooms visage, mains, pieds, isométrique (`tete` en dernier : 8 vues de la tête), aussi en plein mouvement (`Sword_Attack .45`, `Jog_Fwd_Loop .2`).
+- **Pas de trou aux articulations** (signalé le 02/01) : contrôle obligatoire de chaque nouvelle tenue **mélangée aux bras et jambes des autres**, avec `joints.cjs <png> <normal|dedans> '<hash>'…` (24 vues en mouvement ; `dedans` peint l'intérieur des pièces en rose). Le corps ferme lui-même son épaule : `rotule` (boule sur l'articulation), ou `gousset` de mailles et `cordon` pour la cuirasse. Deux couches qui se recouvrent doivent avoir **les mêmes attaches aux os** (cordon = celles de la cuirasse ; robe = celles de la pèlerine), sinon elles se traversent en bougeant.
 - Changer `heros_ech` oblige à refaire **toutes** les pièces (têtes et coiffures comprises).
 - **Montage** : 5 parties + arme + tête + coiffure + barbe, sur un même squelette. Le fichier `corps` porte la pose des doigts (`mains.repos`, `mains.prise`), le fichier `tete` le plan qui coupe les cheveux sous le chapeau (`coiffe` ; casque = cheveux cachés).
 - **Mélanges** : tout ce qui entre dans une autre partie (pantalon dans la botte, manche dans l'épaule) doit y être plus mince ou refermé. Pas d'épée pour la femme (prise pas encore adaptée). Coiffure et barbe sont faites sur le visage 1 ; les formes `v2`, `v3` les ajustent. Barbe teintée comme les cheveux dans `base.js`. La vue Groupe prend les versions `-loin` de **toutes** les pièces (`alleger.mjs` : tenues .22, têtes .16, coiffures et barbes `.30 formes`) : les refaire à chaque changement.
