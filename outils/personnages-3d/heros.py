@@ -32,10 +32,11 @@ v, t = grille(72, 6, lambda i, j: A(*jupe(i * N_J / 72, 6.6 + .42 * j)) * [.955,
 h.champ('manches', lambda P: np.maximum(un(manche(P, .0125), torse(P, .012), .03), np.maximum(np.abs(np.abs(P[:, 0]) - .27) - .095 - .004 * np.sin(np.arctan2(P[:, 1] - 1.44, P[:, 2] + .066) * 9), -manche(P, .004))), (-.38, 1.33, -.17), (.38, 1.54, .06), .0045, '8d939b', tri=2600, leger=300, mat='maille', bord=.1)
 # cuirasse : coquille autour du torse, avec un bourrelet doré sur son bord
 def bord_c(P): s = np.abs(P[:, 0]); return np.maximum(np.maximum(1.085 + .02 * np.cos(s * 22) - P[:, 1], .092 - np.linalg.norm((P - A(0, 1.52, .0)) * [1, 1, .9], axis=1)), .108 - np.linalg.norm(np.stack([s - .262, P[:, 1] - 1.425, (P[:, 2] + .06) * .8], 1), axis=1))
-cui = lambda P: inter(torse(P, .021) - .007 * ls(.05, 0, np.abs(P[:, 0])) * ls(0, .06, P[:, 2]), bord_c(P), .004)
-h.champ('cuirasse', cui, (-.24, 1.04, -.19), (.24, 1.53, .19), .0038, ACIER, tri=4200, leger=420, mat='metal', bord=.4, angle=38)
+if HER: from coffre import coffre, plaques, TX; cof = coffre(torse); cui = lambda P: inter(cof(P, .021), bord_c(P), .004)
+else: cui = lambda P: inter(torse(P, .021) - .007 * ls(.05, 0, np.abs(P[:, 0])) * ls(0, .06, P[:, 2]), bord_c(P), .004)
+h.champ('cuirasse', cui, (-.24, 1.04, -.19), (.24, 1.53, .19), .0038, '707c8c' if HER else ACIER, tri=4200, leger=420, mat='metal', bord=.4, angle=38)
 emmanchure = lambda P: .108 - np.linalg.norm(np.stack([np.abs(P[:, 0]) - .262, P[:, 1] - 1.425, (P[:, 2] + .06) * .8], 1), axis=1)
-h.champ('galon', lambda P: np.maximum(np.maximum(np.maximum(torse(P, .027), emmanchure(P) + .020 if HER else -9), np.abs(bord_c(P) + .008) - .0085), P[:, 1] - (1.38 if HER else 9)), (-.24, 1.04, -.19), (.24, 1.53, .19), .0030, LAITON, tri=4200, leger=330, mat='metal', bord=.4)
+if not HER: h.champ('galon', lambda P: np.maximum(np.maximum(np.maximum(torse(P, .027), emmanchure(P) + .020 if HER else -9), np.abs(bord_c(P) + .008) - .0085), P[:, 1] - (1.38 if HER else 9)), (-.24, 1.04, -.19), (.24, 1.53, .19), .0030, LAITON, tri=4200, leger=330, mat='metal', bord=.4)
 # écharpe
 def ech(P): q = P - A(0, 1.515, .0); a = np.arctan2(q[:, 0], q[:, 2]); r = np.hypot(q[:, 0], q[:, 2] * .95); y = q[:, 1] + .028 * np.cos(a); d = np.hypot((r - .086 - .004 * np.sin(a * 3)) * 1.0, (y) * .62) - .024 + .003 * np.sin(y * 190 + a * 2); return un(d, np.hypot(r - .10, (y + .032) * .8) - .017, .006)
 h.champ('echarpe', ech, (-.15, 1.42, -.15), (.15, 1.60, .15), .0042, ROUGE, os={'spine_03': .75, 'neck_01': .25}, tri=2600, mat='tissu')

@@ -49,7 +49,8 @@ class Report:
     def passe(s, p, zone, h):
         """pièce finie (allégée, posée sur son champ) -> même pièce sur la femme ; P d'origine gardé pour les motifs peints"""
         V = p['V']; W = s.rh.poids(V, p['os']); f = {'tronc': s.tronc, 'bras': s.bras, 'jambe': s.jambe, 'pied': s.pied, 'cou': s.cou, 'main': s.main}
-        if zone == 'epaule': u = ls(.17, .25, np.abs(V[:, 0]))[:, None]; X = mix(s.tronc(V), s.bras(V), u)
+        if zone == 'coffre': u = ls(.17, .25, np.abs(V[:, 0]))[:, None]; X = mix(s.coffre(V), s.bras(V), u)
+        elif zone == 'epaule': u = ls(.17, .25, np.abs(V[:, 0]))[:, None]; X = mix(s.tronc(V), s.bras(V), u)
         elif zone == 'hanche': u = ls(.90, .78, V[:, 1])[:, None]; X = mix(s.tronc(V), s.jambe(V), u)
         else: X = f[zone](V)
         C = srgb(p['coul']) if isinstance(p['coul'], str) else srgb('ffffff'); C = np.tile(C, (len(V), 1)); C = p['peint'](V, C) if p['peint'] else C

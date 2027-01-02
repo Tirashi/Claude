@@ -59,9 +59,11 @@ if TENUE == 'chevalier':
     c_ = rig.pos['upperarm_l']; h.champ('gousset', lambda P: un(ell(P, c_, (.076,) * 3), np.maximum(torse(P, .013), np.maximum(.120 - P[:, 0], -M0.emmanchure(P) - .016)), .01), (.10, 1.28, -.20), (.30, 1.56, .12), .005, '8d939b', tri=1500, mat='maille', os=os_gousset, miroir=True, bord=.1)
     def arete(th):
         d = lambda f: A(.262, 1.425, -.06) + .108 * A(-math.cos(f), math.sin(f) * math.cos(th), math.sin(f) * math.sin(th) / .8); a, b = 0., 2.6
-        for _ in range(30): m = (a + b) / 2; a, b = (m, b) if torse(d(m)[None])[0] < .021 else (a, m)
+        for _ in range(30): m = (a + b) / 2; a, b = (m, b) if M0.cof(d(m)[None])[0] < .021 else (a, m)
         return d(a)
-    v, T = tuyau([arete(x) for x in np.linspace(0, 2 * math.pi, 65)], [(.0062, .0062)] * 65, 8, (1, 0, 0), False); h.piece('cordon', v, T, OR, os=acier, tri=9999, mat='metal', miroir=True, bord=.5); PARTS['corps'] += [fini(p) for p in h.L]; h.L = []
+    v, T = tuyau([arete(x) for x in np.linspace(0, 2 * math.pi, 65)], [(.0062, .0062)] * 65, 8, (1, 0, 0), False); h.piece('cordon', v, T, OR, os=acier, tri=9999, mat='metal', miroir=True, bord=.5); M0.plaques(h, M0.cof, acier, .026 if F_ else 0); TEX.update(M0.TX); DENS.update(plastron=1.5, pectoral=1.5, lame1=1.2, lame2=1.2); PARTS['corps'] += [fini(p) for p in h.L]; h.L = []
+    for p in PARTS['corps']:   # le ventre de la tunique s'amincit sous les lames, sinon il les perce quand le buste se penche
+        if p['nom'] == 'tunique': p['V'] = p['V'] * np.stack([k := mix(1, .86, ls(1.035, 1.07, p['V'][:, 1])), k * 0 + 1, k], 1)
     PARTS['corps'] = [raide(p, 1) if p['nom'] in ('tunique', 'cape', 'cape_or') else p for p in PARTS['corps']]
     PARTS['bras'] = [part(tu, lambda V: V[:, 0] - .200), {**part(tu, lambda V: -.200 - V[:, 0]), 'nom': 'tunique2'}] + prend(L, ('manches', 'ep1', 'ep1_or', 'ep2', 'ep2_or', 'ep3', 'ep3_or', 'canon', 'canon_or', 'gant', 'dos', 'dos_or')); TEX['tunique2'] = TEX['tunique']
     PARTS['jambes'] = [fini(p) for p in pantalon('443b33')] + prend(L, ('greve', 'greve_or', 'genou', 'genou_or')); PARTS['pieds'] = prend(L, ('botte', 'semelle', 'soleret'))
@@ -147,12 +149,14 @@ if TENUE == 'villageois':
 # ---------- report sur la femme ----------
 if F_ and TENUE != 'villageois':
     ZONE = {**dict.fromkeys(('tunique', 'tunique2', 'manches', 'cuirasse', 'galon', 'gousset', 'cordon', 'robe', 'pelerine', 'bouffant'), 'epaule'), **dict.fromkeys(('echarpe', 'col'), 'cou'), **dict.fromkeys(('ep1', 'ep2', 'ep3', 'canon', 'lien_b', 'poignet'), 'bras'), 'dos': 'main', 'pantalon': 'hanche', **dict.fromkeys(('botte', 'semelle', 'soleret', 'greve', 'revers_b', 'bout', 'bride'), 'pied'), **dict.fromkeys(('genou', 'genou_m', 'sangle_c', 'boucle_c'), 'jambe')}
+    if TENUE == 'chevalier':
+        from coffre import Coffre; RE.coffre = Coffre(RE, M0.cof); ZONE.update(dict.fromkeys(('cuirasse', 'cordon', 'plastron', 'pectoral', 'lame1', 'lame2', 'courroie', 'boucle_f', 'rivets_c'), 'coffre'))
     for k, L in PARTS.items():
         q = []
         for p in L:
             n = p['nom'].removesuffix('_r').removesuffix('_or')
             if n == 'gant': continue
-            x, y = cx(p); z = ZONE.get(n) or ('bras' if n in ('gemme', 'chaton') and y > 1.3 else 'jambe' if n in ('gemme', 'chaton') and y < .7 else 'tronc'); q.append(RE.passe(p, z, h))
+            x, y = cx(p); z = ZONE.get(n) or ('coffre' if TENUE == 'chevalier' and k == 'corps' and n in ('gemme', 'chaton') and y > 1.2 else 'bras' if n in ('gemme', 'chaton') and y > 1.3 else 'jambe' if n in ('gemme', 'chaton') and y < .7 else 'tronc'); q.append(RE.passe(p, z, h))
         def mince(p):   # haut de manche plus mince sous l'épaulière, sinon la maille la perce
             V = p['V'].copy(); k = mix(.84, 1, ls(.235, .30, np.abs(V[:, 0]))); V[:, 1] = GF.ab[0] + (V[:, 1] - GF.ab[0]) * k; V[:, 2] = GF.ab[1] + (V[:, 2] - GF.ab[1]) * k; return {**p, 'V': V}
         if k == 'bras': q = [mince(p) if p['nom'] in ('manches', 'tunique', 'tunique2') else p for p in q]
@@ -183,7 +187,9 @@ def a_hauteur(a, y, e):
     for _ in range(6): q = coque(a, ph, e); ph += (y - q[1]) / 1.0 * .8
     return ph
 h.L = []; h.rig = rigF; mo = t.monde
-if TENUE == 'chevalier':
+if TENUE == 'chevalier' and 'nasal' not in sys.argv:   # heaume à joues et ailettes (02/01)
+    import heaume; heaume.heaume(h, t, C, mo, coque, a_hauteur, rigF, F_); TEX.update(heaume.TX); DENS.update(timbre=1.3, joues=1.3); EXTRA['tete'] = dict(coiffe=[0, 0, 0, -1])
+elif TENUE == 'chevalier':   # premier casque, à nasal et camail : gardé pour plus tard (reserve-casque-nasal-*.glb ; « python tenues.py … chevalier-h tete nasal »)
     yr = lambda a: float(np.interp(abs((a + math.pi) % (2 * math.pi) - math.pi), [0, .5, 1.0, 1.6, 2.4, 3.2], [7.74, 7.72, 7.56, 7.50, 7.20, 7.05]))
     PH = {k: a_hauteur(2 * math.pi * k / 64, yr(2 * math.pi * k / 64), .15) for k in range(65)}; phr = lambda a: PH[int(round(a / (2 * math.pi) * 64)) % 64]
     nappe('timbre', 64, 16, lambda a, t_: mo(coque(2 * math.pi * a, mix(phr(2 * math.pi * a), math.pi / 2, min(.995, t_)), bombe(mix(phr(2 * math.pi * a), math.pi / 2, t_)))), 'Head', ACIER_, e=.004, rebord=(0, 0, 0, 0), ferme=True, miroir=False)

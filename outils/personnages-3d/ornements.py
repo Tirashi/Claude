@@ -35,9 +35,9 @@ def tx_grille(nu=1, v0=.0, v1=1., coul=OR, dent=0):
     return tx
 # ---------- plaques ----------
 Y0, Z0 = 1.4405, -.066
-def plaque(h, nom, n, m, f, os, coul=ACIER_, e=.005, rebord=(1, 0, 1, 0), r=.0046, ferme=False, mat='metal', miroir=True, bord=.35, cord=OR, mc='metal'):
+def plaque(h, nom, n, m, f, os, coul=ACIER_, e=.005, rebord=(1, 0, 1, 0), r=.0046, ferme=False, mat='metal', miroir=True, bord=.35, cord=OR, mc='metal', angle=50):
     """nappe f(a, t), a et t de 0 à 1 ; rebord : bourrelet doré sur (bas t=1, haut t=0, côté a=0, côté a=1)"""
-    F = lambda i, j: f(i / (n if ferme else n - 1), j / (m - 1)); v, T = grille(n, m, F, ferme); uv = np.stack([np.tile(np.arange(n) / (n - 1), m), np.repeat(np.arange(m) / (m - 1), n)], 1); q = v - v.mean(0); c = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[:, ::-1] if (c * q[T].mean(1)).sum() < 0 else T; w, T2 = epaissir(v, T, e); h.piece(nom, w, T2, coul, os=os, tri=10 ** 9, miroir=miroir, mat=mat, bord=bord, uv=np.r_[uv, uv], angle=50)
+    F = lambda i, j: f(i / (n if ferme else n - 1), j / (m - 1)); v, T = grille(n, m, F, ferme); uv = np.stack([np.tile(np.arange(n) / (n - 1), m), np.repeat(np.arange(m) / (m - 1), n)], 1); q = v - v.mean(0); c = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[:, ::-1] if (c * q[T].mean(1)).sum() < 0 else T; w, T2 = epaissir(v, T, e); h.piece(nom, w, T2, coul, os=os, tri=10 ** 9, miroir=miroir, mat=mat, bord=bord, uv=np.r_[uv, uv], angle=angle)
     L = []; I = range(n + 1 if ferme else n)
     if ferme or sum(rebord) < 4:
         for k, g in enumerate(([F(i, m - 1) for i in I], [F(i, 0) for i in I], [F(0, j) for j in range(m)], [F(n - 1, j) for j in range(m)])):
@@ -109,7 +109,7 @@ def tx_lame(P0):
         return (mix(mix(c, c * A(.35, .9, 1.1) + A(0, .10, .16), (.75 * halo)[:, None]), A(.05, .95, 1.0), m[:, None]), H - .002 * m) if ph else (c, H)
     return tx
 def tx_cuirasse(x, c, H, ph):
-    f = np.where(x.N[:, 2] > 0, 1, 0); u = x.P[:, 0] / .165; v = (x.P[:, 1] - 1.235) / .165; m = motif(u, v) * ls(.25, .45, np.abs(x.N[:, 2])); c, H = grave(x, c, H, ph, m); return c, H
+    u = x.P[:, 0] / .165; v = (x.P[:, 1] - 1.235) / .165; m = motif(u, v) * ls(-.25, -.45, x.N[:, 2]); c, H = grave(x, c, H, ph, m); return c, H
 def tx_cape(x, c, H, ph):
     u, v = x.uv[:, 0], x.uv[:, 1]; m = np.maximum(motif((u - .5) / .36, 1 - 2 * (v - .30) / .46), motif((u * 7) % 1 * 2 - 1, 1 - 2 * (v - .85) / .11)); c = c if ph else c * mix(1.12, .62, v)[:, None]; return grave(x, c, H, ph, m)
 def tx_ecu(B, EL, EB, EH):
@@ -120,7 +120,7 @@ def armure(h, rig, BOT, jupe, N_J, os_jupe, P0):
     ote = ('epaule', 'lamelle', 'cordon', 'genouillere', 'brassard', 'boucle', 'sacoche', 'garde', 'croix', 'sangle'); h.L = [p for p in h.L if p['nom'].removesuffix('_r') not in ote]
     def os_acier(V):
         """l'acier ne suit que le buste : sinon il se déchire quand le bras se lève"""
-        W = np.zeros((len(V), len(rig.noms))); a = ls(1.16, 1.30, V[:, 1]); b = ls(1.14, 1.04, V[:, 1]); W[:, rig.ix['spine_03']] = a; W[:, rig.ix['spine_01']] = b; W[:, rig.ix['spine_02']] = 1 - a - b; return W
+        W = np.zeros((len(V), len(rig.noms))); a = ls(1.085, 1.19, V[:, 1]); b = ls(1.095, 1.025, V[:, 1]); W[:, rig.ix['spine_03']] = a; W[:, rig.ix['spine_01']] = b; W[:, rig.ix['spine_02']] = 1 - a - b; return W
     for p in h.L:
         if p['nom'] in ('cuirasse', 'galon'): p['os'] = os_acier
     cape(h, rig); epaulieres(h); gantelets(h, rig); jambieres(h, rig, BOT); bassin(h, jupe, N_J, os_jupe); epee(h, P0)
